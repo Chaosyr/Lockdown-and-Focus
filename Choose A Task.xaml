@@ -1,0 +1,65 @@
+<UserControl x:Class="Lockdown_and_Focus.Choose_A_Task"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        mc:Ignorable="d"
+        Height="1080" Width="1920"
+        Background="#403838"
+        Foreground="#ffffff">
+    
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        
+        <TextBlock Grid.Row="0" x:Name="TITLE" Text="Configurations"
+                               Margin="8"
+                               FontSize="32"
+                               TextAlignment="Center"/>
+            
+        <TextBlock Grid.Row="1" Text="Advisory, this disables the Windows Key, Alt+Tab, Alt+F4, and remains fullscreen, plus any apps or sites are embedded. If your not okay with this Exit now, or later Exit with the system in place."
+                   Margin="8"
+                   FontSize="12"
+                   TextAlignment="Center"/>
+        
+        <StackPanel Grid.Row="2" x:Name="MainConfigStack">
+            <TextBlock Text="Enter your Name!"
+                       Margin="8"
+                       FontSize="16"
+                       TextAlignment="Center"/>
+            
+            <TextBox x:Name="TextEntry" Margin="20" Height="40" FontSize="18"></TextBox>
+            
+            <TextBlock Text="Choose the Task your aiming to get done!"
+                       Margin="8"
+                       FontSize="16"
+                       TextAlignment="Center"/>
+            
+            <ComboBox x:Name="TaskDropdown" 
+                      Margin="20" 
+                      Height="40" 
+                      FontSize="18"
+                      DisplayMemberPath="TaskName"/> 
+            
+            <Button Content="Confirm Selection" 
+                    Click="Confirm_Click" 
+                    Margin="20" 
+                    Padding="10"
+                    Background="#505050" 
+                    Foreground="White"/>
+            
+            <Button Content="EXIT APP" 
+                    Click="Exit" 
+                    Margin="20" 
+                    Padding="10"
+                    Background="#505050" 
+                    Foreground="White"/>
+        </StackPanel>
+        
+        <ContentControl Grid.Row="3" x:Name="Exiter" Focusable="True" />
+    </Grid>
+</UserControl>

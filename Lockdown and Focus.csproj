@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <TargetFrameworks>net10.0-windows</TargetFrameworks>
+        <RuntimeIdentifiers>win-x64;win-arm64;win-x86</RuntimeIdentifiers>
+        <RootNamespace>Lockdown_and_Focus</RootNamespace>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <UseWPF>true</UseWPF>
+        <SelfContained>true</SelfContained>
+        <ApplicationIcon>icon.ico</ApplicationIcon>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3965-prerelease" />
+      <PackageReference Include="System.Drawing.Common" Version="11.0.0-preview.3.26207.106" />
+    </ItemGroup>
+
+</Project>
