@@ -20,3 +20,5 @@ Run the application on Windows with the .NET 10 SDK and WebView2 Runtime. No che
 - Run Build.bat for Debug and Release; check the original architecture ZIP names and paths, documentation, and failure behavior.
 - Verify startup is not registered by default. Opt in before a session, check that the in-app setting remains unavailable during the session and after restriction release, then end the session and remove the entry. Test sign-out/in with the entry enabled and disabled; confirm that Windows startup controls remain independently available and removed entries are not recreated.
 - Test x64, x86 and ARM64 packages on matching systems before declaring architecture support.
+
+- With Spotify or another compatible app embedded, select Configuration and verify the app is detached before the selector appears, the restored desktop window does not cover the selector, and playback continues. Return to the app tab and verify the same process re-embeds. Repeat rapidly during pending attachment, test explicit Release to desktop, and verify failed restoration is reported rather than silently switching views.

@@ -278,10 +278,30 @@ public partial class MainWindow : Window
     {
         if (ReferenceEquals(MainContentFrame.Content, view))
             return;
-        if (MainContentFrame.Content is Apps application)
-            application.Deactivate();
+        bool leavingApplication = MainContentFrame.Content is Apps;
+        if (MainContentFrame.Content is Apps application && !application.Deactivate() && view is not null)
+        {
+            Status.Text = "Could not release the embedded application. Use Release to desktop to retry before switching tabs.";
+            return;
+        }
         MainContentFrame.Content = view;
+        if (view is Apps nextApplication)
+            nextApplication.ActivateView();
         UpdateToolbarSelection(view);
+        if (leavingApplication && view is not null)
+        {
+            // A restored desktop window can briefly take foreground when its placement is restored.
+            // Bring the workspace forward once for this explicit navigation, not as a continuous focus lock.
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (!closing && ReferenceEquals(MainContentFrame.Content, view))
+                {
+                    Activate();
+                    if (view is Choose_A_Task)
+                        ConfigurationTab.Focus();
+                }
+            }), DispatcherPriority.Loaded);
+        }
     }
 
     /// <summary>Creates a new embedded view for a browser-requested window without losing its opener context.</summary>

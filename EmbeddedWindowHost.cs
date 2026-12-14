@@ -109,6 +109,8 @@ internal sealed class EmbeddedWindowHost : HwndHost
                 throw new Win32Exception(Marshal.GetLastPInvokeError());
             if (!SetWindowPlacement(child, ref originalPlacement))
                 throw new Win32Exception(Marshal.GetLastPInvokeError());
+            if (GetParent(child) == container)
+                throw new InvalidOperationException("The application window is still attached to the workspace.");
         }
         child = IntPtr.Zero;
     }

@@ -22,6 +22,10 @@ public partial class Apps : UserControl, IDisposable
     private CancellationTokenSource? discovery;
     /// <summary>Whether the view has been released.</summary>
     private bool disposed;
+    /// <summary>Whether this tab is the selected workspace view.</summary>
+    private bool selected;
+    /// <summary>Whether the operator explicitly released the window while keeping this tab selected.</summary>
+    private bool manuallyReleased;
 
     /// <summary>Creates an embedded desktop application view.</summary>
     /// <param name="path">Configured executable path.</param>
@@ -39,10 +43,19 @@ public partial class Apps : UserControl, IDisposable
             "Executable not found. Edit the task configuration to update its path.";
         Loaded += (_, _) =>
         {
-            if (!disposed && process is not null && discovery is null)
+            if (selected && !disposed && process is not null && discovery is null)
                 Dispatcher.BeginInvoke(new Action(() => _ = AttachAsync()), DispatcherPriority.Loaded);
         };
         Unloaded += (_, _) => Deactivate();
+    }
+
+    /// <summary>Marks the view selected before WPF creates its native host.</summary>
+    internal void ActivateView()
+    {
+        selected = true;
+        manuallyReleased = false;
+        if (IsLoaded && !disposed && process is not null && discovery is null)
+            Dispatcher.BeginInvoke(new Action(() => _ = AttachAsync()), DispatcherPriority.Loaded);
     }
 
     /// <summary>Starts or reattaches the selected directly launched program.</summary>
@@ -50,6 +63,7 @@ public partial class Apps : UserControl, IDisposable
     {
         if (disposed || discovery is not null)
             return;
+        manuallyReleased = false;
         try
         {
             if (process is not null && !process.HasExited)
@@ -86,6 +100,7 @@ public partial class Apps : UserControl, IDisposable
     {
         if (disposed || discovery is not null || host.IsAttached)
             return;
+        manuallyReleased = false;
         try
         {
             var candidates = RunningApplications.Find(path);
@@ -130,7 +145,7 @@ public partial class Apps : UserControl, IDisposable
     /// <summary>Waits for a selected process window without blocking the dispatcher.</summary>
     private async Task AttachAsync()
     {
-        if (disposed || !IsLoaded || discovery is not null || process is null || host.IsAttached)
+        if (disposed || !selected || manuallyReleased || !IsLoaded || discovery is not null || process is null || host.IsAttached)
             return;
         using var source = new CancellationTokenSource();
         discovery = source;
@@ -149,6 +164,8 @@ public partial class Apps : UserControl, IDisposable
             for (int attempt = 0; attempt < 100; attempt++)
             {
                 source.Token.ThrowIfCancellationRequested();
+                if (!selected || !IsLoaded)
+                    return;
                 if (launched.HasExited)
                     break;
                 launched.Refresh();
@@ -181,13 +198,17 @@ public partial class Apps : UserControl, IDisposable
                 LaunchButton.IsEnabled = File.Exists(path);
                 AttachButton.IsEnabled = LaunchButton.IsEnabled && !host.IsAttached;
                 DetachButton.IsEnabled = host.IsAttached;
+                if (source.IsCancellationRequested && selected && !manuallyReleased && IsLoaded && process is not null && !host.IsAttached)
+                    Dispatcher.BeginInvoke(new Action(() => _ = AttachAsync()), DispatcherPriority.Loaded);
             }
         }
     }
 
     /// <summary>Releases the native application before switching away from this tab.</summary>
-    internal void Deactivate()
+    /// <returns>True when the native window has been released or no window was attached.</returns>
+    internal bool Deactivate()
     {
+        selected = false;
         discovery?.Cancel();
         try
         {
@@ -196,15 +217,23 @@ public partial class Apps : UserControl, IDisposable
             AttachButton.IsEnabled = !disposed && File.Exists(path);
             if (!disposed && process is not null)
                 Status.Text = "Released to the desktop. Select this tab again to re-embed the same process.";
+            return true;
         }
         catch (Exception exception)
         {
             Status.Text = "Window restoration needs attention: " + exception.Message;
+            return false;
         }
     }
 
     /// <summary>Explicitly restores the application to its original desktop window.</summary>
-    private void Detach_Click(object sender, RoutedEventArgs e) => Deactivate();
+    private void Detach_Click(object sender, RoutedEventArgs e)
+    {
+        Deactivate();
+        // The tab is still selected; an explicit Launch action may embed it again.
+        manuallyReleased = true;
+        selected = true;
+    }
 
     /// <inheritdoc/>
     public void Dispose()
