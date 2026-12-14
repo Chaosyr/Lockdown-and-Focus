@@ -74,7 +74,15 @@ The header retains the newer neutral charcoal (#202020) background and a subtly 
 
 ## Optional focus progress
 
-Use **Progress…** in the footer to set an optional unit (such as lessons or pages), target, completed count, and concrete next action. Choose an optional 15-, 25-, 45- or 60-minute check-in reminder. Reminders appear in the footer rather than interrupting the active tool. Saving a checkpoint schedules the next reminder; reaching a numerical target clears it. Progress is session-local, self-reported, and does not gate task switching, exit, breaks or recovery. A new task session resets it. The task selector also previews the display-name placeholder live.
+Use **Focus tools…** in the footer to set an optional unit (such as lessons or pages), target, completed count, and concrete next action. Choose an optional 15-, 25-, 45- or 60-minute check-in reminder. Reminders appear in the footer rather than interrupting the active tool. Saving a checkpoint schedules the next reminder; reaching a numerical target clears it. Progress is session-local, self-reported, and does not gate task switching, exit, breaks or recovery. A new task session resets it. The task selector also previews the display-name placeholder live.
+
+### Checklists, parking lot, breaks and history
+
+- **Checklist:** Add one step per line, mark steps complete, or explicitly save a reusable checklist for the task. Templates load unchecked for new sessions.
+- **Parking lot:** Capture unrelated thoughts without switching tasks. Copy or export them explicitly before ending the session if you want to keep them.
+- **Breaks:** Start or resume a break from the footer whenever you choose. Optional suggestions occur after 25, 45 or 60 minutes, with a suggested 5, 10 or 15 minute duration. No forced waiting or restriction changes.
+- **History:** Opt in for each session under Breaks & history. Review or delete saved summaries under Configuration > Session history. They are stored under `%LOCALAPPDATA%\LockdownAndFocus\Focus` and contain the task name, timing, self-reported counts and exit reason. Notes and display names are not stored. Unexpected termination may prevent a final summary.
+- The progress tab includes a quick +1 control. All changes in the dialog are applied with Save checkpoint; explicit template saves and note exports take effect immediately.
 
 ## Browser appearance
 

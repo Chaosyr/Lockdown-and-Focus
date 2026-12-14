@@ -51,3 +51,35 @@ for (int index = 0; index < 100; index++)
     lastPrompt = nextPrompt;
 }
 Check(exitPrompts.Next("Raven", "Reading", "end this session").Contains("end this session"), "session termination wording");
+
+var companion = FocusCompanion.Empty;
+Check(!companion.RecordHistory && companion.WorkMinutes == 0, "focus tools opt-in defaults");
+var parsedSteps = FocusCompanion.ParseSteps("  Read\r\n\nReview\n");
+Check(parsedSteps.Length == 2 && parsedSteps.All(step => !step.Completed), "checklist parsing");
+var breakClock = new FocusBreakClock();
+breakClock.Schedule(TimeSpan.Zero, 25);
+Check(breakClock.Due == TimeSpan.FromMinutes(25), "break suggestion");
+breakClock.Start(TimeSpan.FromMinutes(25), 5);
+breakClock.Resume(TimeSpan.FromMinutes(26), 25);
+Check(breakClock.Total == TimeSpan.FromMinutes(1) && breakClock.Due == TimeSpan.FromMinutes(51), "early voluntary resume");
+string historyDir = Path.Combine(Path.GetTempPath(), "laf-test-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var store = new FocusLocalStore(historyDir);
+    Check(!Directory.Exists(historyDir), "store constructor is read only");
+    store.SaveTemplate("Read", new[] { new FocusStep("Chapter 1", true) });
+    Check(store.LoadTemplate("read").Single() == new FocusStep("Chapter 1", false), "reusable template resets checks");
+    var record = new FocusSessionRecord(Guid.NewGuid(), "Read", DateTimeOffset.Now, DateTimeOffset.Now, 60, 5, 1, 3, 1, 2, 1, "Ended session");
+    store.Save(record);
+    store.Save(record);
+    Check(store.Read().Records.Length == 1, "one summary per session");
+    File.WriteAllText(Path.Combine(historyDir, "session-invalid.json"), "{");
+    Check(store.Read().Skipped == 1, "invalid history isolated");
+    store.ClearHistory();
+    Check(store.Read().Records.Length == 0 && store.LoadTemplate("Read").Length == 1, "history deletion preserves templates");
+}
+finally
+{
+    if (Directory.Exists(historyDir))
+        Directory.Delete(historyDir, true);
+}

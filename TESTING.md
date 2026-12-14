@@ -27,3 +27,5 @@ Run the application on Windows with the .NET 10 SDK and WebView2 Runtime. No che
 - Verify progress is optional, new sessions reset it, switching tabs or changing a display name retains it, invalid numeric values are rejected, cancel preserves the checkpoint, due reminders are nonmodal, and reaching the target stops reminders. Verify exit and recovery are unaffected.
 
 - Open, cancel and reopen ordinary exit and session-end verification; check the statement varies between attempts, remains fixed while typing, includes the task and correct action, and handles punctuation/braces in task names. Verify the emergency prompt remains predictable and recovery is unchanged.
+
+- Verify focus-tool tabs, +1, checklist add/remove/check, template save/reload (unchecked), note copy/export, cancellation, break suggestion/resume and history opt-in, history deletion, task switches and storage failure. Ensure no notes or display names appear in history; forced termination may lose the current summary. Verify all exit and recovery behavior is unchanged.

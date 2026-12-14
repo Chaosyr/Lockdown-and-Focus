@@ -10,22 +10,29 @@ internal sealed class FocusProgressWindow : Window
 {
     /// <summary>Last accepted checkpoint, or the original when cancelled.</summary>
     internal FocusProgress Result { get; private set; }
+    /// <summary>Accepted session companion settings.</summary>
+    internal FocusCompanion CompanionResult { get; private set; }
 
     /// <summary>Creates the optional progress and next-action editor.</summary>
     /// <param name="task">Visible task name.</param>
     /// <param name="current">Existing session checkpoint.</param>
-    internal FocusProgressWindow(string task, FocusProgress current)
+    /// <param name="companion">Current checklist, notes and break preferences.</param>
+    /// <param name="store">Local reusable checklist store.</param>
+    internal FocusProgressWindow(string task, FocusProgress current, FocusCompanion companion, FocusLocalStore store)
     {
         Result = current;
-        Title = "Focus progress";
-        Width = 520;
+        CompanionResult = companion;
+        Title = "Focus tools";
+        Width = 660;
         MinWidth = 320;
         MaxHeight = SystemParameters.WorkArea.Height;
         SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
 
-        var panel = new StackPanel { Margin = new Thickness(20) };
+        var root = new DockPanel { Margin = new Thickness(16) };
+        var tabs = new TabControl();
+        var panel = new StackPanel { Margin = new Thickness(12) };
         panel.Children.Add(new TextBlock { Text = task, FontSize = 22, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
         panel.Children.Add(new TextBlock { Text = "Optional checkpoint. Record what you have achieved and what you will do next. You can take breaks or leave regardless of progress.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 12) });
         TextBox Field(string label, string value)
@@ -39,13 +46,97 @@ internal sealed class FocusProgressWindow : Window
         var unit = Field("Units (e.g. pages, lessons)", current.Unit);
         var target = Field("Target (0 = no numerical goal)", current.Target.ToString());
         var completed = Field("Completed", current.Completed.ToString());
+        var increment = new Button { Content = "+1 completed", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
+        increment.Click += (_, _) => { if (int.TryParse(completed.Text, out int value) && value is >= 0 and < 1000000) completed.Text = (value + 1).ToString(); };
+        panel.Children.Add(increment);
         var next = Field("Next action / if distracted, I will…", current.NextAction);
         var intervals = new[] { 0, 15, 25, 45, 60 };
         var reminders = new ComboBox { ItemsSource = intervals.Select(value => value == 0 ? "Off" : value + " minutes").ToArray(), SelectedIndex = Array.IndexOf(intervals, current.CheckInMinutes), Margin = new Thickness(0, 0, 0, 8) };
         panel.Children.Add(new Label { Content = "Gentle check-in reminder", Target = reminders });
         panel.Children.Add(reminders);
+        tabs.Items.Add(new TabItem { Header = "Progress", Content = Scroll(panel) });
+        var checklist = new StackPanel { Margin = new Thickness(12) };
+        checklist.Children.Add(new TextBlock { Text = "Break this task into manageable steps. Save a reusable checklist if desired.", TextWrapping = TextWrapping.Wrap });
+        var steps = new StackPanel { Margin = new Thickness(0, 8, 0, 8) };
+        checklist.Children.Add(steps);
+        void AddStep(FocusStep step)
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
+            var remove = new Button { Content = "Remove", Margin = new Thickness(8, 0, 0, 0) };
+            DockPanel.SetDock(remove, Dock.Right);
+            row.Children.Add(remove);
+            row.Children.Add(new CheckBox { Content = new TextBlock { Text = step.Text, TextWrapping = TextWrapping.Wrap }, IsChecked = step.Completed, VerticalAlignment = VerticalAlignment.Center });
+            remove.Click += (_, _) => steps.Children.Remove(row);
+            steps.Children.Add(row);
+        }
+        FocusStep[] ReadSteps() => steps.Children.OfType<DockPanel>().Select(row => row.Children.OfType<CheckBox>().Single())
+            .Select(check => new FocusStep(((TextBlock)check.Content).Text, check.IsChecked == true)).ToArray();
+        foreach (var step in companion.Steps)
+            AddStep(step);
+        var entry = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 56, MaxLength = 12000 };
+        checklist.Children.Add(new Label { Content = "Add steps (one per line)", Target = entry });
+        checklist.Children.Add(entry);
+        var add = new Button { Content = "Add steps", Margin = new Thickness(0, 6, 0, 6) };
+        add.Click += (_, _) =>
+        {
+            foreach (var step in FocusCompanion.ParseSteps(entry.Text).Take(Math.Max(0, 200 - steps.Children.Count)))
+                AddStep(step);
+            entry.Clear();
+        };
+        checklist.Children.Add(add);
+        var templateStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var template = new Button { Content = "Save reusable checklist for this task", Margin = new Thickness(0, 6, 0, 6) };
+        template.Click += (_, _) =>
+        {
+            if (!FocusDialog.Confirm(this, "Replace the saved checklist with these steps for future sessions? An empty list clears the template.", "Save checklist template"))
+                return;
+            try { store.SaveTemplate(task, ReadSteps()); templateStatus.Text = "Template saved; completion marks are not stored."; }
+            catch (Exception exception) { templateStatus.Text = "Could not save template: " + exception.Message; }
+        };
+        checklist.Children.Add(template);
+        checklist.Children.Add(templateStatus);
+        tabs.Items.Add(new TabItem { Header = "Checklist", Content = Scroll(checklist) });
+
+        var parking = new StackPanel { Margin = new Thickness(12) };
+        parking.Children.Add(new TextBlock { Text = "Park unrelated ideas here instead of switching tasks. Notes stay in memory for this session unless you explicitly copy or export them.", TextWrapping = TextWrapping.Wrap });
+        var notes = new TextBox { Text = companion.Parked, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 160, MaxHeight = 300, MaxLength = 100000, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 8, 0, 8) };
+        parking.Children.Add(notes);
+        var noteStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var copy = new Button { Content = "Copy parked thoughts", Margin = new Thickness(0, 0, 0, 6) };
+        copy.Click += (_, _) =>
+        {
+            try { if (notes.Text.Length > 0) { Clipboard.SetText(notes.Text); noteStatus.Text = "Copied."; } }
+            catch (Exception exception) { noteStatus.Text = exception.Message; }
+        };
+        parking.Children.Add(copy);
+        var export = new Button { Content = "Export thoughts to text file…", Margin = new Thickness(0, 0, 0, 6) };
+        export.Click += (_, _) =>
+        {
+            var file = new Microsoft.Win32.SaveFileDialog { Filter = "Text files (*.txt)|*.txt", FileName = "Parked thoughts.txt", OverwritePrompt = true };
+            if (file.ShowDialog(this) != true)
+                return;
+            try { System.IO.File.WriteAllText(file.FileName, notes.Text); noteStatus.Text = "Thoughts exported."; }
+            catch (Exception exception) { noteStatus.Text = exception.Message; }
+        };
+        parking.Children.Add(export);
+        parking.Children.Add(noteStatus);
+        tabs.Items.Add(new TabItem { Header = "Parking lot", Content = Scroll(parking) });
+
+        var options = new StackPanel { Margin = new Thickness(12) };
+        options.Children.Add(new TextBlock { Text = "Breaks are suggestions. Start or resume one from the footer whenever you want, with no mandatory wait.", TextWrapping = TextWrapping.Wrap });
+        int[] workIntervals = { 0, 25, 45, 60 };
+        int[] breakIntervals = { 5, 10, 15 };
+        var work = new ComboBox { ItemsSource = workIntervals.Select(value => value == 0 ? "Off" : value + " minutes").ToArray(), SelectedIndex = Array.IndexOf(workIntervals, companion.WorkMinutes) };
+        var length = new ComboBox { ItemsSource = breakIntervals.Select(value => value + " minutes").ToArray(), SelectedIndex = Array.IndexOf(breakIntervals, companion.BreakMinutes) };
+        options.Children.Add(new Label { Content = "Suggest a break after", Target = work });
+        options.Children.Add(work);
+        options.Children.Add(new Label { Content = "Suggested break duration", Target = length });
+        options.Children.Add(length);
+        var history = new CheckBox { Content = new TextBlock { Text = "Save a local summary when this session ends", TextWrapping = TextWrapping.Wrap }, IsChecked = companion.RecordHistory, Margin = new Thickness(0, 16, 0, 8) };
+        options.Children.Add(history);
+        options.Children.Add(new TextBlock { Text = "Off by default. History contains task name, times, counts and exit reason, not display names, notes, URLs or keyboard activity. Manage it in Configuration > Session history.", TextWrapping = TextWrapping.Wrap });
+        tabs.Items.Add(new TabItem { Header = "Breaks & history", Content = Scroll(options) });
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
-        panel.Children.Add(status);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         var save = new Button { Content = "Save checkpoint", IsDefault = true, Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 8, 0) };
         var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = new Thickness(12, 6, 12, 6) };
@@ -58,11 +149,24 @@ internal sealed class FocusProgressWindow : Window
                 return;
             }
             Result = result;
+            CompanionResult = new FocusCompanion(ReadSteps(), notes.Text,
+                work.SelectedIndex >= 0 ? workIntervals[work.SelectedIndex] : 0,
+                length.SelectedIndex >= 0 ? breakIntervals[length.SelectedIndex] : 5, history.IsChecked == true);
             DialogResult = true;
         };
         actions.Children.Add(save);
         actions.Children.Add(cancel);
-        panel.Children.Add(actions);
-        Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var footer = new StackPanel();
+        footer.Children.Add(status);
+        footer.Children.Add(actions);
+        DockPanel.SetDock(footer, Dock.Bottom);
+        root.Children.Add(footer);
+        root.Children.Add(tabs);
+        Content = root;
     }
+
+    /// <summary>Provides overflow scrolling for a focus tool tab.</summary>
+    /// <param name="content">Tab content.</param>
+    /// <returns>Scrollable tab surface.</returns>
+    private static ScrollViewer Scroll(UIElement content) => new() { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 }

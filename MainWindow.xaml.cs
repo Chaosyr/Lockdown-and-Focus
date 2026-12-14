@@ -26,6 +26,18 @@ public partial class MainWindow : Window
     private readonly Stopwatch session = new();
     /// <summary>Optional self-reported progress for the current session, never an exit condition.</summary>
     private FocusProgress progress = FocusProgress.Empty;
+    /// <summary>Optional checklist, parking lot and break preferences.</summary>
+    private FocusCompanion companion = FocusCompanion.Empty;
+    /// <summary>Monotonic break scheduler.</summary>
+    private FocusBreakClock breaks = new();
+    /// <summary>Local opt-in history and reusable checklist storage.</summary>
+    private readonly FocusLocalStore focusStore = new();
+    /// <summary>Identity of the current focus session.</summary>
+    private Guid focusSessionId;
+    /// <summary>Wall-clock start for history summaries.</summary>
+    private DateTimeOffset focusSessionStarted;
+    /// <summary>Reason for closing an active session.</summary>
+    private string focusExitOutcome = "Exited";
     /// <summary>Elapsed session time at which the next optional check-in becomes due.</summary>
     private TimeSpan? nextCheckIn;
     /// <summary>Updates the visible session clock.</summary>
@@ -84,9 +96,13 @@ public partial class MainWindow : Window
     {
         SessionTime.Text = session.IsRunning ? $"Elapsed: {(long)session.Elapsed.TotalHours:00}:{session.Elapsed.Minutes:00}:{session.Elapsed.Seconds:00}" : "No active session";
         ProgressButton.IsEnabled = activeTask is not null;
+        BreakButton.IsEnabled = activeTask is not null;
+        BreakButton.Content = breaks.Ends is TimeSpan end ? (end > session.Elapsed ? $"Resume ({(int)Math.Ceiling((end - session.Elapsed).TotalMinutes)} min)" : "Resume (break elapsed)") :
+            breaks.Due is TimeSpan breakDue && session.Elapsed >= breakDue ? "Break suggested…" : "Take a break";
         bool due = nextCheckIn is TimeSpan deadline && session.Elapsed >= deadline && !progress.IsComplete;
-        ProgressButton.Content = activeTask is null ? "Progress…" : due ? "Check-in due…" :
-            progress.Target > 0 ? $"Progress {progress.Completed}/{progress.Target}" : "Progress…";
+        ProgressButton.Content = activeTask is null ? "Focus tools…" : due ? "Check-in due…" :
+            progress.Target > 0 ? $"Progress {progress.Completed}/{progress.Target}" :
+            companion.Steps.Length > 0 ? $"Checklist {companion.CompletedSteps}/{companion.Steps.Length}" : "Focus tools…";
         ProgressButton.ToolTip = activeTask is null ? "Start a task to record optional progress." :
             string.IsNullOrWhiteSpace(progress.NextAction) ? "Record progress or plan the next action." : "Next: " + progress.NextAction;
     }
@@ -96,13 +112,54 @@ public partial class MainWindow : Window
     {
         if (activeTask is null)
             return;
-        var dialog = new FocusProgressWindow(activeTask.TaskName, progress) { Owner = this };
+        var dialog = new FocusProgressWindow(activeTask.TaskName, progress, companion, focusStore) { Owner = this };
         if (dialog.ShowDialog() != true)
             return;
         progress = dialog.Result;
+        bool intervalChanged = companion.WorkMinutes != dialog.CompanionResult.WorkMinutes;
+        companion = dialog.CompanionResult;
+        if (intervalChanged && breaks.Started is null)
+            breaks.Schedule(session.Elapsed, companion.WorkMinutes);
         nextCheckIn = progress.CheckInMinutes > 0 && !progress.IsComplete ?
             session.Elapsed + TimeSpan.FromMinutes(progress.CheckInMinutes) : null;
         RefreshSessionIndicators();
+    }
+
+    /// <summary>Starts or ends a voluntary break without altering the active view or exit rules.</summary>
+    private void Break_Click(object sender, RoutedEventArgs e)
+    {
+        if (activeTask is null)
+            return;
+        if (breaks.Started is not null)
+            breaks.Resume(session.Elapsed, companion.WorkMinutes);
+        else
+            breaks.Start(session.Elapsed, companion.BreakMinutes);
+        RefreshSessionIndicators();
+    }
+
+    /// <summary>Reviews local session history even when no task is active.</summary>
+    private void History_Click(object sender, RoutedEventArgs e) => new FocusHistoryWindow(focusStore) { Owner = this }.ShowDialog();
+
+    /// <summary>Records only opted-in summaries, without making storage success an exit requirement.</summary>
+    /// <param name="outcome">Reason the session ended; not proof of completion.</param>
+    /// <returns>Storage diagnostic, or null.</returns>
+    private string? RecordFocusSession(string outcome)
+    {
+        if (activeTask is null || !companion.RecordHistory || focusSessionId == Guid.Empty)
+            return null;
+        try
+        {
+            TimeSpan elapsed = session.Elapsed;
+            focusStore.Save(new FocusSessionRecord(focusSessionId, activeTask.TaskName, focusSessionStarted,
+                DateTimeOffset.Now, (long)elapsed.TotalSeconds, (long)breaks.TotalAt(elapsed).TotalSeconds,
+                breaks.Count, progress.Target, progress.Completed, companion.Steps.Length, companion.CompletedSteps, outcome));
+            return null;
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine("Focus history save: " + exception.Message);
+            return "Could not save session history: " + exception.Message;
+        }
     }
 
     /// <summary>Updates the workspace header colors when Windows high contrast changes.</summary>
@@ -170,14 +227,23 @@ public partial class MainWindow : Window
                 "Switch focus task"))
             return;
         string? keyboardProblem = null;
+        string? historyProblem = null;
         if (activeTask != task)
         {
+            historyProblem = RecordFocusSession("Switched task");
             keyboardHook.Stop();
             ClearTabs();
             activeTask = task;
             StartupButton.IsEnabled = false;
             session.Restart();
             progress = FocusProgress.Empty;
+            companion = FocusCompanion.Empty;
+            breaks = new FocusBreakClock();
+            focusSessionId = Guid.NewGuid();
+            focusSessionStarted = DateTimeOffset.Now;
+            focusExitOutcome = "Exited";
+            try { companion = companion with { Steps = focusStore.LoadTemplate(task.TaskName) }; }
+            catch (Exception exception) { historyProblem = "Could not load checklist: " + exception.Message; }
             nextCheckIn = null;
             RefreshSessionIndicators();
             FocusRestrictionsEnabled = true;
@@ -210,6 +276,8 @@ public partial class MainWindow : Window
         });
         Status.Text = keyboardProblem is null ? "Focus session active. Both typed exit prompts and Windows recovery remain available." :
             "Focus session active, but keyboard filtering failed: " + keyboardProblem;
+        if (historyProblem is not null)
+            Status.Text += " " + historyProblem;
     }
 
     /// <summary>Expands the original display-name placeholder.</summary>
@@ -525,10 +593,14 @@ public partial class MainWindow : Window
     {
         if (activeTask is null || !ConfirmExitPrompt(false))
             return;
+        string? historyProblem = RecordFocusSession("Ended session");
         keyboardHook.Stop();
         session.Reset();
         activeTask = null;
         progress = FocusProgress.Empty;
+        companion = FocusCompanion.Empty;
+        breaks = new FocusBreakClock();
+        focusSessionId = Guid.Empty;
         nextCheckIn = null;
         RefreshSessionIndicators();
         RefreshStartupButton();
@@ -536,7 +608,7 @@ public partial class MainWindow : Window
         ClearTabs();
         InstructionsTitle.Text = "Choose a task";
         InstructionsTextBlock.Text = "Select a task to begin.";
-        Status.Text = "Session ended. Hosted applications were released.";
+        Status.Text = "Session ended. Hosted applications were released." + (historyProblem is null ? "" : " " + historyProblem);
         ShowSelector();
     }
 
@@ -549,6 +621,7 @@ public partial class MainWindow : Window
         {
             closing = true;
             keyboardHook.Stop();
+            RecordFocusSession(focusExitOutcome);
             ClearTabs();
             return;
         }
@@ -569,6 +642,7 @@ public partial class MainWindow : Window
     private void OnSessionEnding(object sender, SessionEndingCancelEventArgs e)
     {
         keyboardHook.Stop();
+        focusExitOutcome = "Windows session ending";
         allowClose = true;
     }
 
@@ -653,6 +727,7 @@ public partial class MainWindow : Window
                 () => dialog.DialogResult = true, () => dialog.DialogResult = false, null);
             if (dialog.ShowDialog() != true)
                 return;
+            focusExitOutcome = "Emergency exit";
             allowClose = true;
             Close();
         }

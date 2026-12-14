@@ -81,6 +81,7 @@
             <WrapPanel x:Name="ConfigurationActions" HorizontalAlignment="Center" Margin="0,0,0,8">
                 <Button x:Name="ReleaseRestrictionsButton" Content="Disable focus restrictions…" Click="ReleaseRestrictions_Click" Padding="12,6" Margin="0,0,6,4" IsEnabled="False" ToolTip="Release optional keyboard and browser restrictions until a new focus session. Windows recovery remains available."/>
                 <Button x:Name="StartupButton" Content="Startup preference…" Click="Startup_Click" Padding="12,6" Margin="0,0,6,4" ToolTip="Optional launch at Windows sign-in. Change before or after a focus session. Windows startup controls remain available."/>
+                <Button Content="Session history…" Click="History_Click" Padding="12,6" Margin="0,0,6,4"/>
                 <Button Content="Edit tasks" Click="EditTasks_Click" Padding="12,6" Margin="0,0,6,4"/>
                 <Button Content="Reload tasks" Click="ReloadTasks_Click" Padding="12,6" Margin="0,0,6,4"/>
                 <Button Content="End session" Click="EndSession_Click" Padding="12,6" Margin="0,0,6,4"/>
@@ -92,7 +93,8 @@
                     Padding="12,6" ToolTip="Open a task-independent typed emergency exit prompt. Windows recovery remains available."/>
             <Button x:Name="CloseTabButton" DockPanel.Dock="Right" Content="Close current tab" Click="CloseTab_Click"
                     Padding="12,6" Margin="8,0,0,0" IsEnabled="False"/>
-            <Button x:Name="ProgressButton" DockPanel.Dock="Right" Content="Progress…" Click="Progress_Click" Padding="12,6" Margin="8,0,0,0" IsEnabled="False" ToolTip="Set a measurable goal, record progress and choose optional check-in reminders."/>
+            <Button x:Name="BreakButton" DockPanel.Dock="Right" Content="Take a break" Click="Break_Click" Padding="12,6" Margin="8,0,0,0" IsEnabled="False" ToolTip="Start or end a voluntary break."/>
+            <Button x:Name="ProgressButton" DockPanel.Dock="Right" Content="Focus tools…" Click="Progress_Click" Padding="12,6" Margin="8,0,0,0" IsEnabled="False" ToolTip="Progress, checklist, parked thoughts, breaks and history preferences."/>
             <TextBlock x:Name="SessionTime" DockPanel.Dock="Right" Text="No active session" VerticalAlignment="Center" Margin="8,0"/>
             <TextBlock x:Name="Status" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
         </DockPanel>
