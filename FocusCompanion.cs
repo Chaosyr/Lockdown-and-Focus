@@ -328,6 +328,28 @@ internal sealed class FocusLocalStore
     internal FocusLocalStore(string? directory = null) => DirectoryPath = directory ??
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LockdownAndFocus", "Focus");
 
+    /// <summary>Reads the last confirmed task as a selector preference, not a session to resume.</summary>
+    /// <remarks>Older installations without this preference can use their most recently started recorded session.
+    /// This does not enable session history or restore progress.</remarks>
+    /// <returns>Remembered task name, or null when neither a preference nor history exists.</returns>
+    internal string? LoadLastTask()
+    {
+        string path = Path.Combine(DirectoryPath, "last-task.json");
+        if (!File.Exists(path))
+            return Read().Records.OrderByDescending(record => record.Started).FirstOrDefault()?.Task;
+        string? name = JsonSerializer.Deserialize<string>(File.ReadAllText(path));
+        return string.IsNullOrWhiteSpace(name) ? null : name;
+    }
+
+    /// <summary>Remembers a confirmed task without storing progress, display name or session history.</summary>
+    /// <param name="name">Confirmed configured task name.</param>
+    internal void SaveLastTask(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new ArgumentException("A task name is required.", nameof(name));
+        Write(Path.Combine(DirectoryPath, "last-task.json"), name);
+    }
+
     /// <summary>Loads local appearance settings or the original defaults.</summary>
     /// <returns>Validated appearance settings.</returns>
     internal WorkspacePreferences LoadWorkspacePreferences()

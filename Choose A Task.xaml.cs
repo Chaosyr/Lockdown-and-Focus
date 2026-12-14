@@ -20,7 +20,7 @@ public partial class Choose_A_Task : UserControl
         InitializeComponent();
         TextEntry.Text = FocusTasks.ResolveDisplayName(name);
         TaskDropdown.ItemsSource = tasks;
-        TaskDropdown.SelectedItem = tasks.FirstOrDefault(task => task.TaskName == current?.TaskName) ?? tasks.FirstOrDefault();
+        TaskDropdown.SelectedItem = FocusTasks.PreferredTask(tasks, current?.TaskName);
         UpdatePreview();
     }
 

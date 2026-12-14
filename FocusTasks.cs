@@ -25,6 +25,13 @@ public sealed record FocusTask(string TaskName, IReadOnlyList<FocusTool> Tools, 
 /// </summary>
 internal static class FocusTasks
 {
+    /// <summary>Selects the remembered task from the current valid configuration, falling back to the first available task.</summary>
+    /// <param name="tasks">Currently valid configured tasks.</param>
+    /// <param name="preferredName">Active or last confirmed task name.</param>
+    /// <returns>A current task record, or null when none are available.</returns>
+    internal static FocusTask? PreferredTask(IReadOnlyList<FocusTask> tasks, string? preferredName) =>
+        tasks.FirstOrDefault(task => string.Equals(task.TaskName, preferredName, StringComparison.OrdinalIgnoreCase)) ?? tasks.FirstOrDefault();
+
     /// <summary>Default display name when the operator does not supply one.</summary>
     internal const string DefaultDisplayName = "Someone";
 

@@ -233,3 +233,23 @@ Check(FocusTasks.ResolveDisplayName(null) == "Someone" && FocusTasks.ResolveDisp
 Check(FocusTasks.ResolveDisplayName(" Raven ") == "Raven", "trim explicit display name");
 Check(FocusTasks.Personalize("Hey there %PreficedToBeCalled%", "") == "Hey there Someone", "default personalized instructions");
 Check(FocusTasks.Personalize("%PreficedToBeCalled% / %PreficedToBeCalled%", "Raven") == "Raven / Raven", "explicit personalized instructions");
+
+string lastTaskRoot = Path.Combine(Path.GetTempPath(), "laf-last-task-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var lastTaskStore = new FocusLocalStore(lastTaskRoot);
+    var selectionTasks = FocusTasks.Parse(FocusTasks.Example).Tasks;
+    Check(lastTaskStore.LoadLastTask() is null && FocusTasks.PreferredTask(selectionTasks, null) == selectionTasks.First(), "initial task selector default");
+    DateTimeOffset now = DateTimeOffset.UtcNow;
+    lastTaskStore.Save(new FocusSessionRecord(Guid.NewGuid(), "Study", now.AddHours(-2), now.AddHours(-1), 3600, 0, 0, "", 0, 0, 0, 0, "Ended session"));
+    lastTaskStore.Save(new FocusSessionRecord(Guid.NewGuid(), "Reading", now.AddMinutes(-30), now, 1800, 0, 0, "", 0, 0, 0, 0, "Ended session"));
+    Check(lastTaskStore.LoadLastTask() == "Reading", "existing session history selector fallback");
+    Check(FocusTasks.PreferredTask(selectionTasks, "reading")?.TaskName == "Reading", "case insensitive last task match");
+    lastTaskStore.SaveLastTask("Study");
+    Check(lastTaskStore.LoadLastTask() == "Study", "confirmed task preference takes priority over older history");
+    lastTaskStore.ClearHistory();
+    Check(lastTaskStore.LoadLastTask() == "Study" && lastTaskStore.Read().Records.Length == 0, "selector preference independent of history");
+    Check(FocusTasks.PreferredTask(selectionTasks, "Deleted task") == selectionTasks.First(), "removed task fallback");
+    Check(FocusTasks.PreferredTask(Array.Empty<FocusTask>(), "Reading") is null, "empty selector fallback");
+}
+finally { if (Directory.Exists(lastTaskRoot)) Directory.Delete(lastTaskRoot, true); }

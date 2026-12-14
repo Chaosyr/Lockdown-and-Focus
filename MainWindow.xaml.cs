@@ -559,7 +559,13 @@ public partial class MainWindow : Window
     /// <summary>Displays the task selector without disposing the current session's tabs.</summary>
     private void ShowSelector()
     {
-        var selector = new Choose_A_Task(tasks, activeTask, activeName);
+        FocusTask? preferred = activeTask;
+        if (preferred is null)
+        {
+            try { preferred = FocusTasks.PreferredTask(tasks, focusStore.LoadLastTask()); }
+            catch (Exception exception) { Debug.WriteLine("Last task preference: " + exception.Message); }
+        }
+        var selector = new Choose_A_Task(tasks, preferred, activeName);
         selector.OnTaskConfirmed += StartSession;
         ShowView(selector);
     }
@@ -639,6 +645,10 @@ public partial class MainWindow : Window
                 AddToolTab(button);
             }
         }
+        // Remember only an accepted session, never a dropdown highlight or cancelled switch.
+        string? selectionProblem = null;
+        try { focusStore.SaveLastTask(task.TaskName); }
+        catch (Exception exception) { selectionProblem = "Could not remember the selected task: " + exception.Message; }
         activeName = FocusTasks.ResolveDisplayName(name);
         InstructionsTitle.Text = "Your Task: " + Personalize(task.TaskName);
         InstructionsTextBlock.Text = Personalize(task.Instructions);
@@ -653,6 +663,8 @@ public partial class MainWindow : Window
             "Focus session active, but keyboard filtering failed: " + keyboardProblem;
         if (historyProblem is not null)
             Status.Text += " " + historyProblem;
+        if (selectionProblem is not null)
+            Status.Text += " " + selectionProblem;
     }
 
     /// <summary>Expands the original display-name placeholder.</summary>
