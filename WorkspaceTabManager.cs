@@ -33,14 +33,18 @@ internal sealed class WorkspaceTabManager : Window
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var header = WorkspaceDialog.Heading("Manage tabs", "List",
             "Search or reorder tools, open a selected tab, or close selected views. Reordering applies immediately. Retained tabs load only when selected. Configured tools remain available to reopen.");
-        var search = new TextBox { Margin = new Thickness(0, 10, 0, 4) };
-        System.Windows.Automation.AutomationProperties.SetName(search, "Search session tools");
-        header.Children.Add(new Label { Content = "Search tools", Target = search });
-        header.Children.Add(search);
+        var list = new ListBox { SelectionMode = SelectionMode.Extended };
+        var search = WorkspacePicker.Search(header, "Search session tools", list);
+        var filter = new ComboBox
+        {
+            ItemsSource = new[] { "All tools", "Loaded", "Retained", "Not open", "Pinned" },
+            SelectedIndex = 0, Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap)
+        };
+        header.Children.Add(new Label { Content = "Show", Target = filter, Padding = new Thickness(0, 0, 0, WorkspaceDialog.SmallGap) });
+        header.Children.Add(filter);
         var count = new TextBlock { TextWrapping = TextWrapping.Wrap };
         header.Children.Add(count);
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
-        var list = new ListBox { SelectionMode = SelectionMode.Extended };
         WorkspaceDialog.WrapList(list, "Label");
         System.Windows.Automation.AutomationProperties.SetName(list, "Workspace tabs in toolbar order");
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
@@ -60,7 +64,11 @@ internal sealed class WorkspaceTabManager : Window
         var close = ActionButton("Close selected views", "Close");
         var done = ActionButton("Done", "Check");
         done.IsCancel = true;
-        root.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
+        var selectionHint = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
+        var footer = new StackPanel();
+        footer.Children.Add(selectionHint);
+        footer.Children.Add(actions);
+        root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         root.Children.Add(WorkspaceDialog.Surface(list, 4));
         Content = root;
 
@@ -77,21 +85,32 @@ internal sealed class WorkspaceTabManager : Window
             pin.ToolTip = $"Up to {RetainedWorkspaceTab.MaximumPins} fixed shortcuts per task.";
             close.IsEnabled = selected.Any(item => item.IsOpen);
             group.IsEnabled = selected.Length > 0;
+            selectionHint.Text = selected.Length == 0 ? "Choose a visible tool to manage." :
+                selected.Length == 1 ? "Selected: " + selected[0].Name : $"{selected.Length} visible tools selected.";
         }
 
-        void Refresh()
+        void Refresh(bool first = false)
         {
             var previous = list.SelectedItems.Cast<Entry>().Select(item => item.Button).ToHashSet();
             var all = snapshot();
             string query = search.Text.Trim();
-            var visible = all.Where(item => item.Label.Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
+            bool MatchesState(Entry item) => filter.SelectedIndex switch
+            {
+                1 => item.IsOpen && !item.IsRetained,
+                2 => item.IsRetained,
+                3 => !item.IsOpen && !item.IsRetained,
+                4 => item.IsPinned,
+                _ => true
+            };
+            var visible = all.Where(item => MatchesState(item) && item.Label.Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
             list.ItemsSource = visible;
             foreach (var item in visible)
                 if (previous.Contains(item.Button))
                     list.SelectedItems.Add(item);
-            if (list.SelectedItems.Count == 0 && visible.FirstOrDefault(item => item.IsCurrent) is { } current)
+            if (first && list.SelectedItems.Count == 0 && visible.FirstOrDefault(item => item.IsCurrent) is { } current)
                 list.SelectedItem = current;
-            count.Text = $"{visible.Length} of {all.Length} tools · {all.Count(item => item.IsOpen && !item.IsRetained)} loaded · {all.Count(item => item.IsRetained)} retained";
+            count.Text = visible.Length == 0 ? "No matching tools. Clear the search or change the state filter." :
+                $"{visible.Length} of {all.Length} tools · {all.Count(item => item.IsOpen && !item.IsRetained)} loaded · {all.Count(item => item.IsRetained)} retained";
             UpdateActions();
         }
 
@@ -130,14 +149,18 @@ internal sealed class WorkspaceTabManager : Window
             if (selected.Length == 0)
                 return;
             var dialog = new Window { Title = "Resource group", Width = 420, SizeToContent = SizeToContent.Height };
-            var panel = WorkspaceDialog.Heading("Resource group", "List", "Enter a group name for selected resources, or leave blank to remove their grouping.");
+            var heading = WorkspaceDialog.Heading("Resource group", "List", "Enter a group name for selected resources, or leave blank to remove their grouping.");
+            var panel = new StackPanel();
             var input = new TextBox { Text = selected.Select(item => item.Group).Distinct().Count() == 1 ? selected[0].Group : "", Margin = new Thickness(0, 8, 0, 8) };
             panel.Children.Add(input);
             var save = new Button { Content = "Apply group", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding };
             save.Click += (_, _) => dialog.DialogResult = true;
-            panel.Children.Add(save);
-            panel.Children.Add(new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(0, 4, 0, 0) });
-            dialog.Content = WorkspaceDialog.Surface(panel);
+            var groupActions = WorkspaceDialog.Actions();
+            WorkspaceIcons.SetGlyph(save, "Save");
+            groupActions.Children.Add(save);
+            WorkspacePicker.Action(groupActions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
+            dialog.Content = WorkspaceDialog.Form(heading, panel, groupActions);
+            dialog.Loaded += (_, _) => { input.Focus(); input.SelectAll(); };
             if (WorkspaceDialog.Show(dialog, this) == true)
             {
                 assignGroup(selected.Select(item => item.Button).ToArray(), input.Text.Trim());
@@ -157,6 +180,7 @@ internal sealed class WorkspaceTabManager : Window
             DialogResult = true;
         };
         search.TextChanged += (_, _) => Refresh();
+        filter.SelectionChanged += (_, _) => Refresh();
         list.SelectionChanged += (_, _) => UpdateActions();
         list.PreviewKeyDown += (_, args) =>
         {
@@ -166,8 +190,13 @@ internal sealed class WorkspaceTabManager : Window
                 OpenSelected();
             }
         };
-        list.MouseDoubleClick += (_, args) => { if (list.SelectedItems.Count == 1) OpenSelected(); };
-        Refresh();
+        list.MouseDoubleClick += (_, args) =>
+        {
+            if (list.SelectedItems.Count == 1 && args.OriginalSource is DependencyObject source &&
+                ItemsControl.ContainerFromElement(list, source) is ListBoxItem)
+                OpenSelected();
+        };
+        Refresh(first: true);
         Loaded += (_, _) => search.Focus();
     }
 }

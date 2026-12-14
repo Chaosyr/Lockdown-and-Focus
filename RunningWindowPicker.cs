@@ -112,5 +112,6 @@ internal sealed class RunningWindowPicker : Window
         root.Children.Add(WorkspaceDialog.Surface(list, 4));
         Content = root;
         Filter(first: true);
+        Loaded += (_, _) => search.Focus();
     }
 }

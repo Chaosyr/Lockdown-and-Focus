@@ -23,8 +23,8 @@ internal sealed class ExecutablePickerWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var header = WorkspaceDialog.Heading("Find an executable", "Search");
-        header.Children.Add(new TextBlock { Text = "Executable filename (for example, rider64.exe)", TextWrapping = TextWrapping.Wrap });
         var name = new TextBox { Text = initialName, IsReadOnly = ExecutableFileSearch.IsName(initialName), Margin = new Thickness(0, 4, 0, 8) };
+        header.Children.Add(new Label { Content = "Exact executable filename (e.g. rider64.exe)", Target = name, Padding = new Thickness(0, 4, 0, 0) });
         header.Children.Add(name);
         var status = new TextBlock { Text = "Search registered and running applications, or choose a directory.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
         header.Children.Add(status);
@@ -42,7 +42,16 @@ internal sealed class ExecutablePickerWindow : Window
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         var choices = new ListBox();
         WorkspaceDialog.WrapList(choices);
-        root.Children.Add(WorkspaceDialog.Surface(choices, 4));
+        System.Windows.Automation.AutomationProperties.SetName(choices, "Matching executable paths");
+        var results = new DockPanel();
+        var resultsHeader = new StackPanel();
+        var resultFilter = WorkspacePicker.Search(resultsHeader, "Filter discovered paths", choices);
+        var resultCount = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, WorkspaceDialog.SmallGap) };
+        resultsHeader.Children.Add(resultCount);
+        DockPanel.SetDock(resultsHeader, Dock.Top);
+        results.Children.Add(resultsHeader);
+        results.Children.Add(choices);
+        root.Children.Add(WorkspaceDialog.Surface(results, 8));
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         CancellationTokenSource? pending = null;
         bool closed = false;
@@ -67,8 +76,21 @@ internal sealed class ExecutablePickerWindow : Window
             accept.IsEnabled = choices.SelectedItem is string && pending is null;
             selection.Text = choices.SelectedItem is string path ? "Selected executable:" + Environment.NewLine + path : "No executable selected.";
         }
+        void RefreshResults()
+        {
+            string? previous = choices.SelectedItem as string;
+            string query = resultFilter.Text.Trim();
+            var visible = paths.Where(path => path.Contains(query, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray();
+            choices.ItemsSource = visible;
+            choices.SelectedItem = previous is not null && visible.Contains(previous, StringComparer.OrdinalIgnoreCase) ? previous : null;
+            resultCount.Text = paths.Count == 0 ? "No paths discovered yet." :
+                visible.Length == 0 ? "No paths match this filter." : $"{visible.Length} of {paths.Count} discovered paths";
+            UpdateSelection();
+        }
+        resultFilter.TextChanged += (_, _) => RefreshResults();
         choices.SelectionChanged += (_, _) => UpdateSelection();
-        UpdateSelection();
+        RefreshResults();
         async Task Search(string[]? roots)
         {
             if (pending is not null)
@@ -106,9 +128,7 @@ internal sealed class ExecutablePickerWindow : Window
                     return;
                 foreach (string path in found)
                     paths.Add(path);
-                string? previous = choices.SelectedItem as string;
-                choices.ItemsSource = paths.OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray();
-                choices.SelectedItem = previous is not null && paths.Contains(previous) ? previous : null;
+                RefreshResults();
                 status.Text = $"{paths.Count} matching executable(s). {detail}";
             }
             catch (OperationCanceledException) { if (!closed) status.Text = "Search cancelled. Previous results remain available."; }
@@ -125,7 +145,18 @@ internal sealed class ExecutablePickerWindow : Window
                 }
             }
         }
-        name.TextChanged += (_, _) => { paths.Clear(); choices.ItemsSource = null; UpdateSelection(); };
+        name.TextChanged += (_, _) =>
+        {
+            paths.Clear();
+            RefreshResults();
+            status.Text = "Filename changed. Search again or browse to an executable.";
+        };
+        name.PreviewKeyDown += async (_, args) =>
+        {
+            if (args.Key != System.Windows.Input.Key.Enter || pending is not null) return;
+            args.Handled = true;
+            await Search(null);
+        };
         registered.Click += async (_, _) => await Search(null);
         folder.Click += async (_, _) =>
         {
@@ -155,7 +186,7 @@ internal sealed class ExecutablePickerWindow : Window
         };
         accept.Click += (_, _) =>
         {
-            if (choices.SelectedItem is not string path || !File.Exists(path) ||
+            if (pending is not null || choices.SelectedItem is not string path || !File.Exists(path) ||
                 !string.Equals(Path.GetFileName(path), name.Text.Trim(), StringComparison.OrdinalIgnoreCase))
             {
                 status.Text = "The selected executable is no longer available or does not match the requested filename. Search again.";
@@ -171,6 +202,8 @@ internal sealed class ExecutablePickerWindow : Window
         {
             if (ExecutableFileSearch.IsName(initialName))
                 await Search(null);
+            else
+                name.Focus();
         };
     }
 }

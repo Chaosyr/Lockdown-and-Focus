@@ -13,6 +13,7 @@ internal sealed class ApplicationCatalogWindow : Window
         Title = "Application catalogue"; Width = 760; Height = 600; MinWidth = 340; MinHeight = 320;
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var list = new ListBox();
+        System.Windows.Automation.AutomationProperties.SetName(list, "Application catalogue results");
         WorkspacePicker.Describe(list, "Name", "Description");
         var header = WorkspaceDialog.Heading(Title, "App", "Choose a work application to locate its exact executable. Catalogue entries do not launch applications or certify native hosting.");
         var search = WorkspacePicker.Search(header, "Search applications, categories or filenames", list);
@@ -20,6 +21,12 @@ internal sealed class ApplicationCatalogWindow : Window
             SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6) };
         header.Children.Add(new Label { Content = "Category", Target = category, Padding = new Thickness(0, 0, 0, 4) });
         header.Children.Add(category);
+        WorkspacePicker.Action(header, "Reset filters", "Refresh", () =>
+        {
+            category.SelectedIndex = 0;
+            search.Clear();
+            search.Focus();
+        });
         var count = new TextBlock { TextWrapping = TextWrapping.Wrap };
         header.Children.Add(count);
         var footer = new StackPanel();
@@ -55,5 +62,6 @@ internal sealed class ApplicationCatalogWindow : Window
         root.Children.Add(WorkspaceDialog.Surface(list, 4));
         Content = root;
         Refresh();
+        Loaded += (_, _) => search.Focus();
     }
 }

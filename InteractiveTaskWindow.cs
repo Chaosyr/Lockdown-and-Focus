@@ -40,8 +40,12 @@ internal sealed class InteractiveTaskWindow : Window
         ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
         WorkspacePicker.Describe(list, "TaskName", "ToolSummary");
         var listHeading = new TextBlock { Text = "Your tasks · use arrows to reorder", TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) };
-        DockPanel.SetDock(listHeading, Dock.Top);
-        side.Children.Add(listHeading);
+        var listHeader = new StackPanel();
+        listHeader.Children.Add(listHeading);
+        var taskSearch = WorkspacePicker.Search(listHeader, "Filter task names", list);
+        DockPanel.SetDock(listHeader, Dock.Top);
+        side.Children.Add(listHeader);
+        System.Windows.Automation.AutomationProperties.SetName(list, "Tasks in configuration order");
         var sideActions = new WrapPanel();
         DockPanel.SetDock(sideActions, Dock.Bottom);
         side.Children.Add(sideActions);
@@ -58,7 +62,7 @@ internal sealed class InteractiveTaskWindow : Window
             bool narrow = root.ActualWidth < 800;
             DockPanel.SetDock(sideSurface, narrow ? Dock.Top : Dock.Left);
             sideSurface.Width = narrow ? double.NaN : 260;
-            sideSurface.MaxHeight = narrow ? Math.Max(112, root.ActualHeight * .32) : double.PositiveInfinity;
+            sideSurface.MaxHeight = narrow ? Math.Max(180, root.ActualHeight * .43) : double.PositiveInfinity;
             sideSurface.Margin = narrow ? new Thickness(0, 0, 0, WorkspaceDialog.Gap) : new Thickness(0, 0, WorkspaceDialog.Gap, 0);
         }
         root.SizeChanged += (_, _) => Reflow();
@@ -105,22 +109,44 @@ internal sealed class InteractiveTaskWindow : Window
         var toolCount = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
         var toolList = new StackPanel();
         void RefreshToolCount() => toolCount.Text = toolList.Children.Count == 0 ? "No work tools yet. Choose a website or application above." : $"{toolList.Children.Count} work tools · drag grips or use arrows to reorder";
-        var rows = new List<(TextBox Name, TextBox Target, DockPanel Row)>();
+        var rows = new List<(TextBox Name, TextBox Target, DockPanel Row, Button Up, Button Down)>();
+        bool loading = false;
+        void DraftChanged()
+        {
+            if (!loading)
+                status.Text = "Draft changed · Validate or Save tasks to check the configuration.";
+        }
+        void RefreshToolActions()
+        {
+            for (int i = 0; i < rows.Count; i++)
+            {
+                rows[i].Up.IsEnabled = i > 0;
+                rows[i].Down.IsEnabled = i < rows.Count - 1;
+            }
+            RefreshToolCount();
+        }
         // The visual order is the authoritative draft order; existing fields and their unsaved text are retained.
-        void SyncToolOrder() => rows.Sort((first, second) => toolList.Children.IndexOf(first.Row).CompareTo(toolList.Children.IndexOf(second.Row)));
+        void SyncToolOrder()
+        {
+            rows.Sort((first, second) => toolList.Children.IndexOf(first.Row).CompareTo(toolList.Children.IndexOf(second.Row)));
+            RefreshToolActions();
+            DraftChanged();
+        }
         void AddTool(string label, string target)
         {
             var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
             var toolName = new TextBox { Text = label, MinWidth = 64, Margin = new Thickness(0, 0, 8, 4) };
             System.Windows.Automation.AutomationProperties.SetName(toolName, "Tool name");
             var address = new TextBox { Text = target, MinWidth = 64, ToolTip = target, Margin = new Thickness(0, 0, 0, 4) };
-            address.TextChanged += (_, _) => address.ToolTip = address.Text;
+            address.TextChanged += (_, _) => { address.ToolTip = address.Text; DraftChanged(); };
+            toolName.TextChanged += (_, _) => DraftChanged();
             System.Windows.Automation.AutomationProperties.SetName(address, "Tool URL or executable path");
             var remove = Action("Remove", () =>
             {
                 rows.RemoveAll(item => ReferenceEquals(item.Row, row));
                 toolList.Children.Remove(row);
-                RefreshToolCount();
+                RefreshToolActions();
+                DraftChanged();
             });
             var browse = Action("Browse…", () =>
             {
@@ -140,6 +166,7 @@ internal sealed class InteractiveTaskWindow : Window
                 toolList.Children.RemoveAt(index);
                 toolList.Children.Insert(destination, row);
                 SyncToolOrder();
+                row.BringIntoView();
             }
             var up = Action("↑", () => MoveTool(-1));
             var down = Action("↓", () => MoveTool(1));
@@ -170,9 +197,22 @@ internal sealed class InteractiveTaskWindow : Window
             pair.Children.Add(address);
             row.Children.Add(WorkspaceDialog.Surface(pair, 8));
             toolList.Children.Add(row);
-            rows.Add((toolName, address, row));
+            rows.Add((toolName, address, row, up, down));
             EditorRowDrag.Attach(toolList, row, "Drag to reorder tool", SyncToolOrder);
-            RefreshToolCount();
+            RefreshToolActions();
+            if (!loading)
+            {
+                DraftChanged();
+                row.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
+                {
+                    if (toolList.Children.Contains(row))
+                    {
+                        row.BringIntoView();
+                        toolName.Focus();
+                        toolName.SelectAll();
+                    }
+                }));
+            }
         }
         void AddExecutable(string label, string executable)
         {
@@ -248,9 +288,19 @@ internal sealed class InteractiveTaskWindow : Window
         tools.Children.Add(toolCount);
         tools.Children.Add(toolList);
         int selected = -1;
+        int[] visibleIndices = Array.Empty<int>();
         bool updating = false;
+        Button? moveUp = null, moveDown = null, delete = null;
+        void RefreshTaskActions()
+        {
+            bool unfiltered = string.IsNullOrWhiteSpace(taskSearch.Text);
+            if (moveUp is not null) moveUp.IsEnabled = unfiltered && selected > 0;
+            if (moveDown is not null) moveDown.IsEnabled = unfiltered && selected >= 0 && selected < tasks.Count - 1;
+            if (delete is not null) delete.IsEnabled = selected >= 0;
+        }
         void Load(int index)
         {
+            loading = true;
             selected = index;
             tabs.IsEnabled = index >= 0;
             var task = index >= 0 ? tasks[index] : new FocusTask("", Array.Empty<FocusTool>(), "", "");
@@ -261,7 +311,9 @@ internal sealed class InteractiveTaskWindow : Window
             rows.Clear();
             toolList.Children.Clear();
             foreach (var tool in task.Tools) AddTool(tool.Name, tool.Target);
-            RefreshToolCount();
+            RefreshToolActions();
+            loading = false;
+            RefreshTaskActions();
         }
         void Capture()
         {
@@ -269,38 +321,56 @@ internal sealed class InteractiveTaskWindow : Window
             tasks[selected] = new FocusTask(name.Text.Trim(), rows.Select(row => new FocusTool(row.Name.Text.Trim(), row.Target.Text.Trim(),
                 FocusTasks.TryWebUri(row.Target.Text.Trim(), out _))).ToArray(), instructions.Text, icon.Text.Trim());
         }
-        void Refresh(int index)
+        void Refresh(int index, bool reload = true)
         {
             updating = true;
-            list.ItemsSource = null;
-            list.ItemsSource = tasks;
-            list.SelectedIndex = index;
-            listHeading.Text = $"{tasks.Count} configured tasks · use arrows to reorder";
-            if (index >= 0) list.ScrollIntoView(list.SelectedItem);
-            Load(index);
-            updating = false;
+            try
+            {
+                string query = taskSearch.Text.Trim();
+                visibleIndices = Enumerable.Range(0, tasks.Count).Where(i =>
+                    tasks[i].TaskName.Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
+                list.ItemsSource = visibleIndices.Select(i => tasks[i]).ToArray();
+                list.SelectedIndex = Array.IndexOf(visibleIndices, index);
+                listHeading.Text = visibleIndices.Length == 0 ? (tasks.Count == 0 ? "No tasks yet" : "No matching tasks") :
+                    $"{visibleIndices.Length} of {tasks.Count} tasks";
+                if (list.SelectedItem is not null)
+                    list.ScrollIntoView(list.SelectedItem);
+                int visibleSelection = list.SelectedIndex < 0 ? -1 : visibleIndices[list.SelectedIndex];
+                if (reload || visibleSelection != selected)
+                    Load(visibleSelection);
+                else
+                    RefreshTaskActions();
+            }
+            finally { updating = false; }
         }
+        taskSearch.TextChanged += (_, _) =>
+        {
+            if (updating) return;
+            Capture();
+            Refresh(selected, reload: false);
+        };
         list.SelectionChanged += (_, _) =>
         {
             if (updating) return;
-            int index = list.SelectedIndex;
+            int index = list.SelectedIndex < 0 ? -1 : visibleIndices[list.SelectedIndex];
             Capture();
             Refresh(index);
         };
         void MoveTask(int destination)
         {
-            if (selected < 0 || destination < 0 || destination >= tasks.Count || destination == selected)
+            if (!string.IsNullOrWhiteSpace(taskSearch.Text) || selected < 0 || destination < 0 || destination >= tasks.Count || destination == selected)
                 return;
             Capture();
             var task = tasks[selected];
             tasks.RemoveAt(selected);
             tasks.Insert(destination, task);
             Refresh(destination);
+            DraftChanged();
         }
-        var moveUp = Action("↑", () => MoveTask(selected - 1));
-        var moveDown = Action("↓", () => MoveTask(selected + 1));
-        moveUp.ToolTip = "Move task up";
-        moveDown.ToolTip = "Move task down";
+        moveUp = Action("↑", () => MoveTask(selected - 1));
+        moveDown = Action("↓", () => MoveTask(selected + 1));
+        moveUp.ToolTip = "Move task up in configuration order (clear filter first)";
+        moveDown.ToolTip = "Move task down in configuration order (clear filter first)";
         System.Windows.Automation.AutomationProperties.SetName(moveUp, "Move task up");
         System.Windows.Automation.AutomationProperties.SetName(moveDown, "Move task down");
         sideActions.Children.Add(moveUp);
@@ -311,18 +381,30 @@ internal sealed class InteractiveTaskWindow : Window
             string label = "New task";
             for (int i = 2; tasks.Any(task => task.TaskName.Equals(label, StringComparison.OrdinalIgnoreCase)); i++) label = "New task " + i;
             tasks.Add(new FocusTask(label, Array.Empty<FocusTool>(), "", ""));
+            updating = true;
+            taskSearch.Clear();
+            updating = false;
             Refresh(tasks.Count - 1);
+            DraftChanged();
             tabs.SelectedIndex = 0;
             name.Focus();
             name.SelectAll();
         }));
-        sideActions.Children.Add(Action("Delete…", () =>
+        delete = Action("Delete…", () =>
         {
             if (selected < 0 || !FocusDialog.Confirm(this, "Remove this task from the edited configuration?", "Delete task")) return;
             tasks.RemoveAt(selected);
-            Refresh(tasks.Count == 0 ? -1 : Math.Min(selected, tasks.Count - 1));
-        }));
-        name.TextChanged += (_, _) => { if (selected >= 0) selectedHeading.Text = name.Text; };
+            Refresh(-1);
+            DraftChanged();
+        });
+        sideActions.Children.Add(delete);
+        name.TextChanged += (_, _) =>
+        {
+            if (selected >= 0) selectedHeading.Text = name.Text;
+            DraftChanged();
+        };
+        instructions.TextChanged += (_, _) => DraftChanged();
+        icon.TextChanged += (_, _) => DraftChanged();
         actions.Children.Add(Action("Validate", () =>
         {
             try
@@ -348,7 +430,8 @@ internal sealed class InteractiveTaskWindow : Window
             }
             catch (FormatException exception) { status.Text = exception.Message; }
         });
-        saveTasks.IsDefault = true;
+        // Enter in a text field must not unexpectedly persist the entire draft.
+        saveTasks.ToolTip = "Validate and save every configured task";
         actions.Children.Add(saveTasks);
         var cancel = Action("Cancel", () => DialogResult = false);
         cancel.IsCancel = true;

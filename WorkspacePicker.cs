@@ -33,10 +33,15 @@ internal static class WorkspacePicker
     internal static TextBox Search(Panel panel, string label, ListBox results)
     {
         var search = new TextBox { Padding = new Thickness(8, 6, 8, 6) };
+        System.Windows.Automation.AutomationProperties.SetName(search, label);
         panel.Children.Add(new Label { Content = label, Target = search, Padding = new Thickness(0, 6, 0, 4) });
         var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
         var clear = new Button { Content = "Clear", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(6, 0, 0, 0) };
         WorkspaceIcons.SetGlyph(clear, "Close");
+        clear.ToolTip = "Clear " + label.ToLowerInvariant();
+        System.Windows.Automation.AutomationProperties.SetName(clear, clear.ToolTip.ToString());
+        clear.IsEnabled = false;
+        search.TextChanged += (_, _) => clear.IsEnabled = search.Text.Length > 0;
         DockPanel.SetDock(clear, Dock.Right);
         clear.Click += (_, _) => { search.Clear(); search.Focus(); };
         row.Children.Add(clear);
