@@ -14,6 +14,7 @@ internal sealed class EmbeddedWindowHost : HwndHost
     private const int StyleIndex = -16;
     private const int ExtendedStyleIndex = -20;
     private const int Topmost = 0x00000008;
+    private const int DesktopPresentationMask = 0x08040080; // NOACTIVATE, APPWINDOW, TOOLWINDOW.
     private const int Child = 0x40000000;
     private const int Popup = unchecked((int)0x80000000);
     private const int Caption = 0x00C00000;
@@ -25,6 +26,7 @@ internal sealed class EmbeddedWindowHost : HwndHost
     private const uint NoZOrder = 0x0004;
     private const uint NoMove = 0x0002;
     private const uint NoSize = 0x0001;
+    private const uint NoOwnerZOrder = 0x0200;
 
     /// <summary>Native WPF hosting surface.</summary>
     private IntPtr container;
@@ -34,6 +36,8 @@ internal sealed class EmbeddedWindowHost : HwndHost
     private int processId;
     /// <summary>Original top-level window style.</summary>
     private int originalStyle;
+    /// <summary>Original activation and taskbar-related extended style bits.</summary>
+    private int originalDesktopStyle;
     /// <summary>Original top-level window placement.</summary>
     private Placement originalPlacement;
     /// <summary>Original screen rectangle for a normal-window placement fallback.</summary>
@@ -68,11 +72,8 @@ internal sealed class EmbeddedWindowHost : HwndHost
         if (!IsReady || IsAttached || !IsWindow(handle) || GetParent(handle) != IntPtr.Zero ||
             GetWindowThreadProcessId(handle, out uint actualId) == 0 || actualId != (uint)ownerId)
             throw new InvalidOperationException("The window is not a compatible unowned window of the launched process.");
-        Marshal.SetLastPInvokeError(0);
-        int style = GetWindowLong(handle, StyleIndex);
-        int error = Marshal.GetLastPInvokeError();
-        if (style == 0 && error != 0)
-            throw new Win32Exception(error);
+        int style = ReadStyle(handle, StyleIndex);
+        int desktopStyle = ReadStyle(handle, ExtendedStyleIndex) & DesktopPresentationMask;
         if ((style & Child) != 0)
             throw new InvalidOperationException("The selected window is already hosted.");
         var placement = new Placement { Length = Marshal.SizeOf<Placement>() };
@@ -81,6 +82,7 @@ internal sealed class EmbeddedWindowHost : HwndHost
         child = handle;
         processId = ownerId;
         originalStyle = style;
+        originalDesktopStyle = desktopStyle;
         originalPlacement = placement;
         hasOriginalBounds = GetWindowRect(handle, out originalBounds);
         try
@@ -116,6 +118,10 @@ internal sealed class EmbeddedWindowHost : HwndHost
             if (parent == container)
                 ChangeParent(child, IntPtr.Zero);
             ChangeStyle(child, originalStyle);
+            int extended = ReadStyle(child, ExtendedStyleIndex);
+            int restored = (extended & ~DesktopPresentationMask) | originalDesktopStyle;
+            if (restored != extended)
+                ChangeStyle(child, restored, ExtendedStyleIndex);
             // Apply the saved placement even if the frame refresh fails; a placement error must not
             // unnecessarily strand an already restored top-level window.
             bool frameRestored = SetWindowPos(child, IntPtr.Zero, 0, 0, 0, 0, FrameChanged | NoActivate | NoZOrder | NoMove | NoSize);
@@ -139,8 +145,10 @@ internal sealed class EmbeddedWindowHost : HwndHost
                 if (!SetWindowPos(child, IntPtr.Zero, 0, 0, 0, 0, FrameChanged | NoActivate | NoZOrder | NoMove | NoSize))
                     System.Diagnostics.Debug.WriteLine("Window frame refresh failed after placement restoration.");
             }
-            if (GetParent(child) == container)
-                throw new InvalidOperationException("The application window is still attached to the workspace.");
+            if (GetParent(child) != IntPtr.Zero || GetAncestor(child, 2) != child ||
+                GetWindow(child, 4) != IntPtr.Zero || (ReadStyle(child, StyleIndex) & Child) != 0 ||
+                (ReadStyle(child, ExtendedStyleIndex) & DesktopPresentationMask) != originalDesktopStyle)
+                throw new InvalidOperationException("Windows did not restore the original independent desktop window state.");
             PlaceBehindWorkspace(child, behind);
         }
         child = IntPtr.Zero;
@@ -160,7 +168,7 @@ internal sealed class EmbeddedWindowHost : HwndHost
         if ((GetWindowLong(window, ExtendedStyleIndex) & Topmost) != 0 ||
             (GetWindowLong(workspace, ExtendedStyleIndex) & Topmost) != 0)
             return;
-        if (!SetWindowPos(window, workspace, 0, 0, 0, 0, NoActivate | NoMove | NoSize))
+        if (!SetWindowPos(window, workspace, 0, 0, 0, 0, NoActivate | NoMove | NoSize | NoOwnerZOrder))
             System.Diagnostics.Debug.WriteLine("Could not place released window behind workspace: " + Marshal.GetLastPInvokeError());
     }
 
@@ -200,13 +208,28 @@ internal sealed class EmbeddedWindowHost : HwndHost
         container = IntPtr.Zero;
     }
 
+    /// <summary>Reads a window style and distinguishes a zero value from an interop error.</summary>
+    /// <param name="handle">Verified window.</param>
+    /// <param name="index">Style or extended style index.</param>
+    /// <returns>Native style bits.</returns>
+    private static int ReadStyle(IntPtr handle, int index)
+    {
+        Marshal.SetLastPInvokeError(0);
+        int style = GetWindowLong(handle, index);
+        int error = Marshal.GetLastPInvokeError();
+        if (style == 0 && error != 0)
+            throw new Win32Exception(error);
+        return style;
+    }
+
     /// <summary>Sets a window style and checks ambiguous zero return values.</summary>
     /// <param name="handle">Verified target window.</param>
     /// <param name="style">Requested style flags.</param>
-    private static void ChangeStyle(IntPtr handle, int style)
+    /// <param name="index">Style or extended style index.</param>
+    private static void ChangeStyle(IntPtr handle, int style, int index = StyleIndex)
     {
         Marshal.SetLastPInvokeError(0);
-        int previous = SetWindowLong(handle, StyleIndex, style);
+        int previous = SetWindowLong(handle, index, style);
         int error = Marshal.GetLastPInvokeError();
         if (previous == 0 && error != 0)
             throw new Win32Exception(error);
@@ -249,6 +272,10 @@ internal sealed class EmbeddedWindowHost : HwndHost
     private static extern bool IsWindow(IntPtr handle);
     [DllImport("user32.dll")]
     private static extern IntPtr GetParent(IntPtr handle);
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetAncestor(IntPtr handle, uint flags);
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetWindow(IntPtr handle, uint command);
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(IntPtr handle, out uint processId);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
