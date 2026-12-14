@@ -543,7 +543,7 @@ public partial class Apps : UserControl, IDisposable
                 RefreshButton.IsEnabled = true;
                 RestartButton.IsEnabled = true;
                 if (mode == ApplicationPresentationMode.NativeEmbedding && source.IsCancellationRequested && selected && !manuallyReleased && IsLoaded && process is not null && !host.IsAttached)
-                    Dispatcher.BeginInvoke(new Action(() => _ = AttachAsync()), DispatcherPriority.Loaded);
+                    _ = Dispatcher.BeginInvoke(new Action(() => _ = AttachAsync()), DispatcherPriority.Loaded);
             }
         }
     }

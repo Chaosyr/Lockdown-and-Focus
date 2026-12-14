@@ -271,7 +271,7 @@ internal static class CaptureInterop
             }
             Marshal.ThrowExceptionForHR(hr);
             Guid iid = DxgiDevice;
-            Marshal.ThrowExceptionForHR(Marshal.QueryInterface(device, ref iid, out dxgi));
+            Marshal.ThrowExceptionForHR(Marshal.QueryInterface(device, in iid, out dxgi));
             Marshal.ThrowExceptionForHR(CreateDirect3D11DeviceFromDXGIDevice(dxgi, out projected));
             return MarshalInterface<IDirect3DDevice>.FromAbi(projected) ?? throw new InvalidOperationException("No Direct3D device was returned.");
         }

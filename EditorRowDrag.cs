@@ -65,7 +65,7 @@ internal static class EditorRowDrag
             return FocusCompanion.TryDropDestination(source, target, args.GetPosition(row).Y >= row.ActualHeight / 2,
                 panel.Children.Count, out destination);
         }
-        row.PreviewDragOver += (_, args) =>
+        row.PreviewDragOver += (sender, args) =>
         {
             if (!args.Data.GetDataPresent(format, false))
                 return;
