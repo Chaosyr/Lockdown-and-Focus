@@ -7,6 +7,14 @@ static void Check(bool condition, string name)
     Console.WriteLine("PASS: " + name);
 }
 
+Check(NotebookLayoutMath.DragWidth(340, 900, 800, 1600) == 440, "notebook drag left widens");
+Check(NotebookLayoutMath.DragWidth(340, 900, 960, 1600) == 280, "notebook drag right narrows");
+Check(NotebookLayoutMath.DragWidth(340, 900, 0, 1000) == 520 &&
+    NotebookLayoutMath.DragWidth(340, 900, 1500, 1000) == 220, "notebook drag clamps at both bounds");
+Check(NotebookLayoutMath.DragWidth(340, 900, 900, 1600) == 340 &&
+    NotebookLayoutMath.Clamp(500, 640) == 640 * 0.52 &&
+    NotebookLayoutMath.Clamp(500, 1600) == 500, "notebook no movement and responsive width bounds");
+
 var sample = FocusTasks.Parse(FocusTasks.Example);
 Check(sample.Tasks.Count == 2 && sample.Problems.Count == 0, "sample tasks");
 var quoted = FocusTasks.Parse("Study,[Dictionary:https://example.com],\"Read, then write\",");

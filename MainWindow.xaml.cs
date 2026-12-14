@@ -52,6 +52,12 @@ public partial class MainWindow : Window
     private bool synchronizingNotebook;
     /// <summary>Preferred sidebar width for this workspace instance, in device-independent pixels.</summary>
     private double notebookWidth = 340;
+    /// <summary>Pointer coordinate in the stationary workspace grid at the beginning of a divider drag.</summary>
+    private double notebookDragOrigin;
+    /// <summary>Actual sidebar width before the current divider drag.</summary>
+    private double notebookDragWidth;
+    /// <summary>Requested sidebar width during a drag; no native presentation geometry changes until release.</summary>
+    private double? notebookDragTarget;
     /// <summary>Most recent quick completion, or -1.</summary>
     private int undoStepIndex = -1;
     /// <summary>Last cached tool selected during this session.</summary>
@@ -920,8 +926,6 @@ public partial class MainWindow : Window
             return;
         if (NotebookPanel.Visibility == Visibility.Visible)
         {
-            if (NotebookColumn.ActualWidth > 0)
-                notebookWidth = NotebookColumn.ActualWidth;
             if (taskCheckpointPending)
                 SaveTaskCheckpoint();
             HideNotebook();
@@ -941,13 +945,11 @@ public partial class MainWindow : Window
     /// <param name="width">Requested sidebar width in device-independent pixels.</param>
     private void ResizeNotebook(double width)
     {
-        double available = WorkspaceContent.ActualWidth;
-        double maximum = Math.Max(0, available > 0 ? available * 0.52 : 520);
-        double minimum = Math.Min(220, maximum);
+        var bounds = NotebookLayoutMath.Bounds(WorkspaceContent.ActualWidth);
         NotebookColumn.MinWidth = 0;
-        NotebookColumn.MaxWidth = maximum;
-        NotebookColumn.MinWidth = minimum;
-        NotebookColumn.Width = new GridLength(Math.Clamp(width, minimum, maximum));
+        NotebookColumn.MaxWidth = bounds.Maximum;
+        NotebookColumn.MinWidth = bounds.Minimum;
+        NotebookColumn.Width = new GridLength(NotebookLayoutMath.Clamp(width, WorkspaceContent.ActualWidth));
     }
 
     /// <summary>Retains the notebook's preferred width while keeping space for the current tool.</summary>
@@ -957,19 +959,59 @@ public partial class MainWindow : Window
             ResizeNotebook(notebookWidth);
     }
 
-    /// <summary>Remembers the user's explicit divider adjustment within this workspace instance.</summary>
+    /// <summary>Records the starting pointer and width without moving the current application.</summary>
+    private void NotebookSplitter_DragStarted(object sender, System.Windows.Controls.Primitives.DragStartedEventArgs e)
+    {
+        notebookDragTarget = null;
+        if (closing || NotebookPanel.Visibility != Visibility.Visible)
+            return;
+        notebookDragOrigin = Mouse.GetPosition(WorkspaceContent).X;
+        notebookDragWidth = NotebookColumn.ActualWidth;
+        notebookDragTarget = notebookDragWidth;
+        NotebookResizeHint.Text = $"Width: {notebookDragWidth:0} DIP · release to apply";
+        NotebookResizeHint.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>Updates the requested width in stationary workspace coordinates, without a native overlay or relayout.</summary>
+    private void NotebookSplitter_DragDelta(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
+    {
+        if (notebookDragTarget is null || closing || NotebookPanel.Visibility != Visibility.Visible)
+            return;
+        notebookDragTarget = NotebookLayoutMath.DragWidth(notebookDragWidth, notebookDragOrigin,
+            Mouse.GetPosition(WorkspaceContent).X, WorkspaceContent.ActualWidth);
+        NotebookResizeHint.Text = $"Width: {notebookDragTarget.Value:0} DIP · release to apply";
+    }
+
+    /// <summary>Commits the requested pixel width once on release instead of reading stale WPF layout geometry.</summary>
     private void NotebookSplitter_DragCompleted(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
     {
-        if (NotebookPanel.Visibility == Visibility.Visible)
-        {
-            notebookWidth = NotebookColumn.ActualWidth;
-            ResizeNotebook(notebookWidth);
-        }
+        double? requested = notebookDragTarget;
+        notebookDragTarget = null;
+        NotebookResizeHint.Visibility = Visibility.Collapsed;
+        if (e.Canceled || closing || requested is null || NotebookPanel.Visibility != Visibility.Visible ||
+            Math.Abs(requested.Value - notebookDragWidth) < 0.5)
+            return;
+        notebookWidth = NotebookLayoutMath.Clamp(requested.Value, WorkspaceContent.ActualWidth);
+        ResizeNotebook(notebookWidth);
+    }
+
+    /// <summary>Offers a keyboard alternative to dragging the notebook divider.</summary>
+    private void NotebookSplitter_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (closing || NotebookPanel.Visibility != Visibility.Visible || Keyboard.Modifiers != ModifierKeys.None ||
+            e.Key is not (Key.Left or Key.Right))
+            return;
+        double current = NotebookColumn.Width.Value;
+        notebookWidth = NotebookLayoutMath.Clamp(current + (e.Key == Key.Left ? 24 : -24), WorkspaceContent.ActualWidth);
+        ResizeNotebook(notebookWidth);
+        e.Handled = true;
     }
 
     /// <summary>Hides the notebook without modifying the accepted task text or the selected tool.</summary>
     private void HideNotebook()
     {
+        notebookDragTarget = null;
+        NotebookResizeHint.Visibility = Visibility.Collapsed;
         NotebookPanel.Visibility = Visibility.Collapsed;
         NotebookSplitter.Visibility = Visibility.Collapsed;
         NotebookColumn.MinWidth = 0;

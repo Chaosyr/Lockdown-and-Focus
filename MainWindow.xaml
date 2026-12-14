@@ -237,10 +237,33 @@
                 <ColumnDefinition x:Name="NotebookColumn" Width="0"/>
             </Grid.ColumnDefinitions>
             <ContentControl x:Name="MainContentFrame" Grid.Column="0" Margin="16" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
-            <GridSplitter x:Name="NotebookSplitter" Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch"
-                          ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" ShowsPreview="True" Visibility="Collapsed"
-                          Background="{DynamicResource WorkspaceSeparatorBrush}" DragCompleted="NotebookSplitter_DragCompleted"
-                          AutomationProperties.Name="Resize notebook sidebar"/>
+            <Thumb x:Name="NotebookSplitter" Grid.Column="1" Width="8" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                   Cursor="SizeWE" Focusable="True" IsTabStop="True" Visibility="Collapsed"
+                   Background="{DynamicResource WorkspaceSeparatorBrush}"
+                   DragStarted="NotebookSplitter_DragStarted" DragDelta="NotebookSplitter_DragDelta"
+                   DragCompleted="NotebookSplitter_DragCompleted" PreviewKeyDown="NotebookSplitter_KeyDown"
+                   AutomationProperties.Name="Resize notebook sidebar"
+                   AutomationProperties.HelpText="Drag left to widen or right to narrow. Keyboard: Left and Right arrows."
+                   ToolTip="Drag left to widen the notebook, right to narrow it. Release to apply. Use Left or Right when focused.">
+                <Thumb.Template>
+                    <ControlTemplate TargetType="{x:Type Thumb}">
+                        <Border x:Name="Grip" Background="Transparent" Padding="2,0">
+                            <Border Background="{TemplateBinding Background}" CornerRadius="1"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Grip" Property="Background" Value="{DynamicResource WorkspaceConfigurationBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Grip" Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"/>
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="Grip" Property="Background" Value="{DynamicResource WorkspaceConfigurationBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Thumb.Template>
+            </Thumb>
             <Border x:Name="NotebookPanel" Grid.Column="2" Visibility="Collapsed" Margin="0,4,4,4" Padding="12" CornerRadius="4"
                     Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}" BorderThickness="1">
                 <DockPanel LastChildFill="True">
@@ -255,6 +278,8 @@
                             </StackPanel>
                         </DockPanel>
                         <TextBlock x:Name="NotebookTask" TextWrapping="Wrap" Margin="0,8,0,4" Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
+                        <TextBlock x:Name="NotebookResizeHint" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,4"
+                                   Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
                         <TextBlock Text="Markdown notes are stored locally for this task." TextWrapping="Wrap" Margin="0,0,0,8"/>
                         <WrapPanel Margin="0,0,0,6">
                             <CheckBox x:Name="NotebookPreviewMode" Content="Live preview" Click="NotebookMode_Click" Margin="0,0,8,4" ToolTip="Show formatted Markdown alongside the editable source."/>

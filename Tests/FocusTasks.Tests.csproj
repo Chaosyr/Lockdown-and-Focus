@@ -8,6 +8,7 @@
   <ItemGroup>
     <Compile Include="../FocusTasks.cs" Link="FocusTasks.cs" />
     <Compile Include="../NotebookMarkup.cs" Link="NotebookMarkup.cs" />
+    <Compile Include="../NotebookLayoutMath.cs" Link="NotebookLayoutMath.cs" />
     <Compile Include="../NotebookMarkdownParser.cs" Link="NotebookMarkdownParser.cs" />
     <PackageReference Include="Markdig" Version="1.6.0" />
     <Compile Include="../FocusProgress.cs" Link="FocusProgress.cs" />
