@@ -36,7 +36,7 @@ public partial class MainWindow : Window
     private readonly List<UserControl> toolRecency = new();
     /// <summary>Current task overview, separate from the configuration selector and cached tools.</summary>
     private ScrollViewer? sessionLanding;
-    /// <summary>Session-local preference for the compact presentation.</summary>
+    /// <summary>Current workspace-wide presentation mode, initialized from the saved default at startup and each new session.</summary>
     private bool compactView;
     /// <summary>Monotonic break scheduler.</summary>
     private FocusBreakClock breaks = new();
@@ -122,6 +122,7 @@ public partial class MainWindow : Window
         RefreshStartupButton();
         try { workspacePreferences = focusStore.LoadWorkspacePreferences(); }
         catch (Exception exception) { Status.Text = "Could not load workspace settings: " + exception.Message; }
+        compactView = workspacePreferences.StartCompact;
         ApplyWorkspacePreferences();
     }
 
@@ -164,8 +165,7 @@ public partial class MainWindow : Window
         QuickDecrementButton.IsEnabled = progress.Completed > 0;
         RefreshProgressStrip();
         RefreshHistoryIndicator();
-        HistoryButton.Visibility = compactView && activeTask is not null && MainContentFrame.Content is UserControl currentView &&
-            tabs.Values.Any(entry => ReferenceEquals(entry.View, currentView)) && historyError is null ? Visibility.Collapsed : Visibility.Visible;
+        RefreshHistoryVisibility();
         ProgressButton.IsEnabled = activeTask is not null;
         BreakButton.IsEnabled = activeTask is not null;
         BreakButton.Content = breaks.Ends is TimeSpan end ? (end > session.Elapsed ? $"Resume ({(int)Math.Ceiling((end - session.Elapsed).TotalMinutes)} min)" : "Resume (break elapsed)") :
@@ -336,21 +336,21 @@ public partial class MainWindow : Window
     /// <summary>Changes presentation only, retaining task instructions, toolbar and recovery.</summary>
     private void ApplyCompactLayout()
     {
-        bool toolOpen = activeTask is not null && MainContentFrame.Content is UserControl view &&
-            tabs.Values.Any(entry => ReferenceEquals(entry.View, view));
-        bool compact = compactView && toolOpen;
-        CompactButton.Visibility = toolOpen ? Visibility.Visible : Visibility.Collapsed;
+        bool compact = compactView;
         CompactButton.Content = compact ? "Full view" : "Compact view";
         InstructionsTitle.FontSize = compact ? Math.Min(22, workspacePreferences.HeadingSize) : workspacePreferences.HeadingSize;
         FitInstructionText(compact);
         ToolbarHelper.Visibility = !compact && workspacePreferences.ShowHelper ? Visibility.Visible : Visibility.Collapsed;
         MainContentFrame.Margin = new Thickness(compact ? Math.Min(4, workspacePreferences.ContentMargin) : workspacePreferences.ContentMargin);
-        HistoryButton.Visibility = compact && historyError is null ? Visibility.Collapsed : Visibility.Visible;
+        RefreshHistoryVisibility();
         NextActionText.TextWrapping = compact ? TextWrapping.NoWrap : TextWrapping.Wrap;
         NextActionText.TextTrimming = compact ? TextTrimming.CharacterEllipsis : TextTrimming.None;
         Status.TextWrapping = compact ? TextWrapping.NoWrap : TextWrapping.Wrap;
         Status.TextTrimming = compact ? TextTrimming.CharacterEllipsis : TextTrimming.None;
     }
+
+    /// <summary>Suppresses the redundant footer history shortcut consistently in compact mode, retaining errors and access through Configuration.</summary>
+    private void RefreshHistoryVisibility() => HistoryButton.Visibility = compactView && historyError is null ? Visibility.Collapsed : Visibility.Visible;
 
     /// <summary>Fits the personalized instructions to the actual layout width using WPF text metrics.</summary>
     /// <param name="compact">Whether the compact presentation is active.</param>
@@ -425,12 +425,13 @@ public partial class MainWindow : Window
     /// <param name="page">Initially selected settings section.</param>
     private void OpenWorkspaceSettings(WorkspaceSettingsPage page)
     {
-        var dialog = new WorkspacePreferencesWindow(workspacePreferences, page) { Owner = this };
+        var dialog = new WorkspacePreferencesWindow(workspacePreferences, page, compactView) { Owner = this };
         if (WorkspaceDialog.Show(dialog, this) != true) return;
         try
         {
             focusStore.SaveWorkspacePreferences(dialog.Result);
             workspacePreferences = dialog.Result;
+            compactView = dialog.CompactViewResult;
             ApplyWorkspacePreferences();
         }
         catch (Exception exception) { Status.Text = "Could not save workspace settings: " + exception.Message; }

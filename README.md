@@ -252,3 +252,6 @@ The task toolbar includes Task home during a session; it opens a resource overvi
 
 
 Virtual embedding visibility follow-up: after exact geometry and own-region verification, an explicit alignment can place the normal target at the top of ordinary Z-order once without activation, topmost, parent or ownership changes. A center-point native hit test verifies the opening reaches the selected target; this does not verify rendered pixels. Layout realignment does not repeat the Z-order adjustment. Unrelated foreground still ends alignment and now logs the HWND, PID and root. A direct Realign action is available after a stopped presentation.
+
+
+Compact presentation applies throughout the workspace, including Configuration before and during sessions, Task home and all browser/application tools. The footer toggle is always available and changes only the current presentation. Visibility settings separate **Use compact view now** (applied on Save) from the saved default at application launch and new sessions; Cancel leaves both unchanged. The settings sample previews the current compact mode. History remains available in Configuration and history errors remain visible in the footer.

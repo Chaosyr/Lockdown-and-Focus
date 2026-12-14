@@ -125,3 +125,9 @@ On December 14, 2026 the owner reported that emergency exit and exit via Configu
 ### Virtual visibility follow-up (Windows verification pending)
 
 - Reproduce the accepted 1910×685 rectangle at 96 DPI with an initially maximized target. Verify the own-region center is excluded, header is retained, the one-time ordinary Z-order request does not activate or make the target topmost, and the center hit resolves to the exact selected HWND. Confirm actual rendered content is visible and interactive; the hit test alone is not evidence of rendering. Check both foreground transitions, layout realignment without repeated stacking, unrelated foreground diagnostics, direct Realign and Release, restoration, cancellation and independent OS recovery. Test a covered target and verify a visible failure rather than a misleading success.
+
+
+### Workspace-wide compact mode (Windows verification pending)
+
+- Toggle Compact / Full view on the startup Configuration selector, during a session on Configuration, Task home and a browser/native tool. Confirm the same heading/instruction caps, helper visibility, content margin and text trimming across views, with task selection, cached views, progress, clock and restriction release unchanged. Verify emergency exit and Configuration menus remain accessible, including History. Wait for multiple timer ticks and confirm history shortcut does not reappear unless an error occurs.
+- Change Use compact view now in Visibility, verify the sample changes, Save and check the current workspace; Cancel must not apply changes. Change only the saved default, verify the current mode is unchanged, restart the application or explicitly start a new task and verify the new default. Confirm same-task continuation does not reset the mode. Restore defaults resets both mode and default only on Save.

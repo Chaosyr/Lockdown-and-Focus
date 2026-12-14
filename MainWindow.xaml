@@ -170,7 +170,7 @@
             <StackPanel>
                 <WrapPanel x:Name="FooterActions" HorizontalAlignment="Right">
             <Button x:Name="RefocusButton" Content="Refocus…" Click="Refocus_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Review your next action and return to work without restarting the session."/>
-            <Button x:Name="CompactButton" Content="Compact view" Click="Compact_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Expand the working area without changing the active tool."/>
+            <Button x:Name="CompactButton" Content="Compact view" Click="Compact_Click" Padding="8,6" Margin="4,0,4,4" ToolTip="Toggle compact presentation across Configuration, Task home and all tools without changing the session."/>
             <Button x:Name="PreviousToolButton" Content="Previous tool" Click="PreviousTool_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Switch to the previously viewed cached tool."/>
             <Button x:Name="CloseTabButton" Content="Close current tab" Click="CloseTab_Click"
                     Padding="12,6" Margin="4,0,4,4" IsEnabled="False" Visibility="Collapsed"/>

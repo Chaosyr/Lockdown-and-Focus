@@ -18,13 +18,17 @@ internal sealed class WorkspacePreferencesWindow : Window
 {
     /// <summary>Accepted preferences; unchanged when cancelled.</summary>
     internal WorkspacePreferences Result { get; private set; }
+    /// <summary>Accepted current workspace mode, independent of the persisted default for future sessions.</summary>
+    internal bool CompactViewResult { get; private set; }
 
     /// <summary>Creates the theme, layout and visibility editor with a live sample.</summary>
     /// <param name="current">Existing presentation settings.</param>
     /// <param name="page">Initially selected preferences section.</param>
-    internal WorkspacePreferencesWindow(WorkspacePreferences current, WorkspaceSettingsPage page = WorkspaceSettingsPage.Theme)
+    /// <param name="compactView">Whether the current workspace is compact.</param>
+    internal WorkspacePreferencesWindow(WorkspacePreferences current, WorkspaceSettingsPage page = WorkspaceSettingsPage.Theme, bool compactView = false)
     {
         Result = current;
+        CompactViewResult = compactView;
         Title = "Workspace settings";
         Width = 780;
         Height = 720;
@@ -35,6 +39,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var preview = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
         var previewTitle = new TextBlock { Text = "Your Task: Focus session", TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
+        var previewHelper = new TextBlock { Text = "Below are tabs you may switch to.", TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 2, 0, 2) };
         var previewBar = new Border { Padding = new Thickness(8, 4, 8, 4) };
         var previewTabs = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center };
         var config = new TextBlock { Text = "⚙ Configuration", Margin = new Thickness(4) };
@@ -46,6 +51,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         var sample = new TextBlock { Text = "Complete the next useful step.", TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4) };
         var detail = new TextBlock { Text = "Next: Continue the current task", TextAlignment = TextAlignment.Center, Margin = new Thickness(4) };
         preview.Children.Add(previewTitle);
+        preview.Children.Add(previewHelper);
         preview.Children.Add(previewBar);
         preview.Children.Add(sample);
         preview.Children.Add(detail);
@@ -136,7 +142,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         var icons = Toggle("Show application icons", current.ShowIcons);
         var capture = Toggle("Show quick thought capture", current.ShowQuickCapture);
         var strip = Toggle("Show recorded progress strip", current.ShowProgressStrip);
-        var compact = Toggle("Prefer compact view in new sessions", current.StartCompact);
+        var compactNow = Toggle("Use compact view now (all workspace views)", compactView);
+        var compact = Toggle("Start in compact view at launch and in new sessions", current.StartCompact);
+        visibility.Children.Add(new TextBlock { Text = "The current mode takes effect on Save and stays the same across Configuration, Task home and tools. The default is used at launch and when starting a new session.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) });
         var behavior = new StackPanel { Margin = new Thickness(12) };
         tabs.Items.Add(new TabItem { Header = "Session behavior", Content = Scroll(behavior) });
         var shortcuts = new CheckBox { Content = "Extended distraction shortcut filtering (next session)", IsChecked = current.ExtendedShortcuts, Margin = new Thickness(0, 4, 0, 8) };
@@ -171,13 +179,16 @@ internal sealed class WorkspacePreferencesWindow : Window
             }
             status.Text = SystemParameters.HighContrast ? "High contrast is active; the actual workspace uses system colors." : "";
             preview.Background = Brush(value.Background);
-            previewTitle.Foreground = sample.Foreground = active.Foreground = Brush(value.TextColor);
+            previewTitle.Foreground = previewHelper.Foreground = sample.Foreground = active.Foreground = Brush(value.TextColor);
             config.Foreground = detail.Foreground = Brush(value.Accent);
             previewBar.Background = Brush(value.Toolbar);
             activeSurface.Background = Brush(value.Selection);
             activeSurface.BorderBrush = Brush(value.Accent);
-            previewTitle.FontSize = value.HeadingSize * 0.65;
-            sample.FontSize = (value.InstructionSize ?? value.HeadingSize) * 0.65;
+            bool isCompact = compactNow.IsChecked == true;
+            previewTitle.FontSize = (isCompact ? Math.Min(22, value.HeadingSize) : value.HeadingSize) * 0.65;
+            sample.FontSize = value.FitInstructionSize(isCompact, _ => true) * 0.65;
+            previewHelper.FontSize = value.DetailSize * 0.65;
+            previewHelper.Visibility = !isCompact && value.ShowHelper ? Visibility.Visible : Visibility.Collapsed;
             config.FontSize = active.FontSize = value.ToolbarTextSize;
             activeSurface.Padding = new Thickness(value.TabSpacing, value.TabVerticalSpacing, value.TabSpacing, value.TabVerticalSpacing);
             detail.FontSize = value.DetailSize;
@@ -206,7 +217,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         minimumInstruction.IsEnabled = autoFit.IsChecked == true;
         foreach (var field in colorFields) field.TextChanged += (_, _) => UpdatePreview();
         foreach (var slider in sliders) slider.ValueChanged += (_, _) => UpdatePreview();
-        foreach (var check in new[] { next, helper, clock, icons, capture })
+        foreach (var check in new[] { next, helper, clock, icons, capture, compactNow })
         {
             check.Checked += (_, _) => UpdatePreview();
             check.Unchecked += (_, _) => UpdatePreview();
@@ -223,7 +234,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             details.Value = value.DetailSize; footerSize.Value = value.FooterSize; margin.Value = value.ContentMargin;
             next.IsChecked = value.ShowNextAction; helper.IsChecked = value.ShowHelper; clock.IsChecked = value.ShowClock;
             icons.IsChecked = value.ShowIcons; capture.IsChecked = value.ShowQuickCapture;
-            strip.IsChecked = value.ShowProgressStrip; compact.IsChecked = value.StartCompact; shortcuts.IsChecked = value.ExtendedShortcuts; windowsKey.IsChecked = value.MaskWindowsKey; historyDefault.IsChecked = value.RecordHistoryByDefault;
+            strip.IsChecked = value.ShowProgressStrip; compactNow.IsChecked = value.StartCompact; compact.IsChecked = value.StartCompact; shortcuts.IsChecked = value.ExtendedShortcuts; windowsKey.IsChecked = value.MaskWindowsKey; historyDefault.IsChecked = value.RecordHistoryByDefault;
             UpdatePreview();
         };
         var save = new Button { Content = "Save", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
@@ -232,6 +243,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             var value = Read();
             if (!value.IsValid) { UpdatePreview(); return; }
             Result = value;
+            CompactViewResult = compactNow.IsChecked == true;
             DialogResult = true;
         };
         actions.Children.Add(reset);
