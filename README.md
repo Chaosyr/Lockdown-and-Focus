@@ -201,3 +201,7 @@ Opted-in history now saves immediately when Save checkpoint enables recording, w
 ### Configuration navigation and desktop restoration
 
 Click Configuration to return to task selection, automatically releasing an embedded native window. The configuration command strip groups Tasks, Appearance, Focus, History, Application and Session into keyboard-accessible menus. Appearance opens the corresponding Theme, Sizing or Visibility section directly; Focus opens Session behavior. Resume last tool remains a direct button. The footer history and emergency exit remain directly available. On ordinary exit, emergency exit, task switch or session end, cached native views cancel pending attachment/relaunch and attempt desktop restoration before their WPF hosts are unloaded. Application processes are not terminated. Original window style and placement are restored when Windows allows; a saved screen rectangle provides a normal-window fallback. Windows interop and abrupt termination can still prevent full restoration.
+
+### Dialog layout conventions
+
+Application-owned dialogs use consistent 16-DIP outer margins, 8-DIP control spacing, 4-DIP label spacing and 12×6-DIP button padding where appropriate. The shared modal presentation helper centers windows on the existing owner, bounds their dimensions to the available work area and avoids redundant taskbar entries. Native file pickers and deliberate confirmation dialogs remain separate where needed. The task manager opens directly and the advanced CSV editor is a separate command.

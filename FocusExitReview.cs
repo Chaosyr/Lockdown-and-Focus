@@ -20,7 +20,7 @@ internal sealed class FocusExitReview : UserControl
     internal FocusExitReview(string task, FocusProgress progress, FocusCompanion companion, TimeSpan elapsed,
         TimeSpan breakTime, FocusLocalStore store, Action continueExit, Action returnToTask, Action emergency)
     {
-        var panel = new StackPanel { Margin = new Thickness(20) };
+        var panel = new StackPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         panel.Children.Add(new TextBlock { Text = "Before you go", FontSize = 24, FontWeight = FontWeights.SemiBold });
         panel.Children.Add(new TextBlock { Text = task, FontSize = 18, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 12) });
 
@@ -51,12 +51,12 @@ internal sealed class FocusExitReview : UserControl
         {
             Text = string.IsNullOrWhiteSpace(progress.NextAction) ? remaining.FirstOrDefault() ?? "" : progress.NextAction,
             AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MaxLength = 4000, MinHeight = 64,
-            Margin = new Thickness(0, 0, 0, 6)
+            Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap)
         };
         panel.Children.Add(new Label { Content = "Optional next step for a future session", Target = note });
         panel.Children.Add(note);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
-        var save = new Button { Content = "Save resume note", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(10, 6, 10, 6) };
+        var save = new Button { Content = "Save resume note", HorizontalAlignment = HorizontalAlignment.Left, Padding = WorkspaceDialog.ButtonPadding };
         save.Click += (_, _) =>
         {
             try { store.SaveHandoff(task, note.Text); status.Text = "Resume note saved locally."; }
@@ -77,9 +77,9 @@ internal sealed class FocusExitReview : UserControl
         panel.Children.Add(status);
 
         var actions = new WrapPanel();
-        var back = new Button { Content = "Return to task", IsCancel = true, IsDefault = true, Margin = new Thickness(0, 0, 8, 4), Padding = new Thickness(12, 8, 12, 8) };
-        var next = new Button { Content = "Continue to verification", Margin = new Thickness(0, 0, 8, 4), Padding = new Thickness(12, 8, 12, 8) };
-        var urgent = new Button { Content = "Emergency exit…", Margin = new Thickness(0, 0, 0, 4), Padding = new Thickness(12, 8, 12, 8) };
+        var back = new Button { Content = "Return to task", IsCancel = true, IsDefault = true, Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
+        var next = new Button { Content = "Continue to verification", Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
+        var urgent = new Button { Content = "Emergency exit…", Margin = new Thickness(0, 0, 0, 4), Padding = WorkspaceDialog.ButtonPadding };
         back.Click += (_, _) => returnToTask();
         next.Click += (_, _) => continueExit();
         urgent.Click += (_, _) => emergency();

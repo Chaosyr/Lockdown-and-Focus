@@ -21,12 +21,12 @@ internal sealed class ExecutablePickerWindow : Window
         MinWidth = 420;
         MinHeight = 300;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        var root = new DockPanel { Margin = new Thickness(16) };
+        var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var header = new StackPanel();
         header.Children.Add(new TextBlock { Text = "Executable filename (for example, rider64.exe)", TextWrapping = TextWrapping.Wrap });
-        var name = new TextBox { Text = initialName, IsReadOnly = ExecutableFileSearch.IsName(initialName), Margin = new Thickness(0, 6, 0, 6) };
+        var name = new TextBox { Text = initialName, IsReadOnly = ExecutableFileSearch.IsName(initialName), Margin = new Thickness(0, 4, 0, 8) };
         header.Children.Add(name);
-        var status = new TextBlock { Text = "Search registered and running applications, or choose a directory.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 6) };
+        var status = new TextBlock { Text = "Search registered and running applications, or choose a directory.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
         header.Children.Add(status);
         DockPanel.SetDock(header, Dock.Top);
         root.Children.Add(header);
@@ -40,7 +40,7 @@ internal sealed class ExecutablePickerWindow : Window
         bool closed = false;
         Button ButtonFor(string label)
         {
-            var button = new Button { Content = label, Margin = new Thickness(0, 4, 6, 4), Padding = new Thickness(10, 6, 10, 6) };
+            var button = new Button { Content = label, Margin = new Thickness(0, 4, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
             actions.Children.Add(button);
             return button;
         }

@@ -21,7 +21,7 @@ internal sealed class InteractiveTaskWindow : Window
         MinHeight = 380;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var tasks = FocusTasks.Parse(source).Tasks;
-        var root = new DockPanel { Margin = new Thickness(16) };
+        var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var heading = new StackPanel { Margin = new Thickness(0, 0, 0, 16) };
         heading.Children.Add(new TextBlock { Text = "Manage focus tasks", FontSize = 24, FontWeight = FontWeights.SemiBold });
         heading.Children.Add(new TextBlock { Text = "Edit your task instructions and work tools. Save applies all changes together.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
@@ -61,7 +61,7 @@ internal sealed class InteractiveTaskWindow : Window
         }
         Button Action(string label, Action action)
         {
-            var button = new Button { Content = label, Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 4, 8, 4) };
+            var button = new Button { Content = label, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4) };
             button.Click += (_, _) => action();
             return button;
         }
@@ -120,14 +120,14 @@ internal sealed class InteractiveTaskWindow : Window
         void AddExecutable(string label, string executable)
         {
             var picker = new ExecutablePickerWindow(executable) { Owner = this };
-            if (picker.ShowDialog() == true && picker.Result is { } path)
+            if (WorkspaceDialog.Show(picker, this) == true && picker.Result is { } path)
                 AddTool(string.IsNullOrWhiteSpace(label) ? Path.GetFileNameWithoutExtension(path) : label, path);
         }
         void AddFromCatalog()
         {
             var dialog = new Window { Owner = this, Title = "Find a work application", Width = 600, Height = 520,
                 MinWidth = 320, MinHeight = 260, WindowStartupLocation = WindowStartupLocation.CenterOwner };
-            var layout = new DockPanel { Margin = new Thickness(16) };
+            var layout = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
             var header = new StackPanel();
             header.Children.Add(new TextBlock { Text = "Choose an application to locate its installed executable. Native hosting depends on the application and Windows.",
                 TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
@@ -156,7 +156,7 @@ internal sealed class InteractiveTaskWindow : Window
             dialog.Content = layout;
             Refresh();
             dialog.Loaded += (_, _) => search.Focus();
-            if (dialog.ShowDialog() == true && results.SelectedItem is ApplicationPreset preset)
+            if (WorkspaceDialog.Show(dialog, this) == true && results.SelectedItem is ApplicationPreset preset)
                 AddExecutable(preset.Name, preset.Executable);
         }
         var add = new WrapPanel();
@@ -220,7 +220,7 @@ internal sealed class InteractiveTaskWindow : Window
             tasks.RemoveAt(selected);
             Refresh(tasks.Count == 0 ? -1 : Math.Min(selected, tasks.Count - 1));
         }));
-        actions.Children.Add(Action("Save tasks", () =>
+        var saveTasks = Action("Save tasks", () =>
         {
             try
             {
@@ -233,8 +233,12 @@ internal sealed class InteractiveTaskWindow : Window
                     status.Text = problem;
             }
             catch (FormatException exception) { status.Text = exception.Message; }
-        }));
-        actions.Children.Add(Action("Cancel", () => DialogResult = false));
+        });
+        saveTasks.IsDefault = true;
+        actions.Children.Add(saveTasks);
+        var cancel = Action("Cancel", () => DialogResult = false);
+        cancel.IsCancel = true;
+        actions.Children.Add(cancel);
         Content = root;
         Refresh(tasks.Count == 0 ? -1 : 0);
     }

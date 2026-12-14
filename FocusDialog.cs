@@ -32,10 +32,10 @@ internal static class FocusDialog
         if (owner is not null)
             dialog.Owner = owner;
 
-        var layout = new DockPanel { Margin = new Thickness(24) };
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 20, 0, 0) };
-        var accept = new Button { Content = "Yes", MinWidth = 84, Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 0, 8, 0) };
-        var decline = new Button { Content = "No", MinWidth = 84, Padding = new Thickness(12, 8, 12, 8), IsCancel = true, IsDefault = true };
+        var layout = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
+        var accept = new Button { Content = "Yes", MinWidth = 84, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 0) };
+        var decline = new Button { Content = "No", MinWidth = 84, Padding = WorkspaceDialog.ButtonPadding, IsCancel = true, IsDefault = true };
         accept.Click += (_, _) => dialog.DialogResult = true;
         decline.Click += (_, _) => dialog.DialogResult = false;
         actions.Children.Add(accept);
@@ -49,6 +49,6 @@ internal static class FocusDialog
         });
         dialog.Content = layout;
         dialog.Loaded += (_, _) => decline.Focus();
-        return dialog.ShowDialog() == true;
+        return WorkspaceDialog.Show(dialog, owner) == true;
     }
 }

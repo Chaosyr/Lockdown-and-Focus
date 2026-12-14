@@ -32,7 +32,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         MinHeight = 340;
         MaxHeight = SystemParameters.WorkArea.Height;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        var root = new DockPanel { Margin = new Thickness(16) };
+        var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var preview = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
         var previewTitle = new TextBlock { Text = "Your Task: Focus session", TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
         var previewBar = new Border { Padding = new Thickness(8, 4, 8, 4) };
@@ -201,7 +201,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             check.Checked += (_, _) => UpdatePreview();
             check.Unchecked += (_, _) => UpdatePreview();
         }
-        var reset = new Button { Content = "Restore defaults", Margin = new Thickness(0, 0, 8, 4) };
+        var reset = new Button { Content = "Restore defaults", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         reset.Click += (_, _) =>
         {
             var value = WorkspacePreferences.Default;
@@ -215,7 +215,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             strip.IsChecked = value.ShowProgressStrip; compact.IsChecked = value.StartCompact; shortcuts.IsChecked = value.ExtendedShortcuts; windowsKey.IsChecked = value.MaskWindowsKey; historyDefault.IsChecked = value.RecordHistoryByDefault;
             UpdatePreview();
         };
-        var save = new Button { Content = "Save", IsDefault = true, Margin = new Thickness(0, 0, 8, 4) };
+        var save = new Button { Content = "Save", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         save.Click += (_, _) =>
         {
             var value = Read();
@@ -240,5 +240,5 @@ internal sealed class WorkspacePreferencesWindow : Window
     /// <summary>Allows settings to scroll on small displays.</summary>
     /// <param name="content">Settings group.</param>
     /// <returns>Scrollable group.</returns>
-    private static ScrollViewer Scroll(UIElement content) => new() { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+    private static ScrollViewer Scroll(UIElement content) => new() { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
 }

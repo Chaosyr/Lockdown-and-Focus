@@ -5,13 +5,22 @@ namespace Lockdown_and_Focus;
 /// <summary>Provides consistent modal ownership and bounds for workspace dialogs.</summary>
 internal static class WorkspaceDialog
 {
+    /// <summary>Standard outer dialog inset, in device-independent pixels.</summary>
+    internal const double Outer = 16;
+    /// <summary>Standard gap between related controls.</summary>
+    internal const double Gap = 8;
+    /// <summary>Standard gap between a label and its input.</summary>
+    internal const double SmallGap = 4;
+    /// <summary>Standard button padding.</summary>
+    internal static Thickness ButtonPadding => new(12, 6, 12, 6);
+
     /// <summary>Centers a dialog on its existing owner and limits its size to the available work area.</summary>
     /// <param name="dialog">Window to display.</param>
     /// <param name="owner">Existing owner, if available.</param>
     /// <returns>Modal result.</returns>
     internal static bool? Show(Window dialog, Window? owner)
     {
-        if (owner is not null)
+        if (owner is not null && dialog.Owner != owner)
             dialog.Owner = owner;
         dialog.ShowInTaskbar = false;
         dialog.WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;

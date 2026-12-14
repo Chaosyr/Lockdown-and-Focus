@@ -140,8 +140,8 @@ public partial class Apps : UserControl, IDisposable
             }
             var list = new ListBox { ItemsSource = candidates, DisplayMemberPath = "Label", Margin = new Thickness(8), SelectedIndex = 0 };
             var dialog = new Window { Owner = Window.GetWindow(this), Title = "Select running application", Width = 560, Height = 360, WindowStartupLocation = WindowStartupLocation.CenterOwner };
-            var layout = new DockPanel { Margin = new Thickness(12) };
-            var accept = new Button { Content = "Embed selected window", Padding = new Thickness(12), Margin = new Thickness(8), IsDefault = true };
+            var layout = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+            var accept = new Button { Content = "Embed selected window", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 8, 8, 0), IsDefault = true };
             DockPanel.SetDock(accept, Dock.Bottom);
             layout.Children.Add(accept);
             layout.Children.Add(list);
@@ -154,7 +154,7 @@ public partial class Apps : UserControl, IDisposable
             DockPanel.SetDock(hint, Dock.Top);
             layout.Children.Insert(0, hint);
             dialog.Content = layout;
-            if (dialog.ShowDialog() != true || list.SelectedItem is not RunningApplications.Entry chosen)
+            if (WorkspaceDialog.Show(dialog, Window.GetWindow(this)) != true || list.SelectedItem is not RunningApplications.Entry chosen)
                 return;
             Process selected = Process.GetProcessById(chosen.Id);
             if (!RunningApplications.Matches(selected, path, chosen.StartTime) || !RunningApplications.IsCandidate(chosen.Handle, chosen.Id))

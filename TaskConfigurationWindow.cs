@@ -21,16 +21,16 @@ internal sealed class TaskConfigurationWindow : Window
         MinWidth = 480;
         MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        var layout = new DockPanel { Margin = new Thickness(16) };
+        var layout = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var heading = new TextBlock
         {
             Text = "One task per line: Task name,[Name:URL;Name:\"C:\\Path\\App.exe\"],Instructions,Browser icon path\n" +
                 "Use double quotes around CSV fields containing commas. Tools are optional. Nothing is launched while editing.",
-            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10)
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
         };
         DockPanel.SetDock(heading, Dock.Top);
         layout.Children.Add(heading);
-        var actions = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+        var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
         DockPanel.SetDock(actions, Dock.Bottom);
         layout.Children.Add(actions);
         var status = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, Height = 90, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -56,7 +56,7 @@ internal sealed class TaskConfigurationWindow : Window
         }
         Button Action(string label, Action action)
         {
-            var button = new Button { Content = label, Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 8, 0) };
+            var button = new Button { Content = label, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 0) };
             button.Click += (_, _) => action();
             return button;
         }

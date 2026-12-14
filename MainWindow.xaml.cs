@@ -234,7 +234,7 @@ public partial class MainWindow : Window
     private void OpenWorkspaceSettings(WorkspaceSettingsPage page)
     {
         var dialog = new WorkspacePreferencesWindow(workspacePreferences, page) { Owner = this };
-        if (dialog.ShowDialog() != true) return;
+        if (WorkspaceDialog.Show(dialog, this) != true) return;
         try
         {
             focusStore.SaveWorkspacePreferences(dialog.Result);
@@ -287,7 +287,7 @@ public partial class MainWindow : Window
         var dialog = new Window { Owner = this, Title = "Park a thought", Width = 480, MinWidth = 320,
             SizeToContent = SizeToContent.Height, MaxHeight = SystemParameters.WorkArea.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
-        var panel = new StackPanel { Margin = new Thickness(20) };
+        var panel = new StackPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         panel.Children.Add(new TextBlock { Text = "Capture it here and return to your task. The note stays in memory for this session.", TextWrapping = TextWrapping.Wrap });
         var note = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 80, MaxHeight = 200, MaxLength = 4000,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 8, 0, 8) };
@@ -296,7 +296,7 @@ public partial class MainWindow : Window
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
         panel.Children.Add(status);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
-        var save = new Button { Content = "Park and return", Margin = new Thickness(0, 8, 8, 0), Padding = new Thickness(10, 6, 10, 6) };
+        var save = new Button { Content = "Park and return", Margin = new Thickness(0, 8, 8, 0), Padding = WorkspaceDialog.ButtonPadding };
         save.Click += (_, _) =>
         {
             if (string.IsNullOrWhiteSpace(note.Text))
@@ -316,7 +316,7 @@ public partial class MainWindow : Window
         panel.Children.Add(actions);
         dialog.Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         dialog.Loaded += (_, _) => note.Focus();
-        dialog.ShowDialog();
+        WorkspaceDialog.Show(dialog, this);
         RefreshSessionIndicators();
     }
 
@@ -326,7 +326,7 @@ public partial class MainWindow : Window
         if (activeTask is null)
             return;
         var dialog = new FocusProgressWindow(activeTask.TaskName, progress, companion, focusStore) { Owner = this };
-        if (dialog.ShowDialog() != true)
+        if (WorkspaceDialog.Show(dialog, this) != true)
             return;
         progress = dialog.Result;
         bool wasRecording = companion.RecordHistory;
@@ -366,8 +366,9 @@ public partial class MainWindow : Window
     private void History_Click(object sender, RoutedEventArgs e)
     {
         SaveHistoryCheckpoint();
-        new FocusHistoryWindow(focusStore, () => Snapshot(FocusSessionRecord.InProgress), () => historyError,
-            StopHistoryRecording) { Owner = this }.ShowDialog();
+        var dialog = new FocusHistoryWindow(focusStore, () => Snapshot(FocusSessionRecord.InProgress), () => historyError,
+            StopHistoryRecording);
+        WorkspaceDialog.Show(dialog, this);
         RefreshSessionIndicators();
     }
 
@@ -1069,7 +1070,7 @@ public partial class MainWindow : Window
                 focusStore, ShowVerification, () => dialog.DialogResult = false, RequestEmergency);
         else
             ShowVerification();
-        bool confirmed = dialog.ShowDialog() == true;
+        bool confirmed = WorkspaceDialog.Show(dialog, this) == true;
         if (emergency)
         {
             EmergencyExit();
@@ -1121,7 +1122,7 @@ public partial class MainWindow : Window
             };
             dialog.Content = new ConfirmExit("I acknowledge that my task may be unfinished, and I choose to exit Lockdown and Focus now.",
                 () => dialog.DialogResult = true, () => dialog.DialogResult = false, null);
-            if (dialog.ShowDialog() != true)
+            if (WorkspaceDialog.Show(dialog, this) != true)
                 return;
             focusExitOutcome = "Emergency exit";
             allowClose = true;
