@@ -25,6 +25,10 @@ internal sealed class WorkspacePalettePicker : StackPanel
 
     /// <summary>Current draft palette, including custom colors.</summary>
     private readonly TextBlock current = new() { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold };
+    /// <summary>Locates the recognized current draft without applying or saving a different palette.</summary>
+    private readonly Button locate = new() { Content = "Find current theme", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8), IsEnabled = false };
+    /// <summary>Name of the recognized draft palette, or null for custom colors.</summary>
+    private string? currentName;
 
     /// <summary>Creates the gallery from the shared, validated palette catalogue.</summary>
     internal WorkspacePalettePicker()
@@ -38,7 +42,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
         categories.SelectedIndex = 0;
         categories.MinWidth = 116;
         categories.Margin = new Thickness(8, 0, 0, 0);
-        categories.ToolTip = "Filter palettes by color family or Researcher collection.";
+        categories.ToolTip = "Filter palettes by color family or collection.";
         System.Windows.Automation.AutomationProperties.SetName(categories, "Theme category");
         DockPanel.SetDock(categories, Dock.Right);
         filters.Children.Add(categories);
@@ -50,7 +54,12 @@ internal sealed class WorkspacePalettePicker : StackPanel
         var clear = new Button { Content = "Clear filters", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
         WorkspaceIcons.SetGlyph(clear, "Refresh");
         clear.Click += (sender, args) => { search.Clear(); categories.SelectedIndex = 0; };
-        Children.Add(clear);
+        var filterActions = new WrapPanel();
+        filterActions.Children.Add(clear);
+        WorkspaceIcons.SetGlyph(locate, "Search");
+        locate.Click += (_, _) => LocateCurrent();
+        filterActions.Children.Add(locate);
+        Children.Add(filterActions);
         results.Margin = new Thickness(0, 0, 0, 8);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(results, System.Windows.Automation.AutomationLiveSetting.Polite);
         Children.Add(results);
@@ -73,6 +82,9 @@ internal sealed class WorkspacePalettePicker : StackPanel
     internal void Synchronize(WorkspacePreferences value)
     {
         string? name = value.PaletteName();
+        currentName = name;
+        locate.IsEnabled = name is not null;
+        locate.ToolTip = name is null ? "Custom colors do not match a named theme." : "Locate the current draft in the gallery without changing its colors.";
         current.Text = "Current draft: " + (name ?? "Custom colors");
         foreach (var card in cards)
         {
@@ -81,6 +93,20 @@ internal sealed class WorkspacePalettePicker : StackPanel
             card.Marker.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
             System.Windows.Automation.AutomationProperties.SetHelpText(card.Button, selected ? "Selected draft palette" : card.Category + " palette");
         }
+    }
+
+    /// <summary>Reveals the recognized draft card and moves keyboard focus to it without selecting a palette.</summary>
+    private void LocateCurrent()
+    {
+        if (currentName is null)
+            return;
+        var card = cards.FirstOrDefault(item => item.Name == currentName);
+        if (card.Button is null)
+            return;
+        search.Clear();
+        categories.SelectedIndex = 0;
+        card.Button.BringIntoView();
+        card.Button.Focus();
     }
 
     /// <summary>Filters the existing cards without applying any palette or modifying the draft.</summary>

@@ -120,7 +120,7 @@ If native restoration or virtual presentation fails, use normal desktop access, 
 
 ## 5. Appearance
 
-Open **Configuration → Appearance → Theme…**. The gallery contains 52 dark palettes in six collections: Neutral, Cool, Nature, Warm, Violet & rose and Researcher. Search by name/category, choose a category and clear filters as needed. Selecting a tile changes the draft and live sample only. **Save** applies it; **Cancel** discards the draft.
+Open **Configuration → Appearance → Theme…**. The gallery contains 60 dark palettes in eight collections: Neutral, Cool, Nature, Warm, Violet & rose, Study, Near black and Researcher. Search by name/category, choose a category and clear filters as needed. Find current theme clears the filters and focuses the recognized draft card without applying a new palette. Custom colors do not match a card. Selecting a tile changes the draft and live sample only. **Save** applies it; **Cancel** discards the draft.
 
 Each palette has six RGB roles: background, toolbar, selected/hovered surface, text, accent and separators. Custom colours can be edited as `#RRGGBB` values. Text and accent must each achieve at least 4.5:1 contrast against each of the three workspace surfaces. Revert to saved colors and Reset colors only affect colours; Restore defaults resets the settings draft more broadly. Theme identity is derived from the actual six values, not a stored theme name.
 
