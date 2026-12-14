@@ -70,7 +70,7 @@ The foreground-scoped keyboard filter and optional browser-local restrictions ca
 
 ## Application appearance
 
-The application uses the built-in WPF Fluent Dark theme by default, including task selection, native controls, configuration editor, confirmation dialogs and running-application selection. Windows high-contrast themes remain supported by Fluent. External applications and operating-system-owned UI retain their own appearance; embedding does not recolor another process.
+The header restores the original warm charcoal (#403838) background, darker (#353030) compact toolbar, light-blue Configuration label and large centered task text. The newer application content layout, hosting controls and footer remain in place; the session timer is in the footer to keep the header close to the original. The application uses the built-in WPF Fluent Dark theme by default, including task selection, native controls, configuration editor, confirmation dialogs and running-application selection. Windows high-contrast themes remain supported by Fluent. External applications and operating-system-owned UI retain their own appearance; embedding does not recolor another process.
 
 ## Browser appearance
 

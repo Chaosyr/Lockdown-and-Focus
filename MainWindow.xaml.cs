@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -44,6 +45,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        RefreshWorkspacePalette();
+        SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
         Closing += OnClosing;
         Application.Current.SessionEnding += OnSessionEnding;
         PreviewKeyDown += (_, e) =>
@@ -60,6 +63,7 @@ public partial class MainWindow : Window
         {
             closing = true;
             timer.Stop();
+            SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
             keyboardHook.Dispose();
             Application.Current.SessionEnding -= OnSessionEnding;
             ClearTabs();
@@ -67,6 +71,31 @@ public partial class MainWindow : Window
         ReloadTasks();
         ShowSelector();
         RefreshStartupButton();
+    }
+
+    /// <summary>Updates the original header colors when Windows high contrast changes.</summary>
+    /// <param name="sender">System property notification source.</param>
+    /// <param name="e">Changed property.</param>
+    private void OnSystemParametersChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(SystemParameters.HighContrast))
+            return;
+        if (Dispatcher.CheckAccess())
+            RefreshWorkspacePalette();
+        else
+            Dispatcher.BeginInvoke(new Action(RefreshWorkspacePalette));
+    }
+
+    /// <summary>Applies the original header palette or the current high-contrast system brushes.</summary>
+    private void RefreshWorkspacePalette()
+    {
+        bool highContrast = SystemParameters.HighContrast;
+        Resources["WorkspaceHeaderBrush"] = highContrast ? SystemColors.WindowBrush : new SolidColorBrush(Color.FromRgb(64, 56, 56));
+        Resources["WorkspaceToolbarBrush"] = highContrast ? SystemColors.WindowBrush : new SolidColorBrush(Color.FromRgb(53, 48, 48));
+        Resources["WorkspaceTextBrush"] = highContrast ? SystemColors.WindowTextBrush : Brushes.White;
+        Resources["WorkspaceConfigurationBrush"] = highContrast ? SystemColors.WindowTextBrush : Brushes.LightBlue;
+        Resources["WorkspaceSeparatorBrush"] = highContrast ? SystemColors.WindowTextBrush : new SolidColorBrush(Color.FromRgb(166, 155, 155));
+        Resources["WorkspaceSelectionBrush"] = highContrast ? SystemColors.WindowBrush : new SolidColorBrush(Color.FromRgb(101, 88, 88));
     }
 
     /// <summary>Loads configuration, retaining valid rows and showing errors.</summary>
@@ -135,7 +164,7 @@ public partial class MainWindow : Window
             }
         }
         activeName = name;
-        InstructionsTitle.Text = "Your task: " + Personalize(task.TaskName);
+        InstructionsTitle.Text = "Your Task: " + Personalize(task.TaskName);
         InstructionsTextBlock.Text = Personalize(task.Instructions);
         ShowView(new TextBlock
         {
@@ -172,8 +201,8 @@ public partial class MainWindow : Window
     /// <param name="button">Tool or temporary browser tab.</param>
     private void AddToolTab(Button button)
     {
-        var separator = new Border { Width = 2, Height = 30, Margin = new Thickness(5, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center };
-        separator.SetResourceReference(Border.BackgroundProperty, SystemColors.ControlDarkBrushKey);
+        var separator = new Border { Width = 1, Height = 4, Margin = new Thickness(5, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center };
+        separator.SetResourceReference(Border.BackgroundProperty, "WorkspaceSeparatorBrush");
         WhitelistIcons.Children.Add(button);
         WhitelistIcons.Children.Add(separator);
     }
