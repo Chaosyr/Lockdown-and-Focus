@@ -30,6 +30,7 @@ internal static class ExecutableFileSearch
     {
         if (!IsName(name) || budget < 1)
             throw new ArgumentException("Specify an executable filename and positive search budget.");
+        token.ThrowIfCancellationRequested();
         var matches = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var pending = new Stack<string>(roots.Where(Path.IsPathFullyQualified));

@@ -24,7 +24,7 @@ internal sealed class ExecutablePickerWindow : Window
         var root = new DockPanel { Margin = new Thickness(16) };
         var header = new StackPanel();
         header.Children.Add(new TextBlock { Text = "Executable filename (for example, rider64.exe)", TextWrapping = TextWrapping.Wrap });
-        var name = new TextBox { Text = initialName, Margin = new Thickness(0, 6, 0, 6) };
+        var name = new TextBox { Text = initialName, IsReadOnly = ExecutableFileSearch.IsName(initialName), Margin = new Thickness(0, 6, 0, 6) };
         header.Children.Add(name);
         var status = new TextBlock { Text = "Search registered and running applications, or choose a directory.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 6) };
         header.Children.Add(status);

@@ -86,6 +86,7 @@ internal static class ExecutableDiscovery
         }
 
         // Resolve existing shell shortcuts without executing their targets or saving any changes.
+        token.ThrowIfCancellationRequested();
         Type? shellType = Type.GetTypeFromProgID("WScript.Shell");
         if (shellType is not null)
         {
