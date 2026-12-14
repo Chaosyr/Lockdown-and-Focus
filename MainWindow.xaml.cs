@@ -1373,6 +1373,54 @@ public partial class MainWindow : Window
         ShowView(entry.View);
     }
 
+    /// <summary>Returns to an existing tab for the same verified document instead of acquiring it twice.</summary>
+    internal bool ShowTrackedApplication(RunningApplications.Entry entry)
+    {
+        var existing = tabs.Values.Select(tab => tab.View).OfType<Apps>().FirstOrDefault(app => app.TracksWindow(entry));
+        if (existing is null)
+            return false;
+        ShowView(existing);
+        return true;
+    }
+
+    /// <summary>Creates a session-local tool for an explicitly selected additional document or instance.</summary>
+    internal void OpenAdditionalApplication(Apps source, string path, string title, RunningApplications.Entry entry)
+    {
+        if (closing || activeTask is null || !ReferenceEquals(MainContentFrame.Content, source))
+            throw new InvalidOperationException("The source application tab is no longer selected.");
+        if (ShowTrackedApplication(entry))
+            return;
+        if (tabs.Count >= 32)
+            throw new InvalidOperationException("The session tab limit was reached. Close an unused tab first.");
+        string name = title + " · " + entry.Label;
+        var application = new Apps(path, name);
+        string key = Guid.NewGuid().ToString("N");
+        Button? button = null;
+        try
+        {
+            application.InitializeAdditionalWindow(entry);
+            button = CreateToolButton(name, path, path);
+            button.MaxWidth = 260;
+            button.ToolTip = name;
+            button.Click += (_, _) => ShowView(application);
+            tabs.Add(key, (application, button));
+            AddToolTab(button);
+            ShowView(application);
+            if (!ReferenceEquals(MainContentFrame.Content, application))
+                throw new InvalidOperationException("Could not release the original presentation before switching.");
+        }
+        catch
+        {
+            tabs.Remove(key);
+            if (button is not null)
+                RemoveToolTab(button);
+            ForgetTool(application);
+            application.Dispose();
+            UpdateToolbarSelection(MainContentFrame.Content);
+            throw;
+        }
+    }
+
     /// <summary>Switches the visible view, restoring a hosted application before removing its native host.</summary>
     /// <param name="view">Next workspace view, or null.</param>
     private void ShowView(object? view)
@@ -1434,7 +1482,9 @@ public partial class MainWindow : Window
             popup.Browse.CoreWebView2.DocumentTitleChanged += (_, _) =>
             {
                 string title = popup.Browse.CoreWebView2.DocumentTitle;
-                if (button.Content is StackPanel panel && panel.Children.OfType<TextBlock>().FirstOrDefault() is { } label)
+                if (string.IsNullOrWhiteSpace(title))
+                    title = "New tab";
+                if (button.Content is StackPanel panel && panel.Children.OfType<TextBlock>().LastOrDefault() is { } label)
                     label.Text = title;
                 System.Windows.Automation.AutomationProperties.SetName(button, title);
                 button.MaxWidth = 240;
@@ -1629,7 +1679,7 @@ public partial class MainWindow : Window
         tabs.Remove(match.Key);
         ForgetTool(match.Value.View);
         // Configured tool buttons can reopen their view; popup buttons belong only to the closed tab.
-        if (match.Value.View is Browser browser && browser.IsPopup)
+        if (match.Value.View is Browser { IsPopup: true } or Apps { IsAdditionalWindow: true })
             RemoveToolTab(match.Value.Button);
         ReturnAfterClose();
     }

@@ -90,7 +90,64 @@ internal static class RunningApplications
         GetAncestor(handle, 2) == handle && GetWindow(handle, 4) == IntPtr.Zero &&
         (GetWindowLong(handle, -16) & 0x40000000) == 0 && // WS_CHILD, including orphaned desktop children.
         (GetWindowLong(handle, -20) & 0x80) == 0 &&
+        !IsStandardDialog(handle) &&
         GetWindowThreadProcessId(handle, out uint owner) != 0 && owner == (uint)id;
+
+    /// <summary>Excludes ordinary Win32 dialog windows from document selection, even when unowned.</summary>
+    private static bool IsStandardDialog(IntPtr window)
+    {
+        var name = new StringBuilder(64);
+        return GetClassName(window, name, name.Capacity) > 0 && name.ToString() == "#32770";
+    }
+
+    /// <summary>Finds an independently displayed, enabled popup owned by the selected document, including nested owner chains.</summary>
+    /// <param name="document">Exact selected document HWND, which may currently be hosted.</param>
+    /// <param name="id">Verified document process identifier.</param>
+    /// <returns>A related visible popup, or zero. Unowned windows and other processes are never treated as dialogs.</returns>
+    internal static IntPtr OwnedPopup(IntPtr document, int id)
+    {
+        if (!SameProcess(document, id))
+            return IntPtr.Zero;
+        IntPtr found = IntPtr.Zero;
+        IntPtr foreground = GetForegroundWindow();
+        EnumWindows((window, parameter) =>
+        {
+            if (!IsOwnedPopup(window, document, id))
+                return true;
+            if (found == IntPtr.Zero || window == foreground)
+                found = window;
+            return window != foreground;
+        }, IntPtr.Zero);
+        return found;
+    }
+
+    /// <summary>Validates a popup and its owner chain without inspecting its title or changing native state.</summary>
+    private static bool IsOwnedPopup(IntPtr window, IntPtr document, int id)
+    {
+        if (window == document || !SameProcess(window, id) || !IsWindowVisible(window) ||
+            !IsWindowEnabled(window) || GetAncestor(window, 2) != window ||
+            (GetWindowLong(window, -16) & 0x40000000) != 0)
+            return false;
+        IntPtr owner = GetWindow(window, 4);
+        for (int depth = 0; depth < 16 && owner != IntPtr.Zero; depth++)
+        {
+            if (!SameProcess(owner, id))
+                return false;
+            if (owner == document)
+                return true;
+            owner = GetWindow(owner, 4);
+        }
+        return false;
+    }
+
+    /// <summary>Requests normal foreground activation of a verified owned popup only on explicit user action.</summary>
+    internal static bool ActivateOwnedPopup(IntPtr popup, IntPtr document, int id) =>
+        SameProcess(document, id) && IsOwnedPopup(popup, document, id) &&
+        (GetForegroundWindow() == popup || SetForegroundWindow(popup));
+
+    /// <summary>Checks a live window's process without reading its contents.</summary>
+    private static bool SameProcess(IntPtr window, int id) => window != IntPtr.Zero && id > 0 &&
+        IsWindow(window) && GetWindowThreadProcessId(window, out uint owner) != 0 && owner == (uint)id;
 
     /// <summary>Requests normal closure of a specific verified top-level window.</summary>
     /// <param name="handle">Selected window.</param>
@@ -103,10 +160,14 @@ internal static class RunningApplications
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowCallback callback, IntPtr parameter);
     [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr window);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr window);
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
     [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr window, uint flags);
     [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr window, uint command);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong(IntPtr window, int index);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint id);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr window, StringBuilder name, int capacity);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowTextLength(IntPtr window);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, StringBuilder title, int capacity);
 }

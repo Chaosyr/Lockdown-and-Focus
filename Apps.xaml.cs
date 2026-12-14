@@ -13,6 +13,8 @@ namespace Lockdown_and_Focus;
 /// <remarks>Existing processes require explicit selection and exact executable-path verification. Incompatible programs remain normal desktop applications.</remarks>
 public partial class Apps : UserControl, IDisposable
 {
+    /// <summary>Whether this session-local tab represents an explicitly selected additional document.</summary>
+    internal bool IsAdditionalWindow { get; private set; }
     /// <summary>Exact configured executable path.</summary>
     private readonly string path;
     /// <summary>Dedicated native surface for the current tab.</summary>
@@ -78,6 +80,7 @@ public partial class Apps : UserControl, IDisposable
         UpdateModeControls();
         LaunchButton.IsEnabled = File.Exists(path);
         AttachButton.IsEnabled = LaunchButton.IsEnabled;
+        OtherWindowsButton.IsEnabled = LaunchButton.IsEnabled;
         Status.Text = LaunchButton.IsEnabled ? (JetBrainsInstallations.IsLauncher(path) ?
             "Launch the IDE, open a project, then select its project window using Select application window." :
             "Launch the configured application to embed its compatible main window.") :
@@ -251,6 +254,9 @@ public partial class Apps : UserControl, IDisposable
     {
         ModeBox.IsEnabled = !busy;
         SaveModeButton.IsEnabled = !busy;
+        OtherWindowsButton.IsEnabled = !busy && File.Exists(path);
+        if (busy)
+            OwnedDialogButton.IsEnabled = false;
     }
 
     /// <summary>Starts or reattaches the selected directly launched program.</summary>
@@ -306,13 +312,22 @@ public partial class Apps : UserControl, IDisposable
     }
 
     /// <summary>Allows explicit selection of a running instance of the exact configured executable.</summary>
-    private async void Attach_Click(object sender, RoutedEventArgs e)
+    private async void Attach_Click(object sender, RoutedEventArgs e) => await SelectWindowAsync(false);
+
+    /// <summary>Opens a distinct document or application instance without replacing this tab.</summary>
+    private async void OtherWindows_Click(object sender, RoutedEventArgs e) => await SelectWindowAsync(true);
+
+    /// <summary>Shows the existing exact-executable picker for replacement or a separate session tab.</summary>
+    /// <param name="additional">Whether to open a new tab rather than replace this tab.</param>
+    private async Task SelectWindowAsync(bool additional)
     {
         if (disposed || releasingPermanently || discovery is not null || restarting)
             return;
         try
         {
             var candidates = RunningApplications.Find(path);
+            if (additional)
+                candidates.RemoveAll(entry => TracksWindow(entry));
             if (candidates.Count == 0)
             {
                 Status.Text = host.IsAttached ? "No other accessible matching window was found. The current window remains embedded." :
@@ -323,7 +338,7 @@ public partial class Apps : UserControl, IDisposable
             WorkspaceDialog.WrapList(list, "Label");
             var dialog = new Window { Owner = Window.GetWindow(this), Title = "Select running application", Width = 560, Height = 360, WindowStartupLocation = WindowStartupLocation.CenterOwner };
             var layout = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
-            var accept = new Button { Content = "Use selected window", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 8, 8, 0), IsDefault = true };
+            var accept = new Button { Content = additional ? "Open in new tab" : "Use selected window", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 8, 8, 0), IsDefault = true };
             WorkspaceIcons.SetGlyph(accept, "Check");
             var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
             actions.Children.Add(accept);
@@ -337,13 +352,25 @@ public partial class Apps : UserControl, IDisposable
                 if (list.SelectedItem is RunningApplications.Entry)
                     dialog.DialogResult = true;
             };
-            var hint = new TextBlock { Text = "Choose another window of this exact executable. The current window is released only after confirmation.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8) };
+            var hint = new TextBlock { Text = additional ? "Choose another document or instance of this exact executable. Your original tab remains available; only its presentation is released when switching." : "Choose another window of this exact executable. The current window is released only after confirmation.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8) };
             var header = WorkspaceDialog.Heading("Select running application", "App");
             header.Children.Add(hint);
             layout.Children.Insert(0, WorkspaceDialog.Band(header, Dock.Top));
             dialog.Content = layout;
             if (WorkspaceDialog.Show(dialog, Window.GetWindow(this)) != true || list.SelectedItem is not RunningApplications.Entry chosen)
                 return;
+            if (Window.GetWindow(this) is MainWindow workspace)
+            {
+                if (workspace.ShowTrackedApplication(chosen))
+                    return;
+                if (additional)
+                {
+                    workspace.OpenAdditionalApplication(this, path, Title.Text, chosen);
+                    return;
+                }
+            }
+            if (additional)
+                throw new InvalidOperationException("The workspace is no longer available.");
             Process selected = Process.GetProcessById(chosen.Id);
             if (!RunningApplications.Matches(selected, path, chosen.StartTime) || !RunningApplications.IsCandidate(chosen.Handle, chosen.Id))
             {
@@ -363,6 +390,49 @@ public partial class Apps : UserControl, IDisposable
         {
             Status.Text = "Unable to embed running application: " + exception.Message;
         }
+    }
+
+    /// <summary>Checks whether a session tab already represents this exact document and process creation identity.</summary>
+    internal bool TracksWindow(RunningApplications.Entry entry) =>
+        !disposed && process is not null && preferredWindow == entry.Handle && processStarted == entry.StartTime &&
+        RunningApplications.Matches(process, path, processStarted) && process.Id == entry.Id;
+
+    /// <summary>Initializes a new session-local tab before it becomes visible; no launch or attachment occurs here.</summary>
+    internal void InitializeAdditionalWindow(RunningApplications.Entry entry)
+    {
+        if (process is not null || disposed || releasingPermanently)
+            throw new InvalidOperationException("This tab already owns a selection.");
+        using var candidate = Process.GetProcessById(entry.Id);
+        if (!RunningApplications.Matches(candidate, path, entry.StartTime) || !RunningApplications.IsCandidate(entry.Handle, entry.Id))
+            throw new InvalidOperationException("The selected document is no longer available.");
+        process = Process.GetProcessById(entry.Id);
+        processStarted = entry.StartTime;
+        preferredWindow = entry.Handle;
+        IsAdditionalWindow = true;
+    }
+
+    /// <summary>Checks whether the selected document has a visible, independently usable native dialog.</summary>
+    private IntPtr FindOwnedDialog()
+    {
+        if (process is null || preferredWindow == IntPtr.Zero || !RunningApplications.Matches(process, path, processStarted))
+            return IntPtr.Zero;
+        return RunningApplications.OwnedPopup(preferredWindow, process.Id);
+    }
+
+    /// <summary>Requests ordinary activation of a related dialog only when the user chooses to show it.</summary>
+    private void OwnedDialog_Click(object sender, RoutedEventArgs e)
+    {
+        if (disposed || releasingPermanently || restarting || discovery is not null)
+            return;
+        IntPtr popup = FindOwnedDialog();
+        if (popup == IntPtr.Zero || process is null)
+        {
+            OwnedDialogButton.IsEnabled = false;
+            Status.Text = "No accessible owned dialog was found. Use the application's ordinary desktop controls if needed.";
+            return;
+        }
+        if (!RunningApplications.ActivateOwnedPopup(popup, preferredWindow, process.Id))
+            Status.Text = "Windows did not bring the dialog forward. Use normal desktop switching or Release to desktop.";
     }
 
     /// <summary>Waits for a selected process window without blocking the dispatcher.</summary>
@@ -575,6 +645,7 @@ public partial class Apps : UserControl, IDisposable
     internal bool Deactivate(bool keepBehind = true)
     {
         selected = false;
+        OwnedDialogButton.IsEnabled = false;
         healthTimer.Stop();
         discovery?.Cancel();
         restartCancellation?.Cancel();
@@ -644,6 +715,7 @@ public partial class Apps : UserControl, IDisposable
     {
         if (disposed || !selected || restarting || discovery is not null)
             return;
+        OwnedDialogButton.IsEnabled = FindOwnedDialog() != IntPtr.Zero;
         if (virtualView is not null && (process is null || !RunningApplications.Matches(process, path, processStarted)))
         {
             try
