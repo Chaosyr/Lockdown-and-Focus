@@ -29,6 +29,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
     private readonly Button locate = new() { Content = "Find current theme", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8), IsEnabled = false };
     /// <summary>Name of the recognized draft palette, or null for custom colors.</summary>
     private string? currentName;
+    private WorkspacePreferences? currentDraft;
     private readonly FocusLocalStore favoritesStore = new();
     private readonly HashSet<string> favorites = new(StringComparer.Ordinal);
     private readonly CheckBox favoritesOnly = new() { Content = "Favorites only", Margin = new Thickness(0, 0, 8, 8) };
@@ -92,14 +93,17 @@ internal sealed class WorkspacePalettePicker : StackPanel
     /// <param name="value">Current draft preferences.</param>
     internal void Synchronize(WorkspacePreferences value)
     {
+        currentDraft = value;
         string? name = value.PaletteName();
         currentName = name;
         locate.IsEnabled = name is not null;
         favorite.IsEnabled = name is not null;
         favorite.Content = name is not null && favorites.Contains(name) ? "Unfavorite current theme" : "Favorite current theme";
         locate.ToolTip = name is null ? "Custom colors do not match a named theme." : "Locate the current draft in the gallery without changing its colors.";
-        bool customFonts = name is not null && value.Typography != WorkspacePreferences.Palettes.Single(palette => palette.Name == name).Colors.Typography;
-        current.Text = "Current draft: " + (name ?? "Custom colors") + (customFonts ? " · Custom typography" : "");
+        bool customFonts = value.FontOverrides != WorkspaceFontOverrides.Empty || (name is not null &&
+            value.Typography != WorkspacePreferences.Palettes.Single(palette => palette.Name == name).Colors.Typography);
+        current.Text = "Current draft: " + (name ?? "Custom colors") +
+            (!value.UseThemeTypography ? " · Theme fonts off" : customFonts ? " · Custom typography" : "");
         foreach (var card in cards)
         {
             bool selected = string.Equals(name, card.Name, StringComparison.Ordinal);
@@ -137,7 +141,8 @@ internal sealed class WorkspacePalettePicker : StackPanel
             favoritesStore.SaveThemeFavorites(draft);
             favorites.Clear();
             favorites.UnionWith(draft);
-            Synchronize(WorkspacePreferences.Palettes.Single(palette => palette.Name == name).Colors);
+            if (currentDraft is { } value)
+                Synchronize(value);
             Filter();
         }
         catch (Exception exception) { current.ToolTip = "Could not save favorites: " + exception.Message; }
@@ -183,6 +188,11 @@ internal sealed class WorkspacePalettePicker : StackPanel
         sample.Children.Add(new TextBlock { Text = "var note = 1;", FontFamily = WorkspaceFonts.Resolve(palette.Typography.Code, "Consolas"), FontSize = 11, Foreground = Brush(palette.Accent), Margin = new Thickness(5, 0, 5, 4) });
         body.Children.Add(new TextBlock { Text = palette.Typography.Heading + " / " + palette.Typography.Prose,
             FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) });
+        string[] missing = new[] { palette.Typography.Interface, palette.Typography.Heading, palette.Typography.Source,
+            palette.Typography.Prose, palette.Typography.Code }.Distinct().Where(family => !WorkspaceFonts.IsInstalled(family)).ToArray();
+        if (missing.Length > 0)
+            body.Children.Add(new TextBlock { Text = "Local font fallback", FontSize = 10, TextWrapping = TextWrapping.Wrap,
+                ToolTip = "Not installed: " + string.Join(", ", missing) });
         body.Children.Add(new Border { Child = sample, BorderBrush = Brush(palette.Separator), BorderThickness = new Thickness(1) });
         var swatches = new UniformGrid { Rows = 1, Columns = 6, Height = 15, Margin = new Thickness(0, 5, 0, 0) };
         foreach (var (role, color) in new[] { ("Background", palette.Background), ("Toolbar", palette.Toolbar), ("Selection", palette.Selection),

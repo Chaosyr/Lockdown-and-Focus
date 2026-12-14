@@ -1721,11 +1721,11 @@ public partial class MainWindow : Window
         Resources["WorkspaceSeparatorBrush"] = highContrast ? SystemColors.WindowTextBrush : Brush(palette.Separator);
         Resources["WorkspaceSelectionBrush"] = highContrast ? SystemColors.WindowBrush : Brush(palette.Selection);
         Resources["WorkspaceUnderlineBrush"] = highContrast ? SystemColors.WindowTextBrush : Brush(palette.Accent);
-        ApplyWorkspaceTypography(palette.Typography);
+        ApplyWorkspaceTypography(palette.EffectiveTypography);
     }
 
     /// <summary>Effective fonts combine the task theme with global preferences, without changing font sizes.</summary>
-    private WorkspaceTypography EffectiveTypography => (taskPalette?.Apply(workspacePreferences) ?? workspacePreferences).Typography;
+    private WorkspaceTypography EffectiveTypography => (taskPalette?.Apply(workspacePreferences) ?? workspacePreferences).EffectiveTypography;
 
     /// <summary>Applies only presentation fonts, leaving hosted application and browser content untouched.</summary>
     private void ApplyWorkspaceTypography(WorkspaceTypography typography)

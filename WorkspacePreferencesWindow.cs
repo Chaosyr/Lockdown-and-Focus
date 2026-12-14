@@ -137,28 +137,43 @@ internal sealed class WorkspacePreferencesWindow : Window
         colors.Children.Add(new Expander { Header = "Custom colors", Content = custom, IsExpanded = current.PaletteName() is null,
             Margin = new Thickness(0, 0, 0, 12) });
         var typographyPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
-        typographyPanel.Children.Add(new TextBlock { Text = "Choose installed font families for each role. Font sizes remain under Sizing & spacing. Missing fonts use local fallbacks.", TextWrapping = TextWrapping.Wrap });
+        typographyPanel.Children.Add(new TextBlock { Text = "Theme fonts are optional. Each personal override follows the theme unless you choose a family. Personal overrides remain active when changing themes, including task themes.", TextWrapping = TextWrapping.Wrap });
+        WorkspaceTypography themeTypography = current.Typography;
+        var useThemeFonts = new CheckBox { Content = "Use theme typography", IsChecked = current.UseThemeTypography, Margin = new Thickness(0, 8, 0, 4) };
+        typographyPanel.Children.Add(useThemeFonts);
+        var themeFontSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
+        typographyPanel.Children.Add(themeFontSummary);
+        const string follow = "(Follow theme / default)";
         var families = WorkspaceFonts.Families();
-        ComboBox FontField(string label, string value)
+        ComboBox FontField(string label, string? value)
         {
-            var field = new ComboBox { ItemsSource = families.Contains(value, StringComparer.OrdinalIgnoreCase) ? families : new[] { value }.Concat(families).ToArray(),
-                Margin = new Thickness(0, 0, 0, 6), MaxDropDownHeight = 280, IsTextSearchEnabled = true };
-            field.SelectedItem = field.Items.Cast<string>().FirstOrDefault(name => string.Equals(name, value, StringComparison.OrdinalIgnoreCase));
+            var choices = new[] { follow }.Concat(families);
+            if (value is not null && !families.Contains(value, StringComparer.OrdinalIgnoreCase))
+                choices = choices.Append(value);
+            var field = new ComboBox { ItemsSource = choices.ToArray(), Margin = new Thickness(0, 0, 0, 6),
+                MaxDropDownHeight = 280, IsTextSearchEnabled = true };
+            field.SelectedItem = field.Items.Cast<string>().First(name => string.Equals(name, value ?? follow, StringComparison.OrdinalIgnoreCase));
             typographyPanel.Children.Add(new Label { Content = label, Target = field });
             typographyPanel.Children.Add(field);
             return field;
         }
-        var uiFont = FontField("Interface / controls", current.Typography.Interface);
-        var headingFont = FontField("Headings", current.Typography.Heading);
-        var sourceFont = FontField("Markdown source", current.Typography.Source);
-        var proseFont = FontField("Formatted notebook prose", current.Typography.Prose);
-        var codeFont = FontField("Formatted code", current.Typography.Code);
+        var uiFont = FontField("Interface / controls override", current.FontOverrides.Interface);
+        var headingFont = FontField("Headings override", current.FontOverrides.Heading);
+        var sourceFont = FontField("Markdown source override", current.FontOverrides.Source);
+        var proseFont = FontField("Formatted notebook prose override", current.FontOverrides.Prose);
+        var codeFont = FontField("Formatted code override", current.FontOverrides.Code);
         var fontFields = new[] { uiFont, headingFont, sourceFont, proseFont, codeFont };
-        var retainFonts = new CheckBox { Content = "Keep my current fonts when choosing a preset", Margin = new Thickness(0, 4, 0, 8) };
-        typographyPanel.Children.Add(retainFonts);
-        var resetFonts = new Button { Content = "Reset fonts only", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left };
-        typographyPanel.Children.Add(resetFonts);
-        colors.Children.Add(new Expander { Header = "Theme typography", Content = typographyPanel, IsExpanded = true, Margin = new Thickness(0, 0, 0, 8) });
+        var fontActions = new WrapPanel();
+        var keepFonts = new Button { Content = "Keep current fonts", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+        var resetFonts = new Button { Content = "Clear personal overrides", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+        var adoptPresetFonts = new Button { Content = "Use matching preset fonts", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+        fontActions.Children.Add(keepFonts);
+        fontActions.Children.Add(resetFonts);
+        fontActions.Children.Add(adoptPresetFonts);
+        typographyPanel.Children.Add(fontActions);
+        var exportFonts = new CheckBox { Content = "Include effective typography when exporting a theme", IsChecked = true, Margin = new Thickness(0, 8, 0, 4) };
+        typographyPanel.Children.Add(exportFonts);
+        colors.Children.Add(new Expander { Header = "Theme typography and optional overrides", Content = typographyPanel, IsExpanded = true, Margin = new Thickness(0, 0, 0, 8) });
         colors.Children.Add(picker);
 
         var sliders = new List<Slider>();
@@ -224,9 +239,8 @@ internal sealed class WorkspacePreferencesWindow : Window
         behavior.Children.Add(historyDefault);
         behavior.Children.Add(new TextBlock { Text = "Optional persistent consent. History stays on this device; individual sessions can still opt out. No activity surveillance.", TextWrapping = TextWrapping.Wrap });
 
-        WorkspaceTypography ReadFonts() => new((string?)uiFont.SelectedItem ?? current.Typography.Interface,
-            (string?)headingFont.SelectedItem ?? current.Typography.Heading, (string?)sourceFont.SelectedItem ?? current.Typography.Source,
-            (string?)proseFont.SelectedItem ?? current.Typography.Prose, (string?)codeFont.SelectedItem ?? current.Typography.Code);
+        string? ReadFont(ComboBox field) => field.SelectedItem is string family && family != follow ? family : null;
+        WorkspaceFontOverrides ReadOverrides() => new(ReadFont(uiFont), ReadFont(headingFont), ReadFont(sourceFont), ReadFont(proseFont), ReadFont(codeFont));
         WorkspacePreferences Read() => new((int)heading.Value, (int)margin.Value, next.IsChecked == true, helper.IsChecked == true, clock.IsChecked == true)
         {
             InstructionSize = (int)instructions.Value, AutoFitInstructions = autoFit.IsChecked == true,
@@ -236,7 +250,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             ShowIcons = icons.IsChecked == true, ShowQuickCapture = capture.IsChecked == true,
             ShowProgressStrip = strip.IsChecked == true, StartCompact = compact.IsChecked == true, ExtendedShortcuts = shortcuts.IsChecked == true, MaskWindowsKey = windowsKey.IsChecked == true, RecordHistoryByDefault = historyDefault.IsChecked == true,
             Background = background.Text, Toolbar = toolbar.Text, Selection = selection.Text, TextColor = textColor.Text, Accent = accent.Text, Separator = separator.Text,
-            Typography = ReadFonts()
+            Typography = themeTypography, UseThemeTypography = useThemeFonts.IsChecked == true, FontOverrides = ReadOverrides()
         };
         bool applyingColors = false;
         void UpdatePreview()
@@ -251,7 +265,10 @@ internal sealed class WorkspacePreferencesWindow : Window
                 return;
             }
             status.Text = SystemParameters.HighContrast ? "High contrast is active; the actual workspace uses system colors." : "";
-            var typography = value.Typography;
+            var typography = value.EffectiveTypography;
+            themeFontSummary.Text = "Theme: " + value.Typography.Interface + " / " + value.Typography.Heading + " / " + value.Typography.Source + " / " + value.Typography.Prose + " / " + value.Typography.Code +
+                "\nEffective: " + typography.Interface + " / " + typography.Heading + " / " + typography.Source + " / " + typography.Prose + " / " + typography.Code;
+            adoptPresetFonts.IsEnabled = value.PaletteName() is not null;
             var missing = new[] { typography.Interface, typography.Heading, typography.Source, typography.Prose, typography.Code }
                 .Distinct().Where(name => !WorkspaceFonts.IsInstalled(name)).ToArray();
             if (missing.Length > 0)
@@ -295,17 +312,18 @@ internal sealed class WorkspacePreferencesWindow : Window
             finally { applyingColors = false; }
             UpdatePreview();
         }
-        void SetFonts(WorkspaceTypography value)
+        void SetOverrides(WorkspaceFontOverrides value)
         {
             applyingColors = true;
             try
             {
                 foreach (var (field, family) in new[] { (uiFont, value.Interface), (headingFont, value.Heading), (sourceFont, value.Source), (proseFont, value.Prose), (codeFont, value.Code) })
                 {
+                    string selectedFamily = family ?? follow;
                     var choices = field.Items.Cast<string>().ToArray();
-                    if (!choices.Contains(family, StringComparer.OrdinalIgnoreCase))
-                        field.ItemsSource = new[] { family }.Concat(choices).ToArray();
-                    field.SelectedItem = field.Items.Cast<string>().First(name => string.Equals(name, family, StringComparison.OrdinalIgnoreCase));
+                    if (!choices.Contains(selectedFamily, StringComparer.OrdinalIgnoreCase))
+                        field.ItemsSource = choices.Append(selectedFamily).ToArray();
+                    field.SelectedItem = field.Items.Cast<string>().First(name => string.Equals(name, selectedFamily, StringComparison.OrdinalIgnoreCase));
                 }
             }
             finally { applyingColors = false; }
@@ -313,16 +331,23 @@ internal sealed class WorkspacePreferencesWindow : Window
         }
         void SetTheme(WorkspacePreferences value)
         {
+            themeTypography = value.Typography;
             SetColors(value);
-            SetFonts(value.Typography);
         }
-        picker.PaletteChosen += value =>
+        picker.PaletteChosen += SetTheme;
+        keepFonts.Click += (_, _) => SetOverrides(WorkspaceFontOverrides.From(Read().EffectiveTypography));
+        resetFonts.Click += (_, _) => SetOverrides(WorkspaceFontOverrides.Empty);
+        adoptPresetFonts.Click += (_, _) =>
         {
-            SetColors(value);
-            if (retainFonts.IsChecked != true)
-                SetFonts(value.Typography);
+            string? name = Read().PaletteName();
+            if (name is not null)
+            {
+                themeTypography = WorkspacePreferences.Palettes.Single(palette => palette.Name == name).Colors.Typography;
+                UpdatePreview();
+            }
         };
-        resetFonts.Click += (_, _) => SetFonts(WorkspaceTypography.Default);
+        useThemeFonts.Checked += (_, _) => UpdatePreview();
+        useThemeFonts.Unchecked += (_, _) => UpdatePreview();
         foreach (var field in fontFields)
             field.SelectionChanged += (_, _) => UpdatePreview();
         importTheme.Click += (_, _) =>
@@ -343,7 +368,10 @@ internal sealed class WorkspacePreferencesWindow : Window
         };
         exportTheme.Click += (_, _) =>
         {
-            var palette = WorkspacePalette.From(Read());
+            var draft = Read();
+            var palette = WorkspacePalette.From(draft with { Typography = draft.EffectiveTypography });
+            if (exportFonts.IsChecked != true)
+                palette = palette with { Typography = null };
             if (!palette.IsValid)
             {
                 status.Text = "Choose valid palette colors before exporting.";
@@ -373,6 +401,8 @@ internal sealed class WorkspacePreferencesWindow : Window
         {
             var value = WorkspacePreferences.Default;
             SetTheme(value);
+            useThemeFonts.IsChecked = value.UseThemeTypography;
+            SetOverrides(value.FontOverrides);
             heading.Value = value.HeadingSize; instructions.Value = value.HeadingSize; toolbarText.Value = value.ToolbarTextSize;
             autoFit.IsChecked = value.AutoFitInstructions; minimumInstruction.Value = value.MinimumInstructionSize;
             icon.Value = value.IconSize; spacing.Value = value.TabSpacing; vertical.Value = value.TabVerticalSpacing;

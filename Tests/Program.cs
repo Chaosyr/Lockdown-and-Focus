@@ -119,6 +119,31 @@ Check(writerPalette.IsValid && writerPalette.Apply(WorkspacePreferences.Default)
     writerPalette.Apply(WorkspacePreferences.Default).NotebookFontSize == WorkspacePreferences.Default.NotebookFontSize, "theme typography independent of font sizes");
 var oldColorPalette = writerPalette with { Typography = null };
 Check(oldColorPalette.Apply(writerPreferences).Typography == writerTypography, "old color-only palette inherits recipient fonts");
+var personalTypography = new WorkspaceFontOverrides(Source: "Victor Mono", Prose: "Literata");
+var personalized = writerPreferences with { FontOverrides = personalTypography };
+var alternateTheme = WorkspacePreferences.Palettes.Single(theme => theme.Name == "Moonlit observatory").Colors;
+var personalizedTheme = WorkspacePalette.From(alternateTheme).Apply(personalized);
+Check(personalizedTheme.EffectiveTypography.Source == "Victor Mono" &&
+    personalizedTheme.EffectiveTypography.Prose == "Literata" &&
+    personalizedTheme.EffectiveTypography.Heading == alternateTheme.Typography.Heading,
+    "personal font overrides survive changing themes");
+var disabledThemeFonts = personalizedTheme with { UseThemeTypography = false };
+Check(disabledThemeFonts.EffectiveTypography == personalTypography.Apply(WorkspaceTypography.Default),
+    "theme typography is optional, personal roles still apply");
+var partialTaskTheme = writerPalette with { Typography = new WorkspaceFontOverrides(Heading: "Cardo") };
+Check(partialTaskTheme.Apply(personalized).Typography.Heading == "Cardo" &&
+    partialTaskTheme.Apply(personalized).Typography.Source == writerTypography.Source &&
+    partialTaskTheme.Apply(personalized).EffectiveTypography.Source == "Victor Mono", "task font roles inherit individually");
+Check(!(partialTaskTheme with { Typography = new WorkspaceFontOverrides(Code: "https://example.com/font") }).IsValid,
+    "sparse portable font roles reject paths");
+Check(System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>(System.Text.Json.JsonSerializer.Serialize(disabledThemeFonts)) == disabledThemeFonts &&
+    System.Text.Json.JsonSerializer.Deserialize<WorkspacePalette>(System.Text.Json.JsonSerializer.Serialize(partialTaskTheme)) == partialTaskTheme,
+    "font preference and partial task theme persistence");
+Check(System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>("{\"HeadingSize\":32,\"ContentMargin\":16,\"ShowNextAction\":true,\"ShowHelper\":true,\"ShowClock\":true}") is
+    { UseThemeTypography: true, FontOverrides: { } oldOverrides } && oldOverrides == WorkspaceFontOverrides.Empty, "legacy font settings preserve defaults");
+Check(WorkspacePreferences.Palettes.SelectMany(theme => new[] { theme.Colors.Typography.Interface, theme.Colors.Typography.Heading,
+    theme.Colors.Typography.Source, theme.Colors.Typography.Prose, theme.Colors.Typography.Code }).Distinct().Count() > 70,
+    "catalogue covers diverse font families");
 Check(System.Text.Json.JsonSerializer.Deserialize<WorkspacePalette>(System.Text.Json.JsonSerializer.Serialize(writerPalette)) == writerPalette,
     "portable theme typography round trip");
 Check(!(writerTypography with { Code = "https://example.com/font#Code" }).IsValid &&
@@ -619,7 +644,7 @@ try
         "explicit clear removes journal and keeps current content");
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
-Check(WorkspacePreferences.Palettes.Count == 80 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+Check(WorkspacePreferences.Palettes.Count == 100 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
 
@@ -632,8 +657,8 @@ Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && 
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 
 Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Researcher") == 21, "complete Researcher collection");
-Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Study") == 14 &&
-    WorkspacePreferences.Palettes.Count(palette => palette.Category == "Near black") == 14,
+Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Study") == 19 &&
+    WorkspacePreferences.Palettes.Count(palette => palette.Category == "Near black") == 19,
     "complete study and near-black collections");
 var researcherFirst = WorkspacePreferences.Palettes.Single(palette => palette.Name == "Researcher S01").Colors;
 Check(researcherFirst.Background == "#102933" && researcherFirst.Toolbar == "#0A1E27" && researcherFirst.Selection == "#183B44" && researcherFirst.TextColor == "#F5F1DF" && researcherFirst.Accent == "#79D6CD" && researcherFirst.Separator == "#28555E", "Researcher source role mapping");

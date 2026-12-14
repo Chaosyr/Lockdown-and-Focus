@@ -403,11 +403,58 @@ public partial class MainWindow
             "Choose colors and typography for this task only, or return to the global workspace theme. Sizes and other appearance settings remain shared."), Dock.Top));
         var picker = new WorkspacePalettePicker();
         WorkspacePalette? draft = taskPalette;
+        // Retain the original role values when toggling inheritance, including old color-only files.
+        WorkspaceTypography candidateFonts = draft?.Apply(workspacePreferences).Typography ?? workspacePreferences.Typography;
+        var roles = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+        CheckBox Role(string label, bool enabled)
+        {
+            var check = new CheckBox { Content = label, IsChecked = enabled, Margin = new Thickness(0, 0, 8, 4) };
+            roles.Children.Add(check);
+            return check;
+        }
+        var ui = Role("Interface", draft is null || draft.Typography?.Interface is not null);
+        var heading = Role("Headings", draft is null || draft.Typography?.Heading is not null);
+        var source = Role("Markdown source", draft is null || draft.Typography?.Source is not null);
+        var prose = Role("Rendered prose", draft is null || draft.Typography?.Prose is not null);
+        var code = Role("Code", draft is null || draft.Typography?.Code is not null);
+        var allRoles = new[] { ui, heading, source, prose, code };
+        var rolePanel = new StackPanel();
+        rolePanel.Children.Add(new TextBlock { Text = "Task font roles: uncheck a role to inherit the global font. Personal overrides always take precedence.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) });
+        rolePanel.Children.Add(roles);
+        var inheritFonts = new Button { Content = "Inherit all global fonts", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+        var applyFonts = new Button { Content = "Use all task theme fonts", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+        var fontActions = new WrapPanel();
+        fontActions.Children.Add(inheritFonts);
+        fontActions.Children.Add(applyFonts);
+        rolePanel.Children.Add(fontActions);
+        root.Children.Add(WorkspaceDialog.Band(rolePanel, Dock.Top));
+        void RefreshDraft()
+        {
+            if (draft is not null)
+            {
+                var selected = WorkspaceFontOverrides.From(candidateFonts).Select(ui.IsChecked == true, heading.IsChecked == true,
+                    source.IsChecked == true, prose.IsChecked == true, code.IsChecked == true);
+                draft = draft with { Typography = selected == WorkspaceFontOverrides.Empty ? null : selected };
+            }
+            picker.Synchronize(draft?.Apply(workspacePreferences) ?? workspacePreferences);
+        }
+        foreach (var role in allRoles)
+        {
+            role.Checked += (_, _) => RefreshDraft();
+            role.Unchecked += (_, _) => RefreshDraft();
+        }
+        inheritFonts.Click += (_, _) => { foreach (var role in allRoles) role.IsChecked = false; };
+        applyFonts.Click += (_, _) => { foreach (var role in allRoles) role.IsChecked = true; };
         picker.Synchronize(draft?.Apply(workspacePreferences) ?? workspacePreferences);
-        picker.PaletteChosen += value => { draft = WorkspacePalette.From(value); picker.Synchronize(value); };
+        picker.PaletteChosen += value =>
+        {
+            candidateFonts = value.Typography;
+            draft = WorkspacePalette.From(value);
+            RefreshDraft();
+        };
         var actions = new WrapPanel();
         var global = new Button { Content = "Use global theme", Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
-        global.Click += (_, _) => { draft = null; picker.Synchronize(workspacePreferences); };
+        global.Click += (_, _) => { draft = null; candidateFonts = workspacePreferences.Typography; picker.Synchronize(workspacePreferences); };
         var save = new Button { Content = "Save", IsDefault = true, Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
         save.Click += (_, _) => dialog.DialogResult = true;
         actions.Children.Add(global);
