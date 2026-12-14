@@ -918,13 +918,23 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Opens the in-app task file editor with validation before saving.</summary>
-    private void EditTasks_Click(object sender, RoutedEventArgs e)
+    private void EditTasks_Click(object sender, RoutedEventArgs e) => OpenTaskEditor(false);
+
+    /// <summary>Opens the advanced raw CSV editor explicitly.</summary>
+    private void EditRawTasks_Click(object sender, RoutedEventArgs e) => OpenTaskEditor(true);
+
+    /// <summary>Opens only one editor, using raw repair mode when the input is malformed.</summary>
+    /// <param name="raw">Whether raw editing was explicitly requested.</param>
+    private void OpenTaskEditor(bool raw)
     {
         try
         {
-            string text = File.Exists(configPath) ? File.ReadAllText(configPath) : FocusTasks.Example;
-            var editor = new TaskConfigurationWindow(configPath, text) { Owner = this };
-            if (editor.ShowDialog() == true)
+            string? original = File.Exists(configPath) ? File.ReadAllText(configPath) : null;
+            string text = original ?? FocusTasks.Example;
+            Window editor = raw || FocusTasks.Parse(text).Problems.Count > 0
+                ? new TaskConfigurationWindow(configPath, original, text)
+                : new InteractiveTaskWindow(configPath, original, text);
+            if (WorkspaceDialog.Show(editor, this) == true)
             {
                 ReloadTasks();
                 ShowSelector();

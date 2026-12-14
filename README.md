@@ -164,7 +164,7 @@ The original author noted that the application was initially vibe-coded over app
 # LICENSED UNDER [SML-1.0.0](https://stoatgames.icu/license-repository/licenses/sml-1-0-0/#content)
 ### Interactive task manager
 
-Edit tasks opens a structured form for valid CSV, with task creation/removal, instructions, icon browsing, website/application associations and web shortcuts for Notion, Word and PowerPoint. Apply saves through the existing validated CSV editor, preserving conflict detection and backups. Invalid existing records open the raw editor for repair rather than discarding rows.
+Edit tasks opens the structured manager directly for valid CSV, with task creation/removal, instructions, icon browsing, website/application associations and web shortcuts for Notion, Word and PowerPoint. Save tasks writes directly through the shared validated save operation, preserving conflict detection and backups. Advanced CSV editor is a separate menu action. Invalid existing records open the raw editor for repair rather than discarding rows.
 
 ### Desktop application recovery
 

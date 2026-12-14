@@ -8,22 +8,25 @@ namespace Lockdown_and_Focus;
 /// <summary>Edits task associations through structured fields while retaining the existing CSV format and save validation.</summary>
 internal sealed class InteractiveTaskWindow : Window
 {
-    /// <summary>Validated serialized configuration after accepting the form.</summary>
-    internal string Result { get; private set; }
-
     /// <summary>Creates a structured editor for a valid configuration.</summary>
-    /// <param name="source">Original task CSV.</param>
-    internal InteractiveTaskWindow(string source)
+    /// <param name="configPath">Configuration file path.</param>
+    /// <param name="original">Original contents, or null if absent.</param>
+    /// <param name="source">Original CSV or initial sample.</param>
+    internal InteractiveTaskWindow(string configPath, string? original, string source)
     {
-        Result = source;
         Title = "Task manager";
-        Width = 940;
-        Height = 680;
-        MinWidth = 650;
-        MinHeight = 420;
+        Width = 980;
+        Height = 720;
+        MinWidth = 560;
+        MinHeight = 380;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var tasks = FocusTasks.Parse(source).Tasks;
         var root = new DockPanel { Margin = new Thickness(16) };
+        var heading = new StackPanel { Margin = new Thickness(0, 0, 0, 16) };
+        heading.Children.Add(new TextBlock { Text = "Manage focus tasks", FontSize = 24, FontWeight = FontWeights.SemiBold });
+        heading.Children.Add(new TextBlock { Text = "Edit your task instructions and work tools. Save applies all changes together.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+        DockPanel.SetDock(heading, Dock.Top);
+        root.Children.Add(heading);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) };
         var footer = new StackPanel();
         footer.Children.Add(status);
@@ -31,32 +34,42 @@ internal sealed class InteractiveTaskWindow : Window
         footer.Children.Add(actions);
         DockPanel.SetDock(footer, Dock.Bottom);
         root.Children.Add(footer);
-        var side = new DockPanel { Width = 230, Margin = new Thickness(0, 0, 12, 0) };
+        var side = new DockPanel { Width = 192, Margin = new Thickness(0, 0, 16, 0) };
         DockPanel.SetDock(side, Dock.Left);
         root.Children.Add(side);
-        var list = new ListBox { DisplayMemberPath = "TaskName" };
+        var list = new ListBox { HorizontalContentAlignment = HorizontalAlignment.Stretch };
+        ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
+        var itemText = new FrameworkElementFactory(typeof(TextBlock));
+        itemText.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("TaskName"));
+        itemText.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
+        list.ItemTemplate = new DataTemplate { VisualTree = itemText };
+        var listHeading = new TextBlock { Text = "Your tasks", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) };
+        DockPanel.SetDock(listHeading, Dock.Top);
+        side.Children.Add(listHeading);
         var sideActions = new WrapPanel();
         DockPanel.SetDock(sideActions, Dock.Bottom);
         side.Children.Add(sideActions);
         side.Children.Add(list);
-        var fields = new StackPanel();
-        root.Children.Add(new ScrollViewer { Content = fields, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        var fields = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
+        root.Children.Add(new ScrollViewer { Content = fields, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
         TextBox Field(string label)
         {
             var box = new TextBox { Margin = new Thickness(0, 0, 0, 8) };
-            fields.Children.Add(new Label { Content = label, Target = box });
+            fields.Children.Add(new Label { Content = label, Target = box, Padding = new Thickness(0, 0, 0, 4) });
             fields.Children.Add(box);
             return box;
         }
         Button Action(string label, Action action)
         {
-            var button = new Button { Content = label, Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 4, 6, 4) };
+            var button = new Button { Content = label, Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 4, 8, 4) };
             button.Click += (_, _) => action();
             return button;
         }
         var name = Field("Task name");
         var instructions = Field("Task instructions (%PreficedToBeCalled% inserts the display name)");
         instructions.TextWrapping = TextWrapping.Wrap;
+        instructions.MinHeight = 72;
+        instructions.VerticalContentAlignment = VerticalAlignment.Top;
         var icon = Field("Browser icon path (optional)");
         fields.Children.Add(Action("Browse browser icon…", () =>
         {
@@ -70,8 +83,11 @@ internal sealed class InteractiveTaskWindow : Window
         void AddTool(string label, string target)
         {
             var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
-            var toolName = new TextBox { Text = label, Width = 130, Margin = new Thickness(0, 0, 4, 0) };
-            var address = new TextBox { Text = target, MinWidth = 80 };
+            var toolName = new TextBox { Text = label, MinWidth = 64, Margin = new Thickness(0, 0, 8, 4) };
+            System.Windows.Automation.AutomationProperties.SetName(toolName, "Tool name");
+            var address = new TextBox { Text = target, MinWidth = 64, ToolTip = target, Margin = new Thickness(0, 0, 0, 4) };
+            address.TextChanged += (_, _) => address.ToolTip = address.Text;
+            System.Windows.Automation.AutomationProperties.SetName(address, "Tool URL or executable path");
             var remove = Action("Remove", () =>
             {
                 rows.RemoveAll(item => ReferenceEquals(item.Row, row));
@@ -86,12 +102,18 @@ internal sealed class InteractiveTaskWindow : Window
                     if (string.IsNullOrWhiteSpace(toolName.Text)) toolName.Text = Path.GetFileNameWithoutExtension(picker.FileName);
                 }
             });
-            DockPanel.SetDock(remove, Dock.Right);
-            DockPanel.SetDock(browse, Dock.Right);
-            row.Children.Add(remove);
-            row.Children.Add(browse);
-            row.Children.Add(toolName);
-            row.Children.Add(address);
+            var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
+            buttons.Children.Add(browse);
+            buttons.Children.Add(remove);
+            DockPanel.SetDock(buttons, Dock.Bottom);
+            row.Children.Add(buttons);
+            var pair = new Grid();
+            pair.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            pair.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+            Grid.SetColumn(address, 1);
+            pair.Children.Add(toolName);
+            pair.Children.Add(address);
+            row.Children.Add(pair);
             toolList.Children.Add(row);
             rows.Add((toolName, address, row));
         }
@@ -198,14 +220,17 @@ internal sealed class InteractiveTaskWindow : Window
             tasks.RemoveAt(selected);
             Refresh(tasks.Count == 0 ? -1 : Math.Min(selected, tasks.Count - 1));
         }));
-        actions.Children.Add(Action("Apply to CSV", () =>
+        actions.Children.Add(Action("Save tasks", () =>
         {
             try
             {
                 Capture();
                 if (tasks.Count == 0) throw new FormatException("Add at least one task.");
-                Result = FocusTasks.Serialize(tasks);
-                DialogResult = true;
+                string? problem = FocusTasks.SaveConfiguration(configPath, original, FocusTasks.Serialize(tasks));
+                if (problem is null)
+                    DialogResult = true;
+                else
+                    status.Text = problem;
             }
             catch (FormatException exception) { status.Text = exception.Message; }
         }));

@@ -1,4 +1,3 @@
-using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -12,10 +11,11 @@ internal sealed class TaskConfigurationWindow : Window
 {
     /// <summary>Creates a task configuration editor without modifying the existing file until Save.</summary>
     /// <param name="path">Original configuration location.</param>
+    /// <param name="original">Original file contents, or null when absent.</param>
     /// <param name="text">Original text or initial sample.</param>
-    internal TaskConfigurationWindow(string path, string text)
+    internal TaskConfigurationWindow(string path, string? original, string text)
     {
-        Title = "Edit focus tasks";
+        Title = "Advanced CSV editor";
         Width = 900;
         Height = 620;
         MinWidth = 480;
@@ -42,45 +42,17 @@ internal sealed class TaskConfigurationWindow : Window
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto
         };
         layout.Children.Add(editor);
-        string? original = File.Exists(path) ? text : null;
         void Validate(bool save)
         {
             var result = FocusTasks.Parse(editor.Text);
             status.Text = result.Problems.Count == 0 ? $"{result.Tasks.Count} valid tasks." : string.Join(Environment.NewLine, result.Problems);
             if (!save || result.Problems.Count > 0)
                 return;
-            if (result.Tasks.Count == 0)
-            {
-                status.Text = "Add at least one valid task before saving.";
-                return;
-            }
-            string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            try
-            {
-                string? current = File.Exists(path) ? File.ReadAllText(path) : null;
-                if (!string.Equals(current, original, StringComparison.Ordinal))
-                {
-                    status.Text = "Configuration changed outside this editor. Cancel and reopen it before saving.";
-                    return;
-                }
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                File.WriteAllText(temporary, editor.Text);
-                if (File.Exists(path))
-                    File.Replace(temporary, path, path + ".bak");
-                else
-                    File.Move(temporary, path);
+            string? problem = FocusTasks.SaveConfiguration(path, original, editor.Text);
+            if (problem is null)
                 DialogResult = true;
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                status.Text = "Save failed: " + exception.Message;
-            }
-            finally
-            {
-                try { File.Delete(temporary); }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
-            }
+            else
+                status.Text = problem;
         }
         Button Action(string label, Action action)
         {
@@ -88,34 +60,10 @@ internal sealed class TaskConfigurationWindow : Window
             button.Click += (_, _) => action();
             return button;
         }
-        actions.Children.Add(Action("Interactive editor…", () =>
-        {
-            if (FocusTasks.Parse(editor.Text).Problems.Count > 0)
-            {
-                status.Text = "Repair invalid CSV rows before opening the interactive editor; no rows will be silently discarded.";
-                return;
-            }
-            var form = new InteractiveTaskWindow(editor.Text) { Owner = this };
-            if (form.ShowDialog() == true)
-            {
-                editor.Text = form.Result;
-                Validate(false);
-            }
-        }));
         actions.Children.Add(Action("Validate", () => Validate(false)));
         actions.Children.Add(Action("Save tasks", () => Validate(true)));
         actions.Children.Add(Action("Cancel", () => DialogResult = false));
         Content = layout;
         Validate(false);
-        Loaded += (_, _) =>
-        {
-            if (FocusTasks.Parse(editor.Text).Problems.Count != 0) return;
-            var form = new InteractiveTaskWindow(editor.Text) { Owner = this };
-            if (form.ShowDialog() == true)
-            {
-                editor.Text = form.Result;
-                Validate(true);
-            }
-        };
     }
 }

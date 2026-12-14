@@ -32,6 +32,44 @@ internal static class FocusTasks
         "Study,[Dictionary:https://en.langenscheidt.com/],Choose one lesson and work through it.,\n" +
         "Reading,[],Read a few pages and make a note of what you learned.,\n";
 
+    /// <summary>Saves validated configuration with conflict detection and an atomic backup.</summary>
+    /// <param name="path">Configuration file path.</param>
+    /// <param name="original">Original contents or null when absent.</param>
+    /// <param name="text">Proposed configuration.</param>
+    /// <returns>Failure diagnostic or null on success.</returns>
+    internal static string? SaveConfiguration(string path, string? original, string text)
+    {
+        var result = Parse(text);
+        if (result.Problems.Count > 0)
+            return string.Join(Environment.NewLine, result.Problems);
+        if (result.Tasks.Count == 0)
+            return "Add at least one valid task before saving.";
+        string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            string? current = File.Exists(path) ? File.ReadAllText(path) : null;
+            if (!string.Equals(current, original, StringComparison.Ordinal))
+                return "Configuration changed outside this editor. Cancel and reopen it before saving.";
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+            File.WriteAllText(temporary, text);
+            if (File.Exists(path))
+                File.Replace(temporary, path, path + ".bak");
+            else
+                File.Move(temporary, path);
+            return null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return "Save failed: " + exception.Message;
+        }
+        finally
+        {
+            try { File.Delete(temporary); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+    }
+
     /// <summary>
     /// Parses each task independently, reporting malformed records without losing valid ones.
     /// </summary>

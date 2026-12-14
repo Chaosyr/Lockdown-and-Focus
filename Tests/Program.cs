@@ -173,3 +173,20 @@ Check(!WorkspacePreferences.Default.MaskWindowsKey, "standalone Windows masking 
 Check(FocusShortcutRules.CanMaskStart(0x5B, false, false, false) && FocusShortcutRules.CanMaskStart(0x5C, false, false, false), "both Windows keys eligible");
 Check(!FocusShortcutRules.CanMaskStart(0x5B, true, false, false) && !FocusShortcutRules.CanMaskStart(0x5B, false, true, false) && !FocusShortcutRules.CanMaskStart(0x5C, false, false, true), "injected, repeated and modified presses excluded");
 Check(!FocusShortcutRules.Suppress(0x5B, false, false, false, false, true), "physical Windows modifier remains unsuppressed");
+
+string configTestRoot = Path.Combine(Path.GetTempPath(), "laf-config-" + Guid.NewGuid().ToString("N"));
+try
+{
+    string configTestPath = Path.Combine(configTestRoot, "Contexts.csv");
+    Check(FocusTasks.SaveConfiguration(configTestPath, null, FocusTasks.Example) is null, "create configuration");
+    string originalConfig = File.ReadAllText(configTestPath);
+    string updatedConfig = FocusTasks.Example.Replace("Choose one lesson", "Complete one lesson");
+    Check(FocusTasks.SaveConfiguration(configTestPath, originalConfig, updatedConfig) is null, "save configuration");
+    Check(File.ReadAllText(configTestPath + ".bak") == originalConfig, "configuration backup");
+    Check(FocusTasks.SaveConfiguration(configTestPath, originalConfig, FocusTasks.Example) is not null && File.ReadAllText(configTestPath) == updatedConfig, "reject stale configuration save");
+    Check(FocusTasks.SaveConfiguration(configTestPath, updatedConfig, "broken") is not null && File.ReadAllText(configTestPath) == updatedConfig, "reject invalid configuration save");
+}
+finally
+{
+    if (Directory.Exists(configTestRoot)) Directory.Delete(configTestRoot, true);
+}
