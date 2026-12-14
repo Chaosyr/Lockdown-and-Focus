@@ -21,7 +21,7 @@
             </DockPanel>
             <TextBlock x:Name="InstructionsTextBlock" Text="Select a task to begin." TextWrapping="Wrap" FontSize="16" Margin="0,0,0,12"/>
             <WrapPanel Margin="0,0,0,8">
-                <Button x:Name="ReleaseRestrictionsButton" Content="Disable focus restrictions…" Click="ReleaseRestrictions_Click" Padding="12,6" Margin="0,0,6,4" IsEnabled="False" ToolTip="Release optional browser restrictions until a new focus session. Windows recovery remains available."/>
+                <Button x:Name="ReleaseRestrictionsButton" Content="Disable focus restrictions…" Click="ReleaseRestrictions_Click" Padding="12,6" Margin="0,0,6,4" IsEnabled="False" ToolTip="Release optional keyboard and browser restrictions until a new focus session. Windows recovery remains available."/>
                 <Button Content="Choose task" Click="SwitchUser_Click" Padding="12,6" Margin="0,0,6,4"/>
                 <Button Content="Edit tasks" Click="EditTasks_Click" Padding="12,6" Margin="0,0,6,4"/>
                 <Button Content="Reload tasks" Click="ReloadTasks_Click" Padding="12,6" Margin="0,0,6,4"/>

@@ -24,3 +24,12 @@ Check(FocusTasks.Parse("Study,\"[Site:https://example.com]\",Read,").Tasks.Count
 var standardNested = FocusTasks.Parse($"Desktop,\"[Tool:\"\"{executable}\"\"]\",Read,");
 Check(standardNested.Tasks.Single().Tools.Single().Target == executable, "standard quoted nested executable");
 Check(FocusTasks.Parse("\uFEFF\"Task Type\",Tools,Task To Do,Browser Icon Path\nStudy,[],Read,").Tasks.Count == 1, "BOM and quoted header");
+
+Check(FocusShortcutRules.Suppress(0x09, true, false, false, false), "Alt+Tab distraction shortcut");
+Check(FocusShortcutRules.Suppress(0x43, false, false, false, true), "Win+C shortcut");
+Check(FocusShortcutRules.Suppress(0x86, false, false, true, true), "dedicated Copilot shortcut");
+Check(!FocusShortcutRules.Suppress(0x1B, false, true, true, false), "Task Manager preserved");
+Check(!FocusShortcutRules.Suppress(0x4C, false, false, false, true), "lock screen preserved");
+Check(!FocusShortcutRules.Suppress(0x55, false, false, false, true), "accessibility preserved");
+Check(!FocusShortcutRules.Suppress(0x5B, false, false, false, false), "Start preserved");
+Check(!FocusShortcutRules.Suppress(0x43, false, true, false, false), "copy preserved");

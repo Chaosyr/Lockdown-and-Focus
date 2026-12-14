@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -34,10 +35,12 @@ public partial class MainWindow : Window
     private bool allowClose;
     /// <summary>Prevents duplicate exit prompts during a close request.</summary>
     private bool exitPending;
-    /// <summary>Whether optional browser restrictions remain active in this focus session.</summary>
+    /// <summary>Foreground-scoped native shortcut filter.</summary>
+    private readonly FocusKeyboardHook keyboardHook = new();
+    /// <summary>Whether optional browser and keyboard restrictions remain active in this focus session.</summary>
     internal bool FocusRestrictionsEnabled { get; private set; } = true;
 
-    /// <summary>Initializes the recoverable workspace without global hooks or automatic app launches.</summary>
+    /// <summary>Initializes the workspace; filtering begins only with an explicitly selected task.</summary>
     public MainWindow()
     {
         InitializeComponent();
@@ -57,6 +60,7 @@ public partial class MainWindow : Window
         {
             closing = true;
             timer.Stop();
+            keyboardHook.Dispose();
             Application.Current.SessionEnding -= OnSessionEnding;
             ClearTabs();
         };
@@ -102,14 +106,24 @@ public partial class MainWindow : Window
             MessageBox.Show(this, "Switch tasks and close the current workspace tabs? Hosted desktop applications will be restored to their own windows.",
                 "Switch focus task", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
+        string? keyboardProblem = null;
         if (activeTask != task)
         {
+            keyboardHook.Stop();
             ClearTabs();
             activeTask = task;
             session.Restart();
             FocusRestrictionsEnabled = true;
             ReleaseRestrictionsButton.IsEnabled = true;
             ReleaseRestrictionsButton.Content = "Disable focus restrictions…";
+            try
+            {
+                keyboardHook.Start(new WindowInteropHelper(this).Handle);
+            }
+            catch (Exception exception)
+            {
+                keyboardProblem = exception.Message;
+            }
             foreach (FocusTool tool in task.Tools)
             {
                 var button = CreateToolButton(tool.Name, tool.IsWebsite ? task.BrowserIcon : tool.Target, tool.Target);
@@ -127,7 +141,8 @@ public partial class MainWindow : Window
             TextWrapping = TextWrapping.Wrap, FontSize = 20, HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center
         });
-        Status.Text = "Focus session active. Exit uses typed confirmation; emergency exit and Windows recovery remain available.";
+        Status.Text = keyboardProblem is null ? "Focus session active. Both typed exit prompts and Windows recovery remain available." :
+            "Focus session active, but keyboard filtering failed: " + keyboardProblem;
     }
 
     /// <summary>Expands the original display-name placeholder.</summary>
@@ -156,16 +171,17 @@ public partial class MainWindow : Window
     {
         if (activeTask is null || !FocusRestrictionsEnabled)
             return;
-        if (MessageBox.Show(this, "Disable optional browser restrictions for the rest of this session? They cannot be re-enabled until a new session begins.",
+        if (MessageBox.Show(this, "Disable optional keyboard and browser restrictions for the rest of this session? They cannot be re-enabled until a new session begins.",
             "Disable focus restrictions", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
         FocusRestrictionsEnabled = false;
+        keyboardHook.Stop();
         ReleaseRestrictionsButton.IsEnabled = false;
         ReleaseRestrictionsButton.Content = "Focus restrictions disabled";
         foreach (var entry in tabs.Values)
             if (entry.View is Browser browser)
                 browser.ApplyFocusRestrictions();
-        Status.Text = "Optional browser restrictions disabled for this session. Both typed exit prompts and Windows recovery remain available.";
+        Status.Text = "Optional keyboard and browser restrictions disabled for this session. Both typed exit prompts and Windows recovery remain available.";
     }
 
     /// <summary>Opens a configured tool, retaining an existing browser view when possible.</summary>
@@ -338,6 +354,7 @@ public partial class MainWindow : Window
     {
         if (activeTask is null || !ConfirmExitPrompt(false))
             return;
+        keyboardHook.Stop();
         session.Reset();
         activeTask = null;
         ReleaseRestrictionsButton.IsEnabled = false;
@@ -356,6 +373,7 @@ public partial class MainWindow : Window
         if (allowClose)
         {
             closing = true;
+            keyboardHook.Stop();
             ClearTabs();
             return;
         }
@@ -373,7 +391,11 @@ public partial class MainWindow : Window
     /// <summary>Never prevents Windows logoff or shutdown.</summary>
     /// <param name="sender">Current application.</param>
     /// <param name="e">Operating system session-ending event.</param>
-    private void OnSessionEnding(object sender, SessionEndingCancelEventArgs e) => allowClose = true;
+    private void OnSessionEnding(object sender, SessionEndingCancelEventArgs e)
+    {
+        keyboardHook.Stop();
+        allowClose = true;
+    }
 
     /// <summary>Displays the typed normal exit or session-end confirmation.</summary>
     /// <param name="exit">Whether the requested action closes the workspace.</param>

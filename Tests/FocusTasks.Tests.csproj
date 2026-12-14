@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../FocusTasks.cs" Link="FocusTasks.cs" />
+    <Compile Include="../FocusShortcutRules.cs" Link="FocusShortcutRules.cs" />
   </ItemGroup>
 </Project>

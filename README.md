@@ -14,7 +14,7 @@ A personal fullscreen focus browser designed to encourage finishing a selected t
 
 ## Workability revision
 
-This revision restores the **fullscreen focus workspace and typed exit verification** as the normal workflow. It is not a tamper-resistant examination browser or Windows kiosk: Windows shortcuts, accessibility features and Task Manager remain available. The Emergency exit button and Ctrl+Shift+F12 when the WPF workspace has focus open a separate task-independent typed prompt; Windows Task Manager and session termination remain independent recovery routes. No global keyboard hooks or automatic startup are installed.
+This revision restores the **fullscreen focus workspace and typed exit verification** as the normal workflow. It is not a tamper-resistant examination browser or Windows kiosk: Windows shortcuts, accessibility features and Task Manager remain available. The Emergency exit button and Ctrl+Shift+F12 when the WPF workspace has focus open a separate task-independent typed prompt; Windows Task Manager and session termination remain independent recovery routes. The keyboard hook is enabled only during an active focus session and filters selected shortcuts only while the workspace owns the foreground. It is removed when restrictions are released or the session ends.
 
 Compatible desktop application windows are embedded in a dedicated WPF native host after an explicit launch or selection of an existing instance. The host checks process identity and exact executable paths, and attempts to restore original parent, style and placement when switching tabs or closing normally. Single-instance launchers, elevated apps, separate-process windows, DPI differences and modern app architectures may prevent embedding. Save work before using experimental hosting; process crashes cannot guarantee native window restoration.
 
@@ -31,10 +31,10 @@ Close requests and End session use the typed statement. The emergency statement 
 ## While Active What Happens?
 
 1. The workspace opens fullscreen with task-specific instructions and tools.
-2. Normal close requests (including Alt+F4) open exit verification. Windows shortcuts and recovery mechanisms are not intercepted globally.
+2. Normal close requests (including Alt+F4) open exit verification. The foreground workspace filters Alt+Tab, Alt+Esc, Win+Tab, Win+D, Win+M, Win+C and Win+Shift+F23 (on compatible Copilot keyboards). Start, Task Manager, accessibility and secure sign-in remain available.
 3. Embedded browser context menus and browser accelerator keys are disabled by default during a focus session. The original Basic tracking prevention setting and service-worker script API preference are retained. HTTP(S) popup windows open as tabs, subject to the existing tab limit.
 4. Compatible desktop applications can be embedded using **Launch and embed** or **Embed running application…**. The latter lists accessible matching executable paths and requires explicit selection. Native application popup windows are not yet represented by separate tabs.
-5. **Disable focus restrictions…** asks for confirmation and releases the optional browser restrictions for the remainder of that session. They cannot be restored within the same session; starting a new task session restores defaults. The button does not disable typed exit verification or dark mode.
+5. **Disable focus restrictions…** asks for confirmation and releases the optional keyboard and browser restrictions for the remainder of that session. They cannot be restored within the same session; starting a new task session restores defaults. The button does not disable typed exit verification or dark mode.
 
 ## How do I switch Tasks/Names?
 
@@ -66,7 +66,7 @@ Use Windows Task Manager to close the application if necessary and disable its s
 
 ## How Can I disable the OS-Level Locking?
 
-The current revision does not install the original global keyboard hook. Optional browser-local restrictions can be released once per session using the confirmed button described above. The operating system's own accessibility and emergency controls are never suppressed.
+The foreground-scoped keyboard filter and optional browser-local restrictions can be released once per session using the confirmed button described above. Copilot shortcut filtering is best effort and does not uninstall or disable the Windows Copilot service; other activation routes may remain available. The operating system's own accessibility and emergency controls are never suppressed.
 
 ## Browser appearance
 
