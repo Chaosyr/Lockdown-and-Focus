@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../FocusTasks.cs" Link="FocusTasks.cs" />
+    <Compile Include="../FocusProgress.cs" Link="FocusProgress.cs" />
+    <Compile Include="../ExecutableFileSearch.cs" Link="ExecutableFileSearch.cs" />
+    <Compile Include="../ApplicationCatalog.cs" Link="ApplicationCatalog.cs" />
+    <Compile Include="../FocusCompanion.cs" Link="FocusCompanion.cs" />
+    <Compile Include="../FocusExitPrompts.cs" Link="FocusExitPrompts.cs" />
+    <Compile Include="../FocusShortcutRules.cs" Link="FocusShortcutRules.cs" />
+  </ItemGroup>
+</Project>

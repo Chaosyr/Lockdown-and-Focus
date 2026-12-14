@@ -2,215 +2,786 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using System.Windows.Interop;
-using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace Lockdown_and_Focus;
 
-public partial class Apps : UserControl
+/// <summary>
+/// Hosts a compatible directly launched desktop window in a dedicated native WPF child host.
+/// </summary>
+/// <remarks>Existing processes require explicit selection and exact executable-path verification. Incompatible programs remain normal desktop applications.</remarks>
+public partial class Apps : UserControl, IDisposable
 {
-    public Process _childProcess;
-    public IntPtr _appHandle;
-    private System.Windows.Threading.DispatcherTimer _focusWatcher;
+    /// <summary>Exact configured executable path.</summary>
+    private readonly string path;
+    /// <summary>Dedicated native surface for the current tab.</summary>
+    private readonly EmbeddedWindowHost host = new();
+    /// <summary>Local preference store; no presentation choices are written until requested.</summary>
+    private readonly FocusLocalStore presentationStore = new();
+    /// <summary>Presentation backend selected for this tab.</summary>
+    private ApplicationPresentationMode mode;
+    /// <summary>Current read-only capture, when explicitly started.</summary>
+    private GraphicsPreview? preview;
+    /// <summary>Current explicitly started independent-window alignment.</summary>
+    private VirtualWindowPresentation? virtualView;
+    /// <summary>Recent virtual alignment events, kept in memory and copied only by request.</summary>
+    private readonly Queue<string> virtualDiagnostics = new();
 
+    /// <summary>Adds a bounded event to the current alignment report without persisting window data.</summary>
+    private void TraceVirtual(string message)
+    {
+        if (virtualDiagnostics.Count >= 32)
+            virtualDiagnostics.Dequeue();
+        virtualDiagnostics.Enqueue($"{DateTime.Now:HH:mm:ss.fff} {message}");
+    }
+    /// <summary>Guards programmatic selector changes.</summary>
+    private bool changingMode;
+    /// <summary>Cancellation of the graceful close wait, never of the external process.</summary>
+    private CancellationTokenSource? restartCancellation;
+    /// <summary>Process directly launched or explicitly selected for this tab.</summary>
+    private Process? process;
+    /// <summary>Creation time of the chosen process.</summary>
+    private DateTime processStarted;
+    /// <summary>Specific selected window, retained across tab changes.</summary>
+    private IntPtr preferredWindow;
+    /// <summary>Periodic health check while the tab is visible.</summary>
+    private readonly DispatcherTimer healthTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    /// <summary>Whether a user-requested graceful restart is pending.</summary>
+    private bool restarting;
+    /// <summary>Cancellation for pending window discovery.</summary>
+    private CancellationTokenSource? discovery;
+    /// <summary>Whether the view has been released.</summary>
+    private bool disposed;
+    /// <summary>Prevents queued attachment or relaunch during permanent tab cleanup.</summary>
+    private bool releasingPermanently;
+    /// <summary>Whether this tab is the selected workspace view.</summary>
+    private bool selected;
+    /// <summary>Whether the operator explicitly released the window while keeping this tab selected.</summary>
+    private bool manuallyReleased;
+
+    /// <summary>Creates an embedded desktop application view.</summary>
+    /// <param name="path">Configured executable path.</param>
+    /// <param name="title">Visible tool name.</param>
     public Apps(string path, string title)
     {
         InitializeComponent();
+        this.path = path;
         Title.Text = title;
-        this.Unloaded += Apps_Unloaded;
-        this.Loaded += Apps_Loaded;
-        this.SizeChanged += (s, e) => UpdateChildPosition(); 
-        this.GotFocus += (s, e) => {
-            if (_appHandle != IntPtr.Zero) {
-                WindowHostingHelper.SetFocus(_appHandle);
-            }
+        ApplicationIcon.Content = WorkspaceIcons.Resource(ToolIcons.Read(path), false);
+        Target.Text = path;
+        HostSlot.Content = host;
+        try { mode = presentationStore.LoadApplicationPresentation(path); }
+        catch (Exception exception) { Debug.WriteLine("Presentation preference: " + exception.Message); }
+        ModeBox.SelectedIndex = (int)mode;
+        ModeBox.SelectionChanged += ModeChanged;
+        UpdateModeControls();
+        LaunchButton.IsEnabled = File.Exists(path);
+        AttachButton.IsEnabled = LaunchButton.IsEnabled;
+        Status.Text = LaunchButton.IsEnabled ? (JetBrainsInstallations.IsLauncher(path) ?
+            "Launch the IDE, open a project, then select its project window using Select application window." :
+            "Launch the configured application to embed its compatible main window.") :
+            "Executable not found. Edit the task configuration to update its path.";
+        Loaded += (_, _) =>
+        {
+            if (selected && !disposed && process is not null && discovery is null)
+                Dispatcher.BeginInvoke(new Action(() => _ = AttachAsync()), DispatcherPriority.Loaded);
         };
-        HostApplication(path);
-        StartFocusWatcher();
+        healthTimer.Tick += (_, _) => CheckHost();
+        Unloaded += (_, _) => Deactivate();
     }
-    
-    public void GiveFocus()
-    {
-        // 1. Focus the WPF UserControl first
-        this.Focus();
-        Keyboard.Focus(this);
 
-        if (_appHandle != IntPtr.Zero)
+    /// <summary>Marks the view selected before WPF creates its native host.</summary>
+    internal void ActivateView()
+    {
+        if (disposed || releasingPermanently)
+            return;
+        selected = true;
+        // A saved capture preference is not permission to resume capture automatically.
+        manuallyReleased = mode != ApplicationPresentationMode.NativeEmbedding;
+        healthTimer.Start();
+        if (manuallyReleased)
+            ShowPlaceholder(mode == ApplicationPresentationMode.GraphicsCapture ? "Preview stopped. Choose Launch / start preview to capture again." :
+                mode == ApplicationPresentationMode.VirtualEmbedding ? "Virtual embedding stopped. Choose Realign window to resume." : "Use the application normally on the desktop.");
+        if (IsLoaded && !disposed && process is not null && discovery is null)
+            Dispatcher.BeginInvoke(new Action(() => _ = AttachAsync()), DispatcherPriority.Loaded);
+    }
+
+    /// <summary>Updates the presentation controls without changing the task or external window.</summary>
+    private void UpdateModeControls()
+    {
+        LaunchButton.Content = mode switch
         {
-            // 2. Attach thread input to allow seamless focus transfer
-            uint targetThread = WindowHostingHelper.GetWindowThreadProcessId(_appHandle, IntPtr.Zero);
-            uint currentThread = (uint)AppDomain.GetCurrentThreadId(); // Or use P/Invoke GetCurrentThreadId
-
-            WindowHostingHelper.AttachThreadInput(currentThread, targetThread, true);
-        
-            // 3. Set Win32 Focus
-            WindowHostingHelper.SetForegroundWindow(_appHandle);
-            WindowHostingHelper.SetFocus(_appHandle);
-        
-            // 4. Detach
-            WindowHostingHelper.AttachThreadInput(currentThread, targetThread, false);
-        }
-    }
-    
-    protected override void OnPreviewMouseDown(MouseButtonEventArgs e)
-    {
-        base.OnPreviewMouseDown(e);
-        GiveFocus();
-    }
-    
-    protected override void OnMouseDown(MouseButtonEventArgs e)
-    {
-        base.OnMouseDown(e);
-        this.Focus();
-        if (_appHandle != IntPtr.Zero)
+            ApplicationPresentationMode.GraphicsCapture => "Launch / start preview",
+            ApplicationPresentationMode.VirtualEmbedding => "Launch / align window",
+            ApplicationPresentationMode.DesktopCompatibility => "Launch on desktop",
+            _ => "Launch and embed"
+        };
+        ModeHint.Text = mode switch
         {
-            WindowHostingHelper.SetForegroundWindow(_appHandle);
-            WindowHostingHelper.SetFocus(_appHandle);
-        }
-    }
-    
-    private void StartFocusWatcher()
-    {
-        _focusWatcher = new System.Windows.Threading.DispatcherTimer();
-        _focusWatcher.Interval = TimeSpan.FromMilliseconds(150);
-        _focusWatcher.Tick += (s, e) =>
+            ApplicationPresentationMode.GraphicsCapture => "Read-only live preview. Interact with the real application through Windows. Capture stops when you leave this tab.",
+            ApplicationPresentationMode.DesktopCompatibility => "The application remains independent. No window parenting, capture or input forwarding.",
+            ApplicationPresentationMode.VirtualEmbedding => "Experimental: real input through a workspace opening. An initially maximized window is restored for alignment. Realign after moving or minimizing it. Workspace layout changes realign while the target stays in place. Other foreground windows temporarily suspend the opening without restoring or moving the target.",
+            _ => "Interact with a compatible native window inside the workspace. Release restores its desktop window."
+        };
+        RefreshButton.Content = mode switch
         {
-            var mainWin = Window.GetWindow(this) as MainWindow;
-            if (mainWin == null || mainWin.IsSwitchingTabs) return; // DON'T fight the tab switch
+            ApplicationPresentationMode.GraphicsCapture => "Restart preview",
+            ApplicationPresentationMode.VirtualEmbedding => "Realign window",
+            _ => "Refresh presentation"
+        };
+        DetachButton.Content = mode == ApplicationPresentationMode.GraphicsCapture ? "Stop preview" : "Release to desktop";
+        QuickRealignButton.Visibility = mode == ApplicationPresentationMode.VirtualEmbedding && process is not null && virtualView is null ? Visibility.Visible : Visibility.Collapsed;
+    }
 
-            if (_appHandle == IntPtr.Zero) return;
-
-            // Check if mouse is pressed over our child window
-            if (Mouse.LeftButton == MouseButtonState.Pressed)
+    /// <summary>Waits for the collapsed controls and presentation rectangle to settle before changing a foreign window.</summary>
+    /// <param name="cancellation">Cancellation tied to the selected view.</param>
+    /// <remarks>The wait is bounded and does not issue any native positioning requests.</remarks>
+    private async Task WaitForVirtualLayoutAsync(CancellationToken cancellation)
+    {
+        // Allow the Fluent expander transition to complete, even when the target is already normal.
+        await Task.Delay(350, cancellation);
+        (Point TopLeft, Point BottomRight)? previous = null;
+        int stable = 0;
+        for (int attempt = 0; attempt < 12; attempt++)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            if (disposed || !selected || !IsLoaded || releasingPermanently)
+                throw new OperationCanceledException("The selected application view changed.");
+            if (ApplicationControls.IsExpanded)
+                throw new InvalidOperationException("Application controls were expanded during alignment. Collapse them and choose Realign window.");
+            UpdateLayout();
+            await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render);
+            cancellation.ThrowIfCancellationRequested();
+            if (!PresentationArea.IsLoaded || !PresentationArea.IsVisible ||
+                PresentationArea.ActualWidth <= 0 || PresentationArea.ActualHeight <= 0)
+                throw new InvalidOperationException("The presentation area is unavailable.");
+            var current = (PresentationArea.PointToScreen(new Point(0, 0)),
+                PresentationArea.PointToScreen(new Point(PresentationArea.ActualWidth, PresentationArea.ActualHeight)));
+            stable = previous.HasValue && previous.Value == current ? stable + 1 : 0;
+            previous = current;
+            if (stable >= 2)
             {
-                WindowHostingHelper.POINT p;
-                WindowHostingHelper.GetCursorPos(out p);
-                IntPtr hWndUnderMouse = WindowHostingHelper.WindowFromPoint(p);
-
-                // If the user clicked the child, ensure WPF knows we are focused
-                if (hWndUnderMouse == _appHandle && !this.IsFocused)
-                {
-                    this.Focus();
-                }
+                TraceVirtual($"Collapsed layout settled: {current.Item1} to {current.Item2}.");
+                return;
             }
-        };
-        _focusWatcher.Start();
-    }
-    
-    private void SetupEvents()
-    {
-        this.Unloaded += Apps_Unloaded;
-        this.Loaded += Apps_Loaded;
-        this.SizeChanged += (s, e) => UpdateChildPosition();
+            await Task.Delay(75, cancellation);
+        }
+        throw new InvalidOperationException("The workspace layout did not settle. Choose Realign window after layout changes finish.");
     }
 
-    private void AttachExistingHandle()
+    /// <summary>Releases the current backend before changing the selected presentation strategy.</summary>
+    private void ModeChanged(object sender, SelectionChangedEventArgs e)
     {
-        var helper = new WindowInteropHelper(Window.GetWindow(this));
-        WindowHostingHelper.SetParent(_appHandle, helper.Handle);
-        int style = WindowHostingHelper.GetWindowLong(_appHandle, WindowHostingHelper.GWL_STYLE);
-        WindowHostingHelper.SetWindowLong(_appHandle, WindowHostingHelper.GWL_STYLE, (style | 0x40000000) & ~0x00C00000);
-        UpdateChildPosition();
+        if (changingMode || ModeBox.SelectedIndex < 0 || !Enum.IsDefined((ApplicationPresentationMode)ModeBox.SelectedIndex))
+            return;
+        var requested = (ApplicationPresentationMode)ModeBox.SelectedIndex;
+        if (requested == mode)
+            return;
+        if (disposed || restarting || discovery is not null || !Deactivate())
+        {
+            changingMode = true;
+            ModeBox.SelectedIndex = (int)mode;
+            changingMode = false;
+            return;
+        }
+        mode = requested;
+        selected = true;
+        manuallyReleased = true;
+        healthTimer.Start();
+        UpdateModeControls();
+        ShowPlaceholder("Presentation changed. Launch, select an application window or refresh to start.");
+        Status.Text = "Presentation changed for this tab. Remember it explicitly to reuse it later.";
     }
 
-    public async void HostApplication(string path)
+    /// <summary>Persists the selected backend for this exact executable without granting capture consent.</summary>
+    private void SaveMode_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            string procName = Path.GetFileNameWithoutExtension(path);
-            Process targetProc = Process.GetProcessesByName(procName).FirstOrDefault(p => p.MainWindowHandle != IntPtr.Zero);
+            presentationStore.SaveApplicationPresentation(path, mode);
+            Status.Text = "Presentation preference saved for this executable.";
+        }
+        catch (Exception exception) { Status.Text = "Could not save preference: " + exception.Message; }
+    }
 
-            if (targetProc == null)
-            {
-                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
-            }
+    /// <summary>Shows an ordinary WPF status surface instead of an empty native child.</summary>
+    /// <param name="message">Explanation of the current presentation state.</param>
+    private void ShowPlaceholder(string message)
+    {
+        HostSlot.Visibility = Visibility.Collapsed;
+        PreviewImage.Visibility = Visibility.Collapsed;
+        PreviewImage.Source = null;
+        PresentationPlaceholder.Text = message;
+        PresentationPlaceholder.Visibility = Visibility.Visible;
+    }
 
-            IntPtr foundHandle = IntPtr.Zero;
-            for (int i = 0; i < 60; i++) // 10-ish seconds
+    /// <summary>Stops only the preview and clears the last captured frame immediately.</summary>
+    private void StopPreview()
+    {
+        var previous = preview;
+        preview = null;
+        previous?.Dispose();
+        PreviewImage.Source = null;
+        PreviewImage.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>Closes the workspace opening before restoring the independent application.</summary>
+    private void StopVirtual(IntPtr behind = default)
+    {
+        if (virtualView is null)
+            return;
+        // Retain the instance if clearing the region fails, allowing a release retry.
+        virtualView.Release(behind);
+        virtualView = null;
+        QuickReleaseButton.Visibility = Visibility.Collapsed;
+        RefreshVisibilityButton.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>Retries rendering at the current verified geometry without releasing or restarting the application.</summary>
+    private void RefreshVisibility_Click(object sender, RoutedEventArgs e)
+    {
+        try { virtualView?.RefreshVisibility(); }
+        catch (Exception exception) { Status.Text = "Visibility refresh unavailable: " + exception.Message; }
+    }
+
+    /// <summary>Updates the selection controls during bounded discovery or graceful close.</summary>
+    /// <param name="busy">Whether a presentation operation is pending.</param>
+    private void SetModeBusy(bool busy)
+    {
+        ModeBox.IsEnabled = !busy;
+        SaveModeButton.IsEnabled = !busy;
+    }
+
+    /// <summary>Starts or reattaches the selected directly launched program.</summary>
+    private async void Launch_Click(object sender, RoutedEventArgs e)
+    {
+        if (disposed || releasingPermanently || discovery is not null || restarting)
+            return;
+        manuallyReleased = false;
+        try
+        {
+            if (process is not null && !process.HasExited)
             {
-                await Task.Delay(200);
-                targetProc = Process.GetProcessesByName(procName).FirstOrDefault(p => p.MainWindowHandle != IntPtr.Zero);
-                if (targetProc != null)
+                if (JetBrainsInstallations.IsLauncher(path) && preferredWindow == IntPtr.Zero)
                 {
-                    foundHandle = targetProc.MainWindowHandle;
-                    _childProcess = targetProc;
-                    break;
+                    Status.Text = "Open the desired IDE project, then use Select application window to choose its window.";
+                    return;
                 }
+                await AttachAsync();
+                return;
             }
-
-            if (foundHandle == IntPtr.Zero) return;
-            _appHandle = foundHandle;
-
-            var helper = new WindowInteropHelper(Window.GetWindow(this));
-            WindowHostingHelper.SetParent(_appHandle, helper.Handle);
-
-            int style = WindowHostingHelper.GetWindowLong(_appHandle, WindowHostingHelper.GWL_STYLE);
-            WindowHostingHelper.SetWindowLong(_appHandle, WindowHostingHelper.GWL_STYLE, (style | 0x40000000) & ~0x00C00000);
-
-            UpdateChildPosition();
-            
-            IntPtr hMenu = WindowHostingHelper.GetSystemMenu(_appHandle, false);
-            if (hMenu != IntPtr.Zero)
+            if (!Path.IsPathFullyQualified(path) || !File.Exists(path) ||
+                !Path.GetExtension(path).Equals(".exe", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Choose an existing absolute executable path.");
+            if (!FocusDialog.Confirm(Window.GetWindow(this), "Launch this application using the selected presentation mode?\n\n" + path +
+                "\n\nUnsupported windows remain on the desktop. Save your work before closing the host.",
+                "Launch application"))
+                return;
+            StopPreview();
+            StopVirtual();
+            host.Detach();
+            process?.Dispose();
+            process = null;
+            preferredWindow = IntPtr.Zero;
+            process = Process.Start(new ProcessStartInfo(path)
             {
-                WindowHostingHelper.DeleteMenu(hMenu, WindowHostingHelper.SC_CLOSE, WindowHostingHelper.MF_BYCOMMAND);
+                UseShellExecute = false,
+                WorkingDirectory = Path.GetDirectoryName(path)!
+            });
+            if (process is null)
+                throw new InvalidOperationException("The application did not return a process.");
+            processStarted = process.StartTime;
+            if (JetBrainsInstallations.IsLauncher(path))
+            {
+                Status.Text = "IDE launch requested. Wait for the project to open, then use Select application window. Splash screens and launcher handoffs are not attached automatically.";
+                return;
+            }
+            await AttachAsync();
+        }
+        catch (Exception exception)
+        {
+            Status.Text = "Unable to launch: " + exception.Message;
+        }
+    }
+
+    /// <summary>Allows explicit selection of a running instance of the exact configured executable.</summary>
+    private async void Attach_Click(object sender, RoutedEventArgs e)
+    {
+        if (disposed || releasingPermanently || discovery is not null || restarting)
+            return;
+        try
+        {
+            var candidates = RunningApplications.Find(path);
+            if (candidates.Count == 0)
+            {
+                Status.Text = host.IsAttached ? "No other accessible matching window was found. The current window remains embedded." :
+                    "No visible independent window of this executable was found. Restore it from the desktop or tray, or quit and reopen it normally.";
+                return;
+            }
+            var list = new ListBox { ItemsSource = candidates, SelectedIndex = 0 };
+            WorkspaceDialog.WrapList(list, "Label");
+            var dialog = new Window { Owner = Window.GetWindow(this), Title = "Select running application", Width = 560, Height = 360, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+            var layout = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+            var accept = new Button { Content = "Use selected window", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 8, 8, 0), IsDefault = true };
+            WorkspaceIcons.SetGlyph(accept, "Check");
+            var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
+            actions.Children.Add(accept);
+            var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 8, 0, 0) };
+            WorkspaceIcons.SetGlyph(cancel, "Close");
+            actions.Children.Add(cancel);
+            layout.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
+            layout.Children.Add(WorkspaceDialog.Surface(list, 4));
+            accept.Click += (_, _) =>
+            {
+                if (list.SelectedItem is RunningApplications.Entry)
+                    dialog.DialogResult = true;
+            };
+            var hint = new TextBlock { Text = "Choose another window of this exact executable. The current window is released only after confirmation.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8) };
+            var header = WorkspaceDialog.Heading("Select running application", "App");
+            header.Children.Add(hint);
+            layout.Children.Insert(0, WorkspaceDialog.Band(header, Dock.Top));
+            dialog.Content = layout;
+            if (WorkspaceDialog.Show(dialog, Window.GetWindow(this)) != true || list.SelectedItem is not RunningApplications.Entry chosen)
+                return;
+            Process selected = Process.GetProcessById(chosen.Id);
+            if (!RunningApplications.Matches(selected, path, chosen.StartTime) || !RunningApplications.IsCandidate(chosen.Handle, chosen.Id))
+            {
+                selected.Dispose();
+                throw new InvalidOperationException("The selected process changed or is no longer accessible.");
+            }
+            try { host.Detach(); StopPreview(); StopVirtual(); }
+            catch { selected.Dispose(); throw; }
+            process?.Dispose();
+            process = selected;
+            processStarted = chosen.StartTime;
+            preferredWindow = chosen.Handle;
+            manuallyReleased = false;
+            await AttachAsync();
+        }
+        catch (Exception exception)
+        {
+            Status.Text = "Unable to embed running application: " + exception.Message;
+        }
+    }
+
+    /// <summary>Waits for a selected process window without blocking the dispatcher.</summary>
+    private async Task AttachAsync()
+    {
+        if (disposed || releasingPermanently || !selected || manuallyReleased || !IsLoaded || discovery is not null || process is null || host.IsAttached || preview is not null || virtualView is not null || restarting)
+            return;
+        if (JetBrainsInstallations.IsLauncher(path) && preferredWindow == IntPtr.Zero)
+        {
+            Status.Text = "Select the exact IDE project window using Select application window.";
+            return;
+        }
+        using var source = new CancellationTokenSource();
+        discovery = source;
+        SetModeBusy(true);
+        if (mode == ApplicationPresentationMode.NativeEmbedding)
+        {
+            HostSlot.Visibility = Visibility.Visible;
+            PresentationPlaceholder.Visibility = Visibility.Collapsed;
+        }
+        LaunchButton.IsEnabled = false;
+        AttachButton.IsEnabled = false;
+        RefreshButton.IsEnabled = false;
+        RestartButton.IsEnabled = false;
+        Status.Text = "Looking for a compatible main window…";
+        try
+        {
+            Process launched = process;
+            if (launched.HasExited)
+            {
+                host.Detach();
+                Status.Text = "The application has closed. Launch it again to embed a new instance.";
+                return;
+            }
+            for (int attempt = 0; attempt < 100; attempt++)
+            {
+                source.Token.ThrowIfCancellationRequested();
+                if (!selected || !IsLoaded)
+                    return;
+                if (launched.HasExited)
+                    break;
+                if (!RunningApplications.Matches(launched, path, processStarted))
+                    break;
+                IntPtr handle = preferredWindow;
+                if (handle != IntPtr.Zero && !RunningApplications.IsCandidate(handle, launched.Id))
+                {
+                    Status.Text = "The selected window is no longer a visible independent top-level window. Restore it or quit and reopen the application normally, then select its new window. Copy window diagnostics for details.";
+                    return;
+                }
+                if (handle == IntPtr.Zero)
+                {
+                    var windows = RunningApplications.Windows(launched.Id);
+                    if (windows.Count > 1)
+                    {
+                        Status.Text = "Multiple windows found. Choose the exact document or window using Select application window.";
+                        return;
+                    }
+                    handle = windows.Count == 1 ? windows[0].Handle : IntPtr.Zero;
+                }
+                if (handle != IntPtr.Zero && (mode != ApplicationPresentationMode.NativeEmbedding || host.IsReady))
+                {
+                    // All modes share exact executable, process creation and individual HWND validation.
+                    if (!RunningApplications.IsCandidate(handle, launched.Id))
+                        continue;
+                    preferredWindow = handle;
+                    switch (mode)
+                    {
+                        case ApplicationPresentationMode.NativeEmbedding:
+                            host.Attach(handle, launched.Id);
+                            DetachButton.IsEnabled = true;
+                            Status.Text = "Application embedded. Switching tabs or releasing it restores its desktop window.";
+                            break;
+                        case ApplicationPresentationMode.GraphicsCapture:
+                            HostSlot.Visibility = Visibility.Collapsed;
+                            PresentationPlaceholder.Text = "Waiting for the first captured frame…";
+                            PresentationPlaceholder.Visibility = Visibility.Visible;
+                            preview = new GraphicsPreview(handle, launched.Id, Dispatcher, (sender, bitmap, message) =>
+                            {
+                                if (!ReferenceEquals(preview, sender) || disposed || !selected)
+                                    return;
+                                PreviewImage.Source = bitmap;
+                                PreviewImage.Visibility = bitmap is null ? Visibility.Collapsed : Visibility.Visible;
+                                PresentationPlaceholder.Visibility = bitmap is null ? Visibility.Visible : Visibility.Collapsed;
+                                PresentationPlaceholder.Text = message;
+                                Status.Text = message;
+                                if (sender.IsStopped)
+                                {
+                                    StopPreview();
+                                    manuallyReleased = true;
+                                    DetachButton.IsEnabled = false;
+                                }
+                            });
+                            DetachButton.IsEnabled = true;
+                            Status.Text = "Graphics capture starting. Preview only; interact with the real window through Windows.";
+                            break;
+                        case ApplicationPresentationMode.VirtualEmbedding:
+                            virtualDiagnostics.Clear();
+                            TraceVirtual("Explicit virtual alignment requested.");
+                            ShowPlaceholder("Aligning independent application…");
+                            Status.Text = "Aligning independent application…";
+                            // Reclaim the configuration area before measuring the aperture. The expander remains accessible.
+                            ApplicationControls.IsExpanded = false;
+                            // Reserve the release button before measuring, preventing a later geometry change.
+                            QuickReleaseButton.Visibility = Visibility.Visible;
+                            RefreshVisibilityButton.Visibility = Visibility.Visible;
+                            RefreshVisibilityButton.IsEnabled = false;
+                            QuickRealignButton.Visibility = Visibility.Collapsed;
+                            // Fluent expander transitions can retain their old height after UpdateLayout.
+                            // Wait for the same settled aperture for both normal and maximized targets.
+                            await WaitForVirtualLayoutAsync(source.Token);
+                            source.Token.ThrowIfCancellationRequested();
+                            if (!selected || !IsLoaded || releasingPermanently)
+                                return;
+                            if (Window.GetWindow(this) is not { } workspace ||
+                                !RunningApplications.Matches(launched, path, processStarted))
+                                throw new InvalidOperationException("The workspace or selected process is no longer available.");
+                            PresentationPlaceholder.Visibility = Visibility.Hidden;
+                            DateTime alignmentProcessStarted = processStarted;
+                            virtualView = new VirtualWindowPresentation(workspace, PresentationArea, handle, launched.Id,
+                                () => RunningApplications.Matches(launched, path, alignmentProcessStarted), TraceVirtual, message =>
+                                {
+                                    // A spontaneous stop closes the region before showing any placeholder.
+                                    try
+                                    {
+                                        StopVirtual();
+                                        manuallyReleased = true;
+                                        DetachButton.IsEnabled = false;
+                                        QuickRealignButton.Visibility = Visibility.Visible;
+                                        ShowPlaceholder(message);
+                                    }
+                                    catch (Exception exception)
+                                    {
+                                        message += " Release retry needed: " + exception.Message;
+                                        DetachButton.IsEnabled = true;
+                                    }
+                                    Status.Text = message;
+                                }, message => Status.Text = message);
+                            var startingView = virtualView;
+                            try
+                            {
+                                await startingView.StartAsync(source.Token);
+                                source.Token.ThrowIfCancellationRequested();
+                                if (!ReferenceEquals(virtualView, startingView))
+                                    return;
+                            }
+                            catch (Exception exception)
+                            {
+                                TraceVirtual("Initial alignment failed: " + exception.Message);
+                                if (ReferenceEquals(virtualView, startingView))
+                                    StopVirtual();
+                                throw;
+                            }
+                            DetachButton.IsEnabled = true;
+                            RefreshVisibilityButton.IsEnabled = true;
+                            Status.Text = "Virtual embedding active. Click either surface to interact; expand controls for settings.";
+                            break;
+                        case ApplicationPresentationMode.DesktopCompatibility:
+                            ShowPlaceholder("Application available on the desktop. Use the Windows taskbar or its ordinary window controls.");
+                            Status.Text = "Desktop compatibility active. The application window has not been modified.";
+                            break;
+                    }
+                    return;
+                }
+                await Task.Delay(150, source.Token);
+            }
+            Status.Text = "No compatible main window was found in the launched process. The application may use another process or a single-instance launcher.";
+        }
+        catch (OperationCanceledException)
+        {
+            if (!disposed)
+                Status.Text = "Embedding cancelled; the application was not closed.";
+        }
+        catch (Exception exception)
+        {
+            if (mode == ApplicationPresentationMode.VirtualEmbedding)
+            {
+                TraceVirtual("Presentation unavailable: " + exception.Message);
+                // Keep the reclaimed space for the next explicit Realign. Settings remain expandable.
+                if (virtualView is null)
+                    QuickReleaseButton.Visibility = Visibility.Collapsed;
+            }
+            Status.Text = "Presentation unavailable: " + exception.Message + " Use desktop compatibility or select another verified window.";
+        }
+        finally
+        {
+            discovery = null;
+            if (!disposed)
+            {
+                LaunchButton.IsEnabled = File.Exists(path);
+                AttachButton.IsEnabled = LaunchButton.IsEnabled;
+                DetachButton.IsEnabled = host.IsAttached || preview is not null || virtualView is not null;
+                QuickReleaseButton.Visibility = virtualView is null ? Visibility.Collapsed : Visibility.Visible;
+                RefreshVisibilityButton.Visibility = virtualView is null ? Visibility.Collapsed : Visibility.Visible;
+                RefreshVisibilityButton.IsEnabled = virtualView is not null;
+                QuickRealignButton.Visibility = mode == ApplicationPresentationMode.VirtualEmbedding && virtualView is null && process is not null ? Visibility.Visible : Visibility.Collapsed;
+                SetModeBusy(false);
+                if (!host.IsAttached && preview is null && virtualView is null && mode != ApplicationPresentationMode.DesktopCompatibility)
+                    ShowPlaceholder(Status.Text);
+                RefreshButton.IsEnabled = true;
+                RestartButton.IsEnabled = true;
+                if (mode == ApplicationPresentationMode.NativeEmbedding && source.IsCancellationRequested && selected && !manuallyReleased && IsLoaded && process is not null && !host.IsAttached)
+                    _ = Dispatcher.BeginInvoke(new Action(() => _ = AttachAsync()), DispatcherPriority.Loaded);
             }
         }
-        catch (Exception ex) { Title.Text = "Error: " + ex.Message; }
     }
 
-    public void UpdateChildPosition()
+    /// <summary>Releases the native application before switching away from this tab.</summary>
+    /// <returns>True when the native window has been released or no window was attached.</returns>
+    /// <param name="keepBehind">Whether to place the restored window behind the active workspace once.</param>
+    internal bool Deactivate(bool keepBehind = true)
     {
-        if (_appHandle == IntPtr.Zero) return;
-
-        // Use the 'StandinApplication' (the border/grid inside your Apps.xaml)
-        // to get the exact coordinates where the app should sit.
-        Visual visual = this; 
-        HwndSource source = (HwndSource)PresentationSource.FromVisual(visual);
-        if (source == null) return;
-
-        Point relativePoint = StandinApplication.TransformToAncestor(Window.GetWindow(this))
-            .Transform(new Point(0, 0));
-
-        // Convert WPF points to Screen Pixels
-        Point screenPoint = source.RootVisual.PointToScreen(relativePoint);
-
-        WindowHostingHelper.MoveWindow(
-            _appHandle, 
-            (int)screenPoint.X, 
-            (int)screenPoint.Y, 
-            (int)(StandinApplication.ActualWidth), 
-            (int)(StandinApplication.ActualHeight), 
-            true);
-    }
-    
-    public void Apps_Loaded(object sender, RoutedEventArgs e)
-    {
-        if (_appHandle != IntPtr.Zero)
+        selected = false;
+        healthTimer.Stop();
+        discovery?.Cancel();
+        restartCancellation?.Cancel();
+        StopPreview();
+        try
         {
-            var helper = new WindowInteropHelper(Window.GetWindow(this));
-            WindowHostingHelper.SetParent(_appHandle, helper.Handle);
-        
-            // Explicitly show the window
-            WindowHostingHelper.ShowWindow(_appHandle, WindowHostingHelper.SW_SHOW);
-        
-            UpdateChildPosition();
+            IntPtr behind = keepBehind && !releasingPermanently && Window.GetWindow(this) is { } workspace
+                ? new WindowInteropHelper(workspace).Handle : IntPtr.Zero;
+            StopVirtual(behind);
+            host.Detach(behind);
+            ShowPlaceholder(mode == ApplicationPresentationMode.GraphicsCapture ? "Preview stopped. The original window remains on the desktop." : "Application remains on the desktop.");
+            DetachButton.IsEnabled = false;
+            AttachButton.IsEnabled = !disposed && File.Exists(path);
+            if (!disposed && process is not null)
+                Status.Text = mode == ApplicationPresentationMode.NativeEmbedding ? "Released to the desktop. Select this tab again to re-embed the same process." : "Presentation stopped. The original application remains independent.";
+            return true;
+        }
+        catch (Exception exception)
+        {
+            Status.Text = "Window restoration needs attention: " + exception.Message;
+            if (!disposed && !releasingPermanently && IsLoaded)
+            {
+                selected = true;
+                healthTimer.Start();
+            }
+            return false;
         }
     }
 
-    public void Apps_Unloaded(object sender, RoutedEventArgs e)
+    /// <summary>Explicitly restores the application to its original desktop window.</summary>
+    private void Detach_Click(object sender, RoutedEventArgs e)
     {
-        if (_appHandle != IntPtr.Zero)
+        if (!Deactivate(keepBehind: false))
+            return;
+        // The tab is still selected; an explicit Launch action may embed it again.
+        manuallyReleased = true;
+        selected = true;
+        healthTimer.Start();
+    }
+
+    /// <summary>Copies local window diagnostics without activating or changing the selected application.</summary>
+    private void CopyDiagnostics_Click(object sender, RoutedEventArgs e)
+    {
+        try
         {
-            // 1. Hide it immediately so it can't block mouse clicks
-            WindowHostingHelper.ShowWindow(_appHandle, 0); // 0 = SW_HIDE
-
-            // 2. Detach it from WPF
-            WindowHostingHelper.SetParent(_appHandle, IntPtr.Zero);
-
-            // 3. Reset styles to a standard window so it doesn't glitch
-            // WS_OVERLAPPEDWINDOW = 0x00CF0000
-            WindowHostingHelper.SetWindowLong(_appHandle, WindowHostingHelper.GWL_STYLE, 0x00CF0000);
+            int id = process is not null && RunningApplications.Matches(process, path, processStarted) ? process.Id : 0;
+            IntPtr workspace = Window.GetWindow(this) is { } owner ? new WindowInteropHelper(owner).Handle : IntPtr.Zero;
+            string report = "Presentation: " + mode + Environment.NewLine +
+                "Status: " + Status.Text + Environment.NewLine +
+                host.DescribeLifecycle(preferredWindow, id, workspace);
+            if (mode == ApplicationPresentationMode.VirtualEmbedding)
+                report += Environment.NewLine + "Virtual alignment trace:" + Environment.NewLine +
+                    (virtualDiagnostics.Count == 0 ? "No virtual alignment recorded." : string.Join(Environment.NewLine, virtualDiagnostics));
+            Clipboard.SetText(report);
+            // Keep the original error visible so copying diagnostics does not obscure the failure.
         }
+        catch (Exception exception)
+        {
+            Status.Text = "Could not copy diagnostics: " + exception.Message;
+        }
+    }
+
+    /// <summary>Clears a stale native handle without ending the task or acquiring another process.</summary>
+    private void CheckHost()
+    {
+        if (disposed || !selected || restarting || discovery is not null)
+            return;
+        if (virtualView is not null && (process is null || !RunningApplications.Matches(process, path, processStarted)))
+        {
+            try
+            {
+                StopVirtual();
+                manuallyReleased = true;
+                DetachButton.IsEnabled = false;
+                ShowPlaceholder("The selected process is no longer available.");
+            }
+            catch (Exception exception) { Status.Text = "Release retry needed: " + exception.Message; }
+        }
+        if (preview is not null && (process is null || !RunningApplications.Matches(process, path, processStarted)))
+        {
+            StopPreview();
+            ShowPlaceholder("The selected process is no longer available.");
+            DetachButton.IsEnabled = false;
+            manuallyReleased = true;
+        }
+        if (!host.IsAttached || host.HasLiveChild)
+            return;
+        try
+        {
+            host.Detach();
+            DetachButton.IsEnabled = false;
+            AttachButton.IsEnabled = File.Exists(path);
+            Status.Text = "The embedded window changed or closed. Refresh presentation, select another window or relaunch.";
+            ShowPlaceholder(Status.Text);
+        }
+        catch (Exception exception) { Status.Text = "Window restoration needs attention: " + exception.Message; }
+    }
+
+    /// <summary>Releases and reattaches the same selected window without closing the application or task.</summary>
+    private async void Refresh_Click(object sender, RoutedEventArgs e)
+    {
+        if (disposed || restarting || discovery is not null)
+            return;
+        if (!Deactivate())
+        {
+            selected = true;
+            healthTimer.Start();
+            return;
+        }
+        selected = true;
+        manuallyReleased = false;
+        healthTimer.Start();
+        if (process is null || process.HasExited)
+        {
+            preferredWindow = IntPtr.Zero;
+            Status.Text = "No live selected process. Launch or select a running application.";
+            return;
+        }
+        await AttachAsync();
+    }
+
+    /// <summary>Requests ordinary application closure so document save dialogs remain available; never kills a process.</summary>
+    private async void Restart_Click(object sender, RoutedEventArgs e)
+    {
+        if (disposed || restarting || discovery is not null)
+            return;
+        if (process is null || process.HasExited)
+        {
+            Launch_Click(sender, e);
+            return;
+        }
+        if (!FocusDialog.Confirm(Window.GetWindow(this), "Release this application and request normal closure? Save any unsaved work in the application's own dialogs. If it stays open, relaunch is cancelled.", "Close and relaunch"))
+            return;
+        if (!Deactivate(keepBehind: false))
+        {
+            selected = true;
+            healthTimer.Start();
+            return;
+        }
+        selected = true;
+        manuallyReleased = true;
+        restarting = true;
+        SetModeBusy(true);
+        CancelRestartButton.Visibility = Visibility.Visible;
+        ShowPlaceholder("Waiting for the application to close normally. You can cancel this wait or use its own window and tray controls.");
+        RestartButton.IsEnabled = false;
+        LaunchButton.IsEnabled = false;
+        AttachButton.IsEnabled = false;
+        RefreshButton.IsEnabled = false;
+        try
+        {
+            Process target = process;
+            if (!RunningApplications.Matches(target, path, processStarted) || !RunningApplications.RequestClose(preferredWindow, target.Id))
+            {
+                Status.Text = "Normal close was not accepted. Close the application yourself or select a window.";
+                return;
+            }
+            Status.Text = "Waiting for normal application closure. Use the application’s own save dialogs if needed.";
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            restartCancellation = timeout;
+            await target.WaitForExitAsync(timeout.Token);
+            if (!disposed && !releasingPermanently && selected)
+            {
+                restarting = false;
+                Launch_Click(sender, e);
+            }
+        }
+        catch (OperationCanceledException) { if (!disposed) Status.Text = "The application remains open. No force quit was performed."; }
+        catch (Exception exception) { if (!disposed) Status.Text = "Restart unavailable: " + exception.Message; }
+        finally
+        {
+            restartCancellation = null;
+            restarting = false;
+            if (!disposed)
+            {
+                CancelRestartButton.Visibility = Visibility.Collapsed;
+                SetModeBusy(discovery is not null);
+                RestartButton.IsEnabled = discovery is null;
+                LaunchButton.IsEnabled = discovery is null && File.Exists(path);
+                AttachButton.IsEnabled = LaunchButton.IsEnabled;
+                RefreshButton.IsEnabled = discovery is null;
+                if (selected) healthTimer.Start();
+            }
+        }
+    }
+
+    /// <summary>Cancels only the graceful close wait; never terminates the application.</summary>
+    private void CancelRestart_Click(object sender, RoutedEventArgs e) => restartCancellation?.Cancel();
+
+    /// <summary>Cancels pending attachment and restores the external window before host disposal.</summary>
+    /// <returns>True when restoration succeeded or no foreign window remains tracked.</returns>
+    internal bool PrepareForRelease()
+    {
+        releasingPermanently = true;
+        manuallyReleased = true;
+        return Deactivate();
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        if (disposed)
+            return;
+        PrepareForRelease();
+        disposed = true;
+        HostSlot.Content = null;
+        host.Dispose();
+        process?.Dispose();
     }
 }

@@ -1,75 +1,349 @@
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using Microsoft.Web.WebView2.Core;
 
 namespace Lockdown_and_Focus;
 
-public partial class Browser : UserControl
+/// <summary>
+/// Owns an embedded browser view with visible navigation state and recoverable initialization failures.
+/// </summary>
+public partial class Browser : UserControl, IDisposable
 {
-    public bool _isDarkModeEnabled = true;
-    
-    public Browser(string url, string title)
+    /// <summary>Shared environment for tabs within this process.</summary>
+    private static Task<CoreWebView2Environment>? environment;
+    /// <summary>Owning workspace.</summary>
+    private readonly MainWindow owner;
+    /// <summary>Original website, when this is a configured tab.</summary>
+    private readonly string? initialUrl;
+    /// <summary>Whether this view has been disposed.</summary>
+    private bool disposed;
+    /// <summary>Whether the current engine has accepted Chromium auto-dark emulation.</summary>
+    private bool? nativeDarkSupported;
+    /// <summary>Whether forced dark rendering is enabled for this tab.</summary>
+    private bool forceDark = !SystemParameters.HighContrast;
+    /// <summary>Whether a theme change is currently being applied.</summary>
+    private bool changingDark;
+    /// <summary>Initialization task used by WebView2 popup deferrals.</summary>
+    internal Task Ready { get; }
+    /// <summary>Whether the view is a browser-created popup tab.</summary>
+    internal bool IsPopup => initialUrl is null;
+
+    /// <summary>Creates a browser view using the shared personal WebView2 profile.</summary>
+    /// <param name="owner">Owning workspace.</param>
+    /// <param name="url">Configured website, or null for a popup.</param>
+    /// <param name="title">Initial display title.</param>
+    public Browser(MainWindow owner, string? url, string title)
     {
         InitializeComponent();
+        this.owner = owner;
+        initialUrl = url;
         Title.Text = title;
-        InitializeBrowser(url);
-    }
-    
-    public void GiveFocus()
-    {
-        this.Focus();
-        if (Browse.IsInitialized)
-        {
-            Browse.Focus();
-        }
+        ForceDarkToggle.IsChecked = forceDark;
+        if (!SystemParameters.HighContrast)
+            Browse.DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, 32, 32, 32);
+        Address.Text = url ?? "";
+        Ready = InitializeBrowser();
+        // Observe failures for configured tabs as well as popup callers.
+        _ = ObserveInitialization();
     }
 
-    public async void InitializeBrowser(string url)
+    /// <summary>Reports an initialization failure inside the view.</summary>
+    private async Task ObserveInitialization()
     {
         try
         {
-            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            string cachePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LockdownAndFocus_Cache");
-            var env = await Microsoft.Web.WebView2.Core.CoreWebView2Environment.CreateAsync(null, cachePath);
-            await Browse.EnsureCoreWebView2Async(env);
-            Browse.CoreWebView2.Profile.PreferredTrackingPreventionLevel = Microsoft.Web.WebView2.Core.CoreWebView2TrackingPreventionLevel.Basic;
-            Browse.CoreWebView2.Profile.AreWebViewScriptApisEnabledForServiceWorkers = true;
-            Browse.CoreWebView2.Profile.PreferredColorScheme = Microsoft.Web.WebView2.Core.CoreWebView2PreferredColorScheme.Dark;
-            
-            Browse.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
-
-            Browse.CoreWebView2.NewWindowRequested += (s, e) => 
-            {
-                // Block the actual popup window from opening
-                e.Handled = true;
-
-                // Find the MainWindow instance
-                var mainWin = Application.Current.MainWindow as MainWindow;
-                if (mainWin != null)
-                {
-                    // Call the refactored method to create a new tab in the bar
-                    mainWin.Dispatcher.Invoke(() => 
-                    {
-                        mainWin.CreateTemporaryTab(e.Uri, "New Tab");
-                    });
-                }
-            };
-
-            Browse.CoreWebView2.DocumentTitleChanged += (sender, args) =>
-            {
-                Title.Text = Browse.CoreWebView2.DocumentTitle;
-            };
-            
-            Browse.CoreWebView2.IsMuted = false;
-            Browse.Visibility = Visibility.Visible;
-
-            Browse.NavigationCompleted += (s, e) => {
-                Browse.Focus();
-            };
-
-            Browse.Source = new Uri(url);
-        }catch (Exception ex) {
-            System.Diagnostics.Debug.WriteLine($"WebView2 Init Failed: {ex.Message}");
+            await Ready;
         }
+        catch (Exception exception)
+        {
+            if (!disposed)
+                Status.Text = "Embedded browser unavailable: " + exception.Message + " Use Open externally or install the Microsoft Edge WebView2 Runtime.";
+        }
+    }
+
+    /// <summary>Initializes WebView2 and wires navigation events.</summary>
+    private async Task InitializeBrowser()
+    {
+        Status.Text = "Starting embedded browser…";
+        string cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LockdownAndFocus_Cache");
+        var pending = environment ??= CoreWebView2Environment.CreateAsync(null, cache);
+        CoreWebView2Environment shared;
+        try
+        {
+            shared = await pending;
+        }
+        catch
+        {
+            if (ReferenceEquals(environment, pending))
+                environment = null;
+            throw;
+        }
+        if (disposed)
+            throw new ObjectDisposedException(nameof(Browser));
+        await Browse.EnsureCoreWebView2Async(shared);
+        if (disposed)
+            throw new ObjectDisposedException(nameof(Browser));
+        var core = Browse.CoreWebView2;
+        core.Profile.PreferredTrackingPreventionLevel = CoreWebView2TrackingPreventionLevel.Basic;
+        core.Profile.AreWebViewScriptApisEnabledForServiceWorkers = true;
+        core.IsMuted = false;
+        ApplyFocusRestrictions();
+        core.NavigationStarting += (sender, args) =>
+        {
+            if (args.Uri != "about:blank" && !FocusTasks.TryWebUri(args.Uri, out _))
+            {
+                args.Cancel = true;
+                Status.Text = "Unsupported navigation protocol. Use a normal HTTP(S) website.";
+            }
+        };
+        core.SourceChanged += (_, _) => Address.Text = core.Source;
+        core.HistoryChanged += (_, _) => UpdateNavigation();
+        core.DocumentTitleChanged += (_, _) => Title.Text = core.DocumentTitle;
+        core.NavigationCompleted += async (_, args) =>
+        {
+            Status.Text = args.IsSuccess ? "" : "Navigation failed: " + args.WebErrorStatus;
+            UpdateNavigation();
+            if (args.IsSuccess && nativeDarkSupported == false)
+                await ApplyFallbackDark();
+        };
+        core.NewWindowRequested += async (_, args) =>
+        {
+            var deferral = args.GetDeferral();
+            try
+            {
+                await owner.OpenPopup(args);
+            }
+            catch (Exception exception)
+            {
+                args.Handled = true;
+                if (!disposed)
+                    Status.Text = "Unable to open new tab: " + exception.Message;
+            }
+            finally
+            {
+                deferral.Complete();
+            }
+        };
+        if (!SystemParameters.HighContrast)
+        {
+            try { core.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Dark; }
+            catch (Exception exception) { System.Diagnostics.Debug.WriteLine("Native dark preference unavailable: " + exception.Message); }
+        }
+        await ApplyDarkMode();
+        if (disposed)
+            throw new ObjectDisposedException(nameof(Browser));
+        ReloadButton.IsEnabled = true;
+        ForceDarkToggle.IsEnabled = true;
+        HomeButton.IsEnabled = initialUrl is not null && FocusTasks.TryWebUri(initialUrl, out _);
+        MuteItem.IsEnabled = true;
+        ZoomInItem.IsEnabled = true;
+        ZoomOutItem.IsEnabled = true;
+        ZoomResetItem.IsEnabled = true;
+        Status.Text = "";
+        if (initialUrl is not null && FocusTasks.TryWebUri(initialUrl, out Uri? uri))
+            Browse.Source = uri!;
+    }
+
+    /// <summary>
+    /// Uses Chromium's rendering engine to darken pages, including those without native dark CSS.
+    /// </summary>
+    /// <remarks>Older runtimes may lack the experimental CDP command; a local visual-only stylesheet is used instead.</remarks>
+    private async Task ApplyDarkMode()
+    {
+        if (disposed || Browse.CoreWebView2 is not { } core)
+            return;
+        if (nativeDarkSupported != false)
+        {
+            try
+            {
+                await core.CallDevToolsProtocolMethodAsync("Emulation.setAutoDarkModeOverride",
+                    forceDark ? "{\"enabled\":true}" : "{\"enabled\":false}");
+                nativeDarkSupported = true;
+                return;
+            }
+            catch (Exception exception)
+            {
+                System.Diagnostics.Debug.WriteLine("Chromium forced dark unavailable: " + exception.Message);
+                nativeDarkSupported = false;
+            }
+        }
+        await ApplyFallbackDark();
+    }
+
+    /// <summary>
+    /// Applies a reversible local stylesheet to a light document if engine-level dark rendering is unavailable.
+    /// </summary>
+    /// <remarks>Does not fetch scripts, change form values, or inspect page content beyond background color.</remarks>
+    private async Task ApplyFallbackDark()
+    {
+        if (disposed || Browse.CoreWebView2 is not { } core)
+            return;
+        const string clear = "document.getElementById('laf-forced-dark-v1')?.remove();";
+        const string apply = """
+            (() => {
+                const id = 'laf-forced-dark-v1';
+                if (document.getElementById(id) || !document.documentElement) return;
+                const background = element => {
+                    if (!element) return null;
+                    const value = getComputedStyle(element).backgroundColor;
+                    const channels = value.match(/[0-9.]+/g)?.map(Number);
+                    if (!channels || channels.length < 3 || (channels.length > 3 && channels[3] < 0.5)) return null;
+                    return channels.slice(0, 3);
+                };
+                const rgb = background(document.body) || background(document.documentElement);
+                if (rgb && (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) < 100) return;
+                const style = document.createElement('style');
+                style.id = id;
+                style.textContent =
+                    'html { background-color: #fff !important; filter: invert(1) hue-rotate(180deg) !important; }' +
+                    'img, video, canvas { filter: invert(1) hue-rotate(180deg) !important; }' +
+                    'html { min-height: 100%; }';
+                (document.head || document.documentElement).appendChild(style);
+            })();
+            """;
+        try
+        {
+            await core.ExecuteScriptAsync(forceDark ? apply : clear);
+        }
+        catch (Exception exception)
+        {
+            if (!disposed)
+                Status.Text = "Forced dark rendering unavailable for this page: " + exception.Message;
+        }
+    }
+
+    /// <summary>Changes the per-tab forced rendering mode without reloading the document.</summary>
+    private async void ForceDark_Click(object sender, RoutedEventArgs e)
+    {
+        if (changingDark || disposed)
+            return;
+        forceDark = ForceDarkToggle.IsChecked == true;
+        changingDark = true;
+        ForceDarkToggle.IsEnabled = false;
+        try
+        {
+            await ApplyDarkMode();
+        }
+        finally
+        {
+            changingDark = false;
+            if (!disposed)
+                ForceDarkToggle.IsEnabled = true;
+        }
+    }
+
+    /// <summary>Applies optional browser-only restrictions without modifying Windows recovery shortcuts.</summary>
+    internal void ApplyFocusRestrictions()
+    {
+        if (disposed || Browse.CoreWebView2 is not { } core)
+            return;
+        try
+        {
+            core.Settings.AreDefaultContextMenusEnabled = !owner.FocusRestrictionsEnabled;
+            core.Settings.AreBrowserAcceleratorKeysEnabled = !owner.FocusRestrictionsEnabled;
+        }
+        catch (Exception exception)
+        {
+            Status.Text = "Browser preference unavailable: " + exception.Message;
+        }
+    }
+
+    /// <summary>Refreshes navigation button availability.</summary>
+    private void UpdateNavigation()
+    {
+        BackButton.IsEnabled = Browse.CoreWebView2?.CanGoBack == true;
+        ForwardButton.IsEnabled = Browse.CoreWebView2?.CanGoForward == true;
+    }
+
+    /// <summary>Moves to the preceding browser history entry.</summary>
+    private void Back_Click(object sender, RoutedEventArgs e)
+    {
+        if (Browse.CoreWebView2?.CanGoBack == true)
+            Browse.CoreWebView2.GoBack();
+    }
+
+    /// <summary>Moves to the next browser history entry.</summary>
+    private void Forward_Click(object sender, RoutedEventArgs e)
+    {
+        if (Browse.CoreWebView2?.CanGoForward == true)
+            Browse.CoreWebView2.GoForward();
+    }
+
+    /// <summary>Reloads the current document.</summary>
+    private void Reload_Click(object sender, RoutedEventArgs e) => Browse.CoreWebView2?.Reload();
+
+    /// <summary>Returns to the explicitly configured resource, never an inferred or arbitrary URL.</summary>
+    private void Home_Click(object sender, RoutedEventArgs e)
+    {
+        if (!disposed && initialUrl is not null && FocusTasks.TryWebUri(initialUrl, out Uri? uri))
+            Browse.Source = uri!;
+    }
+
+    /// <summary>Toggles audio for this browser tab without changing playback in other tools.</summary>
+    private void Mute_Click(object sender, RoutedEventArgs e)
+    {
+        if (disposed || Browse.CoreWebView2 is not { } core)
+            return;
+        try
+        {
+            core.IsMuted = !core.IsMuted;
+            MuteItem.Header = core.IsMuted ? "Unmute this tab" : "Mute this tab";
+        }
+        catch (Exception exception) { Status.Text = "Could not change tab audio: " + exception.Message; }
+    }
+
+    /// <summary>Increases the local WebView zoom without navigating away.</summary>
+    private void ZoomIn_Click(object sender, RoutedEventArgs e) => SetZoom(Browse.ZoomFactor + 0.1);
+
+    /// <summary>Decreases the local WebView zoom without navigating away.</summary>
+    private void ZoomOut_Click(object sender, RoutedEventArgs e) => SetZoom(Browse.ZoomFactor - 0.1);
+
+    /// <summary>Restores the local WebView zoom to 100 percent.</summary>
+    private void ZoomReset_Click(object sender, RoutedEventArgs e) => SetZoom(1);
+
+    /// <summary>Applies a bounded zoom factor through WebView2's supported presentation API.</summary>
+    /// <param name="factor">Requested scale, between 50 and 200 percent after clamping.</param>
+    private void SetZoom(double factor)
+    {
+        if (disposed || Browse.CoreWebView2 is null)
+            return;
+        try { Browse.ZoomFactor = Math.Clamp(Math.Round(factor, 2), 0.5, 2); }
+        catch (Exception exception) { Status.Text = "Could not change page zoom: " + exception.Message; }
+    }
+
+    /// <summary>Copies the visible address only on explicit request; no browsing log is retained.</summary>
+    private void CopyAddress_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(Address.Text))
+            return;
+        try { Clipboard.SetText(Address.Text); }
+        catch (Exception exception) { Status.Text = "Could not copy the address: " + exception.Message; }
+    }
+
+    /// <summary>Opens the current HTTP(S) page using the default system browser.</summary>
+    private void External_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (FocusTasks.TryWebUri(Address.Text, out Uri? uri) || FocusTasks.TryWebUri(initialUrl ?? "", out uri))
+                using (Process? process = Process.Start(new ProcessStartInfo(uri!.AbsoluteUri) { UseShellExecute = true })) { }
+            else
+                Status.Text = "No HTTP(S) page is available to open externally.";
+        }
+        catch (Exception exception)
+        {
+            Status.Text = "Could not open the external browser: " + exception.Message;
+        }
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        if (disposed)
+            return;
+        disposed = true;
+        Browse.Dispose();
     }
 }

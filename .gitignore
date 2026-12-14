@@ -7,3 +7,7 @@ riderModule.iml
 /GITHUB PRERELEASE/
 .idea/
 *.sln.DotSettings.user
+
+/artifacts/
+/Configuration/Contexts.csv
+/Configuration/Contexts.csv.bak

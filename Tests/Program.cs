@@ -1,0 +1,382 @@
+using Lockdown_and_Focus;
+
+static void Check(bool condition, string name)
+{
+    if (!condition)
+        throw new InvalidOperationException("Failed: " + name);
+    Console.WriteLine("PASS: " + name);
+}
+
+var sample = FocusTasks.Parse(FocusTasks.Example);
+Check(sample.Tasks.Count == 2 && sample.Problems.Count == 0, "sample tasks");
+var quoted = FocusTasks.Parse("Study,[Dictionary:https://example.com],\"Read, then write\",");
+Check(quoted.Tasks.Single().Instructions == "Read, then write", "quoted CSV instructions");
+var mixed = FocusTasks.Parse("bad\nValid,[],Read,\nValid,[],Duplicate,\nInvalid,[File:file:///tmp/test],Read,");
+Check(mixed.Tasks.Count == 1 && mixed.Problems.Count == 3, "invalid rows and duplicates isolated");
+var legacy = FocusTasks.Parse("Study,[Website:https://example.com;Other:https://example.org],Read,");
+Check(legacy.Tasks.Single().Tools.Count == 2, "legacy nested tools");
+Check(FocusTasks.Parse("Broken,[],\"unclosed,").Problems.Count == 1, "unclosed quotation");
+string executable = Path.Combine(Path.GetTempPath(), "folder, with spaces", "app.exe");
+var executableTask = FocusTasks.Parse($"Desktop,[Tool:\"{executable}\"],Read,");
+Check(executableTask.Tasks.Single().Tools.Single().Target == executable, "legacy quoted executable path with comma");
+Check(!FocusTasks.TryWebUri("javascript:alert(1)", out _), "reject non-web schemes");
+Check(FocusTasks.Parse("Study,\"[Site:https://example.com]\",Read,").Tasks.Count == 1, "quoted tool field");
+var standardNested = FocusTasks.Parse($"Desktop,\"[Tool:\"\"{executable}\"\"]\",Read,");
+Check(standardNested.Tasks.Single().Tools.Single().Target == executable, "standard quoted nested executable");
+Check(FocusTasks.Parse("\uFEFF\"Task Type\",Tools,Task To Do,Browser Icon Path\nStudy,[],Read,").Tasks.Count == 1, "BOM and quoted header");
+
+Check(FocusShortcutRules.Suppress(0x09, true, false, false, false), "Alt+Tab distraction shortcut");
+Check(FocusShortcutRules.Suppress(0x43, false, false, false, true), "Win+C shortcut");
+Check(FocusShortcutRules.Suppress(0x86, false, false, true, true), "dedicated Copilot shortcut");
+Check(!FocusShortcutRules.Suppress(0x1B, false, true, true, false), "Task Manager preserved");
+Check(!FocusShortcutRules.Suppress(0x4C, false, false, false, true), "lock screen preserved");
+Check(!FocusShortcutRules.Suppress(0x55, false, false, false, true), "accessibility preserved");
+Check(!FocusShortcutRules.Suppress(0x5B, false, false, false, false), "Start preserved");
+Check(!FocusShortcutRules.Suppress(0x43, false, true, false, false), "copy preserved");
+
+Check(!FocusProgress.Empty.IsComplete, "no optional progress target");
+Check(FocusProgress.TryCreate("lessons", "3", "1", "Finish the next exercise", 25, out var checkpoint) && !checkpoint.IsComplete, "valid progress checkpoint");
+Check(FocusProgress.TryCreate("pages", "5", "6", "", 0, out var complete) && complete.IsComplete, "goal reached or exceeded");
+Check(!FocusProgress.TryCreate("pages", "-1", "0", "", 15, out _), "negative target rejected");
+Check(!FocusProgress.TryCreate("pages", "3", "oops", "", 15, out _), "invalid completed count rejected");
+Check(!FocusProgress.TryCreate("pages", "3", "0", "", 999, out _), "unsupported reminder rejected");
+
+var exitPrompts = new FocusExitPrompts();
+Check(FocusExitPrompts.Count == 32, "reflective exit template count");
+string lastPrompt = "";
+for (int index = 0; index < 100; index++)
+{
+    string nextPrompt = exitPrompts.Next("Raven", "Reading {chapter}", "exit");
+    Check(nextPrompt != lastPrompt && nextPrompt.Contains("my task \"Reading {chapter}\"") && nextPrompt.Contains("exit"), "fresh personalized exit statement");
+    lastPrompt = nextPrompt;
+}
+Check(exitPrompts.Next("Raven", "Reading", "end this session").Contains("end this session"), "session termination wording");
+Check(exitPrompts.Next("Raven", "Read Frankenstein by Mary Shelley", "exit").Contains("my task \"Read Frankenstein by Mary Shelley\""), "quoted imperative task title");
+
+var companion = FocusCompanion.Empty;
+Check(!companion.RecordHistory && companion.WorkMinutes == 0, "focus tools opt-in defaults");
+var parsedSteps = FocusCompanion.ParseSteps("  Read\r\n\nReview\n");
+Check(parsedSteps.Length == 2 && parsedSteps.All(step => !step.Completed), "checklist parsing");
+var breakClock = new FocusBreakClock();
+breakClock.Schedule(TimeSpan.Zero, 25);
+Check(breakClock.Due == TimeSpan.FromMinutes(25), "break suggestion");
+breakClock.Start(TimeSpan.FromMinutes(25), 5);
+breakClock.Resume(TimeSpan.FromMinutes(26), 25);
+Check(breakClock.Total == TimeSpan.FromMinutes(1) && breakClock.Due == TimeSpan.FromMinutes(51), "early voluntary resume");
+string historyDir = Path.Combine(Path.GetTempPath(), "laf-test-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var store = new FocusLocalStore(historyDir);
+    Check(!Directory.Exists(historyDir), "store constructor is read only");
+    store.SaveTemplate("Read", new[] { new FocusStep("Chapter 1", true) });
+    Check(store.LoadTemplate("read").Single() == new FocusStep("Chapter 1", false), "reusable template resets checks");
+    var record = new FocusSessionRecord(Guid.NewGuid(), "Read", DateTimeOffset.Now, DateTimeOffset.Now, 60, 5, 1, "pages", 3, 1, 2, 1, "Ended session");
+    store.Save(record);
+    store.Save(record);
+    Check(store.Read().Records.Length == 1, "one summary per session");
+    var checkpoint = record with { Outcome = FocusSessionRecord.InProgress, Completed = 2 };
+    store.Save(checkpoint);
+    Check(store.Read().Records.Single().Completed == 2, "checkpoint replaces previous record");
+    Check(checkpoint.DisplayOutcome(true) == "Ongoing" && checkpoint.DisplayOutcome(false).StartsWith("Interrupted") &&
+        checkpoint.DisplayOutcome(null).StartsWith("Unfinalized"), "checkpoint lifecycle labels");
+    store.Save(record);
+    Check(store.Read().Records.Single().DisplayOutcome(false) == "Ended session", "final outcome preserved");
+    store.DeleteSession(record.Id);
+    Check(store.Read().Records.Length == 0, "individual checkpoint deletion");
+    store.Save(record);
+    Check(!WorkspacePreferences.Default.RecordHistoryByDefault, "persistent recording opt-in");
+    File.WriteAllText(Path.Combine(historyDir, "session-invalid.json"), "{");
+    Check(store.Read().Skipped == 1, "invalid history isolated");
+    var appearance = new WorkspacePreferences(28, 0, false, true, false);
+    store.SaveWorkspacePreferences(appearance);
+    Check(store.LoadWorkspacePreferences() == appearance, "workspace settings round trip");
+    Check(!new WorkspacePreferences(100, -1, true, true, true).IsValid, "invalid appearance rejected");
+    var preset = new FocusPreset("pages", 10, 25, 45, 5);
+    store.SavePreset("Read", preset);
+    Check(store.LoadPreset("read") == preset && preset.CreateProgress().Completed == 0, "task defaults round trip without completion");
+    store.SaveHandoff("Read", "Start chapter two");
+    Check(store.LoadHandoff("read")?.Text == "Start chapter two", "explicit resume note round trip");
+    store.ClearHistory();
+    Check(store.LoadPreset("Read") == preset && store.LoadHandoff("Read") is not null, "history removal leaves explicit task preferences");
+    store.DeletePreset("Read");
+    store.DeleteHandoff("Read");
+    Check(store.LoadPreset("Read") is null && store.LoadHandoff("Read") is null, "independent preference deletion");
+    Check(store.Read().Records.Length == 0 && store.LoadTemplate("Read").Length == 1, "history deletion preserves templates");
+}
+finally
+{
+    if (Directory.Exists(historyDir))
+        Directory.Delete(historyDir, true);
+}
+
+var structured = new FocusTask("Study, today", new[] { new FocusTool("Web", "https://example.com/a;b", true) }, "Read, then write", "");
+var roundTrip = FocusTasks.Parse(FocusTasks.Serialize(new[] { structured }));
+Check(roundTrip.Problems.Count == 0 && roundTrip.Tasks.Single().TaskName == structured.TaskName && roundTrip.Tasks.Single().Tools.Single().Target == structured.Tools[0].Target, "structured editor CSV round trip");
+
+try
+{
+    FocusTasks.Serialize(new[] { new FocusTask("Task Type", Array.Empty<FocusTool>(), "Read", "") });
+    throw new InvalidOperationException("Reserved task name was accepted.");
+}
+catch (FormatException)
+{
+    Console.WriteLine("PASS: reserved task name rejected");
+}
+
+Check(ExecutableFileSearch.IsName("rider64.exe") && !ExecutableFileSearch.IsName("*.exe") &&
+    !ExecutableFileSearch.IsName("../rider64.exe"), "exact executable name validation");
+string searchRoot = Path.Combine(Path.GetTempPath(), "laf-search-" + Guid.NewGuid().ToString("N"));
+try
+{
+    string nested = Path.Combine(searchRoot, "arbitrary", "nested");
+    Directory.CreateDirectory(nested);
+    File.WriteAllText(Path.Combine(nested, "RIDER64.EXE"), "");
+    File.WriteAllText(Path.Combine(nested, "rider64.exe.txt"), "");
+    var found = ExecutableFileSearch.Find("rider64.exe", new[] { searchRoot, searchRoot }, 100, CancellationToken.None);
+    Check(found.Paths.Length == 1 && !found.Limited, "arbitrary nested search and duplicate roots");
+    Check(ExecutableFileSearch.Find("rider64.exe", new[] { searchRoot }, 1, CancellationToken.None).Limited, "search limit reported");
+    using var cancelled = new CancellationTokenSource();
+    cancelled.Cancel();
+    try
+    {
+        ExecutableFileSearch.Find("rider64.exe", new[] { searchRoot }, 100, cancelled.Token);
+        throw new InvalidOperationException("Cancellation was ignored.");
+    }
+    catch (OperationCanceledException) { Console.WriteLine("PASS: executable search cancellation"); }
+}
+finally
+{
+    if (Directory.Exists(searchRoot))
+        Directory.Delete(searchRoot, true);
+}
+
+Check(ApplicationCatalog.All.All(item => ExecutableFileSearch.IsName(item.Executable)), "catalogue exact executable names");
+Check(ApplicationCatalog.Search("aseprite").Single() == new ApplicationPreset("Creative", "Aseprite", "aseprite.exe"), "Aseprite catalogue discovery");
+Check(ApplicationCatalog.Search("writing").Any(item => item.Executable == "WINWORD.EXE") && ApplicationCatalog.Search("RIDER64").Count() == 1, "catalogue category and filename search");
+
+var quick = FocusCompanion.Empty with { Steps = FocusCompanion.ParseSteps("First\nSecond") };
+var advanced = quick.SetStep(quick.NextStepIndex, true);
+Check(quick.CompletedSteps == 0 && advanced.NextStepIndex == 1, "quick step preserves old checkpoint");
+Check(advanced.SetStep(0, false).NextStepIndex == 0, "undo checklist step");
+Check(quick.Park("one").Park("two").Parked == "one" + Environment.NewLine + "two" && quick.Parked == "", "quick parking appends");
+
+Check(WorkspacePreferences.Default.IsValid && !WorkspacePreferences.IsColor("#123") && WorkspacePreferences.IsColor("#aAbBcc"), "theme color validation");
+Check(! (WorkspacePreferences.Default with { TextColor = "#202020" }).IsValid, "unreadable theme rejected");
+Check(! (WorkspacePreferences.Default with { IconSize = 100 }).IsValid, "icon size bounds");
+Check((WorkspacePreferences.Default with { Background = "#151D2B", Toolbar = "#202C40", Selection = "#344760", Accent = "#A8D5FF" }).IsValid, "midnight palette contrast");
+
+Check(!FocusShortcutRules.Suppress(0x53, false, false, false, true), "extended search filtering off by default");
+Check(FocusShortcutRules.Suppress(0x53, false, false, false, true, true) && FocusShortcutRules.Suppress(0x57, false, false, false, true, true), "optional search and widgets filtering");
+Check(!FocusShortcutRules.Suppress(0x5B, false, false, false, false, true) && !FocusShortcutRules.Suppress(0x55, false, false, false, true, true) && !FocusShortcutRules.Suppress(0x4C, false, false, false, true, true) && !FocusShortcutRules.Suppress(0x1B, false, true, true, false, true), "extended filter preserves recovery and accessibility");
+Check(WorkspacePreferences.Default.ShowProgressStrip && !WorkspacePreferences.Default.StartCompact && !WorkspacePreferences.Default.ExtendedShortcuts, "new preferences preserve legacy defaults");
+
+Check(!WorkspacePreferences.Default.MaskWindowsKey, "standalone Windows masking opt-in");
+Check(FocusShortcutRules.CanMaskStart(0x5B, false, false, false) && FocusShortcutRules.CanMaskStart(0x5C, false, false, false), "both Windows keys eligible");
+Check(!FocusShortcutRules.CanMaskStart(0x5B, true, false, false) && !FocusShortcutRules.CanMaskStart(0x5B, false, true, false) && !FocusShortcutRules.CanMaskStart(0x5C, false, false, true), "injected, repeated and modified presses excluded");
+Check(!FocusShortcutRules.Suppress(0x5B, false, false, false, false, true), "physical Windows modifier remains unsuppressed");
+
+string configTestRoot = Path.Combine(Path.GetTempPath(), "laf-config-" + Guid.NewGuid().ToString("N"));
+try
+{
+    string configTestPath = Path.Combine(configTestRoot, "Contexts.csv");
+    Check(FocusTasks.SaveConfiguration(configTestPath, null, FocusTasks.Example) is null, "create configuration");
+    string originalConfig = File.ReadAllText(configTestPath);
+    string updatedConfig = FocusTasks.Example.Replace("Choose one lesson", "Complete one lesson");
+    Check(FocusTasks.SaveConfiguration(configTestPath, originalConfig, updatedConfig) is null, "save configuration");
+    Check(File.ReadAllText(configTestPath + ".bak") == originalConfig, "configuration backup");
+    Check(FocusTasks.SaveConfiguration(configTestPath, originalConfig, FocusTasks.Example) is not null && File.ReadAllText(configTestPath) == updatedConfig, "reject stale configuration save");
+    Check(FocusTasks.SaveConfiguration(configTestPath, updatedConfig, "broken") is not null && File.ReadAllText(configTestPath) == updatedConfig, "reject invalid configuration save");
+}
+finally
+{
+    if (Directory.Exists(configTestRoot)) Directory.Delete(configTestRoot, true);
+}
+
+Check(FocusProgress.AdjustCount(0, -1) == 0 && FocusProgress.AdjustCount(8, -1) == 7 && FocusProgress.AdjustCount(1000000, 1) == 1000000, "quick progress bounds and decrement");
+Check(FocusCompanion.TryStepDestination(1, -1, 3, out int earlier) && earlier == 0 && FocusCompanion.TryStepDestination(1, 1, 3, out int later) && later == 2, "checklist move destinations");
+Check(!FocusCompanion.TryStepDestination(0, -1, 3, out _) && !FocusCompanion.TryStepDestination(2, 1, 3, out _) && !FocusCompanion.TryStepDestination(0, 1, 0, out _), "checklist move boundaries");
+
+var fitPreferences = WorkspacePreferences.Default;
+Check(fitPreferences.FitInstructionSize(false, size => true) == 32, "short instructions retain configured size");
+Check(fitPreferences.FitInstructionSize(false, size => size <= 23) == 23, "long instructions choose largest fitting size");
+Check(fitPreferences.FitInstructionSize(false, size => false) == 16, "long instructions wrap at minimum");
+Check((fitPreferences with { AutoFitInstructions = false }).FitInstructionSize(false, size => false) == 32, "fixed instruction sizing");
+Check((fitPreferences with { MinimumInstructionSize = 24 }).FitInstructionSize(true, size => false) == 18, "compact size caps fitted minimum");
+Check((fitPreferences with { InstructionSize = 20, MinimumInstructionSize = 28 }).FitInstructionSize(false, size => false) == 20, "minimum capped by configured maximum");
+
+string presentationRoot = Path.Combine(Path.GetTempPath(), "laf-presentation-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var presentationStore = new FocusLocalStore(presentationRoot);
+    string appA = Path.Combine(presentationRoot, "one", "app.exe");
+    string appB = Path.Combine(presentationRoot, "two", "app.exe");
+    Check(presentationStore.LoadApplicationPresentation(appA) == ApplicationPresentationMode.NativeEmbedding, "legacy application default");
+    presentationStore.SaveApplicationPresentation(appA, ApplicationPresentationMode.GraphicsCapture);
+    Check(presentationStore.LoadApplicationPresentation(appA) == ApplicationPresentationMode.GraphicsCapture && presentationStore.LoadApplicationPresentation(appB) == ApplicationPresentationMode.NativeEmbedding, "exact executable presentation preference isolation");
+    presentationStore.SaveApplicationPresentation(appA, ApplicationPresentationMode.DesktopCompatibility);
+    Check(presentationStore.LoadApplicationPresentation(appA) == ApplicationPresentationMode.DesktopCompatibility, "desktop preference round trip");
+}
+finally { if (Directory.Exists(presentationRoot)) Directory.Delete(presentationRoot, true); }
+
+string virtualPreferenceRoot = Path.Combine(Path.GetTempPath(), "laf-virtual-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var store = new FocusLocalStore(virtualPreferenceRoot);
+    string executable = Path.Combine(virtualPreferenceRoot, "application.exe");
+    store.SaveApplicationPresentation(executable, ApplicationPresentationMode.VirtualEmbedding);
+    Check(store.LoadApplicationPresentation(executable) == ApplicationPresentationMode.VirtualEmbedding, "virtual presentation preference round trip");
+    Check((int)ApplicationPresentationMode.NativeEmbedding == 0 && (int)ApplicationPresentationMode.GraphicsCapture == 1 && (int)ApplicationPresentationMode.DesktopCompatibility == 2, "legacy presentation preference values");
+}
+finally { if (Directory.Exists(virtualPreferenceRoot)) Directory.Delete(virtualPreferenceRoot, true); }
+
+Check(FocusTasks.ResolveDisplayName(null) == "Someone" && FocusTasks.ResolveDisplayName("  ") == "Someone", "default display name");
+Check(FocusTasks.ResolveDisplayName(" Raven ") == "Raven", "trim explicit display name");
+Check(FocusTasks.Personalize("Hey there %PreficedToBeCalled%", "") == "Hey there Someone", "default personalized instructions");
+Check(FocusTasks.Personalize("%PreficedToBeCalled% / %PreficedToBeCalled%", "Raven") == "Raven / Raven", "explicit personalized instructions");
+
+string lastTaskRoot = Path.Combine(Path.GetTempPath(), "laf-last-task-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var lastTaskStore = new FocusLocalStore(lastTaskRoot);
+    var selectionTasks = FocusTasks.Parse(FocusTasks.Example).Tasks;
+    Check(lastTaskStore.LoadLastTask() is null && FocusTasks.PreferredTask(selectionTasks, null) == selectionTasks.First(), "initial task selector default");
+    DateTimeOffset now = DateTimeOffset.UtcNow;
+    lastTaskStore.Save(new FocusSessionRecord(Guid.NewGuid(), "Study", now.AddHours(-2), now.AddHours(-1), 3600, 0, 0, "", 0, 0, 0, 0, "Ended session"));
+    lastTaskStore.Save(new FocusSessionRecord(Guid.NewGuid(), "Reading", now.AddMinutes(-30), now, 1800, 0, 0, "", 0, 0, 0, 0, "Ended session"));
+    Check(lastTaskStore.LoadLastTask() == "Reading", "existing session history selector fallback");
+    Check(FocusTasks.PreferredTask(selectionTasks, "reading")?.TaskName == "Reading", "case insensitive last task match");
+    lastTaskStore.SaveLastTask("Study");
+    Check(lastTaskStore.LoadLastTask() == "Study", "confirmed task preference takes priority over older history");
+    lastTaskStore.ClearHistory();
+    Check(lastTaskStore.LoadLastTask() == "Study" && lastTaskStore.Read().Records.Length == 0, "selector preference independent of history");
+    Check(FocusTasks.PreferredTask(selectionTasks, "Deleted task") == selectionTasks.First(), "removed task fallback");
+    Check(FocusTasks.PreferredTask(Array.Empty<FocusTask>(), "Reading") is null, "empty selector fallback");
+}
+finally { if (Directory.Exists(lastTaskRoot)) Directory.Delete(lastTaskRoot, true); }
+
+var elapsedExamples = new long[] { 6043, 963, 902, 332, 388, 225 };
+var sampleSummaries = elapsedExamples.Select((seconds, index) =>
+    new FocusSessionRecord(Guid.NewGuid(), "Reading", DateTimeOffset.UnixEpoch.AddHours(index * 3),
+        DateTimeOffset.UnixEpoch.AddHours(index * 3).AddSeconds(seconds), seconds, index == 2 ? 2 : 0,
+        index == 2 ? 1 : 0, "Pages", 25, 0, 10, 0, "Exited")).ToArray();
+var liveSummary = sampleSummaries.Last() with { Outcome = FocusSessionRecord.InProgress };
+var staleSummary = liveSummary with { ElapsedSeconds = 200, Ended = liveSummary.Ended.AddSeconds(-25) };
+var combinedSummaries = FocusHistoryTotals.Merge(sampleSummaries.Take(5).Append(staleSummary), liveSummary);
+var combinedTotals = FocusHistoryTotals.Calculate(combinedSummaries);
+Check(combinedSummaries.Length == 6 && combinedSummaries[0] == liveSummary, "live history replaces saved checkpoint");
+Check(combinedTotals.ElapsedSeconds == 8853 && combinedTotals.NonBreakSeconds == 8851 && combinedTotals.BreakSeconds == 2, "reported history cumulative durations");
+Check(FocusHistoryTotals.FormatDuration(combinedTotals.ElapsedSeconds) == "2:27:33" && FocusHistoryTotals.FormatDuration(90061) == "25:01:01", "cumulative duration formatting");
+Check(FocusHistoryTotals.Merge(sampleSummaries.Append(sampleSummaries[0]), null).Length == 6, "duplicate session identifier deduplication");
+string totalHistoryRoot = Path.Combine(Path.GetTempPath(), "laf-total-history-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var totalHistoryStore = new FocusLocalStore(totalHistoryRoot);
+    for (int index = 0; index < 201; index++)
+        totalHistoryStore.Save(sampleSummaries[0] with { Id = Guid.NewGuid(), ElapsedSeconds = 60 });
+    Check(totalHistoryStore.Read().Records.Length == 200 && totalHistoryStore.ReadAll().Records.Length == 201, "history display cap independent of total");
+    Check(FocusHistoryTotals.Calculate(FocusHistoryTotals.Merge(totalHistoryStore.ReadAll().Records, null)).ElapsedSeconds == 12060, "totals include older records");
+}
+finally { if (Directory.Exists(totalHistoryRoot)) Directory.Delete(totalHistoryRoot, true); }
+
+
+// The working interval is independent of total session and break durations.
+var intervalClock = new FocusBreakClock();
+Check(intervalClock.IntervalAt(TimeSpan.FromMinutes(25)) == TimeSpan.FromMinutes(25), "initial working interval");
+intervalClock.Start(TimeSpan.FromMinutes(25), 5);
+Check(intervalClock.IntervalAt(TimeSpan.FromMinutes(30)) == TimeSpan.FromMinutes(25), "working interval freezes during break");
+intervalClock.Resume(TimeSpan.FromMinutes(30), 25);
+Check(intervalClock.IntervalAt(TimeSpan.FromMinutes(30)) == TimeSpan.Zero, "working interval resets on resume");
+Check(intervalClock.IntervalAt(TimeSpan.FromMinutes(40)) == TimeSpan.FromMinutes(10) && intervalClock.TotalAt(TimeSpan.FromMinutes(40)) == TimeSpan.FromMinutes(5), "working interval and cumulative breaks remain separate");
+
+
+// Searching the task selector does not replace or reorder the accepted task.
+var searchableTasks = FocusTasks.Parse(FocusTasks.Example).Tasks;
+Check(FocusTasks.FilterTasks(searchableTasks, "  STUD ").SequenceEqual(searchableTasks.Where(task => task.TaskName == "Study")), "case insensitive trimmed task search");
+Check(FocusTasks.FilterTasks(searchableTasks, "no matching task").Length == 0, "task search has no automatic fallback");
+Check(FocusTasks.FilterTasks(searchableTasks, " ").SequenceEqual(searchableTasks), "empty search preserves task order");
+
+
+// Check-in edits preserve the original deadline unless deliberately rescheduled.
+var reminderProgress = new FocusProgress("Pages", 25, 3, "Read", 25);
+var reminderDeadline = TimeSpan.FromMinutes(25);
+Check(reminderProgress.Remaining == 22 && (reminderProgress with { Completed = 30 }).Remaining == 0, "remaining units are nonnegative");
+Check((reminderProgress with { NextAction = "Read chapter 4" }).CheckInAfterEdit(reminderProgress, reminderDeadline, TimeSpan.FromMinutes(10)) == reminderDeadline, "unrelated edit preserves check-in");
+Check(reminderProgress.CheckInAfterEdit(reminderProgress, reminderDeadline, TimeSpan.FromMinutes(26), true) == TimeSpan.FromMinutes(51), "acknowledged check-in reschedules");
+Check((reminderProgress with { CheckInMinutes = 45 }).CheckInAfterEdit(reminderProgress, reminderDeadline, TimeSpan.FromMinutes(10)) == TimeSpan.FromMinutes(55), "interval change uses frozen break start");
+Check((reminderProgress with { Completed = 25 }).CheckInAfterEdit(reminderProgress, reminderDeadline, TimeSpan.FromMinutes(10)) is null, "goal completion clears check-in");
+Check(reminderProgress.CheckInAfterEdit(reminderProgress with { Completed = 25 }, null, TimeSpan.FromMinutes(10)) == TimeSpan.FromMinutes(35), "reopened goal schedules reminder");
+Check((reminderProgress with { CheckInMinutes = 0 }).CheckInAfterEdit(reminderProgress, reminderDeadline, TimeSpan.FromMinutes(10)) is null, "disabled reminder clears deadline");
+
+
+// Drop insertion semantics retain order and reject no-op or cross-list indices.
+Check(FocusCompanion.TryDropDestination(0, 2, true, 4, out int dropLast) && dropLast == 2, "drag downward after target");
+Check(FocusCompanion.TryDropDestination(3, 0, false, 4, out int dropFirst) && dropFirst == 0, "drag upward before target");
+Check(FocusCompanion.TryDropDestination(3, 0, true, 4, out int dropAfterFirst) && dropAfterFirst == 1, "drag upward after target");
+Check(!FocusCompanion.TryDropDestination(0, 1, false, 4, out _), "adjacent drop before target is no-op");
+Check(!FocusCompanion.TryDropDestination(1, 1, true, 4, out _), "self drop rejected");
+Check(!FocusCompanion.TryDropDestination(-1, 2, true, 4, out _), "foreign row rejected");
+
+
+// Optional sprints use non-break elapsed time and never replace a running sprint.
+var sprintClock = new FocusSprint();
+Check(!sprintClock.TryStart(TimeSpan.Zero, 3), "unsupported sprint duration");
+Check(sprintClock.TryStart(TimeSpan.FromMinutes(2), 5), "start optional sprint");
+Check(!sprintClock.TryStart(TimeSpan.FromMinutes(3), 10), "running sprint cannot be replaced");
+var sprintBreak = new FocusBreakClock();
+sprintBreak.Start(TimeSpan.FromMinutes(4), 5);
+TimeSpan duringBreak = TimeSpan.FromMinutes(8) - sprintBreak.TotalAt(TimeSpan.FromMinutes(8));
+Check(sprintClock.Remaining(duringBreak) == TimeSpan.FromMinutes(3), "sprint freezes during recorded break");
+sprintBreak.Resume(TimeSpan.FromMinutes(9), 0);
+TimeSpan afterBreak = TimeSpan.FromMinutes(12) - sprintBreak.TotalAt(TimeSpan.FromMinutes(12));
+Check(sprintClock.IsElapsed(afterBreak) && sprintClock.Remaining(afterBreak) == TimeSpan.Zero, "sprint elapses after resume");
+Check(sprintClock.TryStart(afterBreak, 15), "elapsed sprint can be replaced");
+sprintClock.Clear();
+Check(sprintClock.Deadline is null && !sprintClock.IsElapsed(afterBreak), "clear sprint independently");
+
+
+// Task content is independent of history, reusable defaults, and session duration.
+string checkpointRoot = Path.Combine(Path.GetTempPath(), "laf-checkpoint-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var checkpointStore = new FocusLocalStore(checkpointRoot);
+    Check(checkpointStore.LoadTaskCheckpoint("Read") is null && !Directory.Exists(checkpointRoot), "absent checkpoint is read only");
+    checkpointStore.SaveTemplate("Read", new[] { new FocusStep("Chapter 1", true) });
+    var checkpoint = new FocusTaskCheckpoint(new FocusProgress("pages", 25, 12, "Read", 25),
+        new[] { new FocusStep("Chapter 2", true), new FocusStep("Chapter 1", false), new FocusStep("Chapter 2", false) }, "Remember a quote");
+    checkpointStore.SaveTaskCheckpoint("Read", checkpoint);
+    var restored = new FocusLocalStore(checkpointRoot).LoadTaskCheckpoint("read");
+    Check(restored is not null && restored.Progress == checkpoint.Progress && restored.Steps.SequenceEqual(checkpoint.Steps) && restored.Parked == checkpoint.Parked, "checkpoint round trip preserves counts, order, duplicate marks and notes");
+    Check(checkpointStore.LoadTaskCheckpoint("Study") is null, "checkpoints isolated by task");
+    Check(checkpointStore.ReadAll().Records.Length == 0, "checkpoint save does not enable history");
+    checkpointStore.ClearHistory();
+    Check(checkpointStore.LoadTaskCheckpoint("Read") is not null && !checkpointStore.LoadTemplate("Read")[0].Completed, "history deletion and templates independent");
+    checkpointStore.SaveTaskCheckpoint("Read", new FocusTaskCheckpoint(FocusProgress.Empty, Array.Empty<FocusStep>(), ""));
+    var cleared = checkpointStore.LoadTaskCheckpoint("Read");
+    Check(cleared is not null && cleared.Progress == FocusProgress.Empty && cleared.Steps.Length == 0 && cleared.Parked == "", "explicit empty checkpoint overrides defaults");
+    Check(!(checkpoint with { Steps = new[] { new FocusStep("", false) } }).IsValid && !(checkpoint with { Parked = new string('x', 100001) }).IsValid, "invalid checkpoint rejected");
+}
+finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
+Check(WorkspacePreferences.Palettes.Count == 52 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
+Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
+
+Check(WorkspacePreferences.Palettes.Select(palette => palette.Category).Distinct().Count() == 6, "theme families");
+var forestPalette = WorkspacePreferences.Palettes.Single(palette => palette.Name == "Forest").Colors;
+Check((forestPalette with { HeadingSize = 42, Accent = forestPalette.Accent.ToLowerInvariant() }).PaletteName() == "Forest", "palette detection ignores sizing and hex casing");
+Check((forestPalette with { Separator = "#FFFFFF" }).PaletteName() is null, "custom separator recognized as custom palette");
+Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, " OCEAN "), "search is trimmed and case insensitive");
+Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
+Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
+
+Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Researcher") == 21, "complete Researcher collection");
+var researcherFirst = WorkspacePreferences.Palettes.Single(palette => palette.Name == "Researcher S01").Colors;
+Check(researcherFirst.Background == "#102933" && researcherFirst.Toolbar == "#0A1E27" && researcherFirst.Selection == "#183B44" && researcherFirst.TextColor == "#F5F1DF" && researcherFirst.Accent == "#79D6CD" && researcherFirst.Separator == "#28555E", "Researcher source role mapping");
+Check(WorkspacePreferences.PaletteVisible("Researcher S01", "Researcher", "Researcher", "s01"), "Researcher collection filtering");
+
+
+// Live duration display shares the same whole-second formatting as recorded history.
+Check(FocusHistoryTotals.FormatDuration(TimeSpan.FromTicks(7978932648)) == "0:13:17", "exit review fractional seconds omitted");
+Check(FocusHistoryTotals.FormatDuration(TimeSpan.Zero) == "0:00:00", "zero elapsed duration");
+Check(FocusHistoryTotals.FormatDuration(TimeSpan.FromTicks(-1)) == "0:00:00", "negative elapsed duration clamped");
+Check(FocusHistoryTotals.FormatDuration(TimeSpan.FromHours(25) + TimeSpan.FromMinutes(1) + TimeSpan.FromSeconds(1.999)) == "25:01:01", "live duration does not wrap or round up");
+Check(FocusHistoryTotals.FormatDuration(59.999m) == "0:00:59", "fractional seconds cannot round into invalid clock seconds");

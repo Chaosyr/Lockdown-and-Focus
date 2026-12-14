@@ -1,0 +1,274 @@
+using System.IO;
+using System.Text;
+
+namespace Lockdown_and_Focus;
+
+/// <summary>
+/// A named website or explicitly launched desktop executable in a focus workspace.
+/// </summary>
+/// <param name="Name">Visible tool name.</param>
+/// <param name="Target">HTTP(S) URL or absolute executable path.</param>
+/// <param name="IsWebsite">Whether to open the tool in WebView2.</param>
+public sealed record FocusTool(string Name, string Target, bool IsWebsite);
+
+/// <summary>
+/// A configured focus task and its available tools.
+/// </summary>
+/// <param name="TaskName">Task name.</param>
+/// <param name="Tools">Configured tools in display order.</param>
+/// <param name="Instructions">Task instructions.</param>
+/// <param name="BrowserIcon">Optional browser executable or icon path used for website tabs.</param>
+public sealed record FocusTask(string TaskName, IReadOnlyList<FocusTool> Tools, string Instructions, string BrowserIcon);
+
+/// <summary>
+/// Reads the legacy Contexts.csv format as well as ordinary quoted CSV fields.
+/// </summary>
+internal static class FocusTasks
+{
+    /// <summary>Selects the remembered task from the current valid configuration, falling back to the first available task.</summary>
+    /// <param name="tasks">Currently valid configured tasks.</param>
+    /// <param name="preferredName">Active or last confirmed task name.</param>
+    /// <returns>A current task record, or null when none are available.</returns>
+    internal static FocusTask? PreferredTask(IReadOnlyList<FocusTask> tasks, string? preferredName) =>
+        tasks.FirstOrDefault(task => string.Equals(task.TaskName, preferredName, StringComparison.OrdinalIgnoreCase)) ?? tasks.FirstOrDefault();
+
+    /// <summary>Returns tasks whose configured names contain the requested text, in original order.</summary>
+    /// <param name="tasks">All valid tasks.</param>
+    /// <param name="query">Optional task-name search text.</param>
+    /// <returns>Matching task records, without choosing a replacement selection.</returns>
+    internal static FocusTask[] FilterTasks(IEnumerable<FocusTask> tasks, string? query)
+    {
+        string term = query?.Trim() ?? "";
+        return tasks.Where(task => task.TaskName.Contains(term, StringComparison.OrdinalIgnoreCase)).ToArray();
+    }
+
+    /// <summary>Default display name when the operator does not supply one.</summary>
+    internal const string DefaultDisplayName = "Someone";
+
+    /// <summary>Resolves an optional display name consistently throughout the workspace.</summary>
+    /// <param name="name">User-entered name, which may be empty or whitespace.</param>
+    /// <returns>The trimmed name or the default display name.</returns>
+    internal static string ResolveDisplayName(string? name) => string.IsNullOrWhiteSpace(name) ? DefaultDisplayName : name.Trim();
+
+    /// <summary>Expands the legacy display-name placeholder without modifying the authored task.</summary>
+    /// <param name="text">Original task text.</param>
+    /// <param name="name">Optional display name.</param>
+    /// <returns>Personalized text.</returns>
+    internal static string Personalize(string text, string? name) => text.Replace("%PreficedToBeCalled%", ResolveDisplayName(name));
+
+    /// <summary>
+    /// A useful initial configuration that does not launch programs automatically.
+    /// </summary>
+    internal const string Example = "Task Type,Tools,Task To Do,Browser Icon Path\n" +
+        "Study,[Dictionary:https://en.langenscheidt.com/],Choose one lesson and work through it.,\n" +
+        "Reading,[],Read a few pages and make a note of what you learned.,\n";
+
+    /// <summary>Saves validated configuration with conflict detection and an atomic backup.</summary>
+    /// <param name="path">Configuration file path.</param>
+    /// <param name="original">Original contents or null when absent.</param>
+    /// <param name="text">Proposed configuration.</param>
+    /// <returns>Failure diagnostic or null on success.</returns>
+    internal static string? SaveConfiguration(string path, string? original, string text)
+    {
+        var result = Parse(text);
+        if (result.Problems.Count > 0)
+            return string.Join(Environment.NewLine, result.Problems);
+        if (result.Tasks.Count == 0)
+            return "Add at least one valid task before saving.";
+        string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            string? current = File.Exists(path) ? File.ReadAllText(path) : null;
+            if (!string.Equals(current, original, StringComparison.Ordinal))
+                return "Configuration changed outside this editor. Cancel and reopen it before saving.";
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+            File.WriteAllText(temporary, text);
+            if (File.Exists(path))
+                File.Replace(temporary, path, path + ".bak");
+            else
+                File.Move(temporary, path);
+            return null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return "Save failed: " + exception.Message;
+        }
+        finally
+        {
+            try { File.Delete(temporary); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    /// <summary>
+    /// Parses each task independently, reporting malformed records without losing valid ones.
+    /// </summary>
+    /// <param name="source">Configuration text; each record occupies one line.</param>
+    /// <returns>Valid tasks and line-specific diagnostics.</returns>
+    internal static (List<FocusTask> Tasks, List<string> Problems) Parse(string source)
+    {
+        var tasks = new List<FocusTask>();
+        var problems = new List<string>();
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using var reader = new StringReader(source);
+        string? line;
+        int number = 0;
+        while ((line = reader.ReadLine()) is not null)
+        {
+            number++;
+            if (string.IsNullOrWhiteSpace(line))
+                continue;
+            try
+            {
+                List<string> fields = Split(line.TrimStart('\uFEFF'), ',');
+                if (fields[0].Trim().TrimStart('\uFEFF').Equals("Task Type", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (fields.Count != 4 || string.IsNullOrWhiteSpace(fields[0]))
+                    throw new FormatException("Expected four fields and a nonempty task name.");
+                string name = fields[0].Trim();
+                string entries = fields[1].Trim();
+                if (!entries.StartsWith('[') || !entries.EndsWith(']'))
+                    throw new FormatException("Tool list must be enclosed in square brackets.");
+                var tools = new List<FocusTool>();
+                foreach (string entry in Split(entries[1..^1], ';'))
+                {
+                    if (string.IsNullOrWhiteSpace(entry))
+                        continue;
+                    int colon = entry.IndexOf(':');
+                    if (colon <= 0)
+                        throw new FormatException("Each tool needs a name followed by a colon and target.");
+                    string toolName = entry[..colon].Trim();
+                    string target = entry[(colon + 1)..].Trim().Trim('"');
+                    if (toolName.Length == 0 || target.Length == 0)
+                        throw new FormatException("A tool name or target is empty.");
+                    bool web = TryWebUri(target, out _);
+                    if (!web && (!Path.IsPathFullyQualified(target) ||
+                        !Path.GetExtension(target).Equals(".exe", StringComparison.OrdinalIgnoreCase)))
+                        throw new FormatException("Tool targets must be HTTP(S) URLs or absolute .exe paths.");
+                    tools.Add(new FocusTool(toolName, target, web));
+                }
+                if (!names.Add(name))
+                    throw new FormatException("Duplicate task name: " + name);
+                tasks.Add(new FocusTask(name, tools, fields[2], fields[3]));
+            }
+            catch (Exception exception) when (exception is FormatException or ArgumentException)
+            {
+                problems.Add($"Line {number}: {exception.Message}");
+            }
+        }
+        return (tasks, problems);
+    }
+
+    /// <summary>Serializes structured tasks to the existing four-column CSV format.</summary>
+    /// <param name="tasks">Tasks in display order.</param>
+    /// <returns>Validated CSV that round-trips through the legacy parser.</returns>
+    internal static string Serialize(IEnumerable<FocusTask> tasks)
+    {
+        static string Quote(string value)
+        {
+            if (value.Contains('\r') || value.Contains('\n'))
+                throw new FormatException("Task fields must occupy one line in the legacy format.");
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
+        }
+        var output = new StringBuilder("Task Type,Tools,Task To Do,Browser Icon Path\n");
+        var expected = tasks.ToArray();
+        foreach (var task in expected)
+        {
+            if (task.TaskName.Trim().Equals("Task Type", StringComparison.OrdinalIgnoreCase))
+                throw new FormatException("Task Type is reserved for the CSV header.");
+            var tools = task.Tools.Select(tool =>
+            {
+                if (tool.Name.Contains(':') || tool.Name.Contains(';') || tool.Name.Contains('"') || tool.Target.Contains('"'))
+                    throw new FormatException("Tool names cannot contain colon, semicolon or quotes; targets cannot contain quotes.");
+                return tool.Name + ":" + (tool.Target.Contains(';') || tool.Target.Contains(',') ? Quote(tool.Target) : tool.Target);
+            });
+            output.AppendLine(string.Join(",", Quote(task.TaskName), Quote("[" + string.Join(";", tools) + "]"),
+                Quote(task.Instructions), Quote(task.BrowserIcon)));
+        }
+        string csv = output.ToString();
+        var parsed = Parse(csv);
+        if (parsed.Problems.Count != 0)
+            throw new FormatException(string.Join(Environment.NewLine, parsed.Problems));
+        if (parsed.Tasks.Count != expected.Length || parsed.Tasks.Where((task, index) =>
+            task.TaskName != expected[index].TaskName || task.Instructions != expected[index].Instructions ||
+            task.BrowserIcon != expected[index].BrowserIcon || !task.Tools.SequenceEqual(expected[index].Tools)).Any())
+            throw new FormatException("These fields cannot round-trip through the legacy CSV format. Check leading/trailing spaces and tool separators.");
+        return csv;
+    }
+
+    /// <summary>
+    /// Validates a normal web target without treating file or custom protocols as websites.
+    /// </summary>
+    /// <param name="target">Candidate URL.</param>
+    /// <param name="uri">Parsed HTTP(S) URI, when valid.</param>
+    /// <returns>True for an absolute HTTP(S) URI.</returns>
+    internal static bool TryWebUri(string target, out Uri? uri)
+    {
+        return Uri.TryCreate(target, UriKind.Absolute, out uri) &&
+            (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) &&
+            !string.IsNullOrEmpty(uri.Host);
+    }
+
+    /// <summary>
+    /// Splits a record while respecting standard quoted fields and legacy embedded path quotes.
+    /// </summary>
+    /// <param name="line">Record or nested tool list.</param>
+    /// <param name="delimiter">Field separator.</param>
+    /// <returns>Unescaped outer fields with legacy embedded quotes preserved.</returns>
+    private static List<string> Split(string line, char delimiter)
+    {
+        var fields = new List<string>();
+        var field = new StringBuilder();
+        bool quoted = false, outer = false, closed = false;
+        for (int index = 0; index < line.Length; index++)
+        {
+            char character = line[index];
+            if (character == '"')
+            {
+                if (quoted && index + 1 < line.Length && line[index + 1] == '"')
+                {
+                    field.Append('"');
+                    index++;
+                    continue;
+                }
+                if (!quoted)
+                {
+                    if (closed)
+                        throw new FormatException("Unexpected quote after a quoted field.");
+                    outer = field.ToString().Trim().Length == 0;
+                    if (outer)
+                        field.Clear();
+                    else
+                        field.Append('"');
+                    quoted = true;
+                }
+                else
+                {
+                    quoted = false;
+                    if (outer)
+                        closed = true;
+                    else
+                        field.Append('"');
+                }
+                continue;
+            }
+            if (character == delimiter && !quoted)
+            {
+                fields.Add(field.ToString().Trim());
+                field.Clear();
+                outer = false;
+                closed = false;
+                continue;
+            }
+            if (closed && !char.IsWhiteSpace(character))
+                throw new FormatException("Unexpected text after a quoted field.");
+            if (!closed)
+                field.Append(character);
+        }
+        if (quoted)
+            throw new FormatException("Unclosed quoted field.");
+        fields.Add(field.ToString().Trim());
+        return fields;
+    }
+}
