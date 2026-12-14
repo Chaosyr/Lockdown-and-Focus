@@ -17,6 +17,10 @@ public partial class Browser : UserControl, IDisposable
     private readonly MainWindow owner;
     /// <summary>Original website, when this is a configured tab.</summary>
     private readonly string? initialUrl;
+    /// <summary>Optional last retained address, independent of the configured Resource home.</summary>
+    private readonly string? resumeUrl;
+    /// <summary>Current address for a local task workspace checkpoint.</summary>
+    internal string RetainedAddress => Address.Text;
     /// <summary>Whether this view has been disposed.</summary>
     private bool disposed;
     /// <summary>Whether the current engine has accepted Chromium auto-dark emulation.</summary>
@@ -35,17 +39,19 @@ public partial class Browser : UserControl, IDisposable
     /// <param name="url">Configured website, or null for a popup.</param>
     /// <param name="title">Initial display title.</param>
     /// <param name="temporary">Whether an explicitly supplied URL should be a session-local popup tab.</param>
-    public Browser(MainWindow owner, string? url, string title, bool temporary = false)
+    /// <param name="resumeAddress">Optional saved address to open instead of the original resource.</param>
+    public Browser(MainWindow owner, string? url, string title, bool temporary = false, string? resumeAddress = null)
     {
         InitializeComponent();
         this.owner = owner;
         initialUrl = url;
+        resumeUrl = RetainedWorkspaceTab.RestorableAddress(resumeAddress) ? resumeAddress : null;
         IsPopup = temporary || url is null;
         Title.Text = title;
         ForceDarkToggle.IsChecked = forceDark;
         if (!SystemParameters.HighContrast)
             Browse.DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, 32, 32, 32);
-        Address.Text = url ?? "";
+        Address.Text = resumeUrl ?? url ?? "";
         Ready = InitializeBrowser();
         // Observe failures for configured tabs as well as popup callers.
         _ = ObserveInitialization();
@@ -144,7 +150,10 @@ public partial class Browser : UserControl, IDisposable
         ZoomOutItem.IsEnabled = true;
         ZoomResetItem.IsEnabled = true;
         Status.Text = "";
-        if (initialUrl is not null && FocusTasks.TryWebUri(initialUrl, out Uri? uri))
+        string? startAddress = resumeUrl ?? initialUrl;
+        if (startAddress == "about:blank")
+            Browse.Source = new Uri(startAddress);
+        else if (startAddress is not null && FocusTasks.TryWebUri(startAddress, out Uri? uri))
             Browse.Source = uri!;
     }
 

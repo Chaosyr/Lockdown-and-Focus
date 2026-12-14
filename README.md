@@ -112,3 +112,5 @@ The source repository hosts the extended guides; distributed ZIPs include this R
 ## License
 
 Licensed under [SML-1.0.0](https://stoatgames.icu/license-repository/licenses/sml-1-0-0/#content). See [LICENSE.md](LICENSE.md).
+
+Task workspaces also retain tab order and restorable addresses between sessions; use the tab manager or Resume last tab. Native documents require explicit reconnection. See the user guide for local data and restoration limits.

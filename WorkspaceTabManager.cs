@@ -8,10 +8,10 @@ namespace Lockdown_and_Focus;
 internal sealed class WorkspaceTabManager : Window
 {
     /// <summary>Local snapshot of an existing toolbar button and its current view state.</summary>
-    internal sealed record Entry(Button Button, string Name, string Kind, string Detail, bool IsOpen, bool IsCurrent)
+    internal sealed record Entry(Button Button, string Name, string Kind, string Detail, bool IsOpen, bool IsCurrent, bool IsRetained = false)
     {
         /// <summary>Readable name, kind and status for the list's wrapping template.</summary>
-        public string Label => $"{Name} · {Kind} · {(IsCurrent ? "Current" : IsOpen ? "Open" : "Not open")}" +
+        public string Label => $"{Name} · {Kind} · {(IsCurrent ? "Current" : IsRetained ? "Retained · click to resume" : IsOpen ? "Open" : "Not open")}" +
             (string.IsNullOrWhiteSpace(Detail) || Detail == Name ? "" : "\n" + Detail);
     }
 
@@ -32,7 +32,7 @@ internal sealed class WorkspaceTabManager : Window
         MinHeight = 300;
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var header = WorkspaceDialog.Heading("Manage tabs", "List",
-            "Search or reorder tools, open a selected tab, or close selected views. Reordering applies immediately. Configured tools remain available to reopen.");
+            "Search or reorder tools, open a selected tab, or close selected views. Reordering applies immediately. Retained tabs load only when selected. Configured tools remain available to reopen.");
         var search = new TextBox { Margin = new Thickness(0, 10, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetName(search, "Search session tools");
         header.Children.Add(new Label { Content = "Search tools", Target = search });
@@ -85,7 +85,7 @@ internal sealed class WorkspaceTabManager : Window
                     list.SelectedItems.Add(item);
             if (list.SelectedItems.Count == 0 && visible.FirstOrDefault(item => item.IsCurrent) is { } current)
                 list.SelectedItem = current;
-            count.Text = $"{visible.Length} of {all.Length} tools · {all.Count(item => item.IsOpen)} open";
+            count.Text = $"{visible.Length} of {all.Length} tools · {all.Count(item => item.IsOpen && !item.IsRetained)} loaded · {all.Count(item => item.IsRetained)} retained";
             UpdateActions();
         }
 
@@ -135,6 +135,7 @@ internal sealed class WorkspaceTabManager : Window
                 OpenSelected();
             }
         };
+        list.MouseDoubleClick += (_, args) => { if (list.SelectedItems.Count == 1) OpenSelected(); };
         Refresh();
         Loaded += (_, _) => search.Focus();
     }

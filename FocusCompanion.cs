@@ -535,6 +535,49 @@ internal sealed record FocusTaskCheckpoint(FocusProgress Progress, FocusStep[] S
         Parked is not null && Parked.Length <= 100000;
 }
 
+/// <summary>A locally retained toolbar entry, independent of session history and task configuration.</summary>
+/// <param name="Kind">Configured resource, temporary website or additional document.</param>
+/// <param name="Name">Configured resource name or last visible temporary title.</param>
+/// <param name="Target">Configured target or temporary URL/executable.</param>
+/// <param name="Open">Whether the entry represented an opened view.</param>
+/// <param name="Address">Last restorable browser address, if present.</param>
+internal sealed record RetainedWorkspaceTab(string Kind, string Name, string Target, bool Open, string? Address = null)
+{
+    /// <summary>Whether the entry belongs to the current task configuration rather than a temporary tab.</summary>
+    internal bool Configured => Kind == "configured";
+    /// <summary>Validates supported targets and bounded local text without creating a view.</summary>
+    internal bool IsValid => !string.IsNullOrWhiteSpace(Name) && Name.Length <= 8192 &&
+        !string.IsNullOrWhiteSpace(Target) && Target.Length <= 65536 &&
+        (Kind switch
+        {
+            "configured" => RestorableAddress(Target) || IsExecutable(Target),
+            "web" => RestorableAddress(Target) && Open,
+            "document" => IsExecutable(Target) && Open && Address is null,
+            _ => false
+        }) && (Address is null || (Open && RestorableAddress(Address) && (Kind == "web" || RestorableAddress(Target))));
+
+    /// <summary>Accepts ordinary HTTP(S) addresses and blank tabs, excluding embedded URL credentials.</summary>
+    internal static bool RestorableAddress(string? address) => address == "about:blank" ||
+        (address is not null && address.Length <= 65536 && FocusTasks.TryWebUri(address, out Uri? uri) &&
+            uri is not null && string.IsNullOrEmpty(uri.UserInfo));
+
+    /// <summary>Checks an absolute executable target without launching it.</summary>
+    private static bool IsExecutable(string target) => Path.IsPathFullyQualified(target) &&
+        Path.GetExtension(target).Equals(".exe", StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>Per-task ordered workspace descriptors; never stores native handles, process identifiers or capture consent.</summary>
+/// <param name="Tabs">Toolbar entries in visual order.</param>
+/// <param name="LastIndex">Last used open entry index, or -1.</param>
+internal sealed record RetainedWorkspace(RetainedWorkspaceTab[] Tabs, int LastIndex)
+{
+    /// <summary>Checks file bounds and the optional resume target.</summary>
+    internal bool IsValid => Tabs is not null && Tabs.Length <= 1024 &&
+        Tabs.All(tab => tab is not null && tab.IsValid) &&
+        Tabs.Count(tab => tab.Open) <= 32 &&
+        (LastIndex == -1 || LastIndex >= 0 && LastIndex < Tabs.Length && Tabs[LastIndex].Open);
+}
+
 /// <summary>Stores retained task content, explicitly saved defaults, handoffs, appearance and opted-in session summaries locally.</summary>
 internal sealed class FocusLocalStore
 {
@@ -566,6 +609,24 @@ internal sealed class FocusLocalStore
         if (string.IsNullOrWhiteSpace(name))
             throw new ArgumentException("A task name is required.", nameof(name));
         Write(Path.Combine(DirectoryPath, "last-task.json"), name);
+    }
+
+    /// <summary>Loads the task's retained tab descriptors without opening any resource.</summary>
+    internal RetainedWorkspace? LoadRetainedWorkspace(string task)
+    {
+        string path = TaskPath(task, "task-workspace");
+        if (!File.Exists(path))
+            return null;
+        var value = JsonSerializer.Deserialize<RetainedWorkspace>(File.ReadAllText(path));
+        return value is { IsValid: true } ? value : throw new FormatException("Invalid retained workspace.");
+    }
+
+    /// <summary>Writes the accepted task's tab order and restorable descriptors separately from history.</summary>
+    internal void SaveRetainedWorkspace(string task, RetainedWorkspace value)
+    {
+        if (!value.IsValid)
+            throw new ArgumentException("Invalid retained workspace.", nameof(value));
+        Write(TaskPath(task, "task-workspace"), value);
     }
 
     /// <summary>Loads local appearance settings or the original defaults.</summary>

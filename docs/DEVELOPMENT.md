@@ -69,3 +69,5 @@ Use review branches and pull requests for substantive changes; keep related chan
 ## Verification
 
 Run both build configurations, the standalone regression executable, packaging and the manual Windows matrix in TESTING.md before claiming qualification. Test the actual desktop backend and architecture being advertised. HTML/CSS/SVG previews illustrate layout and are not WPF runtime evidence. A successful build does not certify native window restoration or recovery; report these separately.
+
+- `task-workspace-<hash>.json` stores validated ordered tab descriptors and a last-used index, separately from task progress and history. No HWNDs, process identities, capture consent or browser form state. The same atomic write path is used, with unchanged snapshots skipped and a five-second periodic checkpoint plus transition flush. Configured resources reconcile against current CSV; temporary documents require a still-configured executable and explicit native selection.

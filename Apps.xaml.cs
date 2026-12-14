@@ -593,6 +593,15 @@ public partial class Apps : UserControl, IDisposable
         IsAdditionalWindow = true;
     }
 
+    /// <summary>Marks a retained additional document as awaiting explicit selection; no native identity is assumed across sessions.</summary>
+    internal void InitializeRetainedDocument(string originalTitle)
+    {
+        resourceTitle = originalTitle;
+        IsAdditionalWindow = true;
+        Status.Text = "Retained document tab. Select the matching application window to reconnect; no application was launched.";
+        ShowPlaceholder(Status.Text);
+    }
+
     /// <summary>Updates document labels after a rename or Save As without changing the selected window identity.</summary>
     private void RefreshDocumentCaption()
     {

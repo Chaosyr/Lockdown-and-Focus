@@ -22,6 +22,18 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, (UserControl View, Button Button)> tabs = new(StringComparer.Ordinal);
     /// <summary>Session-local order of configured and temporary tool buttons.</summary>
     private readonly ToolbarTabOrder toolbarOrder;
+    /// <summary>Authoritative retained descriptors, keyed by the existing toolbar button.</summary>
+    private readonly Dictionary<Button, RetainedWorkspaceTab> retainedTabs = new();
+    /// <summary>Last selected resource, including a lazily restored entry.</summary>
+    private Button? retainedResumeButton;
+    /// <summary>Last successfully persisted serialized descriptor set.</summary>
+    private string? savedWorkspaceSignature;
+    /// <summary>Most recent local workspace retention error.</summary>
+    private string? workspaceRetentionError;
+    /// <summary>Suppresses saves during initial population and cleanup.</summary>
+    private bool changingRetainedTabs;
+    /// <summary>Monotonic time of the next periodic workspace checkpoint.</summary>
+    private long nextWorkspaceSave;
     /// <summary>Refreshes only the overview's resource shortcuts when the toolbar changes.</summary>
     private Action? refreshLandingResources;
     /// <summary>Valid tasks from the last configuration load.</summary>
@@ -105,7 +117,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        toolbarOrder = new ToolbarTabOrder(WhitelistIcons, TaskToolbarScroll, () => refreshLandingResources?.Invoke());
+        toolbarOrder = new ToolbarTabOrder(WhitelistIcons, TaskToolbarScroll, () => { refreshLandingResources?.Invoke(); SaveRetainedTabs(); });
         notebookSaveTimer.Tick += (_, _) =>
         {
             notebookSaveTimer.Stop();
@@ -141,6 +153,8 @@ public partial class MainWindow : Window
         {
             if (!closing && activeTask is not null && companion.RecordHistory && session.Elapsed >= historyDue)
                 SaveHistoryCheckpoint();
+            if (!closing && activeTask is not null && Environment.TickCount64 >= nextWorkspaceSave)
+                SaveRetainedTabs();
             RefreshSessionIndicators();
         };
         timer.Start();
@@ -261,6 +275,13 @@ public partial class MainWindow : Window
         var instructions = new TextBlock { Text = Personalize(activeTask.Instructions), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) };
         panel.Children.Add(instructions);
         var actions = new WrapPanel();
+        if (retainedResumeButton is { } resume && retainedTabs.TryGetValue(resume, out var retained) && retained.Open)
+        {
+            var resumeSaved = new Button { Content = "Resume last tab", ToolTip = retained.Name, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+            WorkspaceIcons.SetGlyph(resumeSaved, "Play");
+            resumeSaved.Click += (_, _) => { if (retainedTabs.ContainsKey(resume)) resume.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, resume)); };
+            actions.Children.Add(resumeSaved);
+        }
         var objective = new Button { Content = "Set next action…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         WorkspaceIcons.SetGlyph(objective, "Edit");
         objective.Click += EditNextAction_Click;
@@ -1304,7 +1325,8 @@ public partial class MainWindow : Window
         {
             if (taskCheckpointPending)
                 SaveTaskCheckpoint();
-            string? previousTaskProblem = taskCheckpointError;
+            SaveRetainedTabs();
+            string? previousTaskProblem = taskCheckpointError ?? workspaceRetentionError;
             historyProblem = RecordFocusSession("Switched task");
             if (previousTaskProblem is not null)
                 historyProblem = (historyProblem is null ? "" : historyProblem + " ") + previousTaskProblem;
@@ -1370,13 +1392,7 @@ public partial class MainWindow : Window
             {
                 keyboardProblem = exception.Message;
             }
-            foreach (FocusTool tool in task.Tools)
-            {
-                var button = CreateToolButton(tool.Name, tool.IsWebsite ? task.BrowserIcon : tool.Target, tool.Target);
-                string key = Guid.NewGuid().ToString("N");
-                button.Click += (_, _) => OpenTool(key, tool, button);
-                AddToolTab(button);
-            }
+            RestoreRetainedTabs(task);
         }
         // Remember only an accepted session, never a dropdown highlight or cancelled switch.
         string? selectionProblem = null;
@@ -1399,6 +1415,8 @@ public partial class MainWindow : Window
             Status.Text += " " + selectionProblem;
         if (taskCheckpointError is not null)
             Status.Text += " " + taskCheckpointError;
+        if (workspaceRetentionError is not null)
+            Status.Text += " " + workspaceRetentionError;
     }
 
     /// <summary>Expands the original display-name placeholder.</summary>
@@ -1440,6 +1458,7 @@ public partial class MainWindow : Window
         WhitelistIcons.Children.Add(separator);
         toolbarOrder.Attach(button);
         RefreshTabManagerButton();
+        SaveRetainedTabs();
         refreshLandingResources?.Invoke();
     }
 
@@ -1453,7 +1472,10 @@ public partial class MainWindow : Window
         if (index + 1 < WhitelistIcons.Children.Count && WhitelistIcons.Children[index + 1] is Border)
             WhitelistIcons.Children.RemoveAt(index + 1);
         WhitelistIcons.Children.RemoveAt(index);
+        retainedTabs.Remove(button);
+        if (ReferenceEquals(retainedResumeButton, button)) retainedResumeButton = null;
         RefreshTabManagerButton();
+        SaveRetainedTabs();
         refreshLandingResources?.Invoke();
     }
 
@@ -1481,8 +1503,13 @@ public partial class MainWindow : Window
                 Apps => "Application",
                 _ => FocusTasks.TryWebUri(detail, out _) ? "Website" : "Application"
             };
-            return new WorkspaceTabManager.Entry(button, name, kind, detail, view is not null,
-                view is not null && ReferenceEquals(view, MainContentFrame.Content));
+            retainedTabs.TryGetValue(button, out var descriptor);
+            if (view is null && descriptor is not null)
+                kind = descriptor.Kind == "web" ? "Web popup" : descriptor.Kind == "document" ? "Document window" : kind;
+            if (view is null && descriptor?.Address is { } address)
+                detail = address;
+            return new WorkspaceTabManager.Entry(button, name, kind, detail, view is not null || descriptor?.Open == true,
+                view is not null && ReferenceEquals(view, MainContentFrame.Content), view is null && descriptor?.Open == true);
         }).ToArray();
     }
 
@@ -1578,11 +1605,128 @@ public partial class MainWindow : Window
     {
         if (!tabs.TryGetValue(key, out var entry))
         {
-            UserControl view = tool.IsWebsite ? new Browser(this, tool.Target, tool.Name) : new Apps(tool.Target, tool.Name);
+            if (!retainedTabs.TryGetValue(button, out var descriptor))
+                descriptor = new RetainedWorkspaceTab("configured", tool.Name, tool.Target, false);
+            if (!descriptor.Open && retainedTabs.Values.Count(item => item.Open) >= 32)
+            {
+                Status.Text = "The open tab limit was reached. Close a retained or open view first.";
+                return;
+            }
+            bool web = tool.IsWebsite;
+            UserControl view = web
+                ? new Browser(this, tool.Target, tool.Name, descriptor.Kind == "web", descriptor.Address)
+                : new Apps(tool.Target, tool.Name);
+            if (view is Apps app && descriptor.Kind == "document")
+            {
+                string originalTitle = activeTask?.Tools.FirstOrDefault(item => !item.IsWebsite &&
+                    string.Equals(item.Target, tool.Target, StringComparison.OrdinalIgnoreCase))?.Name ?? Path.GetFileNameWithoutExtension(tool.Target);
+                app.InitializeRetainedDocument(originalTitle);
+            }
             entry = (view, button);
             tabs.Add(key, entry);
+            retainedTabs[button] = descriptor with { Open = true };
+            if (view is Browser { IsPopup: true } popup)
+                _ = ObserveApplicationLinkAsync(key, popup, button);
         }
         ShowView(entry.View);
+        SaveRetainedTabs();
+    }
+
+    /// <summary>Captures the current task's tab order, titles and last addresses without querying foreign document contents.</summary>
+    private void SaveRetainedTabs()
+    {
+        nextWorkspaceSave = Environment.TickCount64 + 5000;
+        if (activeTask is null || changingRetainedTabs)
+            return;
+        try
+        {
+            var buttons = WhitelistIcons.Children.OfType<Button>().Where(retainedTabs.ContainsKey).ToArray();
+            foreach (Button button in buttons)
+            {
+                var descriptor = retainedTabs[button];
+                var view = tabs.Values.FirstOrDefault(entry => ReferenceEquals(entry.Button, button)).View;
+                if (view is Browser browser && RetainedWorkspaceTab.RestorableAddress(browser.RetainedAddress))
+                    descriptor = descriptor with { Address = browser.RetainedAddress };
+                if (!descriptor.Configured)
+                {
+                    string name = System.Windows.Automation.AutomationProperties.GetName(button);
+                    if (!string.IsNullOrWhiteSpace(name) && name.Length <= 8192)
+                        descriptor = descriptor with { Name = name };
+                }
+                retainedTabs[button] = descriptor;
+            }
+            int last = Array.IndexOf(buttons, retainedResumeButton);
+            if (last >= 0 && !retainedTabs[buttons[last]].Open)
+                last = -1;
+            var value = new RetainedWorkspace(buttons.Select(button => retainedTabs[button]).ToArray(), last);
+            string signature = System.Text.Json.JsonSerializer.Serialize(value);
+            if (signature == savedWorkspaceSignature)
+                return;
+            focusStore.SaveRetainedWorkspace(activeTask.TaskName, value);
+            savedWorkspaceSignature = signature;
+            workspaceRetentionError = null;
+        }
+        catch (Exception exception)
+        {
+            workspaceRetentionError = "Could not retain workspace tabs: " + exception.Message;
+            Status.Text = workspaceRetentionError;
+        }
+    }
+
+    /// <summary>Creates one lazy toolbar entry; no browser or application is initialized until explicitly opened.</summary>
+    private Button AddRetainedTool(FocusTool tool, RetainedWorkspaceTab descriptor)
+    {
+        var button = CreateToolButton(descriptor.Name, tool.IsWebsite ? activeTask?.BrowserIcon : tool.Target, tool.Target);
+        if (!descriptor.Configured)
+            button.MaxWidth = 260;
+        string key = Guid.NewGuid().ToString("N");
+        retainedTabs.Add(button, descriptor);
+        button.Click += (_, _) => OpenTool(key, tool, button);
+        AddToolTab(button);
+        return button;
+    }
+
+    /// <summary>Reconciles saved order with the current CSV and restores only supported temporary entries.</summary>
+    private void RestoreRetainedTabs(FocusTask task)
+    {
+        changingRetainedTabs = true;
+        try
+        {
+            RetainedWorkspace? saved = null;
+            try { saved = focusStore.LoadRetainedWorkspace(task.TaskName); }
+            catch (Exception exception) { workspaceRetentionError = "Could not load retained workspace: " + exception.Message; }
+            var remaining = task.Tools.ToList();
+            if (saved is not null)
+            {
+                for (int index = 0; index < saved.Tabs.Length; index++)
+                {
+                    var descriptor = saved.Tabs[index];
+                    Button? button = null;
+                    if (descriptor.Configured)
+                    {
+                        int match = remaining.FindIndex(tool => tool.Name == descriptor.Name && tool.Target == descriptor.Target);
+                        if (match >= 0)
+                        {
+                            var tool = remaining[match];
+                            remaining.RemoveAt(match);
+                            button = AddRetainedTool(tool, descriptor);
+                        }
+                    }
+                    else if (descriptor.Kind == "web" || task.Tools.Any(tool => !tool.IsWebsite &&
+                        string.Equals(tool.Target, descriptor.Target, StringComparison.OrdinalIgnoreCase)))
+                        button = AddRetainedTool(new FocusTool(descriptor.Name, descriptor.Target, descriptor.Kind == "web"), descriptor);
+                    if (index == saved.LastIndex && button is not null)
+                        retainedResumeButton = button;
+                }
+            }
+            foreach (var tool in remaining)
+                AddRetainedTool(tool, new RetainedWorkspaceTab("configured", tool.Name, tool.Target, false));
+            // Leave a malformed file untouched until a deliberate tab operation or later checkpoint.
+            savedWorkspaceSignature = System.Text.Json.JsonSerializer.Serialize(
+                new RetainedWorkspace(WhitelistIcons.Children.OfType<Button>().Select(button => retainedTabs[button]).ToArray(),
+                    Array.IndexOf(WhitelistIcons.Children.OfType<Button>().ToArray(), retainedResumeButton)));
+        }
+        finally { changingRetainedTabs = false; }
     }
 
     /// <summary>Checks whether an exact document identity is already represented by a session tab.</summary>
@@ -1625,7 +1769,7 @@ public partial class MainWindow : Window
             throw new InvalidOperationException("The source application tab is no longer selected.");
         if (activate ? ShowTrackedApplication(entry) : HasTrackedApplication(entry))
             return;
-        if (tabs.Count >= 32)
+        if (retainedTabs.Values.Count(item => item.Open) >= 32)
             throw new InvalidOperationException("The session tab limit was reached. Close an unused tab first.");
         string name = title + " · " + entry.Label;
         var application = new Apps(path, name);
@@ -1639,6 +1783,7 @@ public partial class MainWindow : Window
             button.ToolTip = name;
             button.Click += (_, _) => ShowView(application);
             tabs.Add(key, (application, button));
+            retainedTabs[button] = new RetainedWorkspaceTab("document", name, path, true);
             AddToolTab(button);
             if (activate)
             {
@@ -1675,6 +1820,7 @@ public partial class MainWindow : Window
         MainContentFrame.Content = view;
         if (view is UserControl tool && tabs.Values.Any(entry => ReferenceEquals(entry.View, tool)))
         {
+            retainedResumeButton = tabs.Values.First(entry => ReferenceEquals(entry.View, tool)).Button;
             lastTool = tool;
             toolRecency.Remove(tool);
             toolRecency.Insert(0, tool);
@@ -1697,7 +1843,7 @@ public partial class MainWindow : Window
     {
         if (closing || activeTask is null || !ReferenceEquals(MainContentFrame.Content, source))
             throw new InvalidOperationException("The application tab is no longer selected.");
-        if (tabs.Count >= 32)
+        if (retainedTabs.Values.Count(item => item.Open) >= 32)
             throw new InvalidOperationException("The session tab limit was reached.");
         if (!FocusTasks.TryWebUri(address.AbsoluteUri, out _))
             throw new InvalidOperationException("Only HTTP and HTTPS links are supported.");
@@ -1707,6 +1853,7 @@ public partial class MainWindow : Window
         button.MaxWidth = 240;
         button.Click += (_, _) => ShowView(popup);
         tabs.Add(key, (popup, button));
+        retainedTabs[button] = new RetainedWorkspaceTab("web", address.Host, address.AbsoluteUri, true, address.AbsoluteUri);
         AddToolTab(button);
         ShowView(popup);
         if (!ReferenceEquals(MainContentFrame.Content, popup))
@@ -1754,7 +1901,7 @@ public partial class MainWindow : Window
             request.Handled = true;
             return;
         }
-        if (tabs.Count >= 32 || (request.Uri != "about:blank" && !FocusTasks.TryWebUri(request.Uri, out _)))
+        if (retainedTabs.Values.Count(item => item.Open) >= 32 || (request.Uri != "about:blank" && !FocusTasks.TryWebUri(request.Uri, out _)))
         {
             request.Handled = true;
             Status.Text = "An unsupported or excessive popup was declined. Open the page externally if needed.";
@@ -1765,6 +1912,7 @@ public partial class MainWindow : Window
         var button = CreateToolButton("New tab", activeTask.BrowserIcon, request.Uri);
         button.Click += (_, _) => ShowView(popup);
         tabs.Add(key, (popup, button));
+        retainedTabs[button] = new RetainedWorkspaceTab("web", "New tab", RetainedWorkspaceTab.RestorableAddress(request.Uri) ? request.Uri : "about:blank", true);
         AddToolTab(button);
         // Script-created/background popups retain opener context but do not interrupt another tool.
         if (request.IsUserInitiated && ReferenceEquals(MainContentFrame.Content, opener))
@@ -1837,6 +1985,11 @@ public partial class MainWindow : Window
     /// <summary>Closes cached views, including WebView2 resources, without terminating other programs.</summary>
     private void ClearTabs()
     {
+        changingRetainedTabs = true;
+        retainedTabs.Clear();
+        retainedResumeButton = null;
+        savedWorkspaceSignature = null;
+        workspaceRetentionError = null;
         notebookSaveTimer.Stop();
         HideNotebook();
         synchronizingNotebook = true;
@@ -1886,6 +2039,7 @@ public partial class MainWindow : Window
         ResumeToolButton.Visibility = Visibility.Collapsed;
         WhitelistIcons.Children.Clear();
         RefreshTabManagerButton();
+        changingRetainedTabs = false;
     }
 
     /// <summary>Refreshes the startup preference and its session-dependent availability.</summary>
@@ -1990,7 +2144,18 @@ public partial class MainWindow : Window
     {
         var match = tabs.FirstOrDefault(pair => ReferenceEquals(pair.Value.Button, button));
         if (match.Key is null)
+        {
+            if (retainedTabs.TryGetValue(button, out var saved))
+            {
+                if (saved.Configured)
+                    retainedTabs[button] = saved with { Open = false, Address = null };
+                else
+                    RemoveToolTab(button);
+                if (ReferenceEquals(retainedResumeButton, button)) retainedResumeButton = null;
+                SaveRetainedTabs();
+            }
             return true;
+        }
         bool current = ReferenceEquals(match.Value.View, MainContentFrame.Content);
         if (match.Value.View is Apps app && !app.Deactivate())
         {
@@ -2001,6 +2166,9 @@ public partial class MainWindow : Window
             ShowView(null);
         tabs.Remove(match.Key);
         ForgetTool(match.Value.View);
+        if (retainedTabs.TryGetValue(button, out var descriptor) && descriptor.Configured)
+            retainedTabs[button] = descriptor with { Open = false, Address = null };
+        if (ReferenceEquals(retainedResumeButton, button)) retainedResumeButton = null;
         if (match.Value.View is Browser { IsPopup: true } or Apps { IsAdditionalWindow: true })
             RemoveToolTab(button);
         try
@@ -2013,6 +2181,7 @@ public partial class MainWindow : Window
             ReturnAfterClose();
         else
             UpdateToolbarSelection(MainContentFrame.Content);
+        SaveRetainedTabs();
         return true;
     }
 
@@ -2023,7 +2192,8 @@ public partial class MainWindow : Window
             return;
         if (taskCheckpointPending)
             SaveTaskCheckpoint();
-        string? taskProblem = taskCheckpointError;
+        SaveRetainedTabs();
+        string? taskProblem = taskCheckpointError ?? workspaceRetentionError;
         string? historyProblem = RecordFocusSession("Ended session");
         keyboardHook.Stop();
         session.Reset();
@@ -2060,6 +2230,7 @@ public partial class MainWindow : Window
         {
             closing = true;
             keyboardHook.Stop();
+            SaveRetainedTabs();
             if (taskCheckpointPending)
                 SaveTaskCheckpoint();
             RecordFocusSession(focusExitOutcome);

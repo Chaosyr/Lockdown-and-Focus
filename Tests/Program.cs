@@ -393,3 +393,18 @@ Check(RunningApplications.OfficeFrameClass("ONENOTE.EXE") is null && RunningAppl
 Check(FocusCompanion.TryDropDestination(0, 3, true, 4, out int toolbarLast) && toolbarLast == 3, "toolbar first to last");
 Check(FocusCompanion.TryDropDestination(3, 0, false, 4, out int toolbarFirst) && toolbarFirst == 0, "toolbar last to first");
 Check(!FocusCompanion.TryDropDestination(1, 2, false, 4, out _) && !FocusCompanion.TryDropDestination(1, 0, true, 4, out _), "toolbar adjacent insertion no-op");
+
+// Retained workspace descriptors are local task state, not history or live HWND identities.
+var retainedWorkspaceRoot = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+try
+{
+    var workspaceStore = new FocusLocalStore(retainedWorkspaceRoot);
+    var savedTabs = new RetainedWorkspace(new[] { new RetainedWorkspaceTab("web", "Citation", "https://example.com/", true, "https://example.com/source"), new RetainedWorkspaceTab("configured", "FLVS", "https://example.org/", false) }, 0);
+    workspaceStore.SaveRetainedWorkspace("Study", savedTabs);
+    var loadedTabs = workspaceStore.LoadRetainedWorkspace(" study ");
+    Check(loadedTabs is not null && loadedTabs.LastIndex == 0 && loadedTabs.Tabs.SequenceEqual(savedTabs.Tabs), "retained tab order and addresses round trip");
+    Check(workspaceStore.LoadRetainedWorkspace("Other") is null && workspaceStore.ReadAll().Records.Length == 0, "retained tabs isolated from tasks and history");
+    Check(!RetainedWorkspaceTab.RestorableAddress("file:///private.txt") && !RetainedWorkspaceTab.RestorableAddress("https://user:password@example.com/"), "unsafe retained URL excluded");
+    Check(!new RetainedWorkspace(savedTabs.Tabs, 1).IsValid, "closed tab cannot be resume target");
+}
+finally { if (Directory.Exists(retainedWorkspaceRoot)) Directory.Delete(retainedWorkspaceRoot, true); }

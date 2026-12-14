@@ -61,10 +61,7 @@
             <Border Background="{DynamicResource WorkspaceToolbarBrush}" Margin="0,0,0,8" Padding="0,2">
                 <DockPanel LastChildFill="True">
                     <Button x:Name="TabManagerButton" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="List" Content="Tabs" Click="TabManager_Click" Visibility="Collapsed" Padding="8,4" Margin="4,0,8,0" VerticalAlignment="Center" ToolTip="Search, reorder, open or close workspace tools."/>
-                <ScrollViewer x:Name="TaskToolbarScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
-                              HorizontalContentAlignment="Center" Margin="10,0" AutomationProperties.Name="Task toolbar">
-                    <Grid MinWidth="{Binding ViewportWidth, ElementName=TaskToolbarScroll}">
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
                         <Button x:Name="ConfigurationTab" Style="{StaticResource WorkspaceTabButton}"
                                 Click="SwitchUser_Click" AutomationProperties.Name="Configuration"
                                 ToolTip="Choose a task, change your name, configure startup or end the session.">
@@ -85,10 +82,13 @@
                                 ToolTip="Quiet work surface and optional short focus intervals."/>
                         <Border Width="1" Height="16" Margin="5,0" VerticalAlignment="Center"
                                 Background="{DynamicResource WorkspaceSeparatorBrush}" Visibility="{Binding Visibility, ElementName=WhitelistIcons}"/>
-                        <StackPanel x:Name="WhitelistIcons" Orientation="Horizontal" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Grid>
-                </ScrollViewer>
+                    </StackPanel>
+                    <ScrollViewer x:Name="TaskToolbarScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                                  HorizontalContentAlignment="Center" Margin="0,0,8,0" AutomationProperties.Name="Task resources">
+                        <Grid MinWidth="{Binding ViewportWidth, ElementName=TaskToolbarScroll}">
+                            <StackPanel x:Name="WhitelistIcons" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Grid>
+                    </ScrollViewer>
                 </DockPanel>
             </Border>
             <TextBlock x:Name="NextActionText" Visibility="Collapsed" TextAlignment="Center" TextWrapping="Wrap" FontSize="14" Margin="8,0,8,4" Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
