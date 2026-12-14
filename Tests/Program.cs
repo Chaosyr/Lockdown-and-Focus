@@ -33,3 +33,10 @@ Check(!FocusShortcutRules.Suppress(0x4C, false, false, false, true), "lock scree
 Check(!FocusShortcutRules.Suppress(0x55, false, false, false, true), "accessibility preserved");
 Check(!FocusShortcutRules.Suppress(0x5B, false, false, false, false), "Start preserved");
 Check(!FocusShortcutRules.Suppress(0x43, false, true, false, false), "copy preserved");
+
+Check(!FocusProgress.Empty.IsComplete, "no optional progress target");
+Check(FocusProgress.TryCreate("lessons", "3", "1", "Finish the next exercise", 25, out var checkpoint) && !checkpoint.IsComplete, "valid progress checkpoint");
+Check(FocusProgress.TryCreate("pages", "5", "6", "", 0, out var complete) && complete.IsComplete, "goal reached or exceeded");
+Check(!FocusProgress.TryCreate("pages", "-1", "0", "", 15, out _), "negative target rejected");
+Check(!FocusProgress.TryCreate("pages", "3", "oops", "", 15, out _), "invalid completed count rejected");
+Check(!FocusProgress.TryCreate("pages", "3", "0", "", 999, out _), "unsupported reminder rejected");

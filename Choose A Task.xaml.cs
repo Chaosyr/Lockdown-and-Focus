@@ -27,15 +27,18 @@ public partial class Choose_A_Task : UserControl
     /// <summary>Refreshes the task preview when selection changes.</summary>
     private void SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdatePreview();
 
+    /// <summary>Refreshes personalized instructions when the operator edits their display name.</summary>
+    private void NameChanged(object sender, TextChangedEventArgs e) => UpdatePreview();
+
     /// <summary>Shows instructions and disables confirmation when no task is available.</summary>
     private void UpdatePreview()
     {
-        if (Preview is null || ConfirmButton is null)
+        if (Preview is null || ConfirmButton is null || TaskDropdown is null || TextEntry is null)
             return;
         var task = TaskDropdown.SelectedItem as FocusTask;
         ConfirmButton.IsEnabled = task is not null;
         Preview.Text = task is null ? "No valid tasks. Use Edit tasks to create or repair the configuration." :
-            task.Instructions + $"\n\n{task.Tools.Count} configured tools.";
+            task.Instructions.Replace("%PreficedToBeCalled%", string.IsNullOrWhiteSpace(TextEntry.Text) ? "there" : TextEntry.Text.Trim()) + $"\n\n{task.Tools.Count} configured tools.";
     }
 
     /// <summary>Starts the selected task, if any.</summary>

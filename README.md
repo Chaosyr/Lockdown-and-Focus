@@ -70,7 +70,11 @@ The foreground-scoped keyboard filter and optional browser-local restrictions ca
 
 ## Application appearance
 
-The header retains the newer neutral charcoal (#202020) background and a subtly lighter (#303030) compact toolbar, with the original layout, light-blue Configuration label and large centered task text. The newer application content layout, hosting controls and footer remain in place; the session timer is in the footer to keep the header close to the original. The application uses the built-in WPF Fluent Dark theme by default, including task selection, native controls, configuration editor, confirmation dialogs and running-application selection. Windows high-contrast themes remain supported by Fluent. External applications and operating-system-owned UI retain their own appearance; embedding does not recolor another process.
+The header retains the newer neutral charcoal (#202020) background and a subtly lighter (#2A2A2A) integrated toolbar strip, with the original layout, light-blue Configuration label and large centered task text. The newer application content layout, hosting controls and footer remain in place; the session timer is in the footer to keep the header close to the original. The application uses the built-in WPF Fluent Dark theme by default, including task selection, native controls, configuration editor, confirmation dialogs and running-application selection. Windows high-contrast themes remain supported by Fluent. External applications and operating-system-owned UI retain their own appearance; embedding does not recolor another process.
+
+## Optional focus progress
+
+Use **Progress…** in the footer to set an optional unit (such as lessons or pages), target, completed count, and concrete next action. Choose an optional 15-, 25-, 45- or 60-minute check-in reminder. Reminders appear in the footer rather than interrupting the active tool. Saving a checkpoint schedules the next reminder; reaching a numerical target clears it. Progress is session-local, self-reported, and does not gate task switching, exit, breaks or recovery. A new task session resets it. The task selector also previews the display-name placeholder live.
 
 ## Browser appearance
 

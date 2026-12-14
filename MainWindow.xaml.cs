@@ -24,6 +24,10 @@ public partial class MainWindow : Window
     private List<FocusTask> tasks = new();
     /// <summary>Elapsed time for the current voluntary focus session.</summary>
     private readonly Stopwatch session = new();
+    /// <summary>Optional self-reported progress for the current session, never an exit condition.</summary>
+    private FocusProgress progress = FocusProgress.Empty;
+    /// <summary>Elapsed session time at which the next optional check-in becomes due.</summary>
+    private TimeSpan? nextCheckIn;
     /// <summary>Updates the visible session clock.</summary>
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
     /// <summary>Current task, if a session is active.</summary>
@@ -57,7 +61,7 @@ public partial class MainWindow : Window
                 EmergencyExit();
             }
         };
-        timer.Tick += (_, _) => SessionTime.Text = session.IsRunning ? $"Elapsed: {session.Elapsed:hh\\:mm\\:ss}" : "No active session";
+        timer.Tick += (_, _) => RefreshSessionIndicators();
         timer.Start();
         Closed += (_, _) =>
         {
@@ -71,6 +75,32 @@ public partial class MainWindow : Window
         ReloadTasks();
         ShowSelector();
         RefreshStartupButton();
+    }
+
+    /// <summary>Updates the elapsed clock and optional progress reminder without interrupting work.</summary>
+    private void RefreshSessionIndicators()
+    {
+        SessionTime.Text = session.IsRunning ? $"Elapsed: {(long)session.Elapsed.TotalHours:00}:{session.Elapsed.Minutes:00}:{session.Elapsed.Seconds:00}" : "No active session";
+        ProgressButton.IsEnabled = activeTask is not null;
+        bool due = nextCheckIn is TimeSpan deadline && session.Elapsed >= deadline && !progress.IsComplete;
+        ProgressButton.Content = activeTask is null ? "Progress…" : due ? "Check-in due…" :
+            progress.Target > 0 ? $"Progress {progress.Completed}/{progress.Target}" : "Progress…";
+        ProgressButton.ToolTip = activeTask is null ? "Start a task to record optional progress." :
+            string.IsNullOrWhiteSpace(progress.NextAction) ? "Record progress or plan the next action." : "Next: " + progress.NextAction;
+    }
+
+    /// <summary>Edits the current session's optional goal and check-in preference.</summary>
+    private void Progress_Click(object sender, RoutedEventArgs e)
+    {
+        if (activeTask is null)
+            return;
+        var dialog = new FocusProgressWindow(activeTask.TaskName, progress) { Owner = this };
+        if (dialog.ShowDialog() != true)
+            return;
+        progress = dialog.Result;
+        nextCheckIn = progress.CheckInMinutes > 0 && !progress.IsComplete ?
+            session.Elapsed + TimeSpan.FromMinutes(progress.CheckInMinutes) : null;
+        RefreshSessionIndicators();
     }
 
     /// <summary>Updates the workspace header colors when Windows high contrast changes.</summary>
@@ -91,11 +121,12 @@ public partial class MainWindow : Window
     {
         bool highContrast = SystemParameters.HighContrast;
         Resources["WorkspaceHeaderBrush"] = highContrast ? SystemColors.WindowBrush : new SolidColorBrush(Color.FromRgb(32, 32, 32));
-        Resources["WorkspaceToolbarBrush"] = highContrast ? SystemColors.WindowBrush : new SolidColorBrush(Color.FromRgb(48, 48, 48));
+        Resources["WorkspaceToolbarBrush"] = highContrast ? SystemColors.WindowBrush : new SolidColorBrush(Color.FromRgb(42, 42, 42));
         Resources["WorkspaceTextBrush"] = highContrast ? SystemColors.WindowTextBrush : Brushes.White;
         Resources["WorkspaceConfigurationBrush"] = highContrast ? SystemColors.WindowTextBrush : Brushes.LightBlue;
-        Resources["WorkspaceSeparatorBrush"] = highContrast ? SystemColors.WindowTextBrush : new SolidColorBrush(Color.FromRgb(166, 166, 166));
-        Resources["WorkspaceSelectionBrush"] = highContrast ? SystemColors.WindowBrush : new SolidColorBrush(Color.FromRgb(72, 72, 72));
+        Resources["WorkspaceSeparatorBrush"] = highContrast ? SystemColors.WindowTextBrush : new SolidColorBrush(Color.FromRgb(98, 98, 98));
+        Resources["WorkspaceSelectionBrush"] = highContrast ? SystemColors.WindowBrush : new SolidColorBrush(Color.FromRgb(58, 58, 58));
+        Resources["WorkspaceUnderlineBrush"] = highContrast ? SystemColors.WindowTextBrush : Brushes.LightBlue;
     }
 
     /// <summary>Loads configuration, retaining valid rows and showing errors.</summary>
@@ -144,6 +175,9 @@ public partial class MainWindow : Window
             activeTask = task;
             StartupButton.IsEnabled = false;
             session.Restart();
+            progress = FocusProgress.Empty;
+            nextCheckIn = null;
+            RefreshSessionIndicators();
             FocusRestrictionsEnabled = true;
             ReleaseRestrictionsButton.IsEnabled = true;
             ReleaseRestrictionsButton.Content = "Disable focus restrictions…";
@@ -201,7 +235,7 @@ public partial class MainWindow : Window
     /// <param name="button">Tool or temporary browser tab.</param>
     private void AddToolTab(Button button)
     {
-        var separator = new Border { Width = 1, Height = 4, Margin = new Thickness(5, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center };
+        var separator = new Border { Width = 1, Height = 16, Margin = new Thickness(5, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center };
         separator.SetResourceReference(Border.BackgroundProperty, "WorkspaceSeparatorBrush");
         WhitelistIcons.Children.Add(button);
         WhitelistIcons.Children.Add(separator);
@@ -224,16 +258,17 @@ public partial class MainWindow : Window
     private void UpdateToolbarSelection(object? view)
     {
         bool configuring = view is Choose_A_Task;
-        ConfigurationTab.Tag = configuring;
+        ConfigurationTab.Tag = configuring ? "Selected" : null;
+        WhitelistIcons.Visibility = WhitelistIcons.Children.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         ConfigurationActions.Visibility = configuring ? Visibility.Visible : Visibility.Collapsed;
         CloseTabButton.IsEnabled = false;
         foreach (Button button in WhitelistIcons.Children.OfType<Button>())
-            button.Tag = false;
+            button.Tag = null;
         foreach (var entry in tabs.Values)
         {
             if (!ReferenceEquals(entry.View, view))
                 continue;
-            entry.Button.Tag = true;
+            entry.Button.Tag = "Selected";
             CloseTabButton.IsEnabled = true;
             break;
         }
@@ -491,6 +526,9 @@ public partial class MainWindow : Window
         keyboardHook.Stop();
         session.Reset();
         activeTask = null;
+        progress = FocusProgress.Empty;
+        nextCheckIn = null;
+        RefreshSessionIndicators();
         RefreshStartupButton();
         ReleaseRestrictionsButton.IsEnabled = false;
         ClearTabs();

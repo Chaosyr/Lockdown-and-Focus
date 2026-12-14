@@ -22,3 +22,6 @@ Run the application on Windows with the .NET 10 SDK and WebView2 Runtime. No che
 - Test x64, x86 and ARM64 packages on matching systems before declaring architecture support.
 
 - With Spotify or another compatible app embedded, select Configuration and verify the app is detached before the selector appears, the restored desktop window does not cover the selector, and playback continues. Return to the app tab and verify the same process re-embeds. Repeat rapidly during pending attachment, test explicit Release to desktop, and verify failed restoration is reported rather than silently switching views.
+
+- Verify the full-width integrated toolbar strip with a single Configuration tab and many tools; no oversized padding, consistent tab sizes, visible selected underline, keyboard focus, and scrolling on overflow. Confirm the selector's task preview updates as the display name changes.
+- Verify progress is optional, new sessions reset it, switching tabs or changing a display name retains it, invalid numeric values are rejected, cancel preserves the checkpoint, due reminders are nonmodal, and reaching the target stops reminders. Verify exit and recovery are unaffected.
