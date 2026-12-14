@@ -253,3 +253,27 @@ try
     Check(FocusTasks.PreferredTask(Array.Empty<FocusTask>(), "Reading") is null, "empty selector fallback");
 }
 finally { if (Directory.Exists(lastTaskRoot)) Directory.Delete(lastTaskRoot, true); }
+
+var elapsedExamples = new long[] { 6043, 963, 902, 332, 388, 225 };
+var sampleSummaries = elapsedExamples.Select((seconds, index) =>
+    new FocusSessionRecord(Guid.NewGuid(), "Reading", DateTimeOffset.UnixEpoch.AddHours(index * 3),
+        DateTimeOffset.UnixEpoch.AddHours(index * 3).AddSeconds(seconds), seconds, index == 2 ? 2 : 0,
+        index == 2 ? 1 : 0, "Pages", 25, 0, 10, 0, "Exited")).ToArray();
+var liveSummary = sampleSummaries.Last() with { Outcome = FocusSessionRecord.InProgress };
+var staleSummary = liveSummary with { ElapsedSeconds = 200, Ended = liveSummary.Ended.AddSeconds(-25) };
+var combinedSummaries = FocusHistoryTotals.Merge(sampleSummaries.Take(5).Append(staleSummary), liveSummary);
+var combinedTotals = FocusHistoryTotals.Calculate(combinedSummaries);
+Check(combinedSummaries.Length == 6 && combinedSummaries[0] == liveSummary, "live history replaces saved checkpoint");
+Check(combinedTotals.ElapsedSeconds == 8853 && combinedTotals.NonBreakSeconds == 8851 && combinedTotals.BreakSeconds == 2, "reported history cumulative durations");
+Check(FocusHistoryTotals.FormatDuration(combinedTotals.ElapsedSeconds) == "2:27:33" && FocusHistoryTotals.FormatDuration(90061) == "25:01:01", "cumulative duration formatting");
+Check(FocusHistoryTotals.Merge(sampleSummaries.Append(sampleSummaries[0]), null).Length == 6, "duplicate session identifier deduplication");
+string totalHistoryRoot = Path.Combine(Path.GetTempPath(), "laf-total-history-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var totalHistoryStore = new FocusLocalStore(totalHistoryRoot);
+    for (int index = 0; index < 201; index++)
+        totalHistoryStore.Save(sampleSummaries[0] with { Id = Guid.NewGuid(), ElapsedSeconds = 60 });
+    Check(totalHistoryStore.Read().Records.Length == 200 && totalHistoryStore.ReadAll().Records.Length == 201, "history display cap independent of total");
+    Check(FocusHistoryTotals.Calculate(FocusHistoryTotals.Merge(totalHistoryStore.ReadAll().Records, null)).ElapsedSeconds == 12060, "totals include older records");
+}
+finally { if (Directory.Exists(totalHistoryRoot)) Directory.Delete(totalHistoryRoot, true); }

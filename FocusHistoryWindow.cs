@@ -25,6 +25,9 @@ internal sealed class FocusHistoryWindow : Window
         var header = new StackPanel();
         header.Children.Add(new TextBlock { Text = "Session history", FontSize = 24, FontWeight = FontWeights.SemiBold });
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 12) };
+        var totals = new TextBlock { FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 8, 0, 0) };
+        header.Children.Add(totals);
         header.Children.Add(status);
         DockPanel.SetDock(header, Dock.Top);
         root.Children.Add(header);
@@ -44,21 +47,27 @@ internal sealed class FocusHistoryWindow : Window
         {
             try
             {
-                var (records, skipped) = store.Read();
+                var (records, skipped) = store.ReadAll();
                 var live = current();
-                var visible = records.Where(record => record.Id != live?.Id).ToList();
-                if (live is not null) visible.Insert(0, live);
+                var merged = FocusHistoryTotals.Merge(records, live);
+                var visible = merged.Take(200).ToArray();
+                var total = FocusHistoryTotals.Calculate(merged);
+                totals.Text = $"Recorded elapsed: {FocusHistoryTotals.FormatDuration(total.ElapsedSeconds)} · Non-break: {FocusHistoryTotals.FormatDuration(total.NonBreakSeconds)} · Breaks: {FocusHistoryTotals.FormatDuration(total.BreakSeconds)}";
                 list.ItemsSource = visible.Select(record =>
-                    $"{record.Task} · {record.Ended.ToLocalTime():g}\n" +
-                    $"Elapsed {TimeSpan.FromSeconds(record.ElapsedSeconds):g} · Breaks {record.BreakCount} ({TimeSpan.FromSeconds(record.BreakSeconds):g})\n" +
-                     $"Progress {record.Completed}/{record.Target} {record.Unit} · Checklist {record.CompletedSteps}/{record.Steps} · {record.DisplayOutcome(record.Id == live?.Id ? true : record.Outcome == FocusSessionRecord.InProgress ? record.OwnerAlive() : null)}").ToArray();
-                status.Text = $"{records.Length} saved summaries (up to 200 shown). {skipped} unreadable files skipped. History stays on this device." +
-                    (live is null ? "" : "\nCurrent session displayed live; saved checkpoints are updated every 30 seconds.") +
+                    $"{record.Task} · Started {record.Started.ToLocalTime():g}\n" +
+                    $"{(record.Id == live?.Id ? "Current" : record.Outcome == FocusSessionRecord.InProgress ? "Last checkpoint" : "Ended")} {record.Ended.ToLocalTime():g}\n" +
+                    $"Elapsed {FocusHistoryTotals.FormatDuration(record.ElapsedSeconds)} · Breaks {record.BreakCount} ({FocusHistoryTotals.FormatDuration(record.BreakSeconds)})\n" +
+                    $"Progress {record.Completed}/{record.Target} {record.Unit} · Checklist {record.CompletedSteps}/{record.Steps} · {record.DisplayOutcome(record.Id == live?.Id ? true : record.Outcome == FocusSessionRecord.InProgress ? record.OwnerAlive() : null)}").ToArray();
+                int savedCount = records.Select(record => record.Id).Distinct().Count();
+                status.Text = $"{savedCount} saved sessions; {visible.Length} of {merged.Length} recorded sessions shown. {skipped} unreadable files skipped. History stays on this device." +
+                    "\nTotals include all readable recorded sessions, not time between sessions or unrecorded activity." +
+                    (live is null ? "" : "\nCurrent session included once; saved checkpoints are updated every 30 seconds.") +
                     (error() is { } problem ? "\n" + problem : "") +
-                    (visible.Count == 0 ? "\nNo recorded sessions yet. Enable recording under Focus tools > Breaks & history." : "");
+                    (visible.Length == 0 ? "\nNo recorded sessions yet. Enable recording under Focus tools > Breaks & history." : "");
             }
             catch (Exception exception)
             {
+                totals.Text = "Recorded totals unavailable.";
                 status.Text = "Could not read history: " + exception.Message;
             }
         }

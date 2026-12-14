@@ -164,6 +164,42 @@ internal sealed record FocusSessionRecord(Guid Id, string Task, DateTimeOffset S
     }
 }
 
+/// <summary>Cumulative recorded session durations, independent of unrecorded time between sessions.</summary>
+/// <param name="ElapsedSeconds">Total recorded elapsed time, including breaks.</param>
+/// <param name="BreakSeconds">Total recorded break time.</param>
+internal sealed record FocusHistoryTotals(decimal ElapsedSeconds, decimal BreakSeconds)
+{
+    /// <summary>Recorded elapsed time minus recorded breaks; not a measurement of active work.</summary>
+    internal decimal NonBreakSeconds => ElapsedSeconds - BreakSeconds;
+
+    /// <summary>Combines saved summaries with a live checkpoint without counting a session twice.</summary>
+    /// <param name="saved">All readable saved session summaries.</param>
+    /// <param name="live">Optional current opted-in session snapshot.</param>
+    /// <returns>Unique session summaries in newest checkpoint order.</returns>
+    internal static FocusSessionRecord[] Merge(IEnumerable<FocusSessionRecord> saved, FocusSessionRecord? live)
+    {
+        var records = saved.Where(record => record.Id != live?.Id)
+            .GroupBy(record => record.Id)
+            .Select(group => group.OrderByDescending(record => record.Ended).First())
+            .OrderByDescending(record => record.Ended).ToList();
+        if (live is not null)
+            records.Insert(0, live);
+        return records.ToArray();
+    }
+
+    /// <summary>Totals unique recorded durations without filling gaps between sessions.</summary>
+    /// <param name="records">Merged session summaries.</param>
+    /// <returns>Cumulative elapsed and break durations.</returns>
+    internal static FocusHistoryTotals Calculate(IEnumerable<FocusSessionRecord> records) =>
+        new(records.Sum(record => (decimal)record.ElapsedSeconds), records.Sum(record => (decimal)record.BreakSeconds));
+
+    /// <summary>Formats whole elapsed seconds with cumulative hours rather than wrapping at 24 hours.</summary>
+    /// <param name="seconds">Nonnegative recorded seconds.</param>
+    /// <returns>Hours, minutes and seconds.</returns>
+    internal static string FormatDuration(decimal seconds) =>
+        $"{Math.Floor(seconds / 3600):0}:{Math.Floor(seconds % 3600 / 60):00}:{seconds % 60:00}";
+}
+
 /// <summary>Explicitly saved task defaults, excluding completed work and history consent.</summary>
 /// <param name="Unit">Default goal unit.</param>
 /// <param name="Target">Default numerical goal.</param>
@@ -402,6 +438,14 @@ internal sealed class FocusLocalStore
     /// <returns>History records and invalid file count.</returns>
     internal (FocusSessionRecord[] Records, int Skipped) Read()
     {
+        var (records, skipped) = ReadAll();
+        return (records.Take(200).ToArray(), skipped);
+    }
+
+    /// <summary>Reads all available recorded summaries, without the history viewer's display limit.</summary>
+    /// <returns>Readable summaries ordered by last checkpoint and invalid file count.</returns>
+    internal (FocusSessionRecord[] Records, int Skipped) ReadAll()
+    {
         if (!Directory.Exists(DirectoryPath))
             return (Array.Empty<FocusSessionRecord>(), 0);
         var records = new List<FocusSessionRecord>();
@@ -422,7 +466,7 @@ internal sealed class FocusLocalStore
                 skipped++;
             }
         }
-        return (records.OrderByDescending(record => record.Ended).Take(200).ToArray(), skipped);
+        return (records.OrderByDescending(record => record.Ended).ToArray(), skipped);
     }
 
     /// <summary>Deletes only session summaries; saved checklist templates are unaffected.</summary>
