@@ -41,6 +41,22 @@ foreach (bool header in new[] { true, false })
         NotebookMarkup.ResolveAlignment(":---:", header) == NotebookMarkup.ColumnAlignment.Center &&
         NotebookMarkup.ResolveAlignment("---:", header) == NotebookMarkup.ColumnAlignment.Right, "Markdown explicit alignment overrides " + (header ? "header" : "body"));
 }
+var githubMarkdown = NotebookMarkdownParser.Parse("# Heading\n\n**bold** and *italic*\n\n1. first\n   - nested\n\n| A | B |\n| --- | :---: |\n| **x** | y |\n\n- [x] done").Document;
+Check(githubMarkdown.OfType<Markdig.Syntax.HeadingBlock>().Any() &&
+    githubMarkdown.OfType<Markdig.Syntax.ListBlock>().Count() == 2 &&
+    githubMarkdown.OfType<Markdig.Extensions.Tables.Table>().Single().ColumnDefinitions[0].Alignment is null &&
+    githubMarkdown.OfType<Markdig.Extensions.Tables.Table>().Single().ColumnDefinitions[1].Alignment == Markdig.Extensions.Tables.TableColumnAlign.Center,
+    "GFM structure and explicit/default table alignment");
+var discordMarkdown = NotebookMarkdownParser.Parse("__underlined__ and ||hidden|| and **bold**").Document;
+var discordInline = discordMarkdown.OfType<Markdig.Syntax.ParagraphBlock>().Single().Inline;
+Check(discordInline is not null && discordInline.OfType<Markdig.Syntax.Inlines.EmphasisInline>().Any(item => item.DelimiterChar == '_' && item.DelimiterCount == 2) &&
+    discordInline.OfType<Markdig.Syntax.Inlines.EmphasisInline>().Any(item => item.DelimiterChar == '|' && item.DelimiterCount == 2), "Discord underline and spoiler delimiters");
+Check(NotebookMarkdownParser.Emphasis('_', 2) == "underline" && NotebookMarkdownParser.Emphasis('*', 2) == "bold" &&
+    NotebookMarkdownParser.Emphasis('_', 1) == "italic" && NotebookMarkdownParser.Emphasis('~', 2) == "strike", "Notebook emphasis policy");
+Check(NotebookMarkdownParser.ExpandDiscordQuote(">>> start\nnext") == "> start\n> next" &&
+    NotebookMarkdownParser.ExpandDiscordQuote("\x60\x60\x60\n>>> literal\n\x60\x60\x60") == "\x60\x60\x60\n>>> literal\n\x60\x60\x60", "Discord quote preserves fenced code");
+Check(NotebookMarkup.Format("underline", "text") == "__text__" &&
+    NotebookMarkup.Format("spoiler", "text") == "||text||", "Discord formatting toolbar syntax");
 Check(NotebookMarkup.Format("table", "").Contains("| --- | --- | --- |") &&
     NotebookMarkup.Format("align", ":---") == ":---:" && NotebookMarkup.Format("align", "---:") == "---", "Markdown formatter table defaults and alignment cycle");
 Check(FocusTasks.Parse("Study,\"[Site:https://example.com]\",Read,").Tasks.Count == 1, "quoted tool field");

@@ -1,173 +1,297 @@
-using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
+using Markdig.Extensions.Alerts;
+using Markdig.Extensions.Footnotes;
+using Markdig.Extensions.TaskLists;
+using Md = Markdig.Syntax;
+using Mi = Markdig.Syntax.Inlines;
+using Mt = Markdig.Extensions.Tables;
 
 namespace Lockdown_and_Focus;
 
-/// <summary>Renders common Markdown as inert, local WPF text and tables.</summary>
-/// <remarks>Raw HTML, image destinations and links cannot execute or load resources.</remarks>
+/// <summary>Projects parsed Markdown into inert local WPF elements with no external loading.</summary>
 internal static class NotebookMarkdown
 {
-    /// <summary>Common non-nested inline tokens, parsed in linear time.</summary>
-    private static readonly Regex InlinePattern = new(@"\x60[^\x60\r\n]+\x60|\*\*[^*\r\n]+\*\*|__[^_\r\n]+__|~~[^~\r\n]+~~|\*[^*\r\n]+\*|_[^_\r\n]+_|\[[^\]\r\n]+\]\([^)\r\n]+\)", RegexOptions.NonBacktracking);
-
-    /// <summary>Creates a local formatted document without changing the Markdown source.</summary>
+    /// <summary>Creates a local formatted document without modifying the stored Markdown.</summary>
     /// <param name="source">Accepted notebook text.</param>
     /// <returns>Formatted document.</returns>
     internal static FlowDocument Render(string source)
     {
+        var parsed = NotebookMarkdownParser.Parse(source);
         var document = new FlowDocument { PagePadding = new Thickness(8), FontSize = 14 };
         document.SetResourceReference(TextElement.ForegroundProperty, "WorkspaceTextBrush");
-        string[] lines = source.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
-        bool code = false;
-        string fence = "";
-        for (int index = 0; index < lines.Length; index++)
-        {
-            string line = lines[index];
-            string trimmed = line.TrimStart();
-            if (trimmed.StartsWith("\x60\x60\x60", StringComparison.Ordinal) || trimmed.StartsWith("~~~", StringComparison.Ordinal))
-            {
-                string marker = trimmed[0].ToString();
-                if (!code)
-                {
-                    code = true;
-                    fence = marker;
-                    continue;
-                }
-                if (marker == fence && trimmed.TrimEnd().All(character => character == marker[0]))
-                {
-                    code = false;
-                    continue;
-                }
-            }
-            if (!code && index + 1 < lines.Length && line.Contains('|'))
-            {
-                string[] header = NotebookMarkup.Cells(line);
-                string[] alignment = NotebookMarkup.Cells(lines[index + 1]);
-                if (header.Length == alignment.Length && header.Length <= 32 && alignment.All(NotebookMarkup.IsAlignment))
-                {
-                    var table = new Table { CellSpacing = 0, Margin = new Thickness(0, 4, 0, 8) };
-                    foreach (string _ in header)
-                        table.Columns.Add(new TableColumn());
-                    var rows = new TableRowGroup();
-                    table.RowGroups.Add(rows);
-                    AddRow(rows, header, alignment, true);
-                    index++;
-                    while (index + 1 < lines.Length && lines[index + 1].Contains('|'))
-                    {
-                        string[] cells = NotebookMarkup.Cells(lines[index + 1]);
-                        if (cells.Length != header.Length)
-                            break;
-                        AddRow(rows, cells, alignment, false);
-                        index++;
-                    }
-                    document.Blocks.Add(table);
-                    continue;
-                }
-            }
-            var paragraph = new Paragraph { Margin = new Thickness(0, 0, 0, 4) };
-            if (code)
-            {
-                paragraph.FontFamily = new FontFamily("Consolas");
-                paragraph.Inlines.Add(new Run(line.Length == 0 ? " " : line));
-            }
-            else
-            {
-                int heading = trimmed.TakeWhile(character => character == '#').Count();
-                if (heading is >= 1 and <= 6 && trimmed.Length > heading && trimmed[heading] == ' ')
-                {
-                    paragraph.FontSize = Math.Max(15, 26 - heading * 2);
-                    paragraph.FontWeight = FontWeights.SemiBold;
-                    AddInline(paragraph, trimmed[(heading + 1)..]);
-                }
-                else if (trimmed is "---" or "***" or "___")
-                    paragraph.Inlines.Add(new Run("────────────"));
-                else if (trimmed.StartsWith("> ", StringComparison.Ordinal))
-                {
-                    paragraph.Margin = new Thickness(12, 0, 0, 4);
-                    paragraph.FontStyle = FontStyles.Italic;
-                    AddInline(paragraph, trimmed[2..]);
-                }
-                else if (trimmed.StartsWith("- ", StringComparison.Ordinal) || trimmed.StartsWith("* ", StringComparison.Ordinal) || trimmed.StartsWith("+ ", StringComparison.Ordinal))
-                {
-                    string item = trimmed[2..];
-                    string prefix = "• ";
-                    if (item.StartsWith("[ ] ", StringComparison.Ordinal))
-                    {
-                        prefix = "☐ ";
-                        item = item[4..];
-                    }
-                    else if (item.StartsWith("[x] ", StringComparison.OrdinalIgnoreCase))
-                    {
-                        prefix = "☑ ";
-                        item = item[4..];
-                    }
-                    paragraph.Margin = new Thickness(Math.Min(48, (line.Length - trimmed.Length) * 4 + 8), 0, 0, 4);
-                    paragraph.Inlines.Add(new Run(prefix));
-                    AddInline(paragraph, item);
-                }
-                else
-                    AddInline(paragraph, line);
-            }
-            document.Blocks.Add(paragraph);
-        }
+        foreach (Md.Block block in parsed.Document)
+            AddBlock(document.Blocks, block, parsed.Source);
         return document;
     }
 
-    /// <summary>Creates a table row with each column's declared alignment and palette-aware borders.</summary>
-    private static void AddRow(TableRowGroup group, string[] values, string[] alignment, bool header)
+    /// <summary>Renders parsed block structure, preserving nested lists, quotes and inline formatting.</summary>
+    private static void AddBlock(BlockCollection target, Md.Block block, string source)
     {
-        var row = new TableRow();
-        for (int index = 0; index < values.Length; index++)
+        switch (block)
         {
-            string marker = alignment[index];
-            var paragraph = new Paragraph
-            {
-                Margin = new Thickness(0),
-                TextAlignment = NotebookMarkup.ResolveAlignment(marker, header) switch
+            case Md.HeadingBlock heading:
+                var title = NewParagraph();
+                title.FontSize = Math.Max(15, 26 - heading.Level * 2);
+                title.FontWeight = FontWeights.SemiBold;
+                AddChildren(title.Inlines, heading.Inline, source);
+                target.Add(title);
+                break;
+            case Md.ParagraphBlock text:
+                var paragraph = NewParagraph();
+                AddChildren(paragraph.Inlines, text.Inline, source, allowSubtext: true);
+                target.Add(paragraph);
+                break;
+            case Md.CodeBlock code:
+                var codeParagraph = NewParagraph();
+                codeParagraph.FontFamily = new FontFamily("Consolas");
+                codeParagraph.Inlines.Add(new Run(code.Lines.ToString()));
+                target.Add(codeParagraph);
+                break;
+            case Md.ThematicBreakBlock:
+                var rule = new Border { Height = 1, Margin = new Thickness(0, 6, 0, 6) };
+                rule.SetResourceReference(Border.BackgroundProperty, "WorkspaceSeparatorBrush");
+                target.Add(new BlockUIContainer(rule));
+                break;
+            case Mt.Table table:
+                AddTable(target, table, source);
+                break;
+            case Md.ListBlock list:
+                var items = new System.Windows.Documents.List
                 {
-                    NotebookMarkup.ColumnAlignment.Center => TextAlignment.Center,
-                    NotebookMarkup.ColumnAlignment.Right => TextAlignment.Right,
-                    _ => TextAlignment.Left
+                    MarkerStyle = list.IsOrdered ? TextMarkerStyle.Decimal : TextMarkerStyle.Disc,
+                    Margin = new Thickness(14, 0, 0, 6),
+                    Padding = new Thickness(12, 0, 0, 0)
+                };
+                if (list.IsOrdered && int.TryParse(list.OrderedStart, out int start) && start > 0)
+                    items.StartIndex = start;
+                foreach (Md.Block item in list)
+                {
+                    if (item is not Md.ListItemBlock child)
+                        continue;
+                    var entry = new ListItem();
+                    foreach (Md.Block nested in child)
+                        AddBlock(entry.Blocks, nested, source);
+                    if (entry.Blocks.Count == 0)
+                        entry.Blocks.Add(NewParagraph());
+                    items.ListItems.Add(entry);
                 }
-            };
-            if (header)
-                paragraph.FontWeight = FontWeights.SemiBold;
-            AddInline(paragraph, values[index]);
-            var cell = new TableCell(paragraph) { Padding = new Thickness(5), BorderThickness = new Thickness(0.5) };
-            cell.SetResourceReference(TableCell.BorderBrushProperty, "WorkspaceSeparatorBrush");
-            row.Cells.Add(cell);
+                target.Add(items);
+                break;
+            case AlertBlock alert:
+                var alertSection = QuoteSection();
+                var label = NewParagraph();
+                label.FontWeight = FontWeights.SemiBold;
+                label.SetResourceReference(TextElement.ForegroundProperty, "WorkspaceConfigurationBrush");
+                label.Inlines.Add(new Run(alert.Kind.ToString().ToUpperInvariant()));
+                alertSection.Blocks.Add(label);
+                foreach (Md.Block nested in alert)
+                    AddBlock(alertSection.Blocks, nested, source);
+                target.Add(alertSection);
+                break;
+            case Md.QuoteBlock quote:
+                var section = QuoteSection();
+                foreach (Md.Block nested in quote)
+                    AddBlock(section.Blocks, nested, source);
+                target.Add(section);
+                break;
+            case Footnote note:
+                var number = NewParagraph();
+                number.FontWeight = FontWeights.SemiBold;
+                number.Inlines.Add(new Run($"[{note.Order}]"));
+                target.Add(number);
+                foreach (Md.Block nested in note)
+                    AddBlock(target, nested, source);
+                break;
+            case Md.LinkReferenceDefinition:
+                break;
+            case Md.ContainerBlock container:
+                foreach (Md.Block nested in container)
+                    AddBlock(target, nested, source);
+                break;
+            default:
+                string literal = SourceText(source, block.Span.Start, block.Span.End);
+                if (literal.Length > 0)
+                    target.Add(new Paragraph(new Run(literal)));
+                break;
         }
-        group.Rows.Add(row);
     }
 
-    /// <summary>Appends common inline formatting with literal fallback for unsupported syntax.</summary>
-    private static void AddInline(Paragraph paragraph, string source)
+    /// <summary>Creates a notebook paragraph with consistent spacing.</summary>
+    private static Paragraph NewParagraph() => new() { Margin = new Thickness(0, 0, 0, 5) };
+
+    /// <summary>Creates a palette-aware inset for quotes and GitHub alerts.</summary>
+    private static Section QuoteSection()
     {
-        int offset = 0;
-        foreach (Match match in InlinePattern.Matches(source))
+        var section = new Section { Margin = new Thickness(4, 2, 0, 6), Padding = new Thickness(8, 2, 0, 2), BorderThickness = new Thickness(2, 0, 0, 0) };
+        section.SetResourceReference(Block.BorderBrushProperty, "WorkspaceSeparatorBrush");
+        return section;
+    }
+
+    /// <summary>Renders a pipe table with notebook default and explicit alignment.</summary>
+    private static void AddTable(BlockCollection target, Mt.Table parsed, string source)
+    {
+        int count = parsed.ColumnDefinitions.Count;
+        if (count == 0 || count > 64)
         {
-            if (match.Index > offset)
-                paragraph.Inlines.Add(new Run(source[offset..match.Index]));
-            string value = match.Value;
-            if (value.StartsWith("\x60", StringComparison.Ordinal))
-                paragraph.Inlines.Add(new Run(value[1..^1]) { FontFamily = new FontFamily("Consolas") });
-            else if (value.StartsWith("**", StringComparison.Ordinal) || value.StartsWith("__", StringComparison.Ordinal))
-                paragraph.Inlines.Add(new Bold(new Run(value[2..^2])));
-            else if (value.StartsWith("~~", StringComparison.Ordinal))
-                paragraph.Inlines.Add(new Run(value[2..^2]) { TextDecorations = TextDecorations.Strikethrough });
-            else if (value.StartsWith("[", StringComparison.Ordinal))
+            target.Add(new Paragraph(new Run(SourceText(source, parsed.Span.Start, parsed.Span.End))));
+            return;
+        }
+        var table = new Table { CellSpacing = 0, Margin = new Thickness(0, 4, 0, 8) };
+        for (int column = 0; column < count; column++)
+            table.Columns.Add(new TableColumn());
+        var group = new TableRowGroup();
+        table.RowGroups.Add(group);
+        foreach (Mt.TableRow parsedRow in parsed.OfType<Mt.TableRow>())
+        {
+            var row = new TableRow();
+            int column = 0;
+            foreach (Mt.TableCell parsedCell in parsedRow.OfType<Mt.TableCell>().Take(count))
             {
-                int split = value.IndexOf("](", StringComparison.Ordinal);
-                paragraph.Inlines.Add(new Run(value[1..split]) { TextDecorations = TextDecorations.Underline });
-                paragraph.Inlines.Add(new Run(" (" + value[(split + 2)..^1] + ")"));
+                var cell = new TableCell { Padding = new Thickness(5), BorderThickness = new Thickness(0.5) };
+                cell.SetResourceReference(TableCell.BorderBrushProperty, "WorkspaceSeparatorBrush");
+                foreach (Md.Block nested in parsedCell)
+                    AddBlock(cell.Blocks, nested, source);
+                if (cell.Blocks.Count == 0)
+                    cell.Blocks.Add(NewParagraph());
+                foreach (Paragraph paragraph in cell.Blocks.OfType<Paragraph>())
+                {
+                    paragraph.Margin = new Thickness(0);
+                    string marker = parsed.ColumnDefinitions[column].Alignment switch
+                    {
+                        Mt.TableColumnAlign.Left => ":---",
+                        Mt.TableColumnAlign.Center => ":---:",
+                        Mt.TableColumnAlign.Right => "---:",
+                        _ => "---"
+                    };
+                    paragraph.TextAlignment = NotebookMarkup.ResolveAlignment(marker, parsedRow.IsHeader) switch
+                    {
+                        NotebookMarkup.ColumnAlignment.Center => TextAlignment.Center,
+                        NotebookMarkup.ColumnAlignment.Right => TextAlignment.Right,
+                        _ => TextAlignment.Left
+                    };
+                    if (parsedRow.IsHeader)
+                        paragraph.FontWeight = FontWeights.SemiBold;
+                }
+                row.Cells.Add(cell);
+                column++;
+            }
+            group.Rows.Add(row);
+        }
+        target.Add(table);
+    }
+
+    /// <summary>Renders inline sequences, including Discord subtext at the start of a line.</summary>
+    private static void AddChildren(InlineCollection target, Mi.ContainerInline? container, string source, bool allowSubtext = false)
+    {
+        if (container is null)
+            return;
+        bool startOfLine = true;
+        Span? small = null;
+        for (Mi.Inline? inline = container.FirstChild; inline is not null; inline = inline.NextSibling)
+        {
+            if (inline is Mi.LineBreakInline)
+            {
+                target.Add(new LineBreak());
+                small = null;
+                startOfLine = true;
+                continue;
+            }
+            if (allowSubtext && startOfLine && inline is Mi.LiteralInline literal &&
+                literal.Content.ToString().StartsWith("-# ", StringComparison.Ordinal))
+            {
+                small = new Span { FontSize = 11 };
+                small.Inlines.Add(new Run(literal.Content.ToString()[3..]));
+                target.Add(small);
             }
             else
-                paragraph.Inlines.Add(new Italic(new Run(value[1..^1])));
-            offset = match.Index + match.Length;
+                AddInline(small?.Inlines ?? target, inline, source);
+            startOfLine = false;
         }
-        if (offset < source.Length)
-            paragraph.Inlines.Add(new Run(source[offset..]));
+    }
+
+    /// <summary>Maps parsed inline nodes to nested text formatting and local spoiler reveal controls.</summary>
+    private static void AddInline(InlineCollection target, Mi.Inline inline, string source)
+    {
+        switch (inline)
+        {
+            case Mi.LiteralInline literal:
+                target.Add(new Run(literal.Content.ToString()));
+                break;
+            case Mi.HtmlEntityInline entity:
+                target.Add(new Run(entity.Transcoded.ToString()));
+                break;
+            case Mi.CodeInline code:
+                target.Add(new Run(code.Content) { FontFamily = new FontFamily("Consolas") });
+                break;
+            case Mi.LineBreakInline:
+                target.Add(new LineBreak());
+                break;
+            case Mi.EmphasisInline emphasis:
+                string style = NotebookMarkdownParser.Emphasis(emphasis.DelimiterChar, emphasis.DelimiterCount);
+                if (style == "spoiler")
+                {
+                    var reveal = new Button { Content = "Reveal spoiler", Padding = new Thickness(4, 0, 4, 0), MaxWidth = 260 };
+                    System.Windows.Automation.AutomationProperties.SetName(reveal, "Reveal or hide spoiler");
+                    var text = new TextBlock { TextWrapping = TextWrapping.Wrap };
+                    AddChildren(text.Inlines, emphasis, source);
+                    bool visible = false;
+                    reveal.Click += (_, _) =>
+                    {
+                        visible = !visible;
+                        reveal.Content = visible ? text : "Reveal spoiler";
+                    };
+                    target.Add(new InlineUIContainer(reveal) { BaselineAlignment = BaselineAlignment.Center });
+                    break;
+                }
+                var span = new Span();
+                switch (style)
+                {
+                    case "strike": span.TextDecorations = TextDecorations.Strikethrough; break;
+                    case "underline": span.TextDecorations = TextDecorations.Underline; break;
+                    case "bold": span.FontWeight = FontWeights.Bold; break;
+                    default: span.FontStyle = FontStyles.Italic; break;
+                }
+                AddChildren(span.Inlines, emphasis, source);
+                target.Add(span);
+                break;
+            case Mi.LinkInline link:
+                if (link.IsImage)
+                    target.Add(new Run("[Image: "));
+                var label = new Span { TextDecorations = TextDecorations.Underline };
+                AddChildren(label.Inlines, link, source);
+                target.Add(label);
+                if (link.IsImage)
+                    target.Add(new Run("]"));
+                if (!link.IsAutoLink && !string.IsNullOrEmpty(link.Url))
+                    target.Add(new Run(" (" + link.Url + ")"));
+                break;
+            case Mi.AutolinkInline auto:
+                target.Add(new Run(auto.Url) { TextDecorations = TextDecorations.Underline });
+                break;
+            case TaskList task:
+                target.Add(new Run(task.Checked ? "☑ " : "☐ "));
+                break;
+            case FootnoteLink footnote:
+                if (!footnote.IsBackLink)
+                    target.Add(new Run($"[{footnote.Index}]") { BaselineAlignment = BaselineAlignment.Superscript });
+                break;
+            case Mi.ContainerInline children:
+                AddChildren(target, children, source);
+                break;
+            default:
+                target.Add(new Run(SourceText(source, inline.Span.Start, inline.Span.End)));
+                break;
+        }
+    }
+
+    /// <summary>Returns bounded literal source for nodes without a dedicated representation.</summary>
+    private static string SourceText(string source, int start, int end)
+    {
+        if (start < 0 || end < start || start >= source.Length)
+            return "";
+        return source[start..Math.Min(source.Length, end + 1)];
     }
 }

@@ -237,6 +237,9 @@
                             <CheckBox x:Name="NotebookPreviewMode" Content="Live preview" Click="NotebookMode_Click" Margin="0,0,8,4" ToolTip="Show formatted Markdown alongside the editable source."/>
                             <Button Content="B" Tag="bold" FontWeight="Bold" Click="NotebookFormat_Click" ToolTip="Bold selection" AutomationProperties.Name="Bold"/>
                             <Button Content="I" Tag="italic" FontStyle="Italic" Click="NotebookFormat_Click" ToolTip="Italic selection" AutomationProperties.Name="Italic"/>
+                            <Button Content="U" Tag="underline" Click="NotebookFormat_Click" ToolTip="Underline (__text__)" AutomationProperties.Name="Underline"/>
+                            <Button Content="S" Tag="strike" Click="NotebookFormat_Click" ToolTip="Strikethrough" AutomationProperties.Name="Strikethrough"/>
+                            <Button Content="Spoiler" Tag="spoiler" Click="NotebookFormat_Click" ToolTip="Discord spoiler"/>
                             <Button Content="H" Tag="heading" Click="NotebookFormat_Click" ToolTip="Heading" AutomationProperties.Name="Heading"/>
                             <Button Content="•" Tag="list" Click="NotebookFormat_Click" ToolTip="Bullet list" AutomationProperties.Name="Bullet list"/>
                             <Button Content="☐" Tag="task" Click="NotebookFormat_Click" ToolTip="Checklist item" AutomationProperties.Name="Checklist item"/>

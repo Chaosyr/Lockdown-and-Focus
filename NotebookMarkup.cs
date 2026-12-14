@@ -11,6 +11,9 @@ internal static class NotebookMarkup
         {
             "bold" => "**" + text + "**",
             "italic" => "*" + text + "*",
+            "underline" => "__" + text + "__",
+            "strike" => "~~" + text + "~~",
+            "spoiler" => "||" + text + "||",
             "heading" => "# " + text,
             "list" => "- " + text,
             "task" => "- [ ] " + text,

@@ -1045,8 +1045,17 @@ public partial class MainWindow : Window
     /// <summary>Renders accepted notes without executing markup or loading resources.</summary>
     private void RefreshNotebookPreview()
     {
-        if (NotebookPreviewMode.IsChecked == true)
+        if (NotebookPreviewMode.IsChecked != true)
+            return;
+        try
+        {
             NotebookPreview.Document = NotebookMarkdown.Render(NotebookText.Text);
+        }
+        catch (Exception exception)
+        {
+            NotebookPreview.Document = new System.Windows.Documents.FlowDocument(
+                new System.Windows.Documents.Paragraph(new System.Windows.Documents.Run("Preview unavailable: " + exception.Message)));
+        }
     }
 
     /// <summary>Displays pending or failed local writes without implying that task completion is required.</summary>
