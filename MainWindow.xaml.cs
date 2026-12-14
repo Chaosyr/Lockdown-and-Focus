@@ -1460,6 +1460,60 @@ public partial class MainWindow : Window
             ConfigurationTab.Focus();
     }
 
+    /// <summary>Opens an explicitly supplied native-application hyperlink as a temporary browser tab.</summary>
+    /// <param name="source">Selected native application view.</param>
+    /// <param name="address">Validated HTTP or HTTPS address.</param>
+    internal void OpenApplicationLink(Apps source, Uri address)
+    {
+        if (closing || activeTask is null || !ReferenceEquals(MainContentFrame.Content, source))
+            throw new InvalidOperationException("The application tab is no longer selected.");
+        if (tabs.Count >= 32)
+            throw new InvalidOperationException("The session tab limit was reached.");
+        if (!FocusTasks.TryWebUri(address.AbsoluteUri, out _))
+            throw new InvalidOperationException("Only HTTP and HTTPS links are supported.");
+        var popup = new Browser(this, address.AbsoluteUri, address.Host, temporary: true);
+        string key = Guid.NewGuid().ToString("N");
+        var button = CreateToolButton(address.Host, activeTask.BrowserIcon, address.AbsoluteUri);
+        button.MaxWidth = 240;
+        button.Click += (_, _) => ShowView(popup);
+        tabs.Add(key, (popup, button));
+        AddToolTab(button);
+        ShowView(popup);
+        if (!ReferenceEquals(MainContentFrame.Content, popup))
+        {
+            ClosePopup(key);
+            throw new InvalidOperationException("Could not release the original presentation before switching.");
+        }
+        _ = ObserveApplicationLinkAsync(key, popup, button);
+    }
+
+    /// <summary>Updates the temporary hyperlink tab after initialization, leaving visible initialization failures recoverable.</summary>
+    private async Task ObserveApplicationLinkAsync(string key, Browser popup, Button button)
+    {
+        try
+        {
+            await popup.Ready;
+            if (closing || !tabs.TryGetValue(key, out var entry) || !ReferenceEquals(entry.View, popup))
+                return;
+            var core = popup.Browse.CoreWebView2;
+            core.WindowCloseRequested += (_, _) => Dispatcher.BeginInvoke(new Action(() => ClosePopup(key)));
+            void UpdateTitle()
+            {
+                string title = string.IsNullOrWhiteSpace(core.DocumentTitle) ? "Web link" : core.DocumentTitle;
+                if (button.Content is StackPanel panel && panel.Children.OfType<TextBlock>().LastOrDefault() is { } label)
+                    label.Text = title;
+                System.Windows.Automation.AutomationProperties.SetName(button, title);
+            }
+            core.DocumentTitleChanged += (_, _) => UpdateTitle();
+            UpdateTitle();
+        }
+        catch (Exception exception)
+        {
+            if (!closing && tabs.ContainsKey(key))
+                Status.Text = "Embedded link unavailable: " + exception.Message;
+        }
+    }
+
     /// <summary>Creates a new embedded view for a browser-requested window without losing its opener context.</summary>
     /// <param name="request">WebView2 popup request.</param>
     internal async Task OpenPopup(CoreWebView2NewWindowRequestedEventArgs request)

@@ -38,6 +38,8 @@
                         ToolTip="Choose another document or running instance of this executable in a separate session tab."/>
                 <Button local:WorkspaceIcons.Glyph="App" x:Name="OwnedDialogButton" Content="Show application dialog" Click="OwnedDialog_Click" Padding="12,6" Margin="0,0,6,0" IsEnabled="False"
                         ToolTip="Bring a detected native dialog belonging to the selected document forward, if Windows permits."/>
+                <Button local:WorkspaceIcons.Glyph="Web" Content="Open web link…" Click="OpenWebLink_Click" Padding="12,6" Margin="0,0,6,0"
+                        ToolTip="Paste a copied HTTP or HTTPS hyperlink into a temporary workspace browser tab."/>
                 <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="RefreshButton" Content="Refresh presentation" Click="Refresh_Click" Padding="12,6" Margin="0,0,6,0"/>
                 <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="RestartButton" Content="Close and relaunch…" Click="Restart_Click" Padding="12,6" Margin="0,0,6,0"/>
                 <Button local:WorkspaceIcons.Glyph="Close" x:Name="CancelRestartButton" Content="Cancel wait" Click="CancelRestart_Click" Padding="12,6" Margin="0,0,6,0" Visibility="Collapsed"/>

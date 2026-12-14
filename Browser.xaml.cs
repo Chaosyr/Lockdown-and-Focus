@@ -27,18 +27,20 @@ public partial class Browser : UserControl, IDisposable
     private bool changingDark;
     /// <summary>Initialization task used by WebView2 popup deferrals.</summary>
     internal Task Ready { get; }
-    /// <summary>Whether the view is a browser-created popup tab.</summary>
-    internal bool IsPopup => initialUrl is null;
+    /// <summary>Whether this is a temporary tab rather than a configured resource.</summary>
+    internal bool IsPopup { get; }
 
     /// <summary>Creates a browser view using the shared personal WebView2 profile.</summary>
     /// <param name="owner">Owning workspace.</param>
     /// <param name="url">Configured website, or null for a popup.</param>
     /// <param name="title">Initial display title.</param>
-    public Browser(MainWindow owner, string? url, string title)
+    /// <param name="temporary">Whether an explicitly supplied URL should be a session-local popup tab.</param>
+    public Browser(MainWindow owner, string? url, string title, bool temporary = false)
     {
         InitializeComponent();
         this.owner = owner;
         initialUrl = url;
+        IsPopup = temporary || url is null;
         Title.Text = title;
         ForceDarkToggle.IsChecked = forceDark;
         if (!SystemParameters.HighContrast)
