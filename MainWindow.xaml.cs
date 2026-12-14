@@ -131,7 +131,7 @@ public partial class MainWindow : Window
                 var button = CreateToolButton(tool.Name, tool.IsWebsite ? task.BrowserIcon : tool.Target, tool.Target);
                 string key = Guid.NewGuid().ToString("N");
                 button.Click += (_, _) => OpenTool(key, tool, button);
-                WhitelistIcons.Children.Add(button);
+                AddToolTab(button);
             }
         }
         activeName = name;
@@ -157,15 +157,57 @@ public partial class MainWindow : Window
     /// <param name="iconPath">Optional executable or icon file.</param>
     /// <param name="target">Tool destination shown as a tooltip.</param>
     /// <returns>Keyboard-accessible toolbar button.</returns>
-    private static Button CreateToolButton(string name, string? iconPath, string target)
+    private Button CreateToolButton(string name, string? iconPath, string target)
     {
         var panel = new StackPanel { Orientation = Orientation.Horizontal };
         if (ToolIcons.Read(iconPath) is { } icon)
-            panel.Children.Add(new Image { Source = icon, Width = 24, Height = 24, Margin = new Thickness(0, 0, 6, 0) });
+            panel.Children.Add(new Image { Source = icon, Width = 28, Height = 28, Margin = new Thickness(5, 0, 5, 0) });
         panel.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
-        var button = new Button { Content = panel, Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 6, 0), ToolTip = target };
+        var button = new Button { Content = panel, Style = (Style)FindResource("WorkspaceTabButton"), ToolTip = target };
         System.Windows.Automation.AutomationProperties.SetName(button, name);
         return button;
+    }
+
+    /// <summary>Adds a tool and its original-style vertical separator to the custom toolbar.</summary>
+    /// <param name="button">Tool or temporary browser tab.</param>
+    private void AddToolTab(Button button)
+    {
+        var separator = new Border { Width = 2, Height = 30, Margin = new Thickness(5, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center };
+        separator.SetResourceReference(Border.BackgroundProperty, SystemColors.ControlDarkBrushKey);
+        WhitelistIcons.Children.Add(button);
+        WhitelistIcons.Children.Add(separator);
+    }
+
+    /// <summary>Removes a temporary tab and only its associated separator.</summary>
+    /// <param name="button">Tab being closed.</param>
+    private void RemoveToolTab(Button button)
+    {
+        int index = WhitelistIcons.Children.IndexOf(button);
+        if (index < 0)
+            return;
+        if (index + 1 < WhitelistIcons.Children.Count && WhitelistIcons.Children[index + 1] is Border)
+            WhitelistIcons.Children.RemoveAt(index + 1);
+        WhitelistIcons.Children.RemoveAt(index);
+    }
+
+    /// <summary>Updates the toolbar selection and configuration-only actions for the visible view.</summary>
+    /// <param name="view">Current workspace content.</param>
+    private void UpdateToolbarSelection(object? view)
+    {
+        bool configuring = view is Choose_A_Task;
+        ConfigurationTab.Tag = configuring;
+        ConfigurationActions.Visibility = configuring ? Visibility.Visible : Visibility.Collapsed;
+        CloseTabButton.IsEnabled = false;
+        foreach (Button button in WhitelistIcons.Children.OfType<Button>())
+            button.Tag = false;
+        foreach (var entry in tabs.Values)
+        {
+            if (!ReferenceEquals(entry.View, view))
+                continue;
+            entry.Button.Tag = true;
+            CloseTabButton.IsEnabled = true;
+            break;
+        }
     }
 
     /// <summary>Releases optional browser restrictions for the remainder of the current session.</summary>
@@ -210,6 +252,7 @@ public partial class MainWindow : Window
         if (MainContentFrame.Content is Apps application)
             application.Deactivate();
         MainContentFrame.Content = view;
+        UpdateToolbarSelection(view);
     }
 
     /// <summary>Creates a new embedded view for a browser-requested window without losing its opener context.</summary>
@@ -232,7 +275,7 @@ public partial class MainWindow : Window
         var button = CreateToolButton("New tab", activeTask.BrowserIcon, request.Uri);
         button.Click += (_, _) => ShowView(popup);
         tabs.Add(key, (popup, button));
-        WhitelistIcons.Children.Add(button);
+        AddToolTab(button);
         ShowView(popup);
         try
         {
@@ -256,7 +299,7 @@ public partial class MainWindow : Window
             {
                 if (ReferenceEquals(MainContentFrame.Content, popup))
                     ShowView(null);
-                WhitelistIcons.Children.Remove(button);
+                RemoveToolTab(button);
                 popup.Dispose();
             }
             Status.Text = "Could not open the embedded tab: " + exception.Message;
@@ -274,7 +317,7 @@ public partial class MainWindow : Window
         if (!tabs.TryGetValue(key, out var entry) || entry.View is not Browser { IsPopup: true } popup)
             return;
         tabs.Remove(key);
-        WhitelistIcons.Children.Remove(entry.Button);
+        RemoveToolTab(entry.Button);
         if (ReferenceEquals(MainContentFrame.Content, popup))
             ShowSelector();
         try { popup.Dispose(); }
@@ -387,7 +430,7 @@ public partial class MainWindow : Window
         tabs.Remove(match.Key);
         // Configured tool buttons can reopen their view; popup buttons belong only to the closed tab.
         if (match.Value.View is Browser browser && browser.IsPopup)
-            WhitelistIcons.Children.Remove(match.Value.Button);
+            RemoveToolTab(match.Value.Button);
         ShowSelector();
     }
 

@@ -13,6 +13,7 @@ Run the application on Windows with the .NET 10 SDK and WebView2 Runtime. No che
 - Select a matching running application by its verified path; reject unrelated executables and stale process selections.
 - Launch a harmless compatible desktop app, inspect native embedding at different DPI settings, release to desktop, re-embed, switch tabs and close the workspace. Verify the original window style and placement return. Test a single-instance launcher and an incompatible program; verify no unrelated processes are acquired.
 - Start and end sessions, switch tasks, close the window while a page loads, and check that no background hooks or hidden external applications remain after exit. Test emergency exit with a failed or incompatible application host; cleanup errors must not veto exit.
+- Verify the original centered Configuration/tool toolbar, 28-pixel icons, vertical separators, selected state, horizontal scrolling, configuration-only actions, popup insertion/removal and footer controls, including narrow and high-DPI layouts.
 - Check dark appearance of the main window, task selector, combo box dropdown, CSV editor, running-application picker, all Yes/No dialogs, typed exit prompts, disabled controls and WebView2 startup background. Test keyboard focus, Escape, cancel and affirmative actions without changing session behavior.
 - Check resizing, keyboard-only operation, display scaling and Windows high-contrast settings.
 - Run Build.bat for Debug and Release; check the original architecture ZIP names and paths, documentation, and failure behavior.

@@ -38,15 +38,15 @@ Close requests and End session use the typed statement. The emergency statement 
 
 ## How do I switch Tasks/Names?
 
-Choose **Choose task**, select the task and change your display name if desired. Confirming a different task starts a new session and releases the old embedded applications. The configuration editor can be used to add or change tasks.
+Choose **⚙ Configuration** in the centered custom toolbar, select the task and change your display name if desired. Confirming a different task starts a new session and releases the old embedded applications. The configuration editor can be used to add or change tasks.
 
 ## How do I switch Tabs?
 
-Choose an item in the workspace toolbar. Browser views retain their state while cached. Desktop application views attempt to restore the native window when leaving the tab and re-embed it when revisiting. Use **Close current tab** to discard its view. Website and application icons are drawn from the configured paths when available.
+Choose an icon-and-label item in the original-style centered workspace toolbar. Vertical separators distinguish tools, and the selected tab is highlighted. Configuration opens the task selector and the session/configuration actions; close-tab and emergency exit remain accessible in the footer. Browser views retain their state while cached. Desktop application views attempt to restore the native window when leaving the tab and re-embed it when revisiting. Use **Close current tab** to discard its view. Website and application icons are drawn from the configured paths when available.
 
 ## How do I exit the app?
 
-Choose **Exit…**, or request a normal window close. Type the displayed statement to confirm. The ordinary exit statement is based on the original wording:
+Choose **⚙ Configuration**, then **Exit…**, or request a normal window close. Type the displayed statement to confirm. The ordinary exit statement is based on the original wording:
 
 > I, {name}, confirm that I have completed the given task; {task}, as well as I am able, and confirm that I am ready to exit.
 
