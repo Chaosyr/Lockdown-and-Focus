@@ -255,3 +255,6 @@ Virtual embedding visibility follow-up: after exact geometry and own-region veri
 
 
 Compact presentation applies throughout the workspace, including Configuration before and during sessions, Task home and all browser/application tools. The footer toggle is always available and changes only the current presentation. Visibility settings separate **Use compact view now** (applied on Save) from the saved default at application launch and new sessions; Cancel leaves both unchanged. The settings sample previews the current compact mode. History remains available in Configuration and history errors remain visible in the footer.
+
+
+Virtual alignment now waits for the collapsed Fluent application-controls layout to stabilize before touching a foreign window, regardless of whether the target starts maximized or restored. A failed attempt leaves controls collapsed for direct Realign. Temporary unrelated foreground (such as Start or screen-snipping UI) suspends the workspace opening without restoring the application; returning to either existing window reopens only the unchanged verified aperture. No window movement, foreground activation or stacking enforcement occurs on return. Deliberate target movement, minimization, closure or geometry changes still invalidate alignment; explicit release restores placement conditionally as before.

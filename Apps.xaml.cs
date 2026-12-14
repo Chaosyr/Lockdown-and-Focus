@@ -120,7 +120,7 @@ public partial class Apps : UserControl, IDisposable
         {
             ApplicationPresentationMode.GraphicsCapture => "Read-only live preview. Interact with the real application through Windows. Capture stops when you leave this tab.",
             ApplicationPresentationMode.DesktopCompatibility => "The application remains independent. No window parenting, capture or input forwarding.",
-            ApplicationPresentationMode.VirtualEmbedding => "Experimental: real input through a workspace opening. An initially maximized window is restored for alignment. Realign after moving or minimizing it. Workspace layout changes realign automatically while the target stays in place.",
+            ApplicationPresentationMode.VirtualEmbedding => "Experimental: real input through a workspace opening. An initially maximized window is restored for alignment. Realign after moving or minimizing it. Workspace layout changes realign while the target stays in place. Other foreground windows temporarily suspend the opening without restoring or moving the target.",
             _ => "Interact with a compatible native window inside the workspace. Release restores its desktop window."
         };
         RefreshButton.Content = mode switch
@@ -131,6 +131,42 @@ public partial class Apps : UserControl, IDisposable
         };
         DetachButton.Content = mode == ApplicationPresentationMode.GraphicsCapture ? "Stop preview" : "Release to desktop";
         QuickRealignButton.Visibility = mode == ApplicationPresentationMode.VirtualEmbedding && process is not null && virtualView is null ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Waits for the collapsed controls and presentation rectangle to settle before changing a foreign window.</summary>
+    /// <param name="cancellation">Cancellation tied to the selected view.</param>
+    /// <remarks>The wait is bounded and does not issue any native positioning requests.</remarks>
+    private async Task WaitForVirtualLayoutAsync(CancellationToken cancellation)
+    {
+        // Allow the Fluent expander transition to complete, even when the target is already normal.
+        await Task.Delay(350, cancellation);
+        (Point TopLeft, Point BottomRight)? previous = null;
+        int stable = 0;
+        for (int attempt = 0; attempt < 12; attempt++)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            if (disposed || !selected || !IsLoaded || releasingPermanently)
+                throw new OperationCanceledException("The selected application view changed.");
+            if (ApplicationControls.IsExpanded)
+                throw new InvalidOperationException("Application controls were expanded during alignment. Collapse them and choose Realign window.");
+            UpdateLayout();
+            await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render);
+            cancellation.ThrowIfCancellationRequested();
+            if (!PresentationArea.IsLoaded || !PresentationArea.IsVisible ||
+                PresentationArea.ActualWidth <= 0 || PresentationArea.ActualHeight <= 0)
+                throw new InvalidOperationException("The presentation area is unavailable.");
+            var current = (PresentationArea.PointToScreen(new Point(0, 0)),
+                PresentationArea.PointToScreen(new Point(PresentationArea.ActualWidth, PresentationArea.ActualHeight)));
+            stable = previous.HasValue && previous.Value == current ? stable + 1 : 0;
+            previous = current;
+            if (stable >= 2)
+            {
+                TraceVirtual($"Collapsed layout settled: {current.Item1} to {current.Item2}.");
+                return;
+            }
+            await Task.Delay(75, cancellation);
+        }
+        throw new InvalidOperationException("The workspace layout did not settle. Choose Realign window after layout changes finish.");
     }
 
     /// <summary>Releases the current backend before changing the selected presentation strategy.</summary>
@@ -416,9 +452,9 @@ public partial class Apps : UserControl, IDisposable
                             // Reserve the release button before measuring, preventing a later geometry change.
                             QuickReleaseButton.Visibility = Visibility.Visible;
                             QuickRealignButton.Visibility = Visibility.Collapsed;
-                            // Flush pending expander layout before reading screen geometry.
-                            UpdateLayout();
-                            await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
+                            // Fluent expander transitions can retain their old height after UpdateLayout.
+                            // Wait for the same settled aperture for both normal and maximized targets.
+                            await WaitForVirtualLayoutAsync(source.Token);
                             source.Token.ThrowIfCancellationRequested();
                             if (!selected || !IsLoaded || releasingPermanently)
                                 return;
@@ -462,7 +498,7 @@ public partial class Apps : UserControl, IDisposable
                                 throw;
                             }
                             DetachButton.IsEnabled = true;
-                            Status.Text = "Virtual embedding active. Expand Application controls for settings.";
+                            Status.Text = "Virtual embedding active. Click the application to interact. Expand controls for settings.";
                             break;
                         case ApplicationPresentationMode.DesktopCompatibility:
                             ShowPlaceholder("Application available on the desktop. Use the Windows taskbar or its ordinary window controls.");
@@ -485,7 +521,7 @@ public partial class Apps : UserControl, IDisposable
             if (mode == ApplicationPresentationMode.VirtualEmbedding)
             {
                 TraceVirtual("Presentation unavailable: " + exception.Message);
-                ApplicationControls.IsExpanded = true;
+                // Keep the reclaimed space for the next explicit Realign. Settings remain expandable.
                 if (virtualView is null)
                     QuickReleaseButton.Visibility = Visibility.Collapsed;
             }

@@ -39,6 +39,8 @@ internal sealed class VirtualWindowPresentation : IDisposable
     private Bounds workspaceBounds;
     private bool moved;
     private bool regionOpen;
+    /// <summary>Whether an unrelated foreground window temporarily suspended the aperture without moving the target.</summary>
+    private bool suspended;
     private bool disposed;
 
     /// <summary>Aligns one explicitly selected independent window with the workspace presentation area.</summary>
@@ -348,13 +350,37 @@ internal sealed class VirtualWindowPresentation : IDisposable
             IntPtr foreground = GetForegroundWindow();
             if (foreground != workspaceHandle && foreground != target)
             {
-                GetWindowThreadProcessId(foreground, out uint foregroundProcess);
-                IntPtr foregroundRoot = GetAncestor(foreground, RootAncestor);
-                trace($"Unrelated foreground: HWND=0x{foreground.ToInt64():X}; PID={foregroundProcess}; root=0x{foregroundRoot.ToInt64():X}");
-                Stop("Alignment ended for another active window or dialog. Choose Realign window when ready.");
+                if (!suspended)
+                {
+                    GetWindowThreadProcessId(foreground, out uint foregroundProcess);
+                    IntPtr foregroundRoot = GetAncestor(foreground, RootAncestor);
+                    trace($"Unrelated foreground: HWND=0x{foreground.ToInt64():X}; PID={foregroundProcess}; root=0x{foregroundRoot.ToInt64():X}");
+                    // Start, snipping overlays and other applications may take foreground briefly.
+                    // Close only our aperture. Do not restore, move, activate or restack the target.
+                    CloseRegion();
+                    suspended = true;
+                    trace("Opening suspended; target placement preserved.");
+                }
                 return;
             }
             var measured = Measure();
+            if (suspended)
+            {
+                // Returning to either existing window may reopen only the exact previously verified
+                // aperture. A changed layout requires a new explicit alignment, never a foreground-driven move.
+                if (measured.Area != aligned || measured.Workspace != workspaceBounds)
+                {
+                    Stop("Workspace layout changed while alignment was suspended. Choose Realign window.");
+                    return;
+                }
+                OpenRegion(measured.Area, measured.Workspace);
+                VerifyOpening(measured.Area, measured.Workspace);
+                // Do not demand a synchronous hit test on foreground return: shell overlays may
+                // still be disappearing. No stacking adjustment or focus request is made here.
+                suspended = false;
+                trace("Opening resumed at unchanged verified geometry; no window positioning requested.");
+                return;
+            }
             if (measured.Area != aligned || measured.Workspace != workspaceBounds)
                 Align();
         }
