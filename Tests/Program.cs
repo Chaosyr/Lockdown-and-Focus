@@ -7,6 +7,15 @@ static void Check(bool condition, string name)
     Console.WriteLine("PASS: " + name);
 }
 
+Check(FocusDashboardTools.Matches(2, 2, 1, true, true, false, true, false, "Web popup") &&
+    !FocusDashboardTools.Matches(2, 1, 1, true, true, false, true, false, "Web popup") &&
+    !FocusDashboardTools.Matches(2, 2, 2, true, true, false, true, false, "Web popup"), "dashboard independent resource filters");
+Check(FocusDashboardTools.Matches(6, 0, 2, true, false, false, false, true, "Document window") &&
+    !FocusDashboardTools.Matches(6, 0, 2, true, false, false, false, false, "Application") &&
+    FocusDashboardTools.Matches(3, 1, 2, false, false, false, false, false, "Application"), "dashboard current and unopened resource filters");
+Check(FocusDashboardTools.Puppies.Count == 8 && FocusDashboardTools.PuppyIndex(0, -1) == 7 &&
+    FocusDashboardTools.PuppyIndex(7, 1) == 0 && FocusDashboardTools.PuppyIndex(0, int.MinValue) == 0,
+    "optional puppy roster wraps in both directions");
 Check(NotebookLayoutMath.DragWidth(340, 900, 800, 1600) == 440, "notebook drag left widens");
 Check(NotebookLayoutMath.DragWidth(340, 900, 960, 1600) == 280, "notebook drag right narrows");
 Check(NotebookLayoutMath.DragWidth(340, 900, 0, 1000) == 520 &&

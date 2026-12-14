@@ -69,6 +69,10 @@ Test these first using disposable work and a harmless app.
 
 ## 5. Interface, themes and accessibility
 
+- [ ] Dashboard quick sprint: start on Task home, switch to Focus desk, take/resume a break, return home, dismiss/cancel, test custom duration and session change. Verify one shared clock, disabled start during running/break, no automatic launch and no exit/restriction effects. Toggle Show clock; elapsed summary hides, explicit home sprint remains available. Verify mixer/media shortcuts and existing keyboard recovery.
+- [ ] Combine resource state, toolbar visibility, type and text; check current, retained, hidden pinned, empty results, active filter count, Clear filters, Up/Down/Home/End, Escape in search and explicit activation. Verify no toolbar changes from filters.
+- [ ] Expand Puppy corner manually, browse all eight entries both directions, collapse and reopen; no network, sound, history, progress or exit effects. Preview all eight puppy-inspired palettes in dark/light/twilight and high contrast; confirm actual installed font fallback and legibility.
+
 - [ ] Task editor: duplicate selected draft after edits, verify unique copy names including case-insensitive collisions, independent tool edits, no session state copied, filter reset, explicit save/cancel. Locate work tools by multiple words in name/target, wrap next/previous, edit match, clear, reorder/remove matched row, change task; all original rows remain in order and save unchanged unless edited. Verify live web/desktop/other counts and hostname helper without website requests.
 - [ ] Application pickers: catalogue multiword search, sorting, copy filename, reset, selection preservation; executable exact-name validation, copy selected path, multiword local result filter, stop/cancel status and offline paths. Running-window search across title and process details; selection remains explicit and hidden rows cannot be confirmed. Verify no discovery/launch on copying or filtering.
 

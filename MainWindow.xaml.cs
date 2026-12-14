@@ -428,8 +428,11 @@ public partial class MainWindow : Window
         notesActions.Children.Add(resumeNote);
         notesCard.Children.Add(notesActions);
 
+        var refreshSessionDetails = BuildDashboardSessionDetails(secondary, true);
+        BuildDashboardPuppies(primary);
         refreshLanding = () =>
         {
+            refreshSessionDetails();
             int index = companion.NextStepIndex;
             string step = index >= 0 ? companion.Steps[index].Text : "";
             string next = string.IsNullOrWhiteSpace(progress.NextAction) ? step : progress.NextAction;
@@ -473,10 +476,21 @@ public partial class MainWindow : Window
         var resourceSearch = new TextBox { Margin = new Thickness(0, 0, 0, 8), Padding = new Thickness(8, 6, 8, 6) };
         System.Windows.Automation.AutomationProperties.SetName(resourceSearch, "Search task resources");
         resourceCard.Children.Add(resourceSearch);
-        var resourceFilter = new ComboBox { ItemsSource = new[] { "All resources", "Loaded", "Retained", "Not open", "Pinned", "Hidden" },
+        var resourceFilter = new ComboBox { ItemsSource = new[] { "All resources", "Loaded", "Retained", "Not open", "Pinned", "Hidden", "Current" },
             SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetName(resourceFilter, "Filter task resources by state");
         resourceCard.Children.Add(resourceFilter);
+        var visibilityFilter = new ComboBox { ItemsSource = new[] { "All visibility", "Shown in toolbar", "Hidden from toolbar" },
+            SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 8) };
+        var kindFilter = new ComboBox { ItemsSource = new[] { "All resource types", "Websites and popups", "Desktop and documents" },
+            SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(visibilityFilter, "Filter resources by toolbar visibility");
+        System.Windows.Automation.AutomationProperties.SetName(kindFilter, "Filter resources by type");
+        var extraFilters = new StackPanel();
+        extraFilters.Children.Add(visibilityFilter);
+        extraFilters.Children.Add(kindFilter);
+        var filterExpander = new Expander { Header = "More resource filters", Content = extraFilters, Margin = new Thickness(0, 0, 0, 8) };
+        resourceCard.Children.Add(filterExpander);
         var resourceActions = new WrapPanel();
         var resourceCount = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
         var resourceList = new StackPanel();
@@ -487,19 +501,14 @@ public partial class MainWindow : Window
             foreach (var row in resourceRows)
             {
                 var entry = row.Entry;
-                bool stateMatches = resourceFilter.SelectedIndex switch
-                {
-                    1 => entry.IsOpen && !entry.IsRetained,
-                    2 => entry.IsRetained,
-                    3 => !entry.IsOpen,
-                    4 => entry.IsPinned,
-                    5 => entry.IsHidden,
-                    _ => true
-                };
-                bool visible = stateMatches && FocusCompanion.ResourceSearchMatches(entry.Label, resourceSearch.Text);
+                bool visible = FocusDashboardTools.Matches(resourceFilter.SelectedIndex, visibilityFilter.SelectedIndex,
+                    kindFilter.SelectedIndex, entry.IsOpen, entry.IsRetained, entry.IsPinned, entry.IsHidden, entry.IsCurrent, entry.Kind) &&
+                    FocusCompanion.ResourceSearchMatches(entry.Label, resourceSearch.Text);
                 row.Shortcut.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
                 if (visible) shown++;
             }
+            int additionalFilters = (visibilityFilter.SelectedIndex > 0 ? 1 : 0) + (kindFilter.SelectedIndex > 0 ? 1 : 0);
+            filterExpander.Header = additionalFilters > 0 ? $"More resource filters ({additionalFilters} active)" : "More resource filters";
             resourceCount.Text = resourceRows.Count == 0 ? "No configured resources. You can work directly on this task." :
                 shown == 0 ? "No matching resources. Clear filters or change the search." :
                 $"{shown} of {resourceRows.Count} resources · {resourceRows.Count(row => row.Entry.IsHidden)} hidden";
@@ -508,6 +517,8 @@ public partial class MainWindow : Window
         {
             resourceSearch.Clear();
             resourceFilter.SelectedIndex = 0;
+            visibilityFilter.SelectedIndex = 0;
+            kindFilter.SelectedIndex = 0;
             resourceSearch.Focus();
         });
         var manage = WorkspacePicker.Action(resourceActions, "Manage tabs…", "List", () => TabManager_Click(this, new RoutedEventArgs()));
@@ -517,10 +528,42 @@ public partial class MainWindow : Window
         resourceCard.Children.Add(resourceList);
         resourceSearch.TextChanged += (_, _) => FilterResources();
         resourceFilter.SelectionChanged += (_, _) => FilterResources();
+        visibilityFilter.SelectionChanged += (_, _) => FilterResources();
+        kindFilter.SelectionChanged += (_, _) => FilterResources();
         resourceSearch.PreviewKeyDown += (_, args) =>
         {
+            if (args.Key == Key.Escape && resourceSearch.Text.Length > 0)
+            {
+                resourceSearch.Clear();
+                args.Handled = true;
+                return;
+            }
             if (args.Key != Key.Down && args.Key != Key.Enter) return;
             resourceRows.FirstOrDefault(row => row.Shortcut.Visibility == Visibility.Visible).Shortcut?.Focus();
+            args.Handled = true;
+        };
+        resourceList.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key is not (Key.Up or Key.Down or Key.Home or Key.End))
+                return;
+            var visible = resourceRows.Where(row => row.Shortcut.Visibility == Visibility.Visible).Select(row => row.Shortcut).ToArray();
+            int current = Array.FindIndex(visible, button => button.IsKeyboardFocusWithin);
+            if (current < 0)
+                return;
+            if (args.Key == Key.Up && current == 0)
+                resourceSearch.Focus();
+            else
+            {
+                int destination = args.Key switch
+                {
+                    Key.Home => 0,
+                    Key.End => visible.Length - 1,
+                    Key.Up => current - 1,
+                    _ => Math.Min(current + 1, visible.Length - 1)
+                };
+                visible[destination].Focus();
+                visible[destination].BringIntoView();
+            }
             args.Handled = true;
         };
         refreshLandingResources = () =>
@@ -674,8 +717,10 @@ public partial class MainWindow : Window
         Add(navigation, "Session timeline…", ShowSessionTimeline);
         Add(navigation, "Soundscape mixer…", ShowAmbientMixer);
         Add(navigation, "Media controls", ToggleMediaStrip);
+        var refreshSessionDetails = BuildDashboardSessionDetails(secondary, false);
         refreshDesk = () =>
         {
+            refreshSessionDetails();
             TimeSpan elapsed = session.Elapsed;
             TimeSpan nonBreak = elapsed - breaks.TotalAt(elapsed);
             bool onBreak = breaks.Started is not null;

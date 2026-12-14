@@ -14,6 +14,7 @@
     <Compile Include="../NotebookDictionary.cs" Link="NotebookDictionary.cs" />
     <Compile Include="../NotebookWorkspace.cs" Link="NotebookWorkspace.cs" />
     <Compile Include="../FocusMilestones.cs" Link="FocusMilestones.cs" />
+    <Compile Include="../FocusDashboardTools.cs" Link="FocusDashboardTools.cs" />
     <Compile Include="../NotebookLayoutMath.cs" Link="NotebookLayoutMath.cs" />
     <Compile Include="../NotebookMarkdownParser.cs" Link="NotebookMarkdownParser.cs" />
     <PackageReference Include="Markdig" Version="1.6.0" />

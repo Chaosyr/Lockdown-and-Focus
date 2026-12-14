@@ -11,7 +11,7 @@ Lockdown and Focus is a voluntary commitment device: it gives you a reason to pa
 | Area | What you can do |
 | --- | --- |
 | Configuration | Create tasks in a tabbed editor, add websites and discover or browse executables, validate drafts, search local task names and preview the selected task. |
-| Task home | Review your current objective, numerical goal, checklist, parked thoughts and searchable resources with their loaded, retained, pinned and hidden states. |
+| Task home | Review your objective, goal, checklist and notes; start an optional sprint, open the mixer or media controls, see separate elapsed durations and combine resource state, visibility and type filters. The collapsed Puppy corner is purely optional. |
 | Focus desk | Work with a larger timer, optional preset or custom sprints, prominent voluntary timer reminders, milestones, and quick progress actions. |
 | Websites | Cached WebView2 tabs, dark rendering, local ad filtering, optional unpacked uBlock Origin/Lite integration, navigation, zoom, mute and external-browser access. |
 | Desktop applications | Launch or select compatible windows and choose among four presentation modes. |
