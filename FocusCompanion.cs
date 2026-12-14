@@ -80,6 +80,18 @@ internal sealed record FocusCompanion(FocusStep[] Steps, string Parked, int Work
 /// <summary>Tracks optional breaks using elapsed session time, independent of the wall clock.</summary>
 internal sealed class FocusBreakClock
 {
+    /// <summary>Elapsed session time at the beginning of the current working interval.</summary>
+    internal TimeSpan IntervalStarted { get; private set; }
+
+    /// <summary>Measures the current non-break interval, freezing it during a voluntary break.</summary>
+    /// <param name="elapsed">Current elapsed session time.</param>
+    /// <returns>Nonnegative interval duration; not a measurement of actual activity.</returns>
+    internal TimeSpan IntervalAt(TimeSpan elapsed)
+    {
+        TimeSpan end = Started ?? elapsed;
+        return end > IntervalStarted ? end - IntervalStarted : TimeSpan.Zero;
+    }
+
     /// <summary>Next suggestion, or null when disabled.</summary>
     internal TimeSpan? Due { get; private set; }
     /// <summary>Start of the current voluntary break.</summary>
@@ -117,6 +129,7 @@ internal sealed class FocusBreakClock
         Total = TotalAt(elapsed);
         Started = null;
         Ends = null;
+        IntervalStarted = elapsed;
         Schedule(elapsed, interval);
     }
 
