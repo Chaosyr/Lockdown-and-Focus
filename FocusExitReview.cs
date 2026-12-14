@@ -17,8 +17,12 @@ internal sealed class FocusExitReview : UserControl
     /// <param name="continueExit">Proceeds to the typed verification.</param>
     /// <param name="returnToTask">Cancels exit.</param>
     /// <param name="emergency">Opens the independent emergency prompt.</param>
+    /// <param name="onBreak">Whether a voluntary break is active.</param>
+    /// <param name="trySprint">Optional two-minute sprint alternative.</param>
+    /// <param name="takeBreak">Optional break alternative.</param>
     internal FocusExitReview(string task, FocusProgress progress, FocusCompanion companion, TimeSpan elapsed,
-        TimeSpan breakTime, FocusLocalStore store, Action continueExit, Action returnToTask, Action emergency)
+        TimeSpan breakTime, FocusLocalStore store, Action continueExit, Action returnToTask, Action emergency,
+        bool onBreak, Action? trySprint, Action? takeBreak)
     {
         var panel = new StackPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         panel.Children.Add(WorkspaceDialog.Heading("Before you go", "Exit"));
@@ -42,11 +46,35 @@ internal sealed class FocusExitReview : UserControl
                 panel.Children.Add(new TextBlock { Text = $"And {more} more." });
         }
 
+        string objective = string.IsNullOrWhiteSpace(progress.NextAction) ? remaining.FirstOrDefault() ?? "" : progress.NextAction;
+        if (!string.IsNullOrWhiteSpace(objective))
+        {
+            panel.Children.Add(new TextBlock { Text = "Next action", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 4) });
+            panel.Children.Add(new TextBlock { Text = objective, TextWrapping = TextWrapping.Wrap });
+        }
         panel.Children.Add(new TextBlock
         {
-            Text = "Would one small step help, or is this a good stopping point? You can return to the task, or proceed with leaving. Progress is self-reported, not an exit requirement.",
+            Text = FocusExitPrompts.Reflection(progress, companion, onBreak),
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 8)
         });
+        var alternatives = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+        if (trySprint is not null)
+        {
+            var micro = new Button { Content = "Try 2 more minutes", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+            WorkspaceIcons.SetGlyph(micro, "Play");
+            micro.Click += (_, _) => trySprint();
+            alternatives.Children.Add(micro);
+        }
+        if (takeBreak is not null)
+        {
+            var rest = new Button { Content = "Take a break instead", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+            WorkspaceIcons.SetGlyph(rest, "Break");
+            rest.Click += (_, _) => takeBreak();
+            alternatives.Children.Add(rest);
+        }
+        panel.Children.Add(alternatives);
+        panel.Children.Add(new TextBlock { Text = "These are optional. You can proceed with leaving now; no progress, timer or saved note is required.",
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
         var note = new TextBox
         {
             Text = string.IsNullOrWhiteSpace(progress.NextAction) ? remaining.FirstOrDefault() ?? "" : progress.NextAction,

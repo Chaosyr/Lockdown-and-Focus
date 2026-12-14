@@ -41,13 +41,47 @@ internal sealed class FocusExitPrompts
         "I have considered whether I want to record my progress on my task \"{1}\" before I {2}. I am ready.",
         "I, {0}, have considered my intention for my task \"{1}\" and choose to {2}.",
         "I, {0}, am making an intentional choice about my task \"{1}\". I am ready to {2}.",
+        "I have considered whether two more minutes on my task \"{1}\" would make returning easier. I choose to {2}.",
+        "I have considered whether making my task \"{1}\" smaller would help. I choose to {2}.",
+        "I have considered whether a brief rest would serve my task \"{1}\" better than stopping. I choose to {2}.",
+        "I have considered what my future self would find useful when returning to my task \"{1}\". I choose to {2}.",
+        "I can leave my task \"{1}\" unfinished and still recognize the progress I made. I choose to {2}.",
+        "I have considered whether the current difficulty changes my plan for my task \"{1}\". I choose to {2}.",
+        "I have considered whether I can finish just the current part of my task \"{1}\". I choose to {2}.",
+        "I have considered what I would do next if I continued my task \"{1}\". I choose to {2}.",
+        "I can choose a realistic stopping point for my task \"{1}\" rather than an automatic one. I choose to {2}.",
+        "I have considered whether changing my approach to my task \"{1}\" would help. I choose to {2}.",
+        "I have considered whether leaving my task \"{1}\" now fits my current priorities. I choose to {2}.",
+        "I can decide that my task \"{1}\" has received enough time today. I choose to {2}.",
+        "I have considered what one last useful action on my task \"{1}\" could be. I choose to {2}.",
+        "I have considered both continuing and stopping my task \"{1}\". I deliberately choose to {2}.",
+        "I have considered whether changing pace would help me with my task \"{1}\". I choose to {2}.",
+        "I have considered a practical place to resume my task \"{1}\". I choose to {2}.",
     };
 
+    /// <summary>Shuffled indices remaining in the current cycle.</summary>
+    private readonly Queue<int> remaining = new();
     /// <summary>Most recently selected template index.</summary>
     private int previous = -1;
 
     /// <summary>Number of available ordinary exit templates.</summary>
     internal static int Count => Templates.Length;
+
+    /// <summary>Offers context-sensitive reflection without treating recorded progress as verified activity.</summary>
+    internal static string Reflection(FocusProgress progress, FocusCompanion companion, bool onBreak)
+    {
+        if (onBreak)
+            return "You're already taking a break. Would continuing that break be useful, or is now the right stopping point?";
+        if (progress.IsComplete && companion.NextStepIndex < 0)
+            return "Your recorded goal is reached. Is this a natural stopping point, or is there something else you want to do?";
+        if (companion.Steps.Length > 0 && companion.NextStepIndex < 0 && progress.Target == 0)
+            return "Your recorded checklist is complete. You can finish here, or choose another useful action.";
+        if (progress.Target > 0 && progress.Remaining == 1)
+            return "Your recorded goal has one unit remaining. Would a smaller final step help, or would stopping be more useful?";
+        if (!string.IsNullOrWhiteSpace(progress.NextAction) || companion.NextStepIndex >= 0)
+            return "You don't have to finish everything right now. Would two minutes on the next action make a difference, or is this a good stopping point?";
+        return "What would be more useful right now: one small action, a voluntary break, or leaving intentionally?";
+    }
 
     /// <summary>Chooses a fresh statement, retaining the existing action and task identity.</summary>
     /// <param name="name">Display name.</param>
@@ -56,9 +90,16 @@ internal sealed class FocusExitPrompts
     /// <returns>One fixed statement for the lifetime of the prompt.</returns>
     internal string Next(string name, string task, string action)
     {
-        int index = Random.Shared.Next(Templates.Length - (previous < 0 ? 0 : 1));
-        if (previous >= 0 && index >= previous)
-            index++;
+        if (remaining.Count == 0)
+        {
+            int[] order = Enumerable.Range(0, Templates.Length).ToArray();
+            Random.Shared.Shuffle(order.AsSpan());
+            if (order[0] == previous)
+                (order[0], order[1]) = (order[1], order[0]);
+            foreach (int candidate in order)
+                remaining.Enqueue(candidate);
+        }
+        int index = remaining.Dequeue();
         previous = index;
         return string.Format(Templates[index], name, task, action);
     }

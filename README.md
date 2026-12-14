@@ -118,3 +118,5 @@ Task workspaces also retain tab order and restorable addresses between sessions;
 During an active task, **Open URL…** opens a temporary embedded website from any view. The browser Page menu can duplicate the current address. Notebook supports Markdown formatting and an editable source with a live local preview, including pipe tables.
 
 Notebook Markdown combines GitHub-style tables, lists, alerts and references with Discord-style underline, spoilers and quotes using a pinned Markdig dependency. Double underscores underline; double asterisks bold. Rendering remains local.
+
+Optional micro-sprints, direct check-in actions and contextual exit reflections extend the existing voluntary focus tools. The original typed confirmation and independent recovery remain unchanged; no timer or progress requirement is introduced.

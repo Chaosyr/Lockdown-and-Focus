@@ -25,6 +25,23 @@ internal static class NotebookMarkup
         };
     }
 
+    /// <summary>Finds a literal occurrence before or after the selection, wrapping once.</summary>
+    internal static int Find(string source, string query, int selectionStart, int selectionLength, bool previous)
+    {
+        if (string.IsNullOrEmpty(query) || query.Length > source.Length)
+            return -1;
+        int start = Math.Clamp(selectionStart, 0, source.Length);
+        int end = start + Math.Clamp(selectionLength, 0, source.Length - start);
+        if (!previous)
+        {
+            int match = source.IndexOf(query, end, StringComparison.OrdinalIgnoreCase);
+            return match >= 0 ? match : source.IndexOf(query, StringComparison.OrdinalIgnoreCase);
+        }
+        int prior = start >= query.Length
+            ? source.LastIndexOf(query, start - 1, StringComparison.OrdinalIgnoreCase) : -1;
+        return prior >= 0 ? prior : source.LastIndexOf(query, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>Splits a pipe row, keeping escaped pipes as literal cell content.</summary>
     internal static string[] Cells(string line)
     {

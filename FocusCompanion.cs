@@ -173,7 +173,7 @@ internal sealed class FocusSprint
     /// <returns>True if started.</returns>
     internal bool TryStart(TimeSpan elapsed, int minutes)
     {
-        if (minutes is not (5 or 10 or 15 or 25 or 45) || IsRunning(elapsed))
+        if (minutes is not (2 or 5 or 10 or 15 or 25 or 45) || IsRunning(elapsed))
             return false;
         Duration = TimeSpan.FromMinutes(minutes);
         Deadline = elapsed + Duration;

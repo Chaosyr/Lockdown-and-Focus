@@ -215,6 +215,12 @@
             <Button local:WorkspaceIcons.Glyph="Expand" x:Name="RestoreFullscreenButton" Content="Restore fullscreen" Click="RestoreFullscreen_Click"
                     Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Explicitly maximize the workspace without restarting the task or changing restrictions."/>
             <Button local:WorkspaceIcons.Glyph="Expand" x:Name="CompactButton" Content="Compact view" Click="Compact_Click" Padding="8,6" Margin="4,0,4,4" ToolTip="Toggle compact presentation across Configuration, Task home and all tools without changing the session."/>
+            <Button local:WorkspaceIcons.Glyph="Play" x:Name="QuickSprintButton" Content="2 min sprint" Click="QuickSprint_Click" Visibility="Collapsed"
+                    Padding="8,6" Margin="4,0,4,4" ToolTip="Start a voluntary two-minute sprint in the current tool."/>
+            <Button local:WorkspaceIcons.Glyph="Check" x:Name="QuickCheckInButton" Content="Checked in" Click="QuickCheckIn_Click" Visibility="Collapsed"
+                    Padding="8,6" Margin="4,0,4,4" ToolTip="Acknowledge the due check-in without opening Focus Tools."/>
+            <Button local:WorkspaceIcons.Glyph="Break" x:Name="SnoozeCheckInButton" Content="Snooze 5m" Click="SnoozeCheckIn_Click" Visibility="Collapsed"
+                    Padding="8,6" Margin="4,0,4,4" ToolTip="Defer the due check-in for five minutes."/>
             <Button local:WorkspaceIcons.Glyph="Back" x:Name="PreviousToolButton" Content="Previous tool" Click="PreviousTool_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Switch to the previously viewed cached tool."/>
             <Button local:WorkspaceIcons.Glyph="Close" x:Name="CloseTabButton" Content="Close current tab" Click="CloseTab_Click"
                     Padding="12,6" Margin="4,0,4,4" IsEnabled="False" Visibility="Collapsed"/>
@@ -282,10 +288,21 @@
                                    Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
                         <TextBlock Text="Markdown notes are stored locally for this task." TextWrapping="Wrap" Margin="0,0,0,8"/>
                         <WrapPanel Margin="0,0,0,4">
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Search" Content="Find…" Click="NotebookFind_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Find text in the editable Markdown source."/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookSmallerButton" Content="A−" Tag="smaller" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease notebook text size" AutomationProperties.Name="Decrease notebook text size"/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookFontResetButton" Content="14 DIP" Tag="reset" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Reset notebook text size to 14 DIP" AutomationProperties.Name="Reset notebook text size"/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookLargerButton" Content="A+" Tag="larger" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase notebook text size" AutomationProperties.Name="Increase notebook text size"/>
                         </WrapPanel>
+                        <StackPanel x:Name="NotebookSearchPanel" Visibility="Collapsed" Margin="0,0,0,6">
+                            <TextBox x:Name="NotebookSearchInput" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" MaxLength="256"
+                                     AutomationProperties.Name="Find in notebook" PreviewKeyDown="NotebookSearch_KeyDown"/>
+                            <WrapPanel Margin="0,4,0,0">
+                                <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Previous" Click="NotebookFindPrevious_Click" Padding="6,2" Margin="0,0,4,4"/>
+                                <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Next" Click="NotebookFindNext_Click" Padding="6,2" Margin="0,0,4,4"/>
+                                <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Close" Click="NotebookFind_Click" Padding="6,2" Margin="0,0,4,4"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="NotebookSearchStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                        </StackPanel>
                         <WrapPanel Margin="0,0,0,6">
                             <CheckBox FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookPreviewMode" Content="Live preview" Click="NotebookMode_Click" Margin="0,0,8,4" ToolTip="Show formatted Markdown alongside the editable source."/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="B" Tag="bold" FontWeight="Bold" Click="NotebookFormat_Click" ToolTip="Bold selection" AutomationProperties.Name="Bold"/>

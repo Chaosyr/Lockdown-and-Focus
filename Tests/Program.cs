@@ -89,7 +89,15 @@ Check(!FocusProgress.TryCreate("pages", "3", "oops", "", 15, out _), "invalid co
 Check(!FocusProgress.TryCreate("pages", "3", "0", "", 999, out _), "unsupported reminder rejected");
 
 var exitPrompts = new FocusExitPrompts();
-Check(FocusExitPrompts.Count == 32, "reflective exit template count");
+Check(FocusExitPrompts.Count == 48, "reflective exit template count");
+var cyclePrompts = new FocusExitPrompts();
+var firstCycle = Enumerable.Range(0, FocusExitPrompts.Count).Select(_ => cyclePrompts.Next("Raven", "Reading", "exit")).ToArray();
+Check(firstCycle.Distinct().Count() == FocusExitPrompts.Count &&
+    cyclePrompts.Next("Raven", "Reading", "exit") != firstCycle[^1], "exit template shuffle avoids repeats within and across cycles");
+Check(FocusExitPrompts.Reflection(FocusProgress.Empty with { Target = 2, Completed = 2 }, FocusCompanion.Empty, false).Contains("goal is reached"),
+    "exit reflection recognizes completed goal");
+Check(FocusExitPrompts.Reflection(FocusProgress.Empty, FocusCompanion.Empty, true).Contains("already taking a break"),
+    "exit reflection respects voluntary breaks");
 string lastPrompt = "";
 for (int index = 0; index < 100; index++)
 {
@@ -374,6 +382,14 @@ Check(!FocusCompanion.TryDropDestination(-1, 2, true, 4, out _), "foreign row re
 
 
 // Optional sprints use non-break elapsed time and never replace a running sprint.
+var microSprint = new FocusSprint();
+Check(microSprint.TryStart(TimeSpan.Zero, 2) && microSprint.Remaining(TimeSpan.FromMinutes(1)) == TimeSpan.FromMinutes(1),
+    "voluntary two-minute sprint");
+Check(NotebookMarkup.Find("Alpha beta alpha", "ALPHA", 0, 5, false) == 11 &&
+    NotebookMarkup.Find("Alpha beta alpha", "alpha", 11, 5, false) == 0 &&
+    NotebookMarkup.Find("Alpha beta alpha", "alpha", 0, 5, true) == 11 &&
+    NotebookMarkup.Find("Alpha beta alpha", "missing", 0, 0, false) == -1,
+    "notebook literal search next previous wrap and no match");
 var sprintClock = new FocusSprint();
 Check(!sprintClock.TryStart(TimeSpan.Zero, 3), "unsupported sprint duration");
 Check(sprintClock.TryStart(TimeSpan.FromMinutes(2), 5), "start optional sprint");

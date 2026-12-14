@@ -243,6 +243,7 @@ public partial class MainWindow : Window
         BreakButton.Content = breaks.Ends is TimeSpan end ? (end > session.Elapsed ? $"Resume ({(int)Math.Ceiling((end - session.Elapsed).TotalMinutes)} min)" : "Resume (break elapsed)") :
             breaks.Due is TimeSpan breakDue && session.Elapsed >= breakDue ? "Break suggested…" : "Take a break";
         bool due = breaks.Started is null && nextCheckIn is TimeSpan deadline && session.Elapsed >= deadline && !progress.IsComplete;
+        QuickCheckInButton.Visibility = SnoozeCheckInButton.Visibility = activeTask is not null && due ? Visibility.Visible : Visibility.Collapsed;
         ProgressButton.Content = activeTask is null ? "Focus tools…" : due ? "Check-in due…" :
             progress.Target > 0 ? $"Progress {progress.Completed}/{progress.Target}" :
             companion.Steps.Length > 0 ? $"Checklist {companion.CompletedSteps}/{companion.Steps.Length}" : "Focus tools…";
@@ -520,7 +521,7 @@ public partial class MainWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(bar, "Optional sprint elapsed percentage");
         panel.Children.Add(bar);
         var durations = Actions();
-        foreach (int minutes in new[] { 5, 10, 15, 25, 45 })
+        foreach (int minutes in new[] { 2, 5, 10, 15, 25, 45 })
         {
             int duration = minutes;
             Add(durations, duration + " min", () =>
@@ -628,9 +629,33 @@ public partial class MainWindow : Window
         string label = running ? "Focus desk · Sprint" : finished ? "Focus desk · Ready" : "Focus desk";
         if (FocusDeskTab.Content is StackPanel tab && tab.Children.OfType<TextBlock>().LastOrDefault() is { } text && text.Text != label)
             text.Text = label;
+        QuickSprintButton.Visibility = activeTask is null ? Visibility.Collapsed : Visibility.Visible;
+        QuickSprintButton.IsEnabled = activeTask is not null && (sprint.Deadline is not null || breaks.Started is null);
+        QuickSprintButton.Content = running ? $"Stop sprint ({ClockText(sprint.Remaining(elapsed))})" :
+            finished ? "Dismiss sprint" : "2 min sprint";
+        QuickSprintButton.ToolTip = running ? "Stop the voluntary sprint without changing the task or break." :
+            finished ? "Dismiss the elapsed sprint." : "Start a voluntary two-minute sprint in the current tool.";
         FocusDeskTab.ToolTip = running ? "Sprint remaining: " + ClockText(sprint.Remaining(elapsed)) +
             (breaks.Started is null ? "" : " (paused on break)") : finished ? "Optional sprint elapsed." : "Quiet work surface and optional short focus intervals.";
     }
+
+    /// <summary>Starts, stops or dismisses a voluntary sprint from the current workspace view.</summary>
+    private void QuickSprint_Click(object sender, RoutedEventArgs e)
+    {
+        if (closing || activeTask is null)
+            return;
+        if (sprint.Deadline is not null)
+            sprint.Clear();
+        else if (breaks.Started is null)
+            sprint.TryStart(session.Elapsed - breaks.TotalAt(session.Elapsed), 2);
+        RefreshSessionIndicators();
+    }
+
+    /// <summary>Accepts a due check-in without opening a dialog.</summary>
+    private void QuickCheckIn_Click(object sender, RoutedEventArgs e) => AcknowledgeDeskCheckIn(false);
+
+    /// <summary>Defers a due check-in without opening a dialog.</summary>
+    private void SnoozeCheckIn_Click(object sender, RoutedEventArgs e) => AcknowledgeDeskCheckIn(true);
 
     /// <summary>Acknowledges or defers a due check-in without changing progress or other session settings.</summary>
     /// <param name="defer">Whether to defer for five minutes instead of the configured interval.</param>
@@ -1047,6 +1072,69 @@ public partial class MainWindow : Window
         notebookSaveTimer.Start();
         RefreshNotebookPreview();
         UpdateNotebookStatus();
+    }
+
+    /// <summary>Shows or hides notebook search without changing the selected resource.</summary>
+    private void NotebookFind_Click(object sender, RoutedEventArgs e)
+    {
+        if (activeTask is null || closing)
+            return;
+        if (NotebookSearchPanel.Visibility == Visibility.Visible)
+        {
+            NotebookSearchPanel.Visibility = Visibility.Collapsed;
+            NotebookText.Focus();
+            return;
+        }
+        NotebookSearchPanel.Visibility = Visibility.Visible;
+        if (NotebookText.SelectedText.Length is > 0 and <= 256 && !NotebookText.SelectedText.Contains('\n'))
+            NotebookSearchInput.Text = NotebookText.SelectedText;
+        NotebookSearchStatus.Text = "";
+        NotebookSearchInput.Focus();
+        NotebookSearchInput.SelectAll();
+    }
+
+    /// <summary>Handles search-local Enter, Shift+Enter and Escape.</summary>
+    private void NotebookSearch_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            FindNotebookText(Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            NotebookFind_Click(sender, e);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>Finds the preceding occurrence in the source.</summary>
+    private void NotebookFindPrevious_Click(object sender, RoutedEventArgs e) => FindNotebookText(true);
+
+    /// <summary>Finds the following occurrence in the source.</summary>
+    private void NotebookFindNext_Click(object sender, RoutedEventArgs e) => FindNotebookText(false);
+
+    /// <summary>Selects a case-insensitive literal match, wrapping once at the end of the note.</summary>
+    private void FindNotebookText(bool previous)
+    {
+        if (closing || activeTask is null)
+            return;
+        string query = NotebookSearchInput.Text;
+        if (string.IsNullOrEmpty(query))
+        {
+            NotebookSearchStatus.Text = "Enter text to find.";
+            return;
+        }
+        int match = NotebookMarkup.Find(NotebookText.Text, query, NotebookText.SelectionStart, NotebookText.SelectionLength, previous);
+        if (match < 0)
+        {
+            NotebookSearchStatus.Text = "No matching text.";
+            return;
+        }
+        NotebookText.Focus();
+        NotebookText.Select(match, query.Length);
+        NotebookText.ScrollToLine(NotebookText.GetLineIndexFromCharacterIndex(match));
+        NotebookSearchStatus.Text = $"Match at line {NotebookText.GetLineIndexFromCharacterIndex(match) + 1}.";
     }
 
     /// <summary>Applies independent notebook typography without recreating the source editor or preview document.</summary>
@@ -2295,6 +2383,9 @@ public partial class MainWindow : Window
         try
         {
             NotebookText.Clear();
+            NotebookSearchInput.Clear();
+            NotebookSearchStatus.Text = "";
+            NotebookSearchPanel.Visibility = Visibility.Collapsed;
             NotebookTask.Text = "";
             NotebookPreview.Document = new System.Windows.Documents.FlowDocument();
         }
@@ -2589,12 +2680,38 @@ public partial class MainWindow : Window
             dialog.Content = new ConfirmExit(prompt, () => dialog.DialogResult = true,
                 () => dialog.DialogResult = false, RequestEmergency);
         }
+        bool resumeWithSprint = false, resumeWithBreak = false;
+        Guid reviewSession = focusSessionId;
         if (activeTask is not null)
+        {
+            bool onBreak = breaks.Started is not null;
+            TimeSpan nonBreak = session.Elapsed - breaks.TotalAt(session.Elapsed);
+            Action? micro = !onBreak && !sprint.IsRunning(nonBreak) ? () =>
+            {
+                resumeWithSprint = true;
+                dialog.DialogResult = false;
+            } : null;
+            Action? rest = !onBreak ? () =>
+            {
+                resumeWithBreak = true;
+                dialog.DialogResult = false;
+            } : null;
             dialog.Content = new FocusExitReview(task, progress, companion, session.Elapsed, breaks.TotalAt(session.Elapsed),
-                focusStore, ShowVerification, () => dialog.DialogResult = false, RequestEmergency);
+                focusStore, ShowVerification, () => dialog.DialogResult = false, RequestEmergency, onBreak, micro, rest);
+        }
         else
             ShowVerification();
         bool confirmed = WorkspaceDialog.Show(dialog, this) == true;
+        if (!confirmed && !emergency && !closing && activeTask is not null && focusSessionId == reviewSession)
+        {
+            if (resumeWithSprint && breaks.Started is null)
+            {
+                sprint.TryStart(session.Elapsed - breaks.TotalAt(session.Elapsed), 2);
+                RefreshSessionIndicators();
+            }
+            else if (resumeWithBreak && breaks.Started is null)
+                Break_Click(this, new RoutedEventArgs());
+        }
         if (emergency)
         {
             EmergencyExit();
