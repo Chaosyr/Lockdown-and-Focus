@@ -18,9 +18,10 @@ internal sealed class FocusHistoryWindow : Window
     {
         Title = "Local focus history";
         Width = 840;
-        Height = 540;
+        Height = 660;
         MinWidth = 360;
-        MinHeight = 280;
+        MinHeight = 420;
+        MaxHeight = SystemParameters.WorkArea.Height;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
@@ -47,8 +48,12 @@ internal sealed class FocusHistoryWindow : Window
         WorkspaceIcons.SetGlyph(refresh, "Refresh");
         int page = 0;
         const int pageSize = 50;
-        var previous = WorkspacePicker.Action(footer, "Previous page", "Back", () => { page--; Render(); });
-        var next = WorkspacePicker.Action(footer, "Next page", "Forward", () => { page++; Render(); });
+        var previous = new Button { Content = "Previous page", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4) };
+        var next = new Button { Content = "Next page", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4) };
+        WorkspaceIcons.SetGlyph(previous, "Back");
+        WorkspaceIcons.SetGlyph(next, "Forward");
+        footer.Children.Add(previous);
+        footer.Children.Add(next);
         footer.Children.Add(refresh);
         footer.Children.Add(clear);
         footer.Children.Add(close);
@@ -107,6 +112,8 @@ internal sealed class FocusHistoryWindow : Window
             }
             Render();
         }
+        previous.Click += (_, _) => { page--; Render(); };
+        next.Click += (_, _) => { page++; Render(); };
         search.TextChanged += (_, _) => { page = 0; Render(); };
         state.SelectionChanged += (_, _) => { page = 0; Render(); };
         clear.Click += (_, _) =>

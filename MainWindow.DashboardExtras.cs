@@ -5,6 +5,8 @@ namespace Lockdown_and_Focus;
 
 public partial class MainWindow
 {
+    /// <summary>Exact resource group identity; null selects all groups and empty selects ungrouped.</summary>
+    private sealed record DashboardGroupChoice(string Label, string? Value);
     /// <summary>Builds optional, non-persistent dashboard controls using the existing session clocks and navigation.</summary>
     /// <param name="column">Dashboard column receiving the controls.</param>
     /// <param name="home">Whether to expose the home dashboard's quick sprint controls.</param>

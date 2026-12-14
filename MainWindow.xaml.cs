@@ -495,6 +495,9 @@ public partial class MainWindow : Window
         var extraFilters = new StackPanel();
         extraFilters.Children.Add(visibilityFilter);
         extraFilters.Children.Add(kindFilter);
+        var groupFilter = new ComboBox { Margin = new Thickness(0, 0, 0, 8), DisplayMemberPath = nameof(DashboardGroupChoice.Label) };
+        System.Windows.Automation.AutomationProperties.SetName(groupFilter, "Resource group");
+        extraFilters.Children.Add(groupFilter);
         var resourceSort = new ComboBox { ItemsSource = new[] { "Toolbar order", "Name A–Z", "Pinned first" }, SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetName(resourceSort, "Resource display order");
         extraFilters.Children.Add(resourceSort);
@@ -507,16 +510,19 @@ public partial class MainWindow : Window
         void FilterResources()
         {
             int shown = 0;
+            var lastUsed = DashboardResumeTarget();
+            string? group = (groupFilter.SelectedItem as DashboardGroupChoice)?.Value;
             foreach (var row in resourceRows)
             {
                 var entry = row.Entry;
                 bool visible = FocusDashboardTools.Matches(resourceFilter.SelectedIndex, visibilityFilter.SelectedIndex,
-                    kindFilter.SelectedIndex, entry.IsOpen, entry.IsRetained, entry.IsPinned, entry.IsHidden, ReferenceEquals(entry.Button, DashboardResumeTarget()), entry.Kind) &&
+                    kindFilter.SelectedIndex, entry.IsOpen, entry.IsRetained, entry.IsPinned, entry.IsHidden, ReferenceEquals(entry.Button, lastUsed), entry.Kind) &&
+                    FocusDashboardTools.GroupMatches(group, entry.Group) &&
                     FocusCompanion.ResourceSearchMatches(entry.Label, resourceSearch.Text);
                 row.Shortcut.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
                 if (visible) shown++;
             }
-            int additionalFilters = (visibilityFilter.SelectedIndex > 0 ? 1 : 0) + (kindFilter.SelectedIndex > 0 ? 1 : 0) + (resourceSort.SelectedIndex > 0 ? 1 : 0);
+            int additionalFilters = (visibilityFilter.SelectedIndex > 0 ? 1 : 0) + (kindFilter.SelectedIndex > 0 ? 1 : 0) + (resourceSort.SelectedIndex > 0 ? 1 : 0) + (group is not null ? 1 : 0);
             filterExpander.Header = additionalFilters > 0 ? $"More resource filters ({additionalFilters} active)" : "More resource filters";
             resourceCount.Text = resourceRows.Count == 0 ? "No configured resources. You can work directly on this task." :
                 shown == 0 ? "No matching resources. Clear filters or change the search." :
@@ -529,6 +535,7 @@ public partial class MainWindow : Window
             visibilityFilter.SelectedIndex = 0;
             kindFilter.SelectedIndex = 0;
             resourceSort.SelectedIndex = 0;
+            groupFilter.SelectedIndex = 0;
             resourceSearch.Focus();
         });
         var manage = WorkspacePicker.Action(resourceActions, "Manage tabs…", "List", () => TabManager_Click(this, new RoutedEventArgs()));
@@ -541,6 +548,7 @@ public partial class MainWindow : Window
         visibilityFilter.SelectionChanged += (_, _) => FilterResources();
         kindFilter.SelectionChanged += (_, _) => FilterResources();
         resourceSort.SelectionChanged += (_, _) => refreshLandingResources?.Invoke();
+        groupFilter.SelectionChanged += (_, _) => FilterResources();
         resourceSearch.PreviewKeyDown += (_, args) =>
         {
             if (args.Key == Key.Escape && resourceSearch.Text.Length > 0)
@@ -579,9 +587,19 @@ public partial class MainWindow : Window
         };
         refreshLandingResources = () =>
         {
+            var focused = resourceRows.FirstOrDefault(row => row.Shortcut.IsKeyboardFocusWithin).Entry?.Button;
+            var entries = TabEntries();
+            var selectedGroup = (groupFilter.SelectedItem as DashboardGroupChoice)?.Value;
+            var groups = new[] { new DashboardGroupChoice("All groups", null), new DashboardGroupChoice("Ungrouped", "") }
+                .Concat(entries.Select(entry => entry.Group).Where(group => !string.IsNullOrWhiteSpace(group))
+                    .Distinct(StringComparer.Ordinal).OrderBy(group => group, StringComparer.OrdinalIgnoreCase)
+                    .Select(group => new DashboardGroupChoice(group, group))).ToArray();
+            if (selectedGroup is not null && !groups.Any(group => group.Value == selectedGroup))
+                groups = groups.Append(new DashboardGroupChoice(selectedGroup + " (no resources)", selectedGroup)).ToArray();
+            groupFilter.ItemsSource = groups;
+            groupFilter.SelectedItem = groups.First(group => group.Value == selectedGroup);
             resourceList.Children.Clear();
             resourceRows.Clear();
-            var entries = TabEntries();
             IEnumerable<WorkspaceTabManager.Entry> ordered = resourceSort.SelectedIndex switch
             {
                 1 => entries.OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase),
@@ -601,10 +619,11 @@ public partial class MainWindow : Window
                 var description = new StackPanel();
                 description.Children.Add(new TextBlock { Text = entry.Name, FontSize = 16, FontWeight = FontWeights.SemiBold,
                     TextWrapping = TextWrapping.Wrap });
-                description.Children.Add(new TextBlock { Text = entry.Summary, FontSize = 13, TextWrapping = TextWrapping.Wrap });
+                string summary = entry.Summary + (ReferenceEquals(entry.Button, DashboardResumeTarget()) ? " · Last used" : "");
+                description.Children.Add(new TextBlock { Text = summary, FontSize = 13, TextWrapping = TextWrapping.Wrap });
                 resource.Children.Add(description);
                 shortcut.Content = resource;
-                System.Windows.Automation.AutomationProperties.SetName(shortcut, entry.Name + " · " + entry.Summary);
+                System.Windows.Automation.AutomationProperties.SetName(shortcut, entry.Name + " · " + summary);
                 shortcut.Click += (_, _) =>
                 {
                     if (!closing && activeTask is not null && WhitelistIcons.Children.Contains(tool))
@@ -615,6 +634,8 @@ public partial class MainWindow : Window
             }
             manage.IsEnabled = resourceRows.Count > 0;
             FilterResources();
+            if (focused is not null && IsActive && ReferenceEquals(MainContentFrame.Content, sessionLanding))
+                resourceRows.FirstOrDefault(row => ReferenceEquals(row.Entry.Button, focused) && row.Shortcut.Visibility == Visibility.Visible).Shortcut?.Focus();
         };
         refreshLandingResources();
         sessionLanding = WorkspaceDashboard.Create(primary, secondary);

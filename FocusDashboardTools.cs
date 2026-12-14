@@ -36,6 +36,10 @@ internal static class FocusDashboardTools
         return stateMatches && visibilityMatches && kindMatches;
     }
 
+    /// <summary>Matches the exact group identity, including the ungrouped empty identity.</summary>
+    internal static bool GroupMatches(string? selected, string actual) =>
+        selected is null || string.Equals(selected, actual, StringComparison.Ordinal);
+
     /// <summary>Matches recorded task and outcome without inspecting notebook text or activity.</summary>
     internal static bool HistoryMatches(FocusSessionRecord record, string query, int state) =>
         (state switch { 1 => record.Outcome == FocusSessionRecord.InProgress, 2 => record.Outcome != FocusSessionRecord.InProgress, _ => true }) &&

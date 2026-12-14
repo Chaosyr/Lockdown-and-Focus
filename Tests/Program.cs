@@ -762,6 +762,9 @@ var addedPalettes = WorkspacePreferences.Palettes.Skip(300).Take(8).ToArray();
 var newPalettes = WorkspacePreferences.Palettes.Skip(308).ToArray();
 Check(newPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Winter archive", "Citrus paper", "Sea salt studio", "Orchard paper", "Amethyst stationery", "Cotton drafting board", "Black tea terminal", "Boreal ink", "Ultraviolet laboratory", "Cobalt console", "Cinnamon embers", "Soft lead dusk", "Aegean haze", "Fern ceramic", "Copper vellum", "Wisteria slate" }) &&
     newPalettes.All(palette => palette.Colors.IsValid), "sixteen additional contrast-qualified palettes");
+Check(FocusDashboardTools.GroupMatches(null, "Work") && FocusDashboardTools.GroupMatches("", "") &&
+    !FocusDashboardTools.GroupMatches("", "Work") && !FocusDashboardTools.GroupMatches("Work", "work"),
+    "dashboard exact group matching");
 Check(FocusDashboardTools.ClampPage(99, 101, 50) == 2 && FocusDashboardTools.ClampPage(3, 0, 50) == 0 &&
     FocusDashboardTools.ClampPage(-1, 25, 50) == 0, "history pagination boundaries");
 Check(new FocusBlock("Read", 25) is { Completed: false } && (new FocusBlock("Read", 25) with { Completed = true }).Label.Contains("Done"),
@@ -815,8 +818,8 @@ Check(comfortPreference.ComfortPalette(out int warmStrength).Background != custo
     "warm filter and preference round trip");
 Check(!(customLight with { ComfortStrength = 61 }).IsValid && !(customLight with { ComfortMode = "invalid" }).IsValid &&
     !(customLight with { ComfortTint = "invalid" }).IsValid, "invalid comfort settings rejected");
-Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Study") == 23 &&
-    WorkspacePreferences.Palettes.Count(palette => palette.Category == "Near black") == 23,
+Check(baselinePalettes.Count(palette => palette.Category == "Study") == 23 &&
+    baselinePalettes.Count(palette => palette.Category == "Near black") == 23,
     "complete study and near-black collections");
 var researcherFirst = WorkspacePreferences.Palettes.Single(palette => palette.Name == "Researcher S01").Colors;
 Check(researcherFirst.Background == "#102933" && researcherFirst.Toolbar == "#0A1E27" && researcherFirst.Selection == "#183B44" && researcherFirst.TextColor == "#F5F1DF" && researcherFirst.Accent == "#79D6CD" && researcherFirst.Separator == "#28555E", "Researcher source role mapping");
