@@ -88,7 +88,7 @@ public partial class Browser : UserControl, IDisposable
         core.Profile.AreWebViewScriptApisEnabledForServiceWorkers = true;
         core.IsMuted = false;
         ApplyFocusRestrictions();
-        core.NavigationStarting += (_, args) =>
+        core.NavigationStarting += (sender, args) =>
         {
             if (args.Uri != "about:blank" && !FocusTasks.TryWebUri(args.Uri, out _))
             {
