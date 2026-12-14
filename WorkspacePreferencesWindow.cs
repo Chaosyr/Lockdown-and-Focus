@@ -264,7 +264,8 @@ internal sealed class WorkspacePreferencesWindow : Window
                 status.Text = "Use valid #RRGGBB colors with at least 4.5:1 contrast for text and accent on each surface, and valid local font-family names.";
                 return;
             }
-            status.Text = SystemParameters.HighContrast ? "High contrast is active; the actual workspace uses system colors." : "";
+            status.Text = SystemParameters.HighContrast ? "High contrast is active; the actual workspace uses system colors." :
+                (value.UsesLightControls ? "Light Fluent controls on Save." : "Dark Fluent controls on Save.");
             var typography = value.EffectiveTypography;
             themeFontSummary.Text = "Theme: " + value.Typography.Interface + " / " + value.Typography.Heading + " / " + value.Typography.Source + " / " + value.Typography.Prose + " / " + value.Typography.Code +
                 "\nEffective: " + typography.Interface + " / " + typography.Heading + " / " + typography.Source + " / " + typography.Prose + " / " + typography.Code;

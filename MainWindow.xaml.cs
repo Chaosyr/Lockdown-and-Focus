@@ -1712,11 +1712,12 @@ public partial class MainWindow : Window
             Dispatcher.BeginInvoke(new Action(RefreshWorkspacePalette));
     }
 
-    /// <summary>Applies the neutral dark header palette or the current high-contrast system brushes.</summary>
+    /// <summary>Applies the accepted palette and its native Fluent control appearance, respecting high contrast.</summary>
     private void RefreshWorkspacePalette()
     {
         bool highContrast = SystemParameters.HighContrast;
         var palette = taskPalette?.Apply(workspacePreferences) ?? workspacePreferences;
+        ApplyNativeAppearance(palette, highContrast);
         SolidColorBrush Brush(string color) => new(Color.FromRgb(Convert.ToByte(color.Substring(1, 2), 16),
             Convert.ToByte(color.Substring(3, 2), 16), Convert.ToByte(color.Substring(5, 2), 16)));
         Resources["WorkspaceHeaderBrush"] = highContrast ? SystemColors.WindowBrush : Brush(palette.Background);
@@ -1727,6 +1728,21 @@ public partial class MainWindow : Window
         Resources["WorkspaceSelectionBrush"] = highContrast ? SystemColors.WindowBrush : Brush(palette.Selection);
         Resources["WorkspaceUnderlineBrush"] = highContrast ? SystemColors.WindowTextBrush : Brush(palette.Accent);
         ApplyWorkspaceTypography(palette.EffectiveTypography);
+    }
+
+    /// <summary>Switches application-owned WPF controls together with the accepted palette.
+    /// The documented .NET 10 Fluent theme API remains experimental; this opt-in is scoped to that API.
+    /// Browser color preferences and foreign windows are deliberately independent.</summary>
+    /// <param name="palette">Effective global or task colors.</param>
+    /// <param name="highContrast">Whether Windows accessibility colors are active.</param>
+    private static void ApplyNativeAppearance(WorkspacePreferences palette, bool highContrast)
+    {
+#pragma warning disable WPF0001 // Explicit opt-in to the .NET 10 Fluent theme API, already used by App.xaml.
+        var mode = highContrast ? System.Windows.ThemeMode.System :
+            palette.UsesLightControls ? System.Windows.ThemeMode.Light : System.Windows.ThemeMode.Dark;
+        if (System.Windows.Application.Current is { } application && !application.ThemeMode.Equals(mode))
+            application.ThemeMode = mode;
+#pragma warning restore WPF0001
     }
 
     /// <summary>Effective fonts combine the task theme with global preferences, without changing font sizes.</summary>

@@ -12,13 +12,15 @@ internal sealed class WorkspacePalettePicker : StackPanel
     internal event Action<WorkspacePreferences>? PaletteChosen;
 
     /// <summary>All existing gallery cards, kept intact while filtering.</summary>
-    private readonly List<(string Name, string Category, Button Button, TextBlock Marker)> cards = new();
+    private readonly List<(string Name, string Category, bool Light, Button Button, TextBlock Marker)> cards = new();
 
     /// <summary>Local name or category search field.</summary>
     private readonly TextBox search = new();
 
     /// <summary>Category filter, with the first entry representing all categories.</summary>
     private readonly ComboBox categories = new();
+    /// <summary>Independent appearance filter, derived from actual palette colors.</summary>
+    private readonly ComboBox appearance = new();
 
     /// <summary>Visible results and an explicit empty-result message.</summary>
     private readonly TextBlock results = new() { TextWrapping = TextWrapping.Wrap };
@@ -58,9 +60,15 @@ internal sealed class WorkspacePalettePicker : StackPanel
         filters.Children.Add(search);
         Children.Add(new TextBlock { Text = "Search themes / category", Margin = new Thickness(0, 0, 0, 4) });
         Children.Add(filters);
+        appearance.ItemsSource = new[] { "All appearances", "Light themes", "Dark themes" };
+        appearance.SelectedIndex = 0;
+        appearance.Margin = new Thickness(0, 0, 0, 8);
+        appearance.ToolTip = "Filter by light or dark native control appearance.";
+        Children.Add(new Label { Content = "Appearance", Target = appearance, Padding = new Thickness(0, 0, 0, 4) });
+        Children.Add(appearance);
         var clear = new Button { Content = "Clear filters", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
         WorkspaceIcons.SetGlyph(clear, "Refresh");
-        clear.Click += (sender, args) => { search.Clear(); categories.SelectedIndex = 0; favoritesOnly.IsChecked = false; };
+        clear.Click += (sender, args) => { search.Clear(); categories.SelectedIndex = 0; appearance.SelectedIndex = 0; favoritesOnly.IsChecked = false; };
         var filterActions = new WrapPanel();
         filterActions.Children.Add(clear);
         WorkspaceIcons.SetGlyph(locate, "Search");
@@ -80,12 +88,13 @@ internal sealed class WorkspacePalettePicker : StackPanel
         {
             var card = CreateCard(palette.Name, palette.Category, palette.Colors, out TextBlock marker);
             card.Click += (sender, args) => PaletteChosen?.Invoke(palette.Colors);
-            cards.Add((palette.Name, palette.Category, card, marker));
+            cards.Add((palette.Name, palette.Category, palette.Colors.UsesLightControls, card, marker));
             gallery.Children.Add(card);
         }
         Children.Add(gallery);
         search.TextChanged += (sender, args) => Filter();
         categories.SelectionChanged += (sender, args) => Filter();
+        appearance.SelectionChanged += (sender, args) => Filter();
         Filter();
     }
 
@@ -102,7 +111,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
         locate.ToolTip = name is null ? "Custom colors do not match a named theme." : "Locate the current draft in the gallery without changing its colors.";
         bool customFonts = value.FontOverrides != WorkspaceFontOverrides.Empty || (name is not null &&
             value.Typography != WorkspacePreferences.Palettes.Single(palette => palette.Name == name).Colors.Typography);
-        current.Text = "Current draft: " + (name ?? "Custom colors") +
+        current.Text = "Current draft: " + (name ?? "Custom colors") + (value.UsesLightControls ? " · Light controls" : " · Dark controls") +
             (!value.UseThemeTypography ? " · Theme fonts off" : customFonts ? " · Custom typography" : "");
         foreach (var card in cards)
         {
@@ -123,6 +132,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
             return;
         search.Clear();
         categories.SelectedIndex = 0;
+        appearance.SelectedIndex = 0;
         favoritesOnly.IsChecked = false;
         card.Button.BringIntoView();
         card.Button.Focus();
@@ -156,6 +166,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
         foreach (var card in cards)
         {
             bool visible = WorkspacePreferences.PaletteVisible(card.Name, card.Category, category, search.Text) &&
+                (appearance.SelectedIndex == 0 || (appearance.SelectedIndex == 1 && card.Light) || (appearance.SelectedIndex == 2 && !card.Light)) &&
                 (favoritesOnly.IsChecked != true || favorites.Contains(card.Name));
             card.Button.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
             if (visible)

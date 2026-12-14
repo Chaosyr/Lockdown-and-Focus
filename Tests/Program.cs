@@ -688,11 +688,11 @@ try
         "explicit clear removes journal and keeps current content");
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
-Check(WorkspacePreferences.Palettes.Count == 114 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+Check(WorkspacePreferences.Palettes.Count == 162 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
 
-Check(WorkspacePreferences.Palettes.Select(palette => palette.Category).Distinct().Count() == 8, "theme families");
+Check(WorkspacePreferences.Palettes.Select(palette => palette.Category).Distinct().Count() == 14, "theme families");
 var forestPalette = WorkspacePreferences.Palettes.Single(palette => palette.Name == "Forest").Colors;
 Check((forestPalette with { HeadingSize = 42, Accent = forestPalette.Accent.ToLowerInvariant() }).PaletteName() == "Forest", "palette detection ignores sizing and hex casing");
 Check((forestPalette with { Separator = "#FFFFFF" }).PaletteName() is null, "custom separator recognized as custom palette");
@@ -701,6 +701,14 @@ Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && 
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 
 Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Researcher") == 21, "complete Researcher collection");
+var lightPalettes = WorkspacePreferences.Palettes.Where(palette => palette.Colors.UsesLightControls).ToArray();
+Check(lightPalettes.Length == 48 && lightPalettes.GroupBy(palette => palette.Category).Count() == 6 &&
+    lightPalettes.GroupBy(palette => palette.Category).All(group => group.Count() == 8), "six distinct light collections");
+Check(!WorkspacePreferences.Default.UsesLightControls && lightPalettes.All(palette => palette.Colors.IsValid), "default stays dark; light palette contrast");
+var customLight = WorkspacePreferences.Default with { Background = "#FFFFFF", Toolbar = "#F2F2F2", Selection = "#DDDDDD", TextColor = "#202020", Accent = "#234567" };
+Check(customLight.IsValid && customLight.UsesLightControls && customLight.PaletteName() is null &&
+    System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>(System.Text.Json.JsonSerializer.Serialize(customLight)) is { UsesLightControls: true }, "custom light colors infer native appearance without extra persisted state");
+Check(!(customLight with { Background = "invalid" }).UsesLightControls, "invalid draft color is safe");
 Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Study") == 23 &&
     WorkspacePreferences.Palettes.Count(palette => palette.Category == "Near black") == 23,
     "complete study and near-black collections");

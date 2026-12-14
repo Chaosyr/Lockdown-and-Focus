@@ -4,7 +4,7 @@
         xmlns:local="clr-namespace:Lockdown_and_Focus"
         Title="Lockdown and Focus" Width="1200" Height="800" MinWidth="640" MinHeight="420"
         WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="NoResize" WindowState="Maximized"
-        FontSize="14" Background="{DynamicResource WorkspaceHeaderBrush}">
+        FontSize="14" Background="{DynamicResource WorkspaceHeaderBrush}" Foreground="{DynamicResource WorkspaceTextBrush}">
     <Window.Resources>
         <FontFamily x:Key="WorkspaceHeadingFont">Segoe UI</FontFamily>
         <SolidColorBrush x:Key="WorkspaceHeaderBrush" Color="#202020"/>
