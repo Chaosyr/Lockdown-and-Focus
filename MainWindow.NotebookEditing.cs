@@ -1,0 +1,488 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+
+namespace Lockdown_and_Focus;
+
+public partial class MainWindow
+{
+    private bool secondNotebookTarget;
+    private bool formattedNotebookTarget;
+    private bool refreshingFormatted;
+    private readonly Dictionary<RichTextBox, FormattedState> formattedStates = new();
+    private readonly Dictionary<TextBox, TextBox> spellingProbes = new();
+    private readonly Dictionary<TextBox, string> spellingSources = new();
+    private readonly Dictionary<TextBox, NotebookSpellingAdorner> spellingAdorners = new();
+
+    /// <summary>Current source is selected by the last focused editor, not by a toolbar button.</summary>
+    private TextBox ActiveNotebookSource => splitNotebook && secondNotebookTarget ? NotebookSecondText : NotebookText;
+    private Guid ActiveNotebookPageId => splitNotebook && secondNotebookTarget ? secondNotebookPageId : notebookPageId;
+    private RichTextBox ActiveNotebookRich => splitNotebook && secondNotebookTarget ? NotebookRichSecond : NotebookRichPrimary;
+    private NotebookPage ActiveNotebookPage() => NotebookWorkspace.Pages(companion).FirstOrDefault(page => page.Id == ActiveNotebookPageId) ?? CurrentNotebookPage();
+
+    /// <summary>Associates each rendered view with its exact original source and verified editable runs.</summary>
+    private sealed record FormattedState(string Source, (Run Run, int Start)[] Runs);
+
+    /// <summary>Wires both raw and formatted surfaces to common page-aware tools and local spelling.</summary>
+    private void InitializeNotebookEditing()
+    {
+        foreach (var item in new[] { (Source: NotebookText, Rich: NotebookRichPrimary, Second: false), (Source: NotebookSecondText, Rich: NotebookRichSecond, Second: true) })
+        {
+            item.Source.GotKeyboardFocus += (_, _) => SetNotebookTarget(item.Second, false);
+            item.Rich.GotKeyboardFocus += (_, _) => SetNotebookTarget(item.Second, true);
+            item.Rich.SelectionChanged += (_, _) =>
+            {
+                if (refreshingFormatted || !item.Rich.IsKeyboardFocusWithin) return;
+                if (TryFormattedRange(item.Rich, out int start, out int length))
+                    item.Source.Select(start, length);
+                QueueNotebookAnalysis();
+            };
+            item.Rich.PreviewTextInput += (_, e) =>
+            {
+                if (e.Text.Length == 0) return;
+                e.Handled = true;
+                SetNotebookTarget(item.Second, true);
+                EditFormattedText(e.Text);
+            };
+            item.Rich.PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key is not (Key.Back or Key.Delete or Key.Enter or Key.Tab)) return;
+                if (e.Key == Key.Tab) return;
+                e.Handled = true;
+                SetNotebookTarget(item.Second, true);
+                EditFormattedText(e.Key == Key.Enter ? Environment.NewLine + Environment.NewLine : "", e.Key);
+            };
+            item.Rich.CommandBindings.Add(new CommandBinding(ApplicationCommands.Paste, (_, _) =>
+            {
+                SetNotebookTarget(item.Second, true);
+                try { if (Clipboard.ContainsText()) EditFormattedText(Clipboard.GetText()); }
+                catch (Exception exception) { Status.Text = exception.Message; }
+            }, (_, e) => { e.CanExecute = true; e.Handled = true; }));
+            item.Rich.CommandBindings.Add(new CommandBinding(ApplicationCommands.Cut, (_, _) =>
+            {
+                SetNotebookTarget(item.Second, true);
+                if (!TryFormattedRange(item.Rich, out _, out int length) || length == 0) return;
+                try { Clipboard.SetText(item.Rich.Selection.Text); EditFormattedText(""); }
+                catch (Exception exception) { Status.Text = exception.Message; }
+            }, (_, e) => { e.CanExecute = !item.Rich.Selection.IsEmpty; e.Handled = true; }));
+            foreach (var command in new[] { ApplicationCommands.Undo, ApplicationCommands.Redo })
+            {
+                var captured = command;
+                item.Rich.CommandBindings.Add(new CommandBinding(captured, (_, _) =>
+                {
+                    SetNotebookTarget(item.Second, true);
+                    if (captured == ApplicationCommands.Undo && item.Source.CanUndo) item.Source.Undo();
+                    else if (captured == ApplicationCommands.Redo && item.Source.CanRedo) item.Source.Redo();
+                    RestoreNotebookSelection();
+                }, (_, e) => { e.CanExecute = captured == ApplicationCommands.Undo ? item.Source.CanUndo : item.Source.CanRedo; e.Handled = true; }));
+            }
+            item.Source.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, _) =>
+            {
+                if (workspacePreferences.NotebookSpellCheck && item.Source.IsVisible)
+                    QueueNotebookAnalysis();
+            }));
+            item.Source.ContextMenu = new ContextMenu();
+            item.Source.ContextMenu.Opened += (_, _) => BuildSourceSpellingMenu(item.Source, item.Second);
+            item.Rich.ContextMenu = new ContextMenu();
+            item.Rich.ContextMenu.Opened += (_, _) =>
+            {
+                SetNotebookTarget(item.Second, true);
+                var menu = item.Rich.ContextMenu;
+                menu.Items.Clear();
+                var copy = new MenuItem { Header = "Copy", Command = ApplicationCommands.Copy, CommandTarget = item.Rich };
+                menu.Items.Add(copy);
+                var paste = new MenuItem { Header = "Paste plain text", Command = ApplicationCommands.Paste, CommandTarget = item.Rich };
+                menu.Items.Add(paste);
+                var spelling = new MenuItem { Header = "Review spelling…" };
+                spelling.Click += (_, _) => NotebookSpellingReview_Click(this, new RoutedEventArgs());
+                menu.Items.Add(spelling);
+            };
+        }
+    }
+
+    /// <summary>Clears page selection and transient projections at task teardown.</summary>
+    private void ClearNotebookEditing()
+    {
+        secondNotebookTarget = formattedNotebookTarget = false;
+        formattedStates.Clear();
+        NotebookRichMode.IsChecked = false;
+        NotebookRichPrimary.Document = new FlowDocument();
+        NotebookRichSecond.Document = new FlowDocument();
+        foreach (var probe in spellingProbes.Values) probe.Clear();
+        spellingSources.Clear();
+        foreach (var adorner in spellingAdorners.Values) adorner.SetErrors(Array.Empty<(int, int)>());
+    }
+
+    /// <summary>Maintains target identity across focus moving to toolbar, dialogs or search fields.</summary>
+    private void SetNotebookTarget(bool second, bool formatted)
+    {
+        bool next = second && splitNotebook;
+        bool changed = next != secondNotebookTarget;
+        secondNotebookTarget = next;
+        formattedNotebookTarget = formatted && NotebookRichMode.IsChecked == true;
+        if (changed && NotebookSearchPanel is not null)
+        {
+            NotebookSearchPanel.Visibility = NotebookOutlinePanel.Visibility = Visibility.Collapsed;
+            NotebookOutlineList.ItemsSource = null;
+        }
+        if (activeTask is not null && !closing && !synchronizingNotebook)
+            QueueNotebookAnalysis();
+    }
+
+    private void NotebookRichMode_Click(object sender, RoutedEventArgs e)
+    {
+        formattedNotebookTarget = NotebookRichMode.IsChecked == true;
+        ApplyNotebookPaneLayout();
+        RestoreNotebookSelection();
+    }
+
+    /// <summary>Shows formatted editing in the preview or as a replacement for each source pane.</summary>
+    private void ApplyFormattedLayout(bool preview)
+    {
+        bool rich = NotebookRichMode.IsChecked == true;
+        Grid.SetRow(NotebookRichPrimary, preview ? 2 : 0);
+        NotebookRichPrimary.Visibility = rich ? Visibility.Visible : Visibility.Collapsed;
+        NotebookText.Visibility = !rich || preview ? Visibility.Visible : Visibility.Collapsed;
+        NotebookRichSecond.Visibility = rich && splitNotebook ? Visibility.Visible : Visibility.Collapsed;
+        NotebookSecondText.Visibility = rich && splitNotebook ? Visibility.Collapsed : Visibility.Visible;
+        if (!rich) formattedNotebookTarget = false;
+    }
+
+    /// <summary>Enumerates WPF runs without visiting generated embedded controls.</summary>
+    private static IEnumerable<Run> DocumentRuns(FlowDocument document)
+    {
+        for (TextPointer? pointer = document.ContentStart; pointer is not null && pointer.CompareTo(document.ContentEnd) < 0;
+             pointer = pointer.GetNextContextPosition(LogicalDirection.Forward))
+            if (pointer.GetPointerContext(LogicalDirection.Forward) == TextPointerContext.ElementStart &&
+                pointer.GetAdjacentElement(LogicalDirection.Forward) is Run run)
+                yield return run;
+    }
+
+    /// <summary>Rebuilds a rendered page only when source or typography changes.</summary>
+    private void RefreshFormattedEditors()
+    {
+        if (NotebookRichMode is null || NotebookRichMode.IsChecked != true || closing || activeTask is null || refreshingFormatted) return;
+        refreshingFormatted = true;
+        try
+        {
+            foreach (var pair in new[] { (Rich: NotebookRichPrimary, Source: NotebookText), (Rich: NotebookRichSecond, Source: NotebookSecondText) })
+            {
+                if (pair.Rich == NotebookRichSecond && !splitNotebook) continue;
+                string source = pair.Source.Text;
+                double size = workspacePreferences.NotebookFontSize;
+                if (formattedStates.TryGetValue(pair.Rich, out var prior) && prior.Source == source && pair.Rich.Document.FontSize == size)
+                    continue;
+                var document = NotebookMarkdown.Render(source);
+                double scale = size / 14.0;
+                foreach (Run run in DocumentRuns(document))
+                    if (run.ReadLocalValue(TextElement.FontSizeProperty) is double value) run.FontSize = value * scale;
+                foreach (var paragraph in document.Blocks.OfType<Paragraph>())
+                    if (paragraph.ReadLocalValue(TextElement.FontSizeProperty) is double value) paragraph.FontSize = value * scale;
+                document.FontSize = size;
+                var map = new NotebookSourceMap(source, NotebookMarkdownParser.ExpandDiscordQuote(source));
+                var runs = DocumentRuns(document).Where(run => run.Tag is NotebookRenderedSpan).Select(run =>
+                {
+                    bool valid = map.TryLiteral((NotebookRenderedSpan)run.Tag, run.Text, out int start);
+                    return (Run: run, Start: valid ? start : -1);
+                }).Where(item => item.Start >= 0).ToArray();
+                pair.Rich.Document = document;
+                formattedStates[pair.Rich] = new FormattedState(source, runs);
+                SelectRendered(pair.Rich, pair.Source.SelectionStart, pair.Source.SelectionLength);
+            }
+        }
+        catch (Exception exception) { Status.Text = "Formatted editor unavailable; use Markdown source: " + exception.Message; }
+        finally { refreshingFormatted = false; }
+    }
+
+    /// <summary>Maps an edit only when its endpoints belong to the same verified literal run.</summary>
+    private bool TryFormattedRange(RichTextBox rich, out int start, out int length)
+    {
+        start = length = 0;
+        if (!formattedStates.TryGetValue(rich, out var state)) return false;
+        var source = rich == NotebookRichSecond ? NotebookSecondText : NotebookText;
+        if (state.Source != source.Text) return false;
+        foreach (var item in state.Runs)
+        {
+            if (rich.Selection.Start.CompareTo(item.Run.ContentStart) < 0 || rich.Selection.End.CompareTo(item.Run.ContentEnd) > 0) continue;
+            int from = item.Run.ContentStart.GetOffsetToPosition(rich.Selection.Start);
+            int to = item.Run.ContentStart.GetOffsetToPosition(rich.Selection.End);
+            if (from < 0 || to < from || to > item.Run.Text.Length) continue;
+            start = item.Start + from; length = to - from;
+            return true;
+        }
+        if (state.Source.Length == 0 && rich.Selection.IsEmpty) return true;
+        return false;
+    }
+
+    /// <summary>Restores a source selection in a rendered literal when a verified mapping exists.</summary>
+    private bool SelectRendered(RichTextBox rich, int start, int length)
+    {
+        if (!formattedStates.TryGetValue(rich, out var state)) return false;
+        foreach (var item in state.Runs)
+        {
+            if (start < item.Start || (long)start + length > (long)item.Start + item.Run.Text.Length) continue;
+            var a = item.Run.ContentStart.GetPositionAtOffset(start - item.Start);
+            var b = item.Run.ContentStart.GetPositionAtOffset(start - item.Start + length);
+            if (a is null || b is null) continue;
+            rich.Selection.Select(a, b);
+            return true;
+        }
+        return state.Source.Length == 0 && start == 0 && length == 0;
+    }
+
+    /// <summary>Synchronizes a verified formatted selection to the active source before toolbar commands.</summary>
+    private bool PrepareActiveSourceSelection()
+    {
+        if (!formattedNotebookTarget || NotebookRichMode.IsChecked != true) return true;
+        if (!TryFormattedRange(ActiveNotebookRich, out int start, out int length))
+        {
+            Status.Text = "This selection crosses generated Markdown structure. Switch off Edit formatted to edit its exact source.";
+            return false;
+        }
+        ActiveNotebookSource.Select(start, length);
+        return true;
+    }
+
+    /// <summary>Returns to the active editor, falling back to exact source when a rendered selection is not representable.</summary>
+    private void RestoreNotebookSelection()
+    {
+        var source = ActiveNotebookSource;
+        if (formattedNotebookTarget && NotebookRichMode.IsChecked == true)
+        {
+            RefreshFormattedEditors();
+            if (SelectRendered(ActiveNotebookRich, source.SelectionStart, source.SelectionLength))
+            {
+                ActiveNotebookRich.Focus();
+                return;
+            }
+            NotebookRichMode.IsChecked = false;
+            formattedNotebookTarget = false;
+            ApplyNotebookPaneLayout();
+        }
+        source.Focus();
+        source.ScrollToLine(source.GetLineIndexFromCharacterIndex(source.SelectionStart));
+        RefreshNotebookCounts();
+    }
+
+    /// <summary>Performs direct rich-text typing, cut, paste and deletion as a normal source undo unit.</summary>
+    private void EditFormattedText(string text, Key? key = null)
+    {
+        if (closing || activeTask is null || !PrepareActiveSourceSelection()) return;
+        var source = ActiveNotebookSource;
+        int start = source.SelectionStart, length = source.SelectionLength;
+        if (length == 0 && key is (Key.Back or Key.Delete))
+        {
+            // Restrict deletion to the literal under the caret; never remove hidden delimiters by accident.
+            var rich = ActiveNotebookRich;
+            var state = formattedStates[rich];
+            var item = state.Runs.FirstOrDefault(value => start >= value.Start && start <= value.Start + value.Run.Text.Length);
+            if (item.Run is null) return;
+            int local = start - item.Start;
+            int[] boundaries = StringInfo.ParseCombiningCharacters(item.Run.Text);
+            if (key == Key.Back)
+            {
+                if (local == 0) { Status.Text = "Use Markdown source to remove a structural boundary."; return; }
+                int before = boundaries.LastOrDefault(value => value < local);
+                length = local - before; start = item.Start + before;
+            }
+            else
+            {
+                if (local == item.Run.Text.Length) { Status.Text = "Use Markdown source to remove a structural boundary."; return; }
+                int after = boundaries.FirstOrDefault(value => value > local, item.Run.Text.Length);
+                length = after - local;
+            }
+        }
+        string replacement = NotebookSourceMap.Escape(text);
+        source.Select(start, length);
+        source.SelectedText = replacement;
+        source.Select(start + replacement.Length, 0);
+        RefreshFormattedEditors();
+        RestoreNotebookSelection();
+    }
+
+    /// <summary>Uses native local WPF spelling on an equal-offset prose-only projection, never on Markdown syntax.</summary>
+    private TextBox SpellingProbe(TextBox source)
+    {
+        if (!spellingProbes.TryGetValue(source, out var probe))
+        {
+            probe = new TextBox { Language = source.Language, AcceptsReturn = true };
+            probe.SpellCheck.IsEnabled = true;
+            spellingProbes[source] = probe;
+        }
+        if (!spellingSources.TryGetValue(source, out string? previous) || previous != source.Text)
+        {
+            probe.Text = NotebookMarkdownParser.SpellingText(source.Text);
+            spellingSources[source] = source.Text;
+        }
+        return probe;
+    }
+
+    /// <summary>Collects native spelling ranges inside a source interval, with no document-length ceiling.</summary>
+    private static IEnumerable<(int Start, int Length)> SpellingRanges(TextBox probe, int start, int end)
+    {
+        for (int index = start; index < end;)
+        {
+            int next = probe.GetNextSpellingErrorCharacterIndex(index, LogicalDirection.Forward);
+            if (next < 0 || next >= end) yield break;
+            int length = probe.GetSpellingErrorLength(next);
+            if (length > 0) yield return (next, length);
+            index = next + Math.Max(1, length);
+        }
+    }
+
+    /// <summary>Paints only visible source spelling ranges; the full document remains available to Review spelling.</summary>
+    private void RefreshNotebookSpelling()
+    {
+        if (NotebookText is null || NotebookSecondText is null || closing || activeTask is null) return;
+        foreach (TextBox source in new[] { NotebookText, NotebookSecondText })
+        {
+            try
+            {
+                if (!spellingAdorners.TryGetValue(source, out var adorner) && AdornerLayer.GetAdornerLayer(source) is { } layer)
+                {
+                    adorner = new NotebookSpellingAdorner(source);
+                    layer.Add(adorner);
+                    spellingAdorners[source] = adorner;
+                }
+                if (adorner is null) continue;
+                if (!workspacePreferences.NotebookSpellCheck || !source.IsVisible || source.Text.Length == 0)
+                {
+                    adorner.SetErrors(Array.Empty<(int, int)>());
+                    continue;
+                }
+                int first = source.GetFirstVisibleLineIndex(), last = source.GetLastVisibleLineIndex();
+                if (first < 0 || last < first) continue;
+                int start = Math.Max(0, source.GetCharacterIndexFromLineIndex(first));
+                int end = last + 1 < source.LineCount ? source.GetCharacterIndexFromLineIndex(last + 1) : source.Text.Length;
+                adorner.SetErrors(SpellingRanges(SpellingProbe(source), start, end).ToArray());
+            }
+            catch (Exception exception) { System.Diagnostics.Debug.WriteLine("Notebook spelling: " + exception.Message); }
+        }
+    }
+
+    /// <summary>Applies a spelling correction only if the original page and exact text still match.</summary>
+    private void CorrectNotebookSpelling(TextBox source, string expected, int start, int length, string replacement)
+    {
+        if (closing || activeTask is null || source.Text != expected) return;
+        source.Select(start, length);
+        source.SelectedText = replacement;
+        source.Select(start, replacement.Length);
+        RestoreNotebookSelection();
+        RefreshNotebookSpelling();
+    }
+
+    /// <summary>Preserves ordinary text commands and offers native suggestions only for prose.</summary>
+    private void BuildSourceSpellingMenu(TextBox source, bool second)
+    {
+        SetNotebookTarget(second, false);
+        var menu = source.ContextMenu;
+        menu.Items.Clear();
+        if (workspacePreferences.NotebookSpellCheck && source.Text.Length > 0)
+        {
+            try
+            {
+                int position = source.GetCharacterIndexFromPoint(Mouse.GetPosition(source), true);
+                if (position < 0) position = source.SelectionStart;
+                if (position < source.Text.Length)
+                {
+                    var probe = SpellingProbe(source);
+                    var error = probe.GetSpellingError(position);
+                    int start = probe.GetSpellingErrorStart(position), length = probe.GetSpellingErrorLength(position);
+                    if (error is not null && start >= 0 && length > 0)
+                    {
+                        string expected = source.Text;
+                        foreach (string suggestion in error.Suggestions)
+                        {
+                            var item = new MenuItem { Header = suggestion };
+                            item.Click += (_, _) => CorrectNotebookSpelling(source, expected, start, length, suggestion);
+                            menu.Items.Add(item);
+                        }
+                        var ignore = new MenuItem { Header = "Ignore all in this session" };
+                        ignore.Click += (_, _) => { error.IgnoreAll(); RefreshNotebookSpelling(); };
+                        menu.Items.Add(ignore);
+                        menu.Items.Add(new Separator());
+                    }
+                }
+            }
+            catch (Exception exception) { System.Diagnostics.Debug.WriteLine(exception.Message); }
+        }
+        foreach (var command in new[] { ApplicationCommands.Cut, ApplicationCommands.Copy, ApplicationCommands.Paste, ApplicationCommands.SelectAll })
+            menu.Items.Add(new MenuItem { Header = command.Text, Command = command, CommandTarget = source });
+    }
+
+    /// <summary>Reviews the next native spelling error in the active page, excluding Markdown and technical ranges.</summary>
+    private void NotebookSpellingReview_Click(object sender, RoutedEventArgs e)
+    {
+        if (closing || activeTask is null || !workspacePreferences.NotebookSpellCheck) return;
+        var source = ActiveNotebookSource;
+        string original = source.Text;
+        try
+        {
+            var probe = SpellingProbe(source);
+            int offset = source.SelectionStart + source.SelectionLength;
+            var next = SpellingRanges(probe, offset, original.Length).Concat(SpellingRanges(probe, 0, offset)).FirstOrDefault();
+            if (next.Length == 0) { Status.Text = "No spelling errors found in notebook prose."; return; }
+            var error = probe.GetSpellingError(next.Start);
+            if (error is null) return;
+            var dialog = WriterDialog("Review spelling", "Local spelling suggestions for the active notebook page.", out var panel);
+            panel.Children.Add(new TextBlock { Text = original.Substring(next.Start, next.Length), TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold });
+            string? replacement = null;
+            bool ignore = false;
+            foreach (string suggestion in error.Suggestions)
+                WriterAction(panel, suggestion, () => { replacement = suggestion; dialog.DialogResult = true; });
+            WriterAction(panel, "Ignore all in this session", () => { ignore = true; dialog.DialogResult = true; });
+            WriterAction(panel, "Select in notebook", () => dialog.DialogResult = true);
+            panel.Children.Add(new Button { Content = "Cancel", IsCancel = true });
+            if (WorkspaceDialog.Show(dialog, this) != true || closing || activeTask is null || source.Text != original) return;
+            if (replacement is not null) CorrectNotebookSpelling(source, original, next.Start, next.Length, replacement);
+            else
+            {
+                if (ignore) error.IgnoreAll();
+                source.Select(next.Start, next.Length);
+                RestoreNotebookSelection();
+                RefreshNotebookSpelling();
+            }
+        }
+        catch (Exception exception) { Status.Text = "Local spelling unavailable: " + exception.Message; }
+    }
+}
+
+/// <summary>Non-interactive spelling marks drawn only over currently visible source characters.</summary>
+internal sealed class NotebookSpellingAdorner : Adorner
+{
+    private readonly TextBox source;
+    private (int Start, int Length)[] errors = Array.Empty<(int, int)>();
+    internal NotebookSpellingAdorner(TextBox source) : base(source)
+    {
+        this.source = source;
+        IsHitTestVisible = false;
+    }
+
+    internal void SetErrors((int Start, int Length)[] value)
+    {
+        errors = value;
+        InvalidateVisual();
+    }
+
+    protected override void OnRender(DrawingContext drawingContext)
+    {
+        var pen = new Pen(SystemParameters.HighContrast ? SystemColors.WindowTextBrush : Brushes.IndianRed, 1);
+        drawingContext.PushClip(new RectangleGeometry(new Rect(RenderSize)));
+        foreach (var error in errors)
+        {
+            if (error.Start < 0 || error.Start + error.Length > source.Text.Length) continue;
+            for (int i = error.Start; i < error.Start + error.Length; i++)
+            {
+                Rect a = source.GetRectFromCharacterIndex(i, false), b = source.GetRectFromCharacterIndex(i, true);
+                if (a.IsEmpty || b.IsEmpty || a.Bottom < 0 || a.Top > RenderSize.Height) continue;
+                double y = a.Bottom - 1;
+                drawingContext.DrawLine(pen, new Point(a.X, y), new Point(b.X, y));
+            }
+        }
+        drawingContext.Pop();
+    }
+}

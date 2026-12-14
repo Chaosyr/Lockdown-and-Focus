@@ -30,6 +30,8 @@ internal static class NotebookMarkdown
         document.SetResourceReference(TextElement.ForegroundProperty, "WorkspaceTextBrush");
         foreach (Md.Block block in parsed.Document)
             AddBlock(document.Blocks, block, parsed.Source);
+        if (document.Blocks.Count == 0)
+            document.Blocks.Add(new Paragraph(new Run("") { Tag = new NotebookRenderedSpan(0, 0) }));
         return document;
     }
 
@@ -140,7 +142,7 @@ internal static class NotebookMarkdown
     private static void AddTable(BlockCollection target, Mt.Table parsed, string source)
     {
         int count = parsed.ColumnDefinitions.Count;
-        if (count == 0 || count > 64)
+        if (count == 0)
         {
             target.Add(new Paragraph(new Run(SourceText(source, parsed.Span.Start, parsed.Span.End))));
             return;
@@ -209,7 +211,7 @@ internal static class NotebookMarkdown
                 literal.Content.ToString().StartsWith("-# ", StringComparison.Ordinal))
             {
                 small = new Span { FontSize = 11 };
-                small.Inlines.Add(new Run(literal.Content.ToString()[3..]));
+                small.Inlines.Add(new Run(literal.Content.ToString()[3..]) { Tag = new NotebookRenderedSpan(literal.Span.Start + 3, literal.Span.End + 1) });
                 target.Add(small);
             }
             else
@@ -224,7 +226,7 @@ internal static class NotebookMarkdown
         switch (inline)
         {
             case Mi.LiteralInline literal:
-                target.Add(new Run(literal.Content.ToString()));
+                target.Add(new Run(literal.Content.ToString()) { Tag = new NotebookRenderedSpan(literal.Span.Start, literal.Span.End + 1) });
                 break;
             case Mi.HtmlEntityInline entity:
                 target.Add(new Run(entity.Transcoded.ToString()));

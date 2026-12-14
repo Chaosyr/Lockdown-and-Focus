@@ -1123,6 +1123,8 @@ public partial class MainWindow : Window
         notebookAnalysisTimer.Stop();
         RefreshNotebookCounts();
         RefreshNotebookPreview();
+        RefreshFormattedEditors();
+        RefreshNotebookSpelling();
         UpdateNotebookStatus();
     }
 
@@ -1145,9 +1147,9 @@ public partial class MainWindow : Window
     /// <summary>Updates selected-text statistics without saving notes or recreating the preview.</summary>
     private void NotebookSelection_Changed(object sender, RoutedEventArgs e)
     {
-        if (!synchronizingNotebook && !closing && activeTask is not null)
+        if (!synchronizingNotebook && !synchronizingSecondNotebook && !closing && activeTask is not null && sender == ActiveNotebookSource)
         {
-            if (NotebookText.Text.Length < 50000 && NotebookText.SelectionLength < 50000 && !notebookAnalysisTimer.IsEnabled)
+            if (ActiveNotebookSource.Text.Length < 50000 && ActiveNotebookSource.SelectionLength < 50000 && !notebookAnalysisTimer.IsEnabled)
                 RefreshNotebookCounts();
             else
                 QueueNotebookAnalysis();
@@ -1157,11 +1159,12 @@ public partial class MainWindow : Window
     /// <summary>Displays live total or selected/total counts, independently of checkpoint storage.</summary>
     private void RefreshNotebookCounts()
     {
-        if (NotebookCounts is null || NotebookText is null)
+        if (NotebookCounts is null || NotebookText is null || NotebookSecondText is null)
             return;
         try
         {
-            string source = NotebookText.Text;
+            NotebookActivePaneLabel.Text = splitNotebook ? "Tools: " + ActiveNotebookPage().Title + (secondNotebookTarget ? " (lower pane)" : " (upper pane)") : "";
+            string source = ActiveNotebookSource.Text;
             if (!string.Equals(notebookCountSource, source, StringComparison.Ordinal))
             {
                 notebookTotalCounts = NotebookMarkup.CountText(source);
@@ -1169,9 +1172,9 @@ public partial class MainWindow : Window
             }
             var total = notebookTotalCounts;
             string tooltip = $"Whole note: {total.Words:N0} words · {total.Characters:N0} characters ({total.NonWhitespaceCharacters:N0} excluding whitespace) · {total.Paragraphs:N0} paragraphs.";
-            if (NotebookText.SelectionLength > 0)
+            if (ActiveNotebookSource.SelectionLength > 0)
             {
-                var selected = NotebookMarkup.CountText(NotebookText.SelectedText);
+                var selected = NotebookMarkup.CountText(ActiveNotebookSource.SelectedText);
                 NotebookCounts.Text = $"{selected.Words:N0}/{total.Words:N0} words · {selected.Characters:N0}/{total.Characters:N0} chars · {selected.Paragraphs:N0}/{total.Paragraphs:N0} paragraphs";
                 tooltip += $"\nSelection: {selected.Words:N0} words · {selected.Characters:N0} characters ({selected.NonWhitespaceCharacters:N0} excluding whitespace) · {selected.Paragraphs:N0} paragraphs.";
             }
@@ -1194,13 +1197,13 @@ public partial class MainWindow : Window
         if (NotebookSearchPanel.Visibility == Visibility.Visible)
         {
             NotebookSearchPanel.Visibility = Visibility.Collapsed;
-            NotebookText.Focus();
+            RestoreNotebookSelection();
             return;
         }
         NotebookOutlinePanel.Visibility = Visibility.Collapsed;
         NotebookSearchPanel.Visibility = Visibility.Visible;
-        if (NotebookText.SelectedText.Length is > 0 and <= 256 && !NotebookText.SelectedText.Contains('\n'))
-            NotebookSearchInput.Text = NotebookText.SelectedText;
+        if (PrepareActiveSourceSelection() && ActiveNotebookSource.SelectedText.Length > 0 && !ActiveNotebookSource.SelectedText.Contains('\n'))
+            NotebookSearchInput.Text = ActiveNotebookSource.SelectedText;
         NotebookSearchStatus.Text = "";
         NotebookSearchInput.Focus();
         NotebookSearchInput.SelectAll();
@@ -1214,14 +1217,14 @@ public partial class MainWindow : Window
         if (NotebookOutlinePanel.Visibility == Visibility.Visible)
         {
             NotebookOutlinePanel.Visibility = Visibility.Collapsed;
-            NotebookText.Focus();
+            ActiveNotebookSource.Focus();
             return;
         }
         NotebookSearchPanel.Visibility = Visibility.Collapsed;
         NotebookOutlinePanel.Visibility = Visibility.Visible;
         try
         {
-            var headings = NotebookMarkdownParser.Outline(NotebookText.Text);
+            var headings = NotebookMarkdownParser.Outline(ActiveNotebookSource.Text);
             NotebookOutlineList.ItemsSource = headings;
             NotebookOutlineList.SelectedIndex = headings.Length > 0 ? 0 : -1;
             NotebookOutlineStatus.Text = headings.Length == 0 ? "No top-level headings yet." : $"{headings.Length} heading(s)";
@@ -1239,7 +1242,7 @@ public partial class MainWindow : Window
     {
         if (closing || activeTask is null || NotebookOutlineList.SelectedItem is not NotebookMarkdownParser.OutlineHeading heading)
             return;
-        string source = NotebookText.Text;
+        string source = ActiveNotebookSource.Text;
         int offset = 0;
         for (int line = 0; line < heading.Line && offset < source.Length; line++)
         {
@@ -1251,9 +1254,9 @@ public partial class MainWindow : Window
                 offset++;
         }
         NotebookOutlinePanel.Visibility = Visibility.Collapsed;
-        NotebookText.Focus();
-        NotebookText.Select(offset, 0);
-        NotebookText.ScrollToLine(NotebookText.GetLineIndexFromCharacterIndex(offset));
+        ActiveNotebookSource.Focus();
+        ActiveNotebookSource.Select(offset, 0);
+        ActiveNotebookSource.ScrollToLine(ActiveNotebookSource.GetLineIndexFromCharacterIndex(offset));
     }
 
     /// <summary>Handles search-local Enter, Shift+Enter and Escape.</summary>
@@ -1288,16 +1291,16 @@ public partial class MainWindow : Window
             NotebookSearchStatus.Text = "Enter text to find.";
             return;
         }
-        int match = NotebookMarkup.Find(NotebookText.Text, query, NotebookText.SelectionStart, NotebookText.SelectionLength, previous);
+        int match = NotebookMarkup.Find(ActiveNotebookSource.Text, query, ActiveNotebookSource.SelectionStart, ActiveNotebookSource.SelectionLength, previous);
         if (match < 0)
         {
             NotebookSearchStatus.Text = "No matching text.";
             return;
         }
-        NotebookText.Focus();
-        NotebookText.Select(match, query.Length);
-        NotebookText.ScrollToLine(NotebookText.GetLineIndexFromCharacterIndex(match));
-        NotebookSearchStatus.Text = $"Match at line {NotebookText.GetLineIndexFromCharacterIndex(match) + 1}.";
+        ActiveNotebookSource.Focus();
+        ActiveNotebookSource.Select(match, query.Length);
+        ActiveNotebookSource.ScrollToLine(ActiveNotebookSource.GetLineIndexFromCharacterIndex(match));
+        NotebookSearchStatus.Text = $"Match at line {ActiveNotebookSource.GetLineIndexFromCharacterIndex(match) + 1}.";
     }
 
     /// <summary>Applies native WPF spelling assistance to the source editor only.</summary>
@@ -1306,8 +1309,9 @@ public partial class MainWindow : Window
         NotebookSpellCheckToggle.IsChecked = workspacePreferences.NotebookSpellCheck;
         try
         {
-            NotebookText.SpellCheck.IsEnabled = workspacePreferences.NotebookSpellCheck;
-            NotebookSecondText.SpellCheck.IsEnabled = workspacePreferences.NotebookSpellCheck;
+            NotebookText.SpellCheck.IsEnabled = false;
+            NotebookSecondText.SpellCheck.IsEnabled = false;
+            RefreshNotebookSpelling();
         }
         catch (Exception exception)
         {
@@ -1341,6 +1345,7 @@ public partial class MainWindow : Window
         System.Windows.Documents.TextElement.SetFontSize(NotebookPanel, size);
         NotebookHeading.FontSize = Math.Round(20.0 * size / WorkspacePreferences.Default.NotebookFontSize, 1);
         NotebookPreview.Zoom = 100.0 * size / WorkspacePreferences.Default.NotebookFontSize;
+        RefreshFormattedEditors();
         NotebookFontResetButton.Content = $"{size} DIP";
         NotebookSmallerButton.IsEnabled = size > WorkspacePreferences.MinimumNotebookFontSize;
         NotebookLargerButton.IsEnabled = size < WorkspacePreferences.MaximumNotebookFontSize;
@@ -1376,7 +1381,10 @@ public partial class MainWindow : Window
     private void NotebookMode_Click(object sender, RoutedEventArgs e)
     {
         if (NotebookPreviewMode.IsChecked == true)
+        {
             splitNotebook = false;
+            SetNotebookTarget(false, false);
+        }
         ApplyNotebookPaneLayout();
     }
 
@@ -1385,23 +1393,25 @@ public partial class MainWindow : Window
     {
         if (activeTask is null || closing || sender is not Button { Tag: string operation })
             return;
-        string selected = NotebookText.SelectedText;
+        if (!PrepareActiveSourceSelection()) return;
+        var editor = ActiveNotebookSource;
+        string selected = editor.SelectedText;
         string replacement = NotebookMarkup.Format(operation, selected);
-        int start = NotebookText.SelectionStart;
+        int start = editor.SelectionStart;
         if (operation == "table" || operation == "heading" || operation == "list" || operation == "task")
         {
-            if (start > 0 && NotebookText.Text[start - 1] != '\n')
+            if (start > 0 && editor.Text[start - 1] != '\n')
                 replacement = Environment.NewLine + replacement;
         }
-        NotebookText.SelectedText = replacement;
-        NotebookText.Select(start, replacement.Length);
-        NotebookText.Focus();
+        editor.SelectedText = replacement;
+        editor.Select(start, replacement.Length);
+        RestoreNotebookSelection();
     }
 
     /// <summary>Renders accepted notes without executing markup or loading resources.</summary>
     private void RefreshNotebookPreview()
     {
-        if (NotebookPreviewMode.IsChecked != true)
+        if (NotebookPreviewMode.IsChecked != true || NotebookRichMode.IsChecked == true)
             return;
         try
         {
@@ -1433,7 +1443,7 @@ public partial class MainWindow : Window
     /// <summary>Copies notebook text only on explicit request.</summary>
     private void NotebookCopy_Click(object sender, RoutedEventArgs e)
     {
-        try { Clipboard.SetText(NotebookText.Text); }
+        try { Clipboard.SetText(ActiveNotebookSource.Text); }
         catch (Exception exception) { Status.Text = "Could not copy notebook: " + exception.Message; }
     }
 
@@ -1487,8 +1497,8 @@ public partial class MainWindow : Window
                     companion = companion.Park(NotebookMarkup.Distraction(note.Text));
                 else
                 {
-                    string existing = CurrentNotebookPage().Text;
-                    companion = NotebookWorkspace.SetText(companion, notebookPageId, existing.Length == 0 ? note.Text.Trim() :
+                    string existing = ActiveNotebookPage().Text;
+                    companion = NotebookWorkspace.SetText(companion, ActiveNotebookPageId, existing.Length == 0 ? note.Text.Trim() :
                         existing + Environment.NewLine + Environment.NewLine + note.Text.Trim());
                 }
                 SaveTaskCheckpoint();

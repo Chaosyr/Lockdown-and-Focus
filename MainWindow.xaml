@@ -319,7 +319,7 @@
                             <TextBlock x:Name="NotebookOutlineStatus" TextWrapping="Wrap"/>
                         </StackPanel>
                         <StackPanel x:Name="NotebookSearchPanel" Visibility="Collapsed" Margin="0,0,0,6">
-                            <TextBox x:Name="NotebookSearchInput" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" MaxLength="256"
+                            <TextBox x:Name="NotebookSearchInput" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
                                      AutomationProperties.Name="Find in notebook" PreviewKeyDown="NotebookSearch_KeyDown"/>
                             <WrapPanel Margin="0,4,0,0">
                                 <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Previous" Click="NotebookFindPrevious_Click" Padding="6,2" Margin="0,0,4,4"/>
@@ -330,12 +330,15 @@
                         </StackPanel>
                         <WrapPanel Margin="0,0,0,6">
                             <CheckBox FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookPreviewMode" Content="Live preview" Click="NotebookMode_Click" Margin="0,0,8,4" ToolTip="Show formatted Markdown alongside the editable source."/>
+                            <CheckBox x:Name="NotebookRichMode" Content="Edit formatted" Click="NotebookRichMode_Click" Margin="0,0,8,4"
+                                      FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Type directly in rendered prose and table cells; source remains authoritative."/>
                             <CheckBox x:Name="NotebookSyncToggle" Content="Sync scroll" Click="NotebookSync_Click" Margin="0,0,8,4"
                                       FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Approximately synchronize vertical scrolling by relative position."/>
                             <CheckBox x:Name="NotebookSpellCheckToggle" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
                                       Content="Spelling" Click="NotebookSpellCheck_Click" Margin="0,0,8,4"
                                       AutomationProperties.Name="Check notebook spelling"
                                       ToolTip="Underline spelling errors in the source. Right-click a marked word for suggestions or Ignore All."/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Review spelling…" Click="NotebookSpellingReview_Click" ToolTip="Check the active page's prose and apply local spelling suggestions."/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="B" Tag="bold" FontWeight="Bold" Click="NotebookFormat_Click" ToolTip="Bold selection" AutomationProperties.Name="Bold"/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="I" Tag="italic" FontStyle="Italic" Click="NotebookFormat_Click" ToolTip="Italic selection" AutomationProperties.Name="Italic"/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="U" Tag="underline" Click="NotebookFormat_Click" ToolTip="Underline (__text__)" AutomationProperties.Name="Underline"/>
@@ -351,6 +354,7 @@
                         </WrapPanel>
                     </StackPanel>
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                        <TextBlock x:Name="NotebookActivePaneLabel" TextWrapping="Wrap" Margin="0,0,0,3" Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
                         <TextBlock x:Name="NotebookCounts" Text="0 words · 0 chars · 0 paragraphs" TextWrapping="Wrap" Margin="0,0,0,3"
                                    FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
                                    AutomationProperties.Name="Notebook text statistics"/>
@@ -373,6 +377,9 @@
                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Top"
                                  TextChanged="NotebookText_Changed" SelectionChanged="NotebookSelection_Changed"
                                  AutomationProperties.Name="Task notebook Markdown source" Padding="8"/>
+                        <RichTextBox x:Name="NotebookRichPrimary" Visibility="Collapsed" IsReadOnly="True" IsReadOnlyCaretVisible="True"
+                                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                     AutomationProperties.Name="Formatted primary notebook editor" Padding="4"/>
                         <GridSplitter x:Name="NotebookPreviewSplitter" Grid.Row="1" Height="6" HorizontalAlignment="Stretch" ResizeDirection="Rows"
                                       ResizeBehavior="PreviousAndNext" Visibility="Collapsed" Background="{DynamicResource WorkspaceSeparatorBrush}" DragCompleted="NotebookPreviewResize_Completed" AutomationProperties.Name="Resize Markdown preview"/>
                         <FlowDocumentScrollViewer x:Name="NotebookPreview" Grid.Row="2" Visibility="Collapsed" IsToolBarVisible="False" MinZoom="50" MaxZoom="200"
@@ -384,9 +391,14 @@
                                 <ComboBox x:Name="NotebookSecondList" DisplayMemberPath="Title" SelectionChanged="NotebookSecond_Changed"
                                           FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" AutomationProperties.Name="Second notebook page"/>
                             </DockPanel>
-                            <TextBox x:Name="NotebookSecondText" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                                     FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Padding="8"
-                                     TextChanged="NotebookSecondText_Changed" AutomationProperties.Name="Second notebook Markdown source"/>
+                            <Grid>
+                                <TextBox x:Name="NotebookSecondText" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                         FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Padding="8"
+                                         TextChanged="NotebookSecondText_Changed" SelectionChanged="NotebookSelection_Changed" AutomationProperties.Name="Second notebook Markdown source"/>
+                                <RichTextBox x:Name="NotebookRichSecond" Visibility="Collapsed" IsReadOnly="True" IsReadOnlyCaretVisible="True"
+                                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                             AutomationProperties.Name="Formatted second notebook editor" Padding="4"/>
+                            </Grid>
                         </DockPanel>
                     </Grid>
                 </DockPanel>

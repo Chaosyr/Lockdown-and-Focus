@@ -17,6 +17,7 @@ internal static class NotebookMarkdownParser
     private static MarkdownPipeline CreatePipeline()
     {
         var builder = new MarkdownPipelineBuilder()
+            .UsePreciseSourceLocation()
             .UsePipeTables(new PipeTableOptions { UseGfmRules = true })
             .UseTaskLists()
             .UseEmphasisExtras(EmphasisExtraOptions.Strikethrough)
@@ -82,6 +83,55 @@ internal static class NotebookMarkdownParser
             }
         }
         return string.Join("\n", lines);
+    }
+
+    /// <summary>Projects only actual Markdown prose into an equal-length spelling buffer. Syntax and non-prose remain spaces.</summary>
+    internal static string SpellingText(string source)
+    {
+        var mask = source.Select(character => character is '\r' or '\n' ? character : ' ').ToArray();
+        var document = Markdown.Parse(source, Pipeline);
+        void Inline(Markdig.Syntax.Inlines.ContainerInline? container)
+        {
+            if (container is null)
+                return;
+            foreach (var inline in container)
+            {
+                if (inline is Markdig.Syntax.Inlines.LinkInline link && (link.IsImage || link.IsAutoLink))
+                    continue;
+                if (inline is Markdig.Syntax.Inlines.LiteralInline literal)
+                {
+                    int start = literal.Span.Start, end = literal.Span.End;
+                    if (start >= 0 && end >= start && end < source.Length)
+                        for (int i = start; i <= end; i++)
+                            if (char.IsLetterOrDigit(source[i]) || char.IsWhiteSpace(source[i]) ||
+                                char.GetUnicodeCategory(source[i]) == System.Globalization.UnicodeCategory.NonSpacingMark ||
+                                source[i] is '\'' or '’' or '-')
+                                mask[i] = source[i];
+                }
+                else if (inline is Markdig.Syntax.Inlines.ContainerInline nested)
+                    Inline(nested);
+            }
+        }
+        void Blocks(ContainerBlock blocks)
+        {
+            foreach (Block block in blocks)
+            {
+                if (block is CodeBlock or LinkReferenceDefinition)
+                    continue;
+                if (block is LeafBlock leaf)
+                    Inline(leaf.Inline);
+                else if (block is ContainerBlock nested)
+                    Blocks(nested);
+            }
+        }
+        Blocks(document);
+        // Identifiers and raw URLs may occur as ordinary literal nodes. Exclude these, not arbitrary prose.
+        const string technical = @"(?i:https?://|www\.)[^\s<>]+|[\p{L}\p{N}._%+\-]+@[\p{L}\p{N}.\-]+\.[\p{L}]+|[\p{L}\p{N}]+(?:_[\p{L}\p{N}]+)+|\b[\p{L}][\p{L}\p{N}]*[a-z][A-Z][\p{L}\p{N}]*\b|\b[A-Za-z][A-Za-z0-9]*\.[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*)*\b";
+        foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(source, technical))
+            for (int i = match.Index; i < match.Index + match.Length; i++)
+                if (mask[i] is not ('\r' or '\n'))
+                    mask[i] = ' ';
+        return new string(mask);
     }
 
     /// <summary>Counts parsed paragraphs, including prose inside lists and quotes but excluding headings, code and tables.</summary>

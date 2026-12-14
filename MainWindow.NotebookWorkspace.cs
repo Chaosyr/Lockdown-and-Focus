@@ -26,6 +26,7 @@ public partial class MainWindow
         catch (Exception exception) { Status.Text = "Could not load notebook layout: " + exception.Message; }
         notebookWidth = notebookLayout.Width;
         NotebookSyncToggle.IsChecked = notebookLayout.SyncScroll;
+        InitializeNotebookEditing();
         notebookAnalysisTimer.Tick += (_, _) =>
         {
             notebookAnalysisTimer.Stop();
@@ -33,6 +34,8 @@ public partial class MainWindow
                 return;
             RefreshNotebookCounts();
             RefreshNotebookPreview();
+            RefreshFormattedEditors();
+            RefreshNotebookSpelling();
         };
         NotebookText.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, args) =>
         {
@@ -82,6 +85,7 @@ public partial class MainWindow
         if (synchronizingNotebook || closing || activeTask is null || NotebookPageList.SelectedItem is not NotebookPage page || page.Id == notebookPageId)
             return;
         notebookPageId = page.Id;
+        SetNotebookTarget(false, false);
         NotebookSearchPanel.Visibility = NotebookOutlinePanel.Visibility = Visibility.Collapsed;
         NotebookOutlineList.ItemsSource = null;
         SynchronizeNotebook();
@@ -101,8 +105,8 @@ public partial class MainWindow
             menu.Items.Add(item);
         }
         Add("New page…", () => EditNotebookPageName(false));
-        Add("Rename page…", () => EditNotebookPageName(true), notebookPageId != Guid.Empty);
-        Add("Delete page…", DeleteNotebookPage, notebookPageId != Guid.Empty);
+        Add("Rename active page…", () => EditNotebookPageName(true), ActiveNotebookPageId != Guid.Empty);
+        Add("Delete active page…", DeleteNotebookPage, ActiveNotebookPageId != Guid.Empty);
         menu.Items.Add(new Separator());
         Add("Find and replace…", ShowNotebookReplace);
         Add("Bookmarks…", ShowNotebookBookmarks);
@@ -124,12 +128,12 @@ public partial class MainWindow
     /// <summary>Creates or renames an additional page through an explicit local dialog.</summary>
     private void EditNotebookPageName(bool rename)
     {
-        if (activeTask is null || closing || (rename && notebookPageId == Guid.Empty))
+        if (activeTask is null || closing || (rename && ActiveNotebookPageId == Guid.Empty))
             return;
-        Guid captured = focusSessionId, pageId = notebookPageId;
+        Guid captured = focusSessionId, pageId = ActiveNotebookPageId;
         var dialog = new Window { Title = rename ? "Rename page" : "New notebook page", Width = 440, SizeToContent = SizeToContent.Height };
         var panel = WorkspaceDialog.Heading(dialog.Title, "Note");
-        var input = new TextBox { Text = rename ? CurrentNotebookPage().Title : "", MaxLength = 100, Margin = new Thickness(0, 8, 0, 8) };
+        var input = new TextBox { Text = rename ? ActiveNotebookPage().Title : "", Margin = new Thickness(0, 8, 0, 8) };
         panel.Children.Add(new Label { Content = "Page name", Target = input });
         panel.Children.Add(input);
         var save = new Button { Content = "Save", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding };
@@ -145,6 +149,7 @@ public partial class MainWindow
             companion = companion with { NotebookPages = companion.NotebookPages.Select(page => page.Id == pageId ? page with { Title = title } : page).ToArray() };
         else
         {
+            SetNotebookTarget(false, false);
             notebookPageId = Guid.NewGuid();
             companion = companion with { NotebookPages = companion.NotebookPages.Append(new NotebookPage(notebookPageId, title, "")).ToArray() };
         }
@@ -155,15 +160,18 @@ public partial class MainWindow
     /// <summary>Deletes an extra page only after its current content has been saved for recovery.</summary>
     private void DeleteNotebookPage()
     {
-        if (activeTask is null || closing || notebookPageId == Guid.Empty ||
-            !FocusDialog.Confirm(this, $"Delete page '{CurrentNotebookPage().Title}'? Its previous saved content will be available in bounded revision history.", "Delete page"))
+        if (activeTask is null || closing || ActiveNotebookPageId == Guid.Empty ||
+            !FocusDialog.Confirm(this, $"Delete page '{ActiveNotebookPage().Title}'? Its previous saved content will be available in revision history.", "Delete page"))
             return;
+        Guid deleted = ActiveNotebookPageId;
         SaveTaskCheckpoint();
         if (taskCheckpointPending)
             return;
-        companion = companion with { NotebookPages = companion.NotebookPages.Where(page => page.Id != notebookPageId).ToArray() };
-        notebookBookmarks = notebookBookmarks.Where(mark => mark.PageId != notebookPageId).ToArray();
-        notebookPageId = Guid.Empty;
+        companion = companion with { NotebookPages = companion.NotebookPages.Where(page => page.Id != deleted).ToArray() };
+        notebookBookmarks = notebookBookmarks.Where(mark => mark.PageId != deleted).ToArray();
+        if (notebookPageId == deleted)
+            notebookPageId = Guid.Empty;
+        SetNotebookTarget(false, false);
         SynchronizeNotebook();
         SaveTaskCheckpoint();
     }
@@ -173,7 +181,7 @@ public partial class MainWindow
     {
         if (activeTask is null || closing)
             return;
-        var page = CurrentNotebookPage();
+        var page = ActiveNotebookPage();
         string name = string.Concat(page.Title.Select(character => Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
         var file = new Microsoft.Win32.SaveFileDialog { Filter = "Markdown (*.md)|*.md", DefaultExt = ".md", FileName = name + ".md", OverwritePrompt = true };
         if (file.ShowDialog(this) != true)
@@ -191,7 +199,7 @@ public partial class MainWindow
         var dialog = new Window { Title = "Notebook revision history", Width = 780, Height = 580, MinWidth = 360, MinHeight = 340 };
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var heading = WorkspaceDialog.Heading("Notebook revision history", "History",
-            "Up to 20 previous saved versions across this task's pages. Local recovery copies are separate from session history. Restoring replaces the selected page; clearing removes recovery copies only.");
+            "All previous saved versions across this task's pages are retained until you clear them. Local recovery copies are separate from session history. Restoring replaces the selected page; clearing removes recovery copies only.");
         root.Children.Add(WorkspaceDialog.Band(heading, Dock.Top));
         var list = new ListBox { ItemsSource = notebookRevisions, DisplayMemberPath = "Label", MaxHeight = 165 };
         DockPanel.SetDock(list, Dock.Top);
@@ -253,6 +261,7 @@ public partial class MainWindow
                 ? pages.Select(page => page.Id == revision.Page.Id ? revision.Page : page).ToArray()
                 : pages.Append(revision.Page).ToArray() };
         }
+        SetNotebookTarget(false, false);
         notebookPageId = revision.Page.Id;
         SynchronizeNotebook();
         SaveTaskCheckpoint();

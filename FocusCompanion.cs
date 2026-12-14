@@ -383,6 +383,10 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Winter library", "Study", Default with { Background = "#252C31", Toolbar = "#303B42", Selection = "#42525B", TextColor = "#F6F5ED", Accent = "#C1E4F2", Separator = "#738891" }),
             ("OLED cobalt", "Near black", Default with { Background = "#080B15", Toolbar = "#11192B", Selection = "#202C47", TextColor = "#F2F5FF", Accent = "#AFC8FF", Separator = "#4D6087" }),
             ("OLED copper", "Near black", Default with { Background = "#100B09", Toolbar = "#1C1410", Selection = "#30221B", TextColor = "#FFF2E8", Accent = "#FFC69C", Separator = "#795944" }),
+            ("Midnight quill", "Study", Default with { Background = "#20212C", Toolbar = "#2B2D3A", Selection = "#3B4052", TextColor = "#F6F1E9", Accent = "#C9D6FF", Separator = "#707890" }),
+            ("Sepia manuscript", "Study", Default with { Background = "#2A211A", Toolbar = "#352B22", Selection = "#49392D", TextColor = "#FFF2D9", Accent = "#F4D3A0", Separator = "#886D53" }),
+            ("OLED jade", "Near black", Default with { Background = "#07100D", Toolbar = "#101B16", Selection = "#20352C", TextColor = "#EFFFF6", Accent = "#9BE9CA", Separator = "#507B69" }),
+            ("OLED amethyst", "Near black", Default with { Background = "#100B18", Toolbar = "#1B1327", Selection = "#30223F", TextColor = "#F8F0FF", Accent = "#E3C0FF", Separator = "#765A90" }),
             // Researcher season palette source: background, panel, card, foreground, accent and emphasis.
             ("Researcher S01", "Researcher", Default with { Background = "#102933", Toolbar = "#0A1E27", Selection = "#183B44", TextColor = "#F5F1DF", Accent = "#79D6CD", Separator = "#28555E" }),
             ("Researcher S02", "Researcher", Default with { Background = "#212D27", Toolbar = "#16211B", Selection = "#303D30", TextColor = "#FAF3DE", Accent = "#D4DD97", Separator = "#43533B" }),
@@ -575,7 +579,7 @@ internal sealed record FocusTaskCheckpoint(FocusProgress Progress, FocusStep[] S
     public string? Notebook { get; init; }
     /// <summary>Additional work-note pages; older checkpoints default to no extra pages.</summary>
     public NotebookPage[] NotebookPages { get; init; } = Array.Empty<NotebookPage>();
-    /// <summary>Bounded previous saved page contents, independent of opt-in session history.</summary>
+    /// <summary>Previous saved page contents retained until explicitly cleared, independent of opt-in session history.</summary>
     public NotebookRevision[] NotebookRevisions { get; init; } = Array.Empty<NotebookRevision>();
     /// <summary>Explicit user-authored navigation anchors for notebook pages.</summary>
     public NotebookBookmark[] NotebookBookmarks { get; init; } = Array.Empty<NotebookBookmark>();
@@ -599,7 +603,7 @@ internal sealed record FocusTaskCheckpoint(FocusProgress Progress, FocusStep[] S
         Steps is not null && Steps.Length <= 200 && Steps.All(step => step is not null && !string.IsNullOrWhiteSpace(step.Text)) &&
         Parked is not null &&
         NotebookWorkspace.ValidPages(NotebookPages) &&
-        NotebookRevisions is not null && NotebookRevisions.Length <= NotebookWorkspace.MaximumRevisions &&
+        NotebookRevisions is not null &&
         NotebookRevisions.All(revision => revision is { IsValid: true }) &&
         NotebookBookmarks is not null && NotebookBookmarks.All(mark => mark is { IsValid: true } &&
             (mark.PageId == Guid.Empty || NotebookPages.Any(page => page.Id == mark.PageId))) &&

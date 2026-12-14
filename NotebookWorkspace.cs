@@ -3,7 +3,7 @@ namespace Lockdown_and_Focus;
 /// <summary>One independent retained Markdown page. The original notebook uses the empty identifier.</summary>
 internal sealed record NotebookPage(Guid Id, string Title, string Text)
 {
-    internal bool IsValid => !string.IsNullOrWhiteSpace(Title) && Title.Length <= 100 &&
+    internal bool IsValid => !string.IsNullOrWhiteSpace(Title) &&
         Text is not null;
 }
 
@@ -14,10 +14,9 @@ internal sealed record NotebookRevision(NotebookPage Page, DateTimeOffset SavedA
     public string Label => $"{SavedAt.ToLocalTime():g} · {Page.Title} · {Page.Text.Length:N0} source units";
 }
 
-/// <summary>Bounded, immutable notebook page and revision operations.</summary>
+/// <summary>Immutable notebook page and revision operations; no automatic history eviction.</summary>
 internal static class NotebookWorkspace
 {
-    internal const int MaximumRevisions = 20;
 
     /// <summary>Lists the original notes and additional pages without changing their identity or text.</summary>
     internal static NotebookPage[] Pages(FocusCompanion companion) =>
@@ -33,7 +32,7 @@ internal static class NotebookWorkspace
         return companion with { NotebookPages = companion.NotebookPages.Select(page => page.Id == id ? page with { Text = text } : page).ToArray() };
     }
 
-    /// <summary>Validates bounded, unique additional page identities and non-null content.</summary>
+    /// <summary>Validates unique additional page identities and non-null content.</summary>
     internal static bool ValidPages(NotebookPage[]? pages) => pages is not null &&
         pages.All(page => page is { IsValid: true } && page.Id != Guid.Empty) &&
         pages.Select(page => page.Id).Distinct().Count() == pages.Length;
@@ -50,7 +49,7 @@ internal static class NotebookWorkspace
                 continue;
             result.Insert(0, new NotebookRevision(page, at));
         }
-        return result.Take(MaximumRevisions).ToArray();
+        return result.ToArray();
     }
 }
 
@@ -151,6 +150,74 @@ internal static class NotebookReplace
             offset = index + query.Length;
         }
         result.Append(source, offset, source.Length - offset);
+        return result.ToString();
+    }
+}
+
+
+/// <summary>A half-open span in the Markdown presentation string.</summary>
+internal readonly record struct NotebookRenderedSpan(int Start, int End);
+
+/// <summary>Maps verified literal rendered text to original source offsets without round-tripping document syntax.</summary>
+internal sealed class NotebookSourceMap
+{
+    private readonly string source;
+    private readonly string presentation;
+    private readonly int[] offsets;
+
+    /// <summary>Maps corresponding logical lines, accounting for CRLF and presentation-only Discord quotation prefixes.</summary>
+    internal NotebookSourceMap(string source, string presentation)
+    {
+        this.source = source;
+        this.presentation = presentation;
+        offsets = Enumerable.Repeat(-1, presentation.Length + 1).ToArray();
+        int raw = 0, shown = 0;
+        while (raw <= source.Length && shown <= presentation.Length)
+        {
+            int rawEnd = raw, shownEnd = shown;
+            while (rawEnd < source.Length && source[rawEnd] is not ('\r' or '\n')) rawEnd++;
+            while (shownEnd < presentation.Length && presentation[shownEnd] != '\n') shownEnd++;
+            int a = rawEnd - 1, b = shownEnd - 1;
+            offsets[shownEnd] = rawEnd;
+            while (a >= raw && b >= shown && source[a] == presentation[b])
+                offsets[b--] = a--;
+            if (rawEnd == source.Length || shownEnd == presentation.Length)
+                break;
+            raw = rawEnd + 1;
+            if (source[rawEnd] == '\r' && raw < source.Length && source[raw] == '\n') raw++;
+            shown = shownEnd + 1;
+        }
+    }
+
+    /// <summary>Accepts only an exact contiguous original literal; generated or decoded syntax is not guessed.</summary>
+    internal bool TryLiteral(NotebookRenderedSpan span, string literal, out int start)
+    {
+        start = -1;
+        if (span.Start < 0 || span.End < span.Start || span.End > presentation.Length ||
+            span.End - span.Start != literal.Length ||
+            !presentation.AsSpan(span.Start, literal.Length).SequenceEqual(literal.AsSpan()))
+            return false;
+        int first = offsets[span.Start];
+        if (first < 0 || first > source.Length - literal.Length ||
+            !source.AsSpan(first, literal.Length).SequenceEqual(literal.AsSpan()))
+            return false;
+        for (int i = 0; i < literal.Length; i++)
+            if (offsets[span.Start + i] != first + i)
+                return false;
+        start = first;
+        return true;
+    }
+
+    /// <summary>Escapes syntax-sensitive punctuation in formatted input; the raw editor remains available for Markdown syntax.</summary>
+    internal static string Escape(string text)
+    {
+        var result = new System.Text.StringBuilder();
+        foreach (char character in text)
+        {
+            if ("\\*_~|[]\x60<>#".Contains(character))
+                result.Append('\\');
+            result.Append(character);
+        }
         return result.ToString();
     }
 }

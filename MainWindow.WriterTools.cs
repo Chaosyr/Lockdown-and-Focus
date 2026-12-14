@@ -29,6 +29,7 @@ public partial class MainWindow
     private void ClearWriterTools()
     {
         notebookAnalysisTimer.Stop();
+        ClearNotebookEditing();
         notebookBookmarks = Array.Empty<NotebookBookmark>();
         scratchpad = "";
         splitNotebook = false;
@@ -53,6 +54,8 @@ public partial class MainWindow
         splitNotebook = !splitNotebook && companion.NotebookPages.Length > 0;
         if (splitNotebook)
             NotebookPreviewMode.IsChecked = false;
+        else
+            SetNotebookTarget(false, false);
         RefreshSecondaryNotebook();
         ApplyNotebookPaneLayout();
     }
@@ -60,6 +63,7 @@ public partial class MainWindow
     private void NotebookCloseSplit_Click(object sender, RoutedEventArgs e)
     {
         splitNotebook = false;
+        SetNotebookTarget(false, false);
         ApplyNotebookPaneLayout();
     }
 
@@ -71,10 +75,13 @@ public partial class MainWindow
         NotebookEditorRow.Height = new GridLength(lower ? 1 - notebookLayout.PreviewRatio : 1, GridUnitType.Star);
         NotebookPreviewRow.Height = new GridLength(lower ? notebookLayout.PreviewRatio : 0, lower ? GridUnitType.Star : GridUnitType.Pixel);
         NotebookPreviewSplitter.Visibility = lower ? Visibility.Visible : Visibility.Collapsed;
-        NotebookPreview.Visibility = preview ? Visibility.Visible : Visibility.Collapsed;
+        NotebookPreview.Visibility = preview && NotebookRichMode.IsChecked != true ? Visibility.Visible : Visibility.Collapsed;
         NotebookSecondPanel.Visibility = splitNotebook ? Visibility.Visible : Visibility.Collapsed;
+        ApplyFormattedLayout(preview);
         if (preview)
             RefreshNotebookPreview();
+        RefreshFormattedEditors();
+        RefreshNotebookCounts();
     }
 
     /// <summary>Ensures the second editor never targets the same page as the first.</summary>
@@ -89,6 +96,7 @@ public partial class MainWindow
             if (choices.Length == 0)
             {
                 splitNotebook = false;
+                SetNotebookTarget(false, false);
                 ApplyNotebookPaneLayout();
                 return;
             }
@@ -108,7 +116,11 @@ public partial class MainWindow
             NotebookSecondList.SelectedItem is not NotebookPage page)
             return;
         secondNotebookPageId = page.Id;
+        SetNotebookTarget(true, false);
         RefreshSecondaryNotebook();
+        RefreshFormattedEditors();
+        RefreshNotebookCounts();
+        RefreshNotebookSpelling();
     }
 
     /// <summary>Accepts second-page edits into the same checkpoint without overwriting the primary page.</summary>
@@ -121,6 +133,7 @@ public partial class MainWindow
         taskCheckpointPending = true;
         notebookSaveTimer.Stop();
         notebookSaveTimer.Start();
+        QueueNotebookAnalysis();
         UpdateNotebookStatus();
     }
 
@@ -148,10 +161,12 @@ public partial class MainWindow
     {
         if (activeTask is null || closing)
             return;
-        Guid captured = focusSessionId, page = notebookPageId;
-        string original = NotebookText.Text;
-        var dialog = WriterDialog("Find and replace", "Literal Markdown source replacement in the primary page. Review the match count before applying.", out var panel);
-        var query = new TextBox { Text = NotebookText.SelectedText, Margin = new Thickness(0, 4, 0, 8) };
+        if (!PrepareActiveSourceSelection()) return;
+        var editor = ActiveNotebookSource;
+        Guid captured = focusSessionId, page = ActiveNotebookPageId;
+        string original = editor.Text;
+        var dialog = WriterDialog("Find and replace", "Literal Markdown source replacement in the active page. Review the match count before applying.", out var panel);
+        var query = new TextBox { Text = editor.SelectedText, Margin = new Thickness(0, 4, 0, 8) };
         var replacement = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
         var matchCase = new CheckBox { Content = "Match case" };
         var whole = new CheckBox { Content = "Whole words" };
@@ -172,12 +187,13 @@ public partial class MainWindow
         panel.Children.Add(new Button { Content = "Cancel", IsCancel = true });
         Update();
         if (WorkspaceDialog.Show(dialog, this) != true || closing || activeTask is null || focusSessionId != captured ||
-            notebookPageId != page || NotebookText.Text != original)
+            ActiveNotebookPageId != page || editor.Text != original)
             return;
         string updated = NotebookReplace.ReplaceAll(original, query.Text, replacement.Text, matchCase.IsChecked == true, whole.IsChecked == true);
-        NotebookText.SelectAll();
-        NotebookText.SelectedText = updated;
-        NotebookText.Select(0, 0);
+        editor.SelectAll();
+        editor.SelectedText = updated;
+        editor.Select(0, 0);
+        RestoreNotebookSelection();
     }
 
     /// <summary>Captures selected text (or a word at the caret) as an explicit stable passage anchor.</summary>
@@ -185,8 +201,10 @@ public partial class MainWindow
     {
         if (closing || activeTask is null)
             return;
-        Guid captured = focusSessionId;
-        var dialog = WriterDialog("Notebook bookmarks", "Bookmarks use exact source text, with the original position as a hint. Select a passage in the primary editor to create one.", out var panel);
+        if (!PrepareActiveSourceSelection()) return;
+        var editor = ActiveNotebookSource;
+        Guid captured = focusSessionId, selectedPage = ActiveNotebookPageId;
+        var dialog = WriterDialog("Notebook bookmarks", "Bookmarks use exact source text, with the original position as a hint. Select a passage in the active editor to create one.", out var panel);
         var list = new ListBox { ItemsSource = notebookBookmarks, DisplayMemberPath = "Label", MaxHeight = 230 };
         panel.Children.Add(list);
         var name = new TextBox { Margin = new Thickness(0, 4, 0, 8) };
@@ -195,8 +213,8 @@ public partial class MainWindow
         panel.Children.Add(status);
         var draft = notebookBookmarks.ToList();
         NotebookBookmark? jump = null;
-        string anchor = NotebookText.SelectedText;
-        int offset = NotebookText.SelectionStart;
+        string anchor = editor.SelectedText;
+        int offset = editor.SelectionStart;
         void Refresh() => list.ItemsSource = draft.ToArray();
         WriterAction(panel, "Add selected passage", () =>
         {
@@ -205,7 +223,7 @@ public partial class MainWindow
                 status.Text = "Select text in the editor and enter a name.";
                 return;
             }
-            draft.Add(new NotebookBookmark(notebookPageId, name.Text.Trim(), anchor, offset));
+            draft.Add(new NotebookBookmark(selectedPage, name.Text.Trim(), anchor, offset));
             Refresh(); name.Clear();
         });
         WriterAction(panel, "Remove selected", () => { if (list.SelectedItem is NotebookBookmark mark) { draft.Remove(mark); Refresh(); } });
@@ -223,14 +241,19 @@ public partial class MainWindow
             var page = NotebookWorkspace.Pages(companion).FirstOrDefault(item => item.Id == target.PageId);
             if (page is not null)
             {
-                notebookPageId = page.Id;
+                if (splitNotebook && page.Id == secondNotebookPageId)
+                    SetNotebookTarget(true, false);
+                else
+                {
+                    SetNotebookTarget(false, false);
+                    notebookPageId = page.Id;
+                }
                 SynchronizeNotebook();
                 int match = target.Locate(page.Text);
                 if (match >= 0)
                 {
-                    NotebookText.Focus();
-                    NotebookText.Select(match, target.Anchor.Length);
-                    NotebookText.ScrollToLine(NotebookText.GetLineIndexFromCharacterIndex(match));
+                    ActiveNotebookSource.Select(match, target.Anchor.Length);
+                    RestoreNotebookSelection();
                 }
                 else
                     Status.Text = "Bookmark passage has changed; the original text could not be found.";
@@ -306,8 +329,8 @@ public partial class MainWindow
         scratchpad = input.Text;
         if (append && scratchpad.Length > 0)
         {
-            string old = CurrentNotebookPage().Text;
-            companion = NotebookWorkspace.SetText(companion, notebookPageId, old.Length == 0 ? scratchpad : old + Environment.NewLine + Environment.NewLine + scratchpad);
+            string old = ActiveNotebookPage().Text;
+            companion = NotebookWorkspace.SetText(companion, ActiveNotebookPageId, old.Length == 0 ? scratchpad : old + Environment.NewLine + Environment.NewLine + scratchpad);
             SynchronizeNotebook();
             SaveTaskCheckpoint();
         }

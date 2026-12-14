@@ -94,6 +94,24 @@ Check(portableNotes.IsValid && portableNotes.Copies().All(page => page.Id != Gui
     "backup imports independent copies");
 Check((pinned with { Group = "Research" }).IsValid && System.Text.Json.JsonSerializer.Deserialize<RetainedWorkspaceTab>(
     System.Text.Json.JsonSerializer.Serialize(pinned with { Group = "Research" }))?.Group == "Research", "resource group persistence");
+var allRevisions = Array.Empty<NotebookRevision>();
+for (int i = 0; i < 75; i++)
+    allRevisions = NotebookWorkspace.Capture(new[] { new NotebookPage(Guid.Empty, "Notes", "Version " + i) },
+        new[] { new NotebookPage(Guid.Empty, "Notes", "Version " + (i + 1)) }, allRevisions, DateTimeOffset.Now);
+Check(allRevisions.Length == 75 && allRevisions[^1].Page.Text == "Version 0" &&
+    (pagedCheckpoint with { NotebookRevisions = allRevisions }).IsValid, "revision history never evicts older versions");
+var originalMapText = "# Heading\r\n\r\n>>> Quote\r\nnext";
+var mappedPresentation = NotebookMarkdownParser.ExpandDiscordQuote(originalMapText);
+var sourceMapping = new NotebookSourceMap(originalMapText, mappedPresentation);
+int shownQuote = mappedPresentation.IndexOf("Quote", StringComparison.Ordinal);
+Check(sourceMapping.TryLiteral(new NotebookRenderedSpan(shownQuote, shownQuote + 5), "Quote", out int mappedQuote) &&
+    mappedQuote == originalMapText.IndexOf("Quote", StringComparison.Ordinal), "formatted source map preserves CRLF and Discord quote prefixes");
+Check(NotebookSourceMap.Escape("*x* | y") == "\\*x\\* \\| y", "formatted input escapes syntax");
+string spellingSource = "**Writting** \x60badCode\x60 [misspeled](https://example.com) myIdentifier\n\n~~~\nnooCode\n~~~";
+string spellingMask = NotebookMarkdownParser.SpellingText(spellingSource);
+Check(spellingMask.Length == spellingSource.Length && spellingMask.Contains("Writting") && spellingMask.Contains("misspeled") &&
+    !spellingMask.Contains("badCode") && !spellingMask.Contains("example") && !spellingMask.Contains("myIdentifier") &&
+    !spellingMask.Contains("nooCode"), "Markdown-aware spelling keeps prose offsets and excludes technical text");
 var sample = FocusTasks.Parse(FocusTasks.Example);
 Check(sample.Tasks.Count == 2 && sample.Problems.Count == 0, "sample tasks");
 var quoted = FocusTasks.Parse("Study,[Dictionary:https://example.com],\"Read, then write\",");
@@ -529,7 +547,7 @@ try
         "long manuscript persists exactly in original and additional page");
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
-Check(WorkspacePreferences.Palettes.Count == 68 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+Check(WorkspacePreferences.Palettes.Count == 72 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
 
@@ -542,8 +560,8 @@ Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && 
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 
 Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Researcher") == 21, "complete Researcher collection");
-Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Study") == 8 &&
-    WorkspacePreferences.Palettes.Count(palette => palette.Category == "Near black") == 8,
+Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Study") == 10 &&
+    WorkspacePreferences.Palettes.Count(palette => palette.Category == "Near black") == 10,
     "complete study and near-black collections");
 var researcherFirst = WorkspacePreferences.Palettes.Single(palette => palette.Name == "Researcher S01").Colors;
 Check(researcherFirst.Background == "#102933" && researcherFirst.Toolbar == "#0A1E27" && researcherFirst.Selection == "#183B44" && researcherFirst.TextColor == "#F5F1DF" && researcherFirst.Accent == "#79D6CD" && researcherFirst.Separator == "#28555E", "Researcher source role mapping");
