@@ -259,7 +259,7 @@ public partial class Apps : UserControl, IDisposable
             if (candidates.Count == 0)
             {
                 Status.Text = host.IsAttached ? "No other accessible matching window was found. The current window remains embedded." :
-                    "No accessible matching executable with a main window was found.";
+                    "No visible independent window of this executable was found. Restore it from the desktop or tray, or quit and reopen it normally.";
                 return;
             }
             var list = new ListBox { ItemsSource = candidates, DisplayMemberPath = "Label", Margin = new Thickness(8), SelectedIndex = 0 };
@@ -345,7 +345,7 @@ public partial class Apps : UserControl, IDisposable
                 IntPtr handle = preferredWindow;
                 if (handle != IntPtr.Zero && !RunningApplications.IsCandidate(handle, launched.Id))
                 {
-                    Status.Text = "The selected window is no longer available. Choose another exact window using Select application window.";
+                    Status.Text = "The selected window is no longer a visible independent top-level window. Restore it or quit and reopen the application normally, then select its new window. Copy window diagnostics for details.";
                     return;
                 }
                 if (handle == IntPtr.Zero)

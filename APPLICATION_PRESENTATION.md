@@ -32,3 +32,7 @@ The fourth mode uses a rectangular opening in Lockdown and Focus's own native wi
 References: https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowrgn and https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowpos .
 
 An aperture is a genuine desktop opening, not a security boundary. Another window or a native system flyout can briefly be visible in it before the health check notices the changed foreground or geometry. No shell modification or click redirection is attempted. Exact executable and process creation identity are rechecked before every geometry operation. Mixed-DPI and maximized/minimized targets are conservatively rejected in this first implementation.
+
+### Native restoration regression
+
+A desktop-parented HWND can still have WS_CHILD set after SetParent(null). Native restoration now checks GA_PARENT normalized against GetDesktopWindow rather than using GetParent, which can return a parent or owner depending on style. This allows the intermediate desktop-parented child state to proceed to saved style restoration. All shared window candidates explicitly reject WS_CHILD, even if their root is themselves. An untracked previously damaged window is not repaired by guessing its original style; quit and reopen the application normally, then select its fresh window. Source change is not a runtime certification.

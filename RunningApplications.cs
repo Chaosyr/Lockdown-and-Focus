@@ -88,6 +88,7 @@ internal static class RunningApplications
     internal static bool IsCandidate(IntPtr handle, int id) =>
         handle != IntPtr.Zero && IsWindow(handle) && IsWindowVisible(handle) &&
         GetAncestor(handle, 2) == handle && GetWindow(handle, 4) == IntPtr.Zero &&
+        (GetWindowLong(handle, -16) & 0x40000000) == 0 && // WS_CHILD, including orphaned desktop children.
         (GetWindowLong(handle, -20) & 0x80) == 0 &&
         GetWindowThreadProcessId(handle, out uint owner) != 0 && owner == (uint)id;
 

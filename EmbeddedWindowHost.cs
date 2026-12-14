@@ -59,7 +59,7 @@ internal sealed class EmbeddedWindowHost : HwndHost
     /// <summary>Whether an embedded window is currently tracked.</summary>
     internal bool IsAttached => child != IntPtr.Zero;
     /// <summary>Whether the tracked child still exists in the original process and host.</summary>
-    internal bool HasLiveChild => IsAttached && IsWindow(child) && GetParent(child) == container &&
+    internal bool HasLiveChild => IsAttached && IsWindow(child) && NativeParent(child) == container &&
         GetWindowThreadProcessId(child, out uint owner) != 0 && owner == (uint)processId;
 
     /// <summary>Creates a dedicated child window for WPF layout and clipping.</summary>
@@ -79,7 +79,8 @@ internal sealed class EmbeddedWindowHost : HwndHost
     /// <param name="ownerId">Expected directly launched process ID.</param>
     internal void Attach(IntPtr handle, int ownerId)
     {
-        if (!IsReady || IsAttached || !IsWindow(handle) || GetParent(handle) != IntPtr.Zero ||
+        if (!IsReady || IsAttached || !IsWindow(handle) || NativeParent(handle) != IntPtr.Zero ||
+            GetAncestor(handle, 2) != handle || GetWindow(handle, 4) != IntPtr.Zero ||
             GetWindowThreadProcessId(handle, out uint actualId) == 0 || actualId != (uint)ownerId)
             throw new InvalidOperationException("The window is not a compatible unowned window of the launched process.");
         int style = ReadStyle(handle, StyleIndex);
@@ -131,7 +132,7 @@ internal sealed class EmbeddedWindowHost : HwndHost
             child = IntPtr.Zero;
             return;
         }
-        IntPtr parent = GetParent(child);
+        IntPtr parent = NativeParent(child);
         if (parent == container || parent == IntPtr.Zero)
         {
             IntPtr restoring = child;
@@ -181,7 +182,7 @@ internal sealed class EmbeddedWindowHost : HwndHost
                     if (!SetWindowPos(child, IntPtr.Zero, 0, 0, 0, 0, FrameChanged | NoActivate | NoZOrder | NoMove | NoSize))
                         System.Diagnostics.Debug.WriteLine("Window frame refresh failed after placement restoration.");
                 }
-                if (GetParent(child) != IntPtr.Zero || GetAncestor(child, 2) != child ||
+                if (NativeParent(child) != IntPtr.Zero || GetAncestor(child, 2) != child ||
                     GetWindow(child, 4) != IntPtr.Zero || (ReadStyle(child, StyleIndex) & Child) != 0 ||
                     (ReadStyle(child, ExtendedStyleIndex) & DesktopPresentationMask) != originalDesktopStyle)
                     throw new InvalidOperationException("Windows did not restore the original independent desktop window state.");
@@ -243,7 +244,7 @@ internal sealed class EmbeddedWindowHost : HwndHost
     private static void PlaceBehindWorkspace(IntPtr window, IntPtr workspace)
     {
         if (workspace == IntPtr.Zero || workspace == window || !IsWindow(workspace) ||
-            GetParent(window) != IntPtr.Zero || GetParent(workspace) != IntPtr.Zero ||
+            NativeParent(window) != IntPtr.Zero || NativeParent(workspace) != IntPtr.Zero ||
             GetWindowThreadProcessId(workspace, out uint owner) == 0 || owner != (uint)Environment.ProcessId)
             return;
         // A normal window already belongs below topmost windows. Do not mix Z-order bands.
@@ -257,7 +258,7 @@ internal sealed class EmbeddedWindowHost : HwndHost
     /// <summary>Resizes the embedded window using native client pixel dimensions.</summary>
     private void ResizeChild()
     {
-        if (child != IntPtr.Zero && IsWindow(child) && GetParent(child) == container &&
+        if (child != IntPtr.Zero && IsWindow(child) && NativeParent(child) == container &&
             GetWindowThreadProcessId(child, out uint owner) != 0 && owner == (uint)processId &&
             GetClientRect(container, out Rectangle bounds))
             SetWindowPos(child, IntPtr.Zero, 0, 0, Math.Max(1, bounds.Right - bounds.Left),
@@ -283,7 +284,7 @@ internal sealed class EmbeddedWindowHost : HwndHost
         {
             System.Diagnostics.Debug.WriteLine("Native window restoration: " + exception.Message);
             // Do not deliberately destroy a container that still owns a foreign window.
-            if (child != IntPtr.Zero && IsWindow(child) && GetParent(child) == hwnd.Handle)
+            if (child != IntPtr.Zero && IsWindow(child) && NativeParent(child) == hwnd.Handle)
                 return;
         }
         DestroyWindow(hwnd.Handle);
@@ -317,6 +318,17 @@ internal sealed class EmbeddedWindowHost : HwndHost
             throw new Win32Exception(error);
     }
 
+    /// <summary>Reads actual native parentage, independently of the current child or popup style.</summary>
+    /// <param name="handle">Window to inspect.</param>
+    /// <returns>Parent handle, or zero for the desktop.</returns>
+    /// <remarks>SetParent(null) changes the parent to the desktop without clearing WS_CHILD. GetParent
+    /// can therefore return the desktop HWND during the intermediate restoration state.</remarks>
+    private static IntPtr NativeParent(IntPtr handle)
+    {
+        IntPtr parent = GetAncestor(handle, 1); // GA_PARENT excludes popup ownership.
+        return parent == GetDesktopWindow() ? IntPtr.Zero : parent;
+    }
+
     /// <summary>Changes the parent, distinguishing a null previous parent from failure.</summary>
     /// <param name="handle">Verified target window.</param>
     /// <param name="parent">New native parent, or zero for desktop.</param>
@@ -327,7 +339,7 @@ internal sealed class EmbeddedWindowHost : HwndHost
         int error = Marshal.GetLastPInvokeError();
         if (previous == IntPtr.Zero && error != 0)
             throw new Win32Exception(error);
-        if (GetParent(handle) != parent)
+        if (NativeParent(handle) != parent)
             throw new InvalidOperationException("Windows did not accept the requested parent.");
     }
 
@@ -367,7 +379,7 @@ internal sealed class EmbeddedWindowHost : HwndHost
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetForegroundWindow(IntPtr handle);
     [DllImport("user32.dll")]
-    private static extern IntPtr GetParent(IntPtr handle);
+    private static extern IntPtr GetDesktopWindow();
     [DllImport("user32.dll")]
     private static extern IntPtr GetAncestor(IntPtr handle, uint flags);
     [DllImport("user32.dll")]
