@@ -89,14 +89,36 @@
             </StackPanel>
             <WrapPanel x:Name="ConfigurationActions" HorizontalAlignment="Center" Margin="0,0,0,8">
                 <Button x:Name="ResumeToolButton" Content="Resume last tool" Click="ResumeTool_Click" Visibility="Collapsed" Padding="12,6" Margin="0,0,6,4"/>
-                <Button x:Name="ReleaseRestrictionsButton" Content="Disable focus restrictions…" Click="ReleaseRestrictions_Click" Padding="12,6" Margin="0,0,6,4" IsEnabled="False" ToolTip="Release optional keyboard and browser restrictions until a new focus session. Windows recovery remains available."/>
-                <Button x:Name="StartupButton" Content="Startup preference…" Click="Startup_Click" Padding="12,6" Margin="0,0,6,4" ToolTip="Optional launch at Windows sign-in. Change before or after a focus session. Windows startup controls remain available."/>
-                <Button Content="Workspace settings…" Click="WorkspaceSettings_Click" Padding="12,6" Margin="0,0,6,4"/>
-                <Button Content="Session history…" Click="History_Click" Padding="12,6" Margin="0,0,6,4"/>
-                <Button Content="Edit tasks" Click="EditTasks_Click" Padding="12,6" Margin="0,0,6,4"/>
-                <Button Content="Reload tasks" Click="ReloadTasks_Click" Padding="12,6" Margin="0,0,6,4"/>
-                <Button Content="End session" Click="EndSession_Click" Padding="12,6" Margin="0,0,6,4"/>
-                <Button Content="Exit…" Click="Exit_Click" Padding="12,6" Margin="0,0,6,4" ToolTip="Open the typed exit confirmation."/>
+                <Menu Background="{DynamicResource WorkspaceToolbarBrush}" Foreground="{DynamicResource WorkspaceTextBrush}"
+                      FontSize="{DynamicResource WorkspaceTabFontSize}" VerticalAlignment="Center" Margin="0,0,0,4"
+                      AutomationProperties.Name="Configuration categories">
+                    <MenuItem Header="_Tasks" Padding="12,6">
+                        <MenuItem Header="Edit tasks…" Click="EditTasks_Click"/>
+                        <MenuItem Header="Reload tasks" Click="ReloadTasks_Click"/>
+                    </MenuItem>
+                    <MenuItem Header="_Appearance" Padding="12,6">
+                        <MenuItem Header="Theme…" Click="WorkspaceSettings_Click"/>
+                        <MenuItem Header="Sizing and spacing…" Click="WorkspaceSizing_Click"/>
+                        <MenuItem Header="Visibility…" Click="WorkspaceVisibility_Click"/>
+                    </MenuItem>
+                    <MenuItem Header="_Focus" Padding="12,6">
+                        <MenuItem Header="Session behavior…" Click="WorkspaceBehavior_Click"/>
+                        <MenuItem x:Name="ReleaseRestrictionsButton" Header="Disable focus restrictions…" Click="ReleaseRestrictions_Click"
+                                  IsEnabled="False" ToolTip="Release optional keyboard and browser restrictions for this session."/>
+                    </MenuItem>
+                    <MenuItem Header="_History" Padding="12,6">
+                        <MenuItem Header="Session history…" Click="History_Click"/>
+                    </MenuItem>
+                    <MenuItem Header="_Application" Padding="12,6">
+                        <MenuItem x:Name="StartupButton" Header="Startup preference…" Click="Startup_Click"
+                                  ToolTip="Change optional launch at sign-in outside an active session."/>
+                    </MenuItem>
+                    <MenuItem Header="_Session" Padding="12,6">
+                        <MenuItem x:Name="EndSessionMenu" Header="End session…" Click="EndSession_Click" IsEnabled="False"/>
+                        <Separator/>
+                        <MenuItem Header="Exit…" Click="Exit_Click" ToolTip="Open the ordinary typed exit confirmation."/>
+                    </MenuItem>
+                </Menu>
             </WrapPanel>
         </StackPanel>
         <DockPanel x:Name="WorkspaceFooter" DockPanel.Dock="Bottom" Margin="16,10,16,16" TextElement.Foreground="{DynamicResource WorkspaceTextBrush}">

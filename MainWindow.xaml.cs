@@ -218,9 +218,22 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Edits and saves local presentation preferences.</summary>
-    private void WorkspaceSettings_Click(object sender, RoutedEventArgs e)
+    private void WorkspaceSettings_Click(object sender, RoutedEventArgs e) => OpenWorkspaceSettings(WorkspaceSettingsPage.Theme);
+
+    /// <summary>Opens the sizing section of workspace settings.</summary>
+    private void WorkspaceSizing_Click(object sender, RoutedEventArgs e) => OpenWorkspaceSettings(WorkspaceSettingsPage.Sizing);
+
+    /// <summary>Opens the visibility section of workspace settings.</summary>
+    private void WorkspaceVisibility_Click(object sender, RoutedEventArgs e) => OpenWorkspaceSettings(WorkspaceSettingsPage.Visibility);
+
+    /// <summary>Opens the session behavior section of workspace settings.</summary>
+    private void WorkspaceBehavior_Click(object sender, RoutedEventArgs e) => OpenWorkspaceSettings(WorkspaceSettingsPage.Behavior);
+
+    /// <summary>Opens a requested settings section while retaining a single validated preferences model.</summary>
+    /// <param name="page">Initially selected settings section.</param>
+    private void OpenWorkspaceSettings(WorkspaceSettingsPage page)
     {
-        var dialog = new WorkspacePreferencesWindow(workspacePreferences) { Owner = this };
+        var dialog = new WorkspacePreferencesWindow(workspacePreferences, page) { Owner = this };
         if (dialog.ShowDialog() != true) return;
         try
         {
@@ -566,7 +579,7 @@ public partial class MainWindow : Window
             RefreshSessionIndicators();
             FocusRestrictionsEnabled = true;
             ReleaseRestrictionsButton.IsEnabled = true;
-            ReleaseRestrictionsButton.Content = "Disable focus restrictions…";
+            ReleaseRestrictionsButton.Header = "Disable focus restrictions…";
             try
             {
                 keyboardHook.Start(new WindowInteropHelper(this).Handle, workspacePreferences.ExtendedShortcuts, workspacePreferences.MaskWindowsKey);
@@ -655,6 +668,7 @@ public partial class MainWindow : Window
         ConfigurationTab.Tag = configuring ? "Selected" : null;
         WhitelistIcons.Visibility = WhitelistIcons.Children.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         ConfigurationActions.Visibility = configuring ? Visibility.Visible : Visibility.Collapsed;
+        EndSessionMenu.IsEnabled = activeTask is not null;
         ResumeToolButton.Visibility = configuring && activeTask is not null && lastTool is not null &&
             tabs.Values.Any(entry => ReferenceEquals(entry.View, lastTool)) ? Visibility.Visible : Visibility.Collapsed;
         CloseTabButton.IsEnabled = false;
@@ -681,7 +695,7 @@ public partial class MainWindow : Window
         FocusRestrictionsEnabled = false;
         keyboardHook.Stop();
         ReleaseRestrictionsButton.IsEnabled = false;
-        ReleaseRestrictionsButton.Content = "Focus restrictions disabled";
+        ReleaseRestrictionsButton.Header = "Focus restrictions disabled";
         foreach (var entry in tabs.Values)
             if (entry.View is Browser browser)
                 browser.ApplyFocusRestrictions();
@@ -812,6 +826,19 @@ public partial class MainWindow : Window
     /// <summary>Closes cached views, including WebView2 resources, without terminating other programs.</summary>
     private void ClearTabs()
     {
+        // Restore every external window while its WPF host still exists, before unloading any view.
+        foreach (var application in tabs.Values.Select(entry => entry.View).OfType<Apps>().Distinct())
+        {
+            try
+            {
+                if (!application.PrepareForRelease())
+                    Debug.WriteLine("External window restoration needs another attempt during disposal.");
+            }
+            catch (Exception exception)
+            {
+                Debug.WriteLine("External window release: " + exception.Message);
+            }
+        }
         ShowView(null);
         foreach (var entry in tabs.Values)
         {
@@ -839,11 +866,11 @@ public partial class MainWindow : Window
         StartupButton.IsEnabled = activeTask is null;
         try
         {
-            StartupButton.Content = StartupPreference.IsRegistered() ? "Startup registered…" : "Startup not registered…";
+            StartupButton.Header = StartupPreference.IsRegistered() ? "Startup registered…" : "Startup not registered…";
         }
         catch (Exception exception)
         {
-            StartupButton.Content = "Startup preference…";
+            StartupButton.Header = "Startup preference…";
             Status.Text = "Could not read startup preference: " + exception.Message;
         }
     }

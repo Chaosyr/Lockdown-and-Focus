@@ -30,6 +30,8 @@ public partial class Apps : UserControl, IDisposable
     private CancellationTokenSource? discovery;
     /// <summary>Whether the view has been released.</summary>
     private bool disposed;
+    /// <summary>Prevents queued attachment or relaunch during permanent tab cleanup.</summary>
+    private bool releasingPermanently;
     /// <summary>Whether this tab is the selected workspace view.</summary>
     private bool selected;
     /// <summary>Whether the operator explicitly released the window while keeping this tab selected.</summary>
@@ -63,6 +65,8 @@ public partial class Apps : UserControl, IDisposable
     /// <summary>Marks the view selected before WPF creates its native host.</summary>
     internal void ActivateView()
     {
+        if (disposed || releasingPermanently)
+            return;
         selected = true;
         manuallyReleased = false;
         healthTimer.Start();
@@ -73,7 +77,7 @@ public partial class Apps : UserControl, IDisposable
     /// <summary>Starts or reattaches the selected directly launched program.</summary>
     private async void Launch_Click(object sender, RoutedEventArgs e)
     {
-        if (disposed || discovery is not null || restarting)
+        if (disposed || releasingPermanently || discovery is not null || restarting)
             return;
         manuallyReleased = false;
         try
@@ -123,7 +127,7 @@ public partial class Apps : UserControl, IDisposable
     /// <summary>Allows explicit selection of a running instance of the exact configured executable.</summary>
     private async void Attach_Click(object sender, RoutedEventArgs e)
     {
-        if (disposed || discovery is not null || restarting)
+        if (disposed || releasingPermanently || discovery is not null || restarting)
             return;
         try
         {
@@ -176,7 +180,7 @@ public partial class Apps : UserControl, IDisposable
     /// <summary>Waits for a selected process window without blocking the dispatcher.</summary>
     private async Task AttachAsync()
     {
-        if (disposed || !selected || manuallyReleased || !IsLoaded || discovery is not null || process is null || host.IsAttached || restarting)
+        if (disposed || releasingPermanently || !selected || manuallyReleased || !IsLoaded || discovery is not null || process is null || host.IsAttached || restarting)
             return;
         if (JetBrainsInstallations.IsLauncher(path) && preferredWindow == IntPtr.Zero)
         {
@@ -280,7 +284,7 @@ public partial class Apps : UserControl, IDisposable
         catch (Exception exception)
         {
             Status.Text = "Window restoration needs attention: " + exception.Message;
-            if (!disposed && IsLoaded)
+            if (!disposed && !releasingPermanently && IsLoaded)
             {
                 selected = true;
                 healthTimer.Start();
@@ -373,7 +377,7 @@ public partial class Apps : UserControl, IDisposable
             Status.Text = "Waiting for normal application closure. Use the application’s own save dialogs if needed.";
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             await target.WaitForExitAsync(timeout.Token);
-            if (!disposed && selected)
+            if (!disposed && !releasingPermanently && selected)
             {
                 restarting = false;
                 Launch_Click(sender, e);
@@ -395,13 +399,22 @@ public partial class Apps : UserControl, IDisposable
         }
     }
 
+    /// <summary>Cancels pending attachment and restores the external window before host disposal.</summary>
+    /// <returns>True when restoration succeeded or no foreign window remains tracked.</returns>
+    internal bool PrepareForRelease()
+    {
+        releasingPermanently = true;
+        manuallyReleased = true;
+        return Deactivate();
+    }
+
     /// <inheritdoc/>
     public void Dispose()
     {
         if (disposed)
             return;
+        PrepareForRelease();
         disposed = true;
-        Deactivate();
         HostSlot.Content = null;
         host.Dispose();
         process?.Dispose();

@@ -4,6 +4,15 @@ using System.Windows.Media;
 
 namespace Lockdown_and_Focus;
 
+/// <summary>Initial section of the shared workspace preferences editor.</summary>
+internal enum WorkspaceSettingsPage
+{
+    Theme,
+    Sizing,
+    Visibility,
+    Behavior
+}
+
 /// <summary>Edits local workspace appearance without recreating tool views or modifying restrictions.</summary>
 internal sealed class WorkspacePreferencesWindow : Window
 {
@@ -12,7 +21,8 @@ internal sealed class WorkspacePreferencesWindow : Window
 
     /// <summary>Creates the theme, layout and visibility editor with a live sample.</summary>
     /// <param name="current">Existing presentation settings.</param>
-    internal WorkspacePreferencesWindow(WorkspacePreferences current)
+    /// <param name="page">Initially selected preferences section.</param>
+    internal WorkspacePreferencesWindow(WorkspacePreferences current, WorkspaceSettingsPage page = WorkspaceSettingsPage.Theme)
     {
         Result = current;
         Title = "Workspace settings";
@@ -217,6 +227,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         actions.Children.Add(save);
         actions.Children.Add(new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(0, 0, 0, 4) });
         Content = root;
+        tabs.SelectedIndex = (int)page;
         UpdatePreview();
     }
 

@@ -34,6 +34,10 @@ internal sealed class EmbeddedWindowHost : HwndHost
     private int originalStyle;
     /// <summary>Original top-level window placement.</summary>
     private Placement originalPlacement;
+    /// <summary>Original screen rectangle for a normal-window placement fallback.</summary>
+    private Rectangle originalBounds;
+    /// <summary>Whether the original screen rectangle was captured.</summary>
+    private bool hasOriginalBounds;
     /// <summary>Whether the native surface has been created.</summary>
     internal bool IsReady => container != IntPtr.Zero;
     /// <summary>Whether an embedded window is currently tracked.</summary>
@@ -76,6 +80,7 @@ internal sealed class EmbeddedWindowHost : HwndHost
         processId = ownerId;
         originalStyle = style;
         originalPlacement = placement;
+        hasOriginalBounds = GetWindowRect(handle, out originalBounds);
         try
         {
             // Restore the original window on any partial failure; do not hide or take over another process.
@@ -108,10 +113,29 @@ internal sealed class EmbeddedWindowHost : HwndHost
             if (parent == container)
                 ChangeParent(child, IntPtr.Zero);
             ChangeStyle(child, originalStyle);
-            if (!SetWindowPos(child, IntPtr.Zero, 0, 0, 0, 0, FrameChanged | NoActivate | NoZOrder | NoMove | NoSize))
-                throw new Win32Exception(Marshal.GetLastPInvokeError());
-            if (!SetWindowPlacement(child, ref originalPlacement))
-                throw new Win32Exception(Marshal.GetLastPInvokeError());
+            // Apply the saved placement even if the frame refresh fails; a placement error must not
+            // unnecessarily strand an already restored top-level window.
+            bool frameRestored = SetWindowPos(child, IntPtr.Zero, 0, 0, 0, 0, FrameChanged | NoActivate | NoZOrder | NoMove | NoSize);
+            var placement = originalPlacement;
+            placement.Length = Marshal.SizeOf<Placement>();
+            if (!SetWindowPlacement(child, ref placement))
+            {
+                int error = Marshal.GetLastPInvokeError();
+                // For originally normal windows, use the actual saved screen rectangle as a fallback.
+                // Do not approximate minimized or maximized placement with ordinary coordinates.
+                if (originalPlacement.ShowCommand is not (1 or 4 or 5 or 8 or 9) || !hasOriginalBounds ||
+                    !SetWindowPos(child, IntPtr.Zero, originalBounds.Left, originalBounds.Top,
+                        Math.Max(1, originalBounds.Right - originalBounds.Left), Math.Max(1, originalBounds.Bottom - originalBounds.Top),
+                        FrameChanged | NoActivate | NoZOrder))
+                    throw new Win32Exception(error);
+                System.Diagnostics.Debug.WriteLine("Original placement restored using screen bounds.");
+            }
+            else if (!frameRestored)
+            {
+                // Placement succeeded; refresh the frame once more rather than reparenting again.
+                if (!SetWindowPos(child, IntPtr.Zero, 0, 0, 0, 0, FrameChanged | NoActivate | NoZOrder | NoMove | NoSize))
+                    System.Diagnostics.Debug.WriteLine("Window frame refresh failed after placement restoration.");
+            }
             if (GetParent(child) == container)
                 throw new InvalidOperationException("The application window is still attached to the workspace.");
         }
@@ -217,6 +241,9 @@ internal sealed class EmbeddedWindowHost : HwndHost
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetWindowPlacement(IntPtr handle, ref Placement placement);
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetWindowRect(IntPtr handle, out Rectangle rectangle);
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetClientRect(IntPtr handle, out Rectangle rectangle);
