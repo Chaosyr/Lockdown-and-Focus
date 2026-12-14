@@ -429,7 +429,7 @@ public partial class MainWindow : Window
         notesCard.Children.Add(notesActions);
 
         var refreshSessionDetails = BuildDashboardSessionDetails(secondary, true);
-        BuildDashboardPuppies(primary);
+        BuildDashboardPlanning(primary);
         refreshLanding = () =>
         {
             refreshSessionDetails();
@@ -717,6 +717,7 @@ public partial class MainWindow : Window
         Add(navigation, "Session timeline…", ShowSessionTimeline);
         Add(navigation, "Soundscape mixer…", ShowAmbientMixer);
         Add(navigation, "Media controls", ToggleMediaStrip);
+        BuildDashboardPlanning(secondary);
         var refreshSessionDetails = BuildDashboardSessionDetails(secondary, false);
         refreshDesk = () =>
         {
@@ -3081,6 +3082,7 @@ public partial class MainWindow : Window
         refreshLandingResources = null;
         focusDesk = null;
         refreshDesk = null;
+        focusBlocks = Array.Empty<FocusBlock>();
         sprint.Clear();
         ResumeToolButton.Visibility = Visibility.Collapsed;
         WhitelistIcons.Children.Clear();

@@ -1,6 +1,6 @@
 namespace Lockdown_and_Focus;
 
-/// <summary>Pure dashboard helpers for local resource filtering and optional companion messages.</summary>
+/// <summary>Pure dashboard helpers for local resource filtering and voluntary work planning.</summary>
 internal static class FocusDashboardTools
 {
     /// <summary>Matches independent resource state, toolbar visibility and resource-kind choices.</summary>
@@ -36,23 +36,35 @@ internal static class FocusDashboardTools
         return stateMatches && visibilityMatches && kindMatches;
     }
 
-    /// <summary>Named, optional, local puppy companions. Messages never assess activity or gate rewards.</summary>
-    internal static IReadOnlyList<(string Name, string Message)> Puppies { get; } = Array.AsReadOnly(new[]
+    /// <summary>Validates a manually planned block without creating a timer or measuring activity.</summary>
+    internal static bool TryBlock(string title, string minutes, out FocusBlock block)
     {
-        ("Biscuit the beagle", "Pick a tiny next step. The rest can wait."),
-        ("Pixel the corgi", "One tab at a time is plenty."),
-        ("Mochi the shiba", "A break is allowed whenever you need one."),
-        ("Pippin the dachshund", "A rough draft is still a draft."),
-        ("Juniper the collie", "You can change your plan if it stops being useful."),
-        ("Orbit the husky", "Park that thought; you can come back to it later."),
-        ("Maple the retriever", "You get to choose what a satisfactory stopping point means."),
-        ("Pebble the terrier", "No timer required. Work at your own pace.")
-    });
+        block = new FocusBlock("", 0);
+        if (string.IsNullOrWhiteSpace(title) || !int.TryParse(minutes, out int duration) || duration is < 1 or > 1440)
+            return false;
+        block = new FocusBlock(title.Trim(), duration);
+        return true;
+    }
 
-    /// <summary>Wraps manual companion navigation in either direction.</summary>
-    /// <param name="index">Current companion index.</param>
-    /// <param name="direction">Signed navigation offset.</param>
-    /// <returns>Valid companion index.</returns>
-    internal static int PuppyIndex(int index, int direction) =>
-        (int)(((long)index + direction) % Puppies.Count + Puppies.Count) % Puppies.Count;
+    /// <summary>Calculates a planning pace from explicitly entered quantities, not observed productivity.</summary>
+    internal static decimal? UnitsPerHour(int units, int minutes) =>
+        units > 0 && minutes is > 0 and <= 1440 ? units * 60m / minutes : null;
+
+    /// <summary>Calculates estimated minutes per unit for a manually entered budget.</summary>
+    internal static decimal? MinutesPerUnit(int units, int minutes) =>
+        units > 0 && minutes is > 0 and <= 1440 ? (decimal)minutes / units : null;
+
+    /// <summary>Joins a user-authored checkpoint with existing text without discarding either.</summary>
+    internal static string AppendCheckpoint(string existing, string note) =>
+        string.IsNullOrWhiteSpace(note) ? existing : existing.Length == 0 ? note.Trim() :
+        existing + Environment.NewLine + Environment.NewLine + note.Trim();
+}
+
+/// <summary>An explicitly planned action and optional timer duration; never a measured activity record.</summary>
+/// <param name="Title">User-authored next action.</param>
+/// <param name="Minutes">Planned duration in whole minutes.</param>
+internal sealed record FocusBlock(string Title, int Minutes)
+{
+    /// <summary>Readable display label for the local queue.</summary>
+    public string Label => $"{Minutes} min · {Title}";
 }

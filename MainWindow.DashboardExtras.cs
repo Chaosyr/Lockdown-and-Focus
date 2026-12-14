@@ -75,42 +75,16 @@ public partial class MainWindow
         };
     }
 
-    /// <summary>Creates a collapsed, manually browsed puppy corner with no timers, activity tracking or downloads.</summary>
-    /// <param name="column">Dashboard column receiving the optional corner.</param>
-    private static void BuildDashboardPuppies(Panel column)
+    /// <summary>Adds the same voluntary planning shortcuts to both dashboards.</summary>
+    private void BuildDashboardPlanning(Panel column)
     {
-        var content = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
-        var expander = new Expander
-        {
-            Header = "Puppy corner (optional)",
-            IsExpanded = false,
-            Content = content,
-            Margin = new Thickness(0, 0, 0, 12)
-        };
-        var name = new TextBlock { FontWeight = FontWeights.SemiBold, FontSize = 18, TextWrapping = TextWrapping.Wrap };
-        var message = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 8) };
-        content.Children.Add(name);
-        content.Children.Add(message);
+        var section = WorkspaceDashboard.Section(column, "Focus planning", "Plan a few small actions, estimate your pace or leave yourself a checkpoint.");
         var actions = new WrapPanel();
-        content.Children.Add(actions);
-        int index = 0;
-        void Refresh()
-        {
-            var puppy = FocusDashboardTools.Puppies[index];
-            name.Text = $"{puppy.Name} ({index + 1}/{FocusDashboardTools.Puppies.Count})";
-            message.Text = puppy.Message;
-        }
-        WorkspacePicker.Action(actions, "Previous puppy", "Back", () =>
-        {
-            index = FocusDashboardTools.PuppyIndex(index, -1);
-            Refresh();
-        });
-        WorkspacePicker.Action(actions, "Next puppy", "Forward", () =>
-        {
-            index = FocusDashboardTools.PuppyIndex(index, 1);
-            Refresh();
-        });
-        Refresh();
-        column.Children.Add(expander);
+        section.Children.Add(actions);
+        WorkspacePicker.Action(actions, "Focus block queue…", "Tasks", ShowFocusBlocks);
+        WorkspacePicker.Action(actions, "Pace calculator…", "Info", ShowFocusPace);
+        WorkspacePicker.Action(actions, "Reset & checkpoint…", "Refresh", ShowFocusCheckpoint);
+        WorkspacePicker.Action(actions, "Session scratchpad…", "Note", ShowScratchpad);
+        WorkspacePicker.Action(actions, "Workspace layouts…", "Appearance", ShowLayoutProfiles);
     }
 }

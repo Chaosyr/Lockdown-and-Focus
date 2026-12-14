@@ -13,9 +13,15 @@ Check(FocusDashboardTools.Matches(2, 2, 1, true, true, false, true, false, "Web 
 Check(FocusDashboardTools.Matches(6, 0, 2, true, false, false, false, true, "Document window") &&
     !FocusDashboardTools.Matches(6, 0, 2, true, false, false, false, false, "Application") &&
     FocusDashboardTools.Matches(3, 1, 2, false, false, false, false, false, "Application"), "dashboard current and unopened resource filters");
-Check(FocusDashboardTools.Puppies.Count == 8 && FocusDashboardTools.PuppyIndex(0, -1) == 7 &&
-    FocusDashboardTools.PuppyIndex(7, 1) == 0 && FocusDashboardTools.PuppyIndex(0, int.MinValue) == 0,
-    "optional puppy roster wraps in both directions");
+Check(FocusDashboardTools.TryBlock("  Read  ", "25", out var plannedBlock) && plannedBlock == new FocusBlock("Read", 25) &&
+    !FocusDashboardTools.TryBlock("", "25", out _) && !FocusDashboardTools.TryBlock("Read", "0", out _) &&
+    !FocusDashboardTools.TryBlock("Read", "1441", out _), "focus block validation and trimming");
+Check(FocusDashboardTools.UnitsPerHour(10, 30) == 20m && FocusDashboardTools.MinutesPerUnit(10, 30) == 3m &&
+    FocusDashboardTools.UnitsPerHour(0, 30) is null && FocusDashboardTools.MinutesPerUnit(10, 0) is null &&
+    FocusDashboardTools.UnitsPerHour(10, 1441) is null, "pace estimates and invalid input");
+Check(FocusDashboardTools.AppendCheckpoint("old", "new") == "old" + Environment.NewLine + Environment.NewLine + "new" &&
+    FocusDashboardTools.AppendCheckpoint("old", " ") == "old" && FocusDashboardTools.AppendCheckpoint("", " new ") == "new",
+    "checkpoint preserves existing notes");
 Check(NotebookLayoutMath.DragWidth(340, 900, 800, 1600) == 440, "notebook drag left widens");
 Check(NotebookLayoutMath.DragWidth(340, 900, 960, 1600) == 280, "notebook drag right narrows");
 Check(NotebookLayoutMath.DragWidth(340, 900, 0, 1000) == 520 &&
@@ -751,11 +757,14 @@ try
         "explicit clear removes journal and keeps current content");
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
-Check(WorkspacePreferences.Palettes.Count == 300 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+var baselinePalettes = WorkspacePreferences.Palettes.Take(300).ToArray();
+var addedPalettes = WorkspacePreferences.Palettes.Skip(300).ToArray();
+Check(WorkspacePreferences.Palettes.Count == 308 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
+    WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
 
-Check(WorkspacePreferences.Palettes.Select(palette => palette.Category).Distinct().Count() == 20, "theme families");
+Check(baselinePalettes.Select(palette => palette.Category).Distinct().Count() == 20, "theme families");
 var forestPalette = WorkspacePreferences.Palettes.Single(palette => palette.Name == "Forest").Colors;
 Check((forestPalette with { HeadingSize = 42, Accent = forestPalette.Accent.ToLowerInvariant() }).PaletteName() == "Forest", "palette detection ignores sizing and hex casing");
 Check((forestPalette with { Separator = "#FFFFFF" }).PaletteName() is null, "custom separator recognized as custom palette");
@@ -764,7 +773,7 @@ Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && 
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 
 Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Researcher") == 21, "complete Researcher collection");
-var lightPalettes = WorkspacePreferences.Palettes.Where(palette => palette.Colors.PaletteAppearance == "Light").ToArray();
+var lightPalettes = baselinePalettes.Where(palette => palette.Colors.PaletteAppearance == "Light").ToArray();
 Check(lightPalettes.Length == 114 && lightPalettes.GroupBy(palette => palette.Category).Count() == 6 &&
     lightPalettes.GroupBy(palette => palette.Category).All(group => group.Count() == 19), "six expanded light collections");
 Check(!WorkspacePreferences.Default.UsesLightControls && lightPalettes.All(palette => palette.Colors.IsValid), "default stays dark; light palette contrast");
@@ -772,8 +781,8 @@ var customLight = WorkspacePreferences.Default with { Background = "#FFFFFF", To
 Check(customLight.IsValid && customLight.UsesLightControls && customLight.PaletteName() is null &&
     System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>(System.Text.Json.JsonSerializer.Serialize(customLight)) is { UsesLightControls: true }, "custom light colors infer native appearance without extra persisted state");
 Check(!(customLight with { Background = "invalid" }).UsesLightControls, "invalid draft color is safe");
-Check(WorkspacePreferences.Palettes.Count(palette => palette.Colors.PaletteAppearance == "Dark") == 114, "existing dark collection preserved");
-var twilightPalettes = WorkspacePreferences.Palettes.Where(palette => palette.Colors.PaletteAppearance == "Twilight").ToArray();
+Check(baselinePalettes.Count(palette => palette.Colors.PaletteAppearance == "Dark") == 114, "existing dark collection preserved");
+var twilightPalettes = baselinePalettes.Where(palette => palette.Colors.PaletteAppearance == "Twilight").ToArray();
 Check(twilightPalettes.Length == 72 && twilightPalettes.GroupBy(palette => palette.Category).Count() == 6 &&
     twilightPalettes.GroupBy(palette => palette.Category).All(group => group.Count() == 12 && group.Count(palette => palette.Colors.UsesLightControls) == 6),
     "six twilight families with balanced native control polarities");
