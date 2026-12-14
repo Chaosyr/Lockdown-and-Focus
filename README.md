@@ -1,14 +1,24 @@
 # Lockdown and Focus
 
+I will not be maintaining this, but if fixes are sent via Pull Request I'll check if they work with the system before merging them.
+
 A Windows personal focus workspace for studying, reading and working with a curated set of websites and desktop applications.
+
+## Important warnings
+
+The original project was experimental and could leave the operator temporarily stuck if its exit or native window hosting failed. This revision retains intentional exit friction while leaving Windows recovery available. Save your work before experimenting with application embedding. Do not configure unattended or enforced startup; test ordinary operation and recovery first. The original release was tested by its author on Windows 11 25H2 with .NET 10; the revised build has not yet been qualified on Windows. The original [SML-1.0.0](https://stoatgames.icu/license-repository/licenses/sml-1-0-0/#content) license remains unchanged.
+
+## What this is?
+
+A personal fullscreen focus browser designed to encourage finishing a selected task before leaving. The typed statement adds intentional friction: it asks you to reflect on the task and your decision to exit, without claiming that the application can determine whether the work is complete.
 
 ## Workability revision
 
-This revision restores the **fullscreen focus workspace and typed exit verification** as the normal workflow. It is not a tamper-resistant examination browser or Windows kiosk: Windows shortcuts, accessibility features and Task Manager remain available. An independent Emergency exit button and Ctrl+Shift+F12 when the WPF workspace has focus remain available. No global keyboard hooks or automatic startup are installed.
+This revision restores the **fullscreen focus workspace and typed exit verification** as the normal workflow. It is not a tamper-resistant examination browser or Windows kiosk: Windows shortcuts, accessibility features and Task Manager remain available. The Emergency exit button and Ctrl+Shift+F12 when the WPF workspace has focus open a separate task-independent typed prompt; Windows Task Manager and session termination remain independent recovery routes. No global keyboard hooks or automatic startup are installed.
 
-Compatible desktop application windows are embedded in a dedicated WPF native host only after an explicit launch. The host checks process identity, does not acquire existing apps by name, and attempts to restore original parent, style and placement when switching tabs or closing normally. Single-instance launchers, elevated apps, separate-process windows, DPI differences and modern app architectures may prevent embedding. Save work before using experimental hosting; process crashes cannot guarantee native window restoration.
+Compatible desktop application windows are embedded in a dedicated WPF native host after an explicit launch or selection of an existing instance. The host checks process identity and exact executable paths, and attempts to restore original parent, style and placement when switching tabs or closing normally. Single-instance launchers, elevated apps, separate-process windows, DPI differences and modern app architectures may prevent embedding. Save work before using experimental hosting; process crashes cannot guarantee native window restoration.
 
-## Getting started
+## Setup and getting started
 
 1. On Windows, install the .NET 10 SDK for development and the Microsoft Edge WebView2 Runtime for embedded browsing.
 2. Open the solution in Rider or Visual Studio, or run `dotnet build "Lockdown and Focus.csproj"`.
@@ -16,7 +26,47 @@ Compatible desktop application windows are embedded in a dedicated WPF native ho
 4. Choose **Edit tasks** to edit, validate and save your task configuration. Select a task and optionally enter a display name.
 5. Open a configured website in an embedded tab or explicitly launch and embed a compatible configured desktop application.
 
-Close requests and End session use the typed statement. The emergency route is independent of the task and prompt. Switching tabs releases a hosted desktop application to its original window and revisiting its tab attempts re-embedding. The elapsed session clock is informational only.
+Close requests and End session use the typed statement. The emergency statement is independent of the active task, but still requires typing. Windows recovery does not require a statement. Switching tabs releases a hosted desktop application to its original window and revisiting its tab attempts re-embedding. The elapsed session clock is informational only.
+
+## While Active What Happens?
+
+1. The workspace opens fullscreen with task-specific instructions and tools.
+2. Normal close requests (including Alt+F4) open exit verification. Windows shortcuts and recovery mechanisms are not intercepted globally.
+3. Embedded browser context menus and browser accelerator keys are disabled by default during a focus session. The original Basic tracking prevention setting and service-worker script API preference are retained. HTTP(S) popup windows open as tabs, subject to the existing tab limit.
+4. Compatible desktop applications can be embedded using **Launch and embed** or **Embed running application…**. The latter lists accessible matching executable paths and requires explicit selection. Native application popup windows are not yet represented by separate tabs.
+5. **Disable focus restrictions…** asks for confirmation and releases the optional browser restrictions for the remainder of that session. They cannot be restored within the same session; starting a new task session restores defaults. The button does not disable typed exit verification or dark mode.
+
+## How do I switch Tasks/Names?
+
+Choose **Choose task**, select the task and change your display name if desired. Confirming a different task starts a new session and releases the old embedded applications. The configuration editor can be used to add or change tasks.
+
+## How do I switch Tabs?
+
+Choose an item in the workspace toolbar. Browser views retain their state while cached. Desktop application views attempt to restore the native window when leaving the tab and re-embed it when revisiting. Use **Close current tab** to discard its view. Website and application icons are drawn from the configured paths when available.
+
+## How do I exit the app?
+
+Choose **Exit…**, or request a normal window close. Type the displayed statement to confirm. The ordinary exit statement is based on the original wording:
+
+> I, {name}, confirm that I have completed the given task; {task}, as well as I am able, and confirm that I am ready to exit.
+
+If you need to leave without completing the task, choose **Emergency exit…** and type:
+
+> I acknowledge that my task may be unfinished, and I choose to exit Lockdown and Focus now.
+
+Cancel returns to the workspace. Ending a session also uses typed verification. If the interface is frozen, use normal Windows recovery rather than relying on a prompt.
+
+## How do I make this Launch on Startup?
+
+Automatic startup is not configured by this project. For personal use, launch manually until the revised version is tested and recovery is confirmed. The original README included startup instructions for an older, more restrictive implementation; those instructions are not recommended for the experimental host.
+
+## If you have issues while the Application is setup to Launch on Startup
+
+Use Windows Task Manager to close the application if necessary and disable its startup entry using Windows startup settings. A forced termination may leave embedded windows in an unexpected state; save work before testing. If problems persist, contact Chaosyr or a qualified support specialist.
+
+## How Can I disable the OS-Level Locking?
+
+The current revision does not install the original global keyboard hook. Optional browser-local restrictions can be released once per session using the confirmed button described above. The operating system's own accessibility and emergency controls are never suppressed.
 
 ## Browser appearance
 
@@ -33,7 +83,26 @@ Reading,[],Read a few pages.,
 Writing,[Editor:"C:\Users\Example\AppData\Local\Programs\Microsoft VS Code\Code.exe"],"Draft, revise and review.",
 ```
 
-Each task is a single line with four columns. The tool list is enclosed in square brackets; separate named tools with semicolons, and put a colon between the name and target. URLs must be absolute HTTP(S) URLs and desktop targets must be absolute .exe paths. Quote executable paths when they include delimiters. Standard quoted CSV fields support commas and escaped double quotes. The legacy browser icon field is accepted but not used in this revision. The original `%PreficedToBeCalled%` placeholder still inserts the supplied display name.
+Each task is a single line with four columns. The tool list is enclosed in square brackets; separate named tools with semicolons, and put a colon between the name and target. URLs must be absolute HTTP(S) URLs and desktop targets must be absolute .exe paths. Quote executable paths when they include delimiters. Standard quoted CSV fields support commas and escaped double quotes. The browser icon field supplies the associated executable or icon image for website tabs; desktop tools use their own executable icon. Missing icons fall back to text. The original `%PreficedToBeCalled%` placeholder still inserts the supplied display name.
+
+### Original configuration examples
+
+These are the original author examples, preserved for reference. Replace the example user-specific paths with your own.
+
+```csv
+Task Type,Safe to have in Taskbar [Executable:Path to Executable;(Next Item and So On (links are just a link))],Task To Do,Browser Icon Path
+German 1,[German 1:https://pasco.instructure.com/;Langensheidt:https://en.langenscheidt.com/;Spotify:"C:\Users\Chaos\AppData\Roaming\Spotify\Spotify.exe";Visual Studio Code:"C:\Users\Chaos\AppData\Local\Programs\Microsoft VS Code\Code.exe"],Hey there %PreficedToBeCalled% your task is to knock out at least 3 German 1 lessons today.,"C:\Program Files\Mozilla Firefox\firefox.exe"
+Read the Devil in White City,[Spotify:"C:\Users\Chaos\AppData\Roaming\Spotify\Spotify.exe"],Hey there %PreficedToBeCalled% your task is to knock out a few pages of reading. This should be pretty simple!,"C:\Program Files\Mozilla Firefox\firefox.exe"
+CollegeBoard Assingments,[AP Classroom:https://apclassroom.collegeboard.org/login],Hey there %PreficedToBeCalled% your task is to do whatever APClassroom assignment you were assigned and complete it.,"C:\Program Files\Mozilla Firefox\firefox.exe"
+Advanced Placement; Language and Composition,[AP Lang:https://login.flvs.net/;Spotify:"C:\Users\Chaos\AppData\Roaming\Spotify\Spotify.exe";Visual Studio Code:"C:\Users\Chaos\AppData\Local\Programs\Microsoft VS Code\Code.exe"],Hey there %PreficedToBeCalled% your task is to knock out at least 2 AP Language Assignments today.,"C:\Program Files\Mozilla Firefox\firefox.exe"
+```
+
+The structure resembles `Task Name,Taskbar Items[],Task Description,Browser Icon Path`.
+
+* Task Name: a string; quote the CSV field when it contains commas.
+* Taskbar Items: a semicolon-separated set of name/target pairs within square brackets. A colon separates the name from the target. Quote executable paths containing separators.
+* Task Description: a string supporting the original `%PreficedToBeCalled%` placeholder. Quote descriptions containing commas.
+* Browser Icon Path: an optional exact path to an executable or icon representing the browser.
 
 Malformed rows are reported individually when loading. The editor refuses to save invalid or empty configurations. Review configured executable paths before launching them.
 
@@ -45,9 +114,13 @@ dotnet run --project Tests/FocusTasks.Tests.csproj
 dotnet publish "Lockdown and Focus.csproj" -c Release -r win-x64 --self-contained true
 ```
 
-The existing Build.bat now uses repository-relative paths, stops on errors, and publishes separate architecture folders under artifacts. No user-specific NuGet package directory is required. The WebView2 dependency is pinned to a stable version; the preview drawing dependency is no longer needed.
+The existing Build.bat uses repository-relative paths, stops on errors, and publishes separate architecture ZIPs in the original GITHUB RELEASE/NET or GITHUB PRERELEASE/NET folder. No user-specific NuGet package directory is required. The WebView2 dependency is pinned to a stable version; the preview drawing dependency is no longer needed.
 
 See [TESTING.md](TESTING.md) for manual Windows checks. The revision needs Windows/WPF/WebView2 runtime testing before release.
+
+## More Warnings
+
+The original author noted that the application was initially vibe-coded over approximately five days with little sleep and limited testing. Native application hosting is experimental, and Spotify working in the original implementation is not evidence that it works in this revision. The revised version still requires independent Windows testing. It is not an examination-security boundary and cannot reliably host every Windows application.
 
 ## How you can support our Projects and their Developers:
 

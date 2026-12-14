@@ -165,7 +165,7 @@ public partial class MainWindow : Window
         foreach (var entry in tabs.Values)
             if (entry.View is Browser browser)
                 browser.ApplyFocusRestrictions();
-        Status.Text = "Optional browser restrictions disabled for this session. Typed exit and emergency recovery remain available.";
+        Status.Text = "Optional browser restrictions disabled for this session. Both typed exit prompts and Windows recovery remain available.";
     }
 
     /// <summary>Opens a configured tool, retaining an existing browser view when possible.</summary>
