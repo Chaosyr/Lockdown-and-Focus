@@ -198,6 +198,10 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
 
     /// <summary>Separate instruction size, or null to inherit the original heading size.</summary>
     public int? InstructionSize { get; init; }
+    /// <summary>Reduce long instructions to fit the available width when possible.</summary>
+    public bool AutoFitInstructions { get; init; } = true;
+    /// <summary>Smallest preferred fitted instruction size, capped by the current layout maximum.</summary>
+    public int MinimumInstructionSize { get; init; } = 16;
     /// <summary>Toolbar label size.</summary>
     public int ToolbarTextSize { get; init; } = 14;
     /// <summary>Toolbar icon size.</summary>
@@ -269,9 +273,31 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
         return (Math.Max(first, second) + 0.05) / (Math.Min(first, second) + 0.05) >= 4.5;
     }
 
+    /// <summary>Chooses the largest allowed instruction size that fits without additional wrapping.</summary>
+    /// <param name="compact">Whether the compact workspace layout is active.</param>
+    /// <param name="fits">Measures whether text fits at a candidate font size.</param>
+    /// <returns>Configured maximum when fitting is off, or a readable fitted size.</returns>
+    internal int FitInstructionSize(bool compact, Func<int, bool> fits)
+    {
+        int maximum = InstructionSize ?? HeadingSize;
+        if (compact)
+            maximum = Math.Min(18, maximum);
+        if (!AutoFitInstructions)
+            return maximum;
+
+        int minimum = Math.Min(MinimumInstructionSize, maximum);
+        for (int size = maximum; size > minimum; size--)
+        {
+            if (fits(size))
+                return size;
+        }
+        // Long instructions wrap at the minimum instead of being clipped or made unreadable.
+        return minimum;
+    }
+
     /// <summary>Checks all persisted sizing, color and text-contrast requirements.</summary>
     internal bool IsValid => HeadingSize is >= 18 and <= 48 && ContentMargin is >= 0 and <= 32 &&
-        (InstructionSize is null or (>= 16 and <= 48)) && ToolbarTextSize is >= 10 and <= 24 &&
+        (InstructionSize is null or (>= 16 and <= 48)) && MinimumInstructionSize is >= 16 and <= 48 && ToolbarTextSize is >= 10 and <= 24 &&
         IconSize is >= 16 and <= 48 && TabSpacing is >= 2 and <= 24 && TabVerticalSpacing is >= 2 and <= 12 &&
         DetailSize is >= 10 and <= 24 && FooterSize is >= 10 and <= 24 &&
         IsColor(Separator) && new[] { Background, Toolbar, Selection }.All(surface =>

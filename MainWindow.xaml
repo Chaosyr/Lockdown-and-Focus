@@ -82,7 +82,7 @@
                 <Button x:Name="UndoStepButton" Content="Undo" Click="UndoStep_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,0,4"/>
             </WrapPanel>
             <TextBlock x:Name="InstructionsTextBlock" Text="Select a task to begin." FontSize="32"
-                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="8,0,8,8"/>
+                       HorizontalAlignment="Stretch" TextAlignment="Center" TextWrapping="Wrap" Margin="8,0,8,8"/>
             <StackPanel x:Name="ProgressStrip" Visibility="Collapsed" Margin="16,0,16,6">
                 <TextBlock x:Name="ProgressStripLabel" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,3"/>
                 <ProgressBar x:Name="ProgressStripBar" Minimum="0" Maximum="100" Height="5" Foreground="{DynamicResource WorkspaceConfigurationBrush}" AutomationProperties.Name="Recorded task progress"/>

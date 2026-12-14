@@ -110,7 +110,13 @@ internal sealed class WorkspacePreferencesWindow : Window
             return slider;
         }
         var heading = AddSlider("Title size", 18, 48, current.HeadingSize);
-        var instructions = AddSlider("Instruction size", 16, 48, current.InstructionSize ?? current.HeadingSize);
+        var instructions = AddSlider("Instruction size (maximum when auto-fit is on)", 16, 48, current.InstructionSize ?? current.HeadingSize);
+        var autoFit = new CheckBox { Content = "Automatically fit task instructions to available width", IsChecked = current.AutoFitInstructions,
+            Margin = new Thickness(0, 8, 0, 4) };
+        sizes.Children.Add(autoFit);
+        var minimumInstruction = AddSlider("Minimum fitted instruction size", 16, 48, current.MinimumInstructionSize);
+        sizes.Children.Add(new TextBlock { Text = "Long descriptions wrap at the minimum size. The minimum never exceeds the configured instruction size or compact-mode limit.",
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) });
         var toolbarText = AddSlider("Toolbar text size", 10, 24, current.ToolbarTextSize);
         var icon = AddSlider("Application icon size", 16, 48, current.IconSize);
         var spacing = AddSlider("Horizontal tab padding", 2, 24, current.TabSpacing);
@@ -148,7 +154,8 @@ internal sealed class WorkspacePreferencesWindow : Window
 
         WorkspacePreferences Read() => new((int)heading.Value, (int)margin.Value, next.IsChecked == true, helper.IsChecked == true, clock.IsChecked == true)
         {
-            InstructionSize = (int)instructions.Value, ToolbarTextSize = (int)toolbarText.Value, IconSize = (int)icon.Value,
+            InstructionSize = (int)instructions.Value, AutoFitInstructions = autoFit.IsChecked == true,
+            MinimumInstructionSize = (int)minimumInstruction.Value, ToolbarTextSize = (int)toolbarText.Value, IconSize = (int)icon.Value,
             TabSpacing = (int)spacing.Value, TabVerticalSpacing = (int)vertical.Value, DetailSize = (int)details.Value, FooterSize = (int)footerSize.Value,
             ShowIcons = icons.IsChecked == true, ShowQuickCapture = capture.IsChecked == true,
             ShowProgressStrip = strip.IsChecked == true, StartCompact = compact.IsChecked == true, ExtendedShortcuts = shortcuts.IsChecked == true, MaskWindowsKey = windowsKey.IsChecked == true, RecordHistoryByDefault = historyDefault.IsChecked == true,
@@ -194,6 +201,9 @@ internal sealed class WorkspacePreferencesWindow : Window
             SetColors(value);
             UpdatePreview();
         };
+        autoFit.Checked += (_, _) => { minimumInstruction.IsEnabled = true; UpdatePreview(); };
+        autoFit.Unchecked += (_, _) => { minimumInstruction.IsEnabled = false; UpdatePreview(); };
+        minimumInstruction.IsEnabled = autoFit.IsChecked == true;
         foreach (var field in colorFields) field.TextChanged += (_, _) => UpdatePreview();
         foreach (var slider in sliders) slider.ValueChanged += (_, _) => UpdatePreview();
         foreach (var check in new[] { next, helper, clock, icons, capture })
@@ -208,6 +218,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             themes.SelectedIndex = -1;
             SetColors(value);
             heading.Value = value.HeadingSize; instructions.Value = value.HeadingSize; toolbarText.Value = value.ToolbarTextSize;
+            autoFit.IsChecked = value.AutoFitInstructions; minimumInstruction.Value = value.MinimumInstructionSize;
             icon.Value = value.IconSize; spacing.Value = value.TabSpacing; vertical.Value = value.TabVerticalSpacing;
             details.Value = value.DetailSize; footerSize.Value = value.FooterSize; margin.Value = value.ContentMargin;
             next.IsChecked = value.ShowNextAction; helper.IsChecked = value.ShowHelper; clock.IsChecked = value.ShowClock;

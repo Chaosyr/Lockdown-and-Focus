@@ -194,3 +194,11 @@ finally
 Check(FocusProgress.AdjustCount(0, -1) == 0 && FocusProgress.AdjustCount(8, -1) == 7 && FocusProgress.AdjustCount(1000000, 1) == 1000000, "quick progress bounds and decrement");
 Check(FocusCompanion.TryStepDestination(1, -1, 3, out int earlier) && earlier == 0 && FocusCompanion.TryStepDestination(1, 1, 3, out int later) && later == 2, "checklist move destinations");
 Check(!FocusCompanion.TryStepDestination(0, -1, 3, out _) && !FocusCompanion.TryStepDestination(2, 1, 3, out _) && !FocusCompanion.TryStepDestination(0, 1, 0, out _), "checklist move boundaries");
+
+var fitPreferences = WorkspacePreferences.Default;
+Check(fitPreferences.FitInstructionSize(false, size => true) == 32, "short instructions retain configured size");
+Check(fitPreferences.FitInstructionSize(false, size => size <= 23) == 23, "long instructions choose largest fitting size");
+Check(fitPreferences.FitInstructionSize(false, size => false) == 16, "long instructions wrap at minimum");
+Check((fitPreferences with { AutoFitInstructions = false }).FitInstructionSize(false, size => false) == 32, "fixed instruction sizing");
+Check((fitPreferences with { MinimumInstructionSize = 24 }).FitInstructionSize(true, size => false) == 18, "compact size caps fitted minimum");
+Check((fitPreferences with { InstructionSize = 20, MinimumInstructionSize = 28 }).FitInstructionSize(false, size => false) == 20, "minimum capped by configured maximum");

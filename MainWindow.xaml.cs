@@ -79,6 +79,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        InstructionsTextBlock.SizeChanged += (_, e) =>
+        {
+            if (e.WidthChanged)
+                ApplyCompactLayout();
+        };
+        Loaded += (_, _) => ApplyCompactLayout();
         RefreshWorkspacePalette();
         SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
         Closing += OnClosing;
@@ -178,10 +184,32 @@ public partial class MainWindow : Window
         CompactButton.Visibility = toolOpen ? Visibility.Visible : Visibility.Collapsed;
         CompactButton.Content = compact ? "Full view" : "Compact view";
         InstructionsTitle.FontSize = compact ? Math.Min(22, workspacePreferences.HeadingSize) : workspacePreferences.HeadingSize;
-        int instructionSize = workspacePreferences.InstructionSize ?? workspacePreferences.HeadingSize;
-        InstructionsTextBlock.FontSize = compact ? Math.Min(18, instructionSize) : instructionSize;
+        FitInstructionText(compact);
         ToolbarHelper.Visibility = !compact && workspacePreferences.ShowHelper ? Visibility.Visible : Visibility.Collapsed;
         MainContentFrame.Margin = new Thickness(compact ? Math.Min(4, workspacePreferences.ContentMargin) : workspacePreferences.ContentMargin);
+    }
+
+    /// <summary>Fits the personalized instructions to the actual layout width using WPF text metrics.</summary>
+    /// <param name="compact">Whether the compact presentation is active.</param>
+    private void FitInstructionText(bool compact)
+    {
+        double width = InstructionsTextBlock.ActualWidth;
+        var typeface = new Typeface(InstructionsTextBlock.FontFamily, InstructionsTextBlock.FontStyle,
+            InstructionsTextBlock.FontWeight, InstructionsTextBlock.FontStretch);
+        double dpi = VisualTreeHelper.GetDpi(InstructionsTextBlock).PixelsPerDip;
+        bool Fits(int size)
+        {
+            if (width <= 0 || string.IsNullOrEmpty(InstructionsTextBlock.Text))
+                return true;
+            var measured = new FormattedText(InstructionsTextBlock.Text,
+                InstructionsTextBlock.Language.GetEquivalentCulture(), InstructionsTextBlock.FlowDirection,
+                typeface, size, Brushes.Black, dpi);
+            return measured.WidthIncludingTrailingWhitespace <= Math.Max(0, width - 2);
+        }
+
+        int fitted = workspacePreferences.FitInstructionSize(compact, Fits);
+        if (InstructionsTextBlock.FontSize != fitted)
+            InstructionsTextBlock.FontSize = fitted;
     }
 
     /// <summary>Toggles a reversible compact layout without unloading the active view.</summary>
@@ -195,7 +223,6 @@ public partial class MainWindow : Window
     private void ApplyWorkspacePreferences()
     {
         InstructionsTitle.FontSize = workspacePreferences.HeadingSize;
-        InstructionsTextBlock.FontSize = workspacePreferences.InstructionSize ?? workspacePreferences.HeadingSize;
         ToolbarHelper.FontSize = workspacePreferences.DetailSize;
         NextActionText.FontSize = workspacePreferences.DetailSize;
         ProgressStripLabel.FontSize = workspacePreferences.DetailSize;
@@ -615,6 +642,7 @@ public partial class MainWindow : Window
         activeName = name;
         InstructionsTitle.Text = "Your Task: " + Personalize(task.TaskName);
         InstructionsTextBlock.Text = Personalize(task.Instructions);
+        ApplyCompactLayout();
         ShowView(new TextBlock
         {
             Text = task.Tools.Count == 0 ? "No tools are needed. Your task is ready." : "Choose a tool from the workspace bar.",
@@ -1000,6 +1028,7 @@ public partial class MainWindow : Window
         ClearTabs();
         InstructionsTitle.Text = "Choose a task";
         InstructionsTextBlock.Text = "Select a task to begin.";
+        ApplyCompactLayout();
         Status.Text = "Session ended. Hosted applications were released." + (historyProblem is null ? "" : " " + historyProblem);
         ShowSelector();
     }
