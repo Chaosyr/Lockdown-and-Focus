@@ -283,7 +283,11 @@ public partial class MainWindow : Window
     private void OnClosing(object? sender, CancelEventArgs e)
     {
         if (allowClose)
+        {
+            closing = true;
+            ClearTabs();
             return;
+        }
         e.Cancel = true;
         if (exitPending)
             return;

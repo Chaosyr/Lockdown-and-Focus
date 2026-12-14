@@ -7,6 +7,7 @@ Run the application on Windows with the .NET 10 SDK and WebView2 Runtime. No che
 - Load a mixture of valid and malformed legacy CSV rows; valid tasks remain selectable, with line diagnostics.
 - Save a valid configuration; check reload, backup and rejection of malformed records. Try a read-only installation.
 - Select a task and switch between two websites; verify navigation, retained page state, popups and login flows.
+- Verify forced dark mode on a light-only site, a site with a native dark theme, media, cross-origin frames and popup tabs; toggle forced rendering off and back on without losing input. Test fallback on a runtime that lacks the Chromium command and check Windows high contrast.
 - Check WebView2 initialization failure, navigation failure, external-browser fallback and closing a tab during initialization. Popups require a user gesture and are bounded; verify expected login flows and external fallback.
 - Launch a harmless compatible desktop app, inspect native embedding at different DPI settings, release to desktop, re-embed, switch tabs and close the workspace. Verify the original window style and placement return. Test a single-instance launcher and an incompatible program; verify no unrelated processes are acquired.
 - Start and end sessions, switch tasks, close the window while a page loads, and check that no background hooks or hidden external applications remain.

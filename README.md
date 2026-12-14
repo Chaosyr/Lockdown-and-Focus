@@ -18,6 +18,10 @@ Compatible desktop application windows are embedded in a dedicated WPF native ho
 
 Close requests and End session use the typed statement. The emergency route is independent of the task and prompt. Switching tabs releases a hosted desktop application to its original window and revisiting its tab attempts re-embedding. The elapsed session clock is informational only.
 
+## Browser appearance
+
+Every embedded browser tab starts with native dark preference and Chromium forced dark rendering enabled, including popup tabs. If the local runtime does not support the Chromium command, a visual-only stylesheet darkens light pages and attempts to preserve media colors. Use **Force dark** to disable the forced transformation for a tab if a site renders poorly; native site dark preferences remain. Windows high contrast takes priority at initialization. This is best-effort rendering, not a guarantee that every protected document, PDF, cross-origin frame, image or custom-drawn page will appear dark.
+
 ## Task configuration
 
 The original location is retained: `Configuration/Contexts.csv` next to the executable. The directory is created on first save; if the executable is in a read-only location, use a writable installation folder. Existing configuration is not overwritten until the editor validates it and you select Save. External edits are checked before saving. The preceding file is retained as `Contexts.csv.bak`.

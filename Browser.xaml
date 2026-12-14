@@ -9,6 +9,7 @@
                 <Button x:Name="BackButton" Content="Back" Click="Back_Click" Padding="8,4" Margin="0,0,4,0" IsEnabled="False"/>
                 <Button x:Name="ForwardButton" Content="Forward" Click="Forward_Click" Padding="8,4" Margin="0,0,4,0" IsEnabled="False"/>
                 <Button x:Name="ReloadButton" Content="Reload" Click="Reload_Click" Padding="8,4" Margin="0,0,4,0" IsEnabled="False"/>
+                <CheckBox x:Name="ForceDarkToggle" Content="Force dark" IsChecked="True" IsEnabled="False" Click="ForceDark_Click" VerticalAlignment="Center" Margin="6,0" ToolTip="Force dark rendering on websites, including those without a native dark theme. Turn off for a site that renders poorly."/>
                 <Button Content="Open externally" Click="External_Click" Padding="8,4" DockPanel.Dock="Right" Margin="4,0,0,0"/>
                 <TextBox x:Name="Address" IsReadOnly="True" Padding="6" ToolTip="Current page address"/>
             </DockPanel>

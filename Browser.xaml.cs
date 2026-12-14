@@ -19,6 +19,12 @@ public partial class Browser : UserControl, IDisposable
     private readonly string? initialUrl;
     /// <summary>Whether this view has been disposed.</summary>
     private bool disposed;
+    /// <summary>Whether the current engine has accepted Chromium auto-dark emulation.</summary>
+    private bool? nativeDarkSupported;
+    /// <summary>Whether forced dark rendering is enabled for this tab.</summary>
+    private bool forceDark = !SystemParameters.HighContrast;
+    /// <summary>Whether a theme change is currently being applied.</summary>
+    private bool changingDark;
     /// <summary>Initialization task used by WebView2 popup deferrals.</summary>
     internal Task Ready { get; }
     /// <summary>Whether the view is a browser-created popup tab.</summary>
@@ -34,6 +40,7 @@ public partial class Browser : UserControl, IDisposable
         this.owner = owner;
         initialUrl = url;
         Title.Text = title;
+        ForceDarkToggle.IsChecked = forceDark;
         Address.Text = url ?? "";
         Ready = InitializeBrowser();
         // Observe failures for configured tabs as well as popup callers.
@@ -88,10 +95,12 @@ public partial class Browser : UserControl, IDisposable
         core.SourceChanged += (_, _) => Address.Text = core.Source;
         core.HistoryChanged += (_, _) => UpdateNavigation();
         core.DocumentTitleChanged += (_, _) => Title.Text = core.DocumentTitle;
-        core.NavigationCompleted += (_, args) =>
+        core.NavigationCompleted += async (_, args) =>
         {
             Status.Text = args.IsSuccess ? "" : "Navigation failed: " + args.WebErrorStatus;
             UpdateNavigation();
+            if (args.IsSuccess && nativeDarkSupported == false)
+                await ApplyFallbackDark();
         };
         core.NewWindowRequested += async (_, args) =>
         {
@@ -111,10 +120,107 @@ public partial class Browser : UserControl, IDisposable
                 deferral.Complete();
             }
         };
+        if (!SystemParameters.HighContrast)
+        {
+            try { core.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Dark; }
+            catch (Exception exception) { System.Diagnostics.Debug.WriteLine("Native dark preference unavailable: " + exception.Message); }
+        }
+        await ApplyDarkMode();
+        if (disposed)
+            throw new ObjectDisposedException(nameof(Browser));
         ReloadButton.IsEnabled = true;
+        ForceDarkToggle.IsEnabled = true;
         Status.Text = "";
         if (initialUrl is not null && FocusTasks.TryWebUri(initialUrl, out Uri? uri))
             Browse.Source = uri!;
+    }
+
+    /// <summary>
+    /// Uses Chromium's rendering engine to darken pages, including those without native dark CSS.
+    /// </summary>
+    /// <remarks>Older runtimes may lack the experimental CDP command; a local visual-only stylesheet is used instead.</remarks>
+    private async Task ApplyDarkMode()
+    {
+        if (disposed || Browse.CoreWebView2 is not { } core)
+            return;
+        if (nativeDarkSupported != false)
+        {
+            try
+            {
+                await core.CallDevToolsProtocolMethodAsync("Emulation.setAutoDarkModeOverride",
+                    forceDark ? "{\"enabled\":true}" : "{\"enabled\":false}");
+                nativeDarkSupported = true;
+                return;
+            }
+            catch (Exception exception)
+            {
+                System.Diagnostics.Debug.WriteLine("Chromium forced dark unavailable: " + exception.Message);
+                nativeDarkSupported = false;
+            }
+        }
+        await ApplyFallbackDark();
+    }
+
+    /// <summary>
+    /// Applies a reversible local stylesheet to a light document if engine-level dark rendering is unavailable.
+    /// </summary>
+    /// <remarks>Does not fetch scripts, change form values, or inspect page content beyond background color.</remarks>
+    private async Task ApplyFallbackDark()
+    {
+        if (disposed || Browse.CoreWebView2 is not { } core)
+            return;
+        const string clear = "document.getElementById('laf-forced-dark-v1')?.remove();";
+        const string apply = """
+            (() => {
+                const id = 'laf-forced-dark-v1';
+                if (document.getElementById(id) || !document.documentElement) return;
+                const background = element => {
+                    if (!element) return null;
+                    const value = getComputedStyle(element).backgroundColor;
+                    const channels = value.match(/[0-9.]+/g)?.map(Number);
+                    if (!channels || channels.length < 3 || (channels.length > 3 && channels[3] < 0.5)) return null;
+                    return channels.slice(0, 3);
+                };
+                const rgb = background(document.body) || background(document.documentElement);
+                if (rgb && (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) < 100) return;
+                const style = document.createElement('style');
+                style.id = id;
+                style.textContent =
+                    'html { background-color: #fff !important; filter: invert(1) hue-rotate(180deg) !important; }' +
+                    'img, video, canvas, picture { filter: invert(1) hue-rotate(180deg) !important; }' +
+                    'html { min-height: 100%; }';
+                (document.head || document.documentElement).appendChild(style);
+            })();
+            """;
+        try
+        {
+            await core.ExecuteScriptAsync(forceDark ? apply : clear);
+        }
+        catch (Exception exception)
+        {
+            if (!disposed)
+                Status.Text = "Forced dark rendering unavailable for this page: " + exception.Message;
+        }
+    }
+
+    /// <summary>Changes the per-tab forced rendering mode without reloading the document.</summary>
+    private async void ForceDark_Click(object sender, RoutedEventArgs e)
+    {
+        if (changingDark || disposed)
+            return;
+        forceDark = ForceDarkToggle.IsChecked == true;
+        changingDark = true;
+        ForceDarkToggle.IsEnabled = false;
+        try
+        {
+            await ApplyDarkMode();
+        }
+        finally
+        {
+            changingDark = false;
+            if (!disposed)
+                ForceDarkToggle.IsEnabled = true;
+        }
     }
 
     /// <summary>Refreshes navigation button availability.</summary>

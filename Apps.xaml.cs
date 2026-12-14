@@ -38,7 +38,7 @@ public partial class Apps : UserControl, IDisposable
             "Executable not found. Edit the task configuration to update its path.";
         Loaded += (_, _) =>
         {
-            if (!disposed && process is not null && !process.HasExited && discovery is null)
+            if (!disposed && process is not null && discovery is null)
                 Dispatcher.BeginInvoke(new Action(() => _ = AttachAsync()), DispatcherPriority.Loaded);
         };
         Unloaded += (_, _) => Deactivate();
@@ -63,6 +63,7 @@ public partial class Apps : UserControl, IDisposable
                 "\n\nUnsupported windows remain on the desktop. Save your work before closing the host.",
                 "Launch application", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
                 return;
+            host.Detach();
             process?.Dispose();
             process = Process.Start(new ProcessStartInfo(path)
             {
@@ -91,6 +92,12 @@ public partial class Apps : UserControl, IDisposable
         try
         {
             Process launched = process;
+            if (launched.HasExited)
+            {
+                host.Detach();
+                Status.Text = "The application has closed. Launch it again to embed a new instance.";
+                return;
+            }
             for (int attempt = 0; attempt < 100; attempt++)
             {
                 source.Token.ThrowIfCancellationRequested();
