@@ -205,3 +205,9 @@ Click Configuration to return to task selection, automatically releasing an embe
 ### Dialog layout conventions
 
 Application-owned dialogs use consistent 16-DIP outer margins, 8-DIP control spacing, 4-DIP label spacing and 12×6-DIP button padding where appropriate. The shared modal presentation helper centers windows on the existing owner, bounds their dimensions to the available work area and avoids redundant taskbar entries. Native file pickers and deliberate confirmation dialogs remain separate where needed. The task manager opens directly and the advanced CSV editor is a separate command.
+
+### Checklist order and progress corrections
+
+Use the up/down arrows in Focus Tools > Checklist to reorder steps without changing completion marks. Save checkpoint applies the new order to the session; Save reusable checklist stores the order for future sessions without completion marks. The first incomplete step follows the new order unless an explicit next action is set. Quick −1 and +1 controls are available in the footer for numerical goals and in the Progress editor; counts remain within 0–1,000,000. Footer corrections update opted-in history immediately and resume configured check-ins when a previously completed goal becomes incomplete.
+
+Releasing an embedded application during an active workspace attempts a one-time ordinary Z-order adjustment behind Lockdown and Focus after restoring its original parent, style and placement. This does not hide the application or force topmost status. Final exit and graceful close/relaunch do not request the adjustment; native save dialogs and normal desktop access remain available. Windows may reject the stacking request, and existing topmost windows retain their status.

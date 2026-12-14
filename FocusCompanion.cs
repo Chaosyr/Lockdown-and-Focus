@@ -27,6 +27,24 @@ internal sealed record FocusCompanion(FocusStep[] Steps, string Parked, int Work
     /// <summary>Index of the next incomplete step, or -1.</summary>
     internal int NextStepIndex => Array.FindIndex(Steps, step => !step.Completed);
 
+    /// <summary>Determines whether a checklist step can move one place in the requested direction.</summary>
+    /// <param name="index">Current step index.</param>
+    /// <param name="direction">Minus one for up, plus one for down.</param>
+    /// <param name="count">Current checklist length.</param>
+    /// <param name="destination">New index if valid.</param>
+    /// <returns>True when the move remains inside the checklist.</returns>
+    internal static bool TryStepDestination(int index, int direction, int count, out int destination)
+    {
+        destination = index;
+        if (index < 0 || index >= count || direction is not (-1 or 1))
+            return false;
+        int next = index + direction;
+        if (next < 0 || next >= count)
+            return false;
+        destination = next;
+        return true;
+    }
+
     /// <summary>Returns a checkpoint with one changed completion mark.</summary>
     /// <param name="index">Existing step index.</param>
     /// <param name="completed">New completion state.</param>

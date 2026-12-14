@@ -12,6 +12,8 @@ namespace Lockdown_and_Focus;
 internal sealed class EmbeddedWindowHost : HwndHost
 {
     private const int StyleIndex = -16;
+    private const int ExtendedStyleIndex = -20;
+    private const int Topmost = 0x00000008;
     private const int Child = 0x40000000;
     private const int Popup = unchecked((int)0x80000000);
     private const int Caption = 0x00C00000;
@@ -98,7 +100,8 @@ internal sealed class EmbeddedWindowHost : HwndHost
     }
 
     /// <summary>Restores the original desktop parent, style and placement while the owning process still matches.</summary>
-    internal void Detach()
+    /// <param name="behind">Optional workspace window for a one-time desktop stacking adjustment.</param>
+    internal void Detach(IntPtr behind = default)
     {
         if (child == IntPtr.Zero)
             return;
@@ -138,8 +141,27 @@ internal sealed class EmbeddedWindowHost : HwndHost
             }
             if (GetParent(child) == container)
                 throw new InvalidOperationException("The application window is still attached to the workspace.");
+            PlaceBehindWorkspace(child, behind);
         }
         child = IntPtr.Zero;
+    }
+
+    /// <summary>Attempts one ordinary Z-order change after successful desktop restoration.</summary>
+    /// <param name="window">Restored external top-level window.</param>
+    /// <param name="workspace">Workspace window, or zero when no adjustment is requested.</param>
+    /// <remarks>Never changes topmost status, hides the window, changes ownership, or continuously enforces stacking.</remarks>
+    private static void PlaceBehindWorkspace(IntPtr window, IntPtr workspace)
+    {
+        if (workspace == IntPtr.Zero || workspace == window || !IsWindow(workspace) ||
+            GetParent(window) != IntPtr.Zero || GetParent(workspace) != IntPtr.Zero ||
+            GetWindowThreadProcessId(workspace, out uint owner) == 0 || owner != (uint)Environment.ProcessId)
+            return;
+        // A normal window already belongs below topmost windows. Do not mix Z-order bands.
+        if ((GetWindowLong(window, ExtendedStyleIndex) & Topmost) != 0 ||
+            (GetWindowLong(workspace, ExtendedStyleIndex) & Topmost) != 0)
+            return;
+        if (!SetWindowPos(window, workspace, 0, 0, 0, 0, NoActivate | NoMove | NoSize))
+            System.Diagnostics.Debug.WriteLine("Could not place released window behind workspace: " + Marshal.GetLastPInvokeError());
     }
 
     /// <summary>Resizes the embedded window using native client pixel dimensions.</summary>

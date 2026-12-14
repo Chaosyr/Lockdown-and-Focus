@@ -190,3 +190,7 @@ finally
 {
     if (Directory.Exists(configTestRoot)) Directory.Delete(configTestRoot, true);
 }
+
+Check(FocusProgress.AdjustCount(0, -1) == 0 && FocusProgress.AdjustCount(8, -1) == 7 && FocusProgress.AdjustCount(1000000, 1) == 1000000, "quick progress bounds and decrement");
+Check(FocusCompanion.TryStepDestination(1, -1, 3, out int earlier) && earlier == 0 && FocusCompanion.TryStepDestination(1, 1, 3, out int later) && later == 2, "checklist move destinations");
+Check(!FocusCompanion.TryStepDestination(0, -1, 3, out _) && !FocusCompanion.TryStepDestination(2, 1, 3, out _) && !FocusCompanion.TryStepDestination(0, 1, 0, out _), "checklist move boundaries");

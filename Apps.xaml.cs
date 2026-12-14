@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Threading;
 
 namespace Lockdown_and_Focus;
@@ -267,14 +268,17 @@ public partial class Apps : UserControl, IDisposable
 
     /// <summary>Releases the native application before switching away from this tab.</summary>
     /// <returns>True when the native window has been released or no window was attached.</returns>
-    internal bool Deactivate()
+    /// <param name="keepBehind">Whether to place the restored window behind the active workspace once.</param>
+    internal bool Deactivate(bool keepBehind = true)
     {
         selected = false;
         healthTimer.Stop();
         discovery?.Cancel();
         try
         {
-            host.Detach();
+            IntPtr behind = keepBehind && !releasingPermanently && Window.GetWindow(this) is { } workspace
+                ? new WindowInteropHelper(workspace).Handle : IntPtr.Zero;
+            host.Detach(behind);
             DetachButton.IsEnabled = false;
             AttachButton.IsEnabled = !disposed && File.Exists(path);
             if (!disposed && process is not null)
@@ -296,7 +300,8 @@ public partial class Apps : UserControl, IDisposable
     /// <summary>Explicitly restores the application to its original desktop window.</summary>
     private void Detach_Click(object sender, RoutedEventArgs e)
     {
-        Deactivate();
+        if (!Deactivate())
+            return;
         // The tab is still selected; an explicit Launch action may embed it again.
         manuallyReleased = true;
         selected = true;
@@ -353,7 +358,7 @@ public partial class Apps : UserControl, IDisposable
         }
         if (!FocusDialog.Confirm(Window.GetWindow(this), "Release this application and request normal closure? Save any unsaved work in the application's own dialogs. If it stays open, relaunch is cancelled.", "Close and relaunch"))
             return;
-        if (!Deactivate())
+        if (!Deactivate(keepBehind: false))
         {
             selected = true;
             healthTimer.Start();

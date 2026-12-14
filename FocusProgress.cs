@@ -16,6 +16,12 @@ internal sealed record FocusProgress(string Unit, int Target, int Completed, str
     /// <summary>Whether an explicitly defined numerical goal has been reached.</summary>
     internal bool IsComplete => Target > 0 && Completed >= Target;
 
+    /// <summary>Adjusts a recorded count while keeping it within the supported range.</summary>
+    /// <param name="completed">Current count.</param>
+    /// <param name="change">Signed change in units.</param>
+    /// <returns>Adjusted count between zero and one million.</returns>
+    internal static int AdjustCount(int completed, int change) => (int)Math.Clamp((long)completed + change, 0, 1000000);
+
     /// <summary>Checks a user-entered progress update before storing it.</summary>
     /// <param name="unit">Optional unit label.</param>
     /// <param name="target">Target count as text.</param>

@@ -133,6 +133,8 @@ public partial class MainWindow : Window
         ParkThoughtButton.Visibility = workspacePreferences.ShowQuickCapture && activeTask is not null ? Visibility.Visible : Visibility.Collapsed;
         QuickProgressButton.Visibility = activeTask is not null && progress.Target > 0 ? Visibility.Visible : Visibility.Collapsed;
         QuickProgressButton.IsEnabled = progress.Completed < 1000000;
+        QuickDecrementButton.Visibility = QuickProgressButton.Visibility;
+        QuickDecrementButton.IsEnabled = progress.Completed > 0;
         RefreshProgressStrip();
         RefreshHistoryIndicator();
         ProgressButton.IsEnabled = activeTask is not null;
@@ -245,13 +247,26 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Records a self-reported unit without opening the focus editor.</summary>
-    private void QuickProgress_Click(object sender, RoutedEventArgs e)
+    private void QuickProgress_Click(object sender, RoutedEventArgs e) => AdjustQuickProgress(1);
+
+    /// <summary>Corrects recorded progress by one unit without opening Focus Tools.</summary>
+    private void QuickDecrement_Click(object sender, RoutedEventArgs e) => AdjustQuickProgress(-1);
+
+    /// <summary>Updates the current count, reminders and opted-in history together.</summary>
+    /// <param name="change">Signed change in completed units.</param>
+    private void AdjustQuickProgress(int change)
     {
-        if (activeTask is null || progress.Target <= 0 || progress.Completed >= 1000000)
+        if (activeTask is null || progress.Target <= 0)
             return;
-        progress = progress with { Completed = progress.Completed + 1 };
+        int count = FocusProgress.AdjustCount(progress.Completed, change);
+        if (count == progress.Completed)
+            return;
+        bool wasComplete = progress.IsComplete;
+        progress = progress with { Completed = count };
         if (progress.IsComplete)
             nextCheckIn = null;
+        else if (wasComplete && progress.CheckInMinutes > 0)
+            nextCheckIn = session.Elapsed + TimeSpan.FromMinutes(progress.CheckInMinutes);
         SaveHistoryCheckpoint();
         RefreshSessionIndicators();
     }

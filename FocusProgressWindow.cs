@@ -46,13 +46,26 @@ internal sealed class FocusProgressWindow : Window
         var unit = Field("Units (e.g. pages, lessons)", current.Unit);
         var target = Field("Target (0 = no numerical goal)", current.Target.ToString());
         var completed = Field("Completed", current.Completed.ToString());
-        var increment = new Button { Content = "+1 completed", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
-        increment.Click += (_, _) => { if (int.TryParse(completed.Text, out int value) && value is >= 0 and < 1000000) completed.Text = (value + 1).ToString(); };
-        panel.Children.Add(increment);
+        var countActions = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var decrement = new Button { Content = "−1 completed", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 0) };
+        var increment = new Button { Content = "+1 completed", Padding = WorkspaceDialog.ButtonPadding };
+        void Adjust(int change)
+        {
+            if (int.TryParse(completed.Text, out int value) && value is >= 0 and <= 1000000)
+                completed.Text = FocusProgress.AdjustCount(value, change).ToString();
+        }
+        decrement.Click += (_, _) => Adjust(-1);
+        increment.Click += (_, _) => Adjust(1);
+        countActions.Children.Add(decrement);
+        countActions.Children.Add(increment);
+        panel.Children.Add(countActions);
         var bar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 8, Margin = new Thickness(0, 4, 0, 4) };
         var barLabel = new TextBlock { Margin = new Thickness(0, 0, 0, 8), TextWrapping = TextWrapping.Wrap };
         void UpdateGoalDisplay()
         {
+            bool valid = int.TryParse(completed.Text, out int count) && count is >= 0 and <= 1000000;
+            decrement.IsEnabled = valid && count > 0;
+            increment.IsEnabled = valid && count < 1000000;
             if (int.TryParse(target.Text, out int goal) && goal > 0 && int.TryParse(completed.Text, out int done) && done >= 0)
             {
                 bar.Value = Math.Clamp(100.0 * done / goal, 0, 100);
@@ -77,18 +90,63 @@ internal sealed class FocusProgressWindow : Window
         panel.Children.Add(reminders);
         tabs.Items.Add(new TabItem { Header = "Progress", Content = Scroll(panel) });
         var checklist = new StackPanel { Margin = new Thickness(12) };
-        checklist.Children.Add(new TextBlock { Text = "Break this task into manageable steps. Save a reusable checklist if desired.", TextWrapping = TextWrapping.Wrap });
+        checklist.Children.Add(new TextBlock { Text = "Break this task into manageable steps. Use the arrows to reorder them, or save a reusable checklist.", TextWrapping = TextWrapping.Wrap });
         var steps = new StackPanel { Margin = new Thickness(0, 8, 0, 8) };
         checklist.Children.Add(steps);
+        var orderingButtons = new Dictionary<DockPanel, (Button Up, Button Down)>();
+        void UpdateOrdering()
+        {
+            for (int index = 0; index < steps.Children.Count; index++)
+            {
+                if (steps.Children[index] is not DockPanel row || !orderingButtons.TryGetValue(row, out var buttons))
+                    continue;
+                buttons.Up.IsEnabled = FocusCompanion.TryStepDestination(index, -1, steps.Children.Count, out _);
+                buttons.Down.IsEnabled = FocusCompanion.TryStepDestination(index, 1, steps.Children.Count, out _);
+            }
+        }
         void AddStep(FocusStep step)
         {
-            var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
-            var remove = new Button { Content = "Remove", Margin = new Thickness(8, 0, 0, 0) };
-            DockPanel.SetDock(remove, Dock.Right);
-            row.Children.Add(remove);
-            row.Children.Add(new CheckBox { Content = new TextBlock { Text = step.Text, TextWrapping = TextWrapping.Wrap }, IsChecked = step.Completed, VerticalAlignment = VerticalAlignment.Center });
-            remove.Click += (_, _) => steps.Children.Remove(row);
+            var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
+            var actions = new StackPanel { Orientation = Orientation.Horizontal };
+            var up = new Button { Content = "↑", Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(8, 0, 0, 0), ToolTip = "Move step up" };
+            var down = new Button { Content = "↓", Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(4, 0, 0, 0), ToolTip = "Move step down" };
+            var remove = new Button { Content = "Remove", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(8, 0, 0, 0) };
+            var check = new CheckBox { Content = new TextBlock { Text = step.Text, TextWrapping = TextWrapping.Wrap }, IsChecked = step.Completed, VerticalAlignment = VerticalAlignment.Center };
+            System.Windows.Automation.AutomationProperties.SetName(up, "Move up: " + step.Text);
+            System.Windows.Automation.AutomationProperties.SetName(down, "Move down: " + step.Text);
+            System.Windows.Automation.AutomationProperties.SetName(remove, "Remove: " + step.Text);
+            void Move(int direction)
+            {
+                int index = steps.Children.IndexOf(row);
+                if (!FocusCompanion.TryStepDestination(index, direction, steps.Children.Count, out int destination))
+                    return;
+                // Move the existing row so its checked state is retained, even for identical step labels.
+                steps.Children.RemoveAt(index);
+                steps.Children.Insert(destination, row);
+                UpdateOrdering();
+                Button moved = direction < 0 ? up : down;
+                if (moved.IsEnabled)
+                    moved.Focus();
+                else
+                    check.Focus();
+            }
+            up.Click += (_, _) => Move(-1);
+            down.Click += (_, _) => Move(1);
+            remove.Click += (_, _) =>
+            {
+                steps.Children.Remove(row);
+                orderingButtons.Remove(row);
+                UpdateOrdering();
+            };
+            actions.Children.Add(up);
+            actions.Children.Add(down);
+            actions.Children.Add(remove);
+            DockPanel.SetDock(actions, Dock.Right);
+            row.Children.Add(actions);
+            row.Children.Add(check);
+            orderingButtons.Add(row, (up, down));
             steps.Children.Add(row);
+            UpdateOrdering();
         }
         FocusStep[] ReadSteps() => steps.Children.OfType<DockPanel>().Select(row => row.Children.OfType<CheckBox>().Single())
             .Select(check => new FocusStep(((TextBlock)check.Content).Text, check.IsChecked == true)).ToArray();
