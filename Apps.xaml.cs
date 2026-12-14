@@ -409,6 +409,8 @@ public partial class Apps : UserControl, IDisposable
                             TraceVirtual("Explicit virtual alignment requested.");
                             ShowPlaceholder("Aligning independent application…");
                             Status.Text = "Aligning independent application…";
+                            // Reclaim the configuration area before measuring the aperture. The expander remains accessible.
+                            ApplicationControls.IsExpanded = false;
                             await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
                             source.Token.ThrowIfCancellationRequested();
                             if (!selected || !IsLoaded || releasingPermanently)
@@ -452,7 +454,7 @@ public partial class Apps : UserControl, IDisposable
                                 throw;
                             }
                             DetachButton.IsEnabled = true;
-                            Status.Text = "Virtual embedding active. Real input; use Realign window or Release to desktop as needed.";
+                            Status.Text = "Virtual embedding active. Expand Application controls for Realign or Release.";
                             break;
                         case ApplicationPresentationMode.DesktopCompatibility:
                             ShowPlaceholder("Application available on the desktop. Use the Windows taskbar or its ordinary window controls.");
@@ -473,7 +475,10 @@ public partial class Apps : UserControl, IDisposable
         catch (Exception exception)
         {
             if (mode == ApplicationPresentationMode.VirtualEmbedding)
+            {
                 TraceVirtual("Presentation unavailable: " + exception.Message);
+                ApplicationControls.IsExpanded = true;
+            }
             Status.Text = "Presentation unavailable: " + exception.Message + " Use desktop compatibility or select another verified window.";
         }
         finally
