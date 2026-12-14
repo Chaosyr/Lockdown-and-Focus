@@ -277,3 +277,8 @@ The Focus desk is a quiet session surface for reading, studying or work away fro
 
 
 Virtual embedding visibility follow-up: ordinary workspace activation and explicit Refresh visibility now check actual stacking, with a guarded own-window adjacency fallback and an ordinary asynchronous repaint request. No automatic recurring restacking or keyboard focus capture. Switching away from a virtual tool restores its original geometry and requests placement behind the workspace when navigation started in the foreground workspace; explicit Release to desktop does not request that stacking. The visual result still requires Windows confirmation.
+
+
+### Plain responsive dashboards
+
+Task home and Focus desk now use the available desktop width in a 60/40 two-column layout, stacking below a 920-DIP viewport. Flat sections use the existing palette and high-contrast resources, not fixed Forest colors or generated art. Task home separates the next action, goal, checklist, breaks/check-ins, notes and configured resources; Focus desk gives the objective and timer a larger main area with progress and support on the right. Personalized instructions remain in the content, and repeated header/footer actions are removed only on the dashboards, with Focus Tools, navigation and emergency exit retained. The original header and footer actions return on other views. No change to clocks, restrictions, embedding or persistence.

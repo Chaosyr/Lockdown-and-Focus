@@ -1,0 +1,92 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+
+namespace Lockdown_and_Focus;
+
+/// <summary>Provides a flat, palette-aware responsive layout for the session dashboards.</summary>
+internal static class WorkspaceDashboard
+{
+    /// <summary>Minimum viewport width in device-independent pixels for two columns.</summary>
+    internal const double WideThreshold = 920;
+
+    /// <summary>Appends a plain section with an optional supporting description.</summary>
+    /// <param name="column">Parent column.</param>
+    /// <param name="heading">Section heading.</param>
+    /// <param name="description">Optional supporting text.</param>
+    /// <returns>The section's content panel.</returns>
+    internal static StackPanel Section(Panel column, string heading, string? description = null)
+    {
+        var content = new StackPanel();
+        var section = new Border
+        {
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(4),
+            Padding = new Thickness(20),
+            Margin = new Thickness(0, 0, 0, 12),
+            Child = content
+        };
+        section.SetResourceReference(Border.BackgroundProperty, "WorkspaceToolbarBrush");
+        section.SetResourceReference(Border.BorderBrushProperty, "WorkspaceSeparatorBrush");
+        section.SetResourceReference(TextElement.ForegroundProperty, "WorkspaceTextBrush");
+        column.Children.Add(section);
+        content.Children.Add(new TextBlock
+        {
+            Text = heading,
+            FontSize = 22,
+            FontWeight = FontWeights.SemiBold,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 12)
+        });
+        if (!string.IsNullOrWhiteSpace(description))
+            content.Children.Add(new TextBlock { Text = description, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
+        return content;
+    }
+
+    /// <summary>Creates a wide two-column surface that stacks on narrow displays without rebuilding controls.</summary>
+    /// <param name="primary">Main work column.</param>
+    /// <param name="secondary">Supporting actions column.</param>
+    /// <returns>Scrollable dashboard.</returns>
+    internal static ScrollViewer Create(FrameworkElement primary, FrameworkElement secondary)
+    {
+        var grid = new Grid { Margin = new Thickness(16), HorizontalAlignment = HorizontalAlignment.Stretch };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.Children.Add(primary);
+        grid.Children.Add(secondary);
+        Grid.SetRow(secondary, 1);
+        var scroll = new ScrollViewer
+        {
+            Content = grid,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch
+        };
+        bool wide = false;
+        void Reflow()
+        {
+            bool next = scroll.ViewportWidth >= WideThreshold;
+            if (next == wide)
+                return;
+            wide = next;
+            grid.ColumnDefinitions[0].Width = new GridLength(wide ? 1.5 : 1, GridUnitType.Star);
+            grid.ColumnDefinitions[1].Width = wide ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+            Grid.SetColumn(secondary, wide ? 1 : 0);
+            Grid.SetRow(secondary, wide ? 0 : 1);
+            secondary.Margin = wide ? new Thickness(12, 0, 0, 0) : new Thickness(0);
+        }
+        scroll.Loaded += (sender, args) => Reflow();
+        scroll.ScrollChanged += (sender, args) =>
+        {
+            if (args.ViewportWidthChange != 0)
+                Reflow();
+        };
+        return scroll;
+    }
+
+    /// <summary>Uses the current workspace accent for recorded progress.</summary>
+    /// <param name="bar">Progress indicator.</param>
+    internal static void Accent(ProgressBar bar) => bar.SetResourceReference(Control.ForegroundProperty, "WorkspaceConfigurationBrush");
+}

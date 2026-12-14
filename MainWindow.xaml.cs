@@ -174,6 +174,8 @@ public partial class MainWindow : Window
         QuickDecrementButton.Visibility = QuickProgressButton.Visibility;
         QuickDecrementButton.IsEnabled = progress.Completed > 0;
         RefreshProgressStrip();
+        BreakButton.Visibility = Visibility.Visible;
+        RefreshDashboardChrome();
         RefreshDeskIndicator(elapsed - breakTime);
         if (focusDesk is not null && ReferenceEquals(MainContentFrame.Content, focusDesk))
             refreshDesk?.Invoke();
@@ -195,6 +197,21 @@ public partial class MainWindow : Window
             (progress.Target > 0 ? $"\nProgress: {progress.Completed}/{progress.Target} {progress.Unit}" : "");
     }
 
+    /// <summary>Removes duplicate dashboard controls while keeping the regular tool and configuration chrome.</summary>
+    private void RefreshDashboardChrome()
+    {
+        object? view = MainContentFrame.Content;
+        bool dashboard = activeTask is not null && view is not null &&
+            (ReferenceEquals(view, sessionLanding) || ReferenceEquals(view, focusDesk));
+        InstructionsTextBlock.Visibility = dashboard ? Visibility.Collapsed : Visibility.Visible;
+        if (!dashboard)
+            return;
+        // The objective and its actions remain available on the dashboard itself.
+        EditNextActionButton.Visibility = QuickStepButton.Visibility = UndoStepButton.Visibility = Visibility.Collapsed;
+        ParkThoughtButton.Visibility = QuickProgressButton.Visibility = QuickDecrementButton.Visibility = Visibility.Collapsed;
+        BreakButton.Visibility = Visibility.Collapsed;
+    }
+
     /// <summary>Formats elapsed time without wrapping hours after a day.</summary>
     /// <param name="duration">Nonnegative elapsed duration.</param>
     /// <returns>Hours, minutes and seconds.</returns>
@@ -206,9 +223,11 @@ public partial class MainWindow : Window
     {
         if (activeTask is null)
             return;
-        var panel = new StackPanel { MaxWidth = 680, Margin = new Thickness(16), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        panel.Children.Add(new TextBlock { Text = "Ready to focus", FontSize = 28, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
-        panel.Children.Add(new TextBlock { Text = "Choose the resource you need, or set one concrete action to get started. Planning is optional.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 16) });
+        var primary = new StackPanel();
+        var secondary = new StackPanel();
+        var panel = WorkspaceDashboard.Section(primary, "Ready to focus", "Choose one useful next action. Planning is optional.");
+        var instructions = new TextBlock { Text = Personalize(activeTask.Instructions), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) };
+        panel.Children.Add(instructions);
         var actions = new WrapPanel();
         var objective = new Button { Content = "Set next action…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         objective.Click += EditNextAction_Click;
@@ -227,12 +246,12 @@ public partial class MainWindow : Window
         actions.Children.Add(desk);
         panel.Children.Add(actions);
 
-        var checkpoint = new StackPanel { Margin = new Thickness(0, 8, 0, 12) };
-        checkpoint.Children.Add(new TextBlock { Text = "Your checkpoint", FontSize = 18, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
-        var nextLabel = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
-        checkpoint.Children.Add(nextLabel);
-        var goalLabel = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        var goalBar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 6, Margin = new Thickness(0, 4, 0, 8) };
+        var nextLabel = new TextBlock { FontSize = 30, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 12) };
+        panel.Children.Insert(1, nextLabel);
+        var checkpoint = WorkspaceDashboard.Section(primary, "Recorded goal");
+        var goalLabel = new TextBlock { FontSize = 22, TextWrapping = TextWrapping.Wrap };
+        var goalBar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 10, Margin = new Thickness(0, 12, 0, 12) };
+        WorkspaceDashboard.Accent(goalBar);
         System.Windows.Automation.AutomationProperties.SetName(goalBar, "Recorded numerical goal");
         checkpoint.Children.Add(goalLabel);
         checkpoint.Children.Add(goalBar);
@@ -254,11 +273,13 @@ public partial class MainWindow : Window
         counts.Children.Add(editGoal);
         checkpoint.Children.Add(counts);
 
-        var checklistLabel = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        var checklistBar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 6, Margin = new Thickness(0, 4, 0, 8) };
+        var checklistCard = WorkspaceDashboard.Section(primary, "Checklist");
+        var checklistLabel = new TextBlock { FontSize = 18, TextWrapping = TextWrapping.Wrap };
+        var checklistBar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 10, Margin = new Thickness(0, 12, 0, 12) };
+        WorkspaceDashboard.Accent(checklistBar);
         System.Windows.Automation.AutomationProperties.SetName(checklistBar, "Recorded checklist progress");
-        checkpoint.Children.Add(checklistLabel);
-        checkpoint.Children.Add(checklistBar);
+        checklistCard.Children.Add(checklistLabel);
+        checklistCard.Children.Add(checklistBar);
         var checklistActions = new WrapPanel();
         var complete = new Button { Content = "Complete next step", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         complete.Click += QuickStep_Click;
@@ -269,10 +290,13 @@ public partial class MainWindow : Window
         checklistActions.Children.Add(complete);
         checklistActions.Children.Add(undo);
         checklistActions.Children.Add(editChecklist);
-        checkpoint.Children.Add(checklistActions);
+        checklistCard.Children.Add(checklistActions);
 
-        var breakLabel = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
-        checkpoint.Children.Add(breakLabel);
+        var breakCard = WorkspaceDashboard.Section(secondary, "Breaks & check-ins");
+        var breakLabel = new TextBlock { FontSize = 20, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
+        breakCard.Children.Add(breakLabel);
+        var checkInLabel = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        breakCard.Children.Add(checkInLabel);
         var support = new WrapPanel();
         var breakAction = new Button { Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         breakAction.Click += Break_Click;
@@ -282,9 +306,17 @@ public partial class MainWindow : Window
         parking.Click += (_, _) => OpenFocusTools(FocusToolsPage.ParkingLot);
         support.Children.Add(breakAction);
         support.Children.Add(breakSettings);
-        support.Children.Add(parking);
-        checkpoint.Children.Add(support);
-        panel.Children.Add(checkpoint);
+        breakCard.Children.Add(support);
+        var notesCard = WorkspaceDashboard.Section(secondary, "Parked thoughts & resume note", "Capture an idea or leave yourself a place to pick up later.");
+        var notesActions = new WrapPanel();
+        var capture = new Button { Content = "Park thought…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        capture.Click += ParkThought_Click;
+        notesActions.Children.Add(capture);
+        notesActions.Children.Add(parking);
+        var resumeNote = new Button { Content = "Resume note…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        resumeNote.Click += (_, _) => OpenFocusTools(FocusToolsPage.ResumeNote);
+        notesActions.Children.Add(resumeNote);
+        notesCard.Children.Add(notesActions);
 
         refreshLanding = () =>
         {
@@ -314,24 +346,28 @@ public partial class MainWindow : Window
                 : breaks.Due is TimeSpan due ? (due <= elapsed ? "Break suggested · take one whenever useful" : $"Next suggested break in {Math.Ceiling((due - elapsed).TotalMinutes)} min")
                 : "Break reminders off · breaks remain available";
             parking.Content = string.IsNullOrWhiteSpace(companion.Parked) ? "Parking lot…" : "Review parked thoughts…";
+            capture.Visibility = workspacePreferences.ShowQuickCapture ? Visibility.Visible : Visibility.Collapsed;
+            checkInLabel.Text = nextCheckIn is TimeSpan deadline ? (breaks.Started is not null ? "Check-in paused during break" : deadline <= elapsed ? "Check-in due" : $"Next check-in in {Math.Ceiling((deadline - elapsed).TotalMinutes)} min") : "Check-ins off";
+            instructions.Text = Personalize(activeTask?.Instructions ?? "");
         };
         refreshLanding();
+        var resourceCard = WorkspaceDashboard.Section(secondary, "Task resources");
         if (WhitelistIcons.Children.OfType<Button>().Any())
         {
-            panel.Children.Add(new TextBlock { Text = "Open a task resource", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 8) });
-            var resources = new WrapPanel();
+            var resources = new StackPanel();
             foreach (Button tool in WhitelistIcons.Children.OfType<Button>())
             {
                 string name = System.Windows.Automation.AutomationProperties.GetName(tool);
-                var shortcut = new Button { Content = name, ToolTip = tool.ToolTip, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+                var shortcut = new Button { Content = name, ToolTip = tool.ToolTip, FontSize = 18, HorizontalContentAlignment = HorizontalAlignment.Left,
+                    Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 0, 0, 8) };
                 shortcut.Click += (_, _) => tool.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, tool));
                 resources.Children.Add(shortcut);
             }
-            panel.Children.Add(resources);
+            resourceCard.Children.Add(resources);
         }
         else
-            panel.Children.Add(new TextBlock { Text = "No tools are needed. You can work directly on your task.", TextWrapping = TextWrapping.Wrap });
-        sessionLanding = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            resourceCard.Children.Add(new TextBlock { Text = "No tools are needed. You can work directly on your task.", TextWrapping = TextWrapping.Wrap });
+        sessionLanding = WorkspaceDashboard.Create(primary, secondary);
         ShowView(sessionLanding);
     }
 
@@ -349,8 +385,9 @@ public partial class MainWindow : Window
     /// <summary>Creates a quiet work surface with a voluntary interval timer and the existing focus actions.</summary>
     private void CreateFocusDesk()
     {
-        var panel = new StackPanel { MaxWidth = 720, Margin = new Thickness(20),
-            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var primary = new StackPanel();
+        var secondary = new StackPanel();
+        var panel = WorkspaceDashboard.Section(primary, "Focus desk", "One task at a time. Work at your own pace.");
         TextBlock Line(double size, FontWeight weight)
         {
             var text = new TextBlock { FontSize = size, FontWeight = weight, TextWrapping = TextWrapping.Wrap,
@@ -371,13 +408,14 @@ public partial class MainWindow : Window
             parent.Children.Add(button);
             return button;
         }
-        Line(18, FontWeights.SemiBold).Text = "Focus desk";
-        var objective = Line(28, FontWeights.SemiBold);
+        var objective = Line(36, FontWeights.SemiBold);
         var objectiveActions = Actions();
         Add(objectiveActions, "Edit next action…", () => EditNextAction_Click(this, new RoutedEventArgs()));
-        var time = Line(48, FontWeights.Light);
+        var time = Line(72, FontWeights.Light);
+        time.Margin = new Thickness(0, 24, 0, 8);
         var timerState = Line(14, FontWeights.Normal);
-        var bar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 6, Margin = new Thickness(0, 8, 0, 8) };
+        var bar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 10, Margin = new Thickness(0, 12, 0, 12) };
+        WorkspaceDashboard.Accent(bar);
         System.Windows.Automation.AutomationProperties.SetName(bar, "Optional sprint elapsed percentage");
         panel.Children.Add(bar);
         var durations = Actions();
@@ -394,13 +432,26 @@ public partial class MainWindow : Window
         var timerActions = Actions();
         var clear = Add(timerActions, "Cancel sprint", () => { sprint.Clear(); RefreshSessionIndicators(); });
         Line(14, FontWeights.Normal).Text = "Optional intervals pause during recorded breaks. Continue, stop or leave whenever you choose.";
-        var goal = Line(16, FontWeights.Normal);
-        var checklist = Line(16, FontWeights.Normal);
+        var deskInstructions = WorkspaceDashboard.Section(primary, "Task instructions");
+        var instructionText = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        deskInstructions.Children.Add(instructionText);
+        panel = WorkspaceDashboard.Section(secondary, "Recorded progress");
+        var goal = Line(20, FontWeights.SemiBold);
+        var deskGoalBar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 10, Margin = new Thickness(0, 8, 0, 12) };
+        WorkspaceDashboard.Accent(deskGoalBar);
+        System.Windows.Automation.AutomationProperties.SetName(deskGoalBar, "Recorded goal progress");
+        panel.Children.Add(deskGoalBar);
+        var checklist = Line(18, FontWeights.Normal);
+        var deskChecklistBar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 10, Margin = new Thickness(0, 8, 0, 12) };
+        WorkspaceDashboard.Accent(deskChecklistBar);
+        System.Windows.Automation.AutomationProperties.SetName(deskChecklistBar, "Recorded checklist progress");
+        panel.Children.Add(deskChecklistBar);
         var progressActions = Actions();
         var plus = Add(progressActions, "+1 unit", () => AdjustQuickProgress(1));
         var minus = Add(progressActions, "−1", () => AdjustQuickProgress(-1));
         var step = Add(progressActions, "Complete next step", () => QuickStep_Click(this, new RoutedEventArgs()));
         var undo = Add(progressActions, "Undo step", () => UndoStep_Click(this, new RoutedEventArgs()));
+        panel = WorkspaceDashboard.Section(secondary, "Breaks & notes");
         var support = Actions();
         var pause = Add(support, "Take a break", () => Break_Click(this, new RoutedEventArgs()));
         var park = Add(support, "Park thought…", () => ParkThought_Click(this, new RoutedEventArgs()));
@@ -409,6 +460,7 @@ public partial class MainWindow : Window
         var checkActions = Actions();
         var acknowledge = Add(checkActions, "Checked in", () => AcknowledgeDeskCheckIn(false));
         var snooze = Add(checkActions, "Remind in 5 min", () => AcknowledgeDeskCheckIn(true));
+        panel = WorkspaceDashboard.Section(secondary, "Navigation");
         var navigation = Actions();
         var resume = Add(navigation, "Resume last tool", () => ResumeTool_Click(this, new RoutedEventArgs()));
         Add(navigation, "Task home", ShowSessionLanding);
@@ -435,9 +487,14 @@ public partial class MainWindow : Window
             clear.Content = finished ? "Dismiss timer" : "Cancel sprint";
             bool hasGoal = progress.Target > 0;
             goal.Visibility = workspacePreferences.ShowProgressStrip && hasGoal ? Visibility.Visible : Visibility.Collapsed;
+            instructionText.Text = Personalize(activeTask?.Instructions ?? "");
+            deskGoalBar.Visibility = goal.Visibility;
+            deskGoalBar.Value = hasGoal ? Math.Clamp(100.0 * progress.Completed / progress.Target, 0, 100) : 0;
             goal.Text = $"Recorded goal: {progress.Completed}/{progress.Target} {progress.Unit} · " +
                 (progress.IsComplete ? "Goal reached" : $"{progress.Remaining} remaining");
             checklist.Visibility = workspacePreferences.ShowProgressStrip && companion.Steps.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            deskChecklistBar.Visibility = checklist.Visibility;
+            deskChecklistBar.Value = companion.Steps.Length > 0 ? 100.0 * companion.CompletedSteps / companion.Steps.Length : 0;
             checklist.Text = $"Checklist: {companion.CompletedSteps}/{companion.Steps.Length}";
             plus.Visibility = minus.Visibility = hasGoal ? Visibility.Visible : Visibility.Collapsed;
             plus.Content = string.IsNullOrWhiteSpace(progress.Unit) ? "+1 unit" : "+1";
@@ -457,8 +514,7 @@ public partial class MainWindow : Window
             checkActions.Visibility = due ? Visibility.Visible : Visibility.Collapsed;
             resume.Visibility = lastTool is not null && tabs.Values.Any(entry => ReferenceEquals(entry.View, lastTool)) ? Visibility.Visible : Visibility.Collapsed;
         };
-        focusDesk = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        focusDesk = WorkspaceDashboard.Create(primary, secondary);
         refreshDesk();
     }
 
@@ -1231,6 +1287,7 @@ public partial class MainWindow : Window
             nextApplication.ActivateView();
         UpdateToolbarSelection(view);
         ApplyCompactLayout();
+        RefreshSessionIndicators();
         // The host handles initial desktop stacking. Do not queue foreground activation:
         // the user may already have selected the released window in the Windows shell.
         if (view is Choose_A_Task && IsActive)
