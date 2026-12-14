@@ -17,8 +17,8 @@ Lockdown and Focus is a voluntary commitment device: it gives you a reason to pa
 | Desktop applications | Launch or select compatible windows and choose among four presentation modes. |
 | Task checkpoints | Retain goals, checklist ticks, next actions, definitions of done and independent parked thoughts across sessions. |
 | Writer's notebook | Multiple uncapped Markdown pages, opt-in formatted editing, split views, counts, local mixed-English spelling, bookmarks, find/replace, incremental autosaves, unlimited retained revisions and portable backups. |
-| Appearance | Browse 104 themes, including 21 Researcher palettes, with optional five-role typography, personal overrides, task palettes, favorites and theme exchange. |
-| Session tools | Voluntary breaks, contextual exit reflection, distraction parking, scratchpad, eight offline ambient presets, custom local audio and opt-in session history. |
+| Appearance | Browse 106 themes, including 21 Researcher palettes, with optional five-role typography, personal overrides, task palettes, favorites and theme exchange. |
+| Session tools | Voluntary breaks, contextual exit reflection, distraction parking, scratchpad, six commercially reusable recorded ambient presets, custom local audio, optional Windows TTS reminders and opt-in session history. |
 | Workspace | Retained tab order, widths, groups, pinned resources and restorable addresses; explicit URL entry, reopening and layout profiles. |
 
 The interface uses a plain Fluent Dark design, icon-labelled tools, responsive dashboards and compact/full presentation. Native apps and websites retain their own appearance, apart from optional browser dark rendering and ad-slot hiding. No external browser or native application is filtered.

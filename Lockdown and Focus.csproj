@@ -13,6 +13,8 @@
     <ItemGroup>
         <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
         <PackageReference Include="Markdig" Version="1.6.0" />
+        <PackageReference Include="NVorbis" Version="0.10.5" />
+        <PackageReference Include="System.Speech" Version="10.0.0" />
         <Compile Remove="Tests/**/*.cs" />
         <Compile Remove="WindowHostingHelper.cs" />
     </ItemGroup>

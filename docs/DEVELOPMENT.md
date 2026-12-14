@@ -62,7 +62,7 @@ The shared environment enables WebView2 extensions using `AreBrowserExtensionsEn
 
 ## Focus reminders and audio
 
-`FocusReminderState.cs` determines independent due indicators; `MainWindow.FocusReminders.cs` presents them without modal dialogs or foreground changes. `AmbientPresets.cs` generates original PCM loops on demand in `ambient-cache/`. Only explicitly selected audio plays; session teardown releases the three existing players. Cache files contain synthesized audio, not user activity.
+`FocusReminderState.cs` determines independent due indicators; `MainWindow.FocusReminders.cs` presents them without modal dialogs or foreground changes. `AmbientPresets.cs` lists commercially reusable field recordings and `AmbientRecordingCache.cs` downloads only after explicit confirmation, using NVorbis to decode to PCM in `ambient-cache/`. No synthesized ambience remains in the active catalogue. Cache derivatives retain attribution and original license information. `MainWindow.ReminderSpeech.cs` uses System.Speech for optional local Windows voices, off by default each session. Session teardown releases speech and the three players. See [recording credits](AMBIENT_CREDITS.md).
 
 ## Notebook persistence
 

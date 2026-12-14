@@ -434,7 +434,7 @@ public partial class MainWindow
     {
         if (closing || activeTask is null)
             return;
-        var dialog = WriterDialog("Ambient audio mixer", "Choose an offline soundscape or load your own local audio. Mix three independent channels; tracks loop and stop when the session ends. Nothing plays until you choose it.", out var panel, 620);
+        var dialog = WriterDialog("Ambient audio mixer", "Choose a real field recording or your own audio. Recordings permit commercial use; first use needs an explicit download, then playback is offline. Tracks loop independently and stop when the session ends.", out var panel, 620);
         Guid captured = focusSessionId;
         bool mixerClosed = false;
         dialog.Closed += (_, _) => mixerClosed = true;
@@ -450,6 +450,8 @@ public partial class MainWindow
             row.Children.Add(volume);
             var controls = new WrapPanel();
             int generation = 0;
+            CancellationTokenSource? acquisition = null;
+            dialog.Closed += (_, _) => acquisition?.Cancel();
             void PlayTrack(string path, string name)
             {
                 if (mixerClosed || closing || activeTask is null || captured != focusSessionId) return;
@@ -478,39 +480,68 @@ public partial class MainWindow
                 }
                 catch (Exception exception) { StopAmbient(channel); label.Text = "Could not open audio: " + exception.Message; }
             }
-            var presets = new ComboBox { ItemsSource = AmbientPresets.Names, SelectedIndex = 0, MinWidth = 170, Margin = new Thickness(0, 4, 6, 4) };
+            string directory = Path.Combine(focusStore.DirectoryPath, "ambient-cache");
+            var presets = new ComboBox { ItemsSource = AmbientPresets.Recordings, DisplayMemberPath = "Name", SelectedIndex = 0, MinWidth = 170, Margin = new Thickness(0, 4, 6, 4) };
             System.Windows.Automation.AutomationProperties.SetName(presets, $"Track {channel + 1} ambient preset");
             controls.Children.Add(presets);
-            var play = new Button { Content = "Play preset", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 6, 4) };
+            var credit = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
+            row.Children.Add(credit);
+            var play = new Button { Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 6, 4) };
+            void RefreshRecording()
+            {
+                if (presets.SelectedItem is not AmbientRecording recording) return;
+                credit.Text = recording.Author + " · " + recording.License + " · Commercial use permitted";
+                credit.ToolTip = recording.SourceUrl + Environment.NewLine + recording.LicenseUrl;
+                play.Content = AmbientRecordingCache.IsCached(directory, recording) ? "Play recording" : "Download and play";
+            }
+            presets.SelectionChanged += (_, _) => RefreshRecording();
+            RefreshRecording();
             play.Click += async (_, _) =>
             {
-                int preset = presets.SelectedIndex;
-                if (preset < 0) return;
+                if (presets.SelectedItem is not AmbientRecording recording) return;
+                if (!AmbientRecordingCache.IsCached(directory, recording) &&
+                    MessageBox.Show(dialog, "Download this recording from Wikimedia Commons?\n" + recording.SourceUrl + "\n" + recording.Credit,
+                        "Download real recording", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+                    return;
                 int request = ++generation;
+                acquisition?.Cancel();
+                using var cancellation = new CancellationTokenSource();
+                acquisition = cancellation;
                 play.IsEnabled = false;
-                label.Text = "Preparing " + AmbientPresets.Names[preset] + "…";
+                label.Text = "Preparing " + recording.Name + "…";
                 try
                 {
-                    string directory = Path.Combine(focusStore.DirectoryPath, "ambient-cache");
-                    string path = await Task.Run(() => AmbientPresets.GetOrCreate(directory, preset));
+                    string path = await AmbientRecordingCache.GetOrDownloadAsync(directory, recording, cancellation.Token);
                     if (request == generation && !mixerClosed && captured == focusSessionId)
-                        PlayTrack(path, AmbientPresets.Names[preset]);
+                        PlayTrack(path, recording.Name);
                 }
+                catch (OperationCanceledException) { }
                 catch (Exception exception)
                 {
-                    if (request == generation && !mixerClosed) label.Text = "Could not prepare preset: " + exception.Message;
+                    if (request == generation && !mixerClosed) label.Text = "Could not acquire recording: " + exception.Message;
                 }
-                finally { if (!mixerClosed) play.IsEnabled = true; }
+                finally
+                {
+                    if (ReferenceEquals(acquisition, cancellation)) acquisition = null;
+                    if (!mixerClosed) { play.IsEnabled = true; RefreshRecording(); }
+                }
             };
             controls.Children.Add(play);
+            WriterAction(controls, "Copy recording credits", () =>
+            {
+                if (presets.SelectedItem is AmbientRecording recording)
+                    try { Clipboard.SetText(recording.Credit + Environment.NewLine + recording.SourceUrl + Environment.NewLine + recording.LicenseUrl); }
+                    catch (Exception exception) { label.Text = exception.Message; }
+            });
             WriterAction(controls, "Load local track…", () =>
             {
                 var file = new Microsoft.Win32.OpenFileDialog { Filter = "Audio files (*.wav;*.mp3;*.wma;*.m4a)|*.wav;*.mp3;*.wma;*.m4a" };
                 if (file.ShowDialog(dialog) != true || closing || activeTask is null) return;
                 generation++;
+                acquisition?.Cancel();
                 PlayTrack(file.FileName, Path.GetFileName(file.FileName));
             });
-            WriterAction(controls, "Stop", () => { generation++; StopAmbient(channel); label.Text = $"Track {channel + 1}: Not loaded"; });
+            WriterAction(controls, "Stop", () => { generation++; acquisition?.Cancel(); StopAmbient(channel); label.Text = $"Track {channel + 1}: Not loaded"; });
             row.Children.Add(controls);
             panel.Children.Add(row);
         }

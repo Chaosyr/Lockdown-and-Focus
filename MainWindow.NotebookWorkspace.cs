@@ -68,6 +68,7 @@ public partial class MainWindow
         closedWebsites.Clear();
         sessionTimeline.Clear();
         ClearWriterTools();
+        StopReminderSpeech();
         synchronizingNotebook = true;
         try { NotebookPageList.ItemsSource = null; }
         finally { synchronizingNotebook = false; }
@@ -504,6 +505,7 @@ public partial class MainWindow
         Add("Session scratchpad…", ShowScratchpad);
         Add("Custom focus interval…", ShowCustomSprint, breaks.Started is null);
         Add("Ambient audio mixer…", ShowAmbientMixer);
+        Add("Spoken focus reminders…", ShowReminderSpeech);
         Add("Workspace layout…", ShowLayoutProfiles);
         Add("Resource groups…", ShowResourceGroups);
         Add("Task theme…", ShowTaskPalette);
