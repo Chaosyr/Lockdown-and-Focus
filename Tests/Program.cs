@@ -139,6 +139,7 @@ finally
 }
 
 Check(ApplicationCatalog.All.All(item => ExecutableFileSearch.IsName(item.Executable)), "catalogue exact executable names");
+Check(ApplicationCatalog.Search("aseprite").Single() == new ApplicationPreset("Creative", "Aseprite", "aseprite.exe"), "Aseprite catalogue discovery");
 Check(ApplicationCatalog.Search("writing").Any(item => item.Executable == "WINWORD.EXE") && ApplicationCatalog.Search("RIDER64").Count() == 1, "catalogue category and filename search");
 
 var quick = FocusCompanion.Empty with { Steps = FocusCompanion.ParseSteps("First\nSecond") };

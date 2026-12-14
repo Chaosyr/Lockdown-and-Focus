@@ -40,6 +40,7 @@ internal static class ApplicationCatalog
         new("Reading", "SumatraPDF", "SumatraPDF.exe"),
         new("Creative", "Blender", "blender.exe"),
         new("Creative", "Krita", "krita.exe"),
+        new("Creative", "Aseprite", "aseprite.exe"),
         new("Audio", "Spotify", "Spotify.exe"),
         new("Audio", "VLC", "vlc.exe")
     });
