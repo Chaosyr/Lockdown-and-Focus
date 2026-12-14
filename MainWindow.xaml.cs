@@ -66,6 +66,7 @@ public partial class MainWindow : Window
         };
         ReloadTasks();
         ShowSelector();
+        RefreshStartupButton();
     }
 
     /// <summary>Loads configuration, retaining valid rows and showing errors.</summary>
@@ -112,6 +113,7 @@ public partial class MainWindow : Window
             keyboardHook.Stop();
             ClearTabs();
             activeTask = task;
+            StartupButton.IsEnabled = false;
             session.Restart();
             FocusRestrictionsEnabled = true;
             ReleaseRestrictionsButton.IsEnabled = true;
@@ -301,6 +303,47 @@ public partial class MainWindow : Window
         WhitelistIcons.Children.Clear();
     }
 
+    /// <summary>Refreshes the startup preference and its session-dependent availability.</summary>
+    private void RefreshStartupButton()
+    {
+        StartupButton.IsEnabled = activeTask is null;
+        try
+        {
+            StartupButton.Content = StartupPreference.IsRegistered() ? "Startup registered…" : "Startup not registered…";
+        }
+        catch (Exception exception)
+        {
+            StartupButton.Content = "Startup preference…";
+            Status.Text = "Could not read startup preference: " + exception.Message;
+        }
+    }
+
+    /// <summary>Changes the optional startup registration only outside an active task and after confirmation.</summary>
+    private void Startup_Click(object sender, RoutedEventArgs e)
+    {
+        if (activeTask is not null)
+            return;
+
+        try
+        {
+            bool registered = StartupPreference.IsRegistered();
+            string question = registered ?
+                "Remove the Lockdown and Focus startup entry?" :
+                "Open Lockdown and Focus automatically at Windows sign-in? It will open task selection. This preference is locked inside the app during a focus session. You can still disable it in Windows startup settings.";
+            if (MessageBox.Show(this, question, "Launch at sign-in", MessageBoxButton.YesNo,
+                MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+                return;
+
+            StartupPreference.Set(!registered);
+            RefreshStartupButton();
+            Status.Text = registered ? "Startup entry removed." : "Startup entry registered. Windows startup settings may independently disable it.";
+        }
+        catch (Exception exception)
+        {
+            Status.Text = "Could not change startup preference: " + exception.Message;
+        }
+    }
+
     /// <summary>Returns to task selection.</summary>
     private void SwitchUser_Click(object sender, RoutedEventArgs e) => ShowSelector();
 
@@ -357,6 +400,7 @@ public partial class MainWindow : Window
         keyboardHook.Stop();
         session.Reset();
         activeTask = null;
+        RefreshStartupButton();
         ReleaseRestrictionsButton.IsEnabled = false;
         ClearTabs();
         InstructionsTitle.Text = "Choose a task";

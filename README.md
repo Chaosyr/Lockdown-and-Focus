@@ -6,7 +6,7 @@ A Windows personal focus workspace for studying, reading and working with a cura
 
 ## Important warnings
 
-The original project was experimental and could leave the operator temporarily stuck if its exit or native window hosting failed. This revision retains intentional exit friction while leaving Windows recovery available. Save your work before experimenting with application embedding. Do not configure unattended or enforced startup; test ordinary operation and recovery first. The original release was tested by its author on Windows 11 25H2 with .NET 10; the revised build has not yet been qualified on Windows. The original [SML-1.0.0](https://stoatgames.icu/license-repository/licenses/sml-1-0-0/#content) license remains unchanged.
+The original project was experimental and could leave the operator temporarily stuck if its exit or native window hosting failed. This revision retains intentional exit friction while leaving Windows recovery available. Save your work before experimenting with application embedding. Test ordinary operation and recovery before enabling optional startup. Never configure enforced or unattended lockdown. The original release was tested by its author on Windows 11 25H2 with .NET 10; the revised build has not yet been qualified on Windows. The original [SML-1.0.0](https://stoatgames.icu/license-repository/licenses/sml-1-0-0/#content) license remains unchanged.
 
 ## What this is?
 
@@ -58,7 +58,7 @@ Cancel returns to the workspace. Ending a session also uses typed verification. 
 
 ## How do I make this Launch on Startup?
 
-Automatic startup is not configured by this project. For personal use, launch manually until the revised version is tested and recovery is confirmed. The original README included startup instructions for an older, more restrictive implementation; those instructions are not recommended for the experimental host.
+Startup is off by default. Before starting a focus session, use **Startup not registered…** and confirm to add a normal per-user Windows startup entry. At the next sign-in after a restart, the workspace opens at task selection. The startup preference cannot be changed inside the application during an active session, even if optional focus restrictions are released. Once the session ends, select **Startup registered…** to remove it. Windows startup settings remain independently available. The app does not automatically resume a task, restore keyboard restrictions, reopen after ordinary exit during the same sign-in, or recreate a removed startup entry. Test recovery before enabling startup.
 
 ## If you have issues while the Application is setup to Launch on Startup
 

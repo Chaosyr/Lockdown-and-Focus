@@ -15,4 +15,5 @@ Run the application on Windows with the .NET 10 SDK and WebView2 Runtime. No che
 - Start and end sessions, switch tasks, close the window while a page loads, and check that no background hooks or hidden external applications remain after exit. Test emergency exit with a failed or incompatible application host; cleanup errors must not veto exit.
 - Check resizing, keyboard-only operation, display scaling and Windows high-contrast settings.
 - Run Build.bat for Debug and Release; check the original architecture ZIP names and paths, documentation, and failure behavior.
+- Verify startup is not registered by default. Opt in before a session, check that the in-app setting remains unavailable during the session and after restriction release, then end the session and remove the entry. Test sign-out/in with the entry enabled and disabled; confirm that Windows startup controls remain independently available and removed entries are not recreated.
 - Test x64, x86 and ARM64 packages on matching systems before declaring architecture support.
