@@ -12,13 +12,13 @@ Lockdown and Focus is a voluntary commitment device: it gives you a reason to pa
 | --- | --- |
 | Configuration | Create tasks, edit instructions and resources, search local task names and preview the selected task. |
 | Task home | Review your current objective, numerical goal, checklist, parked thoughts and available resources. |
-| Focus desk | Work with a larger timer, optional preset or custom sprints, check-ins, milestones, and quick progress actions. |
+| Focus desk | Work with a larger timer, optional preset or custom sprints, prominent voluntary timer reminders, milestones, and quick progress actions. |
 | Websites | Cached WebView2 tabs, dark rendering, local ad filtering, optional unpacked uBlock Origin/Lite integration, navigation, zoom, mute and external-browser access. |
 | Desktop applications | Launch or select compatible windows and choose among four presentation modes. |
 | Task checkpoints | Retain goals, checklist ticks, next actions, definitions of done and independent parked thoughts across sessions. |
 | Writer's notebook | Multiple uncapped Markdown pages, opt-in formatted editing, split views, counts, local mixed-English spelling, bookmarks, find/replace, incremental autosaves, unlimited retained revisions and portable backups. |
-| Appearance | Browse 102 themes, including 21 Researcher palettes, with optional five-role typography, personal overrides, task palettes, favorites and theme exchange. |
-| Session tools | Voluntary breaks, contextual exit reflection, distraction parking, scratchpad, local ambient audio and opt-in session history. |
+| Appearance | Browse 104 themes, including 21 Researcher palettes, with optional five-role typography, personal overrides, task palettes, favorites and theme exchange. |
+| Session tools | Voluntary breaks, contextual exit reflection, distraction parking, scratchpad, eight offline ambient presets, custom local audio and opt-in session history. |
 | Workspace | Retained tab order, widths, groups, pinned resources and restorable addresses; explicit URL entry, reopening and layout profiles. |
 
 The interface uses a plain Fluent Dark design, icon-labelled tools, responsive dashboards and compact/full presentation. Native apps and websites retain their own appearance, apart from optional browser dark rendering and ad-slot hiding. No external browser or native application is filtered.

@@ -434,7 +434,10 @@ public partial class MainWindow
     {
         if (closing || activeTask is null)
             return;
-        var dialog = WriterDialog("Ambient audio mixer", "Load your own local audio files. Tracks loop independently and stop when the session ends. No streaming or downloads.", out var panel, 620);
+        var dialog = WriterDialog("Ambient audio mixer", "Choose an offline soundscape or load your own local audio. Mix three independent channels; tracks loop and stop when the session ends. Nothing plays until you choose it.", out var panel, 620);
+        Guid captured = focusSessionId;
+        bool mixerClosed = false;
+        dialog.Closed += (_, _) => mixerClosed = true;
         for (int i = 0; i < ambientPlayers.Length; i++)
         {
             int channel = i;
@@ -446,17 +449,16 @@ public partial class MainWindow
             volume.ValueChanged += (_, _) => { if (ambientPlayers[channel] is { } player) player.Volume = volume.Value; };
             row.Children.Add(volume);
             var controls = new WrapPanel();
-            WriterAction(controls, "Load local track…", () =>
+            int generation = 0;
+            void PlayTrack(string path, string name)
             {
-                var file = new Microsoft.Win32.OpenFileDialog { Filter = "Audio files (*.wav;*.mp3;*.wma;*.m4a)|*.wav;*.mp3;*.wma;*.m4a" };
-                if (file.ShowDialog(dialog) != true || closing || activeTask is null)
-                    return;
+                if (mixerClosed || closing || activeTask is null || captured != focusSessionId) return;
                 try
                 {
                     StopAmbient(channel);
                     var player = new MediaPlayer { Volume = volume.Value };
                     ambientPlayers[channel] = player;
-                    ambientNames[channel] = Path.GetFileName(file.FileName);
+                    ambientNames[channel] = name;
                     player.MediaEnded += (_, _) =>
                     {
                         if (ReferenceEquals(ambientPlayers[channel], player)) { player.Position = TimeSpan.Zero; player.Play(); }
@@ -470,13 +472,45 @@ public partial class MainWindow
                             Status.Text = label.Text;
                         }
                     };
-                    player.Open(new Uri(Path.GetFullPath(file.FileName)));
+                    player.Open(new Uri(Path.GetFullPath(path)));
                     player.Play();
                     label.Text = $"Track {channel + 1}: {ambientNames[channel]}";
                 }
                 catch (Exception exception) { StopAmbient(channel); label.Text = "Could not open audio: " + exception.Message; }
+            }
+            var presets = new ComboBox { ItemsSource = AmbientPresets.Names, SelectedIndex = 0, MinWidth = 170, Margin = new Thickness(0, 4, 6, 4) };
+            System.Windows.Automation.AutomationProperties.SetName(presets, $"Track {channel + 1} ambient preset");
+            controls.Children.Add(presets);
+            var play = new Button { Content = "Play preset", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 6, 4) };
+            play.Click += async (_, _) =>
+            {
+                int preset = presets.SelectedIndex;
+                if (preset < 0) return;
+                int request = ++generation;
+                play.IsEnabled = false;
+                label.Text = "Preparing " + AmbientPresets.Names[preset] + "…";
+                try
+                {
+                    string directory = Path.Combine(focusStore.DirectoryPath, "ambient-cache");
+                    string path = await Task.Run(() => AmbientPresets.GetOrCreate(directory, preset));
+                    if (request == generation && !mixerClosed && captured == focusSessionId)
+                        PlayTrack(path, AmbientPresets.Names[preset]);
+                }
+                catch (Exception exception)
+                {
+                    if (request == generation && !mixerClosed) label.Text = "Could not prepare preset: " + exception.Message;
+                }
+                finally { if (!mixerClosed) play.IsEnabled = true; }
+            };
+            controls.Children.Add(play);
+            WriterAction(controls, "Load local track…", () =>
+            {
+                var file = new Microsoft.Win32.OpenFileDialog { Filter = "Audio files (*.wav;*.mp3;*.wma;*.m4a)|*.wav;*.mp3;*.wma;*.m4a" };
+                if (file.ShowDialog(dialog) != true || closing || activeTask is null) return;
+                generation++;
+                PlayTrack(file.FileName, Path.GetFileName(file.FileName));
             });
-            WriterAction(controls, "Stop", () => { StopAmbient(channel); label.Text = $"Track {channel + 1}: Not loaded"; });
+            WriterAction(controls, "Stop", () => { generation++; StopAmbient(channel); label.Text = $"Track {channel + 1}: Not loaded"; });
             row.Children.Add(controls);
             panel.Children.Add(row);
         }

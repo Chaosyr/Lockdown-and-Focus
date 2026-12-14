@@ -60,6 +60,10 @@ The pure domain matcher is linked into the regression executable. It treats doma
 
 The shared environment enables WebView2 extensions using `AreBrowserExtensionsEnabled`. The profile API installs only an explicitly chosen extracted extension. Upstream files are not vendored, relicensed or modified; a name check is not provenance verification. The profile's native extension store owns enabled state. Keep the main navigation protocol policy intact; extension toolbar and settings pages are not implemented. Extension compatibility and WebView2 process-option conflicts must be tested on Windows. No extension operation may gate session exit or recovery.
 
+## Focus reminders and audio
+
+`FocusReminderState.cs` determines independent due indicators; `MainWindow.FocusReminders.cs` presents them without modal dialogs or foreground changes. `AmbientPresets.cs` generates original PCM loops on demand in `ambient-cache/`. Only explicitly selected audio plays; session teardown releases the three existing players. Cache files contain synthesized audio, not user activity.
+
 ## Notebook persistence
 
 Automatic checkpoint saves use a single worker over immutable snapshots. Migration writes a revision batch before atomically updating the head; prior committed batches are not rewritten. Empty history is not accepted as implicit deletion. The whole Focus directory is required for complete backup including history. Loading history still reads all committed batches. Older builds cannot reconstruct the new journal. Source remains authoritative; formatted edits are mapped to safe source spans rather than lossy document conversion.

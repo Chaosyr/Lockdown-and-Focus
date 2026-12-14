@@ -257,7 +257,9 @@ public partial class MainWindow : Window
         BreakButton.Content = breaks.Ends is TimeSpan end ? (end > session.Elapsed ? $"Resume ({(int)Math.Ceiling((end - session.Elapsed).TotalMinutes)} min)" : "Resume (break elapsed)") :
             breaks.Due is TimeSpan breakDue && session.Elapsed >= breakDue ? "Break suggested…" : "Take a break";
         bool due = breaks.Started is null && nextCheckIn is TimeSpan deadline && session.Elapsed >= deadline && !progress.IsComplete;
-        QuickCheckInButton.Visibility = SnoozeCheckInButton.Visibility = activeTask is not null && due ? Visibility.Visible : Visibility.Collapsed;
+        // The dedicated reminder strip owns these actions, so they do not get lost in the footer.
+        QuickCheckInButton.Visibility = SnoozeCheckInButton.Visibility = Visibility.Collapsed;
+        RefreshFocusReminders(elapsed, breakTime, due);
         ProgressButton.Content = activeTask is null ? "Focus tools…" : due ? "Check-in due…" :
             progress.Target > 0 ? $"Progress {progress.Completed}/{progress.Target}" :
             companion.Steps.Length > 0 ? $"Checklist {companion.CompletedSteps}/{companion.Steps.Length}" : "Focus tools…";
@@ -911,6 +913,7 @@ public partial class MainWindow : Window
         Resources["WorkspaceTabHeight"] = (double)Math.Max(30, workspacePreferences.IconSize + 2 * workspacePreferences.TabVerticalSpacing + 2);
         Resources["WorkspaceIconSize"] = (double)workspacePreferences.IconSize;
         Resources["WorkspaceIconVisibility"] = workspacePreferences.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
+        FocusReminderStrip.SetValue(System.Windows.Documents.TextElement.FontSizeProperty, (double)Math.Max(14, workspacePreferences.FooterSize));
         FooterEmergency.FontSize = workspacePreferences.FooterSize;
         Status.FontSize = workspacePreferences.FooterSize;
         foreach (var child in FooterActions.Children)

@@ -7,6 +7,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../FocusTasks.cs" Link="FocusTasks.cs" />
+    <Compile Include="../FocusReminderState.cs" Link="FocusReminderState.cs" />
+    <Compile Include="../AmbientPresets.cs" Link="AmbientPresets.cs" />
     <Compile Include="../BrowserAdRules.cs" Link="BrowserAdRules.cs" />
     <Compile Include="../NotebookMarkup.cs" Link="NotebookMarkup.cs" />
     <Compile Include="../NotebookDictionary.cs" Link="NotebookDictionary.cs" />

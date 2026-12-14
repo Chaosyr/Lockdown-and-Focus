@@ -216,6 +216,28 @@
             <Button local:WorkspaceIcons.Glyph="Exit" x:Name="FooterEmergency" DockPanel.Dock="Right" VerticalAlignment="Top" Content="Emergency exit…" Click="EmergencyExit_Click" Margin="8,0,0,0"
                     Padding="12,6" ToolTip="Open a task-independent typed emergency exit prompt. Windows recovery remains available."/>
             <StackPanel>
+                <Border x:Name="FocusReminderStrip" Visibility="Collapsed" BorderThickness="4,1,1,1" CornerRadius="5"
+                        BorderBrush="{DynamicResource WorkspaceConfigurationBrush}" Background="{DynamicResource WorkspaceSelectionBrush}"
+                        AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Focus reminders"
+                        Padding="10,6" Margin="0,0,0,6">
+                    <StackPanel>
+                        <TextBlock Text="FOCUS REMINDERS" FontWeight="SemiBold" Foreground="{DynamicResource WorkspaceConfigurationBrush}" Margin="0,0,0,3"/>
+                        <WrapPanel x:Name="CheckInReminderRow" Visibility="Collapsed" VerticalAlignment="Center">
+                            <TextBlock x:Name="CheckInReminderText" Text="Time to check in" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,4" AutomationProperties.LiveSetting="Polite"/>
+                            <Button Content="Check in now" Click="QuickCheckIn_Click" Padding="10,4" Margin="0,0,6,4"/>
+                            <Button Content="Snooze 5 min" Click="SnoozeCheckIn_Click" Padding="10,4" Margin="0,0,6,4"/>
+                        </WrapPanel>
+                        <WrapPanel x:Name="BreakReminderRow" Visibility="Collapsed">
+                            <TextBlock x:Name="BreakReminderText" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,4" AutomationProperties.LiveSetting="Polite"/>
+                            <Button x:Name="BreakReminderAction" Content="Take a break" Click="Break_Click" Padding="10,4" Margin="0,0,6,4"/>
+                            <Button x:Name="BreakReminderLater" Content="Remind me in 5 min" Click="BreakReminderLater_Click" Padding="10,4" Margin="0,0,6,4"/>
+                        </WrapPanel>
+                        <WrapPanel x:Name="SprintReminderRow" Visibility="Collapsed">
+                            <TextBlock Text="Focus sprint complete. Nice work!" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,4" AutomationProperties.LiveSetting="Polite"/>
+                            <Button Content="Dismiss sprint" Click="QuickSprint_Click" Padding="10,4" Margin="0,0,6,4"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
                 <WrapPanel x:Name="FooterActions" HorizontalAlignment="Right">
             <Button local:WorkspaceIcons.Glyph="Focus" x:Name="RefocusButton" Content="Refocus…" Click="Refocus_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Review your next action and return to work without restarting the session."/>
             <Button local:WorkspaceIcons.Glyph="Expand" x:Name="RestoreFullscreenButton" Content="Restore fullscreen" Click="RestoreFullscreen_Click"

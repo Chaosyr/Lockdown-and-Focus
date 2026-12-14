@@ -169,6 +169,21 @@ Check(!adRules.ShouldBlock("news.example", "https://notdoubleclick.net/ad", fals
 Check(BrowserAdRules.NormalizeDomain("HTTPS://example.org/") is null &&
     BrowserAdRules.NormalizeDomain("*.example.org") is null && BrowserAdRules.NormalizeDomain("127.0.0.1") is null &&
     BrowserAdRules.NormalizeDomain("Ads.Example.") == "ads.example", "ad domain validation");
+Check(FocusReminderState.Evaluate(true, true, false, true, true, false) ==
+    (FocusReminderKind.CheckIn | FocusReminderKind.BreakSuggested | FocusReminderKind.SprintElapsed), "simultaneous reminders");
+Check(FocusReminderState.Evaluate(true, true, true, true, false, false) == FocusReminderKind.BreakElapsed &&
+    FocusReminderState.Evaluate(true, true, false, true, false, true) == FocusReminderKind.CheckIn &&
+    FocusReminderState.Evaluate(false, true, false, true, true, false) == FocusReminderKind.None, "break, deferral and inactive reminder behavior");
+for (int preset = 0; preset < AmbientPresets.Names.Length; preset++)
+{
+    using var wave = new MemoryStream();
+    AmbientPresets.WriteWave(wave, preset);
+    var bytes = wave.ToArray();
+    Check(bytes.Length == 44 + AmbientPresets.SampleRate * AmbientPresets.Seconds * 2 &&
+        System.Text.Encoding.ASCII.GetString(bytes, 0, 4) == "RIFF" &&
+        System.Text.Encoding.ASCII.GetString(bytes, 8, 4) == "WAVE" &&
+        bytes.Skip(44).Any(value => value != 0), "nonempty PCM ambient preset: " + AmbientPresets.Names[preset]);
+}
 var sample = FocusTasks.Parse(FocusTasks.Example);
 Check(sample.Tasks.Count == 2 && sample.Problems.Count == 0, "sample tasks");
 var quoted = FocusTasks.Parse("Study,[Dictionary:https://example.com],\"Read, then write\",");
@@ -668,7 +683,7 @@ try
         "explicit clear removes journal and keeps current content");
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
-Check(WorkspacePreferences.Palettes.Count == 102 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+Check(WorkspacePreferences.Palettes.Count == 104 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
 
@@ -681,8 +696,8 @@ Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && 
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 
 Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Researcher") == 21, "complete Researcher collection");
-Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Study") == 20 &&
-    WorkspacePreferences.Palettes.Count(palette => palette.Category == "Near black") == 20,
+Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Study") == 21 &&
+    WorkspacePreferences.Palettes.Count(palette => palette.Category == "Near black") == 21,
     "complete study and near-black collections");
 var researcherFirst = WorkspacePreferences.Palettes.Single(palette => palette.Name == "Researcher S01").Colors;
 Check(researcherFirst.Background == "#102933" && researcherFirst.Toolbar == "#0A1E27" && researcherFirst.Selection == "#183B44" && researcherFirst.TextColor == "#F5F1DF" && researcherFirst.Accent == "#79D6CD" && researcherFirst.Separator == "#28555E", "Researcher source role mapping");
