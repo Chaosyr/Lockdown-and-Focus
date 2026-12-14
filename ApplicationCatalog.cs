@@ -8,6 +8,8 @@ internal sealed record ApplicationPreset(string Category, string Name, string Ex
 {
     /// <summary>Text shown in the catalogue.</summary>
     public string Label => $"{Category} | {Name} ({Executable})";
+    /// <summary>Secondary description for catalogue selection cards.</summary>
+    public string Description => $"{Category} · {Executable}";
 }
 
 /// <summary>Discovery shortcuts, not a native hosting compatibility certification.</summary>
@@ -48,6 +50,7 @@ internal static class ApplicationCatalog
     /// <summary>Filters by category, application name or executable filename.</summary>
     /// <param name="query">Case-insensitive search text.</param>
     /// <returns>Matching presets in catalogue order.</returns>
-    internal static IEnumerable<ApplicationPreset> Search(string query) =>
-        All.Where(item => item.Label.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase));
+    internal static IEnumerable<ApplicationPreset> Search(string query, string? category = null) =>
+        All.Where(item => (category is null || item.Category.Equals(category, StringComparison.OrdinalIgnoreCase)) &&
+            item.Label.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase));
 }

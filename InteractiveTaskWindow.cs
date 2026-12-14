@@ -38,11 +38,8 @@ internal sealed class InteractiveTaskWindow : Window
         root.Children.Add(sideSurface);
         var list = new ListBox { HorizontalContentAlignment = HorizontalAlignment.Stretch };
         ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
-        var itemText = new FrameworkElementFactory(typeof(TextBlock));
-        itemText.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("TaskName"));
-        itemText.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
-        list.ItemTemplate = new DataTemplate { VisualTree = itemText };
-        var listHeading = new TextBlock { Text = "Your tasks (↑ / ↓ to reorder)", TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) };
+        WorkspacePicker.Describe(list, "TaskName", "ToolSummary");
+        var listHeading = new TextBlock { Text = "Your tasks · use arrows to reorder", TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) };
         DockPanel.SetDock(listHeading, Dock.Top);
         side.Children.Add(listHeading);
         var sideActions = new WrapPanel();
@@ -154,37 +151,8 @@ internal sealed class InteractiveTaskWindow : Window
         }
         void AddFromCatalog()
         {
-            var dialog = new Window { Owner = this, Title = "Find a work application", Width = 600, Height = 520,
-                MinWidth = 320, MinHeight = 260, WindowStartupLocation = WindowStartupLocation.CenterOwner };
-            var layout = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
-            var header = WorkspaceDialog.Heading("Application catalogue", "App");
-            header.Children.Add(new TextBlock { Text = "Choose an application to locate its installed executable. Native hosting depends on the application and Windows.",
-                TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
-            var search = new TextBox { Margin = new Thickness(0, 0, 0, 8), ToolTip = "Search by application, category or executable filename." };
-            System.Windows.Automation.AutomationProperties.SetName(search, "Search application catalogue");
-            header.Children.Add(search);
-            layout.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
-            var results = new ListBox();
-            WorkspaceDialog.WrapList(results, "Label");
-            void Refresh()
-            {
-                results.ItemsSource = ApplicationCatalog.Search(search.Text).ToArray();
-                results.SelectedIndex = results.Items.Count > 0 ? 0 : -1;
-            }
-            search.TextChanged += (_, _) => Refresh();
-            var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
-            buttons.Children.Add(Action("Find selected…", () =>
-            {
-                if (results.SelectedItem is ApplicationPreset)
-                    dialog.DialogResult = true;
-            }));
-            buttons.Children.Add(Action("Cancel", () => dialog.DialogResult = false));
-            layout.Children.Add(WorkspaceDialog.Band(buttons, Dock.Bottom));
-            layout.Children.Add(WorkspaceDialog.Surface(results, 4));
-            dialog.Content = layout;
-            Refresh();
-            dialog.Loaded += (_, _) => search.Focus();
-            if (WorkspaceDialog.Show(dialog, this) == true && results.SelectedItem is ApplicationPreset preset)
+            var dialog = new ApplicationCatalogWindow();
+            if (WorkspaceDialog.Show(dialog, this) == true && dialog.Result is { } preset)
                 AddExecutable(preset.Name, preset.Executable);
         }
         var add = new WrapPanel();
@@ -224,6 +192,8 @@ internal sealed class InteractiveTaskWindow : Window
             list.ItemsSource = null;
             list.ItemsSource = tasks;
             list.SelectedIndex = index;
+            listHeading.Text = $"{tasks.Count} configured tasks · use arrows to reorder";
+            if (index >= 0) list.ScrollIntoView(list.SelectedItem);
             Load(index);
             updating = false;
         }

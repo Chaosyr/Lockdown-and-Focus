@@ -17,7 +17,7 @@ internal sealed class ExecutablePickerWindow : Window
     {
         Title = "Find executable";
         Width = 800;
-        Height = 460;
+        Height = 560;
         MinWidth = 420;
         MinHeight = 300;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -28,30 +28,47 @@ internal sealed class ExecutablePickerWindow : Window
         header.Children.Add(name);
         var status = new TextBlock { Text = "Search registered and running applications, or choose a directory.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
         header.Children.Add(status);
+        var progress = new ProgressBar { IsIndeterminate = true, Height = 5, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 0, 0, 8) };
+        WorkspaceDashboard.Accent(progress);
+        header.Children.Add(progress);
+        var searchActions = new WrapPanel();
+        header.Children.Add(searchActions);
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
-        var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-        root.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
+        var footer = new StackPanel();
+        var selection = new TextBlock { Text = "No executable selected.", TextWrapping = TextWrapping.Wrap };
+        footer.Children.Add(selection);
+        var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
+        footer.Children.Add(actions);
+        root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         var choices = new ListBox();
         WorkspaceDialog.WrapList(choices);
         root.Children.Add(WorkspaceDialog.Surface(choices, 4));
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         CancellationTokenSource? pending = null;
         bool closed = false;
-        Button ButtonFor(string label)
+        Button ButtonFor(string label, Panel? destination = null)
         {
             var button = new Button { Content = label, Margin = new Thickness(0, 4, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
             WorkspaceIcons.SetGlyph(button, label is "Cancel" or "Stop search" ? "Close" : label == "Use selected" ? "Check" : "Search");
-            actions.Children.Add(button);
+            (destination ?? actions).Children.Add(button);
             return button;
         }
-        var registered = ButtonFor("Find registered");
-        var folder = ButtonFor("Search folder…");
-        var drives = ButtonFor("Search local drives…");
-        var stop = ButtonFor("Stop search");
-        var browse = ButtonFor("Browse executable…");
+        var registered = ButtonFor("Find registered", searchActions);
+        var folder = ButtonFor("Search folder…", searchActions);
+        var drives = ButtonFor("Search local drives…", searchActions);
+        var stop = ButtonFor("Stop search", searchActions);
+        var browse = ButtonFor("Browse executable…", searchActions);
         var accept = ButtonFor("Use selected");
         var cancel = ButtonFor("Cancel");
         stop.IsEnabled = false;
+        cancel.IsCancel = true;
+        void UpdateSelection()
+        {
+            accept.IsEnabled = choices.SelectedItem is string && pending is null;
+            selection.Text = choices.SelectedItem is string path ? "Selected executable:" + Environment.NewLine + path : "No executable selected.";
+        }
+        choices.SelectionChanged += (_, _) => UpdateSelection();
+        UpdateSelection();
         async Task Search(string[]? roots)
         {
             if (pending is not null)
@@ -66,6 +83,8 @@ internal sealed class ExecutablePickerWindow : Window
             pending = source;
             registered.IsEnabled = folder.IsEnabled = drives.IsEnabled = browse.IsEnabled = name.IsEnabled = false;
             stop.IsEnabled = true;
+            progress.Visibility = Visibility.Visible;
+            UpdateSelection();
             status.Text = roots is null ? "Checking Windows application metadata…" : "Searching selected directories. You can stop the search.";
             try
             {
@@ -87,9 +106,9 @@ internal sealed class ExecutablePickerWindow : Window
                     return;
                 foreach (string path in found)
                     paths.Add(path);
+                string? previous = choices.SelectedItem as string;
                 choices.ItemsSource = paths.OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray();
-                if (choices.Items.Count > 0)
-                    choices.SelectedIndex = 0;
+                choices.SelectedItem = previous is not null && paths.Contains(previous) ? previous : null;
                 status.Text = $"{paths.Count} matching executable(s). {detail}";
             }
             catch (OperationCanceledException) { if (!closed) status.Text = "Search cancelled. Previous results remain available."; }
@@ -101,10 +120,12 @@ internal sealed class ExecutablePickerWindow : Window
                 {
                     registered.IsEnabled = folder.IsEnabled = drives.IsEnabled = browse.IsEnabled = name.IsEnabled = true;
                     stop.IsEnabled = false;
+                    progress.Visibility = Visibility.Collapsed;
+                    UpdateSelection();
                 }
             }
         }
-        name.TextChanged += (_, _) => { paths.Clear(); choices.ItemsSource = null; };
+        name.TextChanged += (_, _) => { paths.Clear(); choices.ItemsSource = null; UpdateSelection(); };
         registered.Click += async (_, _) => await Search(null);
         folder.Click += async (_, _) =>
         {
@@ -136,7 +157,10 @@ internal sealed class ExecutablePickerWindow : Window
         {
             if (choices.SelectedItem is not string path || !File.Exists(path) ||
                 !string.Equals(Path.GetFileName(path), name.Text.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                status.Text = "The selected executable is no longer available or does not match the requested filename. Search again.";
                 return;
+            }
             Result = path;
             DialogResult = true;
         };

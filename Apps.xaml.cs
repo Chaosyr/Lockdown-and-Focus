@@ -417,32 +417,14 @@ public partial class Apps : UserControl, IDisposable
                 Status.Text = "No additional independent document windows were found.";
                 return;
             }
-            var dialog = new Window { Owner = workspace, Title = "Add open windows", Width = 620, Height = 440, MinWidth = 320 };
-            var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
-            root.Children.Add(WorkspaceDialog.Band(WorkspaceDialog.Heading("Add open windows", "App",
-                "Choose the documents to add as inactive session tabs. No windows are launched, moved or embedded until selected."), Dock.Top));
-            var choices = new ListBox { ItemsSource = candidates, SelectionMode = SelectionMode.Extended };
-            WorkspaceDialog.WrapList(choices, "Label");
-            System.Windows.Automation.AutomationProperties.SetName(choices, "Document windows to add");
-            choices.SelectAll();
-            var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
-            var add = new Button { Content = "Add selected", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 0) };
-            WorkspaceIcons.SetGlyph(add, "Add");
-            var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding };
-            WorkspaceIcons.SetGlyph(cancel, "Close");
-            actions.Children.Add(add);
-            actions.Children.Add(cancel);
-            add.IsEnabled = choices.SelectedItems.Count > 0;
-            choices.SelectionChanged += (_, _) => add.IsEnabled = choices.SelectedItems.Count > 0;
-            add.Click += (_, _) => dialog.DialogResult = true;
-            root.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
-            root.Children.Add(WorkspaceDialog.Surface(choices, 4));
-            dialog.Content = root;
+            var dialog = new RunningWindowPicker(path, candidates,
+                () => RunningApplications.Find(path).Where(entry => !workspace.HasTrackedApplication(entry)).ToList(),
+                additional: true, multiple: true);
             if (WorkspaceDialog.Show(dialog, workspace) != true)
                 return;
             int added = 0, skipped = 0;
             string? lastError = null;
-            foreach (var entry in choices.SelectedItems.Cast<RunningApplications.Entry>().ToArray())
+            foreach (var entry in dialog.Result)
             {
                 if (workspace.HasTrackedApplication(entry))
                     continue;
@@ -480,31 +462,15 @@ public partial class Apps : UserControl, IDisposable
                     "No visible independent window of this executable was found. Restore it from the desktop or tray, or quit and reopen it normally.";
                 return;
             }
-            var list = new ListBox { ItemsSource = candidates, SelectedIndex = 0 };
-            WorkspaceDialog.WrapList(list, "Label");
-            var dialog = new Window { Owner = Window.GetWindow(this), Title = "Select running application", Width = 560, Height = 360, WindowStartupLocation = WindowStartupLocation.CenterOwner };
-            var layout = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
-            var accept = new Button { Content = additional ? "Open in new tab" : "Use selected window", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 8, 8, 0), IsDefault = true };
-            WorkspaceIcons.SetGlyph(accept, "Check");
-            var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
-            actions.Children.Add(accept);
-            var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 8, 0, 0) };
-            WorkspaceIcons.SetGlyph(cancel, "Close");
-            actions.Children.Add(cancel);
-            layout.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
-            layout.Children.Add(WorkspaceDialog.Surface(list, 4));
-            accept.Click += (_, _) =>
+            var dialog = new RunningWindowPicker(path, candidates, () =>
             {
-                if (list.SelectedItem is RunningApplications.Entry)
-                    dialog.DialogResult = true;
-            };
-            var hint = new TextBlock { Text = additional ? "Choose another document or instance of this exact executable. Your original tab remains available; only its presentation is released when switching." : "Choose another window of this exact executable. The current window is released only after confirmation.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8) };
-            var header = WorkspaceDialog.Heading("Select running application", "App");
-            header.Children.Add(hint);
-            layout.Children.Insert(0, WorkspaceDialog.Band(header, Dock.Top));
-            dialog.Content = layout;
-            if (WorkspaceDialog.Show(dialog, Window.GetWindow(this)) != true || list.SelectedItem is not RunningApplications.Entry chosen)
+                var refreshed = RunningApplications.Find(path);
+                if (additional) refreshed.RemoveAll(entry => TracksWindow(entry));
+                return refreshed;
+            }, additional, multiple: false);
+            if (WorkspaceDialog.Show(dialog, Window.GetWindow(this)) != true || dialog.Result.Length != 1)
                 return;
+            var chosen = dialog.Result[0];
             if (Window.GetWindow(this) is MainWindow workspace)
             {
                 if (workspace.ShowTrackedApplication(chosen, this))

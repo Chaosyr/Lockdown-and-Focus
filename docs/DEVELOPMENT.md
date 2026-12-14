@@ -9,13 +9,13 @@ The project uses C#, WPF and WebView2. The app is a voluntary task-oriented focu
 | Component | Responsibility |
 | --- | --- |
 | MainWindow.xaml / .cs | Session orchestration, toolbar/navigation, cached tools, dashboard views, optional focus actions and cleanup. |
-| Choose A Task.xaml / .cs, FocusTasks.cs | Task selection, CSV parsing, validation and configuration model. |
+| Choose A Task.xaml / .cs, FocusTasks.cs | Searchable task list, personalized preview, pinned confirmation, CSV parsing and validation. |
 | InteractiveTaskWindow.cs, TaskConfigurationWindow.cs | Structured and advanced CSV editors. |
-| ApplicationCatalog.cs, ExecutablePickerWindow.cs, ExecutableDiscovery.cs, ExecutableFileSearch.cs, JetBrainsInstallations.cs | Local executable discovery and explicit selection. |
+| ApplicationCatalog.cs, ApplicationCatalogWindow.cs, ExecutablePickerWindow.cs, RunningWindowPicker.cs, ExecutableDiscovery.cs, ExecutableFileSearch.cs, JetBrainsInstallations.cs | Searchable catalogue, category filtering, local executable discovery and explicit running-window selection. |
 | FocusProgress.cs, FocusCompanion.cs | Goal, checklist, parking, sprint/break clocks, local storage, palette catalogue and history totals. |
 | FocusProgressWindow.cs, FocusHistoryWindow.cs | Checkpoint editing and history. |
 | WorkspacePreferencesWindow.cs, WorkspacePalettePicker.cs | Appearance, sizing, visibility and behavior drafts, palette selection and preview. |
-| WorkspaceDashboard.cs, WorkspaceDialog.cs, WorkspaceIcons.cs, ToolIcons.cs, EditorRowDrag.cs | Shared layout, dialog styling, local icons and row-ordering UI. |
+| WorkspaceDashboard.cs, WorkspaceDialog.cs, WorkspacePicker.cs, WorkspaceIcons.cs, ToolIcons.cs, EditorRowDrag.cs | Shared layout, dialog styling, local icons and row-ordering UI. |
 | Browser.xaml / .cs, Browser.AdBlocking.cs, Browser.AdExtensions.cs, BrowserAdRules.cs | Shared WebView2 environment, navigation, dark rendering, popups, local domain rules, reversible cosmetic filtering and explicit extension lifecycle. |
 | MainWindow.NotebookWorkspace.cs, MainWindow.NotebookEditing.cs, MainWindow.NotebookSaving.cs, MainWindow.WriterTools.cs, NotebookWorkspace.cs | Page identity, editing modes, pane-aware tools, immutable snapshots and revision recovery. |
 | NotebookMarkdown.cs, NotebookMarkdownParser.cs, NotebookMarkup.cs, NotebookDictionary.cs, NotebookSpellingWorker.cs | Local Markdown rendering, statistics, prose-only spelling projection and worker-based native spelling. |

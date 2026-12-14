@@ -17,7 +17,7 @@ Lockdown and Focus is a voluntary commitment device: it gives you a reason to pa
 | Desktop applications | Launch or select compatible windows and choose among four presentation modes. |
 | Task checkpoints | Retain goals, checklist ticks, next actions, definitions of done and independent parked thoughts across sessions. |
 | Writer's notebook | Multiple uncapped Markdown pages, opt-in formatted editing, split views, counts, local mixed-English spelling, bookmarks, find/replace, incremental autosaves, unlimited retained revisions and portable backups. |
-| Appearance | Browse 106 themes, including 21 Researcher palettes, with optional five-role typography, personal overrides, task palettes, favorites and theme exchange. |
+| Appearance | Browse 108 themes, including 21 Researcher palettes, with optional five-role typography, personal overrides, task palettes, favorites and theme exchange. |
 | Session tools | Voluntary breaks, contextual exit reflection, distraction parking, scratchpad, six commercially reusable recorded ambient presets, custom local audio, optional Windows TTS reminders and opt-in session history. |
 | Workspace | Retained tab order, widths, groups, pinned resources and restorable addresses; explicit URL entry, reopening and layout profiles. |
 
@@ -35,7 +35,7 @@ The interface uses a plain Fluent Dark design, icon-labelled tools, responsive d
 
 1. Open Lockdown and Focus. If no task configuration exists, sample tasks are available.
 2. In **Configuration → Tasks → Edit tasks…**, create or edit a task. Add any websites or desktop executable paths you need and save the configuration.
-3. Enter an optional display name, type to filter the task dropdown, choose a configured task and select **Start focus session**.
+3. Enter an optional display name, search the task list, choose a configured task, review its instructions and tools and select **Start focus session**.
 4. Use **Task home** to review your objective and resources, or **Focus desk** to work with a timer and progress controls. Open a configured tool from the toolbar or Task home.
 5. Record progress as you go. Quick actions save task content immediately; **Save checkpoint** applies edits made in Focus Tools.
 

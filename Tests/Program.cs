@@ -409,6 +409,9 @@ finally
 Check(ApplicationCatalog.All.All(item => ExecutableFileSearch.IsName(item.Executable)), "catalogue exact executable names");
 Check(ApplicationCatalog.Search("aseprite").Single() == new ApplicationPreset("Creative", "Aseprite", "aseprite.exe"), "Aseprite catalogue discovery");
 Check(ApplicationCatalog.Search("writing").Any(item => item.Executable == "WINWORD.EXE") && ApplicationCatalog.Search("RIDER64").Count() == 1, "catalogue category and filename search");
+Check(ApplicationCatalog.Search("word", "Writing & Office").Any(item => item.Executable == "WINWORD.EXE") &&
+    !ApplicationCatalog.Search("word", "Coding").Any() && ApplicationCatalog.Search("", "Audio").All(item => item.Category == "Audio"),
+    "catalogue category intersects text query");
 
 var quick = FocusCompanion.Empty with { Steps = FocusCompanion.ParseSteps("First\nSecond") };
 var advanced = quick.SetStep(quick.NextStepIndex, true);
@@ -678,7 +681,7 @@ try
         "explicit clear removes journal and keeps current content");
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
-Check(WorkspacePreferences.Palettes.Count == 106 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+Check(WorkspacePreferences.Palettes.Count == 108 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
 
@@ -691,8 +694,8 @@ Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && 
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 
 Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Researcher") == 21, "complete Researcher collection");
-Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Study") == 22 &&
-    WorkspacePreferences.Palettes.Count(palette => palette.Category == "Near black") == 22,
+Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Study") == 23 &&
+    WorkspacePreferences.Palettes.Count(palette => palette.Category == "Near black") == 23,
     "complete study and near-black collections");
 var researcherFirst = WorkspacePreferences.Palettes.Single(palette => palette.Name == "Researcher S01").Colors;
 Check(researcherFirst.Background == "#102933" && researcherFirst.Toolbar == "#0A1E27" && researcherFirst.Selection == "#183B44" && researcherFirst.TextColor == "#F5F1DF" && researcherFirst.Accent == "#79D6CD" && researcherFirst.Separator == "#28555E", "Researcher source role mapping");
