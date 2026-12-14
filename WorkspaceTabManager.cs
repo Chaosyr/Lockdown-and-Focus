@@ -19,6 +19,9 @@ internal sealed class WorkspaceTabManager : Window
         public string Label => Name + " · " + Summary + "\n" + Detail;
     }
 
+    /// <summary>Separates displayed group labels from actual group identity.</summary>
+    private sealed record GroupChoice(string Label, string? Value);
+
     /// <summary>Resource to activate after the dialog closes.</summary>
     internal Button? OpenButton { get; private set; }
     /// <summary>Explicitly selected cached views to close after the dialog closes.</summary>
@@ -27,7 +30,7 @@ internal sealed class WorkspaceTabManager : Window
     /// <summary>Creates the tab manager with live snapshot and reorder callbacks.</summary>
     /// <param name="snapshot">Returns the current toolbar entries in session order.</param>
     /// <param name="move">Moves an existing button to a final index.</param>
-    internal WorkspaceTabManager(Func<Entry[]> snapshot, Func<Button, int, bool> move, Func<Button, bool> togglePin, Action<Button[], string> assignGroup, Action<Button[], bool> setVisibility)
+    internal WorkspaceTabManager(Func<Entry[]> snapshot, Func<Button, int, bool> move, Func<Button, bool> togglePin, Action<Button[], string> assignGroup, Action<Button[], bool> setVisibility, Button? preferred = null)
     {
         Title = "Manage tabs";
         Width = 1000;
@@ -61,12 +64,33 @@ internal sealed class WorkspaceTabManager : Window
         Grid.SetColumn(visibilityPanel, 1);
         filters.Children.Add(statePanel);
         filters.Children.Add(visibilityPanel);
-        header.Children.Add(filters);
+        var groupFilter = new ComboBox { Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap), DisplayMemberPath = nameof(GroupChoice.Label) };
+        var filterPanel = new StackPanel();
+        filterPanel.Children.Add(filters);
+        filterPanel.Children.Add(new Label { Content = "Resource group", Target = groupFilter, Padding = new Thickness(0, 0, WorkspaceDialog.SmallGap) });
+        filterPanel.Children.Add(groupFilter);
+        var filterExpander = new Expander { Header = "State, visibility & group filters", Content = filterPanel,
+            IsExpanded = false, Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
+        header.Children.Add(filterExpander);
         var count = new TextBlock { TextWrapping = TextWrapping.Wrap };
         header.Children.Add(count);
         var clearFilters = new Button { Content = "Clear filters", Padding = new Thickness(8, 3, 8, 3),
             HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
-        clearFilters.Click += (_, _) => { search.Clear(); filter.SelectedIndex = 0; visibilityFilter.SelectedIndex = 0; };
+        bool refreshing = false;
+        clearFilters.Click += (_, _) =>
+        {
+            refreshing = true;
+            try
+            {
+                search.Clear();
+                filter.SelectedIndex = 0;
+                visibilityFilter.SelectedIndex = 0;
+                groupFilter.SelectedIndex = 0;
+            }
+            finally { refreshing = false; }
+            Refresh();
+            search.Focus();
+        };
         header.Children.Add(clearFilters);
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         WorkspacePicker.Describe(list, "Name", "Summary");
@@ -134,32 +158,54 @@ internal sealed class WorkspaceTabManager : Window
 
         void Refresh(bool first = false)
         {
-            var previous = list.SelectedItems.Cast<Entry>().Select(item => item.Button).ToHashSet();
-            var all = snapshot();
-            string query = search.Text.Trim();
-            bool MatchesState(Entry item) => filter.SelectedIndex switch
+            if (refreshing) return;
+            refreshing = true;
+            try
             {
-                1 => item.IsOpen && !item.IsRetained,
-                2 => item.IsRetained,
-                3 => !item.IsOpen && !item.IsRetained,
-                4 => item.IsPinned,
-                _ => true
-            };
-            bool MatchesVisibility(Entry item) => visibilityFilter.SelectedIndex switch
-            {
-                1 => !item.IsHidden,
-                2 => item.IsHidden,
-                _ => true
-            };
-            var visible = all.Where(item => MatchesState(item) && MatchesVisibility(item) && FocusCompanion.ResourceSearchMatches(item.Label, query)).ToArray();
-            list.ItemsSource = visible;
-            foreach (var item in visible)
-                if (previous.Contains(item.Button))
-                    list.SelectedItems.Add(item);
-            if (first && list.SelectedItems.Count == 0 && visible.FirstOrDefault(item => item.IsCurrent) is { } current)
-                list.SelectedItem = current;
-            count.Text = visible.Length == 0 ? "No matching tools. Clear the search or change the state filter." :
-                $"{visible.Length} of {all.Length} tools · {all.Count(item => !item.IsHidden)} shown · {all.Count(item => item.IsHidden)} hidden · {all.Count(item => item.IsOpen && !item.IsRetained)} loaded";
+                var previous = list.SelectedItems.Cast<Entry>().Select(item => item.Button).ToHashSet();
+                var all = snapshot();
+                var chosenGroup = groupFilter.SelectedItem as GroupChoice;
+                var groups = new[] { new GroupChoice("All groups", null), new GroupChoice("Ungrouped", "") }
+                    .Concat(all.Where(item => !string.IsNullOrWhiteSpace(item.Group)).Select(item => item.Group)
+                        .Distinct(StringComparer.Ordinal).OrderBy(value => value, StringComparer.OrdinalIgnoreCase)
+                        .Select(value => new GroupChoice("Group: " + value, value))).ToArray();
+                groupFilter.ItemsSource = groups;
+                groupFilter.SelectedItem = groups.FirstOrDefault(item => item.Value == chosenGroup?.Value) ?? groups[0];
+                string? selectedGroup = (groupFilter.SelectedItem as GroupChoice)?.Value;
+                string query = search.Text.Trim();
+                bool MatchesState(Entry item) => filter.SelectedIndex switch
+                {
+                    1 => item.IsOpen && !item.IsRetained,
+                    2 => item.IsRetained,
+                    3 => !item.IsOpen && !item.IsRetained,
+                    4 => item.IsPinned,
+                    _ => true
+                };
+                bool MatchesVisibility(Entry item) => visibilityFilter.SelectedIndex switch
+                {
+                    1 => !item.IsHidden,
+                    2 => item.IsHidden,
+                    _ => true
+                };
+                var visible = all.Where(item => MatchesState(item) && MatchesVisibility(item) &&
+                    (selectedGroup is null || string.Equals(item.Group, selectedGroup, StringComparison.Ordinal)) &&
+                    FocusCompanion.ResourceSearchMatches(item.Label, query)).ToArray();
+                list.ItemsSource = visible;
+                foreach (var item in visible)
+                    if (previous.Contains(item.Button))
+                        list.SelectedItems.Add(item);
+                if (first && list.SelectedItems.Count == 0)
+                {
+                    var initial = preferred is null ? visible.FirstOrDefault(item => item.IsCurrent) :
+                        visible.FirstOrDefault(item => ReferenceEquals(item.Button, preferred));
+                    if (initial is not null) list.SelectedItem = initial;
+                }
+                filterExpander.Header = filter.SelectedIndex > 0 || visibilityFilter.SelectedIndex > 0 || selectedGroup is not null
+                    ? "State, visibility & group filters (active)" : "State, visibility & group filters";
+                count.Text = visible.Length == 0 ? "No matching tools. Clear the search or change the filters." :
+                    $"{visible.Length} of {all.Length} tools · {all.Count(item => !item.IsHidden)} shown · {all.Count(item => item.IsHidden)} hidden · {all.Count(item => item.IsOpen && !item.IsRetained)} loaded";
+            }
+            finally { refreshing = false; }
             UpdateActions();
         }
 
@@ -248,7 +294,8 @@ internal sealed class WorkspaceTabManager : Window
         search.TextChanged += (_, _) => Refresh();
         filter.SelectionChanged += (_, _) => Refresh();
         visibilityFilter.SelectionChanged += (_, _) => Refresh();
-        list.SelectionChanged += (_, _) => UpdateActions();
+        groupFilter.SelectionChanged += (_, _) => Refresh();
+        list.SelectionChanged += (_, _) => { if (!refreshing) UpdateActions(); };
         list.PreviewKeyDown += (_, args) =>
         {
             if (args.Key == Key.Enter)
@@ -264,6 +311,14 @@ internal sealed class WorkspaceTabManager : Window
                 OpenSelected();
         };
         Refresh(first: true);
-        Loaded += (_, _) => search.Focus();
+        Loaded += (_, _) =>
+        {
+            if (preferred is not null && list.SelectedItem is not null)
+            {
+                list.ScrollIntoView(list.SelectedItem);
+                list.Focus();
+            }
+            else search.Focus();
+        };
     }
 }

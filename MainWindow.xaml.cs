@@ -2181,9 +2181,61 @@ public partial class MainWindow : Window
         WhitelistIcons.Children.Add(separator);
         ApplyToolVisibility(button);
         toolbarOrder.Attach(button);
+        AttachResourceMenu(button);
         RefreshTabManagerButton();
         SaveRetainedTabs();
         refreshLandingResources?.Invoke();
+    }
+
+    /// <summary>Provides presentation shortcuts for the exact resource without activating its view.</summary>
+    /// <param name="button">Existing resource button.</param>
+    private void AttachResourceMenu(Button button)
+    {
+        var menu = new ContextMenu();
+        // Keep a placeholder so the standard WPF context-menu opening path is available.
+        menu.Items.Add(new MenuItem { Header = "Tab actions", IsEnabled = false });
+        button.ContextMenu = menu;
+        menu.Opened += (_, _) =>
+        {
+            menu.Items.Clear();
+            if (closing || activeTask is null || !WhitelistIcons.Children.Contains(button) ||
+                !retainedTabs.TryGetValue(button, out var descriptor))
+            {
+                menu.IsOpen = false;
+                return;
+            }
+            Guid captured = focusSessionId;
+            bool Current() => !closing && activeTask is not null && captured == focusSessionId &&
+                WhitelistIcons.Children.Contains(button) && retainedTabs.ContainsKey(button);
+            void Add(string label, Action action, bool enabled = true)
+            {
+                var item = new MenuItem { Header = label, IsEnabled = enabled };
+                item.Click += (_, _) => { if (Current()) action(); };
+                menu.Items.Add(item);
+            }
+            menu.Items.Add(new MenuItem { Header = System.Windows.Automation.AutomationProperties.GetName(button), IsEnabled = false });
+            menu.Items.Add(new Separator());
+            Add(descriptor.Pinned ? "Unpin tab" : "Pin tab", () => ToggleResourcePin(button),
+                descriptor.Pinned || retainedTabs.Values.Count(item => item.Pinned) < RetainedWorkspaceTab.MaximumPins);
+            Add("Hide from toolbar", () => SetResourceVisibility(new[] { button }, true), !descriptor.Hidden);
+            Add("Reset tab width", () => { ApplyTabWidth(button, null); SaveRetainedTabs(); }, !double.IsNaN(button.Width));
+            menu.Items.Add(new Separator());
+            var shown = WhitelistIcons.Children.OfType<Button>().Where(item => item.Visibility == Visibility.Visible).ToArray();
+            int index = Array.IndexOf(shown, button);
+            void MoveVisible(int direction)
+            {
+                var currentOrder = WhitelistIcons.Children.OfType<Button>().ToArray();
+                var visible = currentOrder.Where(item => item.Visibility == Visibility.Visible).ToArray();
+                if (FocusCompanion.TryStepDestination(Array.IndexOf(visible, button), direction, visible.Length, out int destination))
+                    toolbarOrder.Move(button, Array.IndexOf(currentOrder, visible[destination]));
+            }
+            Add("Move left", () => MoveVisible(-1), index > 0);
+            Add("Move right", () => MoveVisible(1), index >= 0 && index < shown.Length - 1);
+            menu.Items.Add(new Separator());
+            Add("Manage this tab…", () => ShowTabManager(button));
+        };
+        System.Windows.Automation.AutomationProperties.SetHelpText(button,
+            "Right-click or press Shift+F10 for tab actions. Drag or use Ctrl+Shift+Left/Right to reorder visible tabs.");
     }
 
     /// <summary>Removes a temporary tab and only its associated separator.</summary>
@@ -2364,12 +2416,16 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Opens a local searchable tab overview; presentation changes happen only after the modal closes.</summary>
-    private void TabManager_Click(object sender, RoutedEventArgs e)
+    private void TabManager_Click(object sender, RoutedEventArgs e) => ShowTabManager();
+
+    /// <summary>Opens the existing manager with an optional exact resource preselection.</summary>
+    /// <param name="preferred">Original resource requested through its context menu.</param>
+    private void ShowTabManager(Button? preferred = null)
     {
         if (closing || activeTask is null)
             return;
         Guid sessionId = focusSessionId;
-        var manager = new WorkspaceTabManager(TabEntries, toolbarOrder.Move, ToggleResourcePin, AssignResourceGroup, SetResourceVisibility);
+        var manager = new WorkspaceTabManager(TabEntries, toolbarOrder.Move, ToggleResourcePin, AssignResourceGroup, SetResourceVisibility, preferred);
         if (WorkspaceDialog.Show(manager, this) != true || closing || activeTask is null || focusSessionId != sessionId)
             return;
         if (manager.OpenButton is { } open && WhitelistIcons.Children.Contains(open))

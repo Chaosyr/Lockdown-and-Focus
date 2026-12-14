@@ -35,9 +35,31 @@
                             <TextBlock Text="Your tasks" FontFamily="{DynamicResource WorkspaceHeadingFont}" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,8"/>
                             <Label Content="Search tasks" Target="{Binding ElementName=TaskSearch}" Padding="0,0,0,4"/>
                             <DockPanel Margin="0,0,0,8">
-                                <Button local:WorkspaceIcons.Glyph="Close" x:Name="ShowAllButton" DockPanel.Dock="Right" Content="Clear" Click="ShowAll_Click" Padding="8,4" Margin="6,0,0,0" ToolTip="Clear the filter and show all configured tasks."/>
+                                <Button local:WorkspaceIcons.Glyph="Close" x:Name="ShowAllButton" DockPanel.Dock="Right" Content="Reset" Click="ShowAll_Click" Padding="8,4" Margin="6,0,0,0" ToolTip="Clear search, tool-type filter and sorting."/>
                                 <TextBox x:Name="TaskSearch" TextChanged="SearchChanged" PreviewKeyDown="Search_KeyDown" Padding="8,6" AutomationProperties.Name="Search configured tasks"/>
                             </DockPanel>
+                            <CheckBox x:Name="SearchDetails" Content="Include instructions and tools" Checked="FilterChanged" Unchecked="FilterChanged" Margin="0,0,0,8"
+                                      ToolTip="Search configured instructions, tool names and targets as well as the task name."/>
+                            <WrapPanel Margin="0,0,0,8">
+                                <StackPanel Margin="0,0,8,4">
+                                    <Label Content="Tool type" Target="{Binding ElementName=ToolFilter}" Padding="0,0,0,4"/>
+                                    <ComboBox x:Name="ToolFilter" SelectionChanged="FilterChanged" SelectedIndex="0" MinWidth="150">
+                                        <ComboBoxItem Content="All tasks"/>
+                                        <ComboBoxItem Content="With web tools"/>
+                                        <ComboBoxItem Content="With desktop tools"/>
+                                        <ComboBoxItem Content="No configured tools"/>
+                                    </ComboBox>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,0,4">
+                                    <Label Content="Sort" Target="{Binding ElementName=TaskSort}" Padding="0,0,0,4"/>
+                                    <ComboBox x:Name="TaskSort" SelectionChanged="FilterChanged" SelectedIndex="0" MinWidth="145">
+                                        <ComboBoxItem Content="Configured order"/>
+                                        <ComboBoxItem Content="Name A–Z"/>
+                                    </ComboBox>
+                                </StackPanel>
+                            </WrapPanel>
+                            <Button x:Name="SelectCurrentButton" Content="Select current session task" Click="SelectCurrent_Click"
+                                    Visibility="Collapsed" HorizontalAlignment="Left" Padding="8,4" Margin="0,0,0,8"/>
                             <TextBlock x:Name="FilterCount" TextWrapping="Wrap" Margin="0,0,0,6" AutomationProperties.LiveSetting="Polite"/>
                             <ListBox x:Name="TaskList" SelectionChanged="SelectionChanged" MaxHeight="420" MinHeight="100"
                                      HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Configured focus tasks">
@@ -45,7 +67,7 @@
                                     <DataTemplate>
                                         <StackPanel Margin="5,7">
                                             <TextBlock Text="{Binding TaskName}" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap"/>
-                                            <TextBlock Text="{Binding Tools.Count, StringFormat={}{0} configured tools}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                            <TextBlock Text="{Binding ToolSummary}" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0"/>
                                         </StackPanel>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
@@ -66,6 +88,7 @@
                             <TextBlock Text="TASK PREVIEW" Foreground="{DynamicResource WorkspaceConfigurationBrush}" FontWeight="SemiBold" Margin="0,0,0,6"/>
                             <TextBlock x:Name="PreviewTitle" FontFamily="{DynamicResource WorkspaceHeadingFont}" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6"/>
                             <TextBlock x:Name="PreviewSummary" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                            <TextBlock x:Name="PreviewSessionState" Foreground="{DynamicResource WorkspaceConfigurationBrush}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
                             <TextBlock Text="Instructions" FontWeight="SemiBold" Margin="0,0,0,4"/>
                             <TextBlock x:Name="Preview" FontSize="16" TextWrapping="Wrap" Margin="0,0,0,12"/>
                             <TextBlock Text="Configured tools" FontWeight="SemiBold" Margin="0,0,0,6"/>

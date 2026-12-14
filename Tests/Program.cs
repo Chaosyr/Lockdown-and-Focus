@@ -458,7 +458,7 @@ Check(System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>(System.T
     !WorkspacePreferences.Default.PlainNotebookPreview, "plain preview persists and remains opt-in");
 Check(WorkspacePreferences.ThemePageFor(-1) == 0 && WorkspacePreferences.ThemePageFor(0) == 0 &&
     WorkspacePreferences.ThemePageFor(23) == 0 && WorkspacePreferences.ThemePageFor(24) == 1 &&
-    WorkspacePreferences.ThemePageFor(227) == 9 && WorkspacePreferences.ThemePageFor(263) == 10 && WorkspacePreferences.ThemePageFor(275) == 11, "bounded theme gallery page boundaries");
+    WorkspacePreferences.ThemePageFor(227) == 9 && WorkspacePreferences.ThemePageFor(263) == 10 && WorkspacePreferences.ThemePageFor(275) == 11 && WorkspacePreferences.ThemePageFor(287) == 11, "bounded theme gallery page boundaries");
 Check(FocusCompanion.ResourceSearchMatches("Research notes · Website · Hidden · history", "notes hidden") &&
     FocusCompanion.ResourceSearchMatches("Editor", "  EDITOR   ") &&
     FocusCompanion.ResourceSearchMatches("Editor", "") &&
@@ -594,6 +594,22 @@ var searchableTasks = FocusTasks.Parse(FocusTasks.Example).Tasks;
 Check(FocusTasks.FilterTasks(searchableTasks, "  STUD ").SequenceEqual(searchableTasks.Where(task => task.TaskName == "Study")), "case insensitive trimmed task search");
 Check(FocusTasks.FilterTasks(searchableTasks, "no matching task").Length == 0, "task search has no automatic fallback");
 Check(FocusTasks.FilterTasks(searchableTasks, " ").SequenceEqual(searchableTasks), "empty search preserves task order");
+var selectionExamples = new[]
+{
+    new FocusTask("Zulu research", new[] { new FocusTool("Editor", "editor.exe", false), new FocusTool("Reference", "https://example.org", true) }, "Read chapter", ""),
+    new FocusTask("Alpha reading", Array.Empty<FocusTool>(), "Read quietly", ""),
+    new FocusTask("Beta web", new[] { new FocusTool("Reference", "https://example.org", true) }, "Review", "")
+};
+Check(FocusTasks.FilterTaskSelection(selectionExamples, "reference chapter", true, TaskToolFilter.All, false).SequenceEqual(selectionExamples.Take(1)) &&
+    FocusTasks.FilterTaskSelection(selectionExamples, "reference chapter", false, TaskToolFilter.All, false).Length == 0,
+    "optional detail search matches all words");
+Check(FocusTasks.FilterTaskSelection(selectionExamples, "", false, TaskToolFilter.Websites, false).SequenceEqual(new[] { selectionExamples[0], selectionExamples[2] }) &&
+    FocusTasks.FilterTaskSelection(selectionExamples, "", false, TaskToolFilter.Desktop, false).SequenceEqual(selectionExamples.Take(1)) &&
+    FocusTasks.FilterTaskSelection(selectionExamples, "", false, TaskToolFilter.NoTools, false).SequenceEqual(selectionExamples.Skip(1).Take(1)),
+    "task selector handles mixed and tool-free tasks");
+Check(FocusTasks.FilterTaskSelection(selectionExamples, "", false, TaskToolFilter.All, true).SequenceEqual(new[] { selectionExamples[1], selectionExamples[2], selectionExamples[0] }) &&
+    FocusTasks.FilterTaskSelection(selectionExamples, "", false, TaskToolFilter.All, false).SequenceEqual(selectionExamples),
+    "task sorting preserves configured identities and order");
 
 
 // Check-in edits preserve the original deadline unless deliberately rescheduled.
@@ -718,7 +734,7 @@ try
         "explicit clear removes journal and keeps current content");
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
-Check(WorkspacePreferences.Palettes.Count == 276 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+Check(WorkspacePreferences.Palettes.Count == 288 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
 
@@ -741,8 +757,8 @@ Check(customLight.IsValid && customLight.UsesLightControls && customLight.Palett
 Check(!(customLight with { Background = "invalid" }).UsesLightControls, "invalid draft color is safe");
 Check(WorkspacePreferences.Palettes.Count(palette => palette.Colors.PaletteAppearance == "Dark") == 114, "existing dark collection preserved");
 var twilightPalettes = WorkspacePreferences.Palettes.Where(palette => palette.Colors.PaletteAppearance == "Twilight").ToArray();
-Check(twilightPalettes.Length == 48 && twilightPalettes.GroupBy(palette => palette.Category).Count() == 6 &&
-    twilightPalettes.GroupBy(palette => palette.Category).All(group => group.Count() == 8 && group.Count(palette => palette.Colors.UsesLightControls) == 4),
+Check(twilightPalettes.Length == 60 && twilightPalettes.GroupBy(palette => palette.Category).Count() == 6 &&
+    twilightPalettes.GroupBy(palette => palette.Category).All(group => group.Count() == 10 && group.Count(palette => palette.Colors.UsesLightControls) == 5),
     "six twilight families with balanced native control polarities");
 Check(twilightPalettes.All(palette => palette.Colors.IsValid && palette.Colors.PaletteBrightness is >= .065 and <= .70),
     "twilight palettes meet luminance and contrast bounds");

@@ -25,19 +25,27 @@ public partial class Choose_A_Task : UserControl
         TaskList.ItemsSource = allTasks;
         TaskList.SelectedItem = FocusTasks.PreferredTask(tasks, current?.TaskName);
         ActiveSessionHint.Visibility = activeTaskName is null ? Visibility.Collapsed : Visibility.Visible;
+        SelectCurrentButton.Visibility = activeTaskName is null ? Visibility.Collapsed : Visibility.Visible;
         updating = false;
         UpdatePreview();
     }
 
     /// <summary>Preserves a visible selection but never substitutes a different task after filtering.</summary>
-    private void SearchChanged(object sender, TextChangedEventArgs e)
+    private void SearchChanged(object sender, TextChangedEventArgs e) => RefreshResults();
+
+    /// <summary>Changes only the local projection; never confirms a task.</summary>
+    private void FilterChanged(object sender, RoutedEventArgs e) => RefreshResults();
+
+    /// <summary>Refreshes the visible original records, without selecting an unrelated task.</summary>
+    private void RefreshResults()
     {
-        if (updating || TaskList is null) return;
+        if (updating || TaskList is null || ToolFilter is null || TaskSort is null || SearchDetails is null) return;
         var previous = TaskList.SelectedItem as FocusTask;
         updating = true;
         try
         {
-            var matches = FocusTasks.FilterTasks(allTasks, TaskSearch.Text);
+            var matches = FocusTasks.FilterTaskSelection(allTasks, TaskSearch.Text, SearchDetails.IsChecked == true,
+                (TaskToolFilter)Math.Max(0, ToolFilter.SelectedIndex), TaskSort.SelectedIndex == 1);
             TaskList.ItemsSource = matches;
             TaskList.SelectedItem = previous is not null && matches.Contains(previous) ? previous : null;
         }
@@ -61,8 +69,34 @@ public partial class Choose_A_Task : UserControl
     /// <summary>Clears the search without selecting an unrelated task.</summary>
     private void ShowAll_Click(object sender, RoutedEventArgs e)
     {
-        TaskSearch.Clear();
+        ResetFilters();
         TaskSearch.Focus();
+    }
+
+    /// <summary>Resets all filters together, preserving a still-visible selection.</summary>
+    private void ResetFilters()
+    {
+        updating = true;
+        try
+        {
+            TaskSearch.Clear();
+            SearchDetails.IsChecked = false;
+            ToolFilter.SelectedIndex = 0;
+            TaskSort.SelectedIndex = 0;
+        }
+        finally { updating = false; }
+        RefreshResults();
+    }
+
+    /// <summary>Locates the current configured task without confirming or switching sessions.</summary>
+    private void SelectCurrent_Click(object sender, RoutedEventArgs e)
+    {
+        var current = allTasks.FirstOrDefault(task => string.Equals(task.TaskName, activeTaskName, StringComparison.OrdinalIgnoreCase));
+        if (current is null) return;
+        ResetFilters();
+        TaskList.SelectedItem = current;
+        TaskList.ScrollIntoView(current);
+        TaskList.Focus();
     }
 
     private void SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdatePreview();
@@ -77,7 +111,11 @@ public partial class Choose_A_Task : UserControl
         FilterCount.Text = TaskList.Items.Count == 0
             ? (allTasks.Count == 0 ? "No configured tasks. Use Edit tasks to create one." : "No matching tasks. Clear or change your search.")
             : $"{TaskList.Items.Count} of {allTasks.Count} configured tasks";
+        SelectCurrentButton.IsEnabled = allTasks.Any(item => string.Equals(item.TaskName, activeTaskName, StringComparison.OrdinalIgnoreCase));
         ConfirmButton.IsEnabled = task is not null;
+        PreviewSessionState.Visibility = task is not null && activeTaskName is not null ? Visibility.Visible : Visibility.Collapsed;
+        PreviewSessionState.Text = sameTask ? "Current session · confirmation returns to your work." :
+            "Different task · switching uses the existing session confirmation.";
         ConfirmButton.Content = activeTaskName is null ? "Start focus session" : sameTask ? "Return to current task" : "Switch focus task…";
         ConfirmHint.Text = task is null ? "Choose a configured task." : sameTask ? "Resume the current session." :
             activeTaskName is null ? "Ready: " + task.TaskName : "Review before switching from your current task.";
@@ -87,7 +125,8 @@ public partial class Choose_A_Task : UserControl
         PreviewSummary.Text = task is null ? "Select a result to see the objective and tools." :
             $"{websites} web tools · {task.Tools.Count - websites} desktop tools" + (sameTask ? " · Current session" : "");
         Preview.Text = task is null ? "No instructions to preview." : FocusTasks.Personalize(task.Instructions, TextEntry.Text);
-        PreviewTools.ItemsSource = task?.Tools;
+        if (!ReferenceEquals(PreviewTools.ItemsSource, task?.Tools))
+            PreviewTools.ItemsSource = task?.Tools;
         NoTools.Visibility = task is not null && task.Tools.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 

@@ -24,6 +24,15 @@ public sealed record FocusTask(string TaskName, IReadOnlyList<FocusTool> Tools, 
     public string ToolSummary => $"{Tools.Count} configured tools";
 }
 
+/// <summary>Local task selector categories; mixed tasks match both applicable filters.</summary>
+internal enum TaskToolFilter
+{
+    All,
+    Websites,
+    Desktop,
+    NoTools
+}
+
 /// <summary>
 /// Reads the legacy Contexts.csv format as well as ordinary quoted CSV fields.
 /// </summary>
@@ -44,6 +53,34 @@ internal static class FocusTasks
     {
         string term = query?.Trim() ?? "";
         return tasks.Where(task => task.TaskName.Contains(term, StringComparison.OrdinalIgnoreCase)).ToArray();
+    }
+
+    /// <summary>Projects the original task records without changing the configured order or identity.</summary>
+    /// <param name="tasks">Current valid configuration.</param>
+    /// <param name="query">Whitespace-separated search words.</param>
+    /// <param name="includeDetails">Include authored instructions and configured tool names and targets.</param>
+    /// <param name="filter">Required tool kind, if any.</param>
+    /// <param name="alphabetical">Sort the result by task name.</param>
+    /// <returns>Matching original records.</returns>
+    internal static FocusTask[] FilterTaskSelection(IEnumerable<FocusTask> tasks, string? query, bool includeDetails, TaskToolFilter filter, bool alphabetical)
+    {
+        string[] words = (query ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        var matches = tasks.Where(task =>
+        {
+            bool eligible = filter switch
+            {
+                TaskToolFilter.Websites => task.Tools.Any(tool => tool.IsWebsite),
+                TaskToolFilter.Desktop => task.Tools.Any(tool => !tool.IsWebsite),
+                TaskToolFilter.NoTools => task.Tools.Count == 0,
+                _ => true
+            };
+            if (!eligible) return false;
+            string label = includeDetails && words.Length > 0
+                ? task.TaskName + "\n" + task.Instructions + "\n" + string.Join("\n", task.Tools.Select(tool => tool.Name + " " + tool.Target))
+                : task.TaskName;
+            return words.All(word => label.Contains(word, StringComparison.OrdinalIgnoreCase));
+        });
+        return (alphabetical ? matches.OrderBy(task => task.TaskName, StringComparer.OrdinalIgnoreCase) : matches).ToArray();
     }
 
     /// <summary>Default display name when the operator does not supply one.</summary>
