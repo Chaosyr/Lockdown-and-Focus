@@ -47,10 +47,11 @@ string lastPrompt = "";
 for (int index = 0; index < 100; index++)
 {
     string nextPrompt = exitPrompts.Next("Raven", "Reading {chapter}", "exit");
-    Check(nextPrompt != lastPrompt && nextPrompt.Contains("Reading {chapter}") && nextPrompt.Contains("exit"), "fresh personalized exit statement");
+    Check(nextPrompt != lastPrompt && nextPrompt.Contains("my task \"Reading {chapter}\"") && nextPrompt.Contains("exit"), "fresh personalized exit statement");
     lastPrompt = nextPrompt;
 }
 Check(exitPrompts.Next("Raven", "Reading", "end this session").Contains("end this session"), "session termination wording");
+Check(exitPrompts.Next("Raven", "Read Frankenstein by Mary Shelley", "exit").Contains("my task \"Read Frankenstein by Mary Shelley\""), "quoted imperative task title");
 
 var companion = FocusCompanion.Empty;
 Check(!companion.RecordHistory && companion.WorkMinutes == 0, "focus tools opt-in defaults");
