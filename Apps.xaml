@@ -8,10 +8,21 @@
                 <StackPanel>
                     <TextBlock x:Name="Target" TextWrapping="Wrap" Margin="0,4"/>
                     <WrapPanel Margin="0,4,0,8">
+                        <TextBlock Text="Presentation" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ComboBox x:Name="ModeBox" MinWidth="185" Margin="0,0,8,4" AutomationProperties.Name="Application presentation mode">
+                            <ComboBoxItem Content="Native embedding"/>
+                            <ComboBoxItem Content="Graphics capture (preview)"/>
+                            <ComboBoxItem Content="Desktop compatibility"/>
+                        </ComboBox>
+                        <Button x:Name="SaveModeButton" Content="Remember for this executable" Click="SaveMode_Click" Padding="12,6" Margin="0,0,8,4"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="ModeHint" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                    <WrapPanel Margin="0,4,0,8">
                 <Button x:Name="LaunchButton" Content="Launch and embed" Click="Launch_Click" Padding="12,6" Margin="0,0,6,0"/>
                 <Button x:Name="AttachButton" Content="Select application window…" Click="Attach_Click" Padding="12,6" Margin="0,0,6,0"/>
-                <Button x:Name="RefreshButton" Content="Refresh embedding" Click="Refresh_Click" Padding="12,6" Margin="0,0,6,0"/>
+                <Button x:Name="RefreshButton" Content="Refresh presentation" Click="Refresh_Click" Padding="12,6" Margin="0,0,6,0"/>
                 <Button x:Name="RestartButton" Content="Close and relaunch…" Click="Restart_Click" Padding="12,6" Margin="0,0,6,0"/>
+                <Button x:Name="CancelRestartButton" Content="Cancel wait" Click="CancelRestart_Click" Padding="12,6" Margin="0,0,6,0" Visibility="Collapsed"/>
                 <Button x:Name="DetachButton" Content="Release to desktop" Click="Detach_Click" Padding="12,6" Margin="0,0,6,0" IsEnabled="False"/>
                 <Button Content="Copy window diagnostics" Click="CopyDiagnostics_Click" Padding="12,6" Margin="0,0,6,0"/>
                     </WrapPanel>
@@ -20,7 +31,13 @@
             <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,0,0,8"/>
         </StackPanel>
         <Border BorderThickness="1" BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}">
-            <ContentControl x:Name="HostSlot" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+            <Grid>
+                <ContentControl x:Name="HostSlot" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed"/>
+                <Image x:Name="PreviewImage" Stretch="Uniform" Visibility="Collapsed" IsHitTestVisible="False"
+                       AutomationProperties.Name="Read-only application preview"/>
+                <TextBlock x:Name="PresentationPlaceholder" Text="Choose a presentation and launch or select an application."
+                           TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" Margin="16"/>
+            </Grid>
         </Border>
     </DockPanel>
 </UserControl>

@@ -17,6 +17,16 @@ public partial class Apps : UserControl, IDisposable
     private readonly string path;
     /// <summary>Dedicated native surface for the current tab.</summary>
     private readonly EmbeddedWindowHost host = new();
+    /// <summary>Local preference store; no presentation choices are written until requested.</summary>
+    private readonly FocusLocalStore presentationStore = new();
+    /// <summary>Presentation backend selected for this tab.</summary>
+    private ApplicationPresentationMode mode;
+    /// <summary>Current read-only capture, when explicitly started.</summary>
+    private GraphicsPreview? preview;
+    /// <summary>Guards programmatic selector changes.</summary>
+    private bool changingMode;
+    /// <summary>Cancellation of the graceful close wait, never of the external process.</summary>
+    private CancellationTokenSource? restartCancellation;
     /// <summary>Process directly launched or explicitly selected for this tab.</summary>
     private Process? process;
     /// <summary>Creation time of the chosen process.</summary>
@@ -48,6 +58,11 @@ public partial class Apps : UserControl, IDisposable
         Title.Text = title;
         Target.Text = path;
         HostSlot.Content = host;
+        try { mode = presentationStore.LoadApplicationPresentation(path); }
+        catch (Exception exception) { Debug.WriteLine("Presentation preference: " + exception.Message); }
+        ModeBox.SelectedIndex = (int)mode;
+        ModeBox.SelectionChanged += ModeChanged;
+        UpdateModeControls();
         LaunchButton.IsEnabled = File.Exists(path);
         AttachButton.IsEnabled = LaunchButton.IsEnabled;
         Status.Text = LaunchButton.IsEnabled ? (JetBrainsInstallations.IsLauncher(path) ?
@@ -69,10 +84,96 @@ public partial class Apps : UserControl, IDisposable
         if (disposed || releasingPermanently)
             return;
         selected = true;
-        manuallyReleased = false;
+        // A saved capture preference is not permission to resume capture automatically.
+        manuallyReleased = mode != ApplicationPresentationMode.NativeEmbedding;
         healthTimer.Start();
+        if (manuallyReleased)
+            ShowPlaceholder(mode == ApplicationPresentationMode.GraphicsCapture ? "Preview stopped. Choose Start preview to capture the selected window again." : "Use the application normally on the desktop.");
         if (IsLoaded && !disposed && process is not null && discovery is null)
             Dispatcher.BeginInvoke(new Action(() => _ = AttachAsync()), DispatcherPriority.Loaded);
+    }
+
+    /// <summary>Updates the presentation controls without changing the task or external window.</summary>
+    private void UpdateModeControls()
+    {
+        LaunchButton.Content = mode switch
+        {
+            ApplicationPresentationMode.GraphicsCapture => "Launch / start preview",
+            ApplicationPresentationMode.DesktopCompatibility => "Launch on desktop",
+            _ => "Launch and embed"
+        };
+        ModeHint.Text = mode switch
+        {
+            ApplicationPresentationMode.GraphicsCapture => "Read-only live preview. Interact with the real application through Windows. Capture stops when you leave this tab.",
+            ApplicationPresentationMode.DesktopCompatibility => "The application remains independent. No window parenting, capture or input forwarding.",
+            _ => "Interact with a compatible native window inside the workspace. Release restores its desktop window."
+        };
+        RefreshButton.Content = mode == ApplicationPresentationMode.GraphicsCapture ? "Restart preview" : "Refresh presentation";
+        DetachButton.Content = mode == ApplicationPresentationMode.GraphicsCapture ? "Stop preview" : "Release to desktop";
+    }
+
+    /// <summary>Releases the current backend before changing the selected presentation strategy.</summary>
+    private void ModeChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (changingMode || ModeBox.SelectedIndex < 0 || ModeBox.SelectedIndex > 2)
+            return;
+        var requested = (ApplicationPresentationMode)ModeBox.SelectedIndex;
+        if (requested == mode)
+            return;
+        if (disposed || restarting || discovery is not null || !Deactivate())
+        {
+            changingMode = true;
+            ModeBox.SelectedIndex = (int)mode;
+            changingMode = false;
+            return;
+        }
+        mode = requested;
+        selected = true;
+        manuallyReleased = true;
+        healthTimer.Start();
+        UpdateModeControls();
+        ShowPlaceholder("Presentation changed. Launch, select an application window or refresh to start.");
+        Status.Text = "Presentation changed for this tab. Remember it explicitly to reuse it later.";
+    }
+
+    /// <summary>Persists the selected backend for this exact executable without granting capture consent.</summary>
+    private void SaveMode_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            presentationStore.SaveApplicationPresentation(path, mode);
+            Status.Text = "Presentation preference saved for this executable.";
+        }
+        catch (Exception exception) { Status.Text = "Could not save preference: " + exception.Message; }
+    }
+
+    /// <summary>Shows an ordinary WPF status surface instead of an empty native child.</summary>
+    /// <param name="message">Explanation of the current presentation state.</param>
+    private void ShowPlaceholder(string message)
+    {
+        HostSlot.Visibility = Visibility.Collapsed;
+        PreviewImage.Visibility = Visibility.Collapsed;
+        PreviewImage.Source = null;
+        PresentationPlaceholder.Text = message;
+        PresentationPlaceholder.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>Stops only the preview and clears the last captured frame immediately.</summary>
+    private void StopPreview()
+    {
+        var previous = preview;
+        preview = null;
+        previous?.Dispose();
+        PreviewImage.Source = null;
+        PreviewImage.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>Updates the selection controls during bounded discovery or graceful close.</summary>
+    /// <param name="busy">Whether a presentation operation is pending.</param>
+    private void SetModeBusy(bool busy)
+    {
+        ModeBox.IsEnabled = !busy;
+        SaveModeButton.IsEnabled = !busy;
     }
 
     /// <summary>Starts or reattaches the selected directly launched program.</summary>
@@ -96,10 +197,11 @@ public partial class Apps : UserControl, IDisposable
             if (!Path.IsPathFullyQualified(path) || !File.Exists(path) ||
                 !Path.GetExtension(path).Equals(".exe", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Choose an existing absolute executable path.");
-            if (!FocusDialog.Confirm(Window.GetWindow(this), "Launch and attempt to embed this application?\n\n" + path +
+            if (!FocusDialog.Confirm(Window.GetWindow(this), "Launch this application using the selected presentation mode?\n\n" + path +
                 "\n\nUnsupported windows remain on the desktop. Save your work before closing the host.",
                 "Launch application"))
                 return;
+            StopPreview();
             host.Detach();
             process?.Dispose();
             process = null;
@@ -142,7 +244,7 @@ public partial class Apps : UserControl, IDisposable
             var list = new ListBox { ItemsSource = candidates, DisplayMemberPath = "Label", Margin = new Thickness(8), SelectedIndex = 0 };
             var dialog = new Window { Owner = Window.GetWindow(this), Title = "Select running application", Width = 560, Height = 360, WindowStartupLocation = WindowStartupLocation.CenterOwner };
             var layout = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
-            var accept = new Button { Content = "Embed selected window", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 8, 8, 0), IsDefault = true };
+            var accept = new Button { Content = "Use selected window", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 8, 8, 0), IsDefault = true };
             DockPanel.SetDock(accept, Dock.Bottom);
             layout.Children.Add(accept);
             layout.Children.Add(list);
@@ -163,7 +265,7 @@ public partial class Apps : UserControl, IDisposable
                 selected.Dispose();
                 throw new InvalidOperationException("The selected process changed or is no longer accessible.");
             }
-            try { host.Detach(); }
+            try { host.Detach(); StopPreview(); }
             catch { selected.Dispose(); throw; }
             process?.Dispose();
             process = selected;
@@ -181,7 +283,7 @@ public partial class Apps : UserControl, IDisposable
     /// <summary>Waits for a selected process window without blocking the dispatcher.</summary>
     private async Task AttachAsync()
     {
-        if (disposed || releasingPermanently || !selected || manuallyReleased || !IsLoaded || discovery is not null || process is null || host.IsAttached || restarting)
+        if (disposed || releasingPermanently || !selected || manuallyReleased || !IsLoaded || discovery is not null || process is null || host.IsAttached || preview is not null || restarting)
             return;
         if (JetBrainsInstallations.IsLauncher(path) && preferredWindow == IntPtr.Zero)
         {
@@ -190,6 +292,12 @@ public partial class Apps : UserControl, IDisposable
         }
         using var source = new CancellationTokenSource();
         discovery = source;
+        SetModeBusy(true);
+        if (mode == ApplicationPresentationMode.NativeEmbedding)
+        {
+            HostSlot.Visibility = Visibility.Visible;
+            PresentationPlaceholder.Visibility = Visibility.Collapsed;
+        }
         LaunchButton.IsEnabled = false;
         AttachButton.IsEnabled = false;
         RefreshButton.IsEnabled = false;
@@ -229,12 +337,47 @@ public partial class Apps : UserControl, IDisposable
                     }
                     handle = windows.Count == 1 ? windows[0].Handle : IntPtr.Zero;
                 }
-                if (handle != IntPtr.Zero && host.IsReady)
+                if (handle != IntPtr.Zero && (mode != ApplicationPresentationMode.NativeEmbedding || host.IsReady))
                 {
-                    host.Attach(handle, launched.Id);
+                    // All modes share exact executable, process creation and individual HWND validation.
+                    if (!RunningApplications.IsCandidate(handle, launched.Id))
+                        continue;
                     preferredWindow = handle;
-                    DetachButton.IsEnabled = true;
-                    Status.Text = "Application embedded. Switching tabs or releasing it restores its desktop window.";
+                    switch (mode)
+                    {
+                        case ApplicationPresentationMode.NativeEmbedding:
+                            host.Attach(handle, launched.Id);
+                            DetachButton.IsEnabled = true;
+                            Status.Text = "Application embedded. Switching tabs or releasing it restores its desktop window.";
+                            break;
+                        case ApplicationPresentationMode.GraphicsCapture:
+                            HostSlot.Visibility = Visibility.Collapsed;
+                            PresentationPlaceholder.Text = "Waiting for the first captured frame…";
+                            PresentationPlaceholder.Visibility = Visibility.Visible;
+                            preview = new GraphicsPreview(handle, launched.Id, Dispatcher, (sender, bitmap, message) =>
+                            {
+                                if (!ReferenceEquals(preview, sender) || disposed || !selected)
+                                    return;
+                                PreviewImage.Source = bitmap;
+                                PreviewImage.Visibility = bitmap is null ? Visibility.Collapsed : Visibility.Visible;
+                                PresentationPlaceholder.Visibility = bitmap is null ? Visibility.Visible : Visibility.Collapsed;
+                                PresentationPlaceholder.Text = message;
+                                Status.Text = message;
+                                if (sender.IsStopped)
+                                {
+                                    StopPreview();
+                                    manuallyReleased = true;
+                                    DetachButton.IsEnabled = false;
+                                }
+                            });
+                            DetachButton.IsEnabled = true;
+                            Status.Text = "Graphics capture starting. Preview only; interact with the real window through Windows.";
+                            break;
+                        case ApplicationPresentationMode.DesktopCompatibility:
+                            ShowPlaceholder("Application available on the desktop. Use the Windows taskbar or its ordinary window controls.");
+                            Status.Text = "Desktop compatibility active. The application window has not been modified.";
+                            break;
+                    }
                     return;
                 }
                 await Task.Delay(150, source.Token);
@@ -248,7 +391,7 @@ public partial class Apps : UserControl, IDisposable
         }
         catch (Exception exception)
         {
-            Status.Text = "Embedding unavailable: " + exception.Message + " The application remains available on the desktop.";
+            Status.Text = "Presentation unavailable: " + exception.Message + " Use desktop compatibility or select another verified window.";
         }
         finally
         {
@@ -257,10 +400,13 @@ public partial class Apps : UserControl, IDisposable
             {
                 LaunchButton.IsEnabled = File.Exists(path);
                 AttachButton.IsEnabled = LaunchButton.IsEnabled;
-                DetachButton.IsEnabled = host.IsAttached;
+                DetachButton.IsEnabled = host.IsAttached || preview is not null;
+                SetModeBusy(false);
+                if (!host.IsAttached && preview is null && mode != ApplicationPresentationMode.DesktopCompatibility)
+                    ShowPlaceholder(Status.Text);
                 RefreshButton.IsEnabled = true;
                 RestartButton.IsEnabled = true;
-                if (source.IsCancellationRequested && selected && !manuallyReleased && IsLoaded && process is not null && !host.IsAttached)
+                if (mode == ApplicationPresentationMode.NativeEmbedding && source.IsCancellationRequested && selected && !manuallyReleased && IsLoaded && process is not null && !host.IsAttached)
                     Dispatcher.BeginInvoke(new Action(() => _ = AttachAsync()), DispatcherPriority.Loaded);
             }
         }
@@ -274,15 +420,18 @@ public partial class Apps : UserControl, IDisposable
         selected = false;
         healthTimer.Stop();
         discovery?.Cancel();
+        restartCancellation?.Cancel();
+        StopPreview();
         try
         {
             IntPtr behind = keepBehind && !releasingPermanently && Window.GetWindow(this) is { } workspace
                 ? new WindowInteropHelper(workspace).Handle : IntPtr.Zero;
             host.Detach(behind);
+            ShowPlaceholder(mode == ApplicationPresentationMode.GraphicsCapture ? "Preview stopped. The original window remains on the desktop." : "Application remains on the desktop.");
             DetachButton.IsEnabled = false;
             AttachButton.IsEnabled = !disposed && File.Exists(path);
             if (!disposed && process is not null)
-                Status.Text = "Released to the desktop. Select this tab again to re-embed the same process.";
+                Status.Text = mode == ApplicationPresentationMode.NativeEmbedding ? "Released to the desktop. Select this tab again to re-embed the same process." : "Presentation stopped. The original application remains independent.";
             return true;
         }
         catch (Exception exception)
@@ -327,14 +476,24 @@ public partial class Apps : UserControl, IDisposable
     /// <summary>Clears a stale native handle without ending the task or acquiring another process.</summary>
     private void CheckHost()
     {
-        if (disposed || !selected || restarting || discovery is not null || !host.IsAttached || host.HasLiveChild)
+        if (disposed || !selected || restarting || discovery is not null)
+            return;
+        if (preview is not null && (process is null || !RunningApplications.Matches(process, path, processStarted)))
+        {
+            StopPreview();
+            ShowPlaceholder("The selected process is no longer available.");
+            DetachButton.IsEnabled = false;
+            manuallyReleased = true;
+        }
+        if (!host.IsAttached || host.HasLiveChild)
             return;
         try
         {
             host.Detach();
             DetachButton.IsEnabled = false;
             AttachButton.IsEnabled = File.Exists(path);
-            Status.Text = "The embedded window changed or closed. Refresh embedding, select another window or relaunch.";
+            Status.Text = "The embedded window changed or closed. Refresh presentation, select another window or relaunch.";
+            ShowPlaceholder(Status.Text);
         }
         catch (Exception exception) { Status.Text = "Window restoration needs attention: " + exception.Message; }
     }
@@ -383,6 +542,9 @@ public partial class Apps : UserControl, IDisposable
         selected = true;
         manuallyReleased = true;
         restarting = true;
+        SetModeBusy(true);
+        CancelRestartButton.Visibility = Visibility.Visible;
+        ShowPlaceholder("Waiting for the application to close normally. You can cancel this wait or use its own window and tray controls.");
         RestartButton.IsEnabled = false;
         LaunchButton.IsEnabled = false;
         AttachButton.IsEnabled = false;
@@ -397,6 +559,7 @@ public partial class Apps : UserControl, IDisposable
             }
             Status.Text = "Waiting for normal application closure. Use the application’s own save dialogs if needed.";
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            restartCancellation = timeout;
             await target.WaitForExitAsync(timeout.Token);
             if (!disposed && !releasingPermanently && selected)
             {
@@ -408,9 +571,12 @@ public partial class Apps : UserControl, IDisposable
         catch (Exception exception) { if (!disposed) Status.Text = "Restart unavailable: " + exception.Message; }
         finally
         {
+            restartCancellation = null;
             restarting = false;
             if (!disposed)
             {
+                CancelRestartButton.Visibility = Visibility.Collapsed;
+                SetModeBusy(discovery is not null);
                 RestartButton.IsEnabled = discovery is null;
                 LaunchButton.IsEnabled = discovery is null && File.Exists(path);
                 AttachButton.IsEnabled = LaunchButton.IsEnabled;
@@ -419,6 +585,9 @@ public partial class Apps : UserControl, IDisposable
             }
         }
     }
+
+    /// <summary>Cancels only the graceful close wait; never terminates the application.</summary>
+    private void CancelRestart_Click(object sender, RoutedEventArgs e) => restartCancellation?.Cancel();
 
     /// <summary>Cancels pending attachment and restores the external window before host disposal.</summary>
     /// <returns>True when restoration succeeded or no foreign window remains tracked.</returns>

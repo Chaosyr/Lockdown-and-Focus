@@ -304,6 +304,17 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             HasContrast(TextColor, surface) && HasContrast(Accent, surface));
 }
 
+/// <summary>Presentation strategy for one explicitly configured desktop executable.</summary>
+internal enum ApplicationPresentationMode
+{
+    /// <summary>Hosts the actual foreign HWND for ordinary native interaction.</summary>
+    NativeEmbedding,
+    /// <summary>Displays a read-only live capture of the selected independent window.</summary>
+    GraphicsCapture,
+    /// <summary>Leaves the application as an ordinary independent desktop window.</summary>
+    DesktopCompatibility
+}
+
 /// <summary>Stores explicitly saved task defaults, checklists, handoffs, appearance and opted-in session summaries locally.</summary>
 internal sealed class FocusLocalStore
 {
@@ -331,6 +342,28 @@ internal sealed class FocusLocalStore
     {
         if (!value.IsValid) throw new ArgumentException("Invalid workspace settings.", nameof(value));
         Write(Path.Combine(DirectoryPath, "workspace.json"), value);
+    }
+
+    /// <summary>Loads an explicitly saved presentation preference for an exact executable path.</summary>
+    /// <param name="executable">Configured executable, not its display label.</param>
+    /// <returns>Saved presentation mode, or native embedding by default.</returns>
+    internal ApplicationPresentationMode LoadApplicationPresentation(string executable)
+    {
+        string path = TaskPath(Path.GetFullPath(executable), "application-presentation");
+        if (!File.Exists(path))
+            return ApplicationPresentationMode.NativeEmbedding;
+        var value = JsonSerializer.Deserialize<ApplicationPresentationMode>(File.ReadAllText(path));
+        return Enum.IsDefined(value) ? value : throw new FormatException("Invalid application presentation preference.");
+    }
+
+    /// <summary>Explicitly saves an executable-specific presentation preference, not capture consent.</summary>
+    /// <param name="executable">Exact configured executable path.</param>
+    /// <param name="mode">Chosen presentation backend.</param>
+    internal void SaveApplicationPresentation(string executable, ApplicationPresentationMode mode)
+    {
+        if (!Enum.IsDefined(mode))
+            throw new ArgumentOutOfRangeException(nameof(mode));
+        Write(TaskPath(Path.GetFullPath(executable), "application-presentation"), mode);
     }
 
     /// <summary>Atomically writes a summary, with one file per session ID.</summary>

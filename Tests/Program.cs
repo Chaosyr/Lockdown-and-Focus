@@ -202,3 +202,17 @@ Check(fitPreferences.FitInstructionSize(false, size => false) == 16, "long instr
 Check((fitPreferences with { AutoFitInstructions = false }).FitInstructionSize(false, size => false) == 32, "fixed instruction sizing");
 Check((fitPreferences with { MinimumInstructionSize = 24 }).FitInstructionSize(true, size => false) == 18, "compact size caps fitted minimum");
 Check((fitPreferences with { InstructionSize = 20, MinimumInstructionSize = 28 }).FitInstructionSize(false, size => false) == 20, "minimum capped by configured maximum");
+
+string presentationRoot = Path.Combine(Path.GetTempPath(), "laf-presentation-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var presentationStore = new FocusLocalStore(presentationRoot);
+    string appA = Path.Combine(presentationRoot, "one", "app.exe");
+    string appB = Path.Combine(presentationRoot, "two", "app.exe");
+    Check(presentationStore.LoadApplicationPresentation(appA) == ApplicationPresentationMode.NativeEmbedding, "legacy application default");
+    presentationStore.SaveApplicationPresentation(appA, ApplicationPresentationMode.GraphicsCapture);
+    Check(presentationStore.LoadApplicationPresentation(appA) == ApplicationPresentationMode.GraphicsCapture && presentationStore.LoadApplicationPresentation(appB) == ApplicationPresentationMode.NativeEmbedding, "exact executable presentation preference isolation");
+    presentationStore.SaveApplicationPresentation(appA, ApplicationPresentationMode.DesktopCompatibility);
+    Check(presentationStore.LoadApplicationPresentation(appA) == ApplicationPresentationMode.DesktopCompatibility, "desktop preference round trip");
+}
+finally { if (Directory.Exists(presentationRoot)) Directory.Delete(presentationRoot, true); }
