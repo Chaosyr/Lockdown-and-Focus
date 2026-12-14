@@ -46,6 +46,15 @@ internal sealed class FocusExitReview : UserControl
                 panel.Children.Add(new TextBlock { Text = $"And {more} more." });
         }
 
+        var plan = new List<string>();
+        if (!string.IsNullOrWhiteSpace(companion.Intention))
+            plan.Add("Your intention: " + companion.Intention);
+        if (!string.IsNullOrWhiteSpace(companion.DefinitionOfDone))
+            plan.Add("Your definition of done: " + companion.DefinitionOfDone);
+        if (plan.Count > 0)
+            panel.Children.Add(new Expander { Header = "Your intention & stopping point (optional)",
+                Content = new TextBlock { Text = string.Join("\n\n", plan), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) },
+                Margin = new Thickness(0, 8, 0, 4) });
         string objective = string.IsNullOrWhiteSpace(progress.NextAction) ? remaining.FirstOrDefault() ?? "" : progress.NextAction;
         if (!string.IsNullOrWhiteSpace(objective))
         {

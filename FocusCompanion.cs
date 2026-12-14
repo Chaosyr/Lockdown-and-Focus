@@ -21,6 +21,11 @@ internal sealed record FocusCompanion(FocusStep[] Steps, string Parked, int Work
     /// <summary>Defaults to no reminders or history recording.</summary>
     internal static FocusCompanion Empty => new(Array.Empty<FocusStep>(), "", 0, 5, false);
 
+    /// <summary>Optional task-specific definition of a satisfactory stopping point.</summary>
+    public string DefinitionOfDone { get; init; } = "";
+    /// <summary>Optional personal intention for this session only.</summary>
+    public string Intention { get; init; } = "";
+
     /// <summary>Number of completed checklist steps.</summary>
     internal int CompletedSteps => Steps.Count(step => step.Completed);
 
@@ -534,12 +539,16 @@ internal enum ApplicationPresentationMode
 /// <param name="Parked">Locally retained parking lot text.</param>
 internal sealed record FocusTaskCheckpoint(FocusProgress Progress, FocusStep[] Steps, string Parked)
 {
+    /// <summary>Optional stopping point, retained with the task independently of history.</summary>
+    public string DefinitionOfDone { get; init; } = "";
+
     /// <summary>Validates persisted content without a WPF dependency.</summary>
     internal bool IsValid => Progress is not null && Progress.Unit is not null && Progress.NextAction is not null &&
         Progress.Target is >= 0 and <= 1000000 && Progress.Completed is >= 0 and <= 1000000 &&
         Progress.CheckInMinutes is 0 or 15 or 25 or 45 or 60 &&
         Steps is not null && Steps.Length <= 200 && Steps.All(step => step is not null && !string.IsNullOrWhiteSpace(step.Text)) &&
-        Parked is not null && Parked.Length <= 100000;
+        Parked is not null && Parked.Length <= 100000 &&
+        DefinitionOfDone is not null && DefinitionOfDone.Length <= 4000;
 }
 
 /// <summary>A locally retained toolbar entry, independent of session history and task configuration.</summary>
@@ -551,6 +560,11 @@ internal sealed record FocusTaskCheckpoint(FocusProgress Progress, FocusStep[] S
 /// <param name="Width">Optional explicit toolbar width in device-independent pixels.</param>
 internal sealed record RetainedWorkspaceTab(string Kind, string Name, string Target, bool Open, string? Address = null, double? Width = null)
 {
+    /// <summary>Whether to show a fixed resource shortcut.</summary>
+    public bool Pinned { get; init; }
+    /// <summary>Maximum fixed shortcuts, to protect workspace navigation space.</summary>
+    internal const int MaximumPins = 3;
+
     /// <summary>Minimum explicit tab width.</summary>
     internal const double MinimumWidth = 96;
     /// <summary>Maximum explicit tab width.</summary>
@@ -590,7 +604,7 @@ internal sealed record RetainedWorkspace(RetainedWorkspaceTab[] Tabs, int LastIn
     /// <summary>Checks file bounds and the optional resume target.</summary>
     internal bool IsValid => Tabs is not null && Tabs.Length <= 1024 &&
         Tabs.All(tab => tab is not null && tab.IsValid) &&
-        Tabs.Count(tab => tab.Open) <= 32 &&
+        Tabs.Count(tab => tab.Open) <= 32 && Tabs.Count(tab => tab.Pinned) <= RetainedWorkspaceTab.MaximumPins &&
         (LastIndex == -1 || LastIndex >= 0 && LastIndex < Tabs.Length && Tabs[LastIndex].Open);
 }
 

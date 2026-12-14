@@ -85,6 +85,11 @@
                         <Border Width="1" Height="16" Margin="5,0" VerticalAlignment="Center"
                                 Background="{DynamicResource WorkspaceSeparatorBrush}" Visibility="{Binding Visibility, ElementName=WhitelistIcons}"/>
                     </StackPanel>
+                    <StackPanel x:Name="PinnedResourceStrip" DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Top"
+                                Visibility="Collapsed" Margin="0,0,4,0" AutomationProperties.Name="Pinned resource shortcuts"/>
+                    <Button x:Name="PinnedResourceMenu" DockPanel.Dock="Left" Content="Pinned" Visibility="Collapsed" VerticalAlignment="Top"
+                            MinHeight="{DynamicResource WorkspaceTabHeight}" Padding="6,2" Margin="0,0,4,0" Click="PinnedResourceMenu_Click"
+                            ToolTip="Open a pinned resource without scrolling the tab strip."/>
                     <ScrollViewer x:Name="TaskToolbarScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
                                   HorizontalContentAlignment="Center" Margin="0,0,8,0" PanningMode="HorizontalOnly" CanContentScroll="False"
                                   AutomationProperties.Name="Task resources" ToolTip="Scroll sideways with a touchpad, horizontal wheel, or Shift+mouse wheel." >
@@ -225,6 +230,8 @@
             <Button local:WorkspaceIcons.Glyph="Close" x:Name="CloseTabButton" Content="Close current tab" Click="CloseTab_Click"
                     Padding="12,6" Margin="4,0,4,4" IsEnabled="False" Visibility="Collapsed"/>
             <Button local:WorkspaceIcons.Glyph="Break" x:Name="BreakButton" Content="Take a break" Click="Break_Click" Padding="12,6" Margin="4,0,4,4" IsEnabled="False" ToolTip="Start or end a voluntary break."/>
+            <Button local:WorkspaceIcons.Glyph="Note" x:Name="ParkDistractionButton" Content="Park distraction…" Click="ParkDistraction_Click"
+                    Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Save an urge or unrelated task for later."/>
             <Button local:WorkspaceIcons.Glyph="Note" x:Name="ParkThoughtButton" Content="Park thought…" Click="ParkThought_Click" Padding="8,6" Margin="4,0,4,4" Visibility="Collapsed"/>
             <Button local:WorkspaceIcons.Glyph="Tasks" x:Name="ProgressButton" Content="Focus tools…" Click="Progress_Click" Padding="12,6" Margin="4,0,4,4" IsEnabled="False" ToolTip="Progress, checklist, parked thoughts, breaks and history preferences."/>
             <Button x:Name="QuickDecrementButton" Content="−1" Click="QuickDecrement_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Correct recorded progress by one unit." AutomationProperties.Name="Decrement completed units"/>
@@ -289,10 +296,21 @@
                         <TextBlock Text="Markdown notes are stored locally for this task." TextWrapping="Wrap" Margin="0,0,0,8"/>
                         <WrapPanel Margin="0,0,0,4">
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Search" Content="Find…" Click="NotebookFind_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Find text in the editable Markdown source."/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" Content="Outline…" Click="NotebookOutline_Click"
+                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Jump to a Markdown heading in the source."/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookSmallerButton" Content="A−" Tag="smaller" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease notebook text size" AutomationProperties.Name="Decrease notebook text size"/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookFontResetButton" Content="14 DIP" Tag="reset" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Reset notebook text size to 14 DIP" AutomationProperties.Name="Reset notebook text size"/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookLargerButton" Content="A+" Tag="larger" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase notebook text size" AutomationProperties.Name="Increase notebook text size"/>
                         </WrapPanel>
+                        <StackPanel x:Name="NotebookOutlinePanel" Visibility="Collapsed" Margin="0,0,0,6">
+                            <ComboBox x:Name="NotebookOutlineList" MaxDropDownHeight="240" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
+                                      DisplayMemberPath="Label" AutomationProperties.Name="Markdown headings"/>
+                            <WrapPanel Margin="0,4,0,0">
+                                <Button Content="Jump" Click="NotebookOutlineJump_Click" Padding="6,2" Margin="0,0,4,4" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"/>
+                                <Button Content="Close" Click="NotebookOutline_Click" Padding="6,2" Margin="0,0,4,4" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="NotebookOutlineStatus" TextWrapping="Wrap"/>
+                        </StackPanel>
                         <StackPanel x:Name="NotebookSearchPanel" Visibility="Collapsed" Margin="0,0,0,6">
                             <TextBox x:Name="NotebookSearchInput" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" MaxLength="256"
                                      AutomationProperties.Name="Find in notebook" PreviewKeyDown="NotebookSearch_KeyDown"/>

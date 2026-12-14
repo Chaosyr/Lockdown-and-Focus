@@ -74,6 +74,10 @@ public partial class MainWindow : Window
     private Action? refreshDesk;
     /// <summary>Optional short interval independent of session duration.</summary>
     private readonly FocusSprint sprint = new();
+    /// <summary>Session-local comparison with the accepted starting checkpoint.</summary>
+    private readonly FocusMilestones milestones = new();
+    /// <summary>Fixed shortcut buttons mirror existing resource identities without moving them.</summary>
+    private readonly Dictionary<Button, Button> pinnedShortcuts = new();
     /// <summary>Current workspace-wide presentation mode, initialized from the saved default at startup and each new session.</summary>
     private bool compactView;
     /// <summary>Monotonic break scheduler.</summary>
@@ -125,7 +129,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        toolbarOrder = new ToolbarTabOrder(WhitelistIcons, TaskToolbarScroll, () => { refreshLandingResources?.Invoke(); SaveRetainedTabs(); });
+        toolbarOrder = new ToolbarTabOrder(WhitelistIcons, TaskToolbarScroll, () => { RefreshPinnedResources(); refreshLandingResources?.Invoke(); SaveRetainedTabs(); });
+        SizeChanged += (_, e) => { if (e.WidthChanged) ApplyPinnedLayout(); };
         toolbarScroll = new ToolbarHorizontalScroll(this, TaskToolbarScroll);
         notebookSaveTimer.Tick += (_, _) =>
         {
@@ -220,6 +225,7 @@ public partial class MainWindow : Window
         QuickStepButton.ToolTip = nextStep >= 0 ? companion.Steps[nextStep].Text : null;
         UndoStepButton.Visibility = workspacePreferences.ShowNextAction && activeTask is not null && undoStepIndex >= 0 ? Visibility.Visible : Visibility.Collapsed;
         ParkThoughtButton.Visibility = workspacePreferences.ShowQuickCapture && activeTask is not null ? Visibility.Visible : Visibility.Collapsed;
+        ParkDistractionButton.Visibility = workspacePreferences.ShowQuickCapture && activeTask is not null ? Visibility.Visible : Visibility.Collapsed;
         ParkThoughtButton.Content = NotebookPanel.Visibility == Visibility.Visible ? "Hide notebook" : "Notebook…";
         ParkThoughtButton.ToolTip = "Open or hide the task notebook beside your current tool. Notes are retained in the parking lot.";
         UpdateNotebookStatus();
@@ -265,7 +271,7 @@ public partial class MainWindow : Window
             return;
         // The objective and its actions remain available on the dashboard itself.
         EditNextActionButton.Visibility = QuickStepButton.Visibility = UndoStepButton.Visibility = Visibility.Collapsed;
-        ParkThoughtButton.Visibility = QuickProgressButton.Visibility = QuickDecrementButton.Visibility = Visibility.Collapsed;
+        ParkDistractionButton.Visibility = ParkThoughtButton.Visibility = QuickProgressButton.Visibility = QuickDecrementButton.Visibility = Visibility.Collapsed;
         BreakButton.Visibility = Visibility.Collapsed;
     }
 
@@ -320,6 +326,13 @@ public partial class MainWindow : Window
 
         var nextLabel = new TextBlock { FontSize = 30, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 12) };
         panel.Children.Insert(1, nextLabel);
+        var intentionCard = WorkspaceDashboard.Section(primary, "Intention & stopping point");
+        var intentionText = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        intentionCard.Children.Add(intentionText);
+        var intentionEdit = new Button { Content = "Edit intention & done…", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left };
+        WorkspaceIcons.SetGlyph(intentionEdit, "Edit");
+        intentionEdit.Click += (_, _) => OpenFocusTools(FocusToolsPage.Intention);
+        intentionCard.Children.Add(intentionEdit);
         var checkpoint = WorkspaceDashboard.Section(primary, "Recorded goal");
         var goalLabel = new TextBlock { FontSize = 22, TextWrapping = TextWrapping.Wrap };
         var goalBar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 10, Margin = new Thickness(0, 12, 0, 12) };
@@ -327,6 +340,8 @@ public partial class MainWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(goalBar, "Recorded numerical goal");
         checkpoint.Children.Add(goalLabel);
         checkpoint.Children.Add(goalBar);
+        var milestoneLabel = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        checkpoint.Children.Add(milestoneLabel);
         var counts = new WrapPanel();
         var minus = new Button { Content = "−1", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         var plus = new Button { Content = "+1", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
@@ -392,6 +407,10 @@ public partial class MainWindow : Window
         WorkspaceIcons.SetGlyph(capture, "Note");
         capture.Click += ParkThought_Click;
         notesActions.Children.Add(capture);
+        var distraction = new Button { Content = "Park distraction…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        WorkspaceIcons.SetGlyph(distraction, "Note");
+        distraction.Click += ParkDistraction_Click;
+        notesActions.Children.Add(distraction);
         notesActions.Children.Add(parking);
         var resumeNote = new Button { Content = "Resume note…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         WorkspaceIcons.SetGlyph(resumeNote, "Note");
@@ -405,6 +424,10 @@ public partial class MainWindow : Window
             string step = index >= 0 ? companion.Steps[index].Text : "";
             string next = string.IsNullOrWhiteSpace(progress.NextAction) ? step : progress.NextAction;
             nextLabel.Text = string.IsNullOrWhiteSpace(next) ? "Next action: not set (optional)" : "Next action: " + next;
+            intentionText.Text = IntentionSummary();
+            milestoneLabel.Text = milestones.Summary(progress, companion);
+            milestoneLabel.Visibility = milestoneLabel.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+            distraction.Visibility = workspacePreferences.ShowQuickCapture ? Visibility.Visible : Visibility.Collapsed;
             bool hasGoal = progress.Target > 0;
             goalLabel.Text = hasGoal ? $"Goal: {progress.Completed}/{progress.Target} {progress.Unit} · " +
                 (progress.IsComplete ? "Goal reached" : $"{progress.Remaining} remaining") : "No numerical goal set.";
@@ -513,6 +536,9 @@ public partial class MainWindow : Window
         var objective = Line(36, FontWeights.SemiBold);
         var objectiveActions = Actions();
         Add(objectiveActions, "Edit next action…", () => EditNextAction_Click(this, new RoutedEventArgs()));
+        var intention = Line(14, FontWeights.Normal);
+        var intentionActions = Actions();
+        Add(intentionActions, "Edit intention & done…", () => OpenFocusTools(FocusToolsPage.Intention));
         var time = Line(72, FontWeights.Light);
         time.Margin = new Thickness(0, 24, 0, 8);
         var timerState = Line(14, FontWeights.Normal);
@@ -543,6 +569,7 @@ public partial class MainWindow : Window
         WorkspaceDashboard.Accent(deskGoalBar);
         System.Windows.Automation.AutomationProperties.SetName(deskGoalBar, "Recorded goal progress");
         panel.Children.Add(deskGoalBar);
+        var milestone = Line(14, FontWeights.Normal);
         var checklist = Line(18, FontWeights.Normal);
         var deskChecklistBar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 10, Margin = new Thickness(0, 8, 0, 12) };
         WorkspaceDashboard.Accent(deskChecklistBar);
@@ -557,6 +584,7 @@ public partial class MainWindow : Window
         var support = Actions();
         var pause = Add(support, "Take a break", () => Break_Click(this, new RoutedEventArgs()));
         var park = Add(support, "Notebook…", () => ParkThought_Click(this, new RoutedEventArgs()));
+        var parkDistraction = Add(support, "Park distraction…", () => ParkDistraction_Click(this, new RoutedEventArgs()));
         Add(support, "Resume note…", () => OpenFocusTools(FocusToolsPage.ResumeNote));
         var reminder = Line(14, FontWeights.Normal);
         var checkActions = Actions();
@@ -577,6 +605,10 @@ public partial class MainWindow : Window
             int index = companion.NextStepIndex;
             string next = string.IsNullOrWhiteSpace(progress.NextAction) && index >= 0 ? companion.Steps[index].Text : progress.NextAction;
             objective.Text = string.IsNullOrWhiteSpace(next) ? "Choose one useful next step" : next;
+            intention.Text = IntentionSummary();
+            milestone.Text = milestones.Summary(progress, companion);
+            milestone.Visibility = milestone.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+            parkDistraction.Visibility = workspacePreferences.ShowQuickCapture ? Visibility.Visible : Visibility.Collapsed;
             objective.Visibility = objectiveActions.Visibility = workspacePreferences.ShowNextAction ? Visibility.Visible : Visibility.Collapsed;
             time.Visibility = hasSprint || workspacePreferences.ShowClock ? Visibility.Visible : Visibility.Collapsed;
             time.Text = ClockText(hasSprint ? sprint.Remaining(nonBreak) : breaks.IntervalAt(elapsed));
@@ -619,6 +651,11 @@ public partial class MainWindow : Window
         focusDesk = WorkspaceDashboard.Create(primary, secondary);
         refreshDesk();
     }
+
+    /// <summary>Summarizes optional user-authored plans without evaluating them.</summary>
+    private string IntentionSummary() =>
+        $"Intention: {(string.IsNullOrWhiteSpace(companion.Intention) ? "Not set (optional)" : companion.Intention)}\n" +
+        $"Definition of done: {(string.IsNullOrWhiteSpace(companion.DefinitionOfDone) ? "Not set (optional)" : companion.DefinitionOfDone)}";
 
     /// <summary>Indicates an optional sprint on its existing toolbar entry without interrupting other tools.</summary>
     /// <param name="elapsed">Non-break elapsed session time.</param>
@@ -1038,6 +1075,8 @@ public partial class MainWindow : Window
     {
         notebookDragTarget = null;
         NotebookResizeHint.Visibility = Visibility.Collapsed;
+        NotebookOutlinePanel.Visibility = Visibility.Collapsed;
+        NotebookOutlineList.ItemsSource = null;
         NotebookPanel.Visibility = Visibility.Collapsed;
         NotebookSplitter.Visibility = Visibility.Collapsed;
         NotebookColumn.MinWidth = 0;
@@ -1066,6 +1105,8 @@ public partial class MainWindow : Window
         if (synchronizingNotebook || closing || activeTask is null || NotebookPanel.Visibility != Visibility.Visible ||
             NotebookText.Text == companion.Parked)
             return;
+        NotebookOutlinePanel.Visibility = Visibility.Collapsed;
+        NotebookOutlineList.ItemsSource = null;
         companion = companion with { Parked = NotebookText.Text };
         taskCheckpointPending = true;
         notebookSaveTimer.Stop();
@@ -1085,12 +1126,63 @@ public partial class MainWindow : Window
             NotebookText.Focus();
             return;
         }
+        NotebookOutlinePanel.Visibility = Visibility.Collapsed;
         NotebookSearchPanel.Visibility = Visibility.Visible;
         if (NotebookText.SelectedText.Length is > 0 and <= 256 && !NotebookText.SelectedText.Contains('\n'))
             NotebookSearchInput.Text = NotebookText.SelectedText;
         NotebookSearchStatus.Text = "";
         NotebookSearchInput.Focus();
         NotebookSearchInput.SelectAll();
+    }
+
+    /// <summary>Opens an inline heading navigator without leaving the current application.</summary>
+    private void NotebookOutline_Click(object sender, RoutedEventArgs e)
+    {
+        if (closing || activeTask is null)
+            return;
+        if (NotebookOutlinePanel.Visibility == Visibility.Visible)
+        {
+            NotebookOutlinePanel.Visibility = Visibility.Collapsed;
+            NotebookText.Focus();
+            return;
+        }
+        NotebookSearchPanel.Visibility = Visibility.Collapsed;
+        NotebookOutlinePanel.Visibility = Visibility.Visible;
+        try
+        {
+            var headings = NotebookMarkdownParser.Outline(NotebookText.Text);
+            NotebookOutlineList.ItemsSource = headings;
+            NotebookOutlineList.SelectedIndex = headings.Length > 0 ? 0 : -1;
+            NotebookOutlineStatus.Text = headings.Length == 0 ? "No top-level headings yet." : $"{headings.Length} heading(s)" + (headings.Length == 200 ? " (first 200)" : "");
+            NotebookOutlineList.Focus();
+        }
+        catch (Exception exception)
+        {
+            NotebookOutlineList.ItemsSource = null;
+            NotebookOutlineStatus.Text = "Outline unavailable: " + exception.Message;
+        }
+    }
+
+    /// <summary>Jumps to the selected heading's logical source line.</summary>
+    private void NotebookOutlineJump_Click(object sender, RoutedEventArgs e)
+    {
+        if (closing || activeTask is null || NotebookOutlineList.SelectedItem is not NotebookMarkdownParser.OutlineHeading heading)
+            return;
+        string source = NotebookText.Text;
+        int offset = 0;
+        for (int line = 0; line < heading.Line && offset < source.Length; line++)
+        {
+            while (offset < source.Length && source[offset] != '\r' && source[offset] != '\n')
+                offset++;
+            if (offset < source.Length && source[offset] == '\r')
+                offset++;
+            if (offset < source.Length && source[offset] == '\n')
+                offset++;
+        }
+        NotebookOutlinePanel.Visibility = Visibility.Collapsed;
+        NotebookText.Focus();
+        NotebookText.Select(offset, 0);
+        NotebookText.ScrollToLine(NotebookText.GetLineIndexFromCharacterIndex(offset));
     }
 
     /// <summary>Handles search-local Enter, Shift+Enter and Escape.</summary>
@@ -1249,15 +1341,25 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Retains the original optional modal single-thought capture for quick append operations.</summary>
-    private void QuickCapture_Click(object sender, RoutedEventArgs e)
+    private void QuickCapture_Click(object sender, RoutedEventArgs e) => CaptureThought(false);
+
+    /// <summary>Captures an explicitly supplied distraction as a later item.</summary>
+    private void ParkDistraction_Click(object sender, RoutedEventArgs e) => CaptureThought(true);
+
+    /// <summary>Captures a thought without changing task navigation.</summary>
+    private void CaptureThought(bool distraction)
     {
         if (activeTask is null || closing)
             return;
-        var dialog = new Window { Owner = this, Title = "Park a thought", Width = 480, MinWidth = 320,
+        Guid capturedSession = focusSessionId;
+        string title = distraction ? "Park distraction" : "Park a thought";
+        var dialog = new Window { Owner = this, Title = title, Width = 480, MinWidth = 320,
             SizeToContent = SizeToContent.Height, MaxHeight = SystemParameters.WorkArea.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
-        var panel = WorkspaceDialog.Heading("Park a thought", "Note");
-        panel.Children.Add(new TextBlock { Text = "Capture it here and return to your task. The note is saved locally for this task, including future sessions. Clear it in Focus Tools > Parking lot.", TextWrapping = TextWrapping.Wrap });
+        var panel = WorkspaceDialog.Heading(title, "Note");
+        panel.Children.Add(new TextBlock { Text = distraction ?
+            "What are you tempted to switch to? Save it as a Later item in your notebook. No activity is tracked." :
+            "Capture it here and return to your task. The note is saved locally for this task, including future sessions. Clear it in Focus Tools > Parking lot.", TextWrapping = TextWrapping.Wrap });
         var note = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 80, MaxHeight = 200, MaxLength = 4000,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 8, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetName(note, "Thought to park");
@@ -1276,7 +1378,12 @@ public partial class MainWindow : Window
             }
             try
             {
-                companion = companion.Park(note.Text);
+                if (closing || activeTask is null || focusSessionId != capturedSession)
+                {
+                    dialog.DialogResult = false;
+                    return;
+                }
+                companion = companion.Park(distraction ? NotebookMarkup.Distraction(note.Text) : note.Text);
                 SaveTaskCheckpoint();
                 SynchronizeNotebook();
                 dialog.DialogResult = true;
@@ -1314,8 +1421,10 @@ public partial class MainWindow : Window
         progress = dialog.Result;
         bool wasRecording = companion.RecordHistory;
         bool intervalChanged = companion.WorkMinutes != dialog.CompanionResult.WorkMinutes;
-        bool contentChanged = previous != progress || !companion.Steps.SequenceEqual(dialog.CompanionResult.Steps) || companion.Parked != dialog.CompanionResult.Parked;
+        bool contentChanged = previous != progress || !companion.Steps.SequenceEqual(dialog.CompanionResult.Steps) ||
+            companion.Parked != dialog.CompanionResult.Parked || companion.DefinitionOfDone != dialog.CompanionResult.DefinitionOfDone;
         companion = dialog.CompanionResult;
+        milestones.Reconcile(progress, companion);
         SynchronizeNotebook();
         undoStepIndex = -1;
         if (contentChanged || taskCheckpointPending)
@@ -1339,7 +1448,10 @@ public partial class MainWindow : Window
         taskCheckpointPending = true;
         try
         {
-            focusStore.SaveTaskCheckpoint(activeTask.TaskName, new FocusTaskCheckpoint(progress, companion.Steps, companion.Parked));
+            focusStore.SaveTaskCheckpoint(activeTask.TaskName, new FocusTaskCheckpoint(progress, companion.Steps, companion.Parked)
+            {
+                DefinitionOfDone = companion.DefinitionOfDone
+            });
             taskCheckpointPending = false;
             if (taskCheckpointError is not null)
                 Status.Text = "Task checkpoint saved locally.";
@@ -1590,7 +1702,7 @@ public partial class MainWindow : Window
             else
             {
                 progress = retained.Progress;
-                companion = companion with { Steps = retained.Steps, Parked = retained.Parked };
+                companion = companion with { Steps = retained.Steps, Parked = retained.Parked, DefinitionOfDone = retained.DefinitionOfDone };
             }
             nextCheckIn = null;
             try
@@ -1609,6 +1721,7 @@ public partial class MainWindow : Window
             {
                 historyProblem = (historyProblem is null ? "" : historyProblem + " ") + "Could not load task preferences: " + exception.Message;
             }
+            milestones.Reset(progress, companion);
             nextCheckIn = progress.CheckInAfterEdit(FocusProgress.Empty, null, session.Elapsed);
             SaveHistoryCheckpoint();
             RefreshSessionIndicators();
@@ -1787,6 +1900,84 @@ public partial class MainWindow : Window
         TabManagerButton.Content = $"Tabs ({count})";
         TabManagerButton.Visibility = activeTask is not null && count > 0 ? Visibility.Visible : Visibility.Collapsed;
         OpenUrlButton.Visibility = activeTask is not null ? Visibility.Visible : Visibility.Collapsed;
+        RefreshPinnedResources();
+    }
+
+    /// <summary>Toggles a retained resource shortcut without moving or opening its original tab.</summary>
+    private bool ToggleResourcePin(Button button)
+    {
+        if (closing || activeTask is null || !retainedTabs.TryGetValue(button, out var descriptor))
+            return false;
+        if (!descriptor.Pinned && retainedTabs.Values.Count(item => item.Pinned) >= RetainedWorkspaceTab.MaximumPins)
+            return false;
+        retainedTabs[button] = descriptor with { Pinned = !descriptor.Pinned };
+        RefreshPinnedResources();
+        SaveRetainedTabs();
+        return true;
+    }
+
+    /// <summary>Synchronizes compact shortcuts with retained pin membership and visual order.</summary>
+    private void RefreshPinnedResources()
+    {
+        if (PinnedResourceStrip is null || PinnedResourceMenu is null)
+            return;
+        var pinned = WhitelistIcons.Children.OfType<Button>()
+            .Where(button => retainedTabs.TryGetValue(button, out var item) && item.Pinned).ToArray();
+        if (!pinned.SequenceEqual(pinnedShortcuts.Keys))
+        {
+            PinnedResourceStrip.Children.Clear();
+            pinnedShortcuts.Clear();
+            foreach (Button original in pinned)
+            {
+                var label = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 100 };
+                label.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding
+                {
+                    Source = original, Path = new PropertyPath("(0)", System.Windows.Automation.AutomationProperties.NameProperty)
+                });
+                var shortcut = new Button { Content = label, Style = (Style)FindResource("WorkspaceTabButton"), MaxWidth = 130 };
+                shortcut.SetBinding(ToolTipProperty, new System.Windows.Data.Binding { Source = original, Path = new PropertyPath("(0)", System.Windows.Automation.AutomationProperties.NameProperty) });
+                shortcut.SetBinding(System.Windows.Automation.AutomationProperties.NameProperty, new System.Windows.Data.Binding { Source = original, Path = new PropertyPath("(0)", System.Windows.Automation.AutomationProperties.NameProperty) });
+                shortcut.Click += (_, _) => ActivatePinnedResource(original);
+                PinnedResourceStrip.Children.Add(shortcut);
+                pinnedShortcuts.Add(original, shortcut);
+            }
+        }
+        foreach (var pair in pinnedShortcuts)
+            pair.Value.Tag = pair.Key.Tag;
+        ApplyPinnedLayout();
+    }
+
+    /// <summary>Uses fixed shortcuts on wide layouts and a compact menu when the toolbar is narrow.</summary>
+    private void ApplyPinnedLayout()
+    {
+        if (PinnedResourceStrip is null || PinnedResourceMenu is null)
+            return;
+        bool hasPins = activeTask is not null && pinnedShortcuts.Count > 0;
+        bool wide = ActualWidth >= 1450;
+        PinnedResourceStrip.Visibility = hasPins && wide ? Visibility.Visible : Visibility.Collapsed;
+        PinnedResourceMenu.Visibility = hasPins && !wide ? Visibility.Visible : Visibility.Collapsed;
+        PinnedResourceMenu.Content = $"Pinned ({pinnedShortcuts.Count})";
+    }
+
+    /// <summary>Opens the compact pinned menu without changing the selected resource until explicitly chosen.</summary>
+    private void PinnedResourceMenu_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = PinnedResourceMenu };
+        foreach (Button original in pinnedShortcuts.Keys)
+        {
+            var item = new MenuItem { Header = System.Windows.Automation.AutomationProperties.GetName(original) };
+            item.Click += (_, _) => ActivatePinnedResource(original);
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = menu.Items.Count > 0;
+    }
+
+    /// <summary>Routes a pinned shortcut through the existing release-aware navigation path.</summary>
+    private void ActivatePinnedResource(Button original)
+    {
+        if (!closing && activeTask is not null && retainedTabs.TryGetValue(original, out var item) && item.Pinned &&
+            WhitelistIcons.Children.Contains(original))
+            original.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, original));
     }
 
     /// <summary>Snapshots the current toolbar order and cached view state, without opening any tool.</summary>
@@ -1811,7 +2002,7 @@ public partial class MainWindow : Window
             if (view is null && descriptor?.Address is { } address)
                 detail = address;
             return new WorkspaceTabManager.Entry(button, name, kind, detail, view is not null || descriptor?.Open == true,
-                view is not null && ReferenceEquals(view, MainContentFrame.Content), view is null && descriptor?.Open == true);
+                view is not null && ReferenceEquals(view, MainContentFrame.Content), view is null && descriptor?.Open == true, descriptor?.Pinned == true);
         }).ToArray();
     }
 
@@ -1821,7 +2012,7 @@ public partial class MainWindow : Window
         if (closing || activeTask is null)
             return;
         Guid sessionId = focusSessionId;
-        var manager = new WorkspaceTabManager(TabEntries, toolbarOrder.Move);
+        var manager = new WorkspaceTabManager(TabEntries, toolbarOrder.Move, ToggleResourcePin);
         if (WorkspaceDialog.Show(manager, this) != true || closing || activeTask is null || focusSessionId != sessionId)
             return;
         if (manager.OpenButton is { } open && WhitelistIcons.Children.Contains(open))
@@ -1878,6 +2069,7 @@ public partial class MainWindow : Window
             entry.Button.BringIntoView();
             break;
         }
+        RefreshPinnedResources();
     }
 
     /// <summary>Releases optional browser restrictions for the remainder of the current session.</summary>
@@ -2383,6 +2575,8 @@ public partial class MainWindow : Window
         try
         {
             NotebookText.Clear();
+            NotebookOutlinePanel.Visibility = Visibility.Collapsed;
+            NotebookOutlineList.ItemsSource = null;
             NotebookSearchInput.Clear();
             NotebookSearchStatus.Text = "";
             NotebookSearchPanel.Visibility = Visibility.Collapsed;

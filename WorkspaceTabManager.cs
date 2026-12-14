@@ -8,11 +8,11 @@ namespace Lockdown_and_Focus;
 internal sealed class WorkspaceTabManager : Window
 {
     /// <summary>Local snapshot of an existing toolbar button and its current view state.</summary>
-    internal sealed record Entry(Button Button, string Name, string Kind, string Detail, bool IsOpen, bool IsCurrent, bool IsRetained = false)
+    internal sealed record Entry(Button Button, string Name, string Kind, string Detail, bool IsOpen, bool IsCurrent, bool IsRetained = false, bool IsPinned = false)
     {
         /// <summary>Readable name, kind and status for the list's wrapping template.</summary>
         public string Label => $"{Name} · {Kind} · {(IsCurrent ? "Current" : IsRetained ? "Retained · click to resume" : IsOpen ? "Open" : "Not open")}" +
-            (string.IsNullOrWhiteSpace(Detail) || Detail == Name ? "" : "\n" + Detail);
+            (IsPinned ? " · Pinned" : "") + (string.IsNullOrWhiteSpace(Detail) || Detail == Name ? "" : "\n" + Detail);
     }
 
     /// <summary>Resource to activate after the dialog closes.</summary>
@@ -23,7 +23,7 @@ internal sealed class WorkspaceTabManager : Window
     /// <summary>Creates the tab manager with live snapshot and reorder callbacks.</summary>
     /// <param name="snapshot">Returns the current toolbar entries in session order.</param>
     /// <param name="move">Moves an existing button to a final index.</param>
-    internal WorkspaceTabManager(Func<Entry[]> snapshot, Func<Button, int, bool> move)
+    internal WorkspaceTabManager(Func<Entry[]> snapshot, Func<Button, int, bool> move, Func<Button, bool> togglePin)
     {
         Title = "Manage tabs";
         Width = 800;
@@ -53,6 +53,7 @@ internal sealed class WorkspaceTabManager : Window
         }
         var earlier = ActionButton("Move earlier", "Back");
         var later = ActionButton("Move later", "Forward");
+        var pin = ActionButton("Pin / unpin", "Check");
         var refresh = ActionButton("Refresh list", "Refresh");
         var open = ActionButton("Open selected", "Play");
         var close = ActionButton("Close selected views", "Close");
@@ -70,6 +71,9 @@ internal sealed class WorkspaceTabManager : Window
             earlier.IsEnabled = index > 0;
             later.IsEnabled = index >= 0 && index < all.Length - 1;
             open.IsEnabled = index >= 0;
+            pin.IsEnabled = index >= 0 && (selected[0].IsPinned || all.Count(item => item.IsPinned) < RetainedWorkspaceTab.MaximumPins);
+            pin.Content = index >= 0 && selected[0].IsPinned ? "Unpin selected" : "Pin selected";
+            pin.ToolTip = $"Up to {RetainedWorkspaceTab.MaximumPins} fixed shortcuts per task.";
             close.IsEnabled = selected.Any(item => item.IsOpen);
         }
 
@@ -113,6 +117,11 @@ internal sealed class WorkspaceTabManager : Window
 
         earlier.Click += (_, _) => Reorder(-1);
         later.Click += (_, _) => Reorder(1);
+        pin.Click += (_, _) =>
+        {
+            if (list.SelectedItems.Count == 1 && list.SelectedItem is Entry item && togglePin(item.Button))
+                Refresh();
+        };
         refresh.Click += (_, _) => Refresh();
         open.Click += (_, _) => OpenSelected();
         close.Click += (_, _) =>

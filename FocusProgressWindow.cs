@@ -10,7 +10,8 @@ internal enum FocusToolsPage
     Checklist,
     ParkingLot,
     BreaksAndHistory,
-    ResumeNote
+    ResumeNote,
+    Intention
 }
 
 /// <summary>
@@ -346,6 +347,18 @@ internal sealed class FocusProgressWindow : Window
         handoffPanel.Children.Add(deleteHandoff);
         handoffPanel.Children.Add(handoffStatus);
         tabs.Items.Add(WorkspaceDialog.Page("Resume note", "Note", handoffPanel));
+
+        var intentionPanel = new StackPanel();
+        intentionPanel.Children.Add(WorkspaceDialog.Heading("Intention & stopping point", "Focus"));
+        intentionPanel.Children.Add(new TextBlock { Text = "Both are optional. Your intention belongs to this session; your definition of done is retained with the task. Neither is required to leave.", TextWrapping = TextWrapping.Wrap });
+        var intention = new TextBox { Text = companion.Intention, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MaxLength = 4000, MinHeight = 72, MaxHeight = 160, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 4, 0, 12) };
+        intentionPanel.Children.Add(new Label { Content = "Why am I choosing this task now?", Target = intention });
+        intentionPanel.Children.Add(intention);
+        var definition = new TextBox { Text = companion.DefinitionOfDone, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MaxLength = 4000, MinHeight = 100, MaxHeight = 200, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 4, 0, 12) };
+        intentionPanel.Children.Add(new Label { Content = "What would be a satisfactory stopping point?", Target = definition });
+        intentionPanel.Children.Add(definition);
+        intentionPanel.Children.Add(new TextBlock { Text = "Example: Finish the current draft and mark sources for review. Clear either field and save to remove it.", TextWrapping = TextWrapping.Wrap });
+        tabs.Items.Add(WorkspaceDialog.Page("Intention & done", "Focus", intentionPanel));
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         var save = new Button { Content = "Save checkpoint", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 0) };
@@ -364,7 +377,11 @@ internal sealed class FocusProgressWindow : Window
             Result = result;
             CompanionResult = new FocusCompanion(ReadSteps(), notes.Text,
                 work.SelectedIndex >= 0 ? workIntervals[work.SelectedIndex] : 0,
-                length.SelectedIndex >= 0 ? breakIntervals[length.SelectedIndex] : 5, history.IsChecked == true);
+                length.SelectedIndex >= 0 ? breakIntervals[length.SelectedIndex] : 5, history.IsChecked == true)
+            {
+                Intention = intention.Text.Trim(),
+                DefinitionOfDone = definition.Text.Trim()
+            };
             DialogResult = true;
         };
         actions.Children.Add(save);

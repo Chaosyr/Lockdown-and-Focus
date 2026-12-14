@@ -25,6 +25,10 @@ internal static class NotebookMarkup
         };
     }
 
+    /// <summary>Formats a captured distraction as a notebook checklist item; preserves text without navigating.</summary>
+    internal static string Distraction(string thought) =>
+        "- [ ] Later: " + string.Join(" ", thought.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(line => line.Trim()));
+
     /// <summary>Finds a literal occurrence before or after the selection, wrapping once.</summary>
     internal static int Find(string source, string query, int selectionStart, int selectionLength, bool previous)
     {

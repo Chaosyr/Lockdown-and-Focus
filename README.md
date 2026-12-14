@@ -120,3 +120,5 @@ During an active task, **Open URL…** opens a temporary embedded website from a
 Notebook Markdown combines GitHub-style tables, lists, alerts and references with Discord-style underline, spoilers and quotes using a pinned Markdig dependency. Double underscores underline; double asterisks bold. Rendering remains local.
 
 Optional micro-sprints, direct check-in actions and contextual exit reflections extend the existing voluntary focus tools. The original typed confirmation and independent recovery remain unchanged; no timer or progress requirement is introduced.
+
+Focus planning includes optional session intentions, retained definitions of done, recorded milestones, distraction parking, Markdown outlines and per-task pinned resource shortcuts.

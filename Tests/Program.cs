@@ -15,6 +15,29 @@ Check(NotebookLayoutMath.DragWidth(340, 900, 900, 1600) == 340 &&
     NotebookLayoutMath.Clamp(500, 640) == 640 * 0.52 &&
     NotebookLayoutMath.Clamp(500, 1600) == 500, "notebook no movement and responsive width bounds");
 
+Check(FocusMilestones.HighestNewQuarter(2, 5, 10) == 50 &&
+    FocusMilestones.HighestNewQuarter(5, 4, 10) == 0 &&
+    FocusMilestones.HighestNewQuarter(8, 12, 10) == 100, "milestone crossing and correction");
+var milestoneProgress = new FocusProgress("pages", 10, 4, "", 0);
+var milestoneState = new FocusMilestones();
+milestoneState.Reset(milestoneProgress, FocusCompanion.Empty);
+Check(milestoneState.Summary(milestoneProgress, FocusCompanion.Empty) == "" &&
+    milestoneState.Summary(milestoneProgress with { Completed = 5 }, FocusCompanion.Empty).Contains("50%"),
+    "milestones exclude inherited progress");
+milestoneState.Reconcile(milestoneProgress with { Target = 5 }, FocusCompanion.Empty);
+Check(milestoneState.Summary(milestoneProgress with { Target = 5 }, FocusCompanion.Empty) == "", "changed goal does not award inherited milestone");
+Check(NotebookMarkup.Distraction("  Check news\r\n later ") == "- [ ] Later: Check news later", "distraction parking format");
+var outline = NotebookMarkdownParser.Outline("# First\r\n\r\n\x60\x60\x60\r\n# Not heading\r\n\x60\x60\x60\r\n\r\nSecond\r\n------");
+Check(outline.Length == 2 && outline[0].Line == 0 && outline[1].Line == 6 && outline[1].Level == 2, "outline includes setext and excludes fenced code");
+var intent = FocusCompanion.Empty with { Intention = "Read", DefinitionOfDone = "Finish chapter" };
+var planCheckpoint = new FocusTaskCheckpoint(FocusProgress.Empty, intent.Steps, intent.Parked) { DefinitionOfDone = intent.DefinitionOfDone };
+var planJson = System.Text.Json.JsonSerializer.Serialize(planCheckpoint);
+Check(planCheckpoint.IsValid && !planJson.Contains("Intention") &&
+    System.Text.Json.JsonSerializer.Deserialize<FocusTaskCheckpoint>(planJson)?.DefinitionOfDone == "Finish chapter", "definition persists but intention stays session-local");
+Check(!(planCheckpoint with { DefinitionOfDone = new string('x', 4001) }).IsValid, "definition length bound");
+var pinned = new RetainedWorkspaceTab("configured", "Read", "https://example.com", false) { Pinned = true };
+Check(System.Text.Json.JsonSerializer.Deserialize<RetainedWorkspaceTab>(System.Text.Json.JsonSerializer.Serialize(pinned))?.Pinned == true &&
+    !(new RetainedWorkspace(Enumerable.Repeat(pinned, 4).ToArray(), -1)).IsValid, "pin round trip and limit");
 var sample = FocusTasks.Parse(FocusTasks.Example);
 Check(sample.Tasks.Count == 2 && sample.Problems.Count == 0, "sample tasks");
 var quoted = FocusTasks.Parse("Study,[Dictionary:https://example.com],\"Read, then write\",");

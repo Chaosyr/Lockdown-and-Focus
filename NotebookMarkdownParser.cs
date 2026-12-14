@@ -84,6 +84,19 @@ internal static class NotebookMarkdownParser
         return string.Join("\n", lines);
     }
 
+    /// <summary>One top-level Markdown heading and its original zero-based source line.</summary>
+    internal sealed record OutlineHeading(int Line, int Level, string Text)
+    {
+        public string Label => new string(' ', (Level - 1) * 2) + Text;
+    }
+
+    /// <summary>Builds a source-line outline using the actual Markdown parser, excluding fenced code and quoted headings.</summary>
+    internal static OutlineHeading[] Outline(string source) =>
+        Parse(source).Document.OfType<HeadingBlock>()
+            .Take(200)
+            .Select(heading => new OutlineHeading(heading.Line, heading.Level, heading.Inline?.ToString() ?? heading.Lines.ToString()))
+            .ToArray();
+
     /// <summary>Resolves emphasis according to the notebook's Discord-compatible delimiter policy.</summary>
     /// <param name="delimiter">Parsed emphasis character.</param>
     /// <param name="count">Parsed delimiter count.</param>
