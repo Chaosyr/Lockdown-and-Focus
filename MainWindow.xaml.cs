@@ -773,7 +773,8 @@ public partial class MainWindow : Window
         var dialog = new Window { Title = "Next action", Width = 480, MinWidth = 320,
             SizeToContent = SizeToContent.Height, MaxHeight = SystemParameters.WorkArea.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
-        var panel = WorkspaceDialog.Heading("Next action", "Edit");
+        var heading = WorkspaceDialog.Heading("Next action", "Edit");
+        var panel = new StackPanel();
         panel.Children.Add(new TextBlock { Text = "What is the next concrete thing you want to do? Leave blank to use the next unchecked checklist step.", TextWrapping = TextWrapping.Wrap });
         var input = new TextBox { Text = progress.NextAction, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true,
             MinHeight = 64, MaxHeight = 160, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 8, 0, 8) };
@@ -787,8 +788,7 @@ public partial class MainWindow : Window
         var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding };
         WorkspaceIcons.SetGlyph(cancel, "Close");
         actions.Children.Add(cancel);
-        panel.Children.Add(actions);
-        dialog.Content = new ScrollViewer { Content = WorkspaceDialog.Surface(panel), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(WorkspaceDialog.Outer) };
+        dialog.Content = WorkspaceDialog.Form(heading, panel, actions);
         dialog.Loaded += (_, _) => { input.Focus(); input.SelectAll(); };
         if (WorkspaceDialog.Show(dialog, this) != true)
             return;
@@ -1479,7 +1479,8 @@ public partial class MainWindow : Window
         var dialog = new Window { Owner = this, Title = title, Width = 480, MinWidth = 320,
             SizeToContent = SizeToContent.Height, MaxHeight = SystemParameters.WorkArea.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
-        var panel = WorkspaceDialog.Heading(title, "Note");
+        var heading = WorkspaceDialog.Heading(title, "Note");
+        var panel = new StackPanel();
         panel.Children.Add(new TextBlock { Text = distraction ?
             "What are you tempted to switch to? Save it as a Later item in your separate parking lot. No activity is tracked." :
             "Append a work note to your task notebook. It is retained locally, independently of the parking lot.", TextWrapping = TextWrapping.Wrap });
@@ -1524,8 +1525,7 @@ public partial class MainWindow : Window
         var cancel = new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(0, 8, 0, 0) };
         WorkspaceIcons.SetGlyph(cancel, "Close");
         actions.Children.Add(cancel);
-        panel.Children.Add(actions);
-        dialog.Content = new ScrollViewer { Content = WorkspaceDialog.Surface(panel), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(WorkspaceDialog.Outer) };
+        dialog.Content = WorkspaceDialog.Form(heading, panel, actions);
         dialog.Loaded += (_, _) => note.Focus();
         WorkspaceDialog.Show(dialog, this);
         RefreshSessionIndicators();
@@ -2492,7 +2492,8 @@ public partial class MainWindow : Window
         Guid sessionId = focusSessionId;
         object? previous = MainContentFrame.Content;
         var dialog = new Window { Title = "Open URL", Width = 560, Height = 320, MinWidth = 320 };
-        var panel = WorkspaceDialog.Heading("Open URL", "Web", "Enter or paste an HTTP or HTTPS address to open in a new workspace tab.");
+        var heading = WorkspaceDialog.Heading("Open URL", "Web", "Enter or paste an HTTP or HTTPS address to open in a new workspace tab.");
+        var panel = new StackPanel();
         var input = new TextBox { Margin = new Thickness(0, 12, 0, 8), MaxLength = 65536 };
         System.Windows.Automation.AutomationProperties.SetName(input, "Website address");
         panel.Children.Add(input);
@@ -2523,7 +2524,6 @@ public partial class MainWindow : Window
         actions.Children.Add(paste);
         actions.Children.Add(open);
         actions.Children.Add(cancel);
-        panel.Children.Add(actions);
         Uri? address = null;
         open.Click += (_, _) =>
         {
@@ -2534,7 +2534,7 @@ public partial class MainWindow : Window
             }
             dialog.DialogResult = true;
         };
-        dialog.Content = new ScrollViewer { Content = WorkspaceDialog.Surface(panel), Margin = new Thickness(WorkspaceDialog.Outer), VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        dialog.Content = WorkspaceDialog.Form(heading, panel, actions);
         dialog.Loaded += (_, _) => input.Focus();
         if (WorkspaceDialog.Show(dialog, this) != true || address is null || closing ||
             activeTask is null || focusSessionId != sessionId || !ReferenceEquals(MainContentFrame.Content, previous))

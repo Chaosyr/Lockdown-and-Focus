@@ -67,6 +67,29 @@ internal static class WorkspaceDialog
         return border;
     }
 
+    /// <summary>Builds a fixed heading and action band around an independently scrolling draft.</summary>
+    /// <param name="heading">Unparented heading.</param>
+    /// <param name="body">Unparented draft controls.</param>
+    /// <param name="actions">Optional unparented footer.</param>
+    /// <returns>Responsive layout retaining the original control instances.</returns>
+    internal static DockPanel Form(UIElement heading, UIElement body, UIElement? actions = null)
+    {
+        var root = new DockPanel { Margin = new Thickness(Outer) };
+        root.Children.Add(Band(heading, Dock.Top));
+        if (actions is not null)
+            root.Children.Add(Band(actions, Dock.Bottom));
+        root.Children.Add(Surface(new ScrollViewer
+        {
+            Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch
+        }));
+        return root;
+    }
+
+    /// <summary>Creates a wrapping action row for a fixed dialog footer.</summary>
+    internal static WrapPanel Actions() => new() { HorizontalAlignment = HorizontalAlignment.Right };
+
     /// <summary>Creates a labeled tab with a local icon and a scrollable, consistently inset body.</summary>
     /// <param name="title">Tab label.</param>
     /// <param name="glyph">Named Windows symbol.</param>

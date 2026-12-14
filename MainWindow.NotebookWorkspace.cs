@@ -145,15 +145,19 @@ public partial class MainWindow
             return;
         Guid captured = focusSessionId, pageId = ActiveNotebookPageId;
         var dialog = new Window { Title = rename ? "Rename page" : "New notebook page", Width = 440, SizeToContent = SizeToContent.Height };
-        var panel = WorkspaceDialog.Heading(dialog.Title, "Note");
+        var panel = new StackPanel();
         var input = new TextBox { Text = rename ? ActiveNotebookPage().Title : "", Margin = new Thickness(0, 8, 0, 8) };
         panel.Children.Add(new Label { Content = "Page name", Target = input });
         panel.Children.Add(input);
         var save = new Button { Content = "Save", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding };
         save.Click += (_, _) => { if (!string.IsNullOrWhiteSpace(input.Text)) dialog.DialogResult = true; };
-        panel.Children.Add(save);
-        panel.Children.Add(new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(0, 4, 0, 0) });
-        dialog.Content = WorkspaceDialog.Surface(panel);
+        var actions = WorkspaceDialog.Actions();
+        WorkspaceIcons.SetGlyph(save, "Save");
+        save.Margin = new Thickness(0, 4, 6, 4);
+        actions.Children.Add(save);
+        WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
+        dialog.MinWidth = 320;
+        dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading(dialog.Title, "Note", "Choose a name for this notebook page."), panel, actions);
         dialog.Loaded += (_, _) => { input.Focus(); input.SelectAll(); };
         if (WorkspaceDialog.Show(dialog, this) != true || closing || activeTask is null || focusSessionId != captured)
             return;
@@ -384,10 +388,13 @@ public partial class MainWindow
         root.Children.Add(WorkspaceDialog.Band(WorkspaceDialog.Heading("Session timeline", "History",
             "Recent explicit progress and break events in this session, not observed activity. Cleared when the session ends."), Dock.Top));
         var done = new Button { Content = "Done", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding };
-        root.Children.Add(WorkspaceDialog.Band(done, Dock.Bottom));
+        var actions = WorkspaceDialog.Actions();
+        WorkspaceIcons.SetGlyph(done, "Check");
+        actions.Children.Add(done);
+        root.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
         var list = new ListBox { ItemsSource = sessionTimeline.ToArray() };
         WorkspaceDialog.WrapList(list);
-        root.Children.Add(list);
+        root.Children.Add(WorkspaceDialog.Surface(list, 4));
         dialog.Content = root;
         WorkspaceDialog.Show(dialog, this);
     }

@@ -494,7 +494,7 @@ public partial class MainWindow
             WriterAction(panel, $"Add '{word}' to personal dictionary", () => { acceptWord = true; dialog.DialogResult = true; }).IsEnabled = NotebookDictionary.IsWord(word);
             WriterAction(panel, "Ignore all in this session", () => { ignore = true; dialog.DialogResult = true; });
             WriterAction(panel, "Select in notebook", () => dialog.DialogResult = true);
-            panel.Children.Add(new Button { Content = "Cancel", IsCancel = true });
+            WorkspacePicker.Action(WriterActions(dialog), "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
             if (WorkspaceDialog.Show(dialog, this) != true || closing || activeTask is null || source.Text != original) return;
             if (replacement is not null) CorrectNotebookSpelling(source, original, next.Start, next.Length, replacement);
             else

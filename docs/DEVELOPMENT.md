@@ -15,7 +15,7 @@ The project uses C#, WPF and WebView2. The app is a voluntary task-oriented focu
 | FocusProgress.cs, FocusCompanion.cs | Goal, checklist, parking, sprint/break clocks, local storage, palette catalogue and history totals. |
 | FocusProgressWindow.cs, FocusHistoryWindow.cs | Checkpoint editing and history. |
 | WorkspacePreferencesWindow.cs, WorkspacePalettePicker.cs | Appearance, sizing, visibility and behavior drafts, palette selection and preview. |
-| WorkspaceDashboard.cs, WorkspaceDialog.cs, WorkspacePicker.cs, WorkspaceIcons.cs, ToolIcons.cs, EditorRowDrag.cs | Shared layout, dialog styling, local icons and row-ordering UI. |
+| WorkspaceDashboard.cs, WorkspaceDialog.cs, WorkspacePicker.cs, WorkspaceIcons.cs, ToolIcons.cs, EditorRowDrag.cs | Shared layout, dialog styling (including fixed form action bands), local icons and row-ordering UI. |
 | Browser.xaml / .cs, Browser.AdBlocking.cs, Browser.AdExtensions.cs, BrowserAdRules.cs | Shared WebView2 environment, navigation, dark rendering, popups, local domain rules, reversible cosmetic filtering and explicit extension lifecycle. |
 | MainWindow.NotebookWorkspace.cs, MainWindow.NotebookEditing.cs, MainWindow.NotebookSaving.cs, MainWindow.WriterTools.cs, NotebookWorkspace.cs | Page identity, editing modes, pane-aware tools, immutable snapshots and revision recovery. |
 | NotebookMarkdown.cs, NotebookMarkdownParser.cs, NotebookMarkup.cs, NotebookDictionary.cs, NotebookSpellingWorker.cs | Local Markdown rendering, statistics, prose-only spelling projection and worker-based native spelling. |
@@ -84,6 +84,8 @@ dotnet publish "Lockdown and Focus.csproj" -c Release -r win-x64 --self-containe
 The existing `Build.bat [Release|Debug]` publishes `win-x64`, `win-arm64` and `win-x86` as self-contained packages with README, TESTING and LICENSE. It stages outputs before moving ZIPs to `GITHUB RELEASE/NET` or `GITHUB PRERELEASE/NET` respectively. Archive names remain `net10.0-windows-<runtime>.zip`. The extended documentation is available in the source repository and linked from the packaged README. No new packaging script or dependency is required by this documentation reorganization.
 
 ## Contribution workflow
+
+Task manager uses separate Details and Work tools pages and reflows its existing task list without replacing draft controls. Tool addition uses explicit website confirmation or the existing executable picker/file browser, with manual entry still available. Validation is read-only; final Save uses the original CSV serializer and atomic replacement. Keep app-owned form action bands outside the scrolling body; keep native file dialogs and exit/recovery callbacks unchanged.
 
 Read AGENTS.md before implementation. Preserve original configuration semantics, attributions, license, recovery and packaging. Use file-scoped namespaces, four spaces, Allman braces for nontrivial blocks, meaningful XML documentation and the author's existing C# conventions. Keep plain responsive WPF surfaces, local icon fallback and native/high-contrast behavior. Do not add decorative generated imagery or alter reference repositories.
 

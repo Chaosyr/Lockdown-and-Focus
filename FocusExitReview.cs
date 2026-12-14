@@ -24,8 +24,7 @@ internal sealed class FocusExitReview : UserControl
         TimeSpan breakTime, FocusLocalStore store, Action continueExit, Action returnToTask, Action emergency,
         bool onBreak, Action? trySprint, Action? takeBreak)
     {
-        var panel = new StackPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
-        panel.Children.Add(WorkspaceDialog.Heading("Before you go", "Exit"));
+        var panel = new StackPanel();
         panel.Children.Add(new TextBlock { Text = task, FontSize = 18, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 12) });
 
         string summary = $"Elapsed: {FocusHistoryTotals.FormatDuration(elapsed)} · Breaks: {FocusHistoryTotals.FormatDuration(breakTime)}";
@@ -115,7 +114,7 @@ internal sealed class FocusExitReview : UserControl
         }
         panel.Children.Add(status);
 
-        var actions = new WrapPanel();
+        var actions = WorkspaceDialog.Actions();
         var back = new Button { Content = "Return to task", IsCancel = true, IsDefault = true, Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
         WorkspaceIcons.SetGlyph(back, "Back");
         var next = new Button { Content = "Continue to verification", Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
@@ -128,8 +127,7 @@ internal sealed class FocusExitReview : UserControl
         actions.Children.Add(back);
         actions.Children.Add(next);
         actions.Children.Add(urgent);
-        panel.Children.Add(actions);
-        Content = new ScrollViewer { Content = WorkspaceDialog.Surface(panel, 0), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(WorkspaceDialog.Outer) };
+        Content = WorkspaceDialog.Form(WorkspaceDialog.Heading("Before you go", "Exit", "Review your checkpoint or continue directly."), panel, actions);
         Loaded += (_, _) => back.Focus();
     }
 }

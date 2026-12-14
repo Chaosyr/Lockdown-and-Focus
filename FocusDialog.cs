@@ -33,7 +33,7 @@ internal static class FocusDialog
             dialog.Owner = owner;
 
         var layout = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
+        var actions = WorkspaceDialog.Actions();
         var accept = new Button { Content = "Yes", MinWidth = 84, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 0) };
         WorkspaceIcons.SetGlyph(accept, "Check");
         var decline = new Button { Content = "No", MinWidth = 84, Padding = WorkspaceDialog.ButtonPadding, IsCancel = true, IsDefault = true };

@@ -10,14 +10,14 @@ Lockdown and Focus is a voluntary commitment device: it gives you a reason to pa
 
 | Area | What you can do |
 | --- | --- |
-| Configuration | Create tasks, edit instructions and resources, search local task names and preview the selected task. |
+| Configuration | Create tasks in a tabbed editor, add websites and discover or browse executables, validate drafts, search local task names and preview the selected task. |
 | Task home | Review your current objective, numerical goal, checklist, parked thoughts and available resources. |
 | Focus desk | Work with a larger timer, optional preset or custom sprints, prominent voluntary timer reminders, milestones, and quick progress actions. |
 | Websites | Cached WebView2 tabs, dark rendering, local ad filtering, optional unpacked uBlock Origin/Lite integration, navigation, zoom, mute and external-browser access. |
 | Desktop applications | Launch or select compatible windows and choose among four presentation modes. |
 | Task checkpoints | Retain goals, checklist ticks, next actions, definitions of done and independent parked thoughts across sessions. |
 | Writer's notebook | Multiple uncapped Markdown pages, opt-in formatted editing, split views, counts, local mixed-English spelling, bookmarks, find/replace, incremental autosaves, unlimited retained revisions and portable backups. |
-| Appearance | Browse 108 themes, including 21 Researcher palettes, with optional five-role typography, personal overrides, task palettes, favorites and theme exchange. |
+| Appearance | Browse 110 themes, including 21 Researcher palettes, with optional five-role typography, personal overrides, task palettes, favorites and theme exchange. |
 | Session tools | Voluntary breaks, contextual exit reflection, distraction parking, scratchpad, six commercially reusable recorded ambient presets, custom local audio, optional Windows TTS reminders and opt-in session history. |
 | Workspace | Retained tab order, widths, groups, pinned resources and restorable addresses; explicit URL entry, reopening and layout profiles. |
 

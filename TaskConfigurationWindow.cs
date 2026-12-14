@@ -64,7 +64,9 @@ internal sealed class TaskConfigurationWindow : Window
         }
         actions.Children.Add(Action("Validate", () => Validate(false)));
         actions.Children.Add(Action("Save tasks", () => Validate(true)));
-        actions.Children.Add(Action("Cancel", () => DialogResult = false));
+        var cancel = Action("Cancel", () => DialogResult = false);
+        cancel.IsCancel = true;
+        actions.Children.Add(cancel);
         Content = layout;
         Validate(false);
     }

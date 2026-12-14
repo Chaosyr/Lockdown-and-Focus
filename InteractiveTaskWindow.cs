@@ -22,18 +22,18 @@ internal sealed class InteractiveTaskWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var tasks = FocusTasks.Parse(source).Tasks;
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
-        var heading = new StackPanel { Margin = new Thickness(0, 0, 0, 16) };
-        heading.Children.Add(WorkspaceDialog.Heading("Manage focus tasks", "Tasks", "Edit your task instructions and work tools. Save applies all changes together."));
+        var heading = WorkspaceDialog.Heading("Manage focus tasks", "Tasks", "Edit instructions, appearance and work tools. Changes are drafts until you save all tasks.");
         root.Children.Add(WorkspaceDialog.Band(heading, Dock.Top));
-        var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) };
+        var status = new TextBlock { Text = "Changes are not saved until you choose Save tasks.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
         var footer = new StackPanel();
-        footer.Children.Add(status);
+        footer.Children.Add(new ScrollViewer { Content = status, MaxHeight = 80, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         footer.Children.Add(actions);
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
-        var side = new DockPanel { Width = 208 };
+        var side = new DockPanel();
         var sideSurface = WorkspaceDialog.Surface(side, 8);
-        sideSurface.Margin = new Thickness(0, 0, 12, 0);
+        sideSurface.Width = 260;
+        sideSurface.Margin = new Thickness(0, 0, WorkspaceDialog.Gap, 0);
         DockPanel.SetDock(sideSurface, Dock.Left);
         root.Children.Add(sideSurface);
         var list = new ListBox { HorizontalContentAlignment = HorizontalAlignment.Stretch };
@@ -46,9 +46,25 @@ internal sealed class InteractiveTaskWindow : Window
         DockPanel.SetDock(sideActions, Dock.Bottom);
         side.Children.Add(sideActions);
         side.Children.Add(list);
-        var fields = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
-        root.Children.Add(WorkspaceDialog.Surface(new ScrollViewer { Content = fields, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }));
-        fields.Children.Add(WorkspaceDialog.Heading("Task details", "Edit"));
+        var editor = new DockPanel();
+        var selectedHeading = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 20, FontWeight = FontWeights.SemiBold };
+        selectedHeading.SetResourceReference(TextBlock.FontFamilyProperty, "WorkspaceHeadingFont");
+        editor.Children.Add(WorkspaceDialog.Band(selectedHeading, Dock.Top));
+        var tabs = new TabControl();
+        editor.Children.Add(tabs);
+        root.Children.Add(editor);
+        void Reflow()
+        {
+            bool narrow = root.ActualWidth < 800;
+            DockPanel.SetDock(sideSurface, narrow ? Dock.Top : Dock.Left);
+            sideSurface.Width = narrow ? double.NaN : 260;
+            sideSurface.MaxHeight = narrow ? Math.Max(112, root.ActualHeight * .32) : double.PositiveInfinity;
+            sideSurface.Margin = narrow ? new Thickness(0, 0, 0, WorkspaceDialog.Gap) : new Thickness(0, 0, WorkspaceDialog.Gap, 0);
+        }
+        root.SizeChanged += (_, _) => Reflow();
+        var fields = new StackPanel();
+        fields.Children.Add(WorkspaceDialog.Heading("Task details", "Edit", "The name and instructions appear when you start this task."));
+        tabs.Items.Add(WorkspaceDialog.Page("Details", "Edit", fields));
         TextBox Field(string label)
         {
             var box = new TextBox { Margin = new Thickness(0, 0, 0, 8) };
@@ -61,8 +77,8 @@ internal sealed class InteractiveTaskWindow : Window
             var button = new Button { Content = label, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4) };
             string? symbol = label switch
             {
-                "Save tasks" => "Save", "Cancel" or "Remove" or "Delete…" => "Close", "New" => "Add",
-                "Add website" or "Notion web" or "Word web" or "PowerPoint web" => "Web", "Add application" => "App",
+                "Save tasks" => "Save", "Validate" => "Check", "Cancel" or "Remove" or "Delete…" => "Close", "New" or "Add manual entry" => "Add",
+                "Add website…" or "Notion web" or "Word web" or "PowerPoint web" => "Web",
                 "Browse browser icon…" or "Browse…" or "Find executable…" or "Find selected…" or "Application catalogue…" or "IntelliJ IDEA…" or "JetBrains Rider…" => "Search", _ => null
             };
             if (symbol is not null)
@@ -73,7 +89,9 @@ internal sealed class InteractiveTaskWindow : Window
         var name = Field("Task name");
         var instructions = Field("Task instructions (%PreficedToBeCalled% inserts the display name)");
         instructions.TextWrapping = TextWrapping.Wrap;
-        instructions.MinHeight = 72;
+        instructions.MinHeight = 112;
+        instructions.MaxHeight = 220;
+        instructions.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         instructions.VerticalContentAlignment = VerticalAlignment.Top;
         var icon = Field("Browser icon path (optional)");
         fields.Children.Add(Action("Browse browser icon…", () =>
@@ -81,10 +99,12 @@ internal sealed class InteractiveTaskWindow : Window
             var picker = new OpenFileDialog { Filter = "Icons and executables|*.ico;*.exe;*.png|All files|*.*" };
             if (picker.ShowDialog(this) == true) icon.Text = picker.FileName;
         }));
-        fields.Children.Add(WorkspaceDialog.Heading("Associated websites and applications", "App"));
-        fields.Children.Add(new TextBlock { Text = "Drag tool grips or use the arrows to change their toolbar order. Save tasks to apply the order to future sessions.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+        var tools = new StackPanel();
+        tools.Children.Add(WorkspaceDialog.Heading("Work tools", "App", "Add the websites and applications you need. Their order below becomes the task toolbar."));
+        tabs.Items.Add(WorkspaceDialog.Page("Work tools", "App", tools));
+        var toolCount = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
         var toolList = new StackPanel();
-        fields.Children.Add(toolList);
+        void RefreshToolCount() => toolCount.Text = toolList.Children.Count == 0 ? "No work tools yet. Choose a website or application above." : $"{toolList.Children.Count} work tools · drag grips or use arrows to reorder";
         var rows = new List<(TextBox Name, TextBox Target, DockPanel Row)>();
         // The visual order is the authoritative draft order; existing fields and their unsaved text are retained.
         void SyncToolOrder() => rows.Sort((first, second) => toolList.Children.IndexOf(first.Row).CompareTo(toolList.Children.IndexOf(second.Row)));
@@ -100,6 +120,7 @@ internal sealed class InteractiveTaskWindow : Window
             {
                 rows.RemoveAll(item => ReferenceEquals(item.Row, row));
                 toolList.Children.Remove(row);
+                RefreshToolCount();
             });
             var browse = Action("Browse…", () =>
             {
@@ -132,16 +153,26 @@ internal sealed class InteractiveTaskWindow : Window
             buttons.Children.Add(remove);
             DockPanel.SetDock(buttons, Dock.Bottom);
             row.Children.Add(buttons);
-            var pair = new Grid();
-            pair.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            pair.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
-            Grid.SetColumn(address, 1);
+            var pair = new StackPanel();
+            var kind = new TextBlock { FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+            void DescribeTool()
+            {
+                kind.Text = FocusTasks.TryWebUri(address.Text.Trim(), out _) ? "Website" :
+                    string.IsNullOrWhiteSpace(address.Text) ? "Unconfigured tool" :
+                    address.Text.Trim().EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? "Desktop application" : "Tool address · check before saving";
+            }
+            address.TextChanged += (_, _) => DescribeTool();
+            DescribeTool();
+            pair.Children.Add(kind);
+            pair.Children.Add(new Label { Content = "Display name", Target = toolName, Padding = new Thickness(0, 4, 0, 4) });
             pair.Children.Add(toolName);
+            pair.Children.Add(new Label { Content = "URL or executable path", Target = address, Padding = new Thickness(0, 4, 0, 4) });
             pair.Children.Add(address);
-            row.Children.Add(pair);
+            row.Children.Add(WorkspaceDialog.Surface(pair, 8));
             toolList.Children.Add(row);
             rows.Add((toolName, address, row));
             EditorRowDrag.Attach(toolList, row, "Drag to reorder tool", SyncToolOrder);
+            RefreshToolCount();
         }
         void AddExecutable(string label, string executable)
         {
@@ -155,30 +186,82 @@ internal sealed class InteractiveTaskWindow : Window
             if (WorkspaceDialog.Show(dialog, this) == true && dialog.Result is { } preset)
                 AddExecutable(preset.Name, preset.Executable);
         }
-        var add = new WrapPanel();
-        add.Children.Add(Action("Add website", () => AddTool("", "https://")));
-        add.Children.Add(Action("Add application", () => AddTool("", "")));
-        add.Children.Add(Action("Find executable…", () => AddExecutable("", "")));
-        add.Children.Add(Action("Application catalogue…", AddFromCatalog));
-        add.Children.Add(Action("Notion web", () => AddTool("Notion", "https://www.notion.so/")));
-        add.Children.Add(Action("Word web", () => AddTool("Word", "https://word.cloud.microsoft/")));
-        add.Children.Add(Action("PowerPoint web", () => AddTool("PowerPoint", "https://powerpoint.cloud.microsoft/")));
-        add.Children.Add(Action("IntelliJ IDEA…", () => AddExecutable("IntelliJ IDEA", "idea64.exe")));
-        add.Children.Add(Action("JetBrains Rider…", () => AddExecutable("JetBrains Rider", "rider64.exe")));
-        fields.Children.Add(add);
+        // Explicit add flows only create draft rows; nothing is launched or saved here.
+        void AddWebsite()
+        {
+            var dialog = new Window { Title = "Add website", Width = 520, MinWidth = 320, SizeToContent = SizeToContent.Height };
+            var body = new StackPanel();
+            var label = new TextBox { Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
+            var address = new TextBox { Text = "https://", Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
+            body.Children.Add(new Label { Content = "Display name", Target = label });
+            body.Children.Add(label);
+            body.Children.Add(new Label { Content = "Website address", Target = address });
+            body.Children.Add(address);
+            var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+            body.Children.Add(feedback);
+            var footerActions = WorkspaceDialog.Actions();
+            var accept = WorkspacePicker.Action(footerActions, "Add website", "Add", () =>
+            {
+                if (string.IsNullOrWhiteSpace(label.Text) || !FocusTasks.TryWebUri(address.Text.Trim(), out _))
+                {
+                    feedback.Text = "Enter a display name and a valid HTTP or HTTPS URL.";
+                    return;
+                }
+                dialog.DialogResult = true;
+            });
+            accept.IsDefault = true;
+            WorkspacePicker.Action(footerActions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
+            dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading("Add website", "Web", "Add a named website to this task's draft toolbar."), body, footerActions);
+            dialog.Loaded += (_, _) => label.Focus();
+            if (WorkspaceDialog.Show(dialog, this) == true)
+                AddTool(label.Text.Trim(), address.Text.Trim());
+        }
+        void BrowseApplication()
+        {
+            var picker = new OpenFileDialog { Filter = "Windows applications|*.exe" };
+            if (picker.ShowDialog(this) == true)
+                AddTool(Path.GetFileNameWithoutExtension(picker.FileName), picker.FileName);
+        }
+        var addPanel = new StackPanel();
+        addPanel.Children.Add(WorkspaceDialog.Heading("Add a tool", "Add", "Choose a source. Applications are never launched during editing."));
+        var websites = new WrapPanel();
+        websites.Children.Add(Action("Add website…", AddWebsite));
+        websites.Children.Add(Action("Notion web", () => AddTool("Notion", "https://www.notion.so/")));
+        websites.Children.Add(Action("Word web", () => AddTool("Word", "https://word.cloud.microsoft/")));
+        websites.Children.Add(Action("PowerPoint web", () => AddTool("PowerPoint", "https://powerpoint.cloud.microsoft/")));
+        addPanel.Children.Add(new TextBlock { Text = "Websites", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 0) });
+        addPanel.Children.Add(websites);
+        var applications = new WrapPanel();
+        applications.Children.Add(Action("Application catalogue…", AddFromCatalog));
+        applications.Children.Add(Action("Find executable…", () => AddExecutable("", "")));
+        applications.Children.Add(Action("Browse…", BrowseApplication));
+        addPanel.Children.Add(new TextBlock { Text = "Desktop applications", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 0) });
+        addPanel.Children.Add(applications);
+        var shortcuts = new WrapPanel();
+        shortcuts.Children.Add(Action("IntelliJ IDEA…", () => AddExecutable("IntelliJ IDEA", "idea64.exe")));
+        shortcuts.Children.Add(Action("JetBrains Rider…", () => AddExecutable("JetBrains Rider", "rider64.exe")));
+        shortcuts.Children.Add(Action("Add manual entry", () => AddTool("", "")));
+        addPanel.Children.Add(new Expander { Header = "More options", Content = shortcuts, Margin = new Thickness(0, 4, 0, 0) });
+        var addSurface = WorkspaceDialog.Surface(addPanel, 8);
+        addSurface.Margin = new Thickness(0, WorkspaceDialog.Gap, 0, WorkspaceDialog.Gap);
+        tools.Children.Add(addSurface);
+        tools.Children.Add(toolCount);
+        tools.Children.Add(toolList);
         int selected = -1;
         bool updating = false;
         void Load(int index)
         {
             selected = index;
-            fields.IsEnabled = index >= 0;
+            tabs.IsEnabled = index >= 0;
             var task = index >= 0 ? tasks[index] : new FocusTask("", Array.Empty<FocusTool>(), "", "");
             name.Text = task.TaskName;
+            selectedHeading.Text = index >= 0 ? task.TaskName : "No task selected";
             instructions.Text = task.Instructions;
             icon.Text = task.BrowserIcon;
             rows.Clear();
             toolList.Children.Clear();
             foreach (var tool in task.Tools) AddTool(tool.Name, tool.Target);
+            RefreshToolCount();
         }
         void Capture()
         {
@@ -214,8 +297,14 @@ internal sealed class InteractiveTaskWindow : Window
             tasks.Insert(destination, task);
             Refresh(destination);
         }
-        sideActions.Children.Add(Action("↑", () => MoveTask(selected - 1)));
-        sideActions.Children.Add(Action("↓", () => MoveTask(selected + 1)));
+        var moveUp = Action("↑", () => MoveTask(selected - 1));
+        var moveDown = Action("↓", () => MoveTask(selected + 1));
+        moveUp.ToolTip = "Move task up";
+        moveDown.ToolTip = "Move task down";
+        System.Windows.Automation.AutomationProperties.SetName(moveUp, "Move task up");
+        System.Windows.Automation.AutomationProperties.SetName(moveDown, "Move task down");
+        sideActions.Children.Add(moveUp);
+        sideActions.Children.Add(moveDown);
         sideActions.Children.Add(Action("New", () =>
         {
             Capture();
@@ -223,12 +312,27 @@ internal sealed class InteractiveTaskWindow : Window
             for (int i = 2; tasks.Any(task => task.TaskName.Equals(label, StringComparison.OrdinalIgnoreCase)); i++) label = "New task " + i;
             tasks.Add(new FocusTask(label, Array.Empty<FocusTool>(), "", ""));
             Refresh(tasks.Count - 1);
+            tabs.SelectedIndex = 0;
+            name.Focus();
+            name.SelectAll();
         }));
         sideActions.Children.Add(Action("Delete…", () =>
         {
             if (selected < 0 || !FocusDialog.Confirm(this, "Remove this task from the edited configuration?", "Delete task")) return;
             tasks.RemoveAt(selected);
             Refresh(tasks.Count == 0 ? -1 : Math.Min(selected, tasks.Count - 1));
+        }));
+        name.TextChanged += (_, _) => { if (selected >= 0) selectedHeading.Text = name.Text; };
+        actions.Children.Add(Action("Validate", () =>
+        {
+            try
+            {
+                Capture();
+                if (tasks.Count == 0) throw new FormatException("Add at least one task.");
+                var result = FocusTasks.Parse(FocusTasks.Serialize(tasks));
+                status.Text = result.Problems.Count == 0 ? $"{result.Tasks.Count} valid tasks. Nothing saved yet." : string.Join(Environment.NewLine, result.Problems);
+            }
+            catch (FormatException exception) { status.Text = exception.Message; }
         }));
         var saveTasks = Action("Save tasks", () =>
         {

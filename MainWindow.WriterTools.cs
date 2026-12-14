@@ -139,15 +139,38 @@ public partial class MainWindow
     {
         var dialog = new Window { Title = title, Width = width, MinWidth = 320, MaxHeight = SystemParameters.WorkArea.Height,
             SizeToContent = SizeToContent.Height };
-        panel = WorkspaceDialog.Heading(title, "Note", description);
-        dialog.Content = new ScrollViewer { Content = WorkspaceDialog.Surface(panel), VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Margin = new Thickness(WorkspaceDialog.Outer) };
+        panel = new StackPanel();
+        dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading(title, "Note", description), panel);
         return dialog;
     }
 
+    /// <summary>Adds a fixed action band before the scrolling writer body.</summary>
+    private static WrapPanel WriterActions(Window dialog)
+    {
+        var root = (DockPanel)dialog.Content;
+        var actions = WorkspaceDialog.Actions();
+        root.Children.Insert(root.Children.Count - 1, WorkspaceDialog.Band(actions, Dock.Bottom));
+        return actions;
+    }
+
+    /// <summary>Adds a writer action with consistent spacing and an unchanged callback.</summary>
     private static Button WriterAction(Panel panel, string label, Action action)
     {
         var button = new Button { Content = label, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 6, 4) };
+        string? glyph = label switch
+        {
+            "Save" or "Keep for session" => "Save",
+            "Copy" or "Copy recording credits" => "Copy",
+            "Replace all…" => "Edit",
+            "Start" => "Play",
+            "Stop" or "Stop all" or "Remove selected" => "Close",
+            "Load local track…" => "Search",
+            "Append to notebook" or "Add selected passage" => "Add",
+            "Jump to selected" => "Forward",
+            _ => null
+        };
+        if (glyph is not null)
+            WorkspaceIcons.SetGlyph(button, glyph);
         button.Click += (_, _) => action();
         panel.Children.Add(button);
         return button;
@@ -175,13 +198,14 @@ public partial class MainWindow
         void Update() => status.Text = $"{Count():N0} matching occurrence(s)";
         query.TextChanged += (_, _) => Update();
         matchCase.Click += (_, _) => Update(); whole.Click += (_, _) => Update();
-        WriterAction(panel, "Replace all…", () =>
+        var actions = WriterActions(dialog);
+        WriterAction(actions, "Replace all…", () =>
         {
             int count = Count();
             if (count > 0 && FocusDialog.Confirm(dialog, $"Replace {count:N0} matching occurrence(s) on this page?", "Replace all"))
                 dialog.DialogResult = true;
         });
-        panel.Children.Add(new Button { Content = "Cancel", IsCancel = true });
+        WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
         Update();
         if (WorkspaceDialog.Show(dialog, this) != true || closing || activeTask is null || focusSessionId != captured ||
             ActiveNotebookPageId != page || editor.Text != original)
@@ -224,12 +248,13 @@ public partial class MainWindow
             Refresh(); name.Clear();
         });
         WriterAction(panel, "Remove selected", () => { if (list.SelectedItem is NotebookBookmark mark) { draft.Remove(mark); Refresh(); } });
-        WriterAction(panel, "Jump to selected", () =>
+        var actions = WriterActions(dialog);
+        WriterAction(actions, "Jump to selected", () =>
         {
             if (list.SelectedItem is NotebookBookmark mark) { jump = mark; dialog.DialogResult = true; }
         });
-        WriterAction(panel, "Save", () => dialog.DialogResult = true);
-        panel.Children.Add(new Button { Content = "Cancel", IsCancel = true });
+        WriterAction(actions, "Save", () => dialog.DialogResult = true);
+        WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
         if (WorkspaceDialog.Show(dialog, this) != true || closing || activeTask is null || captured != focusSessionId)
             return;
         notebookBookmarks = draft.ToArray();
@@ -318,9 +343,10 @@ public partial class MainWindow
             try { Clipboard.SetText(input.Text); }
             catch (Exception exception) { Status.Text = "Could not copy scratchpad: " + exception.Message; }
         });
-        WriterAction(panel, "Append to notebook", () => { append = true; dialog.DialogResult = true; });
-        WriterAction(panel, "Keep for session", () => dialog.DialogResult = true);
-        panel.Children.Add(new Button { Content = "Cancel", IsCancel = true });
+        var actions = WriterActions(dialog);
+        WriterAction(actions, "Append to notebook", () => { append = true; dialog.DialogResult = true; });
+        WriterAction(actions, "Keep for session", () => dialog.DialogResult = true);
+        WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
         if (WorkspaceDialog.Show(dialog, this) != true || closing || activeTask is null || captured != focusSessionId)
             return;
         scratchpad = input.Text;
@@ -344,13 +370,14 @@ public partial class MainWindow
         var status = new TextBlock();
         panel.Children.Add(input); panel.Children.Add(status);
         int minutes = 0;
-        WriterAction(panel, "Start", () =>
+        var actions = WriterActions(dialog);
+        WriterAction(actions, "Start", () =>
         {
             if (int.TryParse(input.Text, out minutes) && minutes is >= 1 and <= 1440)
                 dialog.DialogResult = true;
             else status.Text = "Enter a whole number between 1 and 1440.";
         });
-        panel.Children.Add(new Button { Content = "Cancel", IsCancel = true });
+        WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
         if (WorkspaceDialog.Show(dialog, this) == true && !closing && activeTask is not null && captured == focusSessionId &&
             breaks.Started is null && sprint.TryStart(session.Elapsed - breaks.TotalAt(session.Elapsed), minutes))
         {
@@ -384,7 +411,8 @@ public partial class MainWindow
         WriterAction(panel, "Writing · wide source", () => Apply(640, .25, true, true));
         WriterAction(panel, "Research · balanced", () => Apply(520, .5, true, false));
         WriterAction(panel, "Coding · plain source", () => Apply(480, .5, false, true));
-        panel.Children.Add(new Button { Content = "Cancel", IsCancel = true });
+        var actions = WriterActions(dialog);
+        WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
         WorkspaceDialog.Show(dialog, this);
     }
 
@@ -415,7 +443,7 @@ public partial class MainWindow
             panel.Children.Add(new Expander { Header = string.IsNullOrWhiteSpace(group.Key) ? "Ungrouped" : group.Key,
                 Content = entries, IsExpanded = !string.IsNullOrWhiteSpace(group.Key), Margin = new Thickness(0, 4, 0, 4) });
         }
-        panel.Children.Add(new Button { Content = "Done", IsCancel = true });
+        WorkspacePicker.Action(WriterActions(dialog), "Done", "Check", () => dialog.DialogResult = false).IsCancel = true;
         if (WorkspaceDialog.Show(dialog, this) == true && !closing && activeTask is not null && chosen is { } selectedButton && retainedTabs.ContainsKey(selectedButton))
             selectedButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, selectedButton));
     }
@@ -500,8 +528,8 @@ public partial class MainWindow
             {
                 if (presets.SelectedItem is not AmbientRecording recording) return;
                 if (!AmbientRecordingCache.IsCached(directory, recording) &&
-                    MessageBox.Show(dialog, "Download this recording from Wikimedia Commons?\n" + recording.SourceUrl + "\n" + recording.Credit,
-                        "Download real recording", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+                    !FocusDialog.Confirm(dialog, "Download this recording from Wikimedia Commons?\n" + recording.SourceUrl + "\n" + recording.Credit,
+                        "Download real recording"))
                     return;
                 int request = ++generation;
                 acquisition?.Cancel();
@@ -543,10 +571,13 @@ public partial class MainWindow
             });
             WriterAction(controls, "Stop", () => { generation++; acquisition?.Cancel(); StopAmbient(channel); label.Text = $"Track {channel + 1}: Not loaded"; });
             row.Children.Add(controls);
-            panel.Children.Add(row);
+            var track = WorkspaceDialog.Surface(row, 8);
+            track.Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap);
+            panel.Children.Add(track);
         }
-        WriterAction(panel, "Stop all", () => { for (int i = 0; i < ambientPlayers.Length; i++) StopAmbient(i); dialog.DialogResult = true; });
-        panel.Children.Add(new Button { Content = "Done", IsCancel = true });
+        var actions = WriterActions(dialog);
+        WriterAction(actions, "Stop all", () => { for (int i = 0; i < ambientPlayers.Length; i++) StopAmbient(i); dialog.DialogResult = true; });
+        WorkspacePicker.Action(actions, "Done", "Check", () => dialog.DialogResult = false).IsCancel = true;
         WorkspaceDialog.Show(dialog, this);
     }
 }
