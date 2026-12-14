@@ -579,7 +579,8 @@ try
     var firstRevision = new NotebookRevision(new NotebookPage(Guid.Empty, "Notes", longManuscript), DateTimeOffset.Now);
     var oldHistory = Enumerable.Range(0, 75).Select(index => firstRevision with { SavedAt = firstRevision.SavedAt.AddSeconds(-index) }).ToArray();
     var legacyCheckpoint = checkpoint with { Notebook = "Current", NotebookRevisions = oldHistory };
-    File.WriteAllText(legacyPath, System.Text.Json.JsonSerializer.Serialize(legacyCheckpoint));
+    using (var legacyStream = File.Create(legacyPath))
+        System.Text.Json.JsonSerializer.Serialize(legacyStream, legacyCheckpoint);
     var legacyLoaded = checkpointStore.LoadTaskCheckpoint(legacyTask)!;
     Check(legacyLoaded.NotebookRevisions.SequenceEqual(oldHistory) && !Directory.Exists(journalPath), "legacy history loads without migration writes");
     checkpointStore.SaveTaskCheckpoint(legacyTask, legacyLoaded);
@@ -609,7 +610,11 @@ try
         "stale shortened history cannot overwrite retained versions");
     File.WriteAllText(Path.Combine(journalPath, Guid.NewGuid().ToString("N") + ".json"), "{}");
     Check(new FocusLocalStore(checkpointRoot).LoadTaskCheckpoint(legacyTask)!.NotebookRevisions.Length == 76, "unreferenced batch ignored");
-    checkpointStore.SaveTaskCheckpoint(legacyTask, extended with { NotebookRevisions = Array.Empty<NotebookRevision>() });
+    bool rejectedEmptyHistory = false;
+    try { checkpointStore.SaveTaskCheckpoint(legacyTask, extended with { NotebookRevisions = Array.Empty<NotebookRevision>() }); }
+    catch (InvalidOperationException) { rejectedEmptyHistory = true; }
+    Check(rejectedEmptyHistory, "empty stale history requires explicit deletion");
+    checkpointStore.SaveTaskCheckpoint(legacyTask, extended with { NotebookRevisions = Array.Empty<NotebookRevision>() }, clearNotebookRevisions: true);
     Check(!Directory.Exists(journalPath) && new FocusLocalStore(checkpointRoot).LoadTaskCheckpoint(legacyTask)!.NotebookRevisions.Length == 0,
         "explicit clear removes journal and keeps current content");
 }

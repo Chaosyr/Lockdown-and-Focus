@@ -17,6 +17,8 @@ public partial class MainWindow
     private readonly Dictionary<TextBox, TextBox> spellingProbes = new();
     private readonly Dictionary<TextBox, string> spellingSources = new();
     private readonly Dictionary<TextBox, NotebookSpellingAdorner> spellingAdorners = new();
+    private readonly NotebookSpellingWorker automaticSpelling = new();
+    private readonly Dictionary<TextBox, NotebookSpellingWorker.Request> spellingRequests = new();
 
     /// <summary>Current source is selected by the last focused editor, not by a toolbar button.</summary>
     private TextBox ActiveNotebookSource => splitNotebook && secondNotebookTarget ? NotebookSecondText : NotebookText;
@@ -123,7 +125,8 @@ public partial class MainWindow
         NotebookRichSecond.Document = new FlowDocument();
         foreach (var probe in spellingProbes.Values) probe.Clear();
         spellingSources.Clear();
-        dialectAcceptance.Clear();
+        ignoredSessionWords = new(StringComparer.OrdinalIgnoreCase);
+        InvalidateAutomaticSpelling();
         foreach (var adorner in spellingAdorners.Values) adorner.SetErrors(Array.Empty<(int, int)>());
     }
 
@@ -350,7 +353,15 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Paints only visible source spelling ranges; the full document remains available to Review spelling.</summary>
+    /// <summary>Invalidates pending viewport work when content identity or accepted vocabulary changes.</summary>
+    private void InvalidateAutomaticSpelling()
+    {
+        spellingRequests.Clear();
+        automaticSpelling.Cancel(0);
+        automaticSpelling.Cancel(1);
+    }
+
+    /// <summary>Queues only visible source ranges; full-document Review spelling remains an explicit action.</summary>
     private void RefreshNotebookSpelling()
     {
         if (NotebookText is null || NotebookSecondText is null || closing || activeTask is null) return;
@@ -365,8 +376,11 @@ public partial class MainWindow
                     spellingAdorners[source] = adorner;
                 }
                 if (adorner is null) continue;
+                int pane = source == NotebookSecondText ? 1 : 0;
                 if (!workspacePreferences.NotebookSpellCheck || !source.IsVisible || source.Text.Length == 0)
                 {
+                    spellingRequests.Remove(source);
+                    automaticSpelling.Cancel(pane);
                     adorner.SetErrors(Array.Empty<(int, int)>());
                     continue;
                 }
@@ -374,7 +388,25 @@ public partial class MainWindow
                 if (first < 0 || last < first) continue;
                 int start = Math.Max(0, source.GetCharacterIndexFromLineIndex(first));
                 int end = last + 1 < source.LineCount ? source.GetCharacterIndexFromLineIndex(last + 1) : source.Text.Length;
-                adorner.SetErrors(SpellingRanges(SpellingProbe(source), start, end).ToArray());
+                var request = new NotebookSpellingWorker.Request(pane, source.Text, start, end, personalWords, ignoredSessionWords);
+                if (spellingRequests.TryGetValue(source, out var previous) && previous == request)
+                    continue;
+                spellingRequests[source] = request;
+                adorner.SetErrors(Array.Empty<(int, int)>());
+                automaticSpelling.Queue(request, result =>
+                {
+                    if (Dispatcher.HasShutdownStarted) return;
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (closing || activeTask is null || !workspacePreferences.NotebookSpellCheck || !source.IsVisible ||
+                            !spellingRequests.TryGetValue(source, out var current) || !ReferenceEquals(current, request) ||
+                            source.Text != request.Source)
+                            return;
+                        adorner.SetErrors(result.Errors);
+                        if (result.Error is not null)
+                            System.Diagnostics.Debug.WriteLine("Notebook spelling worker: " + result.Error);
+                    }), DispatcherPriority.Background);
+                });
             }
             catch (Exception exception) { System.Diagnostics.Debug.WriteLine("Notebook spelling: " + exception.Message); }
         }
@@ -422,7 +454,7 @@ public partial class MainWindow
                         accept.Click += (_, _) => AddPersonalWord(word);
                         menu.Items.Add(accept);
                         var ignore = new MenuItem { Header = "Ignore all in this session" };
-                        ignore.Click += (_, _) => { error.IgnoreAll(); RefreshNotebookSpelling(); };
+                        ignore.Click += (_, _) => IgnoreSessionWord(word);
                         menu.Items.Add(ignore);
                         menu.Items.Add(new Separator());
                     }
@@ -468,7 +500,7 @@ public partial class MainWindow
             else
             {
                 if (acceptWord) AddPersonalWord(word);
-                else if (ignore) error.IgnoreAll();
+                else if (ignore) IgnoreSessionWord(word);
                 source.Select(next.Start, next.Length);
                 RestoreNotebookSelection();
                 RefreshNotebookSpelling();

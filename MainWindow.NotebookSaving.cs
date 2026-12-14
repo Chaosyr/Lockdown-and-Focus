@@ -7,9 +7,9 @@ public partial class MainWindow
 {
     /// <summary>Accepted immutable snapshot captured on the dispatcher, without passing controls to the worker.</summary>
     private sealed record CheckpointSnapshot(string TaskName, Guid SessionId, long Generation, FocusTaskCheckpoint Content,
-        NotebookPage[] PreviousPages, NotebookPage[] Pages);
+        NotebookPage[] PreviousPages, NotebookPage[] Pages, bool ClearRevisions);
 
-    private sealed record CheckpointResult(CheckpointSnapshot Snapshot, NotebookRevision[] Revisions, string? Error, TimeSpan Duration);
+    private sealed record CheckpointResult(CheckpointSnapshot Snapshot, NotebookRevision[] Revisions, string? Error, string? Warning, TimeSpan Duration);
     private Task<CheckpointResult>? pendingCheckpointWrite;
 
     /// <summary>Marks an accepted edit and schedules one debounced write.</summary>
@@ -22,16 +22,16 @@ public partial class MainWindow
     }
 
     /// <summary>Copies immutable source strings and replacement-only collections, never WPF controls.</summary>
-    private CheckpointSnapshot CaptureCheckpoint() => new(activeTask!.TaskName, focusSessionId, notebookEditGeneration,
+    private CheckpointSnapshot CaptureCheckpoint(bool clearRevisions = false) => new(activeTask!.TaskName, focusSessionId, notebookEditGeneration,
         new FocusTaskCheckpoint(progress, companion.Steps, companion.Parked)
         {
             DefinitionOfDone = companion.DefinitionOfDone,
             Notebook = companion.Notebook,
             NotebookPages = companion.NotebookPages,
-            NotebookRevisions = notebookRevisions,
+            NotebookRevisions = clearRevisions ? Array.Empty<NotebookRevision>() : notebookRevisions,
             NotebookBookmarks = notebookBookmarks,
             ActiveNotebookPage = notebookPageId
-        }, lastSavedNotebookPages, NotebookWorkspace.Pages(companion));
+        }, lastSavedNotebookPages, NotebookWorkspace.Pages(companion), clearRevisions);
 
     /// <summary>Writes the snapshot on a worker without dispatcher dependencies.</summary>
     private CheckpointResult WriteCheckpoint(CheckpointSnapshot snapshot)
@@ -40,12 +40,12 @@ public partial class MainWindow
         try
         {
             var revisions = NotebookWorkspace.Capture(snapshot.PreviousPages, snapshot.Pages, snapshot.Content.NotebookRevisions, DateTimeOffset.Now);
-            focusStore.SaveTaskCheckpoint(snapshot.TaskName, snapshot.Content with { NotebookRevisions = revisions });
-            return new CheckpointResult(snapshot, revisions, null, watch.Elapsed);
+            string? warning = focusStore.SaveTaskCheckpoint(snapshot.TaskName, snapshot.Content with { NotebookRevisions = revisions }, snapshot.ClearRevisions);
+            return new CheckpointResult(snapshot, revisions, null, warning, watch.Elapsed);
         }
         catch (Exception exception)
         {
-            return new CheckpointResult(snapshot, snapshot.Content.NotebookRevisions, "Could not save task checkpoint: " + exception.Message, watch.Elapsed);
+            return new CheckpointResult(snapshot, snapshot.Content.NotebookRevisions, "Could not save task checkpoint: " + exception.Message, null, watch.Elapsed);
         }
     }
 
@@ -101,13 +101,15 @@ public partial class MainWindow
             if (taskCheckpointError is not null)
                 Status.Text = "Task checkpoint saved locally.";
             taskCheckpointError = null;
+            if (result.Warning is not null)
+                Status.Text = result.Warning;
             Debug.WriteLine($"Notebook checkpoint disk write: {result.Duration.TotalMilliseconds:N0} ms");
         }
         UpdateNotebookStatus();
     }
 
     /// <summary>Preserves write ordering for explicit operations, revision restore and existing task teardown.</summary>
-    private void SaveTaskCheckpoint()
+    private void SaveTaskCheckpoint(bool clearRevisions = false)
     {
         notebookSaveTimer.Stop();
         if (activeTask is null)
@@ -116,6 +118,6 @@ public partial class MainWindow
             CompletePendingCheckpoint(write);
         notebookSaveTimer.Stop();
         taskCheckpointPending = true;
-        AcceptCheckpointResult(WriteCheckpoint(CaptureCheckpoint()));
+        AcceptCheckpointResult(WriteCheckpoint(CaptureCheckpoint(clearRevisions)));
     }
 }

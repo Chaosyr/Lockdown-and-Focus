@@ -913,7 +913,11 @@ internal sealed class FocusLocalStore
     internal FocusTaskCheckpoint? LoadTaskCheckpoint(string task)
     {
         lock (checkpointGate)
+        {
+            // Keep only the active task's potentially large manuscript history in the store cache.
+            checkpointCache.Clear();
             return ReadCheckpoint(task, refresh: true);
+        }
     }
 
     /// <summary>Reads the checkpoint and its committed revision chain without writing on load.</summary>
@@ -965,7 +969,7 @@ internal sealed class FocusLocalStore
     /// <summary>Atomically retains an accepted checkpoint without enabling session history.</summary>
     /// <param name="task">Configured task name.</param>
     /// <param name="checkpoint">Accepted task content.</param>
-    internal void SaveTaskCheckpoint(string task, FocusTaskCheckpoint checkpoint)
+    internal string? SaveTaskCheckpoint(string task, FocusTaskCheckpoint checkpoint, bool clearNotebookRevisions = false)
     {
         if (!checkpoint.IsValid)
             throw new ArgumentException("Invalid retained task checkpoint.", nameof(checkpoint));
@@ -977,7 +981,11 @@ internal sealed class FocusLocalStore
             var revisions = checkpoint.NotebookRevisions;
             Guid? head = previous?.NotebookRevisionHead;
             if (revisions.Length == 0)
+            {
+                if (oldRevisions.Length > 0 && !clearNotebookRevisions)
+                    throw new InvalidOperationException("Retained notebook history can only be removed by an explicit clear operation.");
                 head = null;
+            }
             else
             {
                 int prefix = NotebookWorkspace.AddedRevisionCount(oldRevisions, revisions);
@@ -999,11 +1007,21 @@ internal sealed class FocusLocalStore
             {
                 Write(path, accepted with { NotebookRevisions = Array.Empty<NotebookRevision>() });
                 var info = new FileInfo(path);
+                checkpointCache.Clear();
                 checkpointCache[path] = new CheckpointCache(accepted, info.Length, info.LastWriteTimeUtc);
             }
             // Explicitly cleared history is physically removed only after the checkpoint commits.
-            if (revisions.Length == 0 && Directory.Exists(RevisionDirectory(task)))
-                Directory.Delete(RevisionDirectory(task), true);
+            if (clearNotebookRevisions && revisions.Length == 0 && Directory.Exists(RevisionDirectory(task)))
+            {
+                try { Directory.Delete(RevisionDirectory(task), true); }
+                catch (Exception exception)
+                {
+                    // Current content and the empty history reference have committed.
+                    // Remaining physical files are unreachable, but explicitly report the cleanup failure.
+                    return "Notebook history cleared, but some old recovery files could not be deleted: " + exception.Message;
+                }
+            }
+            return null;
         }
     }
 

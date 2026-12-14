@@ -11,9 +11,8 @@ public partial class MainWindow
 {
     private HashSet<string> personalWords = new(StringComparer.OrdinalIgnoreCase);
     private bool dictionaryLoaded;
-    private readonly Dictionary<string, bool> dialectAcceptance = new(StringComparer.OrdinalIgnoreCase);
-    private readonly List<TextBox> dialectProbes = new();
-    private bool dialectsInitialized;
+    private readonly NativeEnglishLexicon manualEnglishLexicon = new();
+    private HashSet<string> ignoredSessionWords = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Loads words without silently replacing an unreadable dictionary.</summary>
     private bool LoadPersonalDictionary()
@@ -28,47 +27,25 @@ public partial class MainWindow
         catch (Exception exception) { Status.Text = "Could not load personal dictionary: " + exception.Message; return false; }
     }
 
-    /// <summary>Discovers working native English checkers, rejecting unsupported no-op dictionaries.</summary>
-    private void InitializeEnglishDialects()
-    {
-        if (dialectsInitialized) return;
-        dialectsInitialized = true;
-        foreach (var culture in CultureInfo.GetCultures(CultureTypes.SpecificCultures)
-            .Where(item => item.TwoLetterISOLanguageName == "en" && item.Name != "en-US"))
-        {
-            try
-            {
-                var probe = new TextBox { Language = XmlLanguage.GetLanguage(culture.Name), AcceptsReturn = true };
-                probe.SpellCheck.IsEnabled = true;
-                probe.Text = "hello qzxvfjkqzxv";
-                int error = probe.GetNextSpellingErrorCharacterIndex(0, LogicalDirection.Forward);
-                if (error >= 6 && error < probe.Text.Length) dialectProbes.Add(probe);
-                else probe.SpellCheck.IsEnabled = false;
-            }
-            catch (Exception exception) { System.Diagnostics.Debug.WriteLine(exception.Message); }
-        }
-    }
-
-    /// <summary>Accepts a word recognized by any working English locale or supplementary/personal vocabulary.</summary>
+    /// <summary>Manual spelling uses the same accepted vocabulary and native dialect cache as automatic analysis.</summary>
     private bool AcceptEnglishVariant(string source, int start, int length)
     {
         string word = NotebookDictionary.WordAt(source, start, length);
-        if (!NotebookDictionary.IsWord(word)) return false;
-        if (NotebookDictionary.Accepts(word, personalWords)) return true;
-        if (dialectAcceptance.TryGetValue(word, out bool accepted)) return accepted;
-        InitializeEnglishDialects();
-        foreach (TextBox probe in dialectProbes)
-        {
-            try
-            {
-                probe.Text = word + " qzxvfjkqzxv";
-                int error = probe.GetNextSpellingErrorCharacterIndex(0, LogicalDirection.Forward);
-                if (error >= word.Length + 1 && error < probe.Text.Length) { accepted = true; break; }
-            }
-            catch (Exception exception) { System.Diagnostics.Debug.WriteLine(exception.Message); }
-        }
-        dialectAcceptance[word] = accepted;
-        return accepted;
+        return NotebookDictionary.IsWord(word) &&
+            (NotebookDictionary.Accepts(word, personalWords) ||
+             ignoredSessionWords.Contains(NotebookDictionary.Normalize(word)) ||
+             manualEnglishLexicon.Accepts(word));
+    }
+
+    /// <summary>Ignores a word in both panes until the task session ends.</summary>
+    private void IgnoreSessionWord(string word)
+    {
+        if (!NotebookDictionary.IsWord(word)) return;
+        var next = ignoredSessionWords.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        next.Add(NotebookDictionary.Normalize(word));
+        ignoredSessionWords = next;
+        InvalidateAutomaticSpelling();
+        RefreshNotebookSpelling();
     }
 
     /// <summary>Saves accepted vocabulary only; refreshes both notebook panes.</summary>
@@ -79,7 +56,7 @@ public partial class MainWindow
         {
             focusStore.SaveNotebookDictionary(words);
             personalWords = words;
-            dialectAcceptance.Clear();
+            InvalidateAutomaticSpelling();
             RefreshNotebookSpelling();
             Status.Text = $"Personal dictionary saved ({words.Count:N0} entries).";
             return true;

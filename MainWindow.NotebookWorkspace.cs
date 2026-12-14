@@ -260,8 +260,7 @@ public partial class MainWindow
             return;
         if (clearAll)
         {
-            notebookRevisions = Array.Empty<NotebookRevision>();
-            SaveTaskCheckpoint();
+            SaveTaskCheckpoint(clearRevisions: true);
             return;
         }
         if (chosen is not { } revision)

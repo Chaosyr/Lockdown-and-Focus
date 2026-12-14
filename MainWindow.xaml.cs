@@ -184,6 +184,7 @@ public partial class MainWindow : Window
             closing = true;
             timer.Stop();
             notebookSaveTimer.Stop();
+            automaticSpelling.Dispose();
             toolbarScroll.Dispose();
             SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
             keyboardHook.Dispose();
