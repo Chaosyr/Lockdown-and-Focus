@@ -27,4 +27,8 @@ internal static class NotebookLayoutMath
     /// <returns>Bounded requested sidebar width.</returns>
     internal static double DragWidth(double initialWidth, double origin, double current, double available) =>
         Clamp(initialWidth + origin - current, available);
+
+    /// <summary>Computes a mirrored drag target for the selected sidebar dock.</summary>
+    internal static double DragWidth(double initialWidth, double origin, double current, double available, bool dockLeft) =>
+        DragWidth(initialWidth, dockLeft ? current : origin, dockLeft ? origin : current, available);
 }

@@ -56,7 +56,11 @@ internal static class NotebookWorkspace
 /// <summary>Independent local notebook presentation settings; no task content or history.</summary>
 internal sealed record NotebookLayoutPreferences(double Width = 340, double PreviewRatio = 0.5, bool SyncScroll = false)
 {
-    internal bool IsValid => double.IsFinite(Width) && Width is >= 220 and <= 4096 &&
+    public bool SideBySide { get; init; }
+    public bool DockLeft { get; init; }
+    public double HorizontalRatio { get; init; } = 0.5;
+
+    internal bool IsValid => double.IsFinite(HorizontalRatio) && HorizontalRatio is >= 0.15 and <= 0.85 && double.IsFinite(Width) && Width is >= 220 and <= 4096 &&
         double.IsFinite(PreviewRatio) && PreviewRatio is >= 0.15 and <= 0.85;
 
     /// <summary>Maps a scroll position proportionally between two differently sized views.</summary>

@@ -234,6 +234,18 @@ try
 {
     var store = new FocusLocalStore(historyDir);
     Check(!Directory.Exists(historyDir), "store constructor is read only");
+    Check(store.LoadNotebookDictionary().Count == 0, "missing dictionary defaults empty");
+    var words = NotebookDictionary.ReadWords(new[] { "Neologism", "neologism", "e’er", "e'er", "þæt", "# comment", "two words" }, out int rejected);
+    Check(words.Count == 3 && rejected == 1 && NotebookDictionary.Accepts("NEOLOGISM", words) &&
+        NotebookDictionary.Accepts("mandation", words) && NotebookDictionary.Accepts("colour", words) &&
+        NotebookDictionary.Accepts("forsooth", words) && !NotebookDictionary.Accepts("qzxvfjkqzxv", words), "mixed and historical English word acceptance");
+    store.SaveNotebookDictionary(words);
+    Check(new FocusLocalStore(historyDir).LoadNotebookDictionary().SetEquals(words), "personal dictionary restart round trip");
+    Check(NotebookDictionary.WordAt("a forsooth b", 3, 3) == "forsooth", "whole word from native error span");
+    var orientedLayout = new NotebookLayoutPreferences { SideBySide = true, DockLeft = true, HorizontalRatio = .65 };
+    store.SaveNotebookLayout(orientedLayout);
+    Check(store.LoadNotebookLayout() == orientedLayout && NotebookLayoutMath.DragWidth(340, 400, 500, 1600, true) == 440,
+        "left dock and side-by-side layout persistence");
     store.SaveTemplate("Read", new[] { new FocusStep("Chapter 1", true) });
     Check(store.LoadTemplate("read").Single() == new FocusStep("Chapter 1", false), "reusable template resets checks");
     var record = new FocusSessionRecord(Guid.NewGuid(), "Read", DateTimeOffset.Now, DateTimeOffset.Now, 60, 5, 1, "pages", 3, 1, 2, 1, "Ended session");
@@ -561,7 +573,7 @@ try
         "long manuscript persists exactly in original and additional page");
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
-Check(WorkspacePreferences.Palettes.Count == 76 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+Check(WorkspacePreferences.Palettes.Count == 78 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
 
@@ -574,8 +586,8 @@ Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && 
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 
 Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Researcher") == 21, "complete Researcher collection");
-Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Study") == 12 &&
-    WorkspacePreferences.Palettes.Count(palette => palette.Category == "Near black") == 12,
+Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Study") == 13 &&
+    WorkspacePreferences.Palettes.Count(palette => palette.Category == "Near black") == 13,
     "complete study and near-black collections");
 var researcherFirst = WorkspacePreferences.Palettes.Single(palette => palette.Name == "Researcher S01").Colors;
 Check(researcherFirst.Background == "#102933" && researcherFirst.Toolbar == "#0A1E27" && researcherFirst.Selection == "#183B44" && researcherFirst.TextColor == "#F5F1DF" && researcherFirst.Accent == "#79D6CD" && researcherFirst.Separator == "#28555E", "Researcher source role mapping");

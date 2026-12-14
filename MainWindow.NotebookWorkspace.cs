@@ -26,6 +26,7 @@ public partial class MainWindow
         catch (Exception exception) { Status.Text = "Could not load notebook layout: " + exception.Message; }
         notebookWidth = notebookLayout.Width;
         NotebookSyncToggle.IsChecked = notebookLayout.SyncScroll;
+        ApplyNotebookDock();
         InitializeNotebookEditing();
         notebookAnalysisTimer.Tick += (_, _) =>
         {
@@ -115,6 +116,9 @@ public partial class MainWindow
         menu.Items.Add(new Separator());
         Add("Find and replace…", ShowNotebookReplace);
         Add("Bookmarks…", ShowNotebookBookmarks);
+        Add("Personal dictionary…", ShowPersonalDictionary);
+        Add(notebookLayout.SideBySide ? "Stack editor panes" : "Side-by-side editor panes", ToggleNotebookOrientation);
+        Add(notebookLayout.DockLeft ? "Dock notebook right" : "Dock notebook left", ToggleNotebookDock);
         Add(splitNotebook ? "Close second page" : "Split notebook pages", ToggleNotebookSplit, splitNotebook || companion.NotebookPages.Length > 0);
         Add("Export this page (.md)…", ExportNotebookPage);
         Add("Backup all notebook pages…", ExportNotebookBackup);
@@ -122,7 +126,7 @@ public partial class MainWindow
         Add("Revision history…", ShowNotebookRevisions);
         Add("Reset sidebar dimensions", () =>
         {
-            PersistNotebookLayout(new NotebookLayoutPreferences(SyncScroll: notebookLayout.SyncScroll));
+            PersistNotebookLayout(new NotebookLayoutPreferences(SyncScroll: notebookLayout.SyncScroll) { DockLeft = notebookLayout.DockLeft, SideBySide = notebookLayout.SideBySide });
             notebookWidth = notebookLayout.Width;
             ResizeNotebook(notebookWidth);
             NotebookMode_Click(this, new RoutedEventArgs());
@@ -289,9 +293,13 @@ public partial class MainWindow
         {
             if (closing || (NotebookPreviewMode.IsChecked != true && !splitNotebook))
                 return;
-            double total = NotebookEditorRow.ActualHeight + NotebookPreviewRow.ActualHeight;
-            if (total > 0)
-                PersistNotebookLayout(notebookLayout with { PreviewRatio = Math.Clamp(NotebookPreviewRow.ActualHeight / total, 0.15, 0.85) });
+            double primary = notebookLayout.SideBySide ? NotebookEditorColumn.ActualWidth : NotebookEditorRow.ActualHeight;
+            double secondary = notebookLayout.SideBySide ? NotebookPreviewColumn.ActualWidth : NotebookPreviewRow.ActualHeight;
+            if (primary + secondary > 0)
+            {
+                double ratio = Math.Clamp(secondary / (primary + secondary), 0.15, 0.85);
+                PersistNotebookLayout(notebookLayout.SideBySide ? notebookLayout with { HorizontalRatio = ratio } : notebookLayout with { PreviewRatio = ratio });
+            }
         }), DispatcherPriority.Loaded);
     }
 

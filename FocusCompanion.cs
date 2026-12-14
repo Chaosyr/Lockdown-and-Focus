@@ -394,6 +394,8 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Editorial slate", "Study", Default with { Background = "#1B2630", Toolbar = "#273746", Selection = "#3B4D5D", TextColor = "#F0F5FC", Accent = "#C3E0FF", Separator = "#6B8294", Typography = new WorkspaceTypography("Segoe UI", "Cambria", "Segoe UI", "Cambria", "Consolas") }),
             ("OLED terminal", "Near black", Default with { Background = "#080D0B", Toolbar = "#131D17", Selection = "#25352C", TextColor = "#F0F9F2", Accent = "#B7F1C8", Separator = "#527360", Typography = new WorkspaceTypography("Segoe UI", "Bahnschrift", "Consolas", "Segoe UI", "Consolas") }),
             ("OLED indigo ink", "Near black", Default with { Background = "#0B0B18", Toolbar = "#17172A", Selection = "#2A2A43", TextColor = "#F5F1FF", Accent = "#C5C5FF", Separator = "#66658B", Typography = new WorkspaceTypography("Segoe UI", "Constantia", "Consolas", "Constantia", "Consolas") }),
+            ("Quill and vellum", "Study", Default with { Background = "#241E18", Toolbar = "#342A22", Selection = "#493C30", TextColor = "#FFF4DF", Accent = "#F4D2A0", Separator = "#89725D", Typography = new WorkspaceTypography("Segoe UI", "Georgia", "Segoe UI", "Palatino Linotype", "Consolas") }),
+            ("OLED heather", "Near black", Default with { Background = "#100D16", Toolbar = "#1D1726", Selection = "#32283F", TextColor = "#F8F0FF", Accent = "#DCC4FF", Separator = "#79658B", Typography = new WorkspaceTypography("Segoe UI", "Constantia", "Segoe UI", "Constantia", "Consolas") }),
             // Researcher season palette source: background, panel, card, foreground, accent and emphasis.
             ("Researcher S01", "Researcher", Default with { Background = "#102933", Toolbar = "#0A1E27", Selection = "#183B44", TextColor = "#F5F1DF", Accent = "#79D6CD", Separator = "#28555E" }),
             ("Researcher S02", "Researcher", Default with { Background = "#212D27", Toolbar = "#16211B", Selection = "#303D30", TextColor = "#FAF3DE", Accent = "#D4DD97", Separator = "#43533B" }),
@@ -745,6 +747,26 @@ internal sealed class FocusLocalStore
     {
         if (!value.IsValid) throw new ArgumentException("Invalid workspace settings.", nameof(value));
         Write(Path.Combine(DirectoryPath, "workspace.json"), value);
+    }
+
+    /// <summary>Loads the global personal notebook lexicon, independently of task contents.</summary>
+    internal HashSet<string> LoadNotebookDictionary()
+    {
+        string path = Path.Combine(DirectoryPath, "notebook-dictionary.json");
+        if (!File.Exists(path)) return new(StringComparer.OrdinalIgnoreCase);
+        using var stream = File.OpenRead(path);
+        var words = JsonSerializer.Deserialize<string[]>(stream) ?? throw new FormatException("Invalid notebook dictionary.");
+        if (words.Any(word => !NotebookDictionary.IsWord(word))) throw new FormatException("Invalid personal word.");
+        return NotebookDictionary.ReadWords(words, out _);
+    }
+
+    /// <summary>Atomically persists validated personal words without altering manuscripts.</summary>
+    internal void SaveNotebookDictionary(IEnumerable<string> words)
+    {
+        var entries = words.ToArray();
+        if (entries.Any(word => !NotebookDictionary.IsWord(word))) throw new ArgumentException("Invalid personal word.", nameof(words));
+        Write(Path.Combine(DirectoryPath, "notebook-dictionary.json"),
+            NotebookDictionary.ReadWords(entries, out _).OrderBy(word => word, StringComparer.OrdinalIgnoreCase).ToArray());
     }
 
     /// <summary>Loads named theme favorites independently of accepted colors and task settings.</summary>

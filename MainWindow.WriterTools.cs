@@ -72,8 +72,7 @@ public partial class MainWindow
     {
         bool preview = !splitNotebook && NotebookPreviewMode.IsChecked == true;
         bool lower = preview || splitNotebook;
-        NotebookEditorRow.Height = new GridLength(lower ? 1 - notebookLayout.PreviewRatio : 1, GridUnitType.Star);
-        NotebookPreviewRow.Height = new GridLength(lower ? notebookLayout.PreviewRatio : 0, lower ? GridUnitType.Star : GridUnitType.Pixel);
+        ApplyNotebookSplitGeometry(lower);
         NotebookPreviewSplitter.Visibility = lower ? Visibility.Visible : Visibility.Collapsed;
         NotebookPreview.Visibility = preview && NotebookRichMode.IsChecked != true ? Visibility.Visible : Visibility.Collapsed;
         NotebookSecondPanel.Visibility = splitNotebook ? Visibility.Visible : Visibility.Collapsed;

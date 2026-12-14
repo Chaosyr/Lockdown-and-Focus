@@ -1063,7 +1063,7 @@ public partial class MainWindow : Window
         if (notebookDragTarget is null || closing || NotebookPanel.Visibility != Visibility.Visible)
             return;
         notebookDragTarget = NotebookLayoutMath.DragWidth(notebookDragWidth, notebookDragOrigin,
-            Mouse.GetPosition(WorkspaceContent).X, WorkspaceContent.ActualWidth);
+            Mouse.GetPosition(WorkspaceContent).X, WorkspaceContent.ActualWidth, notebookLayout.DockLeft);
         NotebookResizeHint.Text = $"Width: {notebookDragTarget.Value:0} DIP · release to apply";
     }
 
@@ -1088,7 +1088,7 @@ public partial class MainWindow : Window
             e.Key is not (Key.Left or Key.Right))
             return;
         double current = NotebookColumn.Width.Value;
-        notebookWidth = NotebookLayoutMath.Clamp(current + (e.Key == Key.Left ? 24 : -24), WorkspaceContent.ActualWidth);
+        notebookWidth = NotebookLayoutMath.Clamp(current + ((e.Key == Key.Left) != notebookLayout.DockLeft ? 24 : -24), WorkspaceContent.ActualWidth);
         ResizeNotebook(notebookWidth);
         PersistNotebookLayout(notebookLayout with { Width = Math.Clamp(notebookWidth, 220, 4096) });
         e.Handled = true;
@@ -1164,7 +1164,7 @@ public partial class MainWindow : Window
             return;
         try
         {
-            NotebookActivePaneLabel.Text = splitNotebook ? "Tools: " + ActiveNotebookPage().Title + (secondNotebookTarget ? " (lower pane)" : " (upper pane)") : "";
+            NotebookActivePaneLabel.Text = splitNotebook ? "Tools: " + ActiveNotebookPage().Title + NotebookPaneLabel() : "";
             string source = ActiveNotebookSource.Text;
             if (!string.Equals(notebookCountSource, source, StringComparison.Ordinal))
             {

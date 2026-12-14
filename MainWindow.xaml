@@ -247,8 +247,8 @@
         </DockPanel>
         <Grid x:Name="WorkspaceContent" SizeChanged="NotebookLayout_SizeChanged">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition x:Name="WorkspaceToolColumn" Width="*"/>
+                <ColumnDefinition x:Name="WorkspaceDividerColumn" Width="Auto"/>
                 <ColumnDefinition x:Name="NotebookColumn" Width="0"/>
             </Grid.ColumnDefinitions>
             <ContentControl x:Name="MainContentFrame" Grid.Column="0" Margin="16" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
@@ -338,7 +338,7 @@
                             <CheckBox x:Name="NotebookSpellCheckToggle" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
                                       Content="Spelling" Click="NotebookSpellCheck_Click" Margin="0,0,8,4"
                                       AutomationProperties.Name="Check notebook spelling"
-                                      ToolTip="Underline spelling errors in the source. Right-click a marked word for suggestions or Ignore All."/>
+                                      ToolTip="Check prose across available English dialects. Right-click for suggestions or Add to personal dictionary."/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Review spelling…" Click="NotebookSpellingReview_Click" ToolTip="Check the active page's prose and apply local spelling suggestions."/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="B" Tag="bold" FontWeight="Bold" Click="NotebookFormat_Click" ToolTip="Bold selection" AutomationProperties.Name="Bold"/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="I" Tag="italic" FontStyle="Italic" Click="NotebookFormat_Click" ToolTip="Italic selection" AutomationProperties.Name="Italic"/>
@@ -371,9 +371,14 @@
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition x:Name="NotebookEditorRow" Height="*"/>
-                            <RowDefinition Height="Auto"/>
+                            <RowDefinition x:Name="NotebookDividerRow" Height="Auto"/>
                             <RowDefinition x:Name="NotebookPreviewRow" Height="0"/>
                         </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition x:Name="NotebookEditorColumn" Width="*"/>
+                            <ColumnDefinition x:Name="NotebookPaneDividerColumn" Width="0"/>
+                            <ColumnDefinition x:Name="NotebookPreviewColumn" Width="0"/>
+                        </Grid.ColumnDefinitions>
                         <TextBox x:Name="NotebookText" UndoLimit="-1" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" AcceptsReturn="True" TextWrapping="Wrap"
                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Top"
                                  TextChanged="NotebookText_Changed" SelectionChanged="NotebookSelection_Changed"

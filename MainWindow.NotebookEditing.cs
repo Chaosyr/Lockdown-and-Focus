@@ -30,6 +30,7 @@ public partial class MainWindow
     /// <summary>Wires both raw and formatted surfaces to common page-aware tools and local spelling.</summary>
     private void InitializeNotebookEditing()
     {
+        LoadPersonalDictionary();
         foreach (var item in new[] { (Source: NotebookText, Rich: NotebookRichPrimary, Second: false), (Source: NotebookSecondText, Rich: NotebookRichSecond, Second: true) })
         {
             item.Source.GotKeyboardFocus += (_, _) => SetNotebookTarget(item.Second, false);
@@ -100,6 +101,9 @@ public partial class MainWindow
                 var spelling = new MenuItem { Header = "Review spelling…" };
                 spelling.Click += (_, _) => NotebookSpellingReview_Click(this, new RoutedEventArgs());
                 menu.Items.Add(spelling);
+                var dictionary = new MenuItem { Header = "Personal dictionary…" };
+                dictionary.Click += (_, _) => ShowPersonalDictionary();
+                menu.Items.Add(dictionary);
             };
         }
     }
@@ -111,8 +115,7 @@ public partial class MainWindow
         formattedStates.Clear();
         NotebookRichMode.IsChecked = false;
         NotebookPreviewMode.IsChecked = false;
-        NotebookEditorRow.Height = new GridLength(1, GridUnitType.Star);
-        NotebookPreviewRow.Height = new GridLength(0);
+        ApplyNotebookSplitGeometry(false);
         NotebookPreview.Visibility = NotebookPreviewSplitter.Visibility = Visibility.Collapsed;
         NotebookSecondPanel.Visibility = Visibility.Collapsed;
         ApplyFormattedLayout(false);
@@ -120,6 +123,7 @@ public partial class MainWindow
         NotebookRichSecond.Document = new FlowDocument();
         foreach (var probe in spellingProbes.Values) probe.Clear();
         spellingSources.Clear();
+        dialectAcceptance.Clear();
         foreach (var adorner in spellingAdorners.Values) adorner.SetErrors(Array.Empty<(int, int)>());
     }
 
@@ -139,7 +143,7 @@ public partial class MainWindow
         if (activeTask is not null && !closing && !synchronizingNotebook)
         {
             NotebookActivePaneLabel.Text = splitNotebook ? "Tools: " + ActiveNotebookPage().Title +
-                (secondNotebookTarget ? " (lower pane)" : " (upper pane)") : "";
+                NotebookPaneLabel() : "";
             QueueNotebookAnalysis();
         }
     }
@@ -155,7 +159,7 @@ public partial class MainWindow
     private void ApplyFormattedLayout(bool preview)
     {
         bool rich = NotebookRichMode.IsChecked == true;
-        Grid.SetRow(NotebookRichPrimary, preview ? 2 : 0);
+        PositionNotebookSecondary(NotebookRichPrimary, preview);
         NotebookRichPrimary.Visibility = rich ? Visibility.Visible : Visibility.Collapsed;
         NotebookText.Visibility = !rich || preview ? Visibility.Visible : Visibility.Collapsed;
         NotebookRichSecond.Visibility = rich && splitNotebook ? Visibility.Visible : Visibility.Collapsed;
@@ -321,7 +325,7 @@ public partial class MainWindow
     {
         if (!spellingProbes.TryGetValue(source, out var probe))
         {
-            probe = new TextBox { Language = source.Language, AcceptsReturn = true };
+            probe = new TextBox { Language = System.Windows.Markup.XmlLanguage.GetLanguage("en-US"), AcceptsReturn = true };
             probe.SpellCheck.IsEnabled = true;
             spellingProbes[source] = probe;
         }
@@ -334,14 +338,14 @@ public partial class MainWindow
     }
 
     /// <summary>Collects native spelling ranges inside a source interval, with no document-length ceiling.</summary>
-    private static IEnumerable<(int Start, int Length)> SpellingRanges(TextBox probe, int start, int end)
+    private IEnumerable<(int Start, int Length)> SpellingRanges(TextBox probe, int start, int end)
     {
         for (int index = start; index < end;)
         {
             int next = probe.GetNextSpellingErrorCharacterIndex(index, LogicalDirection.Forward);
             if (next < 0 || next >= end) yield break;
             int length = probe.GetSpellingErrorLength(next);
-            if (length > 0) yield return (next, length);
+            if (length > 0 && !AcceptEnglishVariant(probe.Text, next, length)) yield return (next, length);
             index = next + Math.Max(1, length);
         }
     }
@@ -404,7 +408,7 @@ public partial class MainWindow
                     var probe = SpellingProbe(source);
                     var error = probe.GetSpellingError(position);
                     int start = probe.GetSpellingErrorStart(position), length = probe.GetSpellingErrorLength(position);
-                    if (error is not null && start >= 0 && length > 0)
+                    if (error is not null && start >= 0 && length > 0 && !AcceptEnglishVariant(probe.Text, start, length))
                     {
                         string expected = source.Text;
                         foreach (string suggestion in error.Suggestions)
@@ -413,6 +417,10 @@ public partial class MainWindow
                             item.Click += (_, _) => CorrectNotebookSpelling(source, expected, start, length, suggestion);
                             menu.Items.Add(item);
                         }
+                        string word = NotebookDictionary.WordAt(probe.Text, start, length);
+                        var accept = new MenuItem { Header = $"Add '{word}' to personal dictionary", IsEnabled = NotebookDictionary.IsWord(word) };
+                        accept.Click += (_, _) => AddPersonalWord(word);
+                        menu.Items.Add(accept);
                         var ignore = new MenuItem { Header = "Ignore all in this session" };
                         ignore.Click += (_, _) => { error.IgnoreAll(); RefreshNotebookSpelling(); };
                         menu.Items.Add(ignore);
@@ -422,6 +430,10 @@ public partial class MainWindow
             }
             catch (Exception exception) { System.Diagnostics.Debug.WriteLine(exception.Message); }
         }
+        var dictionary = new MenuItem { Header = "Personal dictionary…" };
+        dictionary.Click += (_, _) => ShowPersonalDictionary();
+        menu.Items.Add(dictionary);
+        menu.Items.Add(new Separator());
         foreach (var command in new[] { ApplicationCommands.Cut, ApplicationCommands.Copy, ApplicationCommands.Paste, ApplicationCommands.SelectAll })
             menu.Items.Add(new MenuItem { Header = command.Text, Command = command, CommandTarget = source });
     }
@@ -443,9 +455,11 @@ public partial class MainWindow
             var dialog = WriterDialog("Review spelling", "Local spelling suggestions for the active notebook page.", out var panel);
             panel.Children.Add(new TextBlock { Text = original.Substring(next.Start, next.Length), TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold });
             string? replacement = null;
-            bool ignore = false;
+            bool ignore = false, acceptWord = false;
+            string word = NotebookDictionary.WordAt(probe.Text, next.Start, next.Length);
             foreach (string suggestion in error.Suggestions)
                 WriterAction(panel, suggestion, () => { replacement = suggestion; dialog.DialogResult = true; });
+            WriterAction(panel, $"Add '{word}' to personal dictionary", () => { acceptWord = true; dialog.DialogResult = true; }).IsEnabled = NotebookDictionary.IsWord(word);
             WriterAction(panel, "Ignore all in this session", () => { ignore = true; dialog.DialogResult = true; });
             WriterAction(panel, "Select in notebook", () => dialog.DialogResult = true);
             panel.Children.Add(new Button { Content = "Cancel", IsCancel = true });
@@ -453,7 +467,8 @@ public partial class MainWindow
             if (replacement is not null) CorrectNotebookSpelling(source, original, next.Start, next.Length, replacement);
             else
             {
-                if (ignore) error.IgnoreAll();
+                if (acceptWord) AddPersonalWord(word);
+                else if (ignore) error.IgnoreAll();
                 source.Select(next.Start, next.Length);
                 RestoreNotebookSelection();
                 RefreshNotebookSpelling();
