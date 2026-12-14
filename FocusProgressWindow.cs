@@ -3,6 +3,16 @@ using System.Windows.Controls;
 
 namespace Lockdown_and_Focus;
 
+/// <summary>Initial section of the shared focus tools editor.</summary>
+internal enum FocusToolsPage
+{
+    Progress,
+    Checklist,
+    ParkingLot,
+    BreaksAndHistory,
+    ResumeNote
+}
+
 /// <summary>
 /// Edits a private in-memory session checkpoint without changing the task configuration or exit rules.
 /// </summary>
@@ -18,7 +28,8 @@ internal sealed class FocusProgressWindow : Window
     /// <param name="current">Existing session checkpoint.</param>
     /// <param name="companion">Current checklist, notes and break preferences.</param>
     /// <param name="store">Local reusable checklist store.</param>
-    internal FocusProgressWindow(string task, FocusProgress current, FocusCompanion companion, FocusLocalStore store)
+    /// <param name="page">Initially selected section.</param>
+    internal FocusProgressWindow(string task, FocusProgress current, FocusCompanion companion, FocusLocalStore store, FocusToolsPage page = FocusToolsPage.Progress)
     {
         Result = current;
         CompanionResult = companion;
@@ -69,7 +80,8 @@ internal sealed class FocusProgressWindow : Window
             if (int.TryParse(target.Text, out int goal) && goal > 0 && int.TryParse(completed.Text, out int done) && done >= 0)
             {
                 bar.Value = Math.Clamp(100.0 * done / goal, 0, 100);
-                barLabel.Text = $"{done}/{goal} {unit.Text.Trim()} · {bar.Value:0}%";
+                barLabel.Text = $"{done}/{goal} {unit.Text.Trim()} · {bar.Value:0}% · " +
+                    (done >= goal ? "Goal reached" : $"{goal - done} remaining");
             }
             else
             {
@@ -295,6 +307,7 @@ internal sealed class FocusProgressWindow : Window
         root.Children.Add(footer);
         root.Children.Add(tabs);
         Content = root;
+        tabs.SelectedIndex = (int)page;
     }
 
     /// <summary>Provides overflow scrolling for a focus tool tab.</summary>

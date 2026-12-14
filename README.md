@@ -261,3 +261,8 @@ Virtual alignment now waits for the collapsed Fluent application-controls layout
 
 
 Virtual presentation persistence: ordinary activation of Lockdown and Focus may make the fullscreen WPF surface obscure a previously aligned target. Each such activation permits one nonactivating normal Z-order adjustment of the verified target at unchanged geometry. Clicking the toolbar or the target retains normal independent keyboard focus, rather than forcing input back into the target. No continuous stacking enforcement, topmost change or unrelated-foreground adjustment occurs. Returning to the workspace after temporary suspension uses the same bounded presentation adjustment; returning to the target does not.
+
+
+### Reading and study checkpoint refinements
+
+Task home now includes a live optional checkpoint with next action, separate numerical goal and checklist indicators, remaining units, quick −1/+1/+5 progress, checklist completion and undo, voluntary break state and direct access to the relevant Focus Tools sections. This is self-reported progress, not a completion requirement. The configured-task filter is tucked into an optional expander with match count and Clear; it searches local task names, not the internet, and never switches tasks. Unrelated Focus Tools edits preserve the check-in deadline; saving a due footer check-in, changing the interval or reopening a completed goal reschedules it. Editing during a break uses the frozen break-start time so the later resume adjustment is applied only once.

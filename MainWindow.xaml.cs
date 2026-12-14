@@ -36,6 +36,8 @@ public partial class MainWindow : Window
     private readonly List<UserControl> toolRecency = new();
     /// <summary>Current task overview, separate from the configuration selector and cached tools.</summary>
     private ScrollViewer? sessionLanding;
+    /// <summary>Refreshes the live task overview without rebuilding its controls or disturbing keyboard focus.</summary>
+    private Action? refreshLanding;
     /// <summary>Current workspace-wide presentation mode, initialized from the saved default at startup and each new session.</summary>
     private bool compactView;
     /// <summary>Monotonic break scheduler.</summary>
@@ -159,11 +161,15 @@ public partial class MainWindow : Window
         QuickStepButton.ToolTip = nextStep >= 0 ? companion.Steps[nextStep].Text : null;
         UndoStepButton.Visibility = workspacePreferences.ShowNextAction && activeTask is not null && undoStepIndex >= 0 ? Visibility.Visible : Visibility.Collapsed;
         ParkThoughtButton.Visibility = workspacePreferences.ShowQuickCapture && activeTask is not null ? Visibility.Visible : Visibility.Collapsed;
+        ParkThoughtButton.ToolTip = string.IsNullOrWhiteSpace(companion.Parked) ? "Capture a thought in memory for this session." : "Capture another thought. The parking lot already contains notes; review them in Task home or Focus Tools.";
         QuickProgressButton.Visibility = activeTask is not null && progress.Target > 0 ? Visibility.Visible : Visibility.Collapsed;
         QuickProgressButton.IsEnabled = progress.Completed < 1000000;
+        QuickProgressButton.ToolTip = string.IsNullOrWhiteSpace(progress.Unit) ? "Record one completed unit." : "Record one completed unit of: " + progress.Unit;
         QuickDecrementButton.Visibility = QuickProgressButton.Visibility;
         QuickDecrementButton.IsEnabled = progress.Completed > 0;
         RefreshProgressStrip();
+        if (sessionLanding is not null && ReferenceEquals(MainContentFrame.Content, sessionLanding))
+            refreshLanding?.Invoke();
         RefreshHistoryIndicator();
         RefreshHistoryVisibility();
         ProgressButton.IsEnabled = activeTask is not null;
@@ -199,7 +205,7 @@ public partial class MainWindow : Window
         objective.Click += EditNextAction_Click;
         actions.Children.Add(objective);
         var plan = new Button { Content = "Focus tools…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
-        plan.Click += Progress_Click;
+        plan.Click += (_, _) => OpenFocusTools(FocusToolsPage.Progress);
         actions.Children.Add(plan);
         if (lastTool is not null && tabs.Values.Any(entry => ReferenceEquals(entry.View, lastTool)))
         {
@@ -208,6 +214,96 @@ public partial class MainWindow : Window
             actions.Children.Insert(0, resume);
         }
         panel.Children.Add(actions);
+
+        var checkpoint = new StackPanel { Margin = new Thickness(0, 8, 0, 12) };
+        checkpoint.Children.Add(new TextBlock { Text = "Your checkpoint", FontSize = 18, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
+        var nextLabel = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        checkpoint.Children.Add(nextLabel);
+        var goalLabel = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var goalBar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 6, Margin = new Thickness(0, 4, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(goalBar, "Recorded numerical goal");
+        checkpoint.Children.Add(goalLabel);
+        checkpoint.Children.Add(goalBar);
+        var counts = new WrapPanel();
+        var minus = new Button { Content = "−1", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        var plus = new Button { Content = "+1", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        var five = new Button { Content = "+5", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(minus, "Subtract one recorded unit");
+        System.Windows.Automation.AutomationProperties.SetName(plus, "Add one recorded unit");
+        System.Windows.Automation.AutomationProperties.SetName(five, "Add five recorded units");
+        minus.Click += (_, _) => AdjustQuickProgress(-1);
+        plus.Click += (_, _) => AdjustQuickProgress(1);
+        five.Click += (_, _) => AdjustQuickProgress(5);
+        counts.Children.Add(minus);
+        counts.Children.Add(plus);
+        counts.Children.Add(five);
+        var editGoal = new Button { Content = "Edit goal…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        editGoal.Click += (_, _) => OpenFocusTools(FocusToolsPage.Progress);
+        counts.Children.Add(editGoal);
+        checkpoint.Children.Add(counts);
+
+        var checklistLabel = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var checklistBar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 6, Margin = new Thickness(0, 4, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(checklistBar, "Recorded checklist progress");
+        checkpoint.Children.Add(checklistLabel);
+        checkpoint.Children.Add(checklistBar);
+        var checklistActions = new WrapPanel();
+        var complete = new Button { Content = "Complete next step", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        complete.Click += QuickStep_Click;
+        var undo = new Button { Content = "Undo", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        undo.Click += UndoStep_Click;
+        var editChecklist = new Button { Content = "Edit checklist…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        editChecklist.Click += (_, _) => OpenFocusTools(FocusToolsPage.Checklist);
+        checklistActions.Children.Add(complete);
+        checklistActions.Children.Add(undo);
+        checklistActions.Children.Add(editChecklist);
+        checkpoint.Children.Add(checklistActions);
+
+        var breakLabel = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
+        checkpoint.Children.Add(breakLabel);
+        var support = new WrapPanel();
+        var breakAction = new Button { Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        breakAction.Click += Break_Click;
+        var breakSettings = new Button { Content = "Break settings…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        breakSettings.Click += (_, _) => OpenFocusTools(FocusToolsPage.BreaksAndHistory);
+        var parking = new Button { Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        parking.Click += (_, _) => OpenFocusTools(FocusToolsPage.ParkingLot);
+        support.Children.Add(breakAction);
+        support.Children.Add(breakSettings);
+        support.Children.Add(parking);
+        checkpoint.Children.Add(support);
+        panel.Children.Add(checkpoint);
+
+        refreshLanding = () =>
+        {
+            int index = companion.NextStepIndex;
+            string step = index >= 0 ? companion.Steps[index].Text : "";
+            string next = string.IsNullOrWhiteSpace(progress.NextAction) ? step : progress.NextAction;
+            nextLabel.Text = string.IsNullOrWhiteSpace(next) ? "Next action: not set (optional)" : "Next action: " + next;
+            bool hasGoal = progress.Target > 0;
+            goalLabel.Text = hasGoal ? $"Goal: {progress.Completed}/{progress.Target} {progress.Unit} · " +
+                (progress.IsComplete ? "Goal reached" : $"{progress.Remaining} remaining") : "No numerical goal set.";
+            goalBar.Visibility = hasGoal ? Visibility.Visible : Visibility.Collapsed;
+            goalBar.Value = hasGoal ? Math.Clamp(100.0 * progress.Completed / progress.Target, 0, 100) : 0;
+            minus.Visibility = plus.Visibility = five.Visibility = hasGoal ? Visibility.Visible : Visibility.Collapsed;
+            minus.IsEnabled = progress.Completed > 0;
+            plus.IsEnabled = five.IsEnabled = progress.Completed < 1000000;
+            bool hasSteps = companion.Steps.Length > 0;
+            checklistLabel.Text = !hasSteps ? "No checklist set." : $"Checklist: {companion.CompletedSteps}/{companion.Steps.Length}" +
+                (index < 0 ? " · All steps checked" : "\nNext unchecked: " + step);
+            checklistBar.Visibility = hasSteps ? Visibility.Visible : Visibility.Collapsed;
+            checklistBar.Value = hasSteps ? 100.0 * companion.CompletedSteps / companion.Steps.Length : 0;
+            complete.Visibility = index >= 0 ? Visibility.Visible : Visibility.Collapsed;
+            undo.Visibility = undoStepIndex >= 0 ? Visibility.Visible : Visibility.Collapsed;
+            breakAction.Content = breaks.Started is not null ? "Resume work" : "Take a break";
+            TimeSpan elapsed = session.Elapsed;
+            breakLabel.Text = breaks.Started is TimeSpan start
+                ? $"On break · {ClockText(elapsed - start)} elapsed" + (breaks.Ends is TimeSpan end && end > elapsed ? $" · {Math.Ceiling((end - elapsed).TotalMinutes)} min suggested remaining" : " · Resume whenever ready")
+                : breaks.Due is TimeSpan due ? (due <= elapsed ? "Break suggested · take one whenever useful" : $"Next suggested break in {Math.Ceiling((due - elapsed).TotalMinutes)} min")
+                : "Break reminders off · breaks remain available";
+            parking.Content = string.IsNullOrWhiteSpace(companion.Parked) ? "Parking lot…" : "Review parked thoughts…";
+        };
+        refreshLanding();
         if (WhitelistIcons.Children.OfType<Button>().Any())
         {
             panel.Children.Add(new TextBlock { Text = "Open a task resource", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 8) });
@@ -452,12 +548,9 @@ public partial class MainWindow : Window
         int count = FocusProgress.AdjustCount(progress.Completed, change);
         if (count == progress.Completed)
             return;
-        bool wasComplete = progress.IsComplete;
+        var previous = progress;
         progress = progress with { Completed = count };
-        if (progress.IsComplete)
-            nextCheckIn = null;
-        else if (wasComplete && progress.CheckInMinutes > 0)
-            nextCheckIn = session.Elapsed + TimeSpan.FromMinutes(progress.CheckInMinutes);
+        nextCheckIn = progress.CheckInAfterEdit(previous, nextCheckIn, breaks.Started ?? session.Elapsed);
         SaveHistoryCheckpoint();
         RefreshSessionIndicators();
     }
@@ -527,11 +620,18 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Edits the current session's optional goal and check-in preference.</summary>
-    private void Progress_Click(object sender, RoutedEventArgs e)
+    private void Progress_Click(object sender, RoutedEventArgs e) => OpenFocusTools(FocusToolsPage.Progress, acknowledgeDue: true);
+
+    /// <summary>Opens a specific focus-tools section without resetting unrelated reminder deadlines.</summary>
+    /// <param name="page">Section to open.</param>
+    /// <param name="acknowledgeDue">Whether this entry point can acknowledge a currently due check-in on Save.</param>
+    private void OpenFocusTools(FocusToolsPage page, bool acknowledgeDue = false)
     {
         if (activeTask is null)
             return;
-        var dialog = new FocusProgressWindow(activeTask.TaskName, progress, companion, focusStore) { Owner = this };
+        bool due = acknowledgeDue && breaks.Started is null && nextCheckIn is TimeSpan deadline && session.Elapsed >= deadline;
+        var previous = progress;
+        var dialog = new FocusProgressWindow(activeTask.TaskName, progress, companion, focusStore, page) { Owner = this };
         if (WorkspaceDialog.Show(dialog, this) != true)
             return;
         progress = dialog.Result;
@@ -541,8 +641,7 @@ public partial class MainWindow : Window
         undoStepIndex = -1;
         if (intervalChanged && breaks.Started is null)
             breaks.Schedule(session.Elapsed, companion.WorkMinutes);
-        nextCheckIn = progress.CheckInMinutes > 0 && !progress.IsComplete ?
-            session.Elapsed + TimeSpan.FromMinutes(progress.CheckInMinutes) : null;
+        nextCheckIn = progress.CheckInAfterEdit(previous, nextCheckIn, breaks.Started ?? session.Elapsed, due);
         if (companion.RecordHistory)
             SaveHistoryCheckpoint();
         else if (wasRecording)
@@ -1084,6 +1183,7 @@ public partial class MainWindow : Window
         toolRecency.Clear();
         lastTool = null;
         sessionLanding = null;
+        refreshLanding = null;
         ResumeToolButton.Visibility = Visibility.Collapsed;
         WhitelistIcons.Children.Clear();
     }

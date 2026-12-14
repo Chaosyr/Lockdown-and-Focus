@@ -9,8 +9,16 @@
             <TextBlock x:Name="ActiveSessionHint" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,12" FontWeight="SemiBold"/>
             <Label Content="Display name (optional)" Target="{Binding ElementName=TextEntry}"/>
             <TextBox x:Name="TextEntry" TextChanged="NameChanged" FontSize="16" Padding="8" Margin="0,0,0,12"/>
-            <Label Content="Find a task" Target="{Binding ElementName=TaskFilter}"/>
-            <TextBox x:Name="TaskFilter" TextChanged="TaskFilterChanged" Padding="8" Margin="0,0,0,8" ToolTip="Filter task names without changing the active session."/>
+            <Expander x:Name="TaskSearch" Header="Filter configured tasks (optional)" IsExpanded="False" Margin="0,0,0,8">
+                <StackPanel Margin="0,8,0,0">
+                    <TextBlock Text="Search local task names to narrow the dropdown. This does not start or switch a task." TextWrapping="Wrap" Margin="0,0,0,6"/>
+                    <DockPanel>
+                        <Button x:Name="ClearFilterButton" DockPanel.Dock="Right" Content="Clear" Click="ClearFilter_Click" Padding="8,4" Margin="6,0,0,0"/>
+                        <TextBox x:Name="TaskFilter" TextChanged="TaskFilterChanged" Padding="8" AutomationProperties.Name="Filter configured task names"/>
+                    </DockPanel>
+                    <TextBlock x:Name="FilterCount" Margin="0,4,0,4" AutomationProperties.LiveSetting="Polite"/>
+                </StackPanel>
+            </Expander>
             <Label Content="Task" Target="{Binding ElementName=TaskDropdown}"/>
             <ComboBox x:Name="TaskDropdown" FontSize="16" Padding="8" DisplayMemberPath="TaskName" SelectionChanged="SelectionChanged"/>
             <TextBlock x:Name="Preview" TextWrapping="Wrap" Margin="0,12"/>

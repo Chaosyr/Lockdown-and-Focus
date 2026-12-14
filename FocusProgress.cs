@@ -16,6 +16,24 @@ internal sealed record FocusProgress(string Unit, int Target, int Completed, str
     /// <summary>Whether an explicitly defined numerical goal has been reached.</summary>
     internal bool IsComplete => Target > 0 && Completed >= Target;
 
+    /// <summary>Number of units remaining toward the optional goal, never negative.</summary>
+    internal int Remaining => Math.Max(0, Target - Completed);
+
+    /// <summary>Preserves an existing reminder unless its interval changes, the goal is reopened, or a due check-in is acknowledged.</summary>
+    /// <param name="previous">Checkpoint before the edit.</param>
+    /// <param name="deadline">Existing reminder deadline.</param>
+    /// <param name="workingElapsed">Session elapsed time, frozen at break start during a break.</param>
+    /// <param name="acknowledged">Whether the operator accepted a due check-in.</param>
+    /// <returns>Existing or new deadline; null when reminders are disabled or the goal is complete.</returns>
+    internal TimeSpan? CheckInAfterEdit(FocusProgress previous, TimeSpan? deadline, TimeSpan workingElapsed, bool acknowledged = false)
+    {
+        if (CheckInMinutes <= 0 || IsComplete)
+            return null;
+        if (deadline is null || previous.CheckInMinutes != CheckInMinutes || previous.IsComplete || acknowledged)
+            return workingElapsed + TimeSpan.FromMinutes(CheckInMinutes);
+        return deadline;
+    }
+
     /// <summary>Adjusts a recorded count while keeping it within the supported range.</summary>
     /// <param name="completed">Current count.</param>
     /// <param name="change">Signed change in units.</param>

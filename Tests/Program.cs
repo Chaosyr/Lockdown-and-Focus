@@ -294,3 +294,15 @@ var searchableTasks = FocusTasks.Parse(FocusTasks.Example).Tasks;
 Check(FocusTasks.FilterTasks(searchableTasks, "  STUD ").SequenceEqual(searchableTasks.Where(task => task.TaskName == "Study")), "case insensitive trimmed task search");
 Check(FocusTasks.FilterTasks(searchableTasks, "no matching task").Length == 0, "task search has no automatic fallback");
 Check(FocusTasks.FilterTasks(searchableTasks, " ").SequenceEqual(searchableTasks), "empty search preserves task order");
+
+
+// Check-in edits preserve the original deadline unless deliberately rescheduled.
+var reminderProgress = new FocusProgress("Pages", 25, 3, "Read", 25);
+var reminderDeadline = TimeSpan.FromMinutes(25);
+Check(reminderProgress.Remaining == 22 && (reminderProgress with { Completed = 30 }).Remaining == 0, "remaining units are nonnegative");
+Check((reminderProgress with { NextAction = "Read chapter 4" }).CheckInAfterEdit(reminderProgress, reminderDeadline, TimeSpan.FromMinutes(10)) == reminderDeadline, "unrelated edit preserves check-in");
+Check(reminderProgress.CheckInAfterEdit(reminderProgress, reminderDeadline, TimeSpan.FromMinutes(26), true) == TimeSpan.FromMinutes(51), "acknowledged check-in reschedules");
+Check((reminderProgress with { CheckInMinutes = 45 }).CheckInAfterEdit(reminderProgress, reminderDeadline, TimeSpan.FromMinutes(10)) == TimeSpan.FromMinutes(55), "interval change uses frozen break start");
+Check((reminderProgress with { Completed = 25 }).CheckInAfterEdit(reminderProgress, reminderDeadline, TimeSpan.FromMinutes(10)) is null, "goal completion clears check-in");
+Check(reminderProgress.CheckInAfterEdit(reminderProgress with { Completed = 25 }, null, TimeSpan.FromMinutes(10)) == TimeSpan.FromMinutes(35), "reopened goal schedules reminder");
+Check((reminderProgress with { CheckInMinutes = 0 }).CheckInAfterEdit(reminderProgress, reminderDeadline, TimeSpan.FromMinutes(10)) is null, "disabled reminder clears deadline");

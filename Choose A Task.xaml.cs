@@ -31,6 +31,21 @@ public partial class Choose_A_Task : UserControl
         TaskDropdown.ItemsSource = tasks;
         TaskDropdown.SelectedItem = FocusTasks.PreferredTask(tasks, current?.TaskName);
         UpdatePreview();
+        RefreshFilterCount();
+    }
+
+    /// <summary>Clears the optional name filter without selecting a replacement task.</summary>
+    private void ClearFilter_Click(object sender, RoutedEventArgs e) => TaskFilter.Clear();
+
+    /// <summary>Reports the number of matching configured task names.</summary>
+    private void RefreshFilterCount()
+    {
+        if (FilterCount is null || TaskFilter is null || ClearFilterButton is null || TaskSearch is null)
+            return;
+        int count = FocusTasks.FilterTasks(allTasks, TaskFilter.Text).Length;
+        FilterCount.Text = $"{count} of {allTasks.Count} configured tasks";
+        TaskSearch.Header = string.IsNullOrWhiteSpace(TaskFilter.Text) ? "Filter configured tasks (optional)" : $"Filter configured tasks ({count} of {allTasks.Count})";
+        ClearFilterButton.IsEnabled = TaskFilter.Text.Length > 0;
     }
 
     /// <summary>Filters the task selector without silently selecting a different task.</summary>
@@ -43,6 +58,7 @@ public partial class Choose_A_Task : UserControl
         TaskDropdown.ItemsSource = filtered;
         TaskDropdown.SelectedItem = selected is not null && filtered.Contains(selected) ? selected : null;
         UpdatePreview();
+        RefreshFilterCount();
     }
 
     /// <summary>Refreshes the task preview when selection changes.</summary>
