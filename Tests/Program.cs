@@ -40,3 +40,14 @@ Check(FocusProgress.TryCreate("pages", "5", "6", "", 0, out var complete) && com
 Check(!FocusProgress.TryCreate("pages", "-1", "0", "", 15, out _), "negative target rejected");
 Check(!FocusProgress.TryCreate("pages", "3", "oops", "", 15, out _), "invalid completed count rejected");
 Check(!FocusProgress.TryCreate("pages", "3", "0", "", 999, out _), "unsupported reminder rejected");
+
+var exitPrompts = new FocusExitPrompts();
+Check(FocusExitPrompts.Count == 32, "reflective exit template count");
+string lastPrompt = "";
+for (int index = 0; index < 100; index++)
+{
+    string nextPrompt = exitPrompts.Next("Raven", "Reading {chapter}", "exit");
+    Check(nextPrompt != lastPrompt && nextPrompt.Contains("Reading {chapter}") && nextPrompt.Contains("exit"), "fresh personalized exit statement");
+    lastPrompt = nextPrompt;
+}
+Check(exitPrompts.Next("Raven", "Reading", "end this session").Contains("end this session"), "session termination wording");

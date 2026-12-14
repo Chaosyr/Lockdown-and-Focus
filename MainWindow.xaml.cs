@@ -40,6 +40,8 @@ public partial class MainWindow : Window
     private bool allowClose;
     /// <summary>Prevents duplicate exit prompts during a close request.</summary>
     private bool exitPending;
+    /// <summary>Rotates ordinary reflective exit statements between attempts.</summary>
+    private readonly FocusExitPrompts exitPrompts = new();
     /// <summary>Foreground-scoped native shortcut filter.</summary>
     private readonly FocusKeyboardHook keyboardHook = new();
     /// <summary>Whether optional browser and keyboard restrictions remain active in this focus session.</summary>
@@ -578,7 +580,7 @@ public partial class MainWindow : Window
         string name = string.IsNullOrWhiteSpace(activeName) ? "Someone" : activeName;
         string task = activeTask?.TaskName ?? "General Session";
         string action = exit ? "exit" : "end this session";
-        string prompt = $"I, {name}, confirm that I have completed the given task; {task}, as well as I am able, and confirm that I am ready to {action}.";
+        string prompt = exitPrompts.Next(name, task, action);
         var dialog = new Window
         {
             Owner = this,

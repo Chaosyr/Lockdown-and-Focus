@@ -25,3 +25,5 @@ Run the application on Windows with the .NET 10 SDK and WebView2 Runtime. No che
 
 - Verify the full-width integrated toolbar strip with a single Configuration tab and many tools; no oversized padding, consistent tab sizes, visible selected underline, keyboard focus, and scrolling on overflow. Confirm the selector's task preview updates as the display name changes.
 - Verify progress is optional, new sessions reset it, switching tabs or changing a display name retains it, invalid numeric values are rejected, cancel preserves the checkpoint, due reminders are nonmodal, and reaching the target stops reminders. Verify exit and recovery are unaffected.
+
+- Open, cancel and reopen ordinary exit and session-end verification; check the statement varies between attempts, remains fixed while typing, includes the task and correct action, and handles punctuation/braces in task names. Verify the emergency prompt remains predictable and recovery is unchanged.

@@ -46,7 +46,7 @@ Choose an icon-and-label item in the original-style centered workspace toolbar. 
 
 ## How do I exit the app?
 
-Choose **⚙ Configuration**, then **Exit…**, or request a normal window close. Type the displayed statement to confirm. The ordinary exit statement is based on the original wording:
+Choose **⚙ Configuration**, then **Exit…**, or request a normal window close. Type the displayed statement to confirm. Ordinary exit and session termination randomly select from 32 reflective statements, including the original wording below. The statement remains fixed while the dialog is open; consecutive attempts use different templates. The separate emergency statement remains unchanged:
 
 > I, {name}, confirm that I have completed the given task; {task}, as well as I am able, and confirm that I am ready to exit.
 

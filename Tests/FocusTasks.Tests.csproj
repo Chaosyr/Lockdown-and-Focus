@@ -8,6 +8,7 @@
   <ItemGroup>
     <Compile Include="../FocusTasks.cs" Link="FocusTasks.cs" />
     <Compile Include="../FocusProgress.cs" Link="FocusProgress.cs" />
+    <Compile Include="../FocusExitPrompts.cs" Link="FocusExitPrompts.cs" />
     <Compile Include="../FocusShortcutRules.cs" Link="FocusShortcutRules.cs" />
   </ItemGroup>
 </Project>
