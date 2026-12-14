@@ -49,6 +49,31 @@ internal static class NotebookMarkup
         return cells.ToArray();
     }
 
+    /// <summary>Horizontal alignment used by notebook table cells.</summary>
+    internal enum ColumnAlignment
+    {
+        Left,
+        Center,
+        Right
+    }
+
+    /// <summary>Resolves notebook table alignment, centering unmarked headers and left-aligning their body cells.</summary>
+    /// <param name="marker">Validated Markdown column separator.</param>
+    /// <param name="header">Whether this cell belongs to the header row.</param>
+    /// <returns>Explicit alignment when present; otherwise the notebook's header or body default.</returns>
+    internal static ColumnAlignment ResolveAlignment(string marker, bool header)
+    {
+        bool left = marker.StartsWith(':');
+        bool right = marker.EndsWith(':');
+        if (left && right)
+            return ColumnAlignment.Center;
+        if (right)
+            return ColumnAlignment.Right;
+        if (left)
+            return ColumnAlignment.Left;
+        return header ? ColumnAlignment.Center : ColumnAlignment.Left;
+    }
+
     /// <summary>Recognizes a Markdown alignment marker: default, left, center or right.</summary>
     internal static bool IsAlignment(string marker)
     {

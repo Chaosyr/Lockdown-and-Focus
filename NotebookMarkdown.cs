@@ -122,8 +122,16 @@ internal static class NotebookMarkdown
         for (int index = 0; index < values.Length; index++)
         {
             string marker = alignment[index];
-            var paragraph = new Paragraph { Margin = new Thickness(0), TextAlignment = marker.EndsWith(':')
-                ? (marker.StartsWith(':') ? TextAlignment.Center : TextAlignment.Right) : TextAlignment.Left };
+            var paragraph = new Paragraph
+            {
+                Margin = new Thickness(0),
+                TextAlignment = NotebookMarkup.ResolveAlignment(marker, header) switch
+                {
+                    NotebookMarkup.ColumnAlignment.Center => TextAlignment.Center,
+                    NotebookMarkup.ColumnAlignment.Right => TextAlignment.Right,
+                    _ => TextAlignment.Left
+                }
+            };
             if (header)
                 paragraph.FontWeight = FontWeights.SemiBold;
             AddInline(paragraph, values[index]);

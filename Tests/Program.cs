@@ -31,6 +31,16 @@ Check(!FocusTasks.TryWorkspaceWebUri("https://example.com/" + new string('a', 65
 Check(NotebookMarkup.Cells("| A | B\\|C | D |").SequenceEqual(new[] { "A", "B|C", "D" }), "Markdown escaped table pipe");
 Check(new[] { "---", ":---", ":---:", "---:" }.All(NotebookMarkup.IsAlignment) &&
     !NotebookMarkup.IsAlignment("::---") && !NotebookMarkup.IsAlignment("--"), "Markdown table alignment markers");
+Check(NotebookMarkup.ResolveAlignment("---", true) == NotebookMarkup.ColumnAlignment.Center &&
+    NotebookMarkup.ResolveAlignment("---", false) == NotebookMarkup.ColumnAlignment.Left &&
+    NotebookMarkup.ResolveAlignment("-----", true) == NotebookMarkup.ColumnAlignment.Center &&
+    NotebookMarkup.ResolveAlignment("-----", false) == NotebookMarkup.ColumnAlignment.Left, "Markdown default centers headers and left-aligns body");
+foreach (bool header in new[] { true, false })
+{
+    Check(NotebookMarkup.ResolveAlignment(":---", header) == NotebookMarkup.ColumnAlignment.Left &&
+        NotebookMarkup.ResolveAlignment(":---:", header) == NotebookMarkup.ColumnAlignment.Center &&
+        NotebookMarkup.ResolveAlignment("---:", header) == NotebookMarkup.ColumnAlignment.Right, "Markdown explicit alignment overrides " + (header ? "header" : "body"));
+}
 Check(NotebookMarkup.Format("table", "").Contains("| --- | --- | --- |") &&
     NotebookMarkup.Format("align", ":---") == ":---:" && NotebookMarkup.Format("align", "---:") == "---", "Markdown formatter table defaults and alignment cycle");
 Check(FocusTasks.Parse("Study,\"[Site:https://example.com]\",Read,").Tasks.Count == 1, "quoted tool field");
