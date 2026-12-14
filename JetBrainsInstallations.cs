@@ -90,9 +90,37 @@ internal static class JetBrainsInstallations
             }
         }
 
-        foreach (string root in new[] { Path.Combine(programFiles, "JetBrains"), Path.Combine(programFilesX86, "JetBrains"),
-            Path.Combine(local, "Programs"), Path.Combine(local, "Programs", "JetBrains") }.Distinct(StringComparer.OrdinalIgnoreCase))
+        var roots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string directory in new[] { programFiles, programFilesX86, local })
         {
+            if (string.IsNullOrWhiteSpace(directory))
+                continue;
+            roots.Add(Path.Combine(directory, "JetBrains"));
+            if (directory == local)
+            {
+                roots.Add(Path.Combine(directory, "Programs"));
+                roots.Add(Path.Combine(directory, "Programs", "JetBrains"));
+            }
+        }
+
+        // Custom installations often share a JetBrains directory at the root of a local drive.
+        // Check only that named directory, not the entire drive or network/removable volumes.
+        foreach (DriveInfo drive in DriveInfo.GetDrives())
+        {
+            try
+            {
+                if (drive.DriveType == DriveType.Fixed && drive.IsReady)
+                    roots.Add(Path.Combine(drive.RootDirectory.FullName, "JetBrains"));
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // A volume can disappear or become inaccessible during discovery.
+            }
+        }
+
+        foreach (string root in roots)
+        {
+            CheckDirectory(root);
             foreach (string directory in Children(root).Where(directory => ProductFolder(Path.GetFileName(directory))))
                 CheckDirectory(directory);
         }
