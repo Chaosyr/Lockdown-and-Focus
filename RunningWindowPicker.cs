@@ -86,7 +86,10 @@ internal sealed class RunningWindowPicker : Window
                 list.ItemsSource = visible;
                 foreach (var choice in visible)
                     if (selected.Contains((choice.Entry.Id, choice.Entry.StartTime, choice.Entry.Handle)) || (first && multiple))
-                        list.SelectedItems.Add(choice);
+                    {
+                        if (multiple) list.SelectedItems.Add(choice);
+                        else list.SelectedItem = choice;
+                    }
                 if (first && !multiple && visible.Length > 0) list.SelectedIndex = 0;
             }
             finally { updating = false; }
