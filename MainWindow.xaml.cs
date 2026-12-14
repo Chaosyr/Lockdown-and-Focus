@@ -61,7 +61,7 @@ public partial class MainWindow : Window
     /// <summary>Current task, if a session is active.</summary>
     private FocusTask? activeTask;
     /// <summary>Last entered display name.</summary>
-    private string activeName = "";
+    private string activeName = FocusTasks.DefaultDisplayName;
     /// <summary>Whether shutdown has started.</summary>
     private bool closing;
     /// <summary>Whether normal exit has been confirmed or emergency recovery requested.</summary>
@@ -639,7 +639,7 @@ public partial class MainWindow : Window
                 AddToolTab(button);
             }
         }
-        activeName = name;
+        activeName = FocusTasks.ResolveDisplayName(name);
         InstructionsTitle.Text = "Your Task: " + Personalize(task.TaskName);
         InstructionsTextBlock.Text = Personalize(task.Instructions);
         ApplyCompactLayout();
@@ -658,7 +658,7 @@ public partial class MainWindow : Window
     /// <summary>Expands the original display-name placeholder.</summary>
     /// <param name="text">Task text.</param>
     /// <returns>Personalized instructions.</returns>
-    private string Personalize(string text) => text.Replace("%PreficedToBeCalled%", string.IsNullOrWhiteSpace(activeName) ? "there" : activeName);
+    private string Personalize(string text) => FocusTasks.Personalize(text, activeName);
 
     /// <summary>Creates a labelled toolbar button with an optional associated file icon.</summary>
     /// <param name="name">Visible tool title.</param>
@@ -1072,7 +1072,7 @@ public partial class MainWindow : Window
     /// <returns>True only when the operator explicitly confirms the displayed statement.</returns>
     private bool ConfirmExitPrompt(bool exit)
     {
-        string name = string.IsNullOrWhiteSpace(activeName) ? "Someone" : activeName;
+        string name = FocusTasks.ResolveDisplayName(activeName);
         string task = activeTask?.TaskName ?? "General Session";
         string action = exit ? "exit" : "end this session";
         string prompt = exitPrompts.Next(name, task, action);

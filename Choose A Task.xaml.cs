@@ -18,7 +18,7 @@ public partial class Choose_A_Task : UserControl
     public Choose_A_Task(List<FocusTask> tasks, FocusTask? current, string name)
     {
         InitializeComponent();
-        TextEntry.Text = name;
+        TextEntry.Text = FocusTasks.ResolveDisplayName(name);
         TaskDropdown.ItemsSource = tasks;
         TaskDropdown.SelectedItem = tasks.FirstOrDefault(task => task.TaskName == current?.TaskName) ?? tasks.FirstOrDefault();
         UpdatePreview();
@@ -38,13 +38,13 @@ public partial class Choose_A_Task : UserControl
         var task = TaskDropdown.SelectedItem as FocusTask;
         ConfirmButton.IsEnabled = task is not null;
         Preview.Text = task is null ? "No valid tasks. Use Edit tasks to create or repair the configuration." :
-            task.Instructions.Replace("%PreficedToBeCalled%", string.IsNullOrWhiteSpace(TextEntry.Text) ? "there" : TextEntry.Text.Trim()) + $"\n\n{task.Tools.Count} configured tools.";
+            FocusTasks.Personalize(task.Instructions, TextEntry.Text) + $"\n\n{task.Tools.Count} configured tools.";
     }
 
     /// <summary>Starts the selected task, if any.</summary>
     private void Confirm_Click(object sender, RoutedEventArgs e)
     {
         if (TaskDropdown.SelectedItem is FocusTask task)
-            OnTaskConfirmed?.Invoke(task, TextEntry.Text.Trim());
+            OnTaskConfirmed?.Invoke(task, FocusTasks.ResolveDisplayName(TextEntry.Text));
     }
 }

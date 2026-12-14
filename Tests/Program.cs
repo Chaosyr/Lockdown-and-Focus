@@ -227,3 +227,8 @@ try
     Check((int)ApplicationPresentationMode.NativeEmbedding == 0 && (int)ApplicationPresentationMode.GraphicsCapture == 1 && (int)ApplicationPresentationMode.DesktopCompatibility == 2, "legacy presentation preference values");
 }
 finally { if (Directory.Exists(virtualPreferenceRoot)) Directory.Delete(virtualPreferenceRoot, true); }
+
+Check(FocusTasks.ResolveDisplayName(null) == "Someone" && FocusTasks.ResolveDisplayName("  ") == "Someone", "default display name");
+Check(FocusTasks.ResolveDisplayName(" Raven ") == "Raven", "trim explicit display name");
+Check(FocusTasks.Personalize("Hey there %PreficedToBeCalled%", "") == "Hey there Someone", "default personalized instructions");
+Check(FocusTasks.Personalize("%PreficedToBeCalled% / %PreficedToBeCalled%", "Raven") == "Raven / Raven", "explicit personalized instructions");

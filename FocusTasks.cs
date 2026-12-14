@@ -25,6 +25,20 @@ public sealed record FocusTask(string TaskName, IReadOnlyList<FocusTool> Tools, 
 /// </summary>
 internal static class FocusTasks
 {
+    /// <summary>Default display name when the operator does not supply one.</summary>
+    internal const string DefaultDisplayName = "Someone";
+
+    /// <summary>Resolves an optional display name consistently throughout the workspace.</summary>
+    /// <param name="name">User-entered name, which may be empty or whitespace.</param>
+    /// <returns>The trimmed name or the default display name.</returns>
+    internal static string ResolveDisplayName(string? name) => string.IsNullOrWhiteSpace(name) ? DefaultDisplayName : name.Trim();
+
+    /// <summary>Expands the legacy display-name placeholder without modifying the authored task.</summary>
+    /// <param name="text">Original task text.</param>
+    /// <param name="name">Optional display name.</param>
+    /// <returns>Personalized text.</returns>
+    internal static string Personalize(string text, string? name) => text.Replace("%PreficedToBeCalled%", ResolveDisplayName(name));
+
     /// <summary>
     /// A useful initial configuration that does not launch programs automatically.
     /// </summary>
