@@ -404,8 +404,9 @@ public partial class Apps : UserControl, IDisposable
                                 !RunningApplications.Matches(launched, path, processStarted))
                                 throw new InvalidOperationException("The workspace or selected process is no longer available.");
                             PresentationPlaceholder.Visibility = Visibility.Hidden;
+                            DateTime alignmentProcessStarted = processStarted;
                             virtualView = new VirtualWindowPresentation(workspace, PresentationArea, handle, launched.Id,
-                                message =>
+                                () => RunningApplications.Matches(launched, path, alignmentProcessStarted), message =>
                                 {
                                     // A spontaneous stop closes the region before showing any placeholder.
                                     try

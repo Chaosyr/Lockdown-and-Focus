@@ -23,6 +23,8 @@ internal sealed class VirtualWindowPresentation : IDisposable
     private readonly IntPtr target;
     private readonly int processId;
     private readonly Action<string> stopped;
+    /// <summary>Revalidates exact executable and process creation identity before geometry operations.</summary>
+    private readonly Func<bool> identityMatches;
     private readonly DispatcherTimer timer;
     private readonly Bounds original;
     private Bounds aligned;
@@ -36,14 +38,16 @@ internal sealed class VirtualWindowPresentation : IDisposable
     /// <param name="area">Rectangular presentation area inside the workspace.</param>
     /// <param name="target">Verified independent native window.</param>
     /// <param name="processId">Expected target process identifier.</param>
+    /// <param name="identityMatches">Read-only verification of the original executable and process creation time.</param>
     /// <param name="stopped">UI notification after alignment stops.</param>
-    internal VirtualWindowPresentation(Window workspace, FrameworkElement area, IntPtr target, int processId, Action<string> stopped)
+    internal VirtualWindowPresentation(Window workspace, FrameworkElement area, IntPtr target, int processId, Func<bool> identityMatches, Action<string> stopped)
     {
         this.workspace = workspace;
         this.area = area;
         this.target = target;
         this.processId = processId;
         this.stopped = stopped;
+        this.identityMatches = identityMatches;
         workspaceHandle = new WindowInteropHelper(workspace).Handle;
         timer = new DispatcherTimer(DispatcherPriority.Normal, workspace.Dispatcher) { Interval = TimeSpan.FromMilliseconds(150) };
         timer.Tick += CheckAlignment;
@@ -83,7 +87,7 @@ internal sealed class VirtualWindowPresentation : IDisposable
     }
 
     /// <summary>Checks the exact window identity and normal, usable top-level state.</summary>
-    private bool IsNormalTarget() => RunningApplications.IsCandidate(target, processId) &&
+    private bool IsNormalTarget() => identityMatches() && RunningApplications.IsCandidate(target, processId) &&
         IsWindowEnabled(target) && !IsIconic(target) && !IsZoomed(target) && !IsTopmost(target);
 
     /// <summary>Checks DPI awareness without changing either process's awareness.</summary>
