@@ -111,7 +111,40 @@ internal sealed class FocusBreakClock
 /// <summary>Opted-in session summary, without display names, notes, browsing or keyboard activity.</summary>
 internal sealed record FocusSessionRecord(Guid Id, string Task, DateTimeOffset Started, DateTimeOffset Ended,
     long ElapsedSeconds, long BreakSeconds, int BreakCount, string Unit, int Target, int Completed,
-    int Steps, int CompletedSteps, string Outcome);
+    int Steps, int CompletedSteps, string Outcome)
+{
+    /// <summary>Outcome marker for an unfinished checkpoint.</summary>
+    internal const string InProgress = "In progress";
+
+    /// <summary>Originating process identifier for live checkpoint detection.</summary>
+    public int OwnerProcessId { get; init; }
+
+    /// <summary>Originating process creation time in UTC ticks.</summary>
+    public long OwnerStartedTicks { get; init; }
+
+    /// <summary>Distinguishes ongoing and interrupted checkpoints without asserting completion.</summary>
+    /// <param name="ownerAlive">Verified process status, or null when unknown.</param>
+    /// <returns>Display outcome.</returns>
+    internal string DisplayOutcome(bool? ownerAlive) => Outcome != InProgress ? Outcome :
+        ownerAlive == true ? "Ongoing" : ownerAlive == false ? "Interrupted (last checkpoint)" : "Unfinalized (owner unknown)";
+
+    /// <summary>Determines whether the original process still exists, accounting for PID reuse.</summary>
+    /// <returns>Verified owner status, or null if unavailable.</returns>
+    internal bool? OwnerAlive()
+    {
+        if (OwnerProcessId <= 0 || OwnerStartedTicks <= 0)
+            return null;
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById(OwnerProcessId);
+            return !process.HasExited && process.StartTime.ToUniversalTime().Ticks == OwnerStartedTicks;
+        }
+        catch (ArgumentException) { return false; }
+        catch (InvalidOperationException) { return false; }
+        catch (System.ComponentModel.Win32Exception) { return null; }
+        catch (NotSupportedException) { return null; }
+    }
+}
 
 /// <summary>Explicitly saved task defaults, excluding completed work and history consent.</summary>
 /// <param name="Unit">Default goal unit.</param>
@@ -171,6 +204,8 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
     public bool ExtendedShortcuts { get; init; }
     /// <summary>Whether future sessions mask standalone Windows-key Start menu activation.</summary>
     public bool MaskWindowsKey { get; init; }
+    /// <summary>Explicit opt-in to recording future sessions by default.</summary>
+    public bool RecordHistoryByDefault { get; init; }
     /// <summary>Workspace background.</summary>
     public string Background { get; init; } = "#202020";
     /// <summary>Toolbar surface.</summary>
@@ -257,6 +292,10 @@ internal sealed class FocusLocalStore
     /// <summary>Atomically writes a summary, with one file per session ID.</summary>
     /// <param name="record">Opted-in session summary.</param>
     internal void Save(FocusSessionRecord record) => Write(Path.Combine(DirectoryPath, "session-" + record.Id.ToString("N") + ".json"), record);
+
+    /// <summary>Deletes an individual session checkpoint.</summary>
+    /// <param name="id">Session identifier.</param>
+    internal void DeleteSession(Guid id) => File.Delete(Path.Combine(DirectoryPath, "session-" + id.ToString("N") + ".json"));
 
     /// <summary>Returns the 200 most recent readable summaries and a skipped-file count.</summary>
     /// <returns>History records and invalid file count.</returns>

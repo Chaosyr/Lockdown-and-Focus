@@ -132,12 +132,16 @@ internal sealed class WorkspacePreferencesWindow : Window
         behavior.Children.Add(windowsKey);
         behavior.Children.Add(new TextBlock { Text = "Attempts to prevent a tap of either Windows key from opening Start, without swallowing the modifier itself. Windows recovery and accessibility combinations remain available. This is best-effort and depends on Windows input handling.", TextWrapping = TextWrapping.Wrap });
 
+        var historyDefault = new CheckBox { Content = "Record local history by default in future sessions", IsChecked = current.RecordHistoryByDefault, Margin = new Thickness(0, 12, 0, 8) };
+        behavior.Children.Add(historyDefault);
+        behavior.Children.Add(new TextBlock { Text = "Optional persistent consent. History stays on this device; individual sessions can still opt out. No activity surveillance.", TextWrapping = TextWrapping.Wrap });
+
         WorkspacePreferences Read() => new((int)heading.Value, (int)margin.Value, next.IsChecked == true, helper.IsChecked == true, clock.IsChecked == true)
         {
             InstructionSize = (int)instructions.Value, ToolbarTextSize = (int)toolbarText.Value, IconSize = (int)icon.Value,
             TabSpacing = (int)spacing.Value, TabVerticalSpacing = (int)vertical.Value, DetailSize = (int)details.Value, FooterSize = (int)footerSize.Value,
             ShowIcons = icons.IsChecked == true, ShowQuickCapture = capture.IsChecked == true,
-            ShowProgressStrip = strip.IsChecked == true, StartCompact = compact.IsChecked == true, ExtendedShortcuts = shortcuts.IsChecked == true, MaskWindowsKey = windowsKey.IsChecked == true,
+            ShowProgressStrip = strip.IsChecked == true, StartCompact = compact.IsChecked == true, ExtendedShortcuts = shortcuts.IsChecked == true, MaskWindowsKey = windowsKey.IsChecked == true, RecordHistoryByDefault = historyDefault.IsChecked == true,
             Background = background.Text, Toolbar = toolbar.Text, Selection = selection.Text, TextColor = textColor.Text, Accent = accent.Text, Separator = separator.Text
         };
         void UpdatePreview()
@@ -198,7 +202,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             details.Value = value.DetailSize; footerSize.Value = value.FooterSize; margin.Value = value.ContentMargin;
             next.IsChecked = value.ShowNextAction; helper.IsChecked = value.ShowHelper; clock.IsChecked = value.ShowClock;
             icons.IsChecked = value.ShowIcons; capture.IsChecked = value.ShowQuickCapture;
-            strip.IsChecked = value.ShowProgressStrip; compact.IsChecked = value.StartCompact; shortcuts.IsChecked = value.ExtendedShortcuts; windowsKey.IsChecked = value.MaskWindowsKey;
+            strip.IsChecked = value.ShowProgressStrip; compact.IsChecked = value.StartCompact; shortcuts.IsChecked = value.ExtendedShortcuts; windowsKey.IsChecked = value.MaskWindowsKey; historyDefault.IsChecked = value.RecordHistoryByDefault;
             UpdatePreview();
         };
         var save = new Button { Content = "Save", IsDefault = true, Margin = new Thickness(0, 0, 8, 4) };

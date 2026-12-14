@@ -73,6 +73,17 @@ try
     store.Save(record);
     store.Save(record);
     Check(store.Read().Records.Length == 1, "one summary per session");
+    var checkpoint = record with { Outcome = FocusSessionRecord.InProgress, Completed = 2 };
+    store.Save(checkpoint);
+    Check(store.Read().Records.Single().Completed == 2, "checkpoint replaces previous record");
+    Check(checkpoint.DisplayOutcome(true) == "Ongoing" && checkpoint.DisplayOutcome(false).StartsWith("Interrupted") &&
+        checkpoint.DisplayOutcome(null).StartsWith("Unfinalized"), "checkpoint lifecycle labels");
+    store.Save(record);
+    Check(store.Read().Records.Single().DisplayOutcome(false) == "Ended session", "final outcome preserved");
+    store.DeleteSession(record.Id);
+    Check(store.Read().Records.Length == 0, "individual checkpoint deletion");
+    store.Save(record);
+    Check(!WorkspacePreferences.Default.RecordHistoryByDefault, "persistent recording opt-in");
     File.WriteAllText(Path.Combine(historyDir, "session-invalid.json"), "{");
     Check(store.Read().Skipped == 1, "invalid history isolated");
     var appearance = new WorkspacePreferences(28, 0, false, true, false);

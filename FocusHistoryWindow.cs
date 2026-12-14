@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 
 namespace Lockdown_and_Focus;
 
@@ -8,7 +9,10 @@ internal sealed class FocusHistoryWindow : Window
 {
     /// <summary>Creates a history viewer without creating new records.</summary>
     /// <param name="store">Local history store.</param>
-    internal FocusHistoryWindow(FocusLocalStore store)
+    /// <param name="current">Current opted-in session, even if a write failed.</param>
+    /// <param name="error">Most recent recording diagnostic.</param>
+    /// <param name="stopRecording">Revokes current session recording before deletion.</param>
+    internal FocusHistoryWindow(FocusLocalStore store, Func<FocusSessionRecord?> current, Func<string?> error, Action stopRecording)
     {
         Title = "Local focus history";
         Width = 840;
@@ -27,6 +31,8 @@ internal sealed class FocusHistoryWindow : Window
         var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         var clear = new Button { Content = "Delete history…", Margin = new Thickness(0, 6, 8, 0) };
         var close = new Button { Content = "Close", IsCancel = true, Margin = new Thickness(0, 6, 0, 0) };
+        var refresh = new Button { Content = "Refresh", Margin = new Thickness(0, 6, 8, 0) };
+        footer.Children.Add(refresh);
         footer.Children.Add(clear);
         footer.Children.Add(close);
         DockPanel.SetDock(footer, Dock.Bottom);
@@ -39,11 +45,17 @@ internal sealed class FocusHistoryWindow : Window
             try
             {
                 var (records, skipped) = store.Read();
-                list.ItemsSource = records.Select(record =>
+                var live = current();
+                var visible = records.Where(record => record.Id != live?.Id).ToList();
+                if (live is not null) visible.Insert(0, live);
+                list.ItemsSource = visible.Select(record =>
                     $"{record.Task} · {record.Ended.ToLocalTime():g}\n" +
                     $"Elapsed {TimeSpan.FromSeconds(record.ElapsedSeconds):g} · Breaks {record.BreakCount} ({TimeSpan.FromSeconds(record.BreakSeconds):g})\n" +
-                     $"Progress {record.Completed}/{record.Target} {record.Unit} · Checklist {record.CompletedSteps}/{record.Steps} · {record.Outcome}").ToArray();
-                status.Text = $"{records.Length} recent summaries. {skipped} unreadable files skipped. History stays on this device.";
+                     $"Progress {record.Completed}/{record.Target} {record.Unit} · Checklist {record.CompletedSteps}/{record.Steps} · {record.DisplayOutcome(record.Id == live?.Id ? true : record.Outcome == FocusSessionRecord.InProgress ? record.OwnerAlive() : null)}").ToArray();
+                status.Text = $"{records.Length} saved summaries (up to 200 shown). {skipped} unreadable files skipped. History stays on this device." +
+                    (live is null ? "" : "\nCurrent session displayed live; saved checkpoints are updated every 30 seconds.") +
+                    (error() is { } problem ? "\n" + problem : "") +
+                    (visible.Count == 0 ? "\nNo recorded sessions yet. Enable recording under Focus tools > Breaks & history." : "");
             }
             catch (Exception exception)
             {
@@ -52,13 +64,18 @@ internal sealed class FocusHistoryWindow : Window
         }
         clear.Click += (_, _) =>
         {
-            if (!FocusDialog.Confirm(this, "Delete all stored session summaries? Reusable checklists will remain.", "Delete local history"))
+            if (!FocusDialog.Confirm(this, "Delete all stored session summaries and stop recording the current session? Reusable checklists will remain. Future-session recording preference is unchanged.", "Delete local history"))
                 return;
-            try { store.ClearHistory(); Refresh(); }
+            try { stopRecording(); store.ClearHistory(); Refresh(); }
             catch (Exception exception) { status.Text = "Could not delete history: " + exception.Message; }
         };
+        refresh.Click += (_, _) => Refresh();
+        var refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        refreshTimer.Tick += (_, _) => Refresh();
+        Closed += (_, _) => refreshTimer.Stop();
         close.Click += (_, _) => Close();
         Content = root;
         Refresh();
+        refreshTimer.Start();
     }
 }

@@ -42,6 +42,14 @@ public partial class MainWindow : Window
     private WorkspacePreferences workspacePreferences = WorkspacePreferences.Default;
     /// <summary>Identity of the current focus session.</summary>
     private Guid focusSessionId;
+    /// <summary>Elapsed time of the next periodic history write.</summary>
+    private TimeSpan historyDue;
+    /// <summary>Time of the most recent successful checkpoint.</summary>
+    private DateTimeOffset? historySaved;
+    /// <summary>Most recent history storage failure.</summary>
+    private string? historyError;
+    /// <summary>Process creation identity used for interrupted-session detection.</summary>
+    private readonly long historyOwnerStarted = CurrentProcessStarted();
     /// <summary>Wall-clock start for history summaries.</summary>
     private DateTimeOffset focusSessionStarted;
     /// <summary>Reason for closing an active session.</summary>
@@ -83,7 +91,12 @@ public partial class MainWindow : Window
                 EmergencyExit();
             }
         };
-        timer.Tick += (_, _) => RefreshSessionIndicators();
+        timer.Tick += (_, _) =>
+        {
+            if (!closing && activeTask is not null && companion.RecordHistory && session.Elapsed >= historyDue)
+                SaveHistoryCheckpoint();
+            RefreshSessionIndicators();
+        };
         timer.Start();
         Closed += (_, _) =>
         {
@@ -121,6 +134,7 @@ public partial class MainWindow : Window
         QuickProgressButton.Visibility = activeTask is not null && progress.Target > 0 ? Visibility.Visible : Visibility.Collapsed;
         QuickProgressButton.IsEnabled = progress.Completed < 1000000;
         RefreshProgressStrip();
+        RefreshHistoryIndicator();
         ProgressButton.IsEnabled = activeTask is not null;
         BreakButton.IsEnabled = activeTask is not null;
         BreakButton.Content = breaks.Ends is TimeSpan end ? (end > session.Elapsed ? $"Resume ({(int)Math.Ceiling((end - session.Elapsed).TotalMinutes)} min)" : "Resume (break elapsed)") :
@@ -225,6 +239,7 @@ public partial class MainWindow : Window
         progress = progress with { Completed = progress.Completed + 1 };
         if (progress.IsComplete)
             nextCheckIn = null;
+        SaveHistoryCheckpoint();
         RefreshSessionIndicators();
     }
 
@@ -236,6 +251,7 @@ public partial class MainWindow : Window
             return;
         companion = companion.SetStep(index, true);
         undoStepIndex = index;
+        SaveHistoryCheckpoint();
         RefreshSessionIndicators();
     }
 
@@ -246,6 +262,7 @@ public partial class MainWindow : Window
             return;
         companion = companion.SetStep(undoStepIndex, false);
         undoStepIndex = -1;
+        SaveHistoryCheckpoint();
         RefreshSessionIndicators();
     }
 
@@ -299,6 +316,7 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog() != true)
             return;
         progress = dialog.Result;
+        bool wasRecording = companion.RecordHistory;
         bool intervalChanged = companion.WorkMinutes != dialog.CompanionResult.WorkMinutes;
         companion = dialog.CompanionResult;
         undoStepIndex = -1;
@@ -306,6 +324,10 @@ public partial class MainWindow : Window
             breaks.Schedule(session.Elapsed, companion.WorkMinutes);
         nextCheckIn = progress.CheckInMinutes > 0 && !progress.IsComplete ?
             session.Elapsed + TimeSpan.FromMinutes(progress.CheckInMinutes) : null;
+        if (companion.RecordHistory)
+            SaveHistoryCheckpoint();
+        else if (wasRecording)
+            StopHistoryRecording();
         RefreshSessionIndicators();
     }
 
@@ -323,25 +345,103 @@ public partial class MainWindow : Window
         }
         else
             breaks.Start(session.Elapsed, companion.BreakMinutes);
+        SaveHistoryCheckpoint();
         RefreshSessionIndicators();
     }
 
-    /// <summary>Reviews local session history even when no task is active.</summary>
-    private void History_Click(object sender, RoutedEventArgs e) => new FocusHistoryWindow(focusStore) { Owner = this }.ShowDialog();
+    /// <summary>Reviews history without unloading the current tool.</summary>
+    private void History_Click(object sender, RoutedEventArgs e)
+    {
+        SaveHistoryCheckpoint();
+        new FocusHistoryWindow(focusStore, () => Snapshot(FocusSessionRecord.InProgress), () => historyError,
+            StopHistoryRecording) { Owner = this }.ShowDialog();
+        RefreshSessionIndicators();
+    }
 
-    /// <summary>Records only opted-in summaries, without making storage success an exit requirement.</summary>
-    /// <param name="outcome">Reason the session ended; not proof of completion.</param>
-    /// <returns>Storage diagnostic, or null.</returns>
-    private string? RecordFocusSession(string outcome)
+    /// <summary>Obtains the current process creation identity.</summary>
+    /// <returns>UTC ticks, or zero if unavailable.</returns>
+    private static long CurrentProcessStarted()
+    {
+        try
+        {
+            using var process = Process.GetCurrentProcess();
+            return process.StartTime.ToUniversalTime().Ticks;
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine("History process identity: " + exception.Message);
+            return 0;
+        }
+    }
+
+    /// <summary>Creates a session summary only when recording is enabled.</summary>
+    /// <param name="outcome">Checkpoint or final exit reason.</param>
+    /// <returns>Opted-in summary or null.</returns>
+    private FocusSessionRecord? Snapshot(string outcome)
     {
         if (activeTask is null || !companion.RecordHistory || focusSessionId == Guid.Empty)
             return null;
+        TimeSpan elapsed = session.Elapsed;
+        return new FocusSessionRecord(focusSessionId, activeTask.TaskName, focusSessionStarted,
+            DateTimeOffset.Now, (long)elapsed.TotalSeconds, (long)breaks.TotalAt(elapsed).TotalSeconds,
+            breaks.Count, progress.Unit, progress.Target, progress.Completed, companion.Steps.Length, companion.CompletedSteps, outcome)
+        {
+            OwnerProcessId = Environment.ProcessId,
+            OwnerStartedTicks = historyOwnerStarted
+        };
+    }
+
+    /// <summary>Updates the current checkpoint and schedules the next periodic attempt.</summary>
+    private void SaveHistoryCheckpoint()
+    {
+        if (activeTask is null || !companion.RecordHistory || closing)
+            return;
+        historyDue = session.Elapsed + TimeSpan.FromSeconds(30);
+        historyError = RecordFocusSession(FocusSessionRecord.InProgress);
+        RefreshHistoryIndicator();
+    }
+
+    /// <summary>Revokes current-session consent and removes its saved checkpoint.</summary>
+    private void StopHistoryRecording()
+    {
+        companion = companion with { RecordHistory = false };
+        historySaved = null;
         try
         {
-            TimeSpan elapsed = session.Elapsed;
-            focusStore.Save(new FocusSessionRecord(focusSessionId, activeTask.TaskName, focusSessionStarted,
-                DateTimeOffset.Now, (long)elapsed.TotalSeconds, (long)breaks.TotalAt(elapsed).TotalSeconds,
-                breaks.Count, progress.Unit, progress.Target, progress.Completed, companion.Steps.Length, companion.CompletedSteps, outcome));
+            if (focusSessionId != Guid.Empty)
+                focusStore.DeleteSession(focusSessionId);
+            historyError = null;
+        }
+        catch (Exception exception)
+        {
+            historyError = "Recording stopped, but checkpoint deletion failed: " + exception.Message;
+        }
+        RefreshHistoryIndicator();
+    }
+
+    /// <summary>Shows history state and last successful write independently of the active view.</summary>
+    private void RefreshHistoryIndicator()
+    {
+        HistoryButton.Content = historyError is not null ? "History: error" :
+            activeTask is null ? "History…" : !companion.RecordHistory ? "History: off" :
+            historySaved is null ? "History: pending" : "History: saved " + historySaved.Value.ToLocalTime().ToString("HH:mm:ss");
+        HistoryButton.ToolTip = historyError ?? (companion.RecordHistory ?
+            "Local history enabled. Autosaves every 30 seconds and on progress changes. Click to view." :
+            "Recording is off for this session. Enable it under Focus tools > Breaks & history.");
+    }
+
+    /// <summary>Writes an opted-in summary without making storage success an exit condition.</summary>
+    /// <param name="outcome">Checkpoint or final exit reason.</param>
+    /// <returns>Storage error, or null.</returns>
+    private string? RecordFocusSession(string outcome)
+    {
+        try
+        {
+            if (Snapshot(outcome) is { } record)
+            {
+                focusStore.Save(record);
+                historySaved = record.Ended;
+            }
             return null;
         }
         catch (Exception exception)
@@ -433,7 +533,10 @@ public partial class MainWindow : Window
             StartupButton.IsEnabled = false;
             session.Restart();
             progress = FocusProgress.Empty;
-            companion = FocusCompanion.Empty;
+            companion = FocusCompanion.Empty with { RecordHistory = workspacePreferences.RecordHistoryByDefault };
+            historySaved = null;
+            historyError = null;
+            historyDue = TimeSpan.Zero;
             undoStepIndex = -1;
             breaks = new FocusBreakClock();
             focusSessionId = Guid.NewGuid();
@@ -459,6 +562,7 @@ public partial class MainWindow : Window
             {
                 historyProblem = (historyProblem is null ? "" : historyProblem + " ") + "Could not load task preferences: " + exception.Message;
             }
+            SaveHistoryCheckpoint();
             RefreshSessionIndicators();
             FocusRestrictionsEnabled = true;
             ReleaseRestrictionsButton.IsEnabled = true;
@@ -845,6 +949,8 @@ public partial class MainWindow : Window
         undoStepIndex = -1;
         breaks = new FocusBreakClock();
         focusSessionId = Guid.Empty;
+        historySaved = null;
+        historyError = historyProblem;
         nextCheckIn = null;
         RefreshSessionIndicators();
         RefreshStartupButton();

@@ -153,9 +153,9 @@ internal sealed class FocusProgressWindow : Window
         options.Children.Add(work);
         options.Children.Add(new Label { Content = "Suggested break duration", Target = length });
         options.Children.Add(length);
-        var history = new CheckBox { Content = new TextBlock { Text = "Save a local summary when this session ends", TextWrapping = TextWrapping.Wrap }, IsChecked = companion.RecordHistory, Margin = new Thickness(0, 16, 0, 8) };
+        var history = new CheckBox { Content = new TextBlock { Text = "Record this session locally (autosave)", TextWrapping = TextWrapping.Wrap }, IsChecked = companion.RecordHistory, Margin = new Thickness(0, 16, 0, 8) };
         options.Children.Add(history);
-        options.Children.Add(new TextBlock { Text = "Off by default. History contains task name, times, counts and exit reason, not display names, notes, URLs or keyboard activity. Manage it in Configuration > Session history.", TextWrapping = TextWrapping.Wrap });
+        options.Children.Add(new TextBlock { Text = "Save checkpoint applies this choice immediately. Records are updated every 30 seconds and when progress changes. Disabling recording removes the current checkpoint. No display names, notes, URLs or keyboard activity are stored. Use History in the footer to review your records.", TextWrapping = TextWrapping.Wrap });
         var presetStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
         var savePreset = new Button { Content = "Save goal and reminder defaults for this task", Margin = new Thickness(0, 12, 0, 4) };
         savePreset.Click += (_, _) =>
