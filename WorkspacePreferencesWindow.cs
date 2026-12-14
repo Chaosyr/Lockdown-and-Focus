@@ -49,12 +49,23 @@ internal sealed class WorkspacePreferencesWindow : Window
         previewTabs.Children.Add(activeSurface);
         previewBar.Child = previewTabs;
         var sample = new TextBlock { Text = "Complete the next useful step.", TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4) };
-        var detail = new TextBlock { Text = "Next: Continue the current task", TextAlignment = TextAlignment.Center, Margin = new Thickness(4) };
+        var detail = new TextBlock { Text = "Next: Continue the current task", TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4) };
+        var previewGoal = new TextBlock { Text = "Recorded goal: 12 / 25", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        var previewProgress = new Grid { Height = 7 };
+        previewProgress.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12, GridUnitType.Star) });
+        previewProgress.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(13, GridUnitType.Star) });
+        var progressFill = new Border();
+        previewProgress.Children.Add(progressFill);
+        var goalPanel = new StackPanel { Margin = new Thickness(8) };
+        goalPanel.Children.Add(previewGoal);
+        goalPanel.Children.Add(previewProgress);
+        var goalSurface = new Border { Child = goalPanel, BorderThickness = new Thickness(1), Margin = new Thickness(8, 0, 8, 8) };
         preview.Children.Add(previewTitle);
         preview.Children.Add(previewHelper);
         preview.Children.Add(previewBar);
         preview.Children.Add(sample);
         preview.Children.Add(detail);
+        preview.Children.Add(goalSurface);
         var previewPanel = WorkspaceDialog.Heading("Live preview", "Appearance", "Unsaved changes are shown here.");
         previewPanel.Children.Add(preview);
         preview.Margin = new Thickness(0, 12, 0, 0);
@@ -77,7 +88,10 @@ internal sealed class WorkspacePreferencesWindow : Window
         tabs.Items.Add(WorkspaceDialog.Page("Theme", "Appearance", colors));
         tabs.Items.Add(WorkspaceDialog.Page("Sizing & spacing", "Expand", sizes));
         tabs.Items.Add(WorkspaceDialog.Page("Visibility", "Info", visibility));
-        colors.Children.Add(new TextBlock { Text = "Customize workspace colors using #RRGGBB. Dialog sections follow the accepted workspace palette; native apps and Fluent controls retain their own appearance. Windows high contrast takes priority.",
+        var picker = new WorkspacePalettePicker();
+        colors.Children.Add(picker);
+        var custom = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+        custom.Children.Add(new TextBlock { Text = "Customize all six workspace colors using #RRGGBB. Windows high contrast takes priority; native Fluent controls and hosted content retain their own appearance.",
             TextWrapping = TextWrapping.Wrap });
         var colorFields = new List<TextBox>();
         TextBox ColorField(string label, string value)
@@ -93,7 +107,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             row.Children.Add(swatch);
             row.Children.Add(field);
             row.Children.Add(new Label { Content = label, Target = field });
-            colors.Children.Add(row);
+            custom.Children.Add(row);
             colorFields.Add(field);
             return field;
         }
@@ -103,9 +117,16 @@ internal sealed class WorkspacePreferencesWindow : Window
         var textColor = ColorField("Text", current.TextColor);
         var accent = ColorField("Accent", current.Accent);
         var separator = ColorField("Separators", current.Separator);
-        var themes = new ComboBox { ItemsSource = WorkspacePreferences.Palettes.Select(palette => palette.Name).ToArray(), Margin = new Thickness(0, 8, 0, 4) };
-        colors.Children.Add(new Label { Content = "Apply palette preset", Target = themes });
-        colors.Children.Add(themes);
+        var customActions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+        var revertColors = new Button { Content = "Revert to saved colors", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+        WorkspaceIcons.SetGlyph(revertColors, "Undo");
+        var defaultColors = new Button { Content = "Reset colors only", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 0, 4) };
+        WorkspaceIcons.SetGlyph(defaultColors, "Refresh");
+        customActions.Children.Add(revertColors);
+        customActions.Children.Add(defaultColors);
+        custom.Children.Add(customActions);
+        colors.Children.Add(new Expander { Header = "Custom colors", Content = custom, IsExpanded = current.PaletteName() is null,
+            Margin = new Thickness(0, 12, 0, 0) });
 
         var sliders = new List<Slider>();
         Slider AddSlider(string label, int minimum, int maximum, int value)
@@ -175,9 +196,13 @@ internal sealed class WorkspacePreferencesWindow : Window
             ShowProgressStrip = strip.IsChecked == true, StartCompact = compact.IsChecked == true, ExtendedShortcuts = shortcuts.IsChecked == true, MaskWindowsKey = windowsKey.IsChecked == true, RecordHistoryByDefault = historyDefault.IsChecked == true,
             Background = background.Text, Toolbar = toolbar.Text, Selection = selection.Text, TextColor = textColor.Text, Accent = accent.Text, Separator = separator.Text
         };
+        bool applyingColors = false;
         void UpdatePreview()
         {
+            if (applyingColors)
+                return;
             var value = Read();
+            picker.Synchronize(value);
             if (!value.IsValid)
             {
                 status.Text = "Use valid #RRGGBB colors with at least 4.5:1 contrast for text and accent on each surface.";
@@ -190,6 +215,12 @@ internal sealed class WorkspacePreferencesWindow : Window
             previewBar.Background = Brush(value.Toolbar);
             activeSurface.Background = Brush(value.Selection);
             activeSurface.BorderBrush = Brush(value.Accent);
+            goalSurface.Background = Brush(value.Toolbar);
+            goalSurface.BorderBrush = Brush(value.Separator);
+            previewGoal.Foreground = Brush(value.TextColor);
+            previewProgress.Background = Brush(value.Selection);
+            progressFill.Background = Brush(value.Accent);
+            goalSurface.Visibility = value.ShowProgressStrip ? Visibility.Visible : Visibility.Collapsed;
             bool isCompact = compactNow.IsChecked == true;
             previewTitle.FontSize = (isCompact ? Math.Min(22, value.HeadingSize) : value.HeadingSize) * 0.65;
             sample.FontSize = value.FitInstructionSize(isCompact, _ => true) * 0.65;
@@ -202,22 +233,24 @@ internal sealed class WorkspacePreferencesWindow : Window
         }
         void SetColors(WorkspacePreferences value)
         {
-            background.Text = value.Background; toolbar.Text = value.Toolbar; selection.Text = value.Selection;
-            textColor.Text = value.TextColor; accent.Text = value.Accent; separator.Text = value.Separator;
-        }
-        themes.SelectionChanged += (_, _) =>
-        {
-            if (themes.SelectedIndex < 0)
-                return;
-            SetColors(WorkspacePreferences.Palettes[themes.SelectedIndex].Colors);
+            applyingColors = true;
+            try
+            {
+                background.Text = value.Background; toolbar.Text = value.Toolbar; selection.Text = value.Selection;
+                textColor.Text = value.TextColor; accent.Text = value.Accent; separator.Text = value.Separator;
+            }
+            finally { applyingColors = false; }
             UpdatePreview();
-        };
+        }
+        picker.PaletteChosen += SetColors;
+        revertColors.Click += (sender, args) => SetColors(current);
+        defaultColors.Click += (sender, args) => SetColors(WorkspacePreferences.Default);
         autoFit.Checked += (_, _) => { minimumInstruction.IsEnabled = true; UpdatePreview(); };
         autoFit.Unchecked += (_, _) => { minimumInstruction.IsEnabled = false; UpdatePreview(); };
         minimumInstruction.IsEnabled = autoFit.IsChecked == true;
         foreach (var field in colorFields) field.TextChanged += (_, _) => UpdatePreview();
         foreach (var slider in sliders) slider.ValueChanged += (_, _) => UpdatePreview();
-        foreach (var check in new[] { next, helper, clock, icons, capture, compactNow })
+        foreach (var check in new[] { next, helper, clock, icons, capture, strip, compactNow })
         {
             check.Checked += (_, _) => UpdatePreview();
             check.Unchecked += (_, _) => UpdatePreview();
@@ -227,7 +260,6 @@ internal sealed class WorkspacePreferencesWindow : Window
         reset.Click += (_, _) =>
         {
             var value = WorkspacePreferences.Default;
-            themes.SelectedIndex = -1;
             SetColors(value);
             heading.Value = value.HeadingSize; instructions.Value = value.HeadingSize; toolbarText.Value = value.ToolbarTextSize;
             autoFit.IsChecked = value.AutoFitInstructions; minimumInstruction.Value = value.MinimumInstructionSize;

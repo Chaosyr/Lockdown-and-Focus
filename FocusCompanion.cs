@@ -309,25 +309,66 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
     internal static WorkspacePreferences Default { get; } = new(32, 16, true, true, true);
 
     /// <summary>Named palette presets; all retain the original settings defaults outside their six colors.</summary>
-    internal static IReadOnlyList<(string Name, WorkspacePreferences Colors)> Palettes { get; } =
-        Array.AsReadOnly(new (string Name, WorkspacePreferences Colors)[]
+    internal static IReadOnlyList<(string Name, string Category, WorkspacePreferences Colors)> Palettes { get; } =
+        Array.AsReadOnly(new (string Name, string Category, WorkspacePreferences Colors)[]
         {
-            ("Neutral charcoal", Default with { Background = "#202020", Toolbar = "#2A2A2A", Selection = "#3A3A3A", TextColor = "#FFFFFF", Accent = "#ADD8E6", Separator = "#626262" }),
-            ("Midnight blue", Default with { Background = "#151D2B", Toolbar = "#202C40", Selection = "#344760", TextColor = "#FFFFFF", Accent = "#A8D5FF", Separator = "#626262" }),
-            ("Forest", Default with { Background = "#17241E", Toolbar = "#25352C", Selection = "#374B3D", TextColor = "#FFFFFF", Accent = "#BDEAC9", Separator = "#626262" }),
-            ("Plum", Default with { Background = "#241A2B", Toolbar = "#33263D", Selection = "#483553", TextColor = "#FFFFFF", Accent = "#EACBFF", Separator = "#626262" }),
-            ("Warm charcoal", Default with { Background = "#403838", Toolbar = "#353030", Selection = "#514747", TextColor = "#FFFFFF", Accent = "#ADD8E6", Separator = "#626262" }),
-            ("Obsidian", Default with { Background = "#111214", Toolbar = "#1B1D20", Selection = "#30343A", TextColor = "#F0F1F3", Accent = "#BFC8D8", Separator = "#545961" }),
-            ("Slate", Default with { Background = "#202830", Toolbar = "#2A343E", Selection = "#3D4B58", TextColor = "#F1F5F9", Accent = "#C0D7EF", Separator = "#687A89" }),
-            ("Deep ocean", Default with { Background = "#10232B", Toolbar = "#19323B", Selection = "#274550", TextColor = "#EDF8FA", Accent = "#A7E3EA", Separator = "#537A86" }),
-            ("Teal dusk", Default with { Background = "#142522", Toolbar = "#203630", Selection = "#324D43", TextColor = "#EDF7F1", Accent = "#A7E6CF", Separator = "#55786A" }),
-            ("Moss", Default with { Background = "#25291D", Toolbar = "#333A28", Selection = "#454F35", TextColor = "#F5F7E8", Accent = "#DBE6A7", Separator = "#687652" }),
-            ("Sepia", Default with { Background = "#29221B", Toolbar = "#382E24", Selection = "#4B3D2D", TextColor = "#F7EFDF", Accent = "#EBCB96", Separator = "#826D53" }),
-            ("Ember", Default with { Background = "#2B1D1B", Toolbar = "#392724", Selection = "#503530", TextColor = "#FFF0E9", Accent = "#FFC4A5", Separator = "#956D60" }),
-            ("Burgundy", Default with { Background = "#2B1B25", Toolbar = "#392633", Selection = "#503747", TextColor = "#FCECF4", Accent = "#F4BDD4", Separator = "#865C75" }),
-            ("Lavender dusk", Default with { Background = "#232238", Toolbar = "#302F47", Selection = "#45425E", TextColor = "#F4F0FF", Accent = "#D6CBFF", Separator = "#787397" }),
-            ("Graphite gold", Default with { Background = "#232220", Toolbar = "#302E2A", Selection = "#45423B", TextColor = "#F5F2E9", Accent = "#F0D58A", Separator = "#7D7359" }),
+            ("Neutral charcoal", "Neutral", Default with { Background = "#202020", Toolbar = "#2A2A2A", Selection = "#3A3A3A", TextColor = "#FFFFFF", Accent = "#ADD8E6", Separator = "#626262" }),
+            ("Midnight blue", "Cool", Default with { Background = "#151D2B", Toolbar = "#202C40", Selection = "#344760", TextColor = "#FFFFFF", Accent = "#A8D5FF", Separator = "#626262" }),
+            ("Forest", "Nature", Default with { Background = "#17241E", Toolbar = "#25352C", Selection = "#374B3D", TextColor = "#FFFFFF", Accent = "#BDEAC9", Separator = "#626262" }),
+            ("Plum", "Violet & rose", Default with { Background = "#241A2B", Toolbar = "#33263D", Selection = "#483553", TextColor = "#FFFFFF", Accent = "#EACBFF", Separator = "#626262" }),
+            ("Warm charcoal", "Warm", Default with { Background = "#403838", Toolbar = "#353030", Selection = "#514747", TextColor = "#FFFFFF", Accent = "#ADD8E6", Separator = "#626262" }),
+            ("Obsidian", "Neutral", Default with { Background = "#111214", Toolbar = "#1B1D20", Selection = "#30343A", TextColor = "#F0F1F3", Accent = "#BFC8D8", Separator = "#545961" }),
+            ("Slate", "Neutral", Default with { Background = "#202830", Toolbar = "#2A343E", Selection = "#3D4B58", TextColor = "#F1F5F9", Accent = "#C0D7EF", Separator = "#687A89" }),
+            ("Deep ocean", "Cool", Default with { Background = "#10232B", Toolbar = "#19323B", Selection = "#274550", TextColor = "#EDF8FA", Accent = "#A7E3EA", Separator = "#537A86" }),
+            ("Teal dusk", "Nature", Default with { Background = "#142522", Toolbar = "#203630", Selection = "#324D43", TextColor = "#EDF7F1", Accent = "#A7E6CF", Separator = "#55786A" }),
+            ("Moss", "Nature", Default with { Background = "#25291D", Toolbar = "#333A28", Selection = "#454F35", TextColor = "#F5F7E8", Accent = "#DBE6A7", Separator = "#687652" }),
+            ("Sepia", "Warm", Default with { Background = "#29221B", Toolbar = "#382E24", Selection = "#4B3D2D", TextColor = "#F7EFDF", Accent = "#EBCB96", Separator = "#826D53" }),
+            ("Ember", "Warm", Default with { Background = "#2B1D1B", Toolbar = "#392724", Selection = "#503530", TextColor = "#FFF0E9", Accent = "#FFC4A5", Separator = "#956D60" }),
+            ("Burgundy", "Violet & rose", Default with { Background = "#2B1B25", Toolbar = "#392633", Selection = "#503747", TextColor = "#FCECF4", Accent = "#F4BDD4", Separator = "#865C75" }),
+            ("Lavender dusk", "Violet & rose", Default with { Background = "#232238", Toolbar = "#302F47", Selection = "#45425E", TextColor = "#F4F0FF", Accent = "#D6CBFF", Separator = "#787397" }),
+            ("Graphite gold", "Warm", Default with { Background = "#232220", Toolbar = "#302E2A", Selection = "#45423B", TextColor = "#F5F2E9", Accent = "#F0D58A", Separator = "#7D7359" }),
+            ("Ink", "Neutral", Default with { Background = "#101014", Toolbar = "#19191F", Selection = "#2B2A35", TextColor = "#F1EFF6", Accent = "#D8D0F0", Separator = "#565265" }),
+            ("Pewter", "Neutral", Default with { Background = "#25272A", Toolbar = "#303337", Selection = "#41464C", TextColor = "#F5F6F7", Accent = "#CFDBE2", Separator = "#777D83" }),
+            ("Carbon mint", "Neutral", Default with { Background = "#161C1C", Toolbar = "#202929", Selection = "#334040", TextColor = "#F1FAF8", Accent = "#B2F0D8", Separator = "#586F69" }),
+            ("Glacier", "Cool", Default with { Background = "#162532", Toolbar = "#233746", Selection = "#354E61", TextColor = "#F1FAFF", Accent = "#BCE6FF", Separator = "#66869B" }),
+            ("Cobalt", "Cool", Default with { Background = "#161C35", Toolbar = "#222D49", Selection = "#334366", TextColor = "#EFF3FF", Accent = "#C2D2FF", Separator = "#62749C" }),
+            ("Storm", "Cool", Default with { Background = "#222A38", Toolbar = "#2E394A", Selection = "#414F64", TextColor = "#F0F4FC", Accent = "#C3D8F5", Separator = "#75869F" }),
+            ("Aurora", "Cool", Default with { Background = "#152730", Toolbar = "#203944", Selection = "#2F4C57", TextColor = "#EFFAF9", Accent = "#A9E9DA", Separator = "#608D91" }),
+            ("Pine", "Nature", Default with { Background = "#13211A", Toolbar = "#1E3025", Selection = "#30463A", TextColor = "#F0F8F0", Accent = "#B9E4BE", Separator = "#567A5F" }),
+            ("Fern", "Nature", Default with { Background = "#1D2923", Toolbar = "#29392E", Selection = "#394D3E", TextColor = "#F4F8ED", Accent = "#D2E7B2", Separator = "#6B866C" }),
+            ("Sage", "Nature", Default with { Background = "#232C28", Toolbar = "#303C36", Selection = "#43554B", TextColor = "#F0F5EF", Accent = "#D5E8D1", Separator = "#788E80" }),
+            ("Cedar", "Warm", Default with { Background = "#30231E", Toolbar = "#3F3028", Selection = "#564035", TextColor = "#FFF3E9", Accent = "#F2C6AA", Separator = "#977862" }),
+            ("Amber", "Warm", Default with { Background = "#2C2417", Toolbar = "#3D321F", Selection = "#52442B", TextColor = "#FFF5DF", Accent = "#FFDA94", Separator = "#8C7852" }),
+            ("Terracotta", "Warm", Default with { Background = "#30201E", Toolbar = "#412C29", Selection = "#573D37", TextColor = "#FFF0E9", Accent = "#FFC5B0", Separator = "#9A776D" }),
+            ("Mulberry", "Violet & rose", Default with { Background = "#2A1D31", Toolbar = "#392943", Selection = "#4F3A59", TextColor = "#FAEFFB", Accent = "#EDC7F0", Separator = "#8E7099" }),
+            ("Amethyst", "Violet & rose", Default with { Background = "#211E36", Toolbar = "#302A48", Selection = "#443B60", TextColor = "#F5F0FF", Accent = "#DCC5FF", Separator = "#81719D" }),
+            ("Rosewood", "Violet & rose", Default with { Background = "#302129", Toolbar = "#402E38", Selection = "#563E4C", TextColor = "#FFF1F5", Accent = "#F7C7D6", Separator = "#977587" }),
         });
+
+    /// <summary>Compares the six palette colors without considering unrelated workspace preferences or hex casing.</summary>
+    /// <param name="other">Palette to compare with this workspace.</param>
+    /// <returns>True when all six colors match.</returns>
+    internal bool MatchesPalette(WorkspacePreferences other) =>
+        string.Equals(Background, other.Background, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(Toolbar, other.Toolbar, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(Selection, other.Selection, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(TextColor, other.TextColor, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(Accent, other.Accent, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(Separator, other.Separator, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Identifies a named preset from its actual colors, rather than persisting a potentially stale preset name.</summary>
+    /// <returns>The matching preset name, or null for custom colors.</returns>
+    internal string? PaletteName() => Palettes.FirstOrDefault(palette => MatchesPalette(palette.Colors)).Name;
+
+    /// <summary>Tests a preset against the selected category and optional local search text.</summary>
+    /// <param name="name">Preset name.</param>
+    /// <param name="category">Preset category.</param>
+    /// <param name="selectedCategory">Selected category, or null for all.</param>
+    /// <param name="query">Name or category search text.</param>
+    /// <returns>True when the preset should remain visible.</returns>
+    internal static bool PaletteVisible(string name, string category, string? selectedCategory, string query) =>
+        (selectedCategory is null || string.Equals(category, selectedCategory, StringComparison.OrdinalIgnoreCase)) &&
+        (name.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase) || category.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Separate instruction size, or null to inherit the original heading size.</summary>
     public int? InstructionSize { get; init; }

@@ -356,6 +356,14 @@ try
     Check(!(checkpoint with { Steps = new[] { new FocusStep("", false) } }).IsValid && !(checkpoint with { Parked = new string('x', 100001) }).IsValid, "invalid checkpoint rejected");
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
-Check(WorkspacePreferences.Palettes.Count == 15 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+Check(WorkspacePreferences.Palettes.Count == 31 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
+
+Check(WorkspacePreferences.Palettes.Select(palette => palette.Category).Distinct().Count() == 5, "theme families");
+var forestPalette = WorkspacePreferences.Palettes.Single(palette => palette.Name == "Forest").Colors;
+Check((forestPalette with { HeadingSize = 42, Accent = forestPalette.Accent.ToLowerInvariant() }).PaletteName() == "Forest", "palette detection ignores sizing and hex casing");
+Check((forestPalette with { Separator = "#FFFFFF" }).PaletteName() is null, "custom separator recognized as custom palette");
+Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, " OCEAN "), "search is trimmed and case insensitive");
+Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
+Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");

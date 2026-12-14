@@ -1,0 +1,135 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+
+namespace Lockdown_and_Focus;
+
+/// <summary>Displays local, searchable palette samples without changing accepted settings or reconstructing editor controls.</summary>
+internal sealed class WorkspacePalettePicker : StackPanel
+{
+    /// <summary>Raised only when the operator explicitly chooses a palette.</summary>
+    internal event Action<WorkspacePreferences>? PaletteChosen;
+
+    /// <summary>All existing gallery cards, kept intact while filtering.</summary>
+    private readonly List<(string Name, string Category, Button Button, TextBlock Marker)> cards = new();
+
+    /// <summary>Local name or category search field.</summary>
+    private readonly TextBox search = new();
+
+    /// <summary>Category filter, with the first entry representing all categories.</summary>
+    private readonly ComboBox categories = new();
+
+    /// <summary>Visible results and an explicit empty-result message.</summary>
+    private readonly TextBlock results = new() { TextWrapping = TextWrapping.Wrap };
+
+    /// <summary>Current draft palette, including custom colors.</summary>
+    private readonly TextBlock current = new() { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold };
+
+    /// <summary>Creates the gallery from the shared, validated palette catalogue.</summary>
+    internal WorkspacePalettePicker()
+    {
+        Children.Add(WorkspaceDialog.Heading("Choose a theme", "Appearance", "Select a palette to preview its colors. Save applies the changes to your workspace."));
+        current.Margin = new Thickness(0, 12, 0, 8);
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(current, System.Windows.Automation.AutomationLiveSetting.Polite);
+        Children.Add(current);
+        var filters = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+        categories.ItemsSource = new[] { "All categories" }.Concat(WorkspacePreferences.Palettes.Select(palette => palette.Category).Distinct()).ToArray();
+        categories.SelectedIndex = 0;
+        categories.MinWidth = 116;
+        categories.Margin = new Thickness(8, 0, 0, 0);
+        categories.ToolTip = "Filter palettes by color family.";
+        System.Windows.Automation.AutomationProperties.SetName(categories, "Theme category");
+        DockPanel.SetDock(categories, Dock.Right);
+        filters.Children.Add(categories);
+        search.ToolTip = "Search local theme names or categories.";
+        System.Windows.Automation.AutomationProperties.SetName(search, "Search themes");
+        filters.Children.Add(search);
+        Children.Add(new TextBlock { Text = "Search themes / category", Margin = new Thickness(0, 0, 0, 4) });
+        Children.Add(filters);
+        results.Margin = new Thickness(0, 0, 0, 8);
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(results, System.Windows.Automation.AutomationLiveSetting.Polite);
+        Children.Add(results);
+        var gallery = new WrapPanel();
+        foreach (var palette in WorkspacePreferences.Palettes)
+        {
+            var card = CreateCard(palette.Name, palette.Category, palette.Colors, out TextBlock marker);
+            card.Click += (sender, args) => PaletteChosen?.Invoke(palette.Colors);
+            cards.Add((palette.Name, palette.Category, card, marker));
+            gallery.Children.Add(card);
+        }
+        Children.Add(gallery);
+        search.TextChanged += (sender, args) => Filter();
+        categories.SelectionChanged += (sender, args) => Filter();
+        Filter();
+    }
+
+    /// <summary>Updates selection from the actual draft colors, without firing a palette-choice event.</summary>
+    /// <param name="value">Current draft preferences.</param>
+    internal void Synchronize(WorkspacePreferences value)
+    {
+        string? name = value.PaletteName();
+        current.Text = "Current draft: " + (name ?? "Custom colors");
+        foreach (var card in cards)
+        {
+            bool selected = string.Equals(name, card.Name, StringComparison.Ordinal);
+            card.Marker.Text = selected ? "Selected" : card.Category;
+            card.Marker.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
+            System.Windows.Automation.AutomationProperties.SetHelpText(card.Button, selected ? "Selected draft palette" : card.Category + " palette");
+        }
+    }
+
+    /// <summary>Filters the existing cards without applying any palette or modifying the draft.</summary>
+    private void Filter()
+    {
+        string? category = categories.SelectedIndex > 0 ? categories.SelectedItem as string : null;
+        int count = 0;
+        foreach (var card in cards)
+        {
+            bool visible = WorkspacePreferences.PaletteVisible(card.Name, card.Category, category, search.Text);
+            card.Button.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            if (visible)
+                count++;
+        }
+        results.Text = count == 0 ? "No matching themes. Change the search or category." :
+            $"{count} of {cards.Count} themes";
+    }
+
+    /// <summary>Creates a native keyboard-operable button with six literal color swatches and a sample toolbar.</summary>
+    /// <param name="name">Preset name.</param>
+    /// <param name="category">Color family.</param>
+    /// <param name="palette">Validated preset colors.</param>
+    /// <param name="marker">Current selection or category label.</param>
+    /// <returns>Selectable palette card.</returns>
+    private static Button CreateCard(string name, string category, WorkspacePreferences palette, out TextBlock marker)
+    {
+        var body = new StackPanel();
+        body.Children.Add(new TextBlock { Text = name, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+        marker = new TextBlock { Text = category, FontSize = 12, Margin = new Thickness(0, 2, 0, 6), TextWrapping = TextWrapping.Wrap };
+        body.Children.Add(marker);
+        var sample = new StackPanel { Background = Brush(palette.Background) };
+        var toolbar = new Border { Background = Brush(palette.Toolbar), Padding = new Thickness(4), Child = new TextBlock
+        {
+            Text = "Task home", FontSize = 11, Foreground = Brush(palette.Accent), Background = Brush(palette.Selection), Padding = new Thickness(3, 1, 3, 1)
+        } };
+        sample.Children.Add(toolbar);
+        sample.Children.Add(new TextBlock { Text = "Focus session", FontSize = 12, Foreground = Brush(palette.TextColor), Margin = new Thickness(5) });
+        body.Children.Add(new Border { Child = sample, BorderBrush = Brush(palette.Separator), BorderThickness = new Thickness(1) });
+        var swatches = new UniformGrid { Rows = 1, Columns = 6, Height = 15, Margin = new Thickness(0, 5, 0, 0) };
+        foreach (var (role, color) in new[] { ("Background", palette.Background), ("Toolbar", palette.Toolbar), ("Selection", palette.Selection),
+            ("Text", palette.TextColor), ("Accent", palette.Accent), ("Separator", palette.Separator) })
+        {
+            swatches.Children.Add(new Border { Background = Brush(color), ToolTip = role + ": " + color });
+        }
+        body.Children.Add(swatches);
+        var button = new Button { Content = body, Width = 160, Padding = new Thickness(8), Margin = new Thickness(0, 0, 6, 6),
+            HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Top };
+        System.Windows.Automation.AutomationProperties.SetName(button, name);
+        return button;
+    }
+
+    /// <summary>Creates a brush from a validated preset color.</summary>
+    /// <param name="color">Opaque RGB hex value.</param>
+    /// <returns>Literal sample brush.</returns>
+    private static SolidColorBrush Brush(string color) => new((Color)ColorConverter.ConvertFromString(color));
+}
