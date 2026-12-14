@@ -70,8 +70,13 @@
                 <ContentControl x:Name="HostSlot" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed"/>
                 <Image x:Name="PreviewImage" Stretch="Uniform" Visibility="Collapsed" IsHitTestVisible="False"
                        AutomationProperties.Name="Read-only application preview"/>
-                <TextBlock x:Name="PresentationPlaceholder" Text="Choose a presentation and launch or select an application."
-                           TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" Margin="16"/>
+                <StackPanel x:Name="PresentationPlaceholderPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16" MaxWidth="520">
+                    <TextBlock x:Name="PresentationPlaceholder" Text="Choose a presentation and launch or select an application."
+                               TextWrapping="Wrap" TextAlignment="Center"/>
+                    <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="PlaceholderRealignButton" Content="Realign window"
+                            Click="Refresh_Click" Visibility="Collapsed" HorizontalAlignment="Center" Padding="16,8" Margin="0,12,0,0"
+                            ToolTip="Realign the selected document without restarting it or opening Application controls."/>
+                </StackPanel>
             </Grid>
         </Border>
     </DockPanel>

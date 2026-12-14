@@ -114,8 +114,15 @@ public partial class Apps : UserControl, IDisposable
         manuallyReleased = mode != ApplicationPresentationMode.NativeEmbedding;
         healthTimer.Start();
         if (manuallyReleased)
-            ShowPlaceholder(mode == ApplicationPresentationMode.GraphicsCapture ? "Preview stopped. Choose Launch / start preview to capture again." :
-                mode == ApplicationPresentationMode.VirtualEmbedding ? "Virtual embedding stopped. Choose Realign window to resume." : "Use the application normally on the desktop.");
+        {
+            string message = mode == ApplicationPresentationMode.GraphicsCapture ? "Preview stopped. Choose Launch / start preview to capture again." :
+                mode == ApplicationPresentationMode.VirtualEmbedding ? "Virtual embedding stopped. Choose Realign window to resume." : "Use the application normally on the desktop.";
+            if (mode == ApplicationPresentationMode.VirtualEmbedding && !HasLiveSelection())
+                message = "Select an existing application window or launch the application to begin virtual embedding.";
+            ShowPlaceholder(message);
+            Status.Text = message;
+        }
+        UpdateRealignActions();
         if (IsLoaded && !disposed && process is not null && discovery is null)
             Dispatcher.BeginInvoke(new Action(() => _ = AttachAsync()), DispatcherPriority.Loaded);
     }
@@ -144,7 +151,24 @@ public partial class Apps : UserControl, IDisposable
             _ => "Refresh presentation"
         };
         DetachButton.Content = mode == ApplicationPresentationMode.GraphicsCapture ? "Stop preview" : "Release to desktop";
-        QuickRealignButton.Visibility = mode == ApplicationPresentationMode.VirtualEmbedding && process is not null && virtualView is null ? Visibility.Visible : Visibility.Collapsed;
+        UpdateRealignActions();
+    }
+
+    /// <summary>Checks the exact retained process and window identity without changing native state.</summary>
+    private bool HasLiveSelection() =>
+        process is not null && preferredWindow != IntPtr.Zero &&
+        RunningApplications.Matches(process, path, processStarted) &&
+        RunningApplications.WindowExists(preferredWindow, process.Id);
+
+    /// <summary>Synchronizes both direct realignment buttons with the selected view's live presentation state.</summary>
+    /// <remarks>Realignment is always explicit. A missing or closed document must be selected again.</remarks>
+    private void UpdateRealignActions()
+    {
+        bool available = selected && !disposed && !releasingPermanently && !restarting &&
+            discovery is null && mode == ApplicationPresentationMode.VirtualEmbedding &&
+            virtualView is null && !host.IsAttached && preview is null && HasLiveSelection();
+        QuickRealignButton.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
+        PlaceholderRealignButton.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>Waits for the collapsed controls and presentation rectangle to settle before changing a foreign window.</summary>
@@ -258,7 +282,8 @@ public partial class Apps : UserControl, IDisposable
         PreviewImage.Visibility = Visibility.Collapsed;
         PreviewImage.Source = null;
         PresentationPlaceholder.Text = message;
-        PresentationPlaceholder.Visibility = Visibility.Visible;
+        PresentationPlaceholderPanel.Visibility = Visibility.Visible;
+        UpdateRealignActions();
     }
 
     /// <summary>Stops only the preview and clears the last captured frame immediately.</summary>
@@ -299,6 +324,7 @@ public partial class Apps : UserControl, IDisposable
         OtherWindowsButton.IsEnabled = !busy && File.Exists(path);
         AllWindowsButton.IsEnabled = !busy && File.Exists(path);
         TryVirtualButton.IsEnabled = !busy;
+        UpdateRealignActions();
         if (busy)
             OwnedDialogButton.IsEnabled = false;
     }
@@ -682,7 +708,7 @@ public partial class Apps : UserControl, IDisposable
         if (mode == ApplicationPresentationMode.NativeEmbedding)
         {
             HostSlot.Visibility = Visibility.Visible;
-            PresentationPlaceholder.Visibility = Visibility.Collapsed;
+            PresentationPlaceholderPanel.Visibility = Visibility.Collapsed;
         }
         LaunchButton.IsEnabled = false;
         AttachButton.IsEnabled = false;
@@ -764,14 +790,14 @@ public partial class Apps : UserControl, IDisposable
                         case ApplicationPresentationMode.GraphicsCapture:
                             HostSlot.Visibility = Visibility.Collapsed;
                             PresentationPlaceholder.Text = "Waiting for the first captured frame…";
-                            PresentationPlaceholder.Visibility = Visibility.Visible;
+                            PresentationPlaceholderPanel.Visibility = Visibility.Visible;
                             preview = new GraphicsPreview(handle, launched.Id, Dispatcher, (sender, bitmap, message) =>
                             {
                                 if (!ReferenceEquals(preview, sender) || disposed || !selected)
                                     return;
                                 PreviewImage.Source = bitmap;
                                 PreviewImage.Visibility = bitmap is null ? Visibility.Collapsed : Visibility.Visible;
-                                PresentationPlaceholder.Visibility = bitmap is null ? Visibility.Visible : Visibility.Collapsed;
+                                PresentationPlaceholderPanel.Visibility = bitmap is null ? Visibility.Visible : Visibility.Collapsed;
                                 PresentationPlaceholder.Text = message;
                                 Status.Text = message;
                                 if (sender.IsStopped)
@@ -795,7 +821,7 @@ public partial class Apps : UserControl, IDisposable
                             QuickReleaseButton.Visibility = Visibility.Visible;
                             RefreshVisibilityButton.Visibility = Visibility.Visible;
                             RefreshVisibilityButton.IsEnabled = false;
-                            QuickRealignButton.Visibility = Visibility.Collapsed;
+                            UpdateRealignActions();
                             // Fluent expander transitions can retain their old height after UpdateLayout.
                             // Wait for the same settled aperture for both normal and maximized targets.
                             await WaitForVirtualLayoutAsync(source.Token);
@@ -805,7 +831,7 @@ public partial class Apps : UserControl, IDisposable
                             if (Window.GetWindow(this) is not { } workspace ||
                                 !RunningApplications.Matches(launched, path, processStarted))
                                 throw new InvalidOperationException("The workspace or selected process is no longer available.");
-                            PresentationPlaceholder.Visibility = Visibility.Hidden;
+                            PresentationPlaceholderPanel.Visibility = Visibility.Hidden;
                             DateTime alignmentProcessStarted = processStarted;
                             virtualView = new VirtualWindowPresentation(workspace, PresentationArea, handle, launched.Id,
                                 () => RunningApplications.Matches(launched, path, alignmentProcessStarted), TraceVirtual, message =>
@@ -816,7 +842,6 @@ public partial class Apps : UserControl, IDisposable
                                         StopVirtual();
                                         manuallyReleased = true;
                                         DetachButton.IsEnabled = false;
-                                        QuickRealignButton.Visibility = Visibility.Visible;
                                         ShowPlaceholder(message);
                                     }
                                     catch (Exception exception)
@@ -877,14 +902,16 @@ public partial class Apps : UserControl, IDisposable
             discovery = null;
             if (!disposed)
             {
+                if (selected && mode == ApplicationPresentationMode.VirtualEmbedding && virtualView is null && !releasingPermanently)
+                    ShowPlaceholder(Status.Text);
                 LaunchButton.IsEnabled = File.Exists(path);
                 AttachButton.IsEnabled = LaunchButton.IsEnabled;
                 DetachButton.IsEnabled = host.IsAttached || preview is not null || virtualView is not null;
                 UpdateNativeInputNotice();
                 RefreshVisibilityButton.Visibility = virtualView is null ? Visibility.Collapsed : Visibility.Visible;
                 RefreshVisibilityButton.IsEnabled = virtualView is not null;
-                QuickRealignButton.Visibility = mode == ApplicationPresentationMode.VirtualEmbedding && virtualView is null && process is not null ? Visibility.Visible : Visibility.Collapsed;
                 SetModeBusy(false);
+                UpdateRealignActions();
                 if (!host.IsAttached && preview is null && virtualView is null && mode != ApplicationPresentationMode.DesktopCompatibility)
                     ShowPlaceholder(Status.Text);
                 RefreshButton.IsEnabled = true;
@@ -942,6 +969,12 @@ public partial class Apps : UserControl, IDisposable
         manuallyReleased = true;
         selected = true;
         healthTimer.Start();
+        if (mode == ApplicationPresentationMode.VirtualEmbedding && HasLiveSelection())
+        {
+            ShowPlaceholder("Virtual embedding stopped. Choose Realign window to resume.");
+            Status.Text = PresentationPlaceholder.Text;
+        }
+        UpdateRealignActions();
     }
 
     /// <summary>Copies local window diagnostics without activating or changing the selected application.</summary>
@@ -983,6 +1016,7 @@ public partial class Apps : UserControl, IDisposable
         }
         OwnedDialogButton.IsEnabled = FindOwnedDialog() != IntPtr.Zero;
         UpdateNativeInputNotice();
+        UpdateRealignActions();
         RefreshDocumentCaption();
         if (virtualView is not null && (process is null || !RunningApplications.Matches(process, path, processStarted)))
         {
@@ -1034,6 +1068,13 @@ public partial class Apps : UserControl, IDisposable
         {
             preferredWindow = IntPtr.Zero;
             Status.Text = "No live selected process. Launch or select a running application.";
+            ShowPlaceholder(Status.Text);
+            return;
+        }
+        if (mode == ApplicationPresentationMode.VirtualEmbedding && !HasLiveSelection())
+        {
+            Status.Text = "The selected document is no longer available. Select an application window again.";
+            ShowPlaceholder(Status.Text);
             return;
         }
         await AttachAsync();
