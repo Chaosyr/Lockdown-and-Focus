@@ -323,6 +323,10 @@
                         </StackPanel>
                         <WrapPanel Margin="0,0,0,6">
                             <CheckBox FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookPreviewMode" Content="Live preview" Click="NotebookMode_Click" Margin="0,0,8,4" ToolTip="Show formatted Markdown alongside the editable source."/>
+                            <CheckBox x:Name="NotebookSpellCheckToggle" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
+                                      Content="Spelling" Click="NotebookSpellCheck_Click" Margin="0,0,8,4"
+                                      AutomationProperties.Name="Check notebook spelling"
+                                      ToolTip="Underline spelling errors in the source. Right-click a marked word for suggestions or Ignore All."/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="B" Tag="bold" FontWeight="Bold" Click="NotebookFormat_Click" ToolTip="Bold selection" AutomationProperties.Name="Bold"/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="I" Tag="italic" FontStyle="Italic" Click="NotebookFormat_Click" ToolTip="Italic selection" AutomationProperties.Name="Italic"/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="U" Tag="underline" Click="NotebookFormat_Click" ToolTip="Underline (__text__)" AutomationProperties.Name="Underline"/>
@@ -345,7 +349,9 @@
                         <WrapPanel>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Save" Content="Save now" Click="NotebookSave_Click" Padding="8,5" Margin="0,0,6,4"/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Copy" Content="Copy" Click="NotebookCopy_Click" Padding="8,5" Margin="0,0,6,4"/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Add" Content="Quick capture…" Click="QuickCapture_Click" Padding="8,5" Margin="0,0,0,4"/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Add" Content="Add note…" Click="QuickCapture_Click" Padding="8,5" Margin="0,0,6,4"/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" Content="Parking lot…" Click="OpenParkingLot_Click" Padding="8,5" Margin="0,0,0,4"
+                                    ToolTip="Review distractions separately from your work notebook."/>
                         </WrapPanel>
                     </StackPanel>
                     <Grid>

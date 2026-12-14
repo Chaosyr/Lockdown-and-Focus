@@ -25,6 +25,19 @@ internal sealed record FocusCompanion(FocusStep[] Steps, string Parked, int Work
     public string DefinitionOfDone { get; init; } = "";
     /// <summary>Optional personal intention for this session only.</summary>
     public string Intention { get; init; } = "";
+    /// <summary>Work notes, separate from parked distractions and the resume note.</summary>
+    public string Notebook { get; init; } = "";
+
+    /// <summary>Appends a work note without modifying the parking lot.</summary>
+    internal FocusCompanion AppendNotebook(string note)
+    {
+        if (string.IsNullOrWhiteSpace(note))
+            return this;
+        string combined = Notebook.Length == 0 ? note.Trim() : Notebook + Environment.NewLine + Environment.NewLine + note.Trim();
+        if (combined.Length > 100000)
+            throw new ArgumentException("Notebook is full. Edit or copy existing work notes first.", nameof(note));
+        return this with { Notebook = combined };
+    }
 
     /// <summary>Number of completed checklist steps.</summary>
     internal int CompletedSteps => Steps.Count(step => step.Completed);
@@ -429,6 +442,8 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
     internal const int MaximumNotebookFontSize = 24;
     /// <summary>Independent base size for notebook controls, Markdown source and scaled preview.</summary>
     public int NotebookFontSize { get; init; } = 14;
+    /// <summary>Whether native local spelling assistance is enabled in the notebook editor.</summary>
+    public bool NotebookSpellCheck { get; init; } = true;
     /// <summary>Whether to show application icons alongside their labels.</summary>
     public bool ShowIcons { get; init; } = true;
     /// <summary>Whether to show the quick thought-capture button.</summary>
@@ -542,12 +557,25 @@ internal sealed record FocusTaskCheckpoint(FocusProgress Progress, FocusStep[] S
     /// <summary>Optional stopping point, retained with the task independently of history.</summary>
     public string DefinitionOfDone { get; init; } = "";
 
+    /// <summary>Separate notebook content; null identifies older checkpoints with combined notes in Parked.</summary>
+    public string? Notebook { get; init; }
+
+    /// <summary>Restores independent note areas, preserving all legacy text verbatim as work notes.</summary>
+    internal FocusCompanion RestoreContent(FocusCompanion current) => current with
+    {
+        Steps = Steps,
+        DefinitionOfDone = DefinitionOfDone,
+        Notebook = Notebook ?? Parked,
+        Parked = Notebook is null ? "" : Parked
+    };
+
     /// <summary>Validates persisted content without a WPF dependency.</summary>
     internal bool IsValid => Progress is not null && Progress.Unit is not null && Progress.NextAction is not null &&
         Progress.Target is >= 0 and <= 1000000 && Progress.Completed is >= 0 and <= 1000000 &&
         Progress.CheckInMinutes is 0 or 15 or 25 or 45 or 60 &&
         Steps is not null && Steps.Length <= 200 && Steps.All(step => step is not null && !string.IsNullOrWhiteSpace(step.Text)) &&
         Parked is not null && Parked.Length <= 100000 &&
+        (Notebook is null || Notebook.Length <= 100000) &&
         DefinitionOfDone is not null && DefinitionOfDone.Length <= 4000;
 }
 

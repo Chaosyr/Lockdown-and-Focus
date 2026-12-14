@@ -50,6 +50,18 @@ Check(NotebookMarkdownParser.ParagraphCount("# Heading\r\n\r\nFirst line\r\nwrap
     "Markdown paragraph statistics exclude headings, tables and code");
 Check(NotebookMarkup.CountText(" \r\n\t").Characters == 3 && NotebookMarkup.CountText(" \r\n\t").NonWhitespaceCharacters == 0,
     "notebook whitespace and CRLF character clusters");
+var separateNotes = FocusCompanion.Empty.AppendNotebook("# Research").Park("- [ ] Later: News");
+Check(separateNotes.Notebook == "# Research" && separateNotes.Parked == "- [ ] Later: News" &&
+    (separateNotes with { Parked = "" }).Notebook == "# Research" &&
+    (separateNotes with { Notebook = "" }).Parked == "- [ ] Later: News", "notebook and parking lot independent");
+var legacyNotes = new FocusTaskCheckpoint(FocusProgress.Empty, Array.Empty<FocusStep>(), "# Old notes\r\n- [ ] Later: Old idea");
+var migratedNotes = legacyNotes.RestoreContent(FocusCompanion.Empty);
+Check(migratedNotes.Notebook == legacyNotes.Parked && migratedNotes.Parked == "", "legacy combined notes preserved verbatim");
+var splitNotes = new FocusTaskCheckpoint(FocusProgress.Empty, Array.Empty<FocusStep>(), separateNotes.Parked) { Notebook = separateNotes.Notebook };
+var splitRestored = System.Text.Json.JsonSerializer.Deserialize<FocusTaskCheckpoint>(System.Text.Json.JsonSerializer.Serialize(splitNotes))?.RestoreContent(FocusCompanion.Empty);
+Check(splitRestored?.Notebook == separateNotes.Notebook && splitRestored.Parked == separateNotes.Parked &&
+    (splitNotes with { Notebook = "" }).RestoreContent(FocusCompanion.Empty).Notebook == "", "split checkpoint round trip and explicit empty notebook");
+Check(!(splitNotes with { Notebook = new string('x', 100001) }).IsValid, "independent notebook bounds");
 var sample = FocusTasks.Parse(FocusTasks.Example);
 Check(sample.Tasks.Count == 2 && sample.Problems.Count == 0, "sample tasks");
 var quoted = FocusTasks.Parse("Study,[Dictionary:https://example.com],\"Read, then write\",");
@@ -183,6 +195,12 @@ try
     var smallerNotebook = appearance with { NotebookFontSize = 10 };
     store.SaveWorkspacePreferences(smallerNotebook);
     Check(store.LoadWorkspacePreferences() == smallerNotebook, "notebook font size round trip without changing workspace appearance");
+    var noNotebookSpelling = smallerNotebook with { NotebookSpellCheck = false };
+    store.SaveWorkspacePreferences(noNotebookSpelling);
+    Check(store.LoadWorkspacePreferences() == noNotebookSpelling && WorkspacePreferences.Default.NotebookSpellCheck,
+        "notebook spelling preference persists independently, enabled by default");
+    Check(System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>("{\"HeadingSize\":28,\"ContentMargin\":0,\"ShowNextAction\":false,\"ShowHelper\":true,\"ShowClock\":false}")?.NotebookSpellCheck == true,
+        "older settings default to notebook spelling assistance");
     Check(System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>("{\"HeadingSize\":28,\"ContentMargin\":0,\"ShowNextAction\":false,\"ShowHelper\":true,\"ShowClock\":false}")?.NotebookFontSize == 14,
         "older workspace settings retain default notebook font size");
     Check(!new WorkspacePreferences(100, -1, true, true, true).IsValid, "invalid appearance rejected");

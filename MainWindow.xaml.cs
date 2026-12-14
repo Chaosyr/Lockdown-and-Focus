@@ -230,7 +230,7 @@ public partial class MainWindow : Window
         ParkThoughtButton.Visibility = workspacePreferences.ShowQuickCapture && activeTask is not null ? Visibility.Visible : Visibility.Collapsed;
         ParkDistractionButton.Visibility = workspacePreferences.ShowQuickCapture && activeTask is not null ? Visibility.Visible : Visibility.Collapsed;
         ParkThoughtButton.Content = NotebookPanel.Visibility == Visibility.Visible ? "Hide notebook" : "Notebook…";
-        ParkThoughtButton.ToolTip = "Open or hide the task notebook beside your current tool. Notes are retained in the parking lot.";
+        ParkThoughtButton.ToolTip = "Open or hide the task work notebook beside your current tool. Distractions are stored separately.";
         UpdateNotebookStatus();
         QuickProgressButton.Visibility = activeTask is not null && progress.Target > 0 ? Visibility.Visible : Visibility.Collapsed;
         QuickProgressButton.IsEnabled = progress.Completed < 1000000;
@@ -404,7 +404,7 @@ public partial class MainWindow : Window
         support.Children.Add(breakAction);
         support.Children.Add(breakSettings);
         breakCard.Children.Add(support);
-        var notesCard = WorkspaceDashboard.Section(secondary, "Parked thoughts & resume note", "Capture an idea or leave yourself a place to pick up later.");
+        var notesCard = WorkspaceDashboard.Section(secondary, "Notebook, parking lot & resume note", "Keep work notes separate from distractions and your next-session handoff.");
         var notesActions = new WrapPanel();
         var capture = new Button { Content = "Notebook…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         WorkspaceIcons.SetGlyph(capture, "Note");
@@ -588,6 +588,7 @@ public partial class MainWindow : Window
         var pause = Add(support, "Take a break", () => Break_Click(this, new RoutedEventArgs()));
         var park = Add(support, "Notebook…", () => ParkThought_Click(this, new RoutedEventArgs()));
         var parkDistraction = Add(support, "Park distraction…", () => ParkDistraction_Click(this, new RoutedEventArgs()));
+        Add(support, "Parking lot…", () => OpenFocusTools(FocusToolsPage.ParkingLot));
         Add(support, "Resume note…", () => OpenFocusTools(FocusToolsPage.ResumeNote));
         var reminder = Line(14, FontWeights.Normal);
         var checkActions = Actions();
@@ -902,6 +903,7 @@ public partial class MainWindow : Window
         }
         RefreshWorkspacePalette();
         ApplyNotebookFontSize();
+        ApplyNotebookSpellCheck();
         MainContentFrame.Margin = new Thickness(workspacePreferences.ContentMargin);
         ToolbarHelper.Visibility = workspacePreferences.ShowHelper ? Visibility.Visible : Visibility.Collapsed;
         SessionTime.Visibility = workspacePreferences.ShowClock ? Visibility.Visible : Visibility.Collapsed;
@@ -1093,7 +1095,7 @@ public partial class MainWindow : Window
         try
         {
             NotebookTask.Text = activeTask?.TaskName ?? "";
-            string value = activeTask is null ? "" : companion.Parked;
+            string value = activeTask is null ? "" : companion.Notebook;
             if (NotebookText.Text != value)
                 NotebookText.Text = value;
         }
@@ -1107,11 +1109,11 @@ public partial class MainWindow : Window
     private void NotebookText_Changed(object sender, TextChangedEventArgs e)
     {
         if (synchronizingNotebook || closing || activeTask is null || NotebookPanel.Visibility != Visibility.Visible ||
-            NotebookText.Text == companion.Parked)
+            NotebookText.Text == companion.Notebook)
             return;
         NotebookOutlinePanel.Visibility = Visibility.Collapsed;
         NotebookOutlineList.ItemsSource = null;
-        companion = companion with { Parked = NotebookText.Text };
+        companion = companion with { Notebook = NotebookText.Text };
         taskCheckpointPending = true;
         notebookSaveTimer.Stop();
         notebookSaveTimer.Start();
@@ -1273,6 +1275,39 @@ public partial class MainWindow : Window
         NotebookSearchStatus.Text = $"Match at line {NotebookText.GetLineIndexFromCharacterIndex(match) + 1}.";
     }
 
+    /// <summary>Applies native WPF spelling assistance to the source editor only.</summary>
+    private void ApplyNotebookSpellCheck()
+    {
+        NotebookSpellCheckToggle.IsChecked = workspacePreferences.NotebookSpellCheck;
+        try
+        {
+            NotebookText.SpellCheck.IsEnabled = workspacePreferences.NotebookSpellCheck;
+        }
+        catch (Exception exception)
+        {
+            NotebookSpellCheckToggle.IsChecked = false;
+            Status.Text = "Notebook spell checking unavailable: " + exception.Message;
+        }
+    }
+
+    /// <summary>Persists a deliberate spelling-assistance change without editing notebook contents.</summary>
+    private void NotebookSpellCheck_Click(object sender, RoutedEventArgs e)
+    {
+        if (closing)
+            return;
+        var updated = workspacePreferences with { NotebookSpellCheck = NotebookSpellCheckToggle.IsChecked == true };
+        try
+        {
+            focusStore.SaveWorkspacePreferences(updated);
+            workspacePreferences = updated;
+        }
+        catch (Exception exception)
+        {
+            Status.Text = "Could not save notebook spelling preference: " + exception.Message;
+        }
+        ApplyNotebookSpellCheck();
+    }
+
     /// <summary>Applies independent notebook typography without recreating the source editor or preview document.</summary>
     private void ApplyNotebookFontSize()
     {
@@ -1384,8 +1419,11 @@ public partial class MainWindow : Window
         catch (Exception exception) { Status.Text = "Could not copy notebook: " + exception.Message; }
     }
 
-    /// <summary>Retains the original optional modal single-thought capture for quick append operations.</summary>
+    /// <summary>Appends a work note to the notebook, not the parking lot.</summary>
     private void QuickCapture_Click(object sender, RoutedEventArgs e) => CaptureThought(false);
+
+    /// <summary>Opens the separate parking lot editor without switching the selected resource.</summary>
+    private void OpenParkingLot_Click(object sender, RoutedEventArgs e) => OpenFocusTools(FocusToolsPage.ParkingLot);
 
     /// <summary>Captures an explicitly supplied distraction as a later item.</summary>
     private void ParkDistraction_Click(object sender, RoutedEventArgs e) => CaptureThought(true);
@@ -1396,22 +1434,22 @@ public partial class MainWindow : Window
         if (activeTask is null || closing)
             return;
         Guid capturedSession = focusSessionId;
-        string title = distraction ? "Park distraction" : "Park a thought";
+        string title = distraction ? "Park distraction" : "Add notebook note";
         var dialog = new Window { Owner = this, Title = title, Width = 480, MinWidth = 320,
             SizeToContent = SizeToContent.Height, MaxHeight = SystemParameters.WorkArea.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
         var panel = WorkspaceDialog.Heading(title, "Note");
         panel.Children.Add(new TextBlock { Text = distraction ?
-            "What are you tempted to switch to? Save it as a Later item in your notebook. No activity is tracked." :
-            "Capture it here and return to your task. The note is saved locally for this task, including future sessions. Clear it in Focus Tools > Parking lot.", TextWrapping = TextWrapping.Wrap });
+            "What are you tempted to switch to? Save it as a Later item in your separate parking lot. No activity is tracked." :
+            "Append a work note to your task notebook. It is retained locally, independently of the parking lot.", TextWrapping = TextWrapping.Wrap });
         var note = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 80, MaxHeight = 200, MaxLength = 4000,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 8, 0, 8) };
-        System.Windows.Automation.AutomationProperties.SetName(note, "Thought to park");
+        System.Windows.Automation.AutomationProperties.SetName(note, distraction ? "Distraction to park" : "Work note to add");
         panel.Children.Add(note);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
         panel.Children.Add(status);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
-        var save = new Button { Content = "Park and return", Margin = new Thickness(0, 8, 8, 0), Padding = WorkspaceDialog.ButtonPadding };
+        var save = new Button { Content = distraction ? "Park and return" : "Add note and return", Margin = new Thickness(0, 8, 8, 0), Padding = WorkspaceDialog.ButtonPadding };
         WorkspaceIcons.SetGlyph(save, "Note");
         save.Click += (_, _) =>
         {
@@ -1427,7 +1465,7 @@ public partial class MainWindow : Window
                     dialog.DialogResult = false;
                     return;
                 }
-                companion = companion.Park(distraction ? NotebookMarkup.Distraction(note.Text) : note.Text);
+                companion = distraction ? companion.Park(NotebookMarkup.Distraction(note.Text)) : companion.AppendNotebook(note.Text);
                 SaveTaskCheckpoint();
                 SynchronizeNotebook();
                 dialog.DialogResult = true;
@@ -1466,7 +1504,8 @@ public partial class MainWindow : Window
         bool wasRecording = companion.RecordHistory;
         bool intervalChanged = companion.WorkMinutes != dialog.CompanionResult.WorkMinutes;
         bool contentChanged = previous != progress || !companion.Steps.SequenceEqual(dialog.CompanionResult.Steps) ||
-            companion.Parked != dialog.CompanionResult.Parked || companion.DefinitionOfDone != dialog.CompanionResult.DefinitionOfDone;
+            companion.Parked != dialog.CompanionResult.Parked || companion.Notebook != dialog.CompanionResult.Notebook ||
+            companion.DefinitionOfDone != dialog.CompanionResult.DefinitionOfDone;
         companion = dialog.CompanionResult;
         milestones.Reconcile(progress, companion);
         SynchronizeNotebook();
@@ -1494,7 +1533,8 @@ public partial class MainWindow : Window
         {
             focusStore.SaveTaskCheckpoint(activeTask.TaskName, new FocusTaskCheckpoint(progress, companion.Steps, companion.Parked)
             {
-                DefinitionOfDone = companion.DefinitionOfDone
+                DefinitionOfDone = companion.DefinitionOfDone,
+                Notebook = companion.Notebook
             });
             taskCheckpointPending = false;
             if (taskCheckpointError is not null)
@@ -1746,7 +1786,9 @@ public partial class MainWindow : Window
             else
             {
                 progress = retained.Progress;
-                companion = companion with { Steps = retained.Steps, Parked = retained.Parked, DefinitionOfDone = retained.DefinitionOfDone };
+                companion = retained.RestoreContent(companion);
+                // Upgrade legacy combined notes only on the next accepted checkpoint write.
+                taskCheckpointPending = retained.Notebook is null;
             }
             nextCheckIn = null;
             try

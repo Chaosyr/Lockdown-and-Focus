@@ -239,7 +239,7 @@ internal sealed class FocusProgressWindow : Window
 
         var parking = new StackPanel();
         parking.Children.Add(WorkspaceDialog.Heading("Parked thoughts", "Note"));
-        parking.Children.Add(new TextBlock { Text = "Park unrelated ideas here instead of switching tasks. Saved notes remain on this device for this task across sessions, independently of history. Clear them here and save the checkpoint to erase the retained text.", TextWrapping = TextWrapping.Wrap });
+        parking.Children.Add(new TextBlock { Text = "Park unrelated ideas and distractions here instead of switching tasks. This is separate from your work notebook. Clearing, copying or exporting this parking lot does not affect notebook content. Saved thoughts stay local to this task.", TextWrapping = TextWrapping.Wrap });
         var notes = new TextBox { Text = companion.Parked, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 160, MaxHeight = 300, MaxLength = 100000, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 8, 0, 8) };
         parking.Children.Add(notes);
         var clearNotes = new Button { Content = "Clear parking lot…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
@@ -380,7 +380,8 @@ internal sealed class FocusProgressWindow : Window
                 length.SelectedIndex >= 0 ? breakIntervals[length.SelectedIndex] : 5, history.IsChecked == true)
             {
                 Intention = intention.Text.Trim(),
-                DefinitionOfDone = definition.Text.Trim()
+                DefinitionOfDone = definition.Text.Trim(),
+                Notebook = companion.Notebook
             };
             DialogResult = true;
         };

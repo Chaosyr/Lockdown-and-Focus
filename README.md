@@ -122,3 +122,5 @@ Notebook Markdown combines GitHub-style tables, lists, alerts and references wit
 Optional micro-sprints, direct check-in actions and contextual exit reflections extend the existing voluntary focus tools. The original typed confirmation and independent recovery remain unchanged; no timer or progress requirement is introduced.
 
 Focus planning includes optional session intentions, retained definitions of done, recorded milestones, distraction parking, Markdown outlines and per-task pinned resource shortcuts.
+
+The work notebook includes local spelling assistance and is separate from the distraction parking lot. Legacy combined notes are preserved verbatim as notebook content.
