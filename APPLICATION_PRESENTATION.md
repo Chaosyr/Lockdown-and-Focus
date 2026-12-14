@@ -36,3 +36,7 @@ An aperture is a genuine desktop opening, not a security boundary. Another windo
 ### Native restoration regression
 
 A desktop-parented HWND can still have WS_CHILD set after SetParent(null). Native restoration now checks GA_PARENT normalized against GetDesktopWindow rather than using GetParent, which can return a parent or owner depending on style. This allows the intermediate desktop-parented child state to proceed to saved style restoration. All shared window candidates explicitly reject WS_CHILD, even if their root is themselves. An untracked previously damaged window is not repaired by guessing its original style; quit and reopen the application normally, then select its fresh window. Source change is not a runtime certification.
+
+### Initial virtual alignment diagnostics
+
+Initial restore and sizing now run as a cancellable two-stage operation. A short 180-ms dispatcher yield follows each native transition before checking its settled state. The aperture remains closed until actual geometry, foreground eligibility and workspace layout are verified. No repeated sizing or activation requests are made. Copy window diagnostics includes the original status and a bounded in-memory trace of the initial candidate, placement flags, requested/actual bounds, state transitions, and rollback. Geometry changes observed after a request are conservatively rejected instead of forcing the app into position. The actual cause of Spotify's reported restore/rollback cycle remains unverified pending the next diagnostic.

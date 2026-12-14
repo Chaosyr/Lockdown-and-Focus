@@ -23,6 +23,8 @@ internal sealed class VirtualWindowPresentation : IDisposable
     private readonly IntPtr target;
     private readonly int processId;
     private readonly Action<string> stopped;
+    /// <summary>Bounded, read-only diagnostics supplied by the owning tab.</summary>
+    private readonly Action<string> trace;
     /// <summary>Revalidates exact executable and process creation identity before geometry operations.</summary>
     private readonly Func<bool> identityMatches;
     private readonly DispatcherTimer timer;
@@ -42,18 +44,21 @@ internal sealed class VirtualWindowPresentation : IDisposable
     /// <param name="target">Verified independent native window.</param>
     /// <param name="processId">Expected target process identifier.</param>
     /// <param name="identityMatches">Read-only verification of the original executable and process creation time.</param>
+    /// <param name="trace">Local lifecycle diagnostic sink.</param>
     /// <param name="stopped">UI notification after alignment stops.</param>
-    internal VirtualWindowPresentation(Window workspace, FrameworkElement area, IntPtr target, int processId, Func<bool> identityMatches, Action<string> stopped)
+    internal VirtualWindowPresentation(Window workspace, FrameworkElement area, IntPtr target, int processId, Func<bool> identityMatches, Action<string> trace, Action<string> stopped)
     {
         this.workspace = workspace;
         this.area = area;
         this.target = target;
         this.processId = processId;
         this.stopped = stopped;
+        this.trace = trace;
         this.identityMatches = identityMatches;
         workspaceHandle = new WindowInteropHelper(workspace).Handle;
         timer = new DispatcherTimer(DispatcherPriority.Normal, workspace.Dispatcher) { Interval = TimeSpan.FromMilliseconds(150) };
         timer.Tick += CheckAlignment;
+        Trace("Initial candidate");
 
         if (workspaceHandle == IntPtr.Zero || GetWindowThreadProcessId(workspaceHandle, out uint owner) == 0 ||
             owner != (uint)Environment.ProcessId || !IsUsableTarget())
@@ -82,33 +87,71 @@ internal sealed class VirtualWindowPresentation : IDisposable
             throw new Win32Exception(Marshal.GetLastPInvokeError());
         originalPlacement = placement;
         // Validate the aperture before making any changes to the selected window.
-        _ = Measure();
-        try
-        {
-            if (IsZoomed(target))
-            {
-                if (!IsUsableTarget() || !CompatibleDpi())
-                    throw new InvalidOperationException("The selected window changed before alignment.");
-                // Save the maximized state, then request an ordinary non-activating restored window.
-                placement.ShowCommand = 4; // SW_SHOWNOACTIVATE
-                if (!SetWindowPlacement(target, ref placement))
-                    throw new Win32Exception(Marshal.GetLastPInvokeError());
-                if (!IsUsableTarget() || IsZoomed(target))
-                    throw new InvalidOperationException("The application did not restore its normal window. Restore it manually and choose Realign window.");
-                restoredMaximized = true;
-                aligned = ReadBounds(target);
-            }
-            Align(initial: true);
-            timer.Start();
-            workspace.Closing += WorkspaceClosing;
-        }
-        catch
-        {
-            try { Dispose(); }
-            catch (Exception exception) { System.Diagnostics.Debug.WriteLine("Virtual alignment recovery: " + exception.Message); }
-            throw;
-        }
+        var measured = Measure();
+        trace($"Initial area: {measured.Area}; workspace: {measured.Workspace}; placement show={originalPlacement.ShowCommand}, flags=0x{originalPlacement.Flags:X}, normal={originalPlacement.NormalPosition}");
     }
+
+    /// <summary>Starts the initial alignment after allowing native restore and geometry transitions to settle.</summary>
+    /// <param name="cancellation">Cancellation tied to the selected workspace tab.</param>
+    /// <remarks>Only one restore and one initial positioning request are issued. No retries force the target into place.</remarks>
+    internal async Task StartAsync(CancellationToken cancellation)
+    {
+        VerifyStarting(cancellation);
+        workspace.Closing += WorkspaceClosing;
+        if (IsZoomed(target))
+        {
+            var placement = originalPlacement;
+            placement.Flags = 0;
+            placement.ShowCommand = 4; // SW_SHOWNOACTIVATE
+            trace("Request nonactivating normal placement.");
+            if (!SetWindowPlacement(target, ref placement))
+                throw new Win32Exception(Marshal.GetLastPInvokeError());
+            Trace("Immediately after normal placement");
+            if (IsNormalTarget())
+            {
+                aligned = ReadBounds(target);
+                restoredMaximized = true;
+            }
+            await Task.Delay(180, cancellation);
+            VerifyStarting(cancellation);
+            Trace("Normal placement settled");
+            if (!IsNormalTarget())
+                throw new InvalidOperationException("The application did not restore its normal window. Restore it manually and choose Realign window.");
+            if (restoredMaximized && ReadBounds(target) != aligned)
+                throw new InvalidOperationException("The application changed its restored bounds during startup. Realign from its normal window.");
+            aligned = ReadBounds(target);
+            restoredMaximized = true;
+        }
+        var measured = Position(initial: true);
+        await Task.Delay(180, cancellation);
+        VerifyStarting(cancellation);
+        Trace("Initial position settled");
+        VerifyPosition(measured.Area);
+        var current = Measure();
+        if (current != measured)
+            throw new InvalidOperationException($"Workspace layout changed during alignment: requested {measured.Area}, current {current.Area}. Choose Realign window.");
+        workspaceBounds = measured.Workspace;
+        OpenRegion(measured.Area, measured.Workspace);
+        trace("Workspace opening applied successfully.");
+        timer.Start();
+    }
+
+    /// <summary>Checks that the same explicit start is still current after yielding to the dispatcher.</summary>
+    private void VerifyStarting(CancellationToken cancellation)
+    {
+        cancellation.ThrowIfCancellationRequested();
+        if (disposed)
+            throw new OperationCanceledException("Virtual presentation was released.");
+        if (!IsUsableTarget() || !CompatibleDpi())
+            throw new InvalidOperationException("The selected application changed state or DPI during alignment.");
+        IntPtr foreground = GetForegroundWindow();
+        if (foreground != workspaceHandle && foreground != target)
+            throw new InvalidOperationException("Another window became active during alignment.");
+    }
+
+    /// <summary>Records one native state snapshot for this explicit alignment attempt.</summary>
+    private void Trace(string stage) =>
+        trace(stage + ": " + NativeWindowDiagnostics.Snapshot(target, processId, workspaceHandle));
 
     /// <summary>Checks the exact window identity and normal, usable top-level state.</summary>
     private bool IsNormalTarget() => IsUsableTarget() && !IsZoomed(target);
@@ -153,9 +196,10 @@ internal sealed class VirtualWindowPresentation : IDisposable
         return (requested, outer);
     }
 
-    /// <summary>Moves the target once, then creates an opening only after its actual geometry is verified.</summary>
-    /// <param name="initial">Whether to make the initial ordinary stacking adjustment.</param>
-    private void Align(bool initial)
+    /// <summary>Moves the target once after closing the opening and records the actual returned geometry.</summary>
+    /// <param name="initial">Whether to request initial ordinary stacking behind the workspace.</param>
+    /// <returns>Measured presentation and workspace rectangles.</returns>
+    private (Bounds Area, Bounds Workspace) Position(bool initial)
     {
         CloseRegion();
         var measured = Measure();
@@ -163,18 +207,40 @@ internal sealed class VirtualWindowPresentation : IDisposable
             throw new InvalidOperationException("The selected window is no longer compatible with alignment.");
 
         Bounds previous = ReadBounds(target);
+        trace($"Position request: {measured.Area}; prior bounds: {previous}; initial={initial}");
         uint flags = NoActivate | NoOwnerZOrder | (initial ? 0u : NoZOrder);
         if (!SetWindowPos(target, initial ? workspaceHandle : IntPtr.Zero, measured.Area.Left, measured.Area.Top,
             measured.Area.Width, measured.Area.Height, flags))
             throw new Win32Exception(Marshal.GetLastPInvokeError());
 
-        // Store the actual result, including an app-imposed minimum size, for safe rollback.
+        // Store the actual result, including an app-imposed minimum size, for conditional rollback.
         aligned = ReadBounds(target);
         moved = moved || aligned != previous;
-        if (aligned != measured.Area || !IsNormalTarget() || !CompatibleDpi())
-            throw new InvalidOperationException("The application did not accept the exact requested bounds.");
+        Trace("Immediately after positioning");
+        return measured;
+    }
+
+    /// <summary>Checks actual geometry and window state before exposing the desktop opening.</summary>
+    private void VerifyPosition(Bounds requested)
+    {
+        Bounds actual = ReadBounds(target);
+        trace($"Position verification: requested={requested}; actual={actual}; initial result={aligned}");
+        if (actual != aligned)
+            throw new InvalidOperationException($"The window moved after the position request. Requested {requested}; actual {actual}.");
+        if (actual != requested)
+            throw new InvalidOperationException($"The application did not accept the requested bounds. Requested {requested}; actual {actual}.");
+        if (!IsNormalTarget() || !CompatibleDpi())
+            throw new InvalidOperationException("The application changed state or DPI after positioning.");
+    }
+
+    /// <summary>Realigns an unchanged target after a workspace layout change.</summary>
+    private void Align()
+    {
+        var measured = Position(initial: false);
+        VerifyPosition(measured.Area);
         workspaceBounds = measured.Workspace;
         OpenRegion(measured.Area, measured.Workspace);
+        trace("Layout realignment succeeded.");
     }
 
     /// <summary>Subtracts the verified presentation rectangle from the workspace's own window region.</summary>
@@ -230,7 +296,7 @@ internal sealed class VirtualWindowPresentation : IDisposable
             }
             var measured = Measure();
             if (measured.Area != aligned || measured.Workspace != workspaceBounds)
-                Align(initial: false);
+                Align();
         }
         catch (Exception exception)
         {
@@ -242,6 +308,8 @@ internal sealed class VirtualWindowPresentation : IDisposable
     private void Stop(string message)
     {
         timer.Stop();
+        trace("Alignment stopped: " + message);
+        Trace("State at stop");
         stopped(message);
     }
 
@@ -258,6 +326,7 @@ internal sealed class VirtualWindowPresentation : IDisposable
         if (disposed)
             return;
         timer.Stop();
+        Trace("Before release");
         CloseRegion();
         workspace.Closing -= WorkspaceClosing;
         timer.Tick -= CheckAlignment;
@@ -279,6 +348,7 @@ internal sealed class VirtualWindowPresentation : IDisposable
         }
 
         disposed = true;
+        Trace("After release");
     }
 
     /// <summary>Reads current native screen bounds with an explicit failure check.</summary>
@@ -302,6 +372,7 @@ internal sealed class VirtualWindowPresentation : IDisposable
         public bool Equals(Bounds other) => Left == other.Left && Top == other.Top && Right == other.Right && Bottom == other.Bottom;
         public override bool Equals(object? obj) => obj is Bounds other && Equals(other);
         public override int GetHashCode() => HashCode.Combine(Left, Top, Right, Bottom);
+        public override string ToString() => $"{Left},{Top},{Right},{Bottom} ({Width}×{Height})";
         public static bool operator ==(Bounds first, Bounds second) => first.Equals(second);
         public static bool operator !=(Bounds first, Bounds second) => !first.Equals(second);
     }

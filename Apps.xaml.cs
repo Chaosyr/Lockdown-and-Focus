@@ -25,6 +25,16 @@ public partial class Apps : UserControl, IDisposable
     private GraphicsPreview? preview;
     /// <summary>Current explicitly started independent-window alignment.</summary>
     private VirtualWindowPresentation? virtualView;
+    /// <summary>Recent virtual alignment events, kept in memory and copied only by request.</summary>
+    private readonly Queue<string> virtualDiagnostics = new();
+
+    /// <summary>Adds a bounded event to the current alignment report without persisting window data.</summary>
+    private void TraceVirtual(string message)
+    {
+        if (virtualDiagnostics.Count >= 32)
+            virtualDiagnostics.Dequeue();
+        virtualDiagnostics.Enqueue($"{DateTime.Now:HH:mm:ss.fff} {message}");
+    }
     /// <summary>Guards programmatic selector changes.</summary>
     private bool changingMode;
     /// <summary>Cancellation of the graceful close wait, never of the external process.</summary>
@@ -395,7 +405,10 @@ public partial class Apps : UserControl, IDisposable
                             Status.Text = "Graphics capture starting. Preview only; interact with the real window through Windows.";
                             break;
                         case ApplicationPresentationMode.VirtualEmbedding:
+                            virtualDiagnostics.Clear();
+                            TraceVirtual("Explicit virtual alignment requested.");
                             ShowPlaceholder("Aligning independent application…");
+                            Status.Text = "Aligning independent application…";
                             await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
                             source.Token.ThrowIfCancellationRequested();
                             if (!selected || !IsLoaded || releasingPermanently)
@@ -406,7 +419,7 @@ public partial class Apps : UserControl, IDisposable
                             PresentationPlaceholder.Visibility = Visibility.Hidden;
                             DateTime alignmentProcessStarted = processStarted;
                             virtualView = new VirtualWindowPresentation(workspace, PresentationArea, handle, launched.Id,
-                                () => RunningApplications.Matches(launched, path, alignmentProcessStarted), message =>
+                                () => RunningApplications.Matches(launched, path, alignmentProcessStarted), TraceVirtual, message =>
                                 {
                                     // A spontaneous stop closes the region before showing any placeholder.
                                     try
@@ -423,6 +436,21 @@ public partial class Apps : UserControl, IDisposable
                                     }
                                     Status.Text = message;
                                 });
+                            var startingView = virtualView;
+                            try
+                            {
+                                await startingView.StartAsync(source.Token);
+                                source.Token.ThrowIfCancellationRequested();
+                                if (!ReferenceEquals(virtualView, startingView))
+                                    return;
+                            }
+                            catch (Exception exception)
+                            {
+                                TraceVirtual("Initial alignment failed: " + exception.Message);
+                                if (ReferenceEquals(virtualView, startingView))
+                                    StopVirtual();
+                                throw;
+                            }
                             DetachButton.IsEnabled = true;
                             Status.Text = "Virtual embedding active. Real input; use Realign window or Release to desktop as needed.";
                             break;
@@ -444,6 +472,8 @@ public partial class Apps : UserControl, IDisposable
         }
         catch (Exception exception)
         {
+            if (mode == ApplicationPresentationMode.VirtualEmbedding)
+                TraceVirtual("Presentation unavailable: " + exception.Message);
             Status.Text = "Presentation unavailable: " + exception.Message + " Use desktop compatibility or select another verified window.";
         }
         finally
@@ -518,8 +548,14 @@ public partial class Apps : UserControl, IDisposable
         {
             int id = process is not null && RunningApplications.Matches(process, path, processStarted) ? process.Id : 0;
             IntPtr workspace = Window.GetWindow(this) is { } owner ? new WindowInteropHelper(owner).Handle : IntPtr.Zero;
-            Clipboard.SetText("Presentation: " + mode + Environment.NewLine + host.DescribeLifecycle(preferredWindow, id, workspace));
-            Status.Text = "Window diagnostics copied. No window titles, paths or input contents are included.";
+            string report = "Presentation: " + mode + Environment.NewLine +
+                "Status: " + Status.Text + Environment.NewLine +
+                host.DescribeLifecycle(preferredWindow, id, workspace);
+            if (mode == ApplicationPresentationMode.VirtualEmbedding)
+                report += Environment.NewLine + "Virtual alignment trace:" + Environment.NewLine +
+                    (virtualDiagnostics.Count == 0 ? "No virtual alignment recorded." : string.Join(Environment.NewLine, virtualDiagnostics));
+            Clipboard.SetText(report);
+            // Keep the original error visible so copying diagnostics does not obscure the failure.
         }
         catch (Exception exception)
         {
