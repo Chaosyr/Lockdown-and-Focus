@@ -381,7 +381,8 @@ internal sealed class FocusProgressWindow : Window
             {
                 Intention = intention.Text.Trim(),
                 DefinitionOfDone = definition.Text.Trim(),
-                Notebook = companion.Notebook
+                Notebook = companion.Notebook,
+                NotebookPages = companion.NotebookPages
             };
             DialogResult = true;
         };

@@ -27,6 +27,8 @@ internal sealed record FocusCompanion(FocusStep[] Steps, string Parked, int Work
     public string Intention { get; init; } = "";
     /// <summary>Work notes, separate from parked distractions and the resume note.</summary>
     public string Notebook { get; init; } = "";
+    /// <summary>Additional independent work-note pages, ordered explicitly.</summary>
+    public NotebookPage[] NotebookPages { get; init; } = Array.Empty<NotebookPage>();
 
     /// <summary>Appends a work note without modifying the parking lot.</summary>
     internal FocusCompanion AppendNotebook(string note)
@@ -377,6 +379,10 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("OLED cyan", "Near black", Default with { Background = "#070D10", Toolbar = "#0D171B", Selection = "#1B2B31", TextColor = "#EAFBFF", Accent = "#82E7F2", Separator = "#42646E" }),
             ("OLED amber", "Near black", Default with { Background = "#100C07", Toolbar = "#1A140B", Selection = "#2C2214", TextColor = "#FFF3DC", Accent = "#FFD080", Separator = "#735B37" }),
             ("OLED orchid", "Near black", Default with { Background = "#0D0912", Toolbar = "#181020", Selection = "#2C2037", TextColor = "#FAF0FF", Accent = "#E9B6FF", Separator = "#6E547F" }),
+            ("Candlelit vellum", "Study", Default with { Background = "#231B16", Toolbar = "#30251C", Selection = "#443225", TextColor = "#FFF2DB", Accent = "#FFD6A0", Separator = "#826950" }),
+            ("Rainy windows", "Study", Default with { Background = "#19262D", Toolbar = "#23353F", Selection = "#354B56", TextColor = "#EFF8FF", Accent = "#B8E8ED", Separator = "#67838E" }),
+            ("OLED rose", "Near black", Default with { Background = "#11090D", Toolbar = "#1B1117", Selection = "#30212A", TextColor = "#FFF1F6", Accent = "#FFC0DB", Separator = "#745564" }),
+            ("OLED moss", "Near black", Default with { Background = "#090E09", Toolbar = "#121B12", Selection = "#233322", TextColor = "#F3FAEE", Accent = "#C9F0AB", Separator = "#576E4D" }),
             // Researcher season palette source: background, panel, card, foreground, accent and emphasis.
             ("Researcher S01", "Researcher", Default with { Background = "#102933", Toolbar = "#0A1E27", Selection = "#183B44", TextColor = "#F5F1DF", Accent = "#79D6CD", Separator = "#28555E" }),
             ("Researcher S02", "Researcher", Default with { Background = "#212D27", Toolbar = "#16211B", Selection = "#303D30", TextColor = "#FAF3DE", Accent = "#D4DD97", Separator = "#43533B" }),
@@ -567,6 +573,12 @@ internal sealed record FocusTaskCheckpoint(FocusProgress Progress, FocusStep[] S
 
     /// <summary>Separate notebook content; null identifies older checkpoints with combined notes in Parked.</summary>
     public string? Notebook { get; init; }
+    /// <summary>Additional work-note pages; older checkpoints default to no extra pages.</summary>
+    public NotebookPage[] NotebookPages { get; init; } = Array.Empty<NotebookPage>();
+    /// <summary>Bounded previous saved page contents, independent of opt-in session history.</summary>
+    public NotebookRevision[] NotebookRevisions { get; init; } = Array.Empty<NotebookRevision>();
+    /// <summary>Last explicitly selected notebook page.</summary>
+    public Guid ActiveNotebookPage { get; init; }
 
     /// <summary>Restores independent note areas, preserving all legacy text verbatim as work notes.</summary>
     internal FocusCompanion RestoreContent(FocusCompanion current) => current with
@@ -574,6 +586,7 @@ internal sealed record FocusTaskCheckpoint(FocusProgress Progress, FocusStep[] S
         Steps = Steps,
         DefinitionOfDone = DefinitionOfDone,
         Notebook = Notebook ?? Parked,
+        NotebookPages = NotebookPages,
         Parked = Notebook is null ? "" : Parked
     };
 
@@ -584,6 +597,10 @@ internal sealed record FocusTaskCheckpoint(FocusProgress Progress, FocusStep[] S
         Steps is not null && Steps.Length <= 200 && Steps.All(step => step is not null && !string.IsNullOrWhiteSpace(step.Text)) &&
         Parked is not null && Parked.Length <= 100000 &&
         (Notebook is null || Notebook.Length <= 100000) &&
+        NotebookWorkspace.ValidPages(NotebookPages) &&
+        NotebookRevisions is not null && NotebookRevisions.Length <= NotebookWorkspace.MaximumRevisions &&
+        NotebookRevisions.All(revision => revision is { IsValid: true }) &&
+        (ActiveNotebookPage == Guid.Empty || NotebookPages.Any(page => page.Id == ActiveNotebookPage)) &&
         DefinitionOfDone is not null && DefinitionOfDone.Length <= 4000;
 }
 
@@ -711,6 +728,48 @@ internal sealed class FocusLocalStore
     {
         if (!value.IsValid) throw new ArgumentException("Invalid workspace settings.", nameof(value));
         Write(Path.Combine(DirectoryPath, "workspace.json"), value);
+    }
+
+    /// <summary>Loads the independent notebook layout or its default without writing.</summary>
+    internal NotebookLayoutPreferences LoadNotebookLayout()
+    {
+        string path = Path.Combine(DirectoryPath, "notebook-layout.json");
+        if (!File.Exists(path))
+            return new();
+        var value = JsonSerializer.Deserialize<NotebookLayoutPreferences>(File.ReadAllText(path));
+        return value is { IsValid: true } ? value : throw new FormatException("Invalid notebook layout.");
+    }
+
+    /// <summary>Retains a validated preferred sidebar size, split and scroll preference.</summary>
+    internal void SaveNotebookLayout(NotebookLayoutPreferences value)
+    {
+        if (!value.IsValid)
+            throw new ArgumentException("Invalid notebook layout.", nameof(value));
+        Write(Path.Combine(DirectoryPath, "notebook-layout.json"), value);
+    }
+
+    /// <summary>Loads an explicit task palette independently of global preferences.</summary>
+    internal WorkspacePalette? LoadTaskPalette(string task)
+    {
+        string path = TaskPath(task, "task-palette");
+        if (!File.Exists(path))
+            return null;
+        var value = JsonSerializer.Deserialize<WorkspacePalette>(File.ReadAllText(path));
+        return value is { IsValid: true } ? value : throw new FormatException("Invalid task palette.");
+    }
+
+    /// <summary>Stores only six validated color roles for a task, or removes the override.</summary>
+    internal void SaveTaskPalette(string task, WorkspacePalette? value)
+    {
+        string path = TaskPath(task, "task-palette");
+        if (value is null)
+            File.Delete(path);
+        else
+        {
+            if (!value.IsValid)
+                throw new ArgumentException("Invalid task palette.", nameof(value));
+            Write(path, value);
+        }
     }
 
     /// <summary>Loads an explicitly saved presentation preference for an exact executable path.</summary>

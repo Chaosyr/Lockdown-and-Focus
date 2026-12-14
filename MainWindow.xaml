@@ -236,6 +236,7 @@
             <Button local:WorkspaceIcons.Glyph="Tasks" x:Name="ProgressButton" Content="Focus tools…" Click="Progress_Click" Padding="12,6" Margin="4,0,4,4" IsEnabled="False" ToolTip="Progress, checklist, parked thoughts, breaks and history preferences."/>
             <Button x:Name="QuickDecrementButton" Content="−1" Click="QuickDecrement_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Correct recorded progress by one unit." AutomationProperties.Name="Decrement completed units"/>
             <Button x:Name="QuickProgressButton" Content="+1" Click="QuickProgress_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Record one completed unit without opening a dialog."/>
+            <Button x:Name="MoreFocusButton" local:WorkspaceIcons.Glyph="Menu" Content="More…" Click="MoreFocus_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Additional focus and workspace actions."/>
             <Button local:WorkspaceIcons.Glyph="History" x:Name="HistoryButton" Content="History…" Click="History_Click" Padding="8,6" Margin="4,0,4,4"/>
             <TextBlock x:Name="SessionState" Visibility="Collapsed" VerticalAlignment="Center" Margin="8,0" Foreground="{DynamicResource WorkspaceConfigurationBrush}" AutomationProperties.LiveSetting="Polite"/>
             <TextBlock x:Name="SessionTime" Text="No active session" VerticalAlignment="Center" Margin="8,0"/>
@@ -291,6 +292,12 @@
                             </StackPanel>
                         </DockPanel>
                         <TextBlock x:Name="NotebookTask" TextWrapping="Wrap" Margin="0,8,0,4" Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
+                        <DockPanel Margin="0,0,0,4">
+                            <Button DockPanel.Dock="Right" Content="Page options…" Click="NotebookPageOptions_Click" Padding="6,2" Margin="4,0,0,0"
+                                    FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"/>
+                            <ComboBox x:Name="NotebookPageList" DisplayMemberPath="Title" SelectionChanged="NotebookPage_Changed"
+                                      FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" AutomationProperties.Name="Notebook page"/>
+                        </DockPanel>
                         <TextBlock x:Name="NotebookResizeHint" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,4"
                                    Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
                         <TextBlock Text="Markdown notes are stored locally for this task." TextWrapping="Wrap" Margin="0,0,0,8"/>
@@ -323,6 +330,8 @@
                         </StackPanel>
                         <WrapPanel Margin="0,0,0,6">
                             <CheckBox FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookPreviewMode" Content="Live preview" Click="NotebookMode_Click" Margin="0,0,8,4" ToolTip="Show formatted Markdown alongside the editable source."/>
+                            <CheckBox x:Name="NotebookSyncToggle" Content="Sync scroll" Click="NotebookSync_Click" Margin="0,0,8,4"
+                                      FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Approximately synchronize vertical scrolling by relative position."/>
                             <CheckBox x:Name="NotebookSpellCheckToggle" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
                                       Content="Spelling" Click="NotebookSpellCheck_Click" Margin="0,0,8,4"
                                       AutomationProperties.Name="Check notebook spelling"
@@ -356,7 +365,7 @@
                     </StackPanel>
                     <Grid>
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="*"/>
+                            <RowDefinition x:Name="NotebookEditorRow" Height="*"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition x:Name="NotebookPreviewRow" Height="0"/>
                         </Grid.RowDefinitions>
@@ -365,7 +374,7 @@
                                  TextChanged="NotebookText_Changed" SelectionChanged="NotebookSelection_Changed"
                                  AutomationProperties.Name="Task notebook Markdown source" Padding="8"/>
                         <GridSplitter x:Name="NotebookPreviewSplitter" Grid.Row="1" Height="6" HorizontalAlignment="Stretch" ResizeDirection="Rows"
-                                      ResizeBehavior="PreviousAndNext" Visibility="Collapsed" Background="{DynamicResource WorkspaceSeparatorBrush}" AutomationProperties.Name="Resize Markdown preview"/>
+                                      ResizeBehavior="PreviousAndNext" Visibility="Collapsed" Background="{DynamicResource WorkspaceSeparatorBrush}" DragCompleted="NotebookPreviewResize_Completed" AutomationProperties.Name="Resize Markdown preview"/>
                         <FlowDocumentScrollViewer x:Name="NotebookPreview" Grid.Row="2" Visibility="Collapsed" IsToolBarVisible="False" MinZoom="50" MaxZoom="200"
                                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Formatted notebook preview"/>
                     </Grid>

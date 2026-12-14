@@ -133,8 +133,9 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         toolbarOrder = new ToolbarTabOrder(WhitelistIcons, TaskToolbarScroll, () => { RefreshPinnedResources(); refreshLandingResources?.Invoke(); SaveRetainedTabs(); });
-        SizeChanged += (_, e) => { if (e.WidthChanged) ApplyPinnedLayout(); };
+        SizeChanged += (_, e) => { if (e.WidthChanged) { ApplyPinnedLayout(); ApplyResponsiveFooter(); } };
         toolbarScroll = new ToolbarHorizontalScroll(this, TaskToolbarScroll);
+        InitializeNotebookWorkspace();
         notebookSaveTimer.Tick += (_, _) =>
         {
             notebookSaveTimer.Stop();
@@ -261,6 +262,7 @@ public partial class MainWindow : Window
             (companion.Steps.Length > 0 ? $"\nChecklist: {companion.CompletedSteps}/{companion.Steps.Length}" : "") +
             (progress.Target > 0 ? $"\nProgress: {progress.Completed}/{progress.Target} {progress.Unit}" : "") +
             (taskCheckpointError is null ? "" : "\n" + taskCheckpointError);
+        ApplyResponsiveFooter();
     }
 
     /// <summary>Removes duplicate dashboard controls while keeping the regular tool and configuration chrome.</summary>
@@ -321,6 +323,14 @@ public partial class MainWindow : Window
             resume.Click += ResumeTool_Click;
             actions.Children.Insert(0, resume);
         }
+        var taskThemeButton = new Button { Content = "Task theme…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        WorkspaceIcons.SetGlyph(taskThemeButton, "Appearance");
+        taskThemeButton.Click += (_, _) => ShowTaskPalette();
+        actions.Children.Add(taskThemeButton);
+        var timelineButton = new Button { Content = "Session timeline…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        WorkspaceIcons.SetGlyph(timelineButton, "History");
+        timelineButton.Click += (_, _) => ShowSessionTimeline();
+        actions.Children.Add(timelineButton);
         var desk = new Button { Content = "Open focus desk", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         WorkspaceIcons.SetGlyph(desk, "Desk");
         desk.Click += FocusDesk_Click;
@@ -598,6 +608,8 @@ public partial class MainWindow : Window
         var navigation = Actions();
         var resume = Add(navigation, "Resume last tool", () => ResumeTool_Click(this, new RoutedEventArgs()));
         Add(navigation, "Task home", ShowSessionLanding);
+        Add(navigation, "Task theme…", ShowTaskPalette);
+        Add(navigation, "Session timeline…", ShowSessionTimeline);
         refreshDesk = () =>
         {
             TimeSpan elapsed = session.Elapsed;
@@ -956,6 +968,7 @@ public partial class MainWindow : Window
             return;
         var previous = progress;
         progress = progress with { Completed = count };
+        RecordTimeline($"Recorded goal: {count}/{progress.Target} {progress.Unit}");
         SaveTaskCheckpoint();
         nextCheckIn = progress.CheckInAfterEdit(previous, nextCheckIn, breaks.Started ?? session.Elapsed);
         SaveHistoryCheckpoint();
@@ -969,6 +982,7 @@ public partial class MainWindow : Window
         if (activeTask is null || index < 0)
             return;
         companion = companion.SetStep(index, true);
+        RecordTimeline($"Checklist: {companion.CompletedSteps}/{companion.Steps.Length} checked");
         undoStepIndex = index;
         SaveTaskCheckpoint();
         SaveHistoryCheckpoint();
@@ -981,6 +995,7 @@ public partial class MainWindow : Window
         if (activeTask is null || undoStepIndex < 0 || undoStepIndex >= companion.Steps.Length)
             return;
         companion = companion.SetStep(undoStepIndex, false);
+        RecordTimeline($"Checklist corrected: {companion.CompletedSteps}/{companion.Steps.Length} checked");
         undoStepIndex = -1;
         SaveTaskCheckpoint();
         SaveHistoryCheckpoint();
@@ -1061,6 +1076,7 @@ public partial class MainWindow : Window
             return;
         notebookWidth = NotebookLayoutMath.Clamp(requested.Value, WorkspaceContent.ActualWidth);
         ResizeNotebook(notebookWidth);
+        PersistNotebookLayout(notebookLayout with { Width = Math.Clamp(notebookWidth, 220, 4096) });
     }
 
     /// <summary>Offers a keyboard alternative to dragging the notebook divider.</summary>
@@ -1072,6 +1088,7 @@ public partial class MainWindow : Window
         double current = NotebookColumn.Width.Value;
         notebookWidth = NotebookLayoutMath.Clamp(current + (e.Key == Key.Left ? 24 : -24), WorkspaceContent.ActualWidth);
         ResizeNotebook(notebookWidth);
+        PersistNotebookLayout(notebookLayout with { Width = Math.Clamp(notebookWidth, 220, 4096) });
         e.Handled = true;
     }
 
@@ -1095,7 +1112,8 @@ public partial class MainWindow : Window
         try
         {
             NotebookTask.Text = activeTask?.TaskName ?? "";
-            string value = activeTask is null ? "" : companion.Notebook;
+            RefreshNotebookPageList();
+            string value = activeTask is null ? "" : CurrentNotebookPage().Text;
             if (NotebookText.Text != value)
                 NotebookText.Text = value;
         }
@@ -1109,11 +1127,11 @@ public partial class MainWindow : Window
     private void NotebookText_Changed(object sender, TextChangedEventArgs e)
     {
         if (synchronizingNotebook || closing || activeTask is null || NotebookPanel.Visibility != Visibility.Visible ||
-            NotebookText.Text == companion.Notebook)
+            NotebookText.Text == CurrentNotebookPage().Text)
             return;
         NotebookOutlinePanel.Visibility = Visibility.Collapsed;
         NotebookOutlineList.ItemsSource = null;
-        companion = companion with { Notebook = NotebookText.Text };
+        companion = NotebookWorkspace.SetText(companion, notebookPageId, NotebookText.Text);
         taskCheckpointPending = true;
         notebookSaveTimer.Stop();
         notebookSaveTimer.Start();
@@ -1350,7 +1368,8 @@ public partial class MainWindow : Window
     private void NotebookMode_Click(object sender, RoutedEventArgs e)
     {
         bool preview = NotebookPreviewMode.IsChecked == true;
-        NotebookPreviewRow.Height = preview ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        NotebookEditorRow.Height = new GridLength(preview ? 1 - notebookLayout.PreviewRatio : 1, GridUnitType.Star);
+        NotebookPreviewRow.Height = preview ? new GridLength(notebookLayout.PreviewRatio, GridUnitType.Star) : new GridLength(0);
         NotebookPreviewSplitter.Visibility = preview ? Visibility.Visible : Visibility.Collapsed;
         NotebookPreview.Visibility = preview ? Visibility.Visible : Visibility.Collapsed;
         if (preview)
@@ -1390,6 +1409,8 @@ public partial class MainWindow : Window
         try
         {
             NotebookPreview.Document = NotebookMarkdown.Render(NotebookText.Text);
+            if (notebookLayout.SyncScroll)
+                Dispatcher.BeginInvoke(new Action(() => SyncNotebookScroll(NotebookText, NotebookPreview)), DispatcherPriority.Loaded);
         }
         catch (Exception exception)
         {
@@ -1465,7 +1486,14 @@ public partial class MainWindow : Window
                     dialog.DialogResult = false;
                     return;
                 }
-                companion = distraction ? companion.Park(NotebookMarkup.Distraction(note.Text)) : companion.AppendNotebook(note.Text);
+                if (distraction)
+                    companion = companion.Park(NotebookMarkup.Distraction(note.Text));
+                else
+                {
+                    string existing = CurrentNotebookPage().Text;
+                    companion = NotebookWorkspace.SetText(companion, notebookPageId, existing.Length == 0 ? note.Text.Trim() :
+                        existing + Environment.NewLine + Environment.NewLine + note.Text.Trim());
+                }
                 SaveTaskCheckpoint();
                 SynchronizeNotebook();
                 dialog.DialogResult = true;
@@ -1508,6 +1536,8 @@ public partial class MainWindow : Window
             companion.DefinitionOfDone != dialog.CompanionResult.DefinitionOfDone;
         companion = dialog.CompanionResult;
         milestones.Reconcile(progress, companion);
+        if (previous != progress || contentChanged)
+            RecordTimeline($"Checkpoint updated · {progress.Completed}/{progress.Target} {progress.Unit} · {companion.CompletedSteps}/{companion.Steps.Length} checked");
         SynchronizeNotebook();
         undoStepIndex = -1;
         if (contentChanged || taskCheckpointPending)
@@ -1531,11 +1561,18 @@ public partial class MainWindow : Window
         taskCheckpointPending = true;
         try
         {
+            NotebookPage[] pages = NotebookWorkspace.Pages(companion);
+            var revisions = NotebookWorkspace.Capture(lastSavedNotebookPages, pages, notebookRevisions, DateTimeOffset.Now);
             focusStore.SaveTaskCheckpoint(activeTask.TaskName, new FocusTaskCheckpoint(progress, companion.Steps, companion.Parked)
             {
                 DefinitionOfDone = companion.DefinitionOfDone,
-                Notebook = companion.Notebook
+                Notebook = companion.Notebook,
+                NotebookPages = companion.NotebookPages,
+                NotebookRevisions = revisions,
+                ActiveNotebookPage = notebookPageId
             });
+            lastSavedNotebookPages = pages;
+            notebookRevisions = revisions;
             taskCheckpointPending = false;
             if (taskCheckpointError is not null)
                 Status.Text = "Task checkpoint saved locally.";
@@ -1560,9 +1597,13 @@ public partial class MainWindow : Window
             if (nextCheckIn is TimeSpan deadline)
                 nextCheckIn = deadline + pause;
             breaks.Resume(session.Elapsed, companion.WorkMinutes);
+            RecordTimeline("Break ended");
         }
         else
+        {
             breaks.Start(session.Elapsed, companion.BreakMinutes);
+            RecordTimeline("Voluntary break started");
+        }
         SaveHistoryCheckpoint();
         RefreshSessionIndicators();
     }
@@ -1687,15 +1728,16 @@ public partial class MainWindow : Window
     private void RefreshWorkspacePalette()
     {
         bool highContrast = SystemParameters.HighContrast;
+        var palette = taskPalette?.Apply(workspacePreferences) ?? workspacePreferences;
         SolidColorBrush Brush(string color) => new(Color.FromRgb(Convert.ToByte(color.Substring(1, 2), 16),
             Convert.ToByte(color.Substring(3, 2), 16), Convert.ToByte(color.Substring(5, 2), 16)));
-        Resources["WorkspaceHeaderBrush"] = highContrast ? SystemColors.WindowBrush : Brush(workspacePreferences.Background);
-        Resources["WorkspaceToolbarBrush"] = highContrast ? SystemColors.WindowBrush : Brush(workspacePreferences.Toolbar);
-        Resources["WorkspaceTextBrush"] = highContrast ? SystemColors.WindowTextBrush : Brush(workspacePreferences.TextColor);
-        Resources["WorkspaceConfigurationBrush"] = highContrast ? SystemColors.WindowTextBrush : Brush(workspacePreferences.Accent);
-        Resources["WorkspaceSeparatorBrush"] = highContrast ? SystemColors.WindowTextBrush : Brush(workspacePreferences.Separator);
-        Resources["WorkspaceSelectionBrush"] = highContrast ? SystemColors.WindowBrush : Brush(workspacePreferences.Selection);
-        Resources["WorkspaceUnderlineBrush"] = highContrast ? SystemColors.WindowTextBrush : Brush(workspacePreferences.Accent);
+        Resources["WorkspaceHeaderBrush"] = highContrast ? SystemColors.WindowBrush : Brush(palette.Background);
+        Resources["WorkspaceToolbarBrush"] = highContrast ? SystemColors.WindowBrush : Brush(palette.Toolbar);
+        Resources["WorkspaceTextBrush"] = highContrast ? SystemColors.WindowTextBrush : Brush(palette.TextColor);
+        Resources["WorkspaceConfigurationBrush"] = highContrast ? SystemColors.WindowTextBrush : Brush(palette.Accent);
+        Resources["WorkspaceSeparatorBrush"] = highContrast ? SystemColors.WindowTextBrush : Brush(palette.Separator);
+        Resources["WorkspaceSelectionBrush"] = highContrast ? SystemColors.WindowBrush : Brush(palette.Selection);
+        Resources["WorkspaceUnderlineBrush"] = highContrast ? SystemColors.WindowTextBrush : Brush(palette.Accent);
     }
 
     /// <summary>Loads configuration, retaining valid rows and showing errors.</summary>
@@ -1787,6 +1829,8 @@ public partial class MainWindow : Window
             {
                 progress = retained.Progress;
                 companion = retained.RestoreContent(companion);
+                notebookPageId = retained.ActiveNotebookPage;
+                notebookRevisions = retained.NotebookRevisions;
                 // Upgrade legacy combined notes only on the next accepted checkpoint write.
                 taskCheckpointPending = retained.Notebook is null;
             }
@@ -1807,6 +1851,11 @@ public partial class MainWindow : Window
             {
                 historyProblem = (historyProblem is null ? "" : historyProblem + " ") + "Could not load task preferences: " + exception.Message;
             }
+            lastSavedNotebookPages = NotebookWorkspace.Pages(companion);
+            try { taskPalette = focusStore.LoadTaskPalette(task.TaskName); }
+            catch (Exception exception) { historyProblem = (historyProblem is null ? "" : historyProblem + " ") + "Could not load task palette: " + exception.Message; }
+            RefreshWorkspacePalette();
+            RecordTimeline("Session started");
             milestones.Reset(progress, companion);
             nextCheckIn = progress.CheckInAfterEdit(FocusProgress.Empty, null, session.Elapsed);
             SaveHistoryCheckpoint();
@@ -2651,6 +2700,7 @@ public partial class MainWindow : Window
     private void ClearTabs()
     {
         changingRetainedTabs = true;
+        ClearNotebookWorkspace();
         retainedTabs.Clear();
         retainedResumeButton = null;
         savedWorkspaceSignature = null;
@@ -2820,6 +2870,8 @@ public partial class MainWindow : Window
         {
             if (retainedTabs.TryGetValue(button, out var saved))
             {
+                if (saved.Kind == "web")
+                    RememberClosedWebsite(saved.Address ?? saved.Target, saved.Name);
                 if (saved.Configured)
                     retainedTabs[button] = saved with { Open = false, Address = null };
                 else
@@ -2835,6 +2887,8 @@ public partial class MainWindow : Window
             Status.Text = "Could not release the application. Retry Release to desktop before closing its tab.";
             return false;
         }
+        if (match.Value.View is Browser { IsPopup: true } popup)
+            RememberClosedWebsite(popup.RetainedAddress, System.Windows.Automation.AutomationProperties.GetName(button));
         if (current)
             ShowView(null);
         tabs.Remove(match.Key);
@@ -2871,6 +2925,8 @@ public partial class MainWindow : Window
         keyboardHook.Stop();
         session.Reset();
         activeTask = null;
+        taskPalette = null;
+        RefreshWorkspacePalette();
         sprint.Clear();
         progress = FocusProgress.Empty;
         companion = FocusCompanion.Empty;

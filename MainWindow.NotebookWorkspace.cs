@@ -1,0 +1,425 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using System.Windows.Threading;
+
+namespace Lockdown_and_Focus;
+
+public partial class MainWindow
+{
+    /// <summary>Page selection and version baselines belong to the current task only.</summary>
+    private Guid notebookPageId;
+    private NotebookPage[] lastSavedNotebookPages = Array.Empty<NotebookPage>();
+    private NotebookRevision[] notebookRevisions = Array.Empty<NotebookRevision>();
+    private NotebookLayoutPreferences notebookLayout = new();
+    private bool syncingNotebookScroll;
+    private WorkspacePalette? taskPalette;
+    private readonly List<(string Name, Uri Address)> closedWebsites = new();
+    private readonly List<string> sessionTimeline = new();
+
+    /// <summary>Restores presentation preferences and subscribes only to local scroll events.</summary>
+    private void InitializeNotebookWorkspace()
+    {
+        try { notebookLayout = focusStore.LoadNotebookLayout(); }
+        catch (Exception exception) { Status.Text = "Could not load notebook layout: " + exception.Message; }
+        notebookWidth = notebookLayout.Width;
+        NotebookSyncToggle.IsChecked = notebookLayout.SyncScroll;
+        NotebookText.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, args) =>
+        {
+            if (args.VerticalChange != 0)
+                SyncNotebookScroll(NotebookText, NotebookPreview);
+        }));
+        NotebookPreview.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, args) =>
+        {
+            if (args.VerticalChange != 0)
+                SyncNotebookScroll(NotebookPreview, NotebookText);
+        }));
+    }
+
+    /// <summary>Resets task-local notebook navigation, versions, timeline and reopening history.</summary>
+    private void ClearNotebookWorkspace()
+    {
+        notebookPageId = Guid.Empty;
+        lastSavedNotebookPages = Array.Empty<NotebookPage>();
+        notebookRevisions = Array.Empty<NotebookRevision>();
+        taskPalette = null;
+        closedWebsites.Clear();
+        sessionTimeline.Clear();
+        synchronizingNotebook = true;
+        try { NotebookPageList.ItemsSource = null; }
+        finally { synchronizingNotebook = false; }
+    }
+
+    /// <summary>Returns the active page, falling back to the original notes.</summary>
+    private NotebookPage CurrentNotebookPage()
+    {
+        var pages = NotebookWorkspace.Pages(companion);
+        return pages.FirstOrDefault(page => page.Id == notebookPageId) ?? pages[0];
+    }
+
+    /// <summary>Updates the page picker while the caller suppresses editor change events.</summary>
+    private void RefreshNotebookPageList()
+    {
+        var pages = NotebookWorkspace.Pages(companion);
+        NotebookPageList.ItemsSource = pages;
+        NotebookPageList.SelectedItem = pages.FirstOrDefault(page => page.Id == notebookPageId) ?? pages[0];
+    }
+
+    /// <summary>Switches to a page without changing the resource view or copying another page's text.</summary>
+    private void NotebookPage_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (synchronizingNotebook || closing || activeTask is null || NotebookPageList.SelectedItem is not NotebookPage page || page.Id == notebookPageId)
+            return;
+        notebookPageId = page.Id;
+        NotebookSearchPanel.Visibility = NotebookOutlinePanel.Visibility = Visibility.Collapsed;
+        NotebookOutlineList.ItemsSource = null;
+        SynchronizeNotebook();
+        SaveTaskCheckpoint();
+    }
+
+    /// <summary>Offers page management and recovery without consuming a permanent toolbar row.</summary>
+    private void NotebookPageOptions_Click(object sender, RoutedEventArgs e)
+    {
+        if (activeTask is null || closing || sender is not Button button)
+            return;
+        var menu = new ContextMenu { PlacementTarget = button };
+        void Add(string title, Action action, bool enabled = true)
+        {
+            var item = new MenuItem { Header = title, IsEnabled = enabled };
+            item.Click += (_, _) => action();
+            menu.Items.Add(item);
+        }
+        Add("New page…", () => EditNotebookPageName(false), companion.NotebookPages.Length < NotebookWorkspace.MaximumExtraPages);
+        Add("Rename page…", () => EditNotebookPageName(true), notebookPageId != Guid.Empty);
+        Add("Delete page…", DeleteNotebookPage, notebookPageId != Guid.Empty);
+        menu.Items.Add(new Separator());
+        Add("Export this page (.md)…", ExportNotebookPage);
+        Add("Revision history…", ShowNotebookRevisions);
+        Add("Reset sidebar dimensions", () =>
+        {
+            PersistNotebookLayout(new NotebookLayoutPreferences(SyncScroll: notebookLayout.SyncScroll));
+            notebookWidth = notebookLayout.Width;
+            ResizeNotebook(notebookWidth);
+            NotebookMode_Click(this, new RoutedEventArgs());
+        });
+        menu.IsOpen = true;
+    }
+
+    /// <summary>Creates or renames an additional page through an explicit local dialog.</summary>
+    private void EditNotebookPageName(bool rename)
+    {
+        if (activeTask is null || closing || (rename && notebookPageId == Guid.Empty) ||
+            (!rename && companion.NotebookPages.Length >= NotebookWorkspace.MaximumExtraPages))
+            return;
+        Guid captured = focusSessionId, pageId = notebookPageId;
+        var dialog = new Window { Title = rename ? "Rename page" : "New notebook page", Width = 440, SizeToContent = SizeToContent.Height };
+        var panel = WorkspaceDialog.Heading(dialog.Title, "Note");
+        var input = new TextBox { Text = rename ? CurrentNotebookPage().Title : "", MaxLength = 100, Margin = new Thickness(0, 8, 0, 8) };
+        panel.Children.Add(new Label { Content = "Page name", Target = input });
+        panel.Children.Add(input);
+        var save = new Button { Content = "Save", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding };
+        save.Click += (_, _) => { if (!string.IsNullOrWhiteSpace(input.Text)) dialog.DialogResult = true; };
+        panel.Children.Add(save);
+        panel.Children.Add(new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(0, 4, 0, 0) });
+        dialog.Content = WorkspaceDialog.Surface(panel);
+        dialog.Loaded += (_, _) => { input.Focus(); input.SelectAll(); };
+        if (WorkspaceDialog.Show(dialog, this) != true || closing || activeTask is null || focusSessionId != captured)
+            return;
+        string title = input.Text.Trim();
+        if (rename)
+            companion = companion with { NotebookPages = companion.NotebookPages.Select(page => page.Id == pageId ? page with { Title = title } : page).ToArray() };
+        else
+        {
+            notebookPageId = Guid.NewGuid();
+            companion = companion with { NotebookPages = companion.NotebookPages.Append(new NotebookPage(notebookPageId, title, "")).ToArray() };
+        }
+        SynchronizeNotebook();
+        SaveTaskCheckpoint();
+    }
+
+    /// <summary>Deletes an extra page only after its current content has been saved for recovery.</summary>
+    private void DeleteNotebookPage()
+    {
+        if (activeTask is null || closing || notebookPageId == Guid.Empty ||
+            !FocusDialog.Confirm(this, $"Delete page '{CurrentNotebookPage().Title}'? Its previous saved content will be available in bounded revision history.", "Delete page"))
+            return;
+        SaveTaskCheckpoint();
+        if (taskCheckpointPending)
+            return;
+        companion = companion with { NotebookPages = companion.NotebookPages.Where(page => page.Id != notebookPageId).ToArray() };
+        notebookPageId = Guid.Empty;
+        SynchronizeNotebook();
+        SaveTaskCheckpoint();
+    }
+
+    /// <summary>Exports the exact current page Markdown to an explicitly chosen local file.</summary>
+    private void ExportNotebookPage()
+    {
+        if (activeTask is null || closing)
+            return;
+        var page = CurrentNotebookPage();
+        string name = string.Concat(page.Title.Select(character => Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
+        var file = new Microsoft.Win32.SaveFileDialog { Filter = "Markdown (*.md)|*.md", DefaultExt = ".md", FileName = name + ".md", OverwritePrompt = true };
+        if (file.ShowDialog(this) != true)
+            return;
+        try { File.WriteAllText(file.FileName, page.Text); Status.Text = "Notebook page exported."; }
+        catch (Exception exception) { Status.Text = "Could not export page: " + exception.Message; }
+    }
+
+    /// <summary>Shows retained previous saved page content and offers explicit restore or clear.</summary>
+    private void ShowNotebookRevisions()
+    {
+        if (activeTask is null || closing)
+            return;
+        Guid captured = focusSessionId;
+        var dialog = new Window { Title = "Notebook revision history", Width = 780, Height = 580, MinWidth = 360, MinHeight = 340 };
+        var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+        var heading = WorkspaceDialog.Heading("Notebook revision history", "History",
+            "Up to 20 previous saved versions across this task's pages. Local recovery copies are separate from session history. Restoring replaces the selected page; clearing removes recovery copies only.");
+        root.Children.Add(WorkspaceDialog.Band(heading, Dock.Top));
+        var list = new ListBox { ItemsSource = notebookRevisions, DisplayMemberPath = "Label", MaxHeight = 165 };
+        DockPanel.SetDock(list, Dock.Top);
+        root.Children.Add(list);
+        var preview = new TextBox { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+        var restore = new Button { Content = "Restore version…", IsEnabled = false, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+        var clear = new Button { Content = "Clear recovery copies…", IsEnabled = notebookRevisions.Length > 0, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+        var done = new Button { Content = "Done", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding };
+        NotebookRevision? chosen = null;
+        bool clearAll = false;
+        list.SelectionChanged += (_, _) =>
+        {
+            var item = list.SelectedItem as NotebookRevision;
+            preview.Text = item?.Page.Text ?? "";
+            restore.IsEnabled = item is not null;
+        };
+        restore.Click += (_, _) =>
+        {
+            if (list.SelectedItem is NotebookRevision item && FocusDialog.Confirm(dialog, "Restore this page version? Current saved content is retained as a recovery version.", "Restore notebook page"))
+            {
+                chosen = item;
+                dialog.DialogResult = true;
+            }
+        };
+        clear.Click += (_, _) =>
+        {
+            if (FocusDialog.Confirm(dialog, "Permanently clear this task's notebook recovery copies? Current pages are not changed.", "Clear recovery copies"))
+            {
+                clearAll = true;
+                dialog.DialogResult = true;
+            }
+        };
+        actions.Children.Add(restore);
+        actions.Children.Add(clear);
+        actions.Children.Add(done);
+        root.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
+        root.Children.Add(preview);
+        dialog.Content = root;
+        if (WorkspaceDialog.Show(dialog, this) != true || closing || activeTask is null || captured != focusSessionId)
+            return;
+        SaveTaskCheckpoint();
+        if (taskCheckpointPending)
+            return;
+        if (clearAll)
+        {
+            notebookRevisions = Array.Empty<NotebookRevision>();
+            SaveTaskCheckpoint();
+            return;
+        }
+        if (chosen is not { } revision)
+            return;
+        if (revision.Page.Id == Guid.Empty)
+            companion = companion with { Notebook = revision.Page.Text };
+        else
+        {
+            var pages = companion.NotebookPages;
+            if (!pages.Any(page => page.Id == revision.Page.Id) && pages.Length >= NotebookWorkspace.MaximumExtraPages)
+            {
+                Status.Text = "Page limit reached. Remove or export another page before restoring a deleted page.";
+                return;
+            }
+            companion = companion with { NotebookPages = pages.Any(page => page.Id == revision.Page.Id)
+                ? pages.Select(page => page.Id == revision.Page.Id ? revision.Page : page).ToArray()
+                : pages.Append(revision.Page).ToArray() };
+        }
+        notebookPageId = revision.Page.Id;
+        SynchronizeNotebook();
+        SaveTaskCheckpoint();
+    }
+
+    /// <summary>Persists layout preferences separately from task content.</summary>
+    private void PersistNotebookLayout(NotebookLayoutPreferences value)
+    {
+        notebookLayout = value;
+        try { focusStore.SaveNotebookLayout(value); }
+        catch (Exception exception) { Status.Text = "Could not save notebook layout: " + exception.Message; }
+    }
+
+    /// <summary>Remembers the preview proportion after WPF has completed layout.</summary>
+    private void NotebookPreviewResize_Completed(object sender, DragCompletedEventArgs e)
+    {
+        if (e.Canceled || closing)
+            return;
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (closing || NotebookPreviewMode.IsChecked != true)
+                return;
+            double total = NotebookEditorRow.ActualHeight + NotebookPreviewRow.ActualHeight;
+            if (total > 0)
+                PersistNotebookLayout(notebookLayout with { PreviewRatio = Math.Clamp(NotebookPreviewRow.ActualHeight / total, 0.15, 0.85) });
+        }), DispatcherPriority.Loaded);
+    }
+
+    /// <summary>Enables optional proportional source and preview scrolling.</summary>
+    private void NotebookSync_Click(object sender, RoutedEventArgs e)
+    {
+        PersistNotebookLayout(notebookLayout with { SyncScroll = NotebookSyncToggle.IsChecked == true });
+        SyncNotebookScroll(NotebookText, NotebookPreview);
+    }
+
+    /// <summary>Finds the internal scroll surface of an editor or preview control.</summary>
+    private static ScrollViewer? NotebookScrollSurface(DependencyObject element)
+    {
+        if (element is ScrollViewer viewer)
+            return viewer;
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(element); index++)
+            if (NotebookScrollSurface(VisualTreeHelper.GetChild(element, index)) is { } found)
+                return found;
+        return null;
+    }
+
+    /// <summary>Synchronizes relative vertical position without scroll event feedback loops.</summary>
+    private void SyncNotebookScroll(DependencyObject source, DependencyObject target)
+    {
+        if (closing || syncingNotebookScroll || synchronizingNotebook || !notebookLayout.SyncScroll || NotebookPreviewMode.IsChecked != true ||
+            NotebookPanel.Visibility != Visibility.Visible)
+            return;
+        var from = NotebookScrollSurface(source);
+        var to = NotebookScrollSurface(target);
+        if (from is null || to is null || from.ScrollableHeight <= 0)
+            return;
+        syncingNotebookScroll = true;
+        try { to.ScrollToVerticalOffset(NotebookLayoutPreferences.MapScroll(from.VerticalOffset, from.ScrollableHeight, to.ScrollableHeight)); }
+        finally { Dispatcher.BeginInvoke(new Action(() => syncingNotebookScroll = false), DispatcherPriority.ContextIdle); }
+    }
+
+    /// <summary>Stores a bounded in-memory list of explicitly closed temporary web addresses.</summary>
+    private void RememberClosedWebsite(string address, string name)
+    {
+        if (!FocusTasks.TryWorkspaceWebUri(address, out Uri? uri) || uri is null)
+            return;
+        closedWebsites.Insert(0, (string.IsNullOrWhiteSpace(name) ? uri.Host : name, uri));
+        if (closedWebsites.Count > 10)
+            closedWebsites.RemoveAt(10);
+    }
+
+    /// <summary>Reopens the most recently closed temporary website through the ordinary browser lifecycle.</summary>
+    private void ReopenClosedWebsite()
+    {
+        if (closing || activeTask is null || closedWebsites.Count == 0)
+            return;
+        try
+        {
+            OpenWorkspaceLink(closedWebsites[0].Address);
+            closedWebsites.RemoveAt(0);
+        }
+        catch (Exception exception) { Status.Text = "Could not reopen page: " + exception.Message; }
+    }
+
+    /// <summary>Records only explicit progress and break events during the current session.</summary>
+    private void RecordTimeline(string description)
+    {
+        if (activeTask is null || closing)
+            return;
+        sessionTimeline.Add($"{ClockText(session.Elapsed)} · {description}");
+        if (sessionTimeline.Count > 100)
+            sessionTimeline.RemoveAt(0);
+    }
+
+    /// <summary>Displays the optional in-memory session timeline without enabling history recording.</summary>
+    private void ShowSessionTimeline()
+    {
+        if (activeTask is null || closing)
+            return;
+        var dialog = new Window { Title = "Session timeline", Width = 560, Height = 430, MinWidth = 320, MinHeight = 260 };
+        var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+        root.Children.Add(WorkspaceDialog.Band(WorkspaceDialog.Heading("Session timeline", "History",
+            "Recent explicit progress and break events in this session, not observed activity. Cleared when the session ends."), Dock.Top));
+        var done = new Button { Content = "Done", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding };
+        root.Children.Add(WorkspaceDialog.Band(done, Dock.Bottom));
+        var list = new ListBox { ItemsSource = sessionTimeline.ToArray() };
+        WorkspaceDialog.WrapList(list);
+        root.Children.Add(list);
+        dialog.Content = root;
+        WorkspaceDialog.Show(dialog, this);
+    }
+
+    /// <summary>Chooses a task-only palette or removes the override without changing global preferences.</summary>
+    private void ShowTaskPalette()
+    {
+        if (activeTask is null || closing)
+            return;
+        Guid captured = focusSessionId;
+        var dialog = new Window { Title = "Task theme", Width = 700, Height = 640, MinWidth = 340, MinHeight = 300 };
+        var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+        root.Children.Add(WorkspaceDialog.Band(WorkspaceDialog.Heading("Task theme", "Appearance",
+            "Choose colors for this task only, or return to the global workspace theme. Other appearance settings remain shared."), Dock.Top));
+        var picker = new WorkspacePalettePicker();
+        WorkspacePalette? draft = taskPalette;
+        picker.Synchronize(draft?.Apply(workspacePreferences) ?? workspacePreferences);
+        picker.PaletteChosen += value => { draft = WorkspacePalette.From(value); picker.Synchronize(value); };
+        var actions = new WrapPanel();
+        var global = new Button { Content = "Use global theme", Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
+        global.Click += (_, _) => { draft = null; picker.Synchronize(workspacePreferences); };
+        var save = new Button { Content = "Save", IsDefault = true, Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
+        save.Click += (_, _) => dialog.DialogResult = true;
+        actions.Children.Add(global);
+        actions.Children.Add(save);
+        actions.Children.Add(new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding });
+        root.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
+        root.Children.Add(new ScrollViewer { Content = picker, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        dialog.Content = root;
+        if (WorkspaceDialog.Show(dialog, this) != true || activeTask is null || closing || captured != focusSessionId)
+            return;
+        try { focusStore.SaveTaskPalette(activeTask.TaskName, draft); taskPalette = draft; RefreshWorkspacePalette(); }
+        catch (Exception exception) { Status.Text = "Could not save task theme: " + exception.Message; }
+    }
+
+    /// <summary>Consolidates secondary footer actions on narrow layouts, preserving direct recovery controls.</summary>
+    private void ApplyResponsiveFooter()
+    {
+        if (MoreFocusButton is null)
+            return;
+        bool active = activeTask is not null;
+        bool narrow = ActualWidth < 1450 || workspacePreferences.FooterSize >= 18;
+        bool dashboard = ReferenceEquals(MainContentFrame.Content, sessionLanding) || ReferenceEquals(MainContentFrame.Content, focusDesk);
+        PreviousToolButton.Visibility = active && PreviousTool() is not null && !narrow ? Visibility.Visible : Visibility.Collapsed;
+        ParkDistractionButton.Visibility = active && workspacePreferences.ShowQuickCapture && !dashboard && !narrow ? Visibility.Visible : Visibility.Collapsed;
+        QuickDecrementButton.Visibility = active && progress.Target > 0 && !dashboard && !narrow ? Visibility.Visible : Visibility.Collapsed;
+        MoreFocusButton.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Exposes secondary actions and session utilities without hiding emergency exit or changing restrictions.</summary>
+    private void MoreFocus_Click(object sender, RoutedEventArgs e)
+    {
+        if (activeTask is null || closing)
+            return;
+        var menu = new ContextMenu { PlacementTarget = MoreFocusButton };
+        void Add(string title, Action action, bool enabled = true)
+        {
+            var item = new MenuItem { Header = title, IsEnabled = enabled };
+            item.Click += (_, _) => { if (!closing && activeTask is not null) action(); };
+            menu.Items.Add(item);
+        }
+        Add("Previous tool", () => PreviousTool_Click(this, new RoutedEventArgs()), PreviousTool() is not null);
+        Add("Park distraction…", () => ParkDistraction_Click(this, new RoutedEventArgs()), workspacePreferences.ShowQuickCapture);
+        Add("Correct progress (−1)", () => AdjustQuickProgress(-1), progress.Target > 0 && progress.Completed > 0);
+        menu.Items.Add(new Separator());
+        Add("Reopen closed page", ReopenClosedWebsite, closedWebsites.Count > 0);
+        Add("Session timeline…", ShowSessionTimeline);
+        Add("Task theme…", ShowTaskPalette);
+        menu.IsOpen = true;
+    }
+}

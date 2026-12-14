@@ -123,6 +123,10 @@ internal sealed class WorkspacePreferencesWindow : Window
         WorkspaceIcons.SetGlyph(defaultColors, "Refresh");
         customActions.Children.Add(revertColors);
         customActions.Children.Add(defaultColors);
+        var importTheme = new Button { Content = "Import palette…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+        var exportTheme = new Button { Content = "Export palette…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+        customActions.Children.Add(importTheme);
+        customActions.Children.Add(exportTheme);
         custom.Children.Add(customActions);
         colors.Children.Add(new Expander { Header = "Custom colors", Content = custom, IsExpanded = current.PaletteName() is null,
             Margin = new Thickness(0, 0, 0, 12) });
@@ -248,6 +252,36 @@ internal sealed class WorkspacePreferencesWindow : Window
             UpdatePreview();
         }
         picker.PaletteChosen += SetColors;
+        importTheme.Click += (_, _) =>
+        {
+            var file = new Microsoft.Win32.OpenFileDialog { Filter = "Palette JSON (*.json)|*.json" };
+            if (file.ShowDialog(this) != true)
+                return;
+            try
+            {
+                if (new System.IO.FileInfo(file.FileName).Length > 16384)
+                    throw new FormatException("Palette file is too large.");
+                var palette = System.Text.Json.JsonSerializer.Deserialize<WorkspacePalette>(System.IO.File.ReadAllText(file.FileName));
+                if (palette is not { IsValid: true })
+                    throw new FormatException("Invalid palette or insufficient contrast.");
+                SetColors(palette.Apply(Read()));
+            }
+            catch (Exception exception) { status.Text = "Could not import palette: " + exception.Message; }
+        };
+        exportTheme.Click += (_, _) =>
+        {
+            var palette = WorkspacePalette.From(Read());
+            if (!palette.IsValid)
+            {
+                status.Text = "Choose valid palette colors before exporting.";
+                return;
+            }
+            var file = new Microsoft.Win32.SaveFileDialog { Filter = "Palette JSON (*.json)|*.json", FileName = "WorkspacePalette.json", OverwritePrompt = true };
+            if (file.ShowDialog(this) != true)
+                return;
+            try { System.IO.File.WriteAllText(file.FileName, System.Text.Json.JsonSerializer.Serialize(palette)); status.Text = "Palette exported."; }
+            catch (Exception exception) { status.Text = "Could not export palette: " + exception.Message; }
+        };
         revertColors.Click += (sender, args) => SetColors(current);
         defaultColors.Click += (sender, args) => SetColors(WorkspacePreferences.Default);
         autoFit.Checked += (_, _) => { minimumInstruction.IsEnabled = true; UpdatePreview(); };
