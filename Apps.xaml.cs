@@ -68,6 +68,7 @@ public partial class Apps : UserControl, IDisposable
         InitializeComponent();
         this.path = path;
         Title.Text = title;
+        ApplicationIcon.Content = WorkspaceIcons.Resource(ToolIcons.Read(path), false);
         Target.Text = path;
         HostSlot.Content = host;
         try { mode = presentationStore.LoadApplicationPresentation(path); }

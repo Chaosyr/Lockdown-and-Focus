@@ -31,6 +31,7 @@ public partial class Choose_A_Task : UserControl
         allTasks = tasks;
         this.activeTaskName = activeTaskName;
         InitializeComponent();
+        WorkspaceDashboard.ConfigureColumns(ConfigurationScroll, ConfigurationGrid, ConfigurationDetails);
         updating = true;
         ActiveSessionHint.Visibility = activeTaskName is null ? Visibility.Collapsed : Visibility.Visible;
         TextEntry.Text = FocusTasks.ResolveDisplayName(name);

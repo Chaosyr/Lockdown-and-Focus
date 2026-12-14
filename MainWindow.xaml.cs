@@ -91,6 +91,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        SessionHomeTab.Content = BuiltInTab("Home", "Task home");
+        FocusDeskTab.Content = BuiltInTab("Desk", "Focus desk");
         InstructionsTextBlock.SizeChanged += (_, e) =>
         {
             if (e.WidthChanged)
@@ -230,18 +232,22 @@ public partial class MainWindow : Window
         panel.Children.Add(instructions);
         var actions = new WrapPanel();
         var objective = new Button { Content = "Set next action…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        WorkspaceIcons.SetGlyph(objective, "Edit");
         objective.Click += EditNextAction_Click;
         actions.Children.Add(objective);
         var plan = new Button { Content = "Focus tools…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        WorkspaceIcons.SetGlyph(plan, "Tasks");
         plan.Click += (_, _) => OpenFocusTools(FocusToolsPage.Progress);
         actions.Children.Add(plan);
         if (lastTool is not null && tabs.Values.Any(entry => ReferenceEquals(entry.View, lastTool)))
         {
             var resume = new Button { Content = "Resume last tool", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        WorkspaceIcons.SetGlyph(resume, "Play");
             resume.Click += ResumeTool_Click;
             actions.Children.Insert(0, resume);
         }
         var desk = new Button { Content = "Open focus desk", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        WorkspaceIcons.SetGlyph(desk, "Desk");
         desk.Click += FocusDesk_Click;
         actions.Children.Add(desk);
         panel.Children.Add(actions);
@@ -269,6 +275,7 @@ public partial class MainWindow : Window
         counts.Children.Add(plus);
         counts.Children.Add(five);
         var editGoal = new Button { Content = "Edit goal…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        WorkspaceIcons.SetGlyph(editGoal, "Edit");
         editGoal.Click += (_, _) => OpenFocusTools(FocusToolsPage.Progress);
         counts.Children.Add(editGoal);
         checkpoint.Children.Add(counts);
@@ -282,10 +289,13 @@ public partial class MainWindow : Window
         checklistCard.Children.Add(checklistBar);
         var checklistActions = new WrapPanel();
         var complete = new Button { Content = "Complete next step", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        WorkspaceIcons.SetGlyph(complete, "Check");
         complete.Click += QuickStep_Click;
         var undo = new Button { Content = "Undo", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        WorkspaceIcons.SetGlyph(undo, "Undo");
         undo.Click += UndoStep_Click;
         var editChecklist = new Button { Content = "Edit checklist…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        WorkspaceIcons.SetGlyph(editChecklist, "Edit");
         editChecklist.Click += (_, _) => OpenFocusTools(FocusToolsPage.Checklist);
         checklistActions.Children.Add(complete);
         checklistActions.Children.Add(undo);
@@ -299,10 +309,13 @@ public partial class MainWindow : Window
         breakCard.Children.Add(checkInLabel);
         var support = new WrapPanel();
         var breakAction = new Button { Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        WorkspaceIcons.SetGlyph(breakAction, "Break");
         breakAction.Click += Break_Click;
         var breakSettings = new Button { Content = "Break settings…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        WorkspaceIcons.SetGlyph(breakSettings, "Settings");
         breakSettings.Click += (_, _) => OpenFocusTools(FocusToolsPage.BreaksAndHistory);
         var parking = new Button { Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        WorkspaceIcons.SetGlyph(parking, "Note");
         parking.Click += (_, _) => OpenFocusTools(FocusToolsPage.ParkingLot);
         support.Children.Add(breakAction);
         support.Children.Add(breakSettings);
@@ -310,10 +323,12 @@ public partial class MainWindow : Window
         var notesCard = WorkspaceDashboard.Section(secondary, "Parked thoughts & resume note", "Capture an idea or leave yourself a place to pick up later.");
         var notesActions = new WrapPanel();
         var capture = new Button { Content = "Park thought…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        WorkspaceIcons.SetGlyph(capture, "Note");
         capture.Click += ParkThought_Click;
         notesActions.Children.Add(capture);
         notesActions.Children.Add(parking);
         var resumeNote = new Button { Content = "Resume note…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        WorkspaceIcons.SetGlyph(resumeNote, "Note");
         resumeNote.Click += (_, _) => OpenFocusTools(FocusToolsPage.ResumeNote);
         notesActions.Children.Add(resumeNote);
         notesCard.Children.Add(notesActions);
@@ -360,6 +375,12 @@ public partial class MainWindow : Window
                 string name = System.Windows.Automation.AutomationProperties.GetName(tool);
                 var shortcut = new Button { Content = name, ToolTip = tool.ToolTip, FontSize = 18, HorizontalContentAlignment = HorizontalAlignment.Left,
                     Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 0, 0, 8) };
+                var resource = new StackPanel { Orientation = Orientation.Horizontal };
+                var source = (tool.Content as StackPanel)?.Children.OfType<Image>().FirstOrDefault()?.Source;
+                string target = tool.ToolTip as string ?? "";
+                resource.Children.Add(WorkspaceIcons.Resource(source, FocusTasks.TryWebUri(target, out _) || target == "about:blank"));
+                resource.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
+                shortcut.Content = resource;
                 shortcut.Click += (_, _) => tool.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, tool));
                 resources.Children.Add(shortcut);
             }
@@ -404,6 +425,14 @@ public partial class MainWindow : Window
         Button Add(WrapPanel parent, string label, Action action)
         {
             var button = new Button { Content = label, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(4) };
+            string? symbol = label switch
+            {
+                "Edit next action…" => "Edit", "Cancel sprint" => "Close", "Complete next step" => "Check",
+                "Undo step" => "Undo", "Take a break" => "Break", "Park thought…" or "Resume note…" => "Note",
+                "Checked in" => "Check", "Remind in 5 min" => "Break", "Resume last tool" => "Play", "Task home" => "Home", _ => null
+            };
+            if (symbol is not null)
+                WorkspaceIcons.SetGlyph(button, symbol);
             button.Click += (_, _) => action();
             parent.Children.Add(button);
             return button;
@@ -525,8 +554,8 @@ public partial class MainWindow : Window
         bool running = sprint.IsRunning(elapsed);
         bool finished = sprint.IsElapsed(elapsed);
         string label = running ? "Focus desk · Sprint" : finished ? "Focus desk · Ready" : "Focus desk";
-        if (!Equals(FocusDeskTab.Content, label))
-            FocusDeskTab.Content = label;
+        if (FocusDeskTab.Content is StackPanel tab && tab.Children.OfType<TextBlock>().LastOrDefault() is { } text && text.Text != label)
+            text.Text = label;
         FocusDeskTab.ToolTip = running ? "Sprint remaining: " + ClockText(sprint.Remaining(elapsed)) +
             (breaks.Started is null ? "" : " (paused on break)") : finished ? "Optional sprint elapsed." : "Quiet work surface and optional short focus intervals.";
     }
@@ -1163,18 +1192,20 @@ public partial class MainWindow : Window
     private Button CreateToolButton(string name, string? iconPath, string target)
     {
         var panel = new StackPanel { Orientation = Orientation.Horizontal };
-        if (ToolIcons.Read(iconPath) is { } icon)
-        {
-            var image = new Image { Source = icon, Margin = new Thickness(5, 0, 5, 0) };
-            image.SetResourceReference(FrameworkElement.WidthProperty, "WorkspaceIconSize");
-            image.SetResourceReference(FrameworkElement.HeightProperty, "WorkspaceIconSize");
-            image.SetResourceReference(UIElement.VisibilityProperty, "WorkspaceIconVisibility");
-            panel.Children.Add(image);
-        }
+        panel.Children.Add(WorkspaceIcons.Resource(ToolIcons.Read(iconPath), FocusTasks.TryWebUri(target, out _) || target == "about:blank"));
         panel.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
         var button = new Button { Content = panel, Style = (Style)FindResource("WorkspaceTabButton"), ToolTip = target };
         System.Windows.Automation.AutomationProperties.SetName(button, name);
         return button;
+    }
+
+    /// <summary>Creates a labeled built-in tool using the same icon preferences as configured tools.</summary>
+    private static StackPanel BuiltInTab(string icon, string label)
+    {
+        var panel = new StackPanel { Orientation = Orientation.Horizontal };
+        panel.Children.Add(WorkspaceIcons.Create(icon, true));
+        panel.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center });
+        return panel;
     }
 
     /// <summary>Adds a tool and its original-style vertical separator to the custom toolbar.</summary>

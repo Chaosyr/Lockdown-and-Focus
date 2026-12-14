@@ -282,3 +282,8 @@ Virtual embedding visibility follow-up: ordinary workspace activation and explic
 ### Plain responsive dashboards
 
 Task home and Focus desk now use the available desktop width in a 60/40 two-column layout, stacking below a 920-DIP viewport. Flat sections use the existing palette and high-contrast resources, not fixed Forest colors or generated art. Task home separates the next action, goal, checklist, breaks/check-ins, notes and configured resources; Focus desk gives the objective and timer a larger main area with progress and support on the right. Personalized instructions remain in the content, and repeated header/footer actions are removed only on the dashboards, with Focus Tools, navigation and emergency exit retained. The original header and footer actions return on other views. No change to clocks, restrictions, embedding or persistence.
+
+
+### Consistent workspace tool styling
+
+Configuration uses responsive selection and task-preview panels with the same breakpoint as Task home and Focus desk. Existing configuration category menus remain available. Built-in tools, configured website/application tabs, popup tabs and resource shortcuts have icons; file-associated icons are reused when available, otherwise a Windows symbol is shown. The tool icon size/visibility preference still applies to tool icons; command icons supplement text labels. Browser navigation wraps on narrow widths with a separate read-only address field; application controls retain a compact, collapsible header and the original presentation area and release actions. No new icon network lookups, browser behavior or native embedding changes.

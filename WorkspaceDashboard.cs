@@ -64,6 +64,13 @@ internal static class WorkspaceDashboard
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
+        ConfigureColumns(scroll, grid, secondary);
+        return scroll;
+    }
+
+    /// <summary>Applies the shared breakpoint to an existing two-column grid without reparenting its controls.</summary>
+    internal static void ConfigureColumns(ScrollViewer scroll, Grid grid, FrameworkElement secondary)
+    {
         bool wide = false;
         void Reflow()
         {
@@ -83,7 +90,6 @@ internal static class WorkspaceDashboard
             if (args.ViewportWidthChange != 0)
                 Reflow();
         };
-        return scroll;
     }
 
     /// <summary>Uses the current workspace accent for recorded progress.</summary>

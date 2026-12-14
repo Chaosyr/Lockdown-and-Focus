@@ -1,14 +1,24 @@
 <UserControl x:Class="Lockdown_and_Focus.Apps"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Lockdown_and_Focus">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="ExpandedContentVisibility"/>
     </UserControl.Resources>
     <DockPanel>
         <StackPanel DockPanel.Dock="Top">
-            <TextBlock x:Name="Title" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
-            <Expander x:Name="ApplicationControls" Header="Application controls" IsExpanded="True" Margin="0,4,0,8">
-                <StackPanel Visibility="{Binding IsExpanded, ElementName=ApplicationControls, Converter={StaticResource ExpandedContentVisibility}}">
+            <DockPanel Margin="0,0,0,2">
+                <ContentControl x:Name="ApplicationIcon" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                <TextBlock x:Name="Title" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            </DockPanel>
+            <Expander x:Name="ApplicationControls" IsExpanded="True" Margin="0,2,0,4">
+                <Expander.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Application controls"/>
+                    </StackPanel>
+                </Expander.Header>
+                <StackPanel Visibility="{Binding IsExpanded, ElementName=ApplicationControls, Converter={StaticResource ExpandedContentVisibility}}" Margin="8,0,8,0">
                     <TextBlock x:Name="Target" TextWrapping="Wrap" Margin="0,4"/>
                     <WrapPanel Margin="0,4,0,8">
                         <TextBlock Text="Presentation" VerticalAlignment="Center" Margin="0,0,8,0"/>
@@ -18,27 +28,27 @@
                             <ComboBoxItem Content="Desktop compatibility"/>
                             <ComboBoxItem Content="Virtual embedding (experimental)"/>
                         </ComboBox>
-                        <Button x:Name="SaveModeButton" Content="Remember for this executable" Click="SaveMode_Click" Padding="12,6" Margin="0,0,8,4"/>
+                        <Button local:WorkspaceIcons.Glyph="Save" x:Name="SaveModeButton" Content="Remember for this executable" Click="SaveMode_Click" Padding="12,6" Margin="0,0,8,4"/>
                     </WrapPanel>
                     <TextBlock x:Name="ModeHint" TextWrapping="Wrap" Margin="0,0,0,4"/>
                     <WrapPanel Margin="0,4,0,8">
-                <Button x:Name="LaunchButton" Content="Launch and embed" Click="Launch_Click" Padding="12,6" Margin="0,0,6,0"/>
-                <Button x:Name="AttachButton" Content="Select application window…" Click="Attach_Click" Padding="12,6" Margin="0,0,6,0"/>
-                <Button x:Name="RefreshButton" Content="Refresh presentation" Click="Refresh_Click" Padding="12,6" Margin="0,0,6,0"/>
-                <Button x:Name="RestartButton" Content="Close and relaunch…" Click="Restart_Click" Padding="12,6" Margin="0,0,6,0"/>
-                <Button x:Name="CancelRestartButton" Content="Cancel wait" Click="CancelRestart_Click" Padding="12,6" Margin="0,0,6,0" Visibility="Collapsed"/>
-                <Button x:Name="DetachButton" Content="Release to desktop" Click="Detach_Click" Padding="12,6" Margin="0,0,6,0" IsEnabled="False"/>
-                <Button Content="Copy window diagnostics" Click="CopyDiagnostics_Click" Padding="12,6" Margin="0,0,6,0"/>
+                <Button local:WorkspaceIcons.Glyph="Play" x:Name="LaunchButton" Content="Launch and embed" Click="Launch_Click" Padding="12,6" Margin="0,0,6,0"/>
+                <Button local:WorkspaceIcons.Glyph="Search" x:Name="AttachButton" Content="Select application window…" Click="Attach_Click" Padding="12,6" Margin="0,0,6,0"/>
+                <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="RefreshButton" Content="Refresh presentation" Click="Refresh_Click" Padding="12,6" Margin="0,0,6,0"/>
+                <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="RestartButton" Content="Close and relaunch…" Click="Restart_Click" Padding="12,6" Margin="0,0,6,0"/>
+                <Button local:WorkspaceIcons.Glyph="Close" x:Name="CancelRestartButton" Content="Cancel wait" Click="CancelRestart_Click" Padding="12,6" Margin="0,0,6,0" Visibility="Collapsed"/>
+                <Button local:WorkspaceIcons.Glyph="External" x:Name="DetachButton" Content="Release to desktop" Click="Detach_Click" Padding="12,6" Margin="0,0,6,0" IsEnabled="False"/>
+                <Button local:WorkspaceIcons.Glyph="Copy" Content="Copy window diagnostics" Click="CopyDiagnostics_Click" Padding="12,6" Margin="0,0,6,0"/>
                     </WrapPanel>
                 </StackPanel>
             </Expander>
-            <DockPanel Margin="0,0,0,8">
-                <Button x:Name="QuickRealignButton" DockPanel.Dock="Right" Content="Realign window" Click="Refresh_Click"
+            <DockPanel Margin="0,0,0,4">
+                <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="QuickRealignButton" DockPanel.Dock="Right" Content="Realign window" Click="Refresh_Click"
                         Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top"/>
-                <Button x:Name="RefreshVisibilityButton" DockPanel.Dock="Right" Content="Refresh visibility" Click="RefreshVisibility_Click"
+                <Button local:WorkspaceIcons.Glyph="Focus" x:Name="RefreshVisibilityButton" DockPanel.Dock="Right" Content="Refresh visibility" Click="RefreshVisibility_Click"
                         Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top"
                         ToolTip="Retry visual presentation without releasing or resizing the aligned application."/>
-                <Button x:Name="QuickReleaseButton" DockPanel.Dock="Right" Content="Release to desktop" Click="Detach_Click"
+                <Button local:WorkspaceIcons.Glyph="External" x:Name="QuickReleaseButton" DockPanel.Dock="Right" Content="Release to desktop" Click="Detach_Click"
                         Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top"/>
                 <TextBlock x:Name="Status" TextWrapping="Wrap"/>
             </DockPanel>
