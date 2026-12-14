@@ -254,6 +254,12 @@ public partial class MainWindow : Window
             : progress.NextAction;
         string message = Personalize(activeTask.TaskName) + "\n\nNext: " + next +
             (breaks.Started is not null ? "\n\nYour voluntary break remains active until you resume." : "");
+        // If already working in a tool, the visible next-action strip is sufficient; avoid a modal that releases virtual alignment.
+        if (lastTool is not null && ReferenceEquals(MainContentFrame.Content, lastTool))
+        {
+            Status.Text = "Return to your task. Your current objective is available in the next-action strip or Focus Tools.";
+            return;
+        }
         if (!FocusDialog.Confirm(this, message, "Return to your task"))
             return;
         if (lastTool is not null && tabs.Values.Any(entry => ReferenceEquals(entry.View, lastTool)))
