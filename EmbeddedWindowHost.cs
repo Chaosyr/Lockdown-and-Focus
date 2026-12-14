@@ -27,6 +27,10 @@ internal sealed class EmbeddedWindowHost : HwndHost
     private const uint NoMove = 0x0002;
     private const uint NoSize = 0x0001;
     private const uint NoOwnerZOrder = 0x0200;
+    private const uint Show = 0x0040;
+    private const int Hide = 0;
+    private const int ShowNormalNoActivate = 4;
+    private const int ShowMinimizedNoActivate = 7;
 
     /// <summary>Native WPF hosting surface.</summary>
     private IntPtr container;
@@ -38,6 +42,8 @@ internal sealed class EmbeddedWindowHost : HwndHost
     private int originalStyle;
     /// <summary>Original activation and taskbar-related extended style bits.</summary>
     private int originalDesktopStyle;
+    /// <summary>Whether the selected desktop window was visible before embedding.</summary>
+    private bool originallyVisible;
     /// <summary>Original top-level window placement.</summary>
     private Placement originalPlacement;
     /// <summary>Original screen rectangle for a normal-window placement fallback.</summary>
@@ -83,16 +89,21 @@ internal sealed class EmbeddedWindowHost : HwndHost
         processId = ownerId;
         originalStyle = style;
         originalDesktopStyle = desktopStyle;
+        originallyVisible = IsWindowVisible(handle);
         originalPlacement = placement;
         hasOriginalBounds = GetWindowRect(handle, out originalBounds);
         try
         {
-            // Restore the original window on any partial failure; do not hide or take over another process.
-            ChangeStyle(child, (style | Child) & ~(Popup | Caption | ThickFrame));
+            // Give the shell a visibility transition before changing top-level eligibility.
+            // The hide is temporary and the same window is shown again inside the host.
+            if (originallyVisible)
+                ShowWindow(child, Hide);
+            ChangeStyle(child, (style | Child) & ~(Popup | Caption | ThickFrame | Visible));
             ChangeParent(child, container);
             if (!SetWindowPos(child, IntPtr.Zero, 0, 0, 0, 0, FrameChanged | NoActivate | NoZOrder | NoMove | NoSize))
                 throw new Win32Exception(Marshal.GetLastPInvokeError());
             ResizeChild();
+            RestoreVisibility(child);
         }
         catch
         {
@@ -115,43 +126,89 @@ internal sealed class EmbeddedWindowHost : HwndHost
         IntPtr parent = GetParent(child);
         if (parent == container || parent == IntPtr.Zero)
         {
-            if (parent == container)
-                ChangeParent(child, IntPtr.Zero);
-            ChangeStyle(child, originalStyle);
-            int extended = ReadStyle(child, ExtendedStyleIndex);
-            int restored = (extended & ~DesktopPresentationMask) | originalDesktopStyle;
-            if (restored != extended)
-                ChangeStyle(child, restored, ExtendedStyleIndex);
-            // Apply the saved placement even if the frame refresh fails; a placement error must not
-            // unnecessarily strand an already restored top-level window.
-            bool frameRestored = SetWindowPos(child, IntPtr.Zero, 0, 0, 0, 0, FrameChanged | NoActivate | NoZOrder | NoMove | NoSize);
-            var placement = originalPlacement;
-            placement.Length = Marshal.SizeOf<Placement>();
-            if (!SetWindowPlacement(child, ref placement))
+            IntPtr restoring = child;
+            bool workspaceWasForeground = behind != IntPtr.Zero &&
+                GetAncestor(GetForegroundWindow(), 2) == behind;
+            try
             {
-                int error = Marshal.GetLastPInvokeError();
-                // For originally normal windows, use the actual saved screen rectangle as a fallback.
-                // Do not approximate minimized or maximized placement with ordinary coordinates.
-                if (originalPlacement.ShowCommand is not (1 or 4 or 5 or 8 or 9) || !hasOriginalBounds ||
-                    !SetWindowPos(child, IntPtr.Zero, originalBounds.Left, originalBounds.Top,
-                        Math.Max(1, originalBounds.Right - originalBounds.Left), Math.Max(1, originalBounds.Bottom - originalBounds.Top),
-                        FrameChanged | NoActivate | NoZOrder))
-                    throw new Win32Exception(error);
-                System.Diagnostics.Debug.WriteLine("Original placement restored using screen bounds.");
+                // Reset the shell's window eligibility before restoring the independent top-level style.
+                if (IsWindowVisible(restoring))
+                    ShowWindow(restoring, Hide);
+                if (parent == container)
+                    ChangeParent(restoring, IntPtr.Zero);
+                ChangeStyle(restoring, originalStyle & ~Visible);
+                int extended = ReadStyle(child, ExtendedStyleIndex);
+                int restored = (extended & ~DesktopPresentationMask) | originalDesktopStyle;
+                if (restored != extended)
+                    ChangeStyle(child, restored, ExtendedStyleIndex);
+                // Apply the saved placement even if the frame refresh fails; a placement error must not
+                // unnecessarily strand an already restored top-level window.
+                bool frameRestored = SetWindowPos(child, IntPtr.Zero, 0, 0, 0, 0, FrameChanged | NoActivate | NoZOrder | NoMove | NoSize);
+                var placement = originalPlacement;
+                placement.Length = Marshal.SizeOf<Placement>();
+                if (behind != IntPtr.Zero)
+                {
+                    // Ordinary placement commands can activate a window. Keep its normal/minimized
+                    // placement without requesting activation. Maximized placement keeps its saved state.
+                    if (placement.ShowCommand is 1 or 4 or 5 or 8 or 9)
+                        placement.ShowCommand = ShowNormalNoActivate;
+                    else if (placement.ShowCommand is 2 or 6 or 7 or 11)
+                        placement.ShowCommand = ShowMinimizedNoActivate;
+                }
+                if (!SetWindowPlacement(child, ref placement))
+                {
+                    int error = Marshal.GetLastPInvokeError();
+                    // For originally normal windows, use the actual saved screen rectangle as a fallback.
+                    // Do not approximate minimized or maximized placement with ordinary coordinates.
+                    if (originalPlacement.ShowCommand is not (1 or 4 or 5 or 8 or 9) || !hasOriginalBounds ||
+                        !SetWindowPos(child, IntPtr.Zero, originalBounds.Left, originalBounds.Top,
+                            Math.Max(1, originalBounds.Right - originalBounds.Left), Math.Max(1, originalBounds.Bottom - originalBounds.Top),
+                            FrameChanged | NoActivate | NoZOrder))
+                        throw new Win32Exception(error);
+                    System.Diagnostics.Debug.WriteLine("Original placement restored using screen bounds.");
+                }
+                else if (!frameRestored)
+                {
+                    // Placement succeeded; refresh the frame once more rather than reparenting again.
+                    if (!SetWindowPos(child, IntPtr.Zero, 0, 0, 0, 0, FrameChanged | NoActivate | NoZOrder | NoMove | NoSize))
+                        System.Diagnostics.Debug.WriteLine("Window frame refresh failed after placement restoration.");
+                }
+                if (GetParent(child) != IntPtr.Zero || GetAncestor(child, 2) != child ||
+                    GetWindow(child, 4) != IntPtr.Zero || (ReadStyle(child, StyleIndex) & Child) != 0 ||
+                    (ReadStyle(child, ExtendedStyleIndex) & DesktopPresentationMask) != originalDesktopStyle)
+                    throw new InvalidOperationException("Windows did not restore the original independent desktop window state.");
+                RestoreVisibility(restoring);
+                // SetWindowPlacement can activate maximized windows despite a nonactivating frame refresh.
+                // Only undo that activation during this explicit release, if the workspace was foreground
+                // immediately before it. Never reclaim focus from an unrelated window.
+                if (workspaceWasForeground && GetAncestor(GetForegroundWindow(), 2) == restoring)
+                    _ = SetForegroundWindow(behind);
+                PlaceBehindWorkspace(restoring, behind);
+                System.Diagnostics.Debug.WriteLine($"Desktop restoration: HWND=0x{restoring.ToInt64():X}, parent=0x{GetParent(restoring).ToInt64():X}, style=0x{ReadStyle(restoring, StyleIndex):X8}, exstyle=0x{ReadStyle(restoring, ExtendedStyleIndex):X8}, visible={IsWindowVisible(restoring)}, enabled={IsWindowEnabled(restoring)}");
             }
-            else if (!frameRestored)
+            finally
             {
-                // Placement succeeded; refresh the frame once more rather than reparenting again.
-                if (!SetWindowPos(child, IntPtr.Zero, 0, 0, 0, 0, FrameChanged | NoActivate | NoZOrder | NoMove | NoSize))
-                    System.Diagnostics.Debug.WriteLine("Window frame refresh failed after placement restoration.");
+                // A partial interop failure must not leave the originally visible application hidden.
+                if (originallyVisible && IsWindow(restoring) &&
+                    GetWindowThreadProcessId(restoring, out uint currentOwner) != 0 && currentOwner == (uint)processId &&
+                    !IsWindowVisible(restoring))
+                {
+                    if (!SetWindowPos(restoring, IntPtr.Zero, 0, 0, 0, 0,
+                        Show | NoActivate | NoZOrder | NoMove | NoSize))
+                        System.Diagnostics.Debug.WriteLine("Window visibility recovery failed: " + Marshal.GetLastPInvokeError());
+                }
             }
-            if (GetParent(child) != IntPtr.Zero || GetAncestor(child, 2) != child ||
-                GetWindow(child, 4) != IntPtr.Zero || (ReadStyle(child, StyleIndex) & Child) != 0 ||
-                (ReadStyle(child, ExtendedStyleIndex) & DesktopPresentationMask) != originalDesktopStyle)
-                throw new InvalidOperationException("Windows did not restore the original independent desktop window state.");
-            PlaceBehindWorkspace(child, behind);
         }
         child = IntPtr.Zero;
+    }
+
+    /// <summary>Returns an originally visible window to the screen without activating it.</summary>
+    /// <param name="window">Verified window currently being restored or embedded.</param>
+    private void RestoreVisibility(IntPtr window)
+    {
+        if (originallyVisible && !IsWindowVisible(window) &&
+            !SetWindowPos(window, IntPtr.Zero, 0, 0, 0, 0, Show | NoActivate | NoZOrder | NoMove | NoSize))
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
     }
 
     /// <summary>Attempts one ordinary Z-order change after successful desktop restoration.</summary>
@@ -270,6 +327,20 @@ internal sealed class EmbeddedWindowHost : HwndHost
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool IsWindow(IntPtr handle);
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindowVisible(IntPtr handle);
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindowEnabled(IntPtr handle);
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ShowWindow(IntPtr handle, int command);
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(IntPtr handle);
     [DllImport("user32.dll")]
     private static extern IntPtr GetParent(IntPtr handle);
     [DllImport("user32.dll")]
