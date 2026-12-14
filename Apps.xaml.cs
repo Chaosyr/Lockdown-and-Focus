@@ -9,14 +9,14 @@ namespace Lockdown_and_Focus;
 /// <summary>
 /// Hosts a compatible directly launched desktop window in a dedicated native WPF child host.
 /// </summary>
-/// <remarks>Existing processes are never acquired by name. Incompatible programs remain normal desktop applications.</remarks>
+/// <remarks>Existing processes require explicit selection and exact executable-path verification. Incompatible programs remain normal desktop applications.</remarks>
 public partial class Apps : UserControl, IDisposable
 {
     /// <summary>Exact configured executable path.</summary>
     private readonly string path;
     /// <summary>Dedicated native surface for the current tab.</summary>
     private readonly EmbeddedWindowHost host = new();
-    /// <summary>Process directly launched by this tab.</summary>
+    /// <summary>Process directly launched or explicitly selected for this tab.</summary>
     private Process? process;
     /// <summary>Cancellation for pending window discovery.</summary>
     private CancellationTokenSource? discovery;
@@ -34,6 +34,7 @@ public partial class Apps : UserControl, IDisposable
         Target.Text = path;
         HostSlot.Content = host;
         LaunchButton.IsEnabled = File.Exists(path);
+        AttachButton.IsEnabled = LaunchButton.IsEnabled;
         Status.Text = LaunchButton.IsEnabled ? "Launch the configured application to embed its compatible main window." :
             "Executable not found. Edit the task configuration to update its path.";
         Loaded += (_, _) =>
@@ -80,7 +81,53 @@ public partial class Apps : UserControl, IDisposable
         }
     }
 
-    /// <summary>Waits for a directly launched process window without blocking the dispatcher.</summary>
+    /// <summary>Allows explicit selection of a running instance of the exact configured executable.</summary>
+    private async void Attach_Click(object sender, RoutedEventArgs e)
+    {
+        if (disposed || discovery is not null || host.IsAttached)
+            return;
+        try
+        {
+            var candidates = RunningApplications.Find(path);
+            if (candidates.Count == 0)
+            {
+                Status.Text = "No accessible matching executable with a main window was found.";
+                return;
+            }
+            var list = new ListBox { ItemsSource = candidates, DisplayMemberPath = "Label", Margin = new Thickness(8), SelectedIndex = 0 };
+            var dialog = new Window { Owner = Window.GetWindow(this), Title = "Select running application", Width = 560, Height = 360, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+            var layout = new DockPanel { Margin = new Thickness(12) };
+            var accept = new Button { Content = "Embed selected window", Padding = new Thickness(12), Margin = new Thickness(8), IsDefault = true };
+            DockPanel.SetDock(accept, Dock.Bottom);
+            layout.Children.Add(accept);
+            layout.Children.Add(list);
+            accept.Click += (_, _) =>
+            {
+                if (list.SelectedItem is RunningApplications.Entry)
+                    dialog.DialogResult = true;
+            };
+            dialog.Content = layout;
+            if (dialog.ShowDialog() != true || list.SelectedItem is not RunningApplications.Entry chosen)
+                return;
+            Process selected = Process.GetProcessById(chosen.Id);
+            if (!RunningApplications.Matches(selected, path, chosen.StartTime))
+            {
+                selected.Dispose();
+                throw new InvalidOperationException("The selected process changed or is no longer accessible.");
+            }
+            try { host.Detach(); }
+            catch { selected.Dispose(); throw; }
+            process?.Dispose();
+            process = selected;
+            await AttachAsync();
+        }
+        catch (Exception exception)
+        {
+            Status.Text = "Unable to embed running application: " + exception.Message;
+        }
+    }
+
+    /// <summary>Waits for a selected process window without blocking the dispatcher.</summary>
     private async Task AttachAsync()
     {
         if (disposed || !IsLoaded || discovery is not null || process is null || host.IsAttached)
@@ -88,6 +135,7 @@ public partial class Apps : UserControl, IDisposable
         using var source = new CancellationTokenSource();
         discovery = source;
         LaunchButton.IsEnabled = false;
+        AttachButton.IsEnabled = false;
         Status.Text = "Looking for a compatible main window…";
         try
         {
@@ -131,6 +179,7 @@ public partial class Apps : UserControl, IDisposable
             if (!disposed)
             {
                 LaunchButton.IsEnabled = File.Exists(path);
+                AttachButton.IsEnabled = LaunchButton.IsEnabled && !host.IsAttached;
                 DetachButton.IsEnabled = host.IsAttached;
             }
         }
@@ -144,6 +193,7 @@ public partial class Apps : UserControl, IDisposable
         {
             host.Detach();
             DetachButton.IsEnabled = false;
+            AttachButton.IsEnabled = !disposed && File.Exists(path);
             if (!disposed && process is not null)
                 Status.Text = "Released to the desktop. Select this tab again to re-embed the same process.";
         }

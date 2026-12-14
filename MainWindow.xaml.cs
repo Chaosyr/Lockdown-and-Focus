@@ -383,7 +383,7 @@ public partial class MainWindow : Window
         string name = string.IsNullOrWhiteSpace(activeName) ? "Someone" : activeName;
         string task = activeTask?.TaskName ?? "General Session";
         string action = exit ? "exit" : "end this session";
-        string prompt = $"I, {name}, confirm that I have worked on the given task; {task}, as well as I am able, and confirm that I am ready to {action}.";
+        string prompt = $"I, {name}, confirm that I have completed the given task; {task}, as well as I am able, and confirm that I am ready to {action}.";
         var dialog = new Window
         {
             Owner = this,
@@ -452,7 +452,7 @@ public partial class MainWindow : Window
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 ShowInTaskbar = false
             };
-            dialog.Content = new ConfirmExit("I confirm that I need to exit Lockdown and Focus.",
+            dialog.Content = new ConfirmExit("I acknowledge that my task may be unfinished, and I choose to exit Lockdown and Focus now.",
                 () => dialog.DialogResult = true, () => dialog.DialogResult = false, null);
             if (dialog.ShowDialog() != true)
                 return;
