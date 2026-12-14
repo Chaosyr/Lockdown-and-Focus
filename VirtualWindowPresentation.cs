@@ -228,7 +228,10 @@ internal sealed class VirtualWindowPresentation : IDisposable
         if (actual != aligned)
             throw new InvalidOperationException($"The window moved after the position request. Requested {requested}; actual {actual}.");
         if (actual != requested)
-            throw new InvalidOperationException($"The application did not accept the requested bounds. Requested {requested}; actual {actual}.");
+            throw new InvalidOperationException($"The application did not accept the requested bounds. Requested {requested}; actual {actual}. " +
+                (actual.Width > requested.Width || actual.Height > requested.Height
+                    ? "The application may enforce a minimum size. Use Compact view, collapse Application controls, or increase the available display area before choosing Realign window."
+                    : "Choose Realign window after restoring the application to a normal window."));
         if (!IsNormalTarget() || !CompatibleDpi())
             throw new InvalidOperationException("The application changed state or DPI after positioning.");
     }
