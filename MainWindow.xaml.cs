@@ -137,9 +137,10 @@ public partial class MainWindow : Window
             request.Handled = true;
             return;
         }
-        if (request.Uri != "about:blank" && !FocusTasks.TryWebUri(request.Uri, out _))
+        if (!request.IsUserInitiated || tabs.Count >= 32 || (request.Uri != "about:blank" && !FocusTasks.TryWebUri(request.Uri, out _)))
         {
             request.Handled = true;
+            Status.Text = "A non-user-initiated, unsupported, or excessive popup was declined. Open the page externally if needed.";
             return;
         }
         var popup = new Browser(this, null, "New tab");
@@ -151,7 +152,7 @@ public partial class MainWindow : Window
         MainContentFrame.Content = popup;
         try
         {
-            await popup.Ready;
+            await popup.Ready.WaitAsync(TimeSpan.FromSeconds(30));
             if (closing || !tabs.ContainsKey(key))
                 return;
             request.NewWindow = popup.Browse.CoreWebView2;
@@ -163,6 +164,13 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
+            if (tabs.Remove(key))
+            {
+                if (ReferenceEquals(MainContentFrame.Content, popup))
+                    MainContentFrame.Content = null;
+                WhitelistIcons.Children.Remove(button);
+                popup.Dispose();
+            }
             Status.Text = "Could not open the embedded tab: " + exception.Message;
         }
         finally
@@ -244,6 +252,10 @@ public partial class MainWindow : Window
         Status.Text = "Session ended. External applications remain available.";
         ShowSelector();
     }
+
+    /// <summary>Maximizes or restores the workspace using normal Windows window controls.</summary>
+    private void FocusView_Click(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
     /// <summary>Closes the workspace normally, regardless of task status.</summary>
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();

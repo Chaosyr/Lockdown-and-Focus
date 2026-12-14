@@ -52,7 +52,7 @@ internal static class FocusTasks
                 continue;
             try
             {
-                List<string> fields = Split(line, ',');
+                List<string> fields = Split(line.TrimStart('\uFEFF'), ',');
                 if (fields[0].Trim().TrimStart('\uFEFF').Equals("Task Type", StringComparison.OrdinalIgnoreCase))
                     continue;
                 if (fields.Count != 4 || string.IsNullOrWhiteSpace(fields[0]))

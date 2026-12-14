@@ -21,3 +21,6 @@ var executableTask = FocusTasks.Parse($"Desktop,[Tool:\"{executable}\"],Read,");
 Check(executableTask.Tasks.Single().Tools.Single().Target == executable, "legacy quoted executable path with comma");
 Check(!FocusTasks.TryWebUri("javascript:alert(1)", out _), "reject non-web schemes");
 Check(FocusTasks.Parse("Study,\"[Site:https://example.com]\",Read,").Tasks.Count == 1, "quoted tool field");
+var standardNested = FocusTasks.Parse($"Desktop,\"[Tool:\"\"{executable}\"\"]\",Read,");
+Check(standardNested.Tasks.Single().Tools.Single().Target == executable, "standard quoted nested executable");
+Check(FocusTasks.Parse("\uFEFF\"Task Type\",Tools,Task To Do,Browser Icon Path\nStudy,[],Read,").Tasks.Count == 1, "BOM and quoted header");

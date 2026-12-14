@@ -95,7 +95,7 @@ public partial class Browser : UserControl, IDisposable
         };
         core.NewWindowRequested += async (_, args) =>
         {
-            using var deferral = args.GetDeferral();
+            var deferral = args.GetDeferral();
             try
             {
                 await owner.OpenPopup(args);

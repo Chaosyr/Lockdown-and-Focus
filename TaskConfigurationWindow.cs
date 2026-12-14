@@ -42,6 +42,7 @@ internal sealed class TaskConfigurationWindow : Window
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto
         };
         layout.Children.Add(editor);
+        string? original = File.Exists(path) ? text : null;
         void Validate(bool save)
         {
             var result = FocusTasks.Parse(editor.Text);
@@ -56,6 +57,12 @@ internal sealed class TaskConfigurationWindow : Window
             string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
+                string? current = File.Exists(path) ? File.ReadAllText(path) : null;
+                if (!string.Equals(current, original, StringComparison.Ordinal))
+                {
+                    status.Text = "Configuration changed outside this editor. Cancel and reopen it before saving.";
+                    return;
+                }
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 File.WriteAllText(temporary, editor.Text);
                 if (File.Exists(path))

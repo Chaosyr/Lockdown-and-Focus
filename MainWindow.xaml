@@ -20,6 +20,7 @@
             </DockPanel>
             <TextBlock x:Name="InstructionsTextBlock" Text="Select a task to begin." TextWrapping="Wrap" FontSize="16" Margin="0,0,0,12"/>
             <WrapPanel Margin="0,0,0,8">
+                <Button Content="Toggle maximized focus" Click="FocusView_Click" Padding="12,6" Margin="0,0,6,4" ToolTip="Maximize or restore the normal window; all desktop shortcuts remain available."/>
                 <Button Content="Choose task" Click="SwitchUser_Click" Padding="12,6" Margin="0,0,6,4"/>
                 <Button Content="Edit tasks" Click="EditTasks_Click" Padding="12,6" Margin="0,0,6,4"/>
                 <Button Content="Reload tasks" Click="ReloadTasks_Click" Padding="12,6" Margin="0,0,6,4"/>

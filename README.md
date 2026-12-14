@@ -16,11 +16,11 @@ The original implementation could trap an operator or leave external windows hid
 4. Choose **Edit tasks** to edit, validate and save your task configuration. Select a task and optionally enter a display name.
 5. Open a configured website in an embedded tab or explicitly launch a configured desktop application in its own normal window.
 
-You can close a browser tab, switch tasks, end a session or exit without making a completion claim. External applications remain under the operator's control. The elapsed session clock is informational only.
+You can maximize or restore the normal workspace window, close a browser tab, switch tasks, end a session or exit without making a completion claim. External applications remain under the operator's control. The elapsed session clock is informational only.
 
 ## Task configuration
 
-The original location is retained: `Configuration/Contexts.csv` next to the executable. The directory is created on first save; if the executable is in a read-only location, use a writable installation folder. Existing configuration is not overwritten until the editor validates it and you select Save. The preceding file is retained as `Contexts.csv.bak`.
+The original location is retained: `Configuration/Contexts.csv` next to the executable. The directory is created on first save; if the executable is in a read-only location, use a writable installation folder. Existing configuration is not overwritten until the editor validates it and you select Save. External edits are checked before saving. The preceding file is retained as `Contexts.csv.bak`.
 
 ```csv
 Task Type,Tools,Task To Do,Browser Icon Path
