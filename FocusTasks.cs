@@ -1,0 +1,168 @@
+using System.IO;
+using System.Text;
+
+namespace Lockdown_and_Focus;
+
+/// <summary>
+/// A named website or explicitly launched desktop executable in a focus workspace.
+/// </summary>
+/// <param name="Name">Visible tool name.</param>
+/// <param name="Target">HTTP(S) URL or absolute executable path.</param>
+/// <param name="IsWebsite">Whether to open the tool in WebView2.</param>
+public sealed record FocusTool(string Name, string Target, bool IsWebsite);
+
+/// <summary>
+/// A configured focus task and its available tools.
+/// </summary>
+/// <param name="TaskName">Task name.</param>
+/// <param name="Tools">Configured tools in display order.</param>
+/// <param name="Instructions">Task instructions.</param>
+/// <param name="BrowserIcon">Legacy browser icon path, retained for compatibility.</param>
+public sealed record FocusTask(string TaskName, IReadOnlyList<FocusTool> Tools, string Instructions, string BrowserIcon);
+
+/// <summary>
+/// Reads the legacy Contexts.csv format as well as ordinary quoted CSV fields.
+/// </summary>
+internal static class FocusTasks
+{
+    /// <summary>
+    /// A useful initial configuration that does not launch programs automatically.
+    /// </summary>
+    internal const string Example = "Task Type,Tools,Task To Do,Browser Icon Path\n" +
+        "Study,[Dictionary:https://en.langenscheidt.com/],Choose one lesson and work through it.,\n" +
+        "Reading,[],Read a few pages and make a note of what you learned.,\n";
+
+    /// <summary>
+    /// Parses each task independently, reporting malformed records without losing valid ones.
+    /// </summary>
+    /// <param name="source">Configuration text; each record occupies one line.</param>
+    /// <returns>Valid tasks and line-specific diagnostics.</returns>
+    internal static (List<FocusTask> Tasks, List<string> Problems) Parse(string source)
+    {
+        var tasks = new List<FocusTask>();
+        var problems = new List<string>();
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using var reader = new StringReader(source);
+        string? line;
+        int number = 0;
+        while ((line = reader.ReadLine()) is not null)
+        {
+            number++;
+            if (string.IsNullOrWhiteSpace(line))
+                continue;
+            try
+            {
+                List<string> fields = Split(line, ',');
+                if (fields[0].Trim().TrimStart('\uFEFF').Equals("Task Type", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (fields.Count != 4 || string.IsNullOrWhiteSpace(fields[0]))
+                    throw new FormatException("Expected four fields and a nonempty task name.");
+                string name = fields[0].Trim();
+                string entries = fields[1].Trim();
+                if (!entries.StartsWith('[') || !entries.EndsWith(']'))
+                    throw new FormatException("Tool list must be enclosed in square brackets.");
+                var tools = new List<FocusTool>();
+                foreach (string entry in Split(entries[1..^1], ';'))
+                {
+                    if (string.IsNullOrWhiteSpace(entry))
+                        continue;
+                    int colon = entry.IndexOf(':');
+                    if (colon <= 0)
+                        throw new FormatException("Each tool needs a name followed by a colon and target.");
+                    string toolName = entry[..colon].Trim();
+                    string target = entry[(colon + 1)..].Trim().Trim('"');
+                    if (toolName.Length == 0 || target.Length == 0)
+                        throw new FormatException("A tool name or target is empty.");
+                    bool web = TryWebUri(target, out _);
+                    if (!web && (!Path.IsPathFullyQualified(target) ||
+                        !Path.GetExtension(target).Equals(".exe", StringComparison.OrdinalIgnoreCase)))
+                        throw new FormatException("Tool targets must be HTTP(S) URLs or absolute .exe paths.");
+                    tools.Add(new FocusTool(toolName, target, web));
+                }
+                if (!names.Add(name))
+                    throw new FormatException("Duplicate task name: " + name);
+                tasks.Add(new FocusTask(name, tools, fields[2], fields[3]));
+            }
+            catch (Exception exception) when (exception is FormatException or ArgumentException)
+            {
+                problems.Add($"Line {number}: {exception.Message}");
+            }
+        }
+        return (tasks, problems);
+    }
+
+    /// <summary>
+    /// Validates a normal web target without treating file or custom protocols as websites.
+    /// </summary>
+    /// <param name="target">Candidate URL.</param>
+    /// <param name="uri">Parsed HTTP(S) URI, when valid.</param>
+    /// <returns>True for an absolute HTTP(S) URI.</returns>
+    internal static bool TryWebUri(string target, out Uri? uri)
+    {
+        return Uri.TryCreate(target, UriKind.Absolute, out uri) &&
+            (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) &&
+            !string.IsNullOrEmpty(uri.Host);
+    }
+
+    /// <summary>
+    /// Splits a record while respecting standard quoted fields and legacy embedded path quotes.
+    /// </summary>
+    /// <param name="line">Record or nested tool list.</param>
+    /// <param name="delimiter">Field separator.</param>
+    /// <returns>Unescaped outer fields with legacy embedded quotes preserved.</returns>
+    private static List<string> Split(string line, char delimiter)
+    {
+        var fields = new List<string>();
+        var field = new StringBuilder();
+        bool quoted = false, outer = false, closed = false;
+        for (int index = 0; index < line.Length; index++)
+        {
+            char character = line[index];
+            if (character == '"')
+            {
+                if (quoted && index + 1 < line.Length && line[index + 1] == '"')
+                {
+                    field.Append('"');
+                    index++;
+                    continue;
+                }
+                if (!quoted)
+                {
+                    if (closed)
+                        throw new FormatException("Unexpected quote after a quoted field.");
+                    outer = field.ToString().Trim().Length == 0;
+                    if (outer)
+                        field.Clear();
+                    else
+                        field.Append('"');
+                    quoted = true;
+                }
+                else
+                {
+                    quoted = false;
+                    if (outer)
+                        closed = true;
+                    else
+                        field.Append('"');
+                }
+                continue;
+            }
+            if (character == delimiter && !quoted)
+            {
+                fields.Add(field.ToString().Trim());
+                field.Clear();
+                outer = false;
+                closed = false;
+                continue;
+            }
+            if (closed && !char.IsWhiteSpace(character))
+                throw new FormatException("Unexpected text after a quoted field.");
+            if (!closed)
+                field.Append(character);
+        }
+        if (quoted)
+            throw new FormatException("Unclosed quoted field.");
+        fields.Add(field.ToString().Trim());
+        return fields;
+    }
+}

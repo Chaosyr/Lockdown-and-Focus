@@ -1,161 +1,49 @@
 # Lockdown and Focus
 
-I will not be maintaining this, but if fixes are sent via Pull Request I'll check if they work with the system before merging them.
+A Windows personal focus workspace for studying, reading and working with a curated set of websites and desktop applications.
 
-# **WARNING THIS IS DANGEROUS, IF THE EXIT SYSTEM FAILS YOU WILL BE TEMPORARILY STUCK IN THE APP. PERMANENTLY IF THIS LAUNCHES ON STARTUP, UNLESS YOU FIND A WAY THAT IS NOT BLOCKED BY THIS APP. [SML-1.0.0](https://stoatgames.icu/license-repository/licenses/sml-1-0-0/#content) DICTATES THAT WE CANNOT BE HELD LIABLE IF YOUR SYSTEM BECOMES BRICKED, EVEN MORE SO IF YOU FAILED TO READ THE MANY WARNINGS THROUGHOUT THIS README OR RELEASE PAGE, OR WHATEVER OTHER FORM THIS DOCUMENTATION IS FOUND WITHIN. THIS IS YOUR FINAL WARNING TO TREAD WITH CAUTION AND MAYBE DON'T RUN IT IF YOU DON'T KNOW WHAT YOU ARE DOING! ALSO BY DEFAULT THE ONLY WAYS TO FORCIBLY CLOSE THIS APPLICATION IS TO UTILIZE THE BUILT-IN EXIT SYSTEM OR TO FORCE RESTART THE SYSTEM. THE LATTER ONLY WORKS ON THE CONDITION THAT YOU DID NOT SET THIS APP UP TO START WHEN YOUR SYSTEM STARTS. IF YOU DID YOU MAY VERY WELL OF MESSED UP YOUR COMPUTER, ESPECIALLY IF THIS CODE EVER BREAKS ON YOUR SYSTEM. THIS WAS TESTED SPECIFICALLY ON A WINDOWS 11 DEVICE WITH .NET 10.0 ON WINDOWS 11 25H2 AND MAY NOT WORK OUTSIDE OF THAT CONTEXT.**
+## Workability revision
 
-## What this is?
+This revision is a **voluntary focus workspace**, not a tamper-resistant examination browser or Windows kiosk. Normal window controls, Windows shortcuts, accessibility features and Task Manager remain available. It does not install global keyboard hooks, modify other applications' windows, auto-launch configured programs, or require task completion to exit.
 
-This is a full-fledged Lockdown Browser, and if it ever breaks it is Dangerous, the only way out would be a force restart under condition nothing auto-starts the application.
+The original implementation could trap an operator or leave external windows hidden after failures. The old native hosting and restrictive exit code is excluded from this build; use managed Windows kiosk facilities for authorized device-management requirements instead.
 
-This has browser compatibility via CoreWebView2 and basic app support, the app support is highly finicky. Spotify I have confirmed for the most part works, any other application is finicky in terms of it rendering properly.
+## Getting started
 
-To exit the application you must hit `Configuration`, than `Exit` and enter the prompt exactly into the text box provided, than hit `Enter` or `Exit`. If you build this yourself you can add new prompts in `Choose A Task.xaml.cs`.
+1. On Windows, install the .NET 10 SDK for development and the Microsoft Edge WebView2 Runtime for embedded browsing.
+2. Open the solution in Rider or Visual Studio, or run `dotnet build "Lockdown and Focus.csproj"`.
+3. Start the application. If no configuration exists, two sample tasks appear automatically.
+4. Choose **Edit tasks** to edit, validate and save your task configuration. Select a task and optionally enter a display name.
+5. Open a configured website in an embedded tab or explicitly launch a configured desktop application in its own normal window.
 
-To configure and initialize the Tasks add a csv called `Contexts.csv` in a subfolder of the executables folder called `Configuration`.
+You can close a browser tab, switch tasks, end a session or exit without making a completion claim. External applications remain under the operator's control. The elapsed session clock is informational only.
 
-The CSV file should resemble something akin to this;
+## Task configuration
+
+The original location is retained: `Configuration/Contexts.csv` next to the executable. The directory is created on first save; if the executable is in a read-only location, use a writable installation folder. Existing configuration is not overwritten until the editor validates it and you select Save. The preceding file is retained as `Contexts.csv.bak`.
+
 ```csv
-Task Type,Safe to have in Taskbar [Executable:Path to Executable;(Next Item and So On (links are just a link))],Task To Do,Browser Icon Path
-German 1,[German 1:https://pasco.instructure.com/;Langensheidt:https://en.langenscheidt.com/;Spotify:"C:\Users\Chaos\AppData\Roaming\Spotify\Spotify.exe";Visual Studio Code:"C:\Users\Chaos\AppData\Local\Programs\Microsoft VS Code\Code.exe"],Hey there %PreficedToBeCalled% your task is to knock out at least 3 German 1 lessons today.,"C:\Program Files\Mozilla Firefox\firefox.exe"
-Read the Devil in White City,[Spotify:"C:\Users\Chaos\AppData\Roaming\Spotify\Spotify.exe"],Hey there %PreficedToBeCalled% your task is to knock out a few pages of reading. This should be pretty simple!,"C:\Program Files\Mozilla Firefox\firefox.exe"
-CollegeBoard Assingments,[AP Classroom:https://apclassroom.collegeboard.org/login],Hey there %PreficedToBeCalled% your task is to do whatever APClassroom assignment you were assigned and complete it.,"C:\Program Files\Mozilla Firefox\firefox.exe"
-Advanced Placement; Language and Composition,[AP Lang:https://login.flvs.net/;Spotify:"C:\Users\Chaos\AppData\Roaming\Spotify\Spotify.exe";Visual Studio Code:"C:\Users\Chaos\AppData\Local\Programs\Microsoft VS Code\Code.exe"],Hey there %PreficedToBeCalled% your task is to knock out at least 2 AP Language Assignments today.,"C:\Program Files\Mozilla Firefox\firefox.exe"
+Task Type,Tools,Task To Do,Browser Icon Path
+German 1,[Dictionary:https://en.langenscheidt.com/],Complete one lesson.,
+Reading,[],Read a few pages.,
+Writing,[Editor:"C:\Users\Example\AppData\Local\Programs\Microsoft VS Code\Code.exe"],"Draft, revise and review.",
 ```
 
-This is highly sensitive for executables you must have `Name:EXACT PATH IN QUOTATIONS TO THE EXECUTABLE`, for links it should be `Name:Link`. 
+Each task is a single line with four columns. The tool list is enclosed in square brackets; separate named tools with semicolons, and put a colon between the name and target. URLs must be absolute HTTP(S) URLs and desktop targets must be absolute .exe paths. Quote executable paths when they include delimiters. Standard quoted CSV fields support commas and escaped double quotes. The legacy browser icon field is accepted but not used in this revision. The original `%PreficedToBeCalled%` placeholder still inserts the supplied display name.
 
-The structure resembles `Task Name,Taskbar Items[],Task Description,Browser Icon Path`
+Malformed rows are reported individually when loading. The editor refuses to save invalid or empty configurations. Review configured executable paths before launching them.
 
-* Where `Task Name` is a String that cannot contain any commas.
-* Where `Taskbar Items` is affectively a sub `;` separated KeyValuePair csv in `[]`.
-  * Where the Key is a String that cannot contain any commas or semicolons.
-  * Where the Value is an Exact Path to an Executable or a Link to a Website.
-* Where `Task Description` is a String that cannot contain any commas and can have `%PreficedToBeCalled%` in use for making the description call out the user using the programs name (e.g. the one inputted on Startup).
-* Where `Browser Icon Path` is an Exact Path to an Executable representing your Browser.
+## Build and verification
 
-## Setup
-
-1. Install or have any of the following Runtimes/Frameworks or OS's in the form of a DeveloperKit, if you have none the newest (non-prerelease) is recommended:
-    1. Operating Systems
-        1. Windows
-    2. Runtimes/Frameworks
-       1. net10.0
-2. Configure and Setup `Configuration/Contexts.csv`
-3. Final warning that the code could be broken for your system and to tread with caution.
-4. Run the Executable.
-
-## While Active What Happens?
-
-1. You cannot exit the browser except via the built-in Exit System or force restarting your computer.
-2. The Windows Key, Alt+F4, CTRL+SHIFT+ESC, CTRL+ESC, ALT+TAB, ALT+ESC, ALT+SPACE, F11, F12, and possibly some more.
-3. In browsers Context Menu is disabled, any popup browser windows should automatically become a new tab.
-4. For apps the system focuses the mouse into the application unless you click off the application into the gray area. App Pop-Up windows should also be added to the Tab List, and removed when resolved.
-
-## How do I switch Tasks/Names?
-
-1. Hit `Configuration`.
-2. Enter your new Name, and Select the Task List to choose a new one.
-
-## How do I switch Tabs?
-
-1. In the Taskbar (Middle Top of the Screen), select one of the items, it will switch the context to the given task and hide the old one. For browsers context will be remembered.
-
-## How do I exit the app?
-
-1. Well since you can't exit normally you have two options;
-   1. Go to `Configuration` in the Taskbar, hit `EXIT APP`, than follow the prompt.
-   2. Force-Restart the PC (only works if you don't have the lockdown set to autostart on computer startup)
-
-## How do I make this Launch on Startup?
-
-**WARNING THIS IS DANGEROUS, IF THE EXIT SYSTEM FAILS YOU WILL BE STUCK PERMANENTLY IN THE APP. UNLESS YOU FIND A WAY THAT IS NOT BLOCKED BY THIS APP.**
-
-1. Create a new `.bat` file called whatever you want.
-2. Inside it give it the following code and save the file
-   1. ```batch 
-      @echo off
-      cd "PATH TO EXECUTABLE FOLDER"
-      "EXACT PATH TO THE EXECUTABLE"
-      ```
-3. Right-Click the file, hit `Show More Options`, than `Create Shortcut`.
-4. In a New File Explorer Window enter `shell:startup` into the Address bar.
-5. Move the shortcut into this folder. If it works the next restart will launch the executable on Startup.
-6. AGAIN BEFORE COMMITTING TO THIS AND HITTING RESTART, PLEASE ENSURE THERE ARE NO ACTIVE ISSUES WHEN RUNNING IT NORMALLY, AND FOR EXTRA CAUTION YOU MAY WANT TO REBUILD IT AND REMOVE THE OS-SPECIFIC BLOCKS.
-
-## If you have issues while the Application is setup to Launch on Startup
-
-**First, if the APP is not set to launch on Startup a Force Restart will suffice as long as you do not start it up again.**
-
-1. Try contacting Chaosyr directly first.
-2. If they don't get back with anything concrete and your stuck in the APP we ask that you take your device to your best Tech Repair Shop or Specialist, they should more than likely know how to resolve the issues. 
-
-## How Can I disable the OS-Level Locking?
-
-Get rid of the below codeblock from `MainWindow.xaml.cs`, and anything that references it and build the application from source.
-
-```csharp
-    private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
-    {
-        // WM_KEYDOWN = 0x0100, WM_SYSKEYDOWN = 0x0104
-        if (nCode >= 0 && (wParam == (IntPtr)0x0100 || wParam == (IntPtr)0x0104))
-        {
-            int vkCode = Marshal.ReadInt32(lParam);
-            Key key = KeyInterop.KeyFromVirtualKey(vkCode);
-
-            // Detect Modifier States
-            bool isAlt = (Keyboard.Modifiers & ModifierKeys.Alt) != 0 || key == Key.System;
-            bool isCtrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
-            bool isShift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
-
-            // 1. BLOCK ALT+F4 (Redirect to Exit Prompt)
-            if (isAlt && key == Key.F4)
-            {
-                Dispatcher.Invoke(ForceToExitPrompt);
-                return (IntPtr)1;
-            }
-
-            // 2. BLOCK START MENU ESCAPES
-            // LWin/RWin = Start Menu, Ctrl+Esc = Start Menu
-            if (key == Key.LWin || key == Key.RWin || (isCtrl && key == Key.Escape))
-            {
-                return (IntPtr)1;
-            }
-
-            // 3. BLOCK TASK SWITCHING / CYCLING
-            // Alt+Tab = Switcher, Alt+Esc = Cycle Windows, Alt+Space = System Menu
-            if (isAlt && (key == Key.Tab || key == Key.Escape || key == Key.Space))
-            {
-                return (IntPtr)1;
-            }
-
-            // 4. BLOCK ACCESSIBILITY / SYSTEM SHORTCUTS
-            // Ctrl+Shift+Esc = Task Manager
-            // Shift (5 times) = Sticky Keys (handled better by GPO, but partially blockable here)
-            if (isCtrl && isShift && key == Key.Escape)
-            {
-                return (IntPtr)1;
-            }
-        
-            // 5. BLOCK BROWSER/APP DEFAULTS (Optional but recommended)
-            // F11 (Fullscreen toggle), F12 (Dev Tools)
-            if (key == Key.F11 || key == Key.F12)
-            {
-                return (IntPtr)1;
-            }
-        }
-
-        return WindowHostingHelper.CallNextHookEx(_hookID, nCode, wParam, lParam);
-    }
+```cmd
+dotnet build "Lockdown and Focus.csproj"
+dotnet run --project Tests/FocusTasks.Tests.csproj
+dotnet publish "Lockdown and Focus.csproj" -c Release -r win-x64 --self-contained true
 ```
-      
-## More Warnings
 
-1. This app was unfortunately Vibe-Coded during Creation, meaning the code may break due to how it was written.
-2. I was not thinking the straightest during creation so Code Quality may not be great.
-3. This was made in the span of ~5 days straight with sleepless nights so another warning that Quality may not be great and things may break.
-4. This app disables a ton of escape mechanisms thus we advise you to tread cautiously.
-5. This app has not been tested on other systems only our own.
+The existing Build.bat now uses repository-relative paths, stops on errors, and publishes separate architecture folders under artifacts. No user-specific NuGet package directory is required. The WebView2 dependency is pinned to a stable version; the preview drawing dependency is no longer needed.
+
+See [TESTING.md](TESTING.md) for manual Windows checks. The revision needs Windows/WPF/WebView2 runtime testing before release.
 
 ## How you can support our Projects and their Developers:
 

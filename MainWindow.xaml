@@ -1,29 +1,37 @@
-﻿<Window x:Class="Lockdown_and_Focus.MainWindow"
+<Window x:Class="Lockdown_and_Focus.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="1080" Width="1920"
-        Background="#403838">
-   
-    <Grid Background="#403838">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/> <RowDefinition Height="*"/>    </Grid.RowDefinitions>
-        <StackPanel Grid.Row="0" Background="#403838">
-            <TextBlock x:Name="InstructionsTitle" HorizontalAlignment="Center" FontSize="32" Foreground="#ffffff"></TextBlock>
-            <TextBlock Text="Below are tabs you may switch to." Margin="8" FontSize="16" TextAlignment="Center" Foreground="#ffffff"/>
-            <ToolBar Background="#353030" Foreground="#ffffff" Margin="10" Padding="20" HorizontalAlignment="Center" ToolBarTray.IsLocked="True" OverflowMode="Never">
-                <StackPanel x:Name="WhitelistIcons" Orientation="Horizontal" HorizontalAlignment="Center" Background="#353030"/>
-            </ToolBar>
-            <TextBlock x:Name="InstructionsTextBlock" HorizontalAlignment="Center" FontSize="32" Foreground="#ffffff"></TextBlock>
+        Title="Lockdown and Focus" Width="1200" Height="800" MinWidth="640" MinHeight="420"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
+        Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}">
+    <DockPanel LastChildFill="True" Margin="16">
+        <StackPanel DockPanel.Dock="Top">
+            <DockPanel LastChildFill="True" Margin="0,0,0,10">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="End session" Click="EndSession_Click" Margin="4" Padding="12,6"/>
+                    <Button Content="Exit" Click="Exit_Click" Margin="4" Padding="12,6"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="LOCKDOWN AND FOCUS / PERSONAL WORKSPACE" FontSize="12" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="InstructionsTitle" Text="Choose a task" FontSize="26" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="SessionTime" Text="No active session" Margin="0,4"/>
+                </StackPanel>
+            </DockPanel>
+            <TextBlock x:Name="InstructionsTextBlock" Text="Select a task to begin." TextWrapping="Wrap" FontSize="16" Margin="0,0,0,12"/>
+            <WrapPanel Margin="0,0,0,8">
+                <Button Content="Choose task" Click="SwitchUser_Click" Padding="12,6" Margin="0,0,6,4"/>
+                <Button Content="Edit tasks" Click="EditTasks_Click" Padding="12,6" Margin="0,0,6,4"/>
+                <Button Content="Reload tasks" Click="ReloadTasks_Click" Padding="12,6" Margin="0,0,6,4"/>
+                <Button Content="Close current tab" Click="CloseTab_Click" Padding="12,6" Margin="0,0,6,4"/>
+            </WrapPanel>
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="WhitelistIcons" Orientation="Horizontal"/>
+            </ScrollViewer>
+            <Separator Margin="0,8"/>
         </StackPanel>
-        
-        <ContentControl Grid.Row="1" 
-                        x:Name="MainContentFrame" 
-                        Background="Transparent"
-                        HorizontalContentAlignment="Stretch" 
-                        VerticalContentAlignment="Stretch"
-                        MouseDown="Window_MouseDown"/>
-    </Grid>
+        <TextBlock DockPanel.Dock="Bottom" x:Name="Status" TextWrapping="Wrap" Margin="0,10,0,0"
+                   AutomationProperties.LiveSetting="Polite"/>
+        <ContentControl x:Name="MainContentFrame" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+    </DockPanel>
 </Window>

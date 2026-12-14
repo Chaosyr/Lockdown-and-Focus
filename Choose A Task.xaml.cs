@@ -1,70 +1,47 @@
 using System.Windows;
-using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Interop;
 
 namespace Lockdown_and_Focus;
 
+/// <summary>
+/// Selects a valid task and optional display name.
+/// </summary>
 public partial class Choose_A_Task : UserControl
 {
-    public MainWindow.FocusTask SelectedTask { get; set; }
-    public string SelectedName { get; set; }
-    
-    public Choose_A_Task(List<MainWindow.FocusTask> tasks)
+    /// <summary>Raised after explicit selection of a valid task.</summary>
+    public event Action<FocusTask, string>? OnTaskConfirmed;
+
+    /// <summary>Initializes the responsive task selector.</summary>
+    /// <param name="tasks">Valid task records.</param>
+    /// <param name="current">Previously selected task.</param>
+    /// <param name="name">Last display name.</param>
+    public Choose_A_Task(List<FocusTask> tasks, FocusTask? current, string name)
     {
         InitializeComponent();
+        TextEntry.Text = name;
         TaskDropdown.ItemsSource = tasks;
-        this.Loaded += UserControl_Loaded;
+        TaskDropdown.SelectedItem = tasks.FirstOrDefault(task => task.TaskName == current?.TaskName) ?? tasks.FirstOrDefault();
+        UpdatePreview();
     }
 
-    public event Action<MainWindow.FocusTask, string> OnTaskConfirmed;
+    /// <summary>Refreshes the task preview when selection changes.</summary>
+    private void SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdatePreview();
 
-    public void Confirm_Click(object sender, RoutedEventArgs e)
+    /// <summary>Shows instructions and disables confirmation when no task is available.</summary>
+    private void UpdatePreview()
     {
-        SelectedTask = (MainWindow.FocusTask)TaskDropdown.SelectedItem;
-        SelectedName = TextEntry.Text;
-    
-        // Notify the MainWindow
-        OnTaskConfirmed?.Invoke(SelectedTask, SelectedName);
+        if (Preview is null || ConfirmButton is null)
+            return;
+        var task = TaskDropdown.SelectedItem as FocusTask;
+        ConfirmButton.IsEnabled = task is not null;
+        Preview.Text = task is null ? "No valid tasks. Use Edit tasks to create or repair the configuration." :
+            task.Instructions + $"\n\n{task.Tools.Count} configured tools.";
     }
 
-    private readonly string[] _exitTemplates = new[]
+    /// <summary>Starts the selected task, if any.</summary>
+    private void Confirm_Click(object sender, RoutedEventArgs e)
     {
-        "I, {0}, confirm that I have completed the given task; {1}, as well as I am able, and confirm that I am ready to exit."
-    };
-
-    public void Exit(object sender, RoutedEventArgs e)
-    {
-        // Reach back to MainWindow for the sticky data
-        var main = (MainWindow)Window.GetWindow(this);
-        string name = main.CurrentStickyName ?? "Someone";
-        string task = main.CurrentStickyTask?.TaskName ?? "General Session";
-
-        TITLE.Text = "Exit Verification";
-        MainConfigStack.Visibility = Visibility.Collapsed;
-
-        Random rand = new Random();
-        string template = _exitTemplates[rand.Next(_exitTemplates.Length)];
-        string finalPrompt = string.Format(template, name, task);
-
-        Exiter.Content = new ConfirmExit(finalPrompt, () => {
-            MainConfigStack.Visibility = Visibility.Visible;
-            Exiter.Content = null;
-            TITLE.Text = "Configurations";
-        });
-    }
-
-    // Ensure the dropdown and text box reflect the sticky data when loaded
-    private void UserControl_Loaded(object sender, RoutedEventArgs e)
-    {
-        var main = (MainWindow)Window.GetWindow(this);
-        if (!string.IsNullOrEmpty(main.CurrentStickyName))
-        {
-            TextEntry.Text = main.CurrentStickyName;
-        }
-        if (main.CurrentStickyTask != null)
-        {
-            TaskDropdown.SelectedItem = main.CurrentStickyTask;
-        }
+        if (TaskDropdown.SelectedItem is FocusTask task)
+            OnTaskConfirmed?.Invoke(task, TextEntry.Text.Trim());
     }
 }

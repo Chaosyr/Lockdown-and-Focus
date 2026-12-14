@@ -1,437 +1,250 @@
-﻿using System.Diagnostics;
-using System.Drawing;
+using System.Diagnostics;
 using System.IO;
-using System.Reflection;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Interop;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-
+using System.Windows.Threading;
+using Microsoft.Web.WebView2.Core;
 
 namespace Lockdown_and_Focus;
 
 /// <summary>
-/// Interaction logic for MainWindow.xaml
+/// Hosts a voluntary task workspace with reusable browser tabs and explicit desktop application launchers.
 /// </summary>
 public partial class MainWindow : Window
 {
-    public Dictionary<string, UserControl> _viewCache = new Dictionary<string, UserControl>();
-    private WindowHostingHelper.LowLevelKeyboardProc _proc;
-    private IntPtr _hookID = IntPtr.Zero;
-    public Dictionary<string, FrameworkElement> _tabButtons = new Dictionary<string, FrameworkElement>();
-    public Dictionary<string, Choose_A_Task> _taskSelectors = new Dictionary<string, Choose_A_Task>();
-    
-    public FocusTask CurrentStickyTask { get; set; }
-    public string CurrentStickyName { get; set; }
-    public bool IsSwitchingTabs { get; private set; }
+    /// <summary>Configuration beside the executable, preserving the original file location.</summary>
+    private readonly string configPath = Path.Combine(AppContext.BaseDirectory, "Configuration", "Contexts.csv");
+    /// <summary>Active task tabs and their retained views.</summary>
+    private readonly Dictionary<string, (UserControl View, Button Button)> tabs = new(StringComparer.Ordinal);
+    /// <summary>Valid tasks from the last configuration load.</summary>
+    private List<FocusTask> tasks = new();
+    /// <summary>Elapsed time for the current voluntary focus session.</summary>
+    private readonly Stopwatch session = new();
+    /// <summary>Updates the visible session clock.</summary>
+    private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
+    /// <summary>Current task, if a session is active.</summary>
+    private FocusTask? activeTask;
+    /// <summary>Last entered display name.</summary>
+    private string activeName = "";
+    /// <summary>Whether shutdown has started.</summary>
+    private bool closing;
 
+    /// <summary>Initializes the recoverable workspace without global hooks or automatic app launches.</summary>
     public MainWindow()
     {
-        WindowStyle = WindowStyle.None;
-        ResizeMode = ResizeMode.NoResize;
-        Left = 0;
-        Top = 0;
-        Width = SystemParameters.PrimaryScreenWidth;
-        Height = SystemParameters.PrimaryScreenHeight;
-        Topmost = false;
-        WindowState = WindowState.Maximized;
-
-        // Setup Hook
-        _proc = HookCallback;
-        _hookID = SetHook(_proc);
-
-        // Proper Cleanup using the Helper
-        this.Closed += (s, e) =>
-        {
-            if (_hookID != IntPtr.Zero)
-                WindowHostingHelper.UnhookWindowsHookEx(_hookID);
-        };
-
         InitializeComponent();
-        Browser browserView = new Browser("https://google.com/404", "Select a Tab!");
-        MainContentFrame.Content = browserView;
-        MainContentFrame.Visibility = Visibility.Hidden;
-        string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-        string configPath = Path.Combine(baseDir, "Configuration", "Contexts.csv");
-        if (File.Exists(configPath))
+        timer.Tick += (_, _) => SessionTime.Text = session.IsRunning ? $"Elapsed: {session.Elapsed:hh\\:mm\\:ss}" : "No active session";
+        timer.Start();
+        Closed += (_, _) =>
         {
-            string[] myData = File.ReadAllLines(configPath);
-            LoadTask(myData, "Nan");
-        }
-        
-        this.Closing += (s, e) => {
-            e.Cancel = true; 
-            ForceToExitPrompt();
+            closing = true;
+            timer.Stop();
+            ClearTabs();
         };
-    }
-    
-    private void ForceToExitPrompt()
-    {
-        // 1. Ensure the Config UI is actually initialized and cleared
-        SwitchUser_Click(null, null);
-
-        // 2. We need to wait a tiny bit for the ViewCache to clear and the 
-        // Choose_A_Task control to load into the Frame
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            if (MainContentFrame.Content is Choose_A_Task selector)
-            {
-                // 3. Programmatically trigger the Exit method to show the prompt
-                selector.Exit(null, null);
-            }
-        }), System.Windows.Threading.DispatcherPriority.ContextIdle);
+        ReloadTasks();
+        ShowSelector();
     }
 
-    private void Window_MouseDown(object sender, MouseButtonEventArgs e)
+    /// <summary>Loads configuration, retaining valid rows and showing errors.</summary>
+    private void ReloadTasks()
     {
-        // Ensure the frame itself is focused in the WPF tree
-        MainContentFrame.Focus();
-
-        if (MainContentFrame.Content is Apps appControl)
+        try
         {
-            // 1. Focus the WPF UserControl
-            appControl.Focus();
-        
-            // 2. Force Win32 Focus to the external application
-            if (appControl._appHandle != IntPtr.Zero)
+            if (!File.Exists(configPath))
             {
-                WindowHostingHelper.SetForegroundWindow(appControl._appHandle);
-                WindowHostingHelper.SetFocus(appControl._appHandle);
+                tasks = FocusTasks.Parse(FocusTasks.Example).Tasks;
+                Status.Text = "No Contexts.csv yet. Sample tasks are available; use Edit tasks to save your own.";
+                return;
             }
+            var result = FocusTasks.Parse(File.ReadAllText(configPath));
+            tasks = result.Tasks;
+            Status.Text = result.Problems.Count == 0 ? $"{tasks.Count} tasks available." : string.Join(" | ", result.Problems);
         }
-        else if (MainContentFrame.Content is Browser browserControl)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // 1. Focus the WPF UserControl
-            browserControl.Focus();
-
-            // 2. Drill down to the WebView2 element
-            // Ensure WebView2 is initialized before calling focus
-            if (browserControl.Browse != null && browserControl.Browse.IsInitialized)
-            {
-                browserControl.Browse.Focus();
-            }
+            Status.Text = "Could not load tasks: " + exception.Message;
         }
     }
 
-    public void CreateTemporaryTab(string url, string title)
+    /// <summary>Displays the task selector without disposing the current session's tabs.</summary>
+    private void ShowSelector()
     {
-        string tabKey = "BrowserPopup_" + url;
-        if (_viewCache.ContainsKey(tabKey)) return;
-
-        // 1. Create the new browser instance for the "Popup"
-        var tempBrowser = new Browser(url, title);
-        _viewCache[tabKey] = tempBrowser;
-
-        // 2. Create the Tab Button
-        Button tempButton = new Button
-        {
-            Background = System.Windows.Media.Brushes.Transparent,
-            BorderThickness = new Thickness(0),
-            Cursor = Cursors.Hand,
-            Tag = tabKey,
-            Margin = new Thickness(5, 0, 5, 0)
-        };
-
-        StackPanel stack = new StackPanel { Orientation = Orientation.Horizontal };
-
-        // Use a generic web icon or your Firefox icon
-        stack.Children.Add(new TextBlock
-        {
-            Text = "🌐 " + title, // Added an emoji to distinguish popups
-            VerticalAlignment = VerticalAlignment.Center,
-            Foreground = System.Windows.Media.Brushes.LightSkyBlue,
-            Margin = new Thickness(0, 0, 8, 0)
-        });
-
-        tempButton.Content = stack;
-
-        // 3. Handle Navigation
-        tempButton.Click += (s, e) =>
-        {
-            MainContentFrame.Content = tempBrowser;
-            MainContentFrame.Visibility = Visibility.Visible;
-        };
-
-        _tabButtons[tabKey] = tempButton;
-    
-        // Add to the UI (ensure you have a separator before it)
-        AddSeparator();
-        WhitelistIcons.Children.Add(tempButton);
-
-        // Switch to it immediately so the user knows the popup worked
-        MainContentFrame.Content = tempBrowser;
-    }
-
-    private IntPtr SetHook(WindowHostingHelper.LowLevelKeyboardProc proc)
-    {
-        using (Process curProcess = Process.GetCurrentProcess())
-        using (ProcessModule curModule = curProcess.MainModule)
-        {
-            // Call into WindowHostingHelper
-            return WindowHostingHelper.SetWindowsHookEx(13, proc,
-                WindowHostingHelper.GetModuleHandle(curModule.ModuleName), 0);
-        }
-    }
-
-    private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
-    {
-        // WM_KEYDOWN = 0x0100, WM_SYSKEYDOWN = 0x0104
-        if (nCode >= 0 && (wParam == (IntPtr)0x0100 || wParam == (IntPtr)0x0104))
-        {
-            int vkCode = Marshal.ReadInt32(lParam);
-            Key key = KeyInterop.KeyFromVirtualKey(vkCode);
-
-            // Detect Modifier States
-            bool isAlt = (Keyboard.Modifiers & ModifierKeys.Alt) != 0 || key == Key.System;
-            bool isCtrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
-            bool isShift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
-
-            // 1. BLOCK ALT+F4 (Redirect to Exit Prompt)
-            if (isAlt && key == Key.F4)
-            {
-                Dispatcher.Invoke(ForceToExitPrompt);
-                return (IntPtr)1;
-            }
-
-            // 2. BLOCK START MENU ESCAPES
-            // LWin/RWin = Start Menu, Ctrl+Esc = Start Menu
-            if (key == Key.LWin || key == Key.RWin || (isCtrl && key == Key.Escape))
-            {
-                return (IntPtr)1;
-            }
-
-            // 3. BLOCK TASK SWITCHING / CYCLING
-            // Alt+Tab = Switcher, Alt+Esc = Cycle Windows, Alt+Space = System Menu
-            if (isAlt && (key == Key.Tab || key == Key.Escape || key == Key.Space))
-            {
-                return (IntPtr)1;
-            }
-
-            // 4. BLOCK ACCESSIBILITY / SYSTEM SHORTCUTS
-            // Ctrl+Shift+Esc = Task Manager
-            // Shift (5 times) = Sticky Keys (handled better by GPO, but partially blockable here)
-            if (isCtrl && isShift && key == Key.Escape)
-            {
-                return (IntPtr)1;
-            }
-        
-            // 5. BLOCK BROWSER/APP DEFAULTS (Optional but recommended)
-            // F11 (Fullscreen toggle), F12 (Dev Tools)
-            if (key == Key.F11 || key == Key.F12)
-            {
-                return (IntPtr)1;
-            }
-        }
-
-        return WindowHostingHelper.CallNextHookEx(_hookID, nCode, wParam, lParam);
-    }
-
-    public async void SwitchUser_Click(object sender, RoutedEventArgs e)
-    {
-        _taskSelectors.Clear();
-        _viewCache.Clear();
-
-        // Re-load the data
-        string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-        string configPath = Path.Combine(baseDir, "Configuration", "Contexts.csv");
-        if (File.Exists(configPath))
-        {
-            string[] myData = File.ReadAllLines(configPath);
-            LoadTask(myData, "Nan");
-        }
-    }
-
-    // Source - https://stackoverflow.com/a/6008639
-    // Posted by Thomas Levesque, modified by community. See post 'Timeline' for change history
-    // Retrieved 2026-04-19, License - CC BY-SA 3.0
-
-    public static ImageSource? GetIcon(string fileName)
-    {
-        if (!File.Exists(fileName))
-            return null;
-
-        Icon icon = System.Drawing.Icon.ExtractAssociatedIcon(fileName);
-        if (icon == null)
-            return null;
-
-        return Imaging.CreateBitmapSourceFromHIcon(
-            icon.Handle,
-            Int32Rect.Empty,
-            BitmapSizeOptions.FromEmptyOptions());
-    }
-
-    public class FocusTask
-    {
-        public string TaskName { get; set; }
-        public List<string> Whitelist { get; set; } = new List<string>();
-        public string Instructions { get; set; }
-        public string BrowserIcon { get; set; }
-    }
-
-    public void LoadTask(string[] rawData, string activeMemberName)
-    {
-        List<FocusTask> tasks = new List<FocusTask>();
-        foreach (var line in rawData)
-        {
-            if (line ==
-                "Task Type,Safe to have in Taskbar [Executable:Path to Executable;(Next Item and So On (links are just a link))],Task To Do,Browser Icon Path")
-            {
-                continue;
-            }
-
-            FocusTask task = new FocusTask();
-            string[] parts = line.Split(',');
-            if (parts.Length < 4) return;
-
-            task.TaskName = parts[0];
-
-            string whitelistRaw = parts[1].Trim('[', ']');
-            task.Whitelist = whitelistRaw.Split(';').ToList();
-
-            task.Instructions = parts[2];
-
-            task.BrowserIcon = parts[3];
-
-            tasks.Add(task);
-        }
-
-        CurrentStickyName = "Someone";
-        UpdateUI(tasks);
-    }
-
-    private List<FocusTask> _allTasks;
-
-    public void UpdateUI(List<FocusTask> tasks)
-    {
-        _allTasks = tasks;
-        
-        var selector = new Choose_A_Task(_allTasks);
+        var selector = new Choose_A_Task(tasks, activeTask, activeName);
+        selector.OnTaskConfirmed += StartSession;
         MainContentFrame.Content = selector;
-        MainContentFrame.Visibility = Visibility.Visible;
-
-        selector.OnTaskConfirmed += (task, name) => 
-        {
-            UpdateRelev(task, name);
-        };
     }
 
-    public void UpdateRelev(FocusTask task, string activeMemberName)
+    /// <summary>Starts a selected task only after explicit confirmation.</summary>
+    /// <param name="task">Selected task.</param>
+    /// <param name="name">Operator display name.</param>
+    private void StartSession(FocusTask task, string name)
     {
-        CurrentStickyTask = task;
-        CurrentStickyName = activeMemberName;
-        
-        WhitelistIcons.Children.Clear();
-
-        AddSeparator();
-
-        Button configBtn = new Button
+        if (activeTask is not null && activeTask != task &&
+            MessageBox.Show(this, "Switch tasks and close the current embedded browser tabs? External applications will remain open.",
+                "Switch focus task", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+        if (activeTask != task)
         {
-            Background = System.Windows.Media.Brushes.Transparent,
-            BorderThickness = new Thickness(0),
-            Cursor = Cursors.Hand,
-            Margin = new Thickness(10, 0, 10, 0)
-        };
-        configBtn.Content = new TextBlock
+            ClearTabs();
+            activeTask = task;
+            session.Restart();
+            foreach (FocusTool tool in task.Tools)
+            {
+                var button = new Button { Content = tool.Name, Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 6, 0), ToolTip = tool.Target };
+                string key = Guid.NewGuid().ToString("N");
+                button.Click += (_, _) => OpenTool(key, tool, button);
+                WhitelistIcons.Children.Add(button);
+            }
+        }
+        activeName = name;
+        InstructionsTitle.Text = "Your task: " + Personalize(task.TaskName);
+        InstructionsTextBlock.Text = Personalize(task.Instructions);
+        MainContentFrame.Content = new TextBlock
         {
-            Text = "⚙ Configuration",
-            Foreground = System.Windows.Media.Brushes.LightBlue,
+            Text = task.Tools.Count == 0 ? "No tools are needed. Your task is ready." : "Choose a tool from the workspace bar.",
+            TextWrapping = TextWrapping.Wrap, FontSize = 20, HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center
         };
-        configBtn.Click += SwitchUser_Click;
+        Status.Text = "Focus session active. Windows shortcuts and normal exit remain available.";
+    }
 
-        WhitelistIcons.Children.Add(configBtn);
+    /// <summary>Expands the original display-name placeholder.</summary>
+    /// <param name="text">Task text.</param>
+    /// <returns>Personalized instructions.</returns>
+    private string Personalize(string text) => text.Replace("%PreficedToBeCalled%", string.IsNullOrWhiteSpace(activeName) ? "there" : activeName);
 
-        InstructionsTitle.Text = "Your Task: " + task.TaskName.Replace("%PreficedToBeCalled%", activeMemberName);
-        InstructionsTextBlock.Text = task.Instructions.Replace("%PreficedToBeCalled%", activeMemberName);
-
-        AddSeparator();
-
-        // Build the Whitelist Tabs
-        foreach (var item in task.Whitelist)
+    /// <summary>Opens a configured tool, retaining an existing browser view when possible.</summary>
+    /// <param name="key">Unique tab identity.</param>
+    /// <param name="tool">Configured target.</param>
+    /// <param name="button">Owning toolbar button.</param>
+    private void OpenTool(string key, FocusTool tool, Button button)
+    {
+        if (!tabs.TryGetValue(key, out var entry))
         {
-            if (string.IsNullOrWhiteSpace(item)) continue;
-            if (item.Contains("http")) AddWebTab(item, task.BrowserIcon);
-            else if (item.Contains(':')) AddAppTab(item);
-            AddSeparator();
+            UserControl view = tool.IsWebsite ? new Browser(this, tool.Target, tool.Name) : new Apps(tool.Target, tool.Name);
+            entry = (view, button);
+            tabs.Add(key, entry);
         }
-
-        // Default view: Show the first whitelisted item or a placeholder
-        MainContentFrame.Content = new TextBlock 
-        { 
-            Text = "Select a tool from the bar to begin.", 
-            Foreground = System.Windows.Media.Brushes.White, 
-            FontSize = 24, 
-            HorizontalAlignment = HorizontalAlignment.Center, 
-            VerticalAlignment = VerticalAlignment.Center 
-        };
+        MainContentFrame.Content = entry.View;
     }
 
-    private void AddSeparator()
+    /// <summary>Creates a new embedded view for a browser-requested window without losing its opener context.</summary>
+    /// <param name="request">WebView2 popup request.</param>
+    internal async Task OpenPopup(CoreWebView2NewWindowRequestedEventArgs request)
     {
-        WhitelistIcons.Children.Add(new Separator
+        if (closing || activeTask is null)
         {
-            Background = System.Windows.Media.Brushes.White,
-            Width = 2,
-            Height = 30,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(5, 0, 5, 0)
-        });
-    }
-
-    private void AddWebTab(string item, string iconPath)
-    {
-        int firstColon = item.IndexOf(':');
-        string name = item.Substring(0, firstColon);
-        string url = item.Substring(firstColon + 1).Trim();
-
-        Button tabButton = CreateTabButton(name, iconPath.Trim('"'));
-        tabButton.Click += (s, e) =>
+            request.Handled = true;
+            return;
+        }
+        if (request.Uri != "about:blank" && !FocusTasks.TryWebUri(request.Uri, out _))
         {
-            if (!_viewCache.ContainsKey(url)) _viewCache[url] = new Browser(url, name);
-            MainContentFrame.Content = _viewCache[url];
-            MainContentFrame.Visibility = Visibility.Visible;
-        };
-        WhitelistIcons.Children.Add(tabButton);
-    }
-
-    private void AddAppTab(string item)
-    {
-        int firstColon = item.IndexOf(':');
-        string name = item.Substring(0, firstColon);
-        string path = item.Substring(firstColon + 1).Trim('"');
-
-        Button appButton = CreateTabButton(name, path);
-        appButton.Click += (s, e) =>
+            request.Handled = true;
+            return;
+        }
+        var popup = new Browser(this, null, "New tab");
+        string key = Guid.NewGuid().ToString("N");
+        var button = new Button { Content = "New tab", Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 6, 0) };
+        button.Click += (_, _) => MainContentFrame.Content = popup;
+        tabs.Add(key, (popup, button));
+        WhitelistIcons.Children.Add(button);
+        MainContentFrame.Content = popup;
+        try
         {
-            // Clear content first to force a UI reset
-            MainContentFrame.Content = null;
-
-            // Use a slight delay to let WPF process the 'null' before adding the new App
-            Dispatcher.BeginInvoke(new Action(() =>
+            await popup.Ready;
+            if (closing || !tabs.ContainsKey(key))
+                return;
+            request.NewWindow = popup.Browse.CoreWebView2;
+            popup.Browse.CoreWebView2.DocumentTitleChanged += (_, _) =>
             {
-                if (!_viewCache.ContainsKey(path)) 
-                    _viewCache[path] = new Apps(path, name);
-
-                MainContentFrame.Content = _viewCache[path];
-                MainContentFrame.Visibility = Visibility.Visible;
-            }), System.Windows.Threading.DispatcherPriority.Background);
-        };
-        WhitelistIcons.Children.Add(appButton);
+                button.Content = popup.Browse.CoreWebView2.DocumentTitle;
+                button.MaxWidth = 240;
+            };
+        }
+        catch (Exception exception)
+        {
+            Status.Text = "Could not open the embedded tab: " + exception.Message;
+        }
+        finally
+        {
+            request.Handled = true;
+        }
     }
 
-    private Button CreateTabButton(string text, string iconPath)
+    /// <summary>Closes cached views, including WebView2 resources, without terminating other programs.</summary>
+    private void ClearTabs()
     {
-        Button btn = new Button
-            { Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0), Cursor = Cursors.Hand };
-        StackPanel sp = new StackPanel { Orientation = Orientation.Horizontal };
-        sp.Children.Add(new System.Windows.Controls.Image
-            { Source = GetIcon(iconPath), Width = 28, Height = 28, Margin = new Thickness(5, 0, 5, 0) });
-        sp.Children.Add(new TextBlock
-            { Text = text, Foreground = System.Windows.Media.Brushes.White, VerticalAlignment = VerticalAlignment.Center });
-        btn.Content = sp;
-        return btn;
+        MainContentFrame.Content = null;
+        foreach (var entry in tabs.Values)
+            if (entry.View is IDisposable disposable)
+                disposable.Dispose();
+        tabs.Clear();
+        WhitelistIcons.Children.Clear();
     }
+
+    /// <summary>Returns to task selection.</summary>
+    private void SwitchUser_Click(object sender, RoutedEventArgs e) => ShowSelector();
+
+    /// <summary>Reloads the local file without modifying an active session.</summary>
+    private void ReloadTasks_Click(object sender, RoutedEventArgs e)
+    {
+        ReloadTasks();
+        ShowSelector();
+    }
+
+    /// <summary>Opens the in-app task file editor with validation before saving.</summary>
+    private void EditTasks_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            string text = File.Exists(configPath) ? File.ReadAllText(configPath) : FocusTasks.Example;
+            var editor = new TaskConfigurationWindow(configPath, text) { Owner = this };
+            if (editor.ShowDialog() == true)
+            {
+                ReloadTasks();
+                ShowSelector();
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Status.Text = "Could not open configuration: " + exception.Message;
+        }
+    }
+
+    /// <summary>Closes the selected view, allowing configured tools to be opened again.</summary>
+    private void CloseTab_Click(object sender, RoutedEventArgs e)
+    {
+        var match = tabs.FirstOrDefault(pair => ReferenceEquals(pair.Value.View, MainContentFrame.Content));
+        if (match.Key is null)
+            return;
+        MainContentFrame.Content = null;
+        if (match.Value.View is IDisposable disposable)
+            disposable.Dispose();
+        tabs.Remove(match.Key);
+        // Configured tool buttons can reopen their view; popup buttons belong only to the closed tab.
+        if (match.Value.View is Browser browser && browser.IsPopup)
+            WhitelistIcons.Children.Remove(match.Value.Button);
+        ShowSelector();
+    }
+
+    /// <summary>Ends a focus session without requiring a completion claim.</summary>
+    private void EndSession_Click(object sender, RoutedEventArgs e)
+    {
+        if (activeTask is null)
+            return;
+        var result = MessageBox.Show(this, $"End '{activeTask.TaskName}' after {session.Elapsed:hh\\:mm\\:ss}?\n\nYou may end a session even if the task is unfinished.",
+            "End focus session", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (result != MessageBoxResult.Yes)
+            return;
+        session.Reset();
+        activeTask = null;
+        ClearTabs();
+        InstructionsTitle.Text = "Choose a task";
+        InstructionsTextBlock.Text = "Select a task to begin.";
+        Status.Text = "Session ended. External applications remain available.";
+        ShowSelector();
+    }
+
+    /// <summary>Closes the workspace normally, regardless of task status.</summary>
+    private void Exit_Click(object sender, RoutedEventArgs e) => Close();
 }
