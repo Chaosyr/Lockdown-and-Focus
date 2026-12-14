@@ -936,6 +936,34 @@ public partial class MainWindow : Window
     /// <summary>Edits and saves local presentation preferences.</summary>
     private void WorkspaceSettings_Click(object sender, RoutedEventArgs e) => OpenWorkspaceSettings(WorkspaceSettingsPage.Theme);
 
+    /// <summary>Opens visual comfort directly, without changing the session or tool state.</summary>
+    private void WorkspaceComfort_Click(object sender, RoutedEventArgs e) => OpenWorkspaceSettings(WorkspaceSettingsPage.Comfort);
+
+    /// <summary>Opens a small menu with an explicit off action and direct access to visual comfort settings.</summary>
+    private void Comfort_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = ComfortButton };
+        foreach (string mode in new[] { "Off", "Reading tint", "Blue light reduction" })
+        {
+            var item = new MenuItem { Header = mode, IsChecked = workspacePreferences.ComfortMode == mode, IsCheckable = true };
+            item.Click += (_, _) =>
+            {
+                var updated = workspacePreferences with { ComfortMode = mode };
+                // Off must work even when storage is unavailable; report the persistence failure separately.
+                workspacePreferences = updated;
+                RefreshWorkspacePalette();
+                try { focusStore.SaveWorkspacePreferences(updated); }
+                catch (Exception exception) { Status.Text = "Visual comfort changed for this run; could not save: " + exception.Message; }
+            };
+            menu.Items.Add(item);
+        }
+        menu.Items.Add(new Separator());
+        var settings = new MenuItem { Header = "Adjust strength and color…" };
+        settings.Click += (_, _) => OpenWorkspaceSettings(WorkspaceSettingsPage.Comfort);
+        menu.Items.Add(settings);
+        menu.IsOpen = true;
+    }
+
     /// <summary>Opens the sizing section of workspace settings.</summary>
     private void WorkspaceSizing_Click(object sender, RoutedEventArgs e) => OpenWorkspaceSettings(WorkspaceSettingsPage.Sizing);
 
@@ -1718,6 +1746,12 @@ public partial class MainWindow : Window
         bool highContrast = SystemParameters.HighContrast;
         var palette = taskPalette?.Apply(workspacePreferences) ?? workspacePreferences;
         ApplyNativeAppearance(palette, highContrast);
+        int strength = 0;
+        if (!highContrast)
+            palette = palette.ComfortPalette(out strength);
+        ComfortButton.Content = workspacePreferences.ComfortMode == "Off" ? "Visual comfort…" :
+            highContrast ? "Comfort (paused)…" : $"Comfort ({strength}%)…";
+        ComfortButton.ToolTip = "Adjust or turn off the workspace-only reading tint / blue light reduction. Native applications and websites are not filtered.";
         SolidColorBrush Brush(string color) => new(Color.FromRgb(Convert.ToByte(color.Substring(1, 2), 16),
             Convert.ToByte(color.Substring(3, 2), 16), Convert.ToByte(color.Substring(5, 2), 16)));
         Resources["WorkspaceHeaderBrush"] = highContrast ? SystemColors.WindowBrush : Brush(palette.Background);
@@ -1727,6 +1761,14 @@ public partial class MainWindow : Window
         Resources["WorkspaceSeparatorBrush"] = highContrast ? SystemColors.WindowTextBrush : Brush(palette.Separator);
         Resources["WorkspaceSelectionBrush"] = highContrast ? SystemColors.WindowBrush : Brush(palette.Selection);
         Resources["WorkspaceUnderlineBrush"] = highContrast ? SystemColors.WindowTextBrush : Brush(palette.Accent);
+        // Keep notebook foreground and background paired with the same contrast-qualified surfaces.
+        var paper = (Brush)Resources["WorkspaceHeaderBrush"];
+        var ink = (Brush)Resources["WorkspaceTextBrush"];
+        foreach (Control editor in new Control[] { NotebookText, NotebookSecondText, NotebookRichPrimary, NotebookRichSecond, NotebookPreview })
+        {
+            editor.Background = paper;
+            editor.Foreground = ink;
+        }
         ApplyWorkspaceTypography(palette.EffectiveTypography);
     }
 

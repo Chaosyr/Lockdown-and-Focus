@@ -688,7 +688,7 @@ try
         "explicit clear removes journal and keeps current content");
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
-Check(WorkspacePreferences.Palettes.Count == 162 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+Check(WorkspacePreferences.Palettes.Count == 210 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
 
@@ -702,13 +702,29 @@ Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() 
 
 Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Researcher") == 21, "complete Researcher collection");
 var lightPalettes = WorkspacePreferences.Palettes.Where(palette => palette.Colors.UsesLightControls).ToArray();
-Check(lightPalettes.Length == 48 && lightPalettes.GroupBy(palette => palette.Category).Count() == 6 &&
-    lightPalettes.GroupBy(palette => palette.Category).All(group => group.Count() == 8), "six distinct light collections");
+Check(lightPalettes.Length == 96 && lightPalettes.GroupBy(palette => palette.Category).Count() == 6 &&
+    lightPalettes.GroupBy(palette => palette.Category).All(group => group.Count() == 16), "six expanded light collections");
 Check(!WorkspacePreferences.Default.UsesLightControls && lightPalettes.All(palette => palette.Colors.IsValid), "default stays dark; light palette contrast");
 var customLight = WorkspacePreferences.Default with { Background = "#FFFFFF", Toolbar = "#F2F2F2", Selection = "#DDDDDD", TextColor = "#202020", Accent = "#234567" };
 Check(customLight.IsValid && customLight.UsesLightControls && customLight.PaletteName() is null &&
     System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>(System.Text.Json.JsonSerializer.Serialize(customLight)) is { UsesLightControls: true }, "custom light colors infer native appearance without extra persisted state");
 Check(!(customLight with { Background = "invalid" }).UsesLightControls, "invalid draft color is safe");
+Check(WorkspacePreferences.Palettes.Count(palette => !palette.Colors.UsesLightControls) == 114, "existing dark collection preserved");
+Check(customLight.ComfortPalette(out int offStrength) == customLight && offStrength == 0, "visual comfort off is exact identity");
+foreach (var preset in WorkspacePreferences.Palettes)
+foreach (string mode in new[] { "Reading tint", "Blue light reduction" })
+{
+    var request = preset.Colors with { ComfortMode = mode, ComfortStrength = 60 };
+    var adjusted = request.ComfortPalette(out int strength);
+    Check(adjusted.IsValid && adjusted.UsesLightControls == request.UsesLightControls && strength is >= 0 and <= 60 &&
+        request.MatchesPalette(preset.Colors), "comfort projection preserves contrast, polarity and source palette: " + preset.Name + " / " + mode);
+}
+var comfortPreference = customLight with { ComfortMode = "Blue light reduction", ComfortStrength = 25 };
+Check(comfortPreference.ComfortPalette(out int warmStrength).Background != customLight.Background && warmStrength > 0 &&
+    System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>(System.Text.Json.JsonSerializer.Serialize(comfortPreference)) == comfortPreference,
+    "warm filter and preference round trip");
+Check(!(customLight with { ComfortStrength = 61 }).IsValid && !(customLight with { ComfortMode = "invalid" }).IsValid &&
+    !(customLight with { ComfortTint = "invalid" }).IsValid, "invalid comfort settings rejected");
 Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Study") == 23 &&
     WorkspacePreferences.Palettes.Count(palette => palette.Category == "Near black") == 23,
     "complete study and near-black collections");

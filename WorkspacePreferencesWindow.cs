@@ -10,7 +10,8 @@ internal enum WorkspaceSettingsPage
     Theme,
     Sizing,
     Visibility,
-    Behavior
+    Behavior,
+    Comfort
 }
 
 /// <summary>Edits local workspace appearance without recreating tool views or modifying restrictions.</summary>
@@ -96,7 +97,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         tabs.Items.Add(WorkspaceDialog.Page("Visibility", "Info", visibility));
         var picker = new WorkspacePalettePicker();
         var custom = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
-        custom.Children.Add(new TextBlock { Text = "Customize all six workspace colors using #RRGGBB. Windows high contrast takes priority; native Fluent controls and hosted content retain their own appearance.",
+        custom.Children.Add(new TextBlock { Text = "Customize all six workspace colors using #RRGGBB. Windows high contrast takes priority; native Fluent control appearance follows the accepted palette; hosted content remains independent.",
             TextWrapping = TextWrapping.Wrap });
         var colorFields = new List<TextBox>();
         TextBox ColorField(string label, string value)
@@ -226,6 +227,26 @@ internal sealed class WorkspacePreferencesWindow : Window
         var behavior = new StackPanel();
         behavior.Children.Add(WorkspaceDialog.Heading("Session preferences", "Focus"));
         tabs.Items.Add(WorkspaceDialog.Page("Session behavior", "Focus", behavior));
+        var comfort = WorkspaceDialog.Heading("Visual comfort", "Appearance", "Adjust workspace colors independently of your theme. Blue light reduction warms the palette; reading tint blends a chosen hue. This is not a system-wide screen filter and does not recolor websites or embedded applications.");
+        tabs.Items.Add(WorkspaceDialog.Page("Visual comfort", "Appearance", comfort));
+        var comfortMode = new ComboBox { ItemsSource = new[] { "Off", "Reading tint", "Blue light reduction" }, SelectedItem = current.ComfortMode, Margin = new Thickness(0, 0, 0, 8) };
+        comfort.Children.Add(new Label { Content = "Mode", Target = comfortMode });
+        comfort.Children.Add(comfortMode);
+        var comfortStrength = new Slider { Minimum = 0, Maximum = 60, TickFrequency = 1, IsSnapToTickEnabled = true, Value = current.ComfortStrength };
+        var comfortLabel = new TextBlock();
+        comfort.Children.Add(comfortLabel);
+        comfort.Children.Add(comfortStrength);
+        System.Windows.Automation.AutomationProperties.SetName(comfortStrength, "Visual comfort strength");
+        var tint = new TextBox { Text = current.ComfortTint, MaxLength = 7 };
+        comfort.Children.Add(new Label { Content = "Reading tint color (#RRGGBB)", Target = tint });
+        comfort.Children.Add(tint);
+        var tintChoices = new WrapPanel();
+        foreach (var (label, color) in new[] { ("Amber", "#E6C890"), ("Rose", "#E8B6C9"), ("Mint", "#A9D9BF"), ("Blue", "#B3C8E9"), ("Lavender", "#C8B8E6"), ("Gray", "#BDBDBD") })
+            WorkspacePicker.Action(tintChoices, label, "Appearance", () => tint.Text = color);
+        comfort.Children.Add(tintChoices);
+        comfort.Children.Add(new TextBlock { Text = "Contrast protection automatically reduces strength if necessary. Windows high contrast suspends this adjustment. Save applies it; Cancel leaves the accepted settings unchanged.", TextWrapping = TextWrapping.Wrap });
+        var comfortResult = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
+        comfort.Children.Add(comfortResult);
         var shortcuts = new CheckBox { Content = "Extended distraction shortcut filtering (next session)", IsChecked = current.ExtendedShortcuts, Margin = new Thickness(0, 4, 0, 8) };
         behavior.Children.Add(shortcuts);
         behavior.Children.Add(new TextBlock { Text = "Adds Windows Search, Widgets, Game Bar and taskbar-number shortcuts to the existing foreground filter. Accessibility, lock screen, Task Manager and independent Windows recovery remain available. Applies only when the workspace owns the foreground, and only after starting a new session.", TextWrapping = TextWrapping.Wrap });
@@ -250,7 +271,8 @@ internal sealed class WorkspacePreferencesWindow : Window
             ShowIcons = icons.IsChecked == true, ShowQuickCapture = capture.IsChecked == true,
             ShowProgressStrip = strip.IsChecked == true, StartCompact = compact.IsChecked == true, ExtendedShortcuts = shortcuts.IsChecked == true, MaskWindowsKey = windowsKey.IsChecked == true, RecordHistoryByDefault = historyDefault.IsChecked == true,
             Background = background.Text, Toolbar = toolbar.Text, Selection = selection.Text, TextColor = textColor.Text, Accent = accent.Text, Separator = separator.Text,
-            Typography = themeTypography, UseThemeTypography = useThemeFonts.IsChecked == true, FontOverrides = ReadOverrides()
+            Typography = themeTypography, UseThemeTypography = useThemeFonts.IsChecked == true, FontOverrides = ReadOverrides(),
+            ComfortMode = comfortMode.SelectedItem as string ?? "Off", ComfortStrength = (int)comfortStrength.Value, ComfortTint = tint.Text
         };
         bool applyingColors = false;
         void UpdatePreview()
@@ -259,6 +281,9 @@ internal sealed class WorkspacePreferencesWindow : Window
                 return;
             var value = Read();
             picker.Synchronize(value);
+            comfortLabel.Text = "Strength: " + (int)comfortStrength.Value + "%";
+            tint.IsEnabled = tintChoices.IsEnabled = value.ComfortMode == "Reading tint";
+            comfortStrength.IsEnabled = value.ComfortMode != "Off";
             if (!value.IsValid)
             {
                 status.Text = "Use valid #RRGGBB colors with at least 4.5:1 contrast for text and accent on each surface, and valid local font-family names.";
@@ -266,6 +291,11 @@ internal sealed class WorkspacePreferencesWindow : Window
             }
             status.Text = SystemParameters.HighContrast ? "High contrast is active; the actual workspace uses system colors." :
                 (value.UsesLightControls ? "Light Fluent controls on Save." : "Dark Fluent controls on Save.");
+            var displayed = value.ComfortPalette(out int actualStrength);
+            comfortResult.Text = SystemParameters.HighContrast ? "High contrast: adjustment suspended in the live workspace." :
+                value.ComfortMode == "Off" ? "Visual comfort off." : $"Effective strength: {actualStrength}% (requested {value.ComfortStrength}%).";
+            if (!SystemParameters.HighContrast)
+                value = displayed;
             var typography = value.EffectiveTypography;
             themeFontSummary.Text = "Theme: " + value.Typography.Interface + " / " + value.Typography.Heading + " / " + value.Typography.Source + " / " + value.Typography.Prose + " / " + value.Typography.Code +
                 "\nEffective: " + typography.Interface + " / " + typography.Heading + " / " + typography.Source + " / " + typography.Prose + " / " + typography.Code;
@@ -389,6 +419,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         autoFit.Checked += (_, _) => { minimumInstruction.IsEnabled = true; UpdatePreview(); };
         autoFit.Unchecked += (_, _) => { minimumInstruction.IsEnabled = false; UpdatePreview(); };
         minimumInstruction.IsEnabled = autoFit.IsChecked == true;
+        comfortMode.SelectionChanged += (_, _) => UpdatePreview();
+        comfortStrength.ValueChanged += (_, _) => UpdatePreview();
+        tint.TextChanged += (_, _) => UpdatePreview();
         foreach (var field in colorFields) field.TextChanged += (_, _) => UpdatePreview();
         foreach (var slider in sliders) slider.ValueChanged += (_, _) => UpdatePreview();
         foreach (var check in new[] { next, helper, clock, icons, capture, strip, compactNow })
@@ -401,6 +434,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         reset.Click += (_, _) =>
         {
             var value = WorkspacePreferences.Default;
+            comfortMode.SelectedItem = value.ComfortMode;
+            comfortStrength.Value = value.ComfortStrength;
+            tint.Text = value.ComfortTint;
             SetTheme(value);
             useThemeFonts.IsChecked = value.UseThemeTypography;
             SetOverrides(value.FontOverrides);
