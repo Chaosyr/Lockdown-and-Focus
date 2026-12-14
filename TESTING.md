@@ -35,3 +35,5 @@ Run the application on Windows with the .NET 10 SDK and WebView2 Runtime. No che
 - Verify saved task defaults and resume notes load for the same task only, are removable, never persist history consent or completed counts, and do not contain parked thoughts. Verify footer +1, next action fallback, and check-in deadline adjustment after a break.
 
 - Verify ordinary exit review for an empty and partially completed checklist, with and without a numerical goal and parking lot. Return to task or cancel without changing session state; optionally save a handoff and verify it is available next session. Continue to the same fixed typed prompt. Verify emergency exit from either page, no-task exit, failed note storage, and Windows recovery are unaffected.
+
+- Verify interactive task creation, editing, deletion, application/icon browsing, web shortcuts, cancellation, CSV round-trip with commas and semicolons, malformed rows and external edit conflicts.

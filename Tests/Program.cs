@@ -92,3 +92,7 @@ finally
     if (Directory.Exists(historyDir))
         Directory.Delete(historyDir, true);
 }
+
+var structured = new FocusTask("Study, today", new[] { new FocusTool("Web", "https://example.com/a;b", true) }, "Read, then write", "");
+var roundTrip = FocusTasks.Parse(FocusTasks.Serialize(new[] { structured }));
+Check(roundTrip.Problems.Count == 0 && roundTrip.Tasks.Single().TaskName == structured.TaskName && roundTrip.Tasks.Single().Tools.Single().Target == structured.Tools[0].Target, "structured editor CSV round trip");

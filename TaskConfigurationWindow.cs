@@ -88,10 +88,34 @@ internal sealed class TaskConfigurationWindow : Window
             button.Click += (_, _) => action();
             return button;
         }
+        actions.Children.Add(Action("Interactive editor…", () =>
+        {
+            if (FocusTasks.Parse(editor.Text).Problems.Count > 0)
+            {
+                status.Text = "Repair invalid CSV rows before opening the interactive editor; no rows will be silently discarded.";
+                return;
+            }
+            var form = new InteractiveTaskWindow(editor.Text) { Owner = this };
+            if (form.ShowDialog() == true)
+            {
+                editor.Text = form.Result;
+                Validate(false);
+            }
+        }));
         actions.Children.Add(Action("Validate", () => Validate(false)));
         actions.Children.Add(Action("Save tasks", () => Validate(true)));
         actions.Children.Add(Action("Cancel", () => DialogResult = false));
         Content = layout;
         Validate(false);
+        Loaded += (_, _) =>
+        {
+            if (FocusTasks.Parse(editor.Text).Problems.Count != 0) return;
+            var form = new InteractiveTaskWindow(editor.Text) { Owner = this };
+            if (form.ShowDialog() == true)
+            {
+                editor.Text = form.Result;
+                Validate(true);
+            }
+        };
     }
 }

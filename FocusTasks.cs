@@ -91,6 +91,36 @@ internal static class FocusTasks
         return (tasks, problems);
     }
 
+    /// <summary>Serializes structured tasks to the existing four-column CSV format.</summary>
+    /// <param name="tasks">Tasks in display order.</param>
+    /// <returns>Validated CSV that round-trips through the legacy parser.</returns>
+    internal static string Serialize(IEnumerable<FocusTask> tasks)
+    {
+        static string Quote(string value)
+        {
+            if (value.Contains('\r') || value.Contains('\n'))
+                throw new FormatException("Task fields must occupy one line in the legacy format.");
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
+        }
+        var output = new StringBuilder("Task Type,Tools,Task To Do,Browser Icon Path\n");
+        foreach (var task in tasks)
+        {
+            var tools = task.Tools.Select(tool =>
+            {
+                if (tool.Name.Contains(':') || tool.Name.Contains(';') || tool.Name.Contains('"') || tool.Target.Contains('"'))
+                    throw new FormatException("Tool names cannot contain colon, semicolon or quotes; targets cannot contain quotes.");
+                return tool.Name + ":" + (tool.Target.Contains(';') || tool.Target.Contains(',') ? Quote(tool.Target) : tool.Target);
+            });
+            output.AppendLine(string.Join(",", Quote(task.TaskName), Quote("[" + string.Join(";", tools) + "]"),
+                Quote(task.Instructions), Quote(task.BrowserIcon)));
+        }
+        string csv = output.ToString();
+        var parsed = Parse(csv);
+        if (parsed.Problems.Count != 0)
+            throw new FormatException(string.Join(Environment.NewLine, parsed.Problems));
+        return csv;
+    }
+
     /// <summary>
     /// Validates a normal web target without treating file or custom protocols as websites.
     /// </summary>
