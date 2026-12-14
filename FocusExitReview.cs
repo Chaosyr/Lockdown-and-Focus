@@ -24,7 +24,7 @@ internal sealed class FocusExitReview : UserControl
         panel.Children.Add(WorkspaceDialog.Heading("Before you go", "Exit"));
         panel.Children.Add(new TextBlock { Text = task, FontSize = 18, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 12) });
 
-        string summary = $"Elapsed: {elapsed:g} · Breaks: {breakTime:g}";
+        string summary = $"Elapsed: {FocusHistoryTotals.FormatDuration(elapsed)} · Breaks: {FocusHistoryTotals.FormatDuration(breakTime)}";
         if (progress.Target > 0)
             summary += $"\nRecorded progress: {progress.Completed}/{progress.Target} {progress.Unit}";
         if (companion.Steps.Length > 0)

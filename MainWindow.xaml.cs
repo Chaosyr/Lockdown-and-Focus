@@ -223,7 +223,7 @@ public partial class MainWindow : Window
     /// <param name="duration">Nonnegative elapsed duration.</param>
     /// <returns>Hours, minutes and seconds.</returns>
     private static string ClockText(TimeSpan duration) =>
-        FocusHistoryTotals.FormatDuration((long)Math.Max(0, duration.TotalSeconds));
+        FocusHistoryTotals.FormatDuration(duration);
 
     /// <summary>Shows a voluntary starting point without automatically opening any configured resource.</summary>
     private void ShowSessionLanding()

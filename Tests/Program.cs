@@ -372,3 +372,11 @@ Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Resear
 var researcherFirst = WorkspacePreferences.Palettes.Single(palette => palette.Name == "Researcher S01").Colors;
 Check(researcherFirst.Background == "#102933" && researcherFirst.Toolbar == "#0A1E27" && researcherFirst.Selection == "#183B44" && researcherFirst.TextColor == "#F5F1DF" && researcherFirst.Accent == "#79D6CD" && researcherFirst.Separator == "#28555E", "Researcher source role mapping");
 Check(WorkspacePreferences.PaletteVisible("Researcher S01", "Researcher", "Researcher", "s01"), "Researcher collection filtering");
+
+
+// Live duration display shares the same whole-second formatting as recorded history.
+Check(FocusHistoryTotals.FormatDuration(TimeSpan.FromTicks(7978932648)) == "0:13:17", "exit review fractional seconds omitted");
+Check(FocusHistoryTotals.FormatDuration(TimeSpan.Zero) == "0:00:00", "zero elapsed duration");
+Check(FocusHistoryTotals.FormatDuration(TimeSpan.FromTicks(-1)) == "0:00:00", "negative elapsed duration clamped");
+Check(FocusHistoryTotals.FormatDuration(TimeSpan.FromHours(25) + TimeSpan.FromMinutes(1) + TimeSpan.FromSeconds(1.999)) == "25:01:01", "live duration does not wrap or round up");
+Check(FocusHistoryTotals.FormatDuration(59.999m) == "0:00:59", "fractional seconds cannot round into invalid clock seconds");

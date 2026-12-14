@@ -272,8 +272,16 @@ internal sealed record FocusHistoryTotals(decimal ElapsedSeconds, decimal BreakS
     /// <summary>Formats whole elapsed seconds with cumulative hours rather than wrapping at 24 hours.</summary>
     /// <param name="seconds">Nonnegative recorded seconds.</param>
     /// <returns>Hours, minutes and seconds.</returns>
-    internal static string FormatDuration(decimal seconds) =>
-        $"{Math.Floor(seconds / 3600):0}:{Math.Floor(seconds % 3600 / 60):00}:{seconds % 60:00}";
+    internal static string FormatDuration(decimal seconds)
+    {
+        seconds = Math.Floor(Math.Max(0, seconds));
+        return $"{Math.Floor(seconds / 3600):0}:{Math.Floor(seconds % 3600 / 60):00}:{seconds % 60:00}";
+    }
+
+    /// <summary>Formats a live elapsed duration at whole-second precision without wrapping hours at 24.</summary>
+    /// <param name="duration">Elapsed duration, clamped to zero if negative.</param>
+    /// <returns>Hours, minutes and seconds, without fractional seconds.</returns>
+    internal static string FormatDuration(TimeSpan duration) => FormatDuration(Math.Max(0, duration.Ticks) / TimeSpan.TicksPerSecond);
 }
 
 /// <summary>Explicitly saved task defaults, excluding completed work and history consent.</summary>
