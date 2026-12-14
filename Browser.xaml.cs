@@ -136,6 +136,11 @@ public partial class Browser : UserControl, IDisposable
             throw new ObjectDisposedException(nameof(Browser));
         ReloadButton.IsEnabled = true;
         ForceDarkToggle.IsEnabled = true;
+        HomeButton.IsEnabled = initialUrl is not null && FocusTasks.TryWebUri(initialUrl, out _);
+        MuteItem.IsEnabled = true;
+        ZoomInItem.IsEnabled = true;
+        ZoomOutItem.IsEnabled = true;
+        ZoomResetItem.IsEnabled = true;
         Status.Text = "";
         if (initialUrl is not null && FocusTasks.TryWebUri(initialUrl, out Uri? uri))
             Browse.Source = uri!;
@@ -268,6 +273,54 @@ public partial class Browser : UserControl, IDisposable
 
     /// <summary>Reloads the current document.</summary>
     private void Reload_Click(object sender, RoutedEventArgs e) => Browse.CoreWebView2?.Reload();
+
+    /// <summary>Returns to the explicitly configured resource, never an inferred or arbitrary URL.</summary>
+    private void Home_Click(object sender, RoutedEventArgs e)
+    {
+        if (!disposed && initialUrl is not null && FocusTasks.TryWebUri(initialUrl, out Uri? uri))
+            Browse.Source = uri!;
+    }
+
+    /// <summary>Toggles audio for this browser tab without changing playback in other tools.</summary>
+    private void Mute_Click(object sender, RoutedEventArgs e)
+    {
+        if (disposed || Browse.CoreWebView2 is not { } core)
+            return;
+        try
+        {
+            core.IsMuted = !core.IsMuted;
+            MuteItem.Header = core.IsMuted ? "Unmute this tab" : "Mute this tab";
+        }
+        catch (Exception exception) { Status.Text = "Could not change tab audio: " + exception.Message; }
+    }
+
+    /// <summary>Increases the local WebView zoom without navigating away.</summary>
+    private void ZoomIn_Click(object sender, RoutedEventArgs e) => SetZoom(Browse.ZoomFactor + 0.1);
+
+    /// <summary>Decreases the local WebView zoom without navigating away.</summary>
+    private void ZoomOut_Click(object sender, RoutedEventArgs e) => SetZoom(Browse.ZoomFactor - 0.1);
+
+    /// <summary>Restores the local WebView zoom to 100 percent.</summary>
+    private void ZoomReset_Click(object sender, RoutedEventArgs e) => SetZoom(1);
+
+    /// <summary>Applies a bounded zoom factor through WebView2's supported presentation API.</summary>
+    /// <param name="factor">Requested scale, between 50 and 200 percent after clamping.</param>
+    private void SetZoom(double factor)
+    {
+        if (disposed || Browse.CoreWebView2 is null)
+            return;
+        try { Browse.ZoomFactor = Math.Clamp(Math.Round(factor, 2), 0.5, 2); }
+        catch (Exception exception) { Status.Text = "Could not change page zoom: " + exception.Message; }
+    }
+
+    /// <summary>Copies the visible address only on explicit request; no browsing log is retained.</summary>
+    private void CopyAddress_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(Address.Text))
+            return;
+        try { Clipboard.SetText(Address.Text); }
+        catch (Exception exception) { Status.Text = "Could not copy the address: " + exception.Message; }
+    }
 
     /// <summary>Opens the current HTTP(S) page using the default system browser.</summary>
     private void External_Click(object sender, RoutedEventArgs e)

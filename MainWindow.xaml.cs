@@ -32,6 +32,10 @@ public partial class MainWindow : Window
     private int undoStepIndex = -1;
     /// <summary>Last cached tool selected during this session.</summary>
     private UserControl? lastTool;
+    /// <summary>Most recently viewed cached tools, kept only for navigation within this session.</summary>
+    private readonly List<UserControl> toolRecency = new();
+    /// <summary>Current task overview, separate from the configuration selector and cached tools.</summary>
+    private ScrollViewer? sessionLanding;
     /// <summary>Session-local preference for the compact presentation.</summary>
     private bool compactView;
     /// <summary>Monotonic break scheduler.</summary>
@@ -147,6 +151,7 @@ public partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(next))
             next = companion.Steps.FirstOrDefault(step => !step.Completed)?.Text ?? "";
         NextActionText.Text = "Next: " + next;
+        NextActionText.ToolTip = string.IsNullOrWhiteSpace(next) ? null : next;
         NextActionText.Visibility = workspacePreferences.ShowNextAction && activeTask is not null && !string.IsNullOrWhiteSpace(next) ? Visibility.Visible : Visibility.Collapsed;
         int nextStep = companion.NextStepIndex;
         QuickStepButton.Visibility = workspacePreferences.ShowNextAction && activeTask is not null && nextStep >= 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -196,6 +201,12 @@ public partial class MainWindow : Window
         var plan = new Button { Content = "Focus tools…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         plan.Click += Progress_Click;
         actions.Children.Add(plan);
+        if (lastTool is not null && tabs.Values.Any(entry => ReferenceEquals(entry.View, lastTool)))
+        {
+            var resume = new Button { Content = "Resume last tool", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+            resume.Click += ResumeTool_Click;
+            actions.Children.Insert(0, resume);
+        }
         panel.Children.Add(actions);
         if (WhitelistIcons.Children.OfType<Button>().Any())
         {
@@ -212,7 +223,43 @@ public partial class MainWindow : Window
         }
         else
             panel.Children.Add(new TextBlock { Text = "No tools are needed. You can work directly on your task.", TextWrapping = TextWrapping.Wrap });
-        ShowView(new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        sessionLanding = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        ShowView(sessionLanding);
+    }
+
+    /// <summary>Returns to the current task overview without changing the session.</summary>
+    private void SessionHome_Click(object sender, RoutedEventArgs e) => ShowSessionLanding();
+
+    /// <summary>Finds the most recently viewed tool other than the current view.</summary>
+    /// <returns>A still-cached tool, or null if no alternative remains.</returns>
+    private UserControl? PreviousTool() => toolRecency.FirstOrDefault(tool =>
+        !ReferenceEquals(tool, MainContentFrame.Content) && tabs.Values.Any(entry => ReferenceEquals(entry.View, tool)));
+
+    /// <summary>Switches to the previous cached tool through the ordinary release-aware navigation path.</summary>
+    private void PreviousTool_Click(object sender, RoutedEventArgs e)
+    {
+        if (activeTask is not null && PreviousTool() is { } previous)
+            ShowView(previous);
+    }
+
+    /// <summary>Removes a closed tool from session-local navigation and retains a valid resume target.</summary>
+    /// <param name="view">Closed cached view.</param>
+    private void ForgetTool(UserControl view)
+    {
+        toolRecency.Remove(view);
+        if (ReferenceEquals(lastTool, view))
+            lastTool = toolRecency.FirstOrDefault(tool => tabs.Values.Any(entry => ReferenceEquals(entry.View, tool)));
+    }
+
+    /// <summary>Returns to a surviving cached tool or the task overview after closing the active tab.</summary>
+    private void ReturnAfterClose()
+    {
+        if (lastTool is not null && tabs.Values.Any(entry => ReferenceEquals(entry.View, lastTool)))
+            ShowView(lastTool);
+        else if (activeTask is not null)
+            ShowSessionLanding();
+        else
+            ShowSelector();
     }
 
     /// <summary>Edits only the immediate objective, preserving goals, reminders and checklist state.</summary>
@@ -299,6 +346,10 @@ public partial class MainWindow : Window
         ToolbarHelper.Visibility = !compact && workspacePreferences.ShowHelper ? Visibility.Visible : Visibility.Collapsed;
         MainContentFrame.Margin = new Thickness(compact ? Math.Min(4, workspacePreferences.ContentMargin) : workspacePreferences.ContentMargin);
         HistoryButton.Visibility = compact && historyError is null ? Visibility.Collapsed : Visibility.Visible;
+        NextActionText.TextWrapping = compact ? TextWrapping.NoWrap : TextWrapping.Wrap;
+        NextActionText.TextTrimming = compact ? TextTrimming.CharacterEllipsis : TextTrimming.None;
+        Status.TextWrapping = compact ? TextWrapping.NoWrap : TextWrapping.Wrap;
+        Status.TextTrimming = compact ? TextTrimming.CharacterEllipsis : TextTrimming.None;
     }
 
     /// <summary>Fits the personalized instructions to the actual layout width using WPF text metrics.</summary>
@@ -677,7 +728,7 @@ public partial class MainWindow : Window
             try { preferred = FocusTasks.PreferredTask(tasks, focusStore.LoadLastTask()); }
             catch (Exception exception) { Debug.WriteLine("Last task preference: " + exception.Message); }
         }
-        var selector = new Choose_A_Task(tasks, preferred, activeName);
+        var selector = new Choose_A_Task(tasks, preferred, activeName, activeTask?.TaskName);
         selector.OnTaskConfirmed += StartSession;
         ShowView(selector);
     }
@@ -770,7 +821,7 @@ public partial class MainWindow : Window
         else
             ShowSessionLanding();
         RefreshSessionIndicators();
-        Status.Text = keyboardProblem is null ? "Focus session active. Both typed exit prompts and Windows recovery remain available." :
+        Status.Text = keyboardProblem is null ? (FocusRestrictionsEnabled ? "Focus session active. Both typed exit prompts and Windows recovery remain available." : "Focus session active. Optional restrictions remain released.") :
             "Focus session active, but keyboard filtering failed: " + keyboardProblem;
         if (historyProblem is not null)
             Status.Text += " " + historyProblem;
@@ -833,12 +884,16 @@ public partial class MainWindow : Window
     {
         bool configuring = view is Choose_A_Task;
         ConfigurationTab.Tag = configuring ? "Selected" : null;
+        SessionHomeTab.Visibility = activeTask is null ? Visibility.Collapsed : Visibility.Visible;
+        SessionHomeTab.Tag = view is not null && ReferenceEquals(view, sessionLanding) ? "Selected" : null;
+        PreviousToolButton.Visibility = activeTask is not null && PreviousTool() is not null ? Visibility.Visible : Visibility.Collapsed;
         WhitelistIcons.Visibility = WhitelistIcons.Children.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         ConfigurationActions.Visibility = configuring ? Visibility.Visible : Visibility.Collapsed;
         EndSessionMenu.IsEnabled = activeTask is not null;
         ResumeToolButton.Visibility = configuring && activeTask is not null && lastTool is not null &&
             tabs.Values.Any(entry => ReferenceEquals(entry.View, lastTool)) ? Visibility.Visible : Visibility.Collapsed;
         CloseTabButton.IsEnabled = false;
+        CloseTabButton.Visibility = Visibility.Collapsed;
         foreach (Button button in WhitelistIcons.Children.OfType<Button>())
             button.Tag = null;
         foreach (var entry in tabs.Values)
@@ -847,6 +902,8 @@ public partial class MainWindow : Window
                 continue;
             entry.Button.Tag = "Selected";
             CloseTabButton.IsEnabled = true;
+            CloseTabButton.Visibility = Visibility.Visible;
+            entry.Button.BringIntoView();
             break;
         }
     }
@@ -898,7 +955,11 @@ public partial class MainWindow : Window
         }
         MainContentFrame.Content = view;
         if (view is UserControl tool && tabs.Values.Any(entry => ReferenceEquals(entry.View, tool)))
+        {
             lastTool = tool;
+            toolRecency.Remove(tool);
+            toolRecency.Insert(0, tool);
+        }
         if (view is Apps nextApplication)
             nextApplication.ActivateView();
         UpdateToolbarSelection(view);
@@ -951,10 +1012,16 @@ public partial class MainWindow : Window
         {
             if (tabs.Remove(key))
             {
-                if (ReferenceEquals(MainContentFrame.Content, popup))
+                bool wasCurrent = ReferenceEquals(MainContentFrame.Content, popup);
+                if (wasCurrent)
                     ShowView(null);
+                ForgetTool(popup);
                 RemoveToolTab(button);
                 popup.Dispose();
+                if (wasCurrent)
+                    ReturnAfterClose();
+                else
+                    UpdateToolbarSelection(MainContentFrame.Content);
             }
             Status.Text = "Could not open the embedded tab: " + exception.Message;
         }
@@ -971,11 +1038,12 @@ public partial class MainWindow : Window
         if (!tabs.TryGetValue(key, out var entry) || entry.View is not Browser { IsPopup: true } popup)
             return;
         tabs.Remove(key);
-        if (ReferenceEquals(lastTool, entry.View))
-            lastTool = null;
+        ForgetTool(entry.View);
         RemoveToolTab(entry.Button);
         if (ReferenceEquals(MainContentFrame.Content, popup))
-            ShowSelector();
+            ReturnAfterClose();
+        else
+            UpdateToolbarSelection(MainContentFrame.Content);
         try { popup.Dispose(); }
         catch (Exception exception) { Debug.WriteLine("Popup cleanup: " + exception.Message); }
     }
@@ -1012,7 +1080,9 @@ public partial class MainWindow : Window
             }
         }
         tabs.Clear();
+        toolRecency.Clear();
         lastTool = null;
+        sessionLanding = null;
         ResumeToolButton.Visibility = Visibility.Collapsed;
         WhitelistIcons.Children.Clear();
     }
@@ -1121,12 +1191,11 @@ public partial class MainWindow : Window
             catch (Exception exception) { Status.Text = "Tab cleanup: " + exception.Message; }
         }
         tabs.Remove(match.Key);
-        if (ReferenceEquals(lastTool, match.Value.View))
-            lastTool = null;
+        ForgetTool(match.Value.View);
         // Configured tool buttons can reopen their view; popup buttons belong only to the closed tab.
         if (match.Value.View is Browser browser && browser.IsPopup)
             RemoveToolTab(match.Value.Button);
-        ShowSelector();
+        ReturnAfterClose();
     }
 
     /// <summary>Ends the current task through the same typed verification workflow.</summary>

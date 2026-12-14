@@ -6,14 +6,34 @@
         <StackPanel DockPanel.Dock="Top">
             <TextBlock x:Name="Title" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,0,6"/>
             <DockPanel>
+                <Button x:Name="HomeButton" Content="Resource" Click="Home_Click" Padding="8,4" Margin="0,0,4,0" IsEnabled="False" ToolTip="Return to the configured website for this tool."/>
                 <Button x:Name="BackButton" Content="Back" Click="Back_Click" Padding="8,4" Margin="0,0,4,0" IsEnabled="False"/>
                 <Button x:Name="ForwardButton" Content="Forward" Click="Forward_Click" Padding="8,4" Margin="0,0,4,0" IsEnabled="False"/>
                 <Button x:Name="ReloadButton" Content="Reload" Click="Reload_Click" Padding="8,4" Margin="0,0,4,0" IsEnabled="False"/>
                 <CheckBox x:Name="ForceDarkToggle" Content="Force dark" IsChecked="True" IsEnabled="False" Click="ForceDark_Click" VerticalAlignment="Center" Margin="6,0" ToolTip="Force dark rendering on websites, including those without a native dark theme. Turn off for a site that renders poorly."/>
+                <Menu DockPanel.Dock="Right" Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Page controls">
+                    <MenuItem Header="_Page">
+                        <MenuItem x:Name="MuteItem" Header="Mute this tab" Click="Mute_Click" IsEnabled="False"/>
+                        <Separator/>
+                        <MenuItem x:Name="ZoomInItem" Header="Zoom in" Click="ZoomIn_Click" IsEnabled="False"/>
+                        <MenuItem x:Name="ZoomOutItem" Header="Zoom out" Click="ZoomOut_Click" IsEnabled="False"/>
+                        <MenuItem x:Name="ZoomResetItem" Header="Reset zoom" Click="ZoomReset_Click" IsEnabled="False"/>
+                        <Separator/>
+                        <MenuItem Header="Copy page address" Click="CopyAddress_Click"/>
+                    </MenuItem>
+                </Menu>
                 <Button Content="Open externally" Click="External_Click" Padding="8,4" DockPanel.Dock="Right" Margin="4,0,0,0"/>
                 <TextBox x:Name="Address" IsReadOnly="True" Padding="6" ToolTip="Current page address"/>
             </DockPanel>
-            <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,6"/>
+            <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,6" AutomationProperties.LiveSetting="Polite">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
         </StackPanel>
         <wv2:WebView2 x:Name="Browse"/>
     </DockPanel>

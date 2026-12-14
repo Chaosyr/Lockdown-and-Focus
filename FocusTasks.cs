@@ -32,6 +32,16 @@ internal static class FocusTasks
     internal static FocusTask? PreferredTask(IReadOnlyList<FocusTask> tasks, string? preferredName) =>
         tasks.FirstOrDefault(task => string.Equals(task.TaskName, preferredName, StringComparison.OrdinalIgnoreCase)) ?? tasks.FirstOrDefault();
 
+    /// <summary>Returns tasks whose configured names contain the requested text, in original order.</summary>
+    /// <param name="tasks">All valid tasks.</param>
+    /// <param name="query">Optional task-name search text.</param>
+    /// <returns>Matching task records, without choosing a replacement selection.</returns>
+    internal static FocusTask[] FilterTasks(IEnumerable<FocusTask> tasks, string? query)
+    {
+        string term = query?.Trim() ?? "";
+        return tasks.Where(task => task.TaskName.Contains(term, StringComparison.OrdinalIgnoreCase)).ToArray();
+    }
+
     /// <summary>Default display name when the operator does not supply one.</summary>
     internal const string DefaultDisplayName = "Someone";
 

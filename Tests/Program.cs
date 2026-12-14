@@ -287,3 +287,10 @@ Check(intervalClock.IntervalAt(TimeSpan.FromMinutes(30)) == TimeSpan.FromMinutes
 intervalClock.Resume(TimeSpan.FromMinutes(30), 25);
 Check(intervalClock.IntervalAt(TimeSpan.FromMinutes(30)) == TimeSpan.Zero, "working interval resets on resume");
 Check(intervalClock.IntervalAt(TimeSpan.FromMinutes(40)) == TimeSpan.FromMinutes(10) && intervalClock.TotalAt(TimeSpan.FromMinutes(40)) == TimeSpan.FromMinutes(5), "working interval and cumulative breaks remain separate");
+
+
+// Searching the task selector does not replace or reorder the accepted task.
+var searchableTasks = FocusTasks.Parse(FocusTasks.Example).Tasks;
+Check(FocusTasks.FilterTasks(searchableTasks, "  STUD ").SequenceEqual(searchableTasks.Where(task => task.TaskName == "Study")), "case insensitive trimmed task search");
+Check(FocusTasks.FilterTasks(searchableTasks, "no matching task").Length == 0, "task search has no automatic fallback");
+Check(FocusTasks.FilterTasks(searchableTasks, " ").SequenceEqual(searchableTasks), "empty search preserves task order");

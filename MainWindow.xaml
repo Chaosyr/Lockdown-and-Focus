@@ -70,6 +70,11 @@
                             </StackPanel>
                         </Button>
                         <Border Width="1" Height="16" Margin="5,0" VerticalAlignment="Center"
+                                Background="{DynamicResource WorkspaceSeparatorBrush}" Visibility="{Binding Visibility, ElementName=SessionHomeTab}"/>
+                        <Button x:Name="SessionHomeTab" Style="{StaticResource WorkspaceTabButton}" Content="Task home"
+                                Click="SessionHome_Click" Visibility="Collapsed" AutomationProperties.Name="Task home"
+                                ToolTip="Return to your task overview without ending the session."/>
+                        <Border Width="1" Height="16" Margin="5,0" VerticalAlignment="Center"
                                 Background="{DynamicResource WorkspaceSeparatorBrush}" Visibility="{Binding Visibility, ElementName=WhitelistIcons}"/>
                         <StackPanel x:Name="WhitelistIcons" Orientation="Horizontal" VerticalAlignment="Center"/>
                         </StackPanel>
@@ -79,7 +84,7 @@
             <TextBlock x:Name="NextActionText" Visibility="Collapsed" TextAlignment="Center" TextWrapping="Wrap" FontSize="14" Margin="8,0,8,4" Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
             <WrapPanel HorizontalAlignment="Center">
                 <Button x:Name="EditNextActionButton" Content="Set next action…" Click="EditNextAction_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,4,4" ToolTip="Set or clear your immediate objective without opening Focus Tools."/>
-                <Button x:Name="QuickStepButton" Content="Complete next step" Click="QuickStep_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,4,4"/>
+                <Button x:Name="QuickStepButton" Content="Complete checklist step" Click="QuickStep_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,4,4"/>
                 <Button x:Name="UndoStepButton" Content="Undo" Click="UndoStep_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,0,4"/>
             </WrapPanel>
             <TextBlock x:Name="InstructionsTextBlock" Text="Select a task to begin." FontSize="32"
@@ -166,8 +171,9 @@
                 <WrapPanel x:Name="FooterActions" HorizontalAlignment="Right">
             <Button x:Name="RefocusButton" Content="Refocus…" Click="Refocus_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Review your next action and return to work without restarting the session."/>
             <Button x:Name="CompactButton" Content="Compact view" Click="Compact_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Expand the working area without changing the active tool."/>
+            <Button x:Name="PreviousToolButton" Content="Previous tool" Click="PreviousTool_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Switch to the previously viewed cached tool."/>
             <Button x:Name="CloseTabButton" Content="Close current tab" Click="CloseTab_Click"
-                    Padding="12,6" Margin="4,0,4,4" IsEnabled="False"/>
+                    Padding="12,6" Margin="4,0,4,4" IsEnabled="False" Visibility="Collapsed"/>
             <Button x:Name="BreakButton" Content="Take a break" Click="Break_Click" Padding="12,6" Margin="4,0,4,4" IsEnabled="False" ToolTip="Start or end a voluntary break."/>
             <Button x:Name="ParkThoughtButton" Content="Park thought…" Click="ParkThought_Click" Padding="8,6" Margin="4,0,4,4" Visibility="Collapsed"/>
             <Button x:Name="ProgressButton" Content="Focus tools…" Click="Progress_Click" Padding="12,6" Margin="4,0,4,4" IsEnabled="False" ToolTip="Progress, checklist, parked thoughts, breaks and history preferences."/>
@@ -177,7 +183,7 @@
             <TextBlock x:Name="SessionState" Visibility="Collapsed" VerticalAlignment="Center" Margin="8,0" Foreground="{DynamicResource WorkspaceConfigurationBrush}" AutomationProperties.LiveSetting="Polite"/>
             <TextBlock x:Name="SessionTime" Text="No active session" VerticalAlignment="Center" Margin="8,0"/>
                 </WrapPanel>
-                <TextBlock x:Name="Status" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                <TextBlock x:Name="Status" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
             </StackPanel>
         </DockPanel>
         <ContentControl x:Name="MainContentFrame" Margin="16" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>

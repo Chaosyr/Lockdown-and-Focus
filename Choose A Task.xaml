@@ -6,8 +6,11 @@
             <TextBlock Text="Choose your focus task" FontSize="28" FontWeight="SemiBold" TextWrapping="Wrap"/>
             <TextBlock Text="Keep the resources you need in one fullscreen workspace. Normal exit uses a typed statement. Emergency exit uses a separate typed statement; Windows recovery remains available."
                        TextWrapping="Wrap" Margin="0,8,0,20"/>
+            <TextBlock x:Name="ActiveSessionHint" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,12" FontWeight="SemiBold"/>
             <Label Content="Display name (optional)" Target="{Binding ElementName=TextEntry}"/>
             <TextBox x:Name="TextEntry" TextChanged="NameChanged" FontSize="16" Padding="8" Margin="0,0,0,12"/>
+            <Label Content="Find a task" Target="{Binding ElementName=TaskFilter}"/>
+            <TextBox x:Name="TaskFilter" TextChanged="TaskFilterChanged" Padding="8" Margin="0,0,0,8" ToolTip="Filter task names without changing the active session."/>
             <Label Content="Task" Target="{Binding ElementName=TaskDropdown}"/>
             <ComboBox x:Name="TaskDropdown" FontSize="16" Padding="8" DisplayMemberPath="TaskName" SelectionChanged="SelectionChanged"/>
             <TextBlock x:Name="Preview" TextWrapping="Wrap" Margin="0,12"/>
