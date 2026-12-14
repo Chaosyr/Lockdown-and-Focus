@@ -196,6 +196,7 @@ public partial class Apps : UserControl, IDisposable
         // Retain the instance if clearing the region fails, allowing a release retry.
         virtualView.Dispose();
         virtualView = null;
+        QuickReleaseButton.Visibility = Visibility.Collapsed;
     }
 
     /// <summary>Updates the selection controls during bounded discovery or graceful close.</summary>
@@ -411,6 +412,8 @@ public partial class Apps : UserControl, IDisposable
                             Status.Text = "Aligning independent application…";
                             // Reclaim the configuration area before measuring the aperture. The expander remains accessible.
                             ApplicationControls.IsExpanded = false;
+                            // Reserve the release button before measuring, preventing a later geometry change.
+                            QuickReleaseButton.Visibility = Visibility.Visible;
                             await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
                             source.Token.ThrowIfCancellationRequested();
                             if (!selected || !IsLoaded || releasingPermanently)
@@ -454,7 +457,7 @@ public partial class Apps : UserControl, IDisposable
                                 throw;
                             }
                             DetachButton.IsEnabled = true;
-                            Status.Text = "Virtual embedding active. Expand Application controls for Realign or Release.";
+                            Status.Text = "Virtual embedding active. Expand Application controls for settings.";
                             break;
                         case ApplicationPresentationMode.DesktopCompatibility:
                             ShowPlaceholder("Application available on the desktop. Use the Windows taskbar or its ordinary window controls.");
@@ -478,6 +481,8 @@ public partial class Apps : UserControl, IDisposable
             {
                 TraceVirtual("Presentation unavailable: " + exception.Message);
                 ApplicationControls.IsExpanded = true;
+                if (virtualView is null)
+                    QuickReleaseButton.Visibility = Visibility.Collapsed;
             }
             Status.Text = "Presentation unavailable: " + exception.Message + " Use desktop compatibility or select another verified window.";
         }
@@ -489,6 +494,7 @@ public partial class Apps : UserControl, IDisposable
                 LaunchButton.IsEnabled = File.Exists(path);
                 AttachButton.IsEnabled = LaunchButton.IsEnabled;
                 DetachButton.IsEnabled = host.IsAttached || preview is not null || virtualView is not null;
+                QuickReleaseButton.Visibility = virtualView is null ? Visibility.Collapsed : Visibility.Visible;
                 SetModeBusy(false);
                 if (!host.IsAttached && preview is null && virtualView is null && mode != ApplicationPresentationMode.DesktopCompatibility)
                     ShowPlaceholder(Status.Text);
