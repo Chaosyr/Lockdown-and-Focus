@@ -122,3 +122,7 @@ Use a fresh conventional app and fresh Spotify process, then test additional app
 Record commit, architecture, OS/build, SDK/runtime, target application and version, selected mode, initial state, steps, expected and actual outcome, diagnostics and whether recovery worked. Use Pass, Fail, Blocked or Not run per case. Source changes and owner observations do not replace execution evidence. Preserve prior failures until a targeted test demonstrates correction.
 
 Historical details and exact earlier investigation requests remain available in the [pre-consolidation checklist](https://github.com/Chaosyr/Lockdown-and-Focus/blob/277a9a145eeb79a5d7ecf0eebf87aabbe5809fe5/TESTING.md).
+
+### Word custom title-bar regression (owner report)
+
+- [ ] Native Word with a disposable document: double-click its title bar while the workspace is maximized, compare actual outer and hosted window states, and verify editing, ribbon, normal document dialogs and close remain functional. Test conventional apps, initially maximized targets, and release restoring the original caption/system menu/minimize/maximize styles and placement. If Word still restores the workspace, use Restore fullscreen and verify the same task, document, timer and restrictions are preserved. Confirm ordinary Windows minimize/restore and independent recovery remain unaffected. Copy diagnostics before/after including workspace native state. No Windows execution or confirmed causal fix is claimed by this source change.

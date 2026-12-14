@@ -183,6 +183,8 @@
             <StackPanel>
                 <WrapPanel x:Name="FooterActions" HorizontalAlignment="Right">
             <Button local:WorkspaceIcons.Glyph="Focus" x:Name="RefocusButton" Content="Refocus…" Click="Refocus_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Review your next action and return to work without restarting the session."/>
+            <Button local:WorkspaceIcons.Glyph="Expand" x:Name="RestoreFullscreenButton" Content="Restore fullscreen" Click="RestoreFullscreen_Click"
+                    Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Explicitly maximize the workspace without restarting the task or changing restrictions."/>
             <Button local:WorkspaceIcons.Glyph="Expand" x:Name="CompactButton" Content="Compact view" Click="Compact_Click" Padding="8,6" Margin="4,0,4,4" ToolTip="Toggle compact presentation across Configuration, Task home and all tools without changing the session."/>
             <Button local:WorkspaceIcons.Glyph="Back" x:Name="PreviousToolButton" Content="Previous tool" Click="PreviousTool_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Switch to the previously viewed cached tool."/>
             <Button local:WorkspaceIcons.Glyph="Close" x:Name="CloseTabButton" Content="Close current tab" Click="CloseTab_Click"

@@ -624,7 +624,9 @@ public partial class Apps : UserControl, IDisposable
             IntPtr workspace = Window.GetWindow(this) is { } owner ? new WindowInteropHelper(owner).Handle : IntPtr.Zero;
             string report = "Presentation: " + mode + Environment.NewLine +
                 "Status: " + Status.Text + Environment.NewLine +
-                host.DescribeLifecycle(preferredWindow, id, workspace);
+                host.DescribeLifecycle(preferredWindow, id, workspace) + Environment.NewLine +
+                "Workspace state: " + (Window.GetWindow(this)?.WindowState.ToString() ?? "Unavailable") + Environment.NewLine +
+                "Workspace native: " + NativeWindowDiagnostics.Snapshot(workspace, Environment.ProcessId, workspace);
             if (mode == ApplicationPresentationMode.VirtualEmbedding)
                 report += Environment.NewLine + "Virtual alignment trace:" + Environment.NewLine +
                     (virtualDiagnostics.Count == 0 ? "No virtual alignment recorded." : string.Join(Environment.NewLine, virtualDiagnostics));

@@ -19,6 +19,9 @@ internal sealed class EmbeddedWindowHost : HwndHost
     private const int Popup = unchecked((int)0x80000000);
     private const int Caption = 0x00C00000;
     private const int ThickFrame = 0x00040000;
+    private const int SystemMenu = 0x00080000;
+    private const int MinimizeBox = 0x00020000;
+    private const int MaximizeBox = 0x00010000;
     private const int Visible = 0x10000000;
     private const int ClipChildren = 0x02000000;
     private const uint FrameChanged = 0x0020;
@@ -106,7 +109,9 @@ internal sealed class EmbeddedWindowHost : HwndHost
             // The hide is temporary and the same window is shown again inside the host.
             if (originallyVisible)
                 ShowWindow(child, Hide);
-            ChangeStyle(child, (style | Child) & ~(Popup | Caption | ThickFrame | Visible));
+            // A hosted child is sized by the WPF host, not by desktop caption commands.
+            // Custom-drawn application title bars may still issue their own window commands.
+            ChangeStyle(child, (style | Child) & ~(Popup | Caption | ThickFrame | SystemMenu | MinimizeBox | MaximizeBox | Visible));
             ChangeParent(child, container);
             if (!SetWindowPos(child, IntPtr.Zero, 0, 0, 0, 0, FrameChanged | NoActivate | NoZOrder | NoMove | NoSize))
                 throw new Win32Exception(Marshal.GetLastPInvokeError());

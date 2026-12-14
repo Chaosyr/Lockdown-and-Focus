@@ -77,3 +77,7 @@ For reproducible native/virtual failures, compare a fresh target against a never
 - [Windows screen capture](https://learn.microsoft.com/en-us/windows/uwp/audio-video-camera/screen-capture)
 
 The [pre-consolidation presentation document](https://github.com/Chaosyr/Lockdown-and-Focus/blob/277a9a145eeb79a5d7ecf0eebf87aabbe5809fe5/APPLICATION_PRESENTATION.md) retains the earlier investigation narrative. Where historical descriptions disagree with this guide, the current implementation takes precedence.
+
+### Custom title-bar compatibility
+
+Owner reported double-clicking the title bar of natively hosted Microsoft Word restores the fullscreen workspace to a smaller window. The exact message route is unverified. Native attachment now also clears the temporary child window's desktop system-menu/minimize/maximize-box style bits, restoring the saved original style on release. Custom-drawn captions may ignore these flags. A Restore fullscreen action appears if the workspace enters Normal state; it acts only when explicitly clicked, without automatically maximizing, intercepting system commands, or changing recovery. Explicit diagnostics include the workspace's own native state. Use Virtual embedding or Desktop compatibility if Word's custom frame still misbehaves.

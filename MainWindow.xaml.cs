@@ -102,7 +102,12 @@ public partial class MainWindow : Window
             if (e.WidthChanged)
                 ApplyCompactLayout();
         };
-        Loaded += (_, _) => ApplyCompactLayout();
+        StateChanged += (_, _) => UpdateFullscreenAction();
+        Loaded += (_, _) =>
+        {
+            ApplyCompactLayout();
+            UpdateFullscreenAction();
+        };
         RefreshWorkspacePalette();
         SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
         Closing += OnClosing;
@@ -728,6 +733,18 @@ public partial class MainWindow : Window
         int fitted = workspacePreferences.FitInstructionSize(compact, Fits);
         if (InstructionsTextBlock.FontSize != fitted)
             InstructionsTextBlock.FontSize = fitted;
+    }
+
+    /// <summary>Offers a manual return to the intended workspace size without overriding ordinary Windows window-state changes.</summary>
+    private void UpdateFullscreenAction()
+    {
+        RestoreFullscreenButton.Visibility = WindowState == WindowState.Normal ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Returns to fullscreen only on explicit request; preserves the current task and tools.</summary>
+    private void RestoreFullscreen_Click(object sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState.Maximized;
     }
 
     /// <summary>Toggles a reversible compact layout without unloading the active view.</summary>
