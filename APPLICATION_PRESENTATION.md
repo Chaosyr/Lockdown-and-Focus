@@ -1,47 +1,79 @@
 # Application presentation architecture
 
-Native embedding remains the default; the new modes are alternatives, not a silent fallback.
+[README](README.md) · [User guide](https://github.com/Chaosyr/Lockdown-and-Focus/blob/main/docs/USER_GUIDE.md) · [Testing](TESTING.md)
 
-| Backend | Interaction | Foreign window changes | On leaving tab |
+Lockdown and Focus offers four explicitly selected application presentation modes. Native embedding remains the default. Alternatives are not silent fallbacks and catalogue entries are not claims of compatibility.
+
+| Backend | Interaction | Foreign window changes | Leaving the tab |
 | --- | --- | --- | --- |
-| Native embedding | Real native input and window | Temporary parenting, styling and placement | Restore desktop window |
-| Windows Graphics Capture | Read-only live image | None | Stop capture, clear image |
-| Desktop compatibility | Ordinary Windows interaction | None | Leave the window alone |
-| Virtual embedding (experimental) | Real native input through a workspace opening | Temporary normal-window geometry only | Close opening, restore original bounds if unchanged |
+| Native embedding | Native input inside the hosted HWND | Temporary parent, style and placement changes | Restore ordinary desktop window |
+| Virtual embedding (experimental) | Ordinary native input through an opening | Temporary independent-window geometry; bounded ordinary stacking | Close opening and conditionally restore placement |
+| Windows Graphics Capture (preview) | Read-only live image | No parent/style/geometry changes | Stop capture and clear image |
+| Desktop compatibility | Ordinary Windows interaction | None | Leave independent window alone |
 
-All four use the existing exact executable path, process creation time, and selected HWND verification. A single-instance launcher or multi-window app requires explicit window selection when the original launched process cannot provide a unique candidate. Mode changes release the previous presentation before adopting the new mode. A failed release remains a failure; never claim that a still-parented window is independent. Saved mode preferences are stored in hashed local files keyed by executable path and are independent of legacy CSV, task goals and history.
+## Shared lifecycle and identity
 
-## Windows Graphics Capture implementation
+All four backends rely on exact executable path, process creation identity and the selected HWND. Where a launcher hands off to another process, or a process owns multiple document/project windows, the operator explicitly chooses a matching window. Do not acquire an unrelated window by name, attach splash screens automatically or guess which document the operator intended.
 
-The WPF application targets .NET 10 with Windows SDK projection 10.0.19041.0 (Windows 10 2004 minimum). The existing publish architectures and ZIP names remain unchanged. The capture backend obtains the selected HWND's GraphicsCaptureItem through documented interop, uses a BGRA D3D11 device (hardware then WARP fallback) and a two-frame free-threaded pool. The UI polls at about 8 Hz with one asynchronous SoftwareBitmap copy in flight, reuses pixel buffers and writes a WPF bitmap. The maximum frame area is 8,847,360 pixels. This first backend prioritizes bounded resource use and maintainability over high frame rate or zero-copy rendering. Resize recreates the pool after disposing the previous frame. Capture is explicit for each active view, stops when leaving, and never sends input, records frames or audio, captures a monitor, changes the app's parent, disables the OS indicator, or writes imagery to disk. Protected, minimized, inactive and HDR content may be unavailable or imperfect. A static image can have an old frame timestamp; do not treat it as proof of live activity.
+Application controls provide launch, selection, refresh, release, explicit mode preference and graceful close/relaunch. The previous mode is released before changing modes. A failed native restoration is an error, not proof that the HWND is independent. Normal navigation can be refused when restoration fails; cleanup failures do not veto emergency recovery or exit. Pending attachment/relaunch work is cancelled before disposal. External processes are not force-killed. A graceful close can wait up to 30 seconds and be cancelled; native save dialogs may require manual interaction.
 
-References:
-- https://learn.microsoft.com/en-us/windows/win32/api/windows.graphics.capture.interop/nf-windows-graphics-capture-interop-igraphicscaptureiteminterop-createforwindow
-- https://learn.microsoft.com/en-us/uwp/api/windows.graphics.capture.direct3d11captureframepool.createfreethreaded
-- https://learn.microsoft.com/en-us/uwp/api/windows.graphics.imaging.softwarebitmap.createcopyfromsurfaceasync
-- https://learn.microsoft.com/en-us/windows/uwp/audio-video-camera/screen-capture
+Mode preferences are hashed local records keyed by executable path, not by display name or task. Remembering a mode is not permission to begin capture automatically.
 
-## Qualification gates
+## Native embedding
 
-Build Debug/Release and publish all supported architectures. Verify a fresh Spotify process and a conventional native application in each mode. Validate taskbar activation and drag/resize after release, mode change while attached, explicit capture start, target closure, minimize/restore, resized capture, no frames, unsupported devices, protected content, multi-instance choice, close-to-tray, cancellation, graceful timeout, and exit. Confirm no capture remains active off-tab, no persistent foreign-window changes occur in the two nonnative modes, and no task state or recovery controls are lost. Measure CPU/GPU/memory during repeated captures; optimize the frame path only with evidence. The native Spotify restoration defect remains unresolved until Windows testing confirms otherwise.
+The native host temporarily parents a verified compatible HWND into its WPF presentation surface. It saves original native parent, styles, placement and geometry and attempts to restore them on release, navigation, mode change, task switch, session end, exit or partial failure.
 
-## Experimental virtual embedding
+Restoration verifies the resulting top-level state, including normalized desktop parent, root/owner and child-style state. A desktop-parented HWND can still have WS_CHILD after SetParent(null); restoration must allow the intermediate tracked state to proceed to style restoration. An untracked damaged child window must not be repaired by guessing its prior style. Use a freshly reopened application.
 
-The fourth mode uses a rectangular opening in Lockdown and Focus's own native window region (SetWindowRgn). The independent application is placed once immediately behind the workspace, aligned to the WPF presentation area using screen coordinates. The actual app is visible through the opening and receives ordinary input directly from Windows. No image capture, parent/owner/style changes, injected input, topmost changes, global shell changes or foreground enforcement. Native title bars and popups remain native. Visible, enabled, unowned, non-topmost windows are accepted; initially maximized windows are temporarily restored using their saved placement. Minimized windows require normal user restoration. Existing custom workspace regions, incompatible screen coordinates, inaccessible handles and insufficient area fail safely. A bounded UI timer checks alignment and workspace/target foreground state. Layout changes automatically realign an unchanged app, with the opening closed during geometry updates. A user-moved, minimized, maximized or closed app ends alignment; explicit Realign window can resume once the original window is restored. Unrelated foreground windows and native dialogs also end alignment; the user can explicitly restart. On release restore original screen bounds only if the target still occupies the last geometry assigned by this backend; do not undo the user's own moves or state changes. If a size request is refused, close the opening and restore the original bounds where safe. A region is never reapplied after disposal. This is an experimental geometry-based presentation, not guaranteed embedding; intervening windows, app size restrictions, DPI, and separate popups can affect it. The Windows taskbar and notification-area flyouts are not part of a selected application window and are not modified or globally hidden.
+A brief hide/show transition is used during reparenting/restoration to refresh taskbar eligibility; visibility recovery is attempted on failure. Normal release uses nonactivating placement where possible, preserves originally maximized placement and may request one ordinary behind-workspace stacking adjustment for navigation. Foreground displaced by its own restore may be corrected only when the workspace was foreground at the start. No later activation is intercepted. Final exit and graceful relaunch do not request behind-workspace stacking.
 
-References: https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowrgn and https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowpos .
+Cross-process parenting can affect input queues and DPI behavior. Single-instance launchers, elevated processes, modern app architectures, native dialogs and popup windows can limit compatibility. Native restoration is best effort; process crashes cannot guarantee cleanup. The earlier Spotify shell activation/restoration reports still require targeted reproduction on a fresh process. Do not treat a successful reparenting call as evidence of native interaction or restoration.
 
-An aperture is a genuine desktop opening, not a security boundary. Another window or a native system flyout can briefly be visible in it before the health check notices the changed foreground or geometry. No shell modification or click redirection is attempted. Exact executable and process creation identity are rechecked before every geometry operation. System-aware and per-monitor-aware windows may align on the same monitor at equal effective DPI, without changing either awareness context. Unaware windows, cross-monitor alignment and differing effective DPI remain unsupported. Actual bounds must still match before opening the region. An initially maximized target's saved WINDOWPLACEMENT is restored on release if the target remains unchanged; Windows may activate it when remaximizing. Deliberate user moves or state changes take priority.
+## Virtual embedding (experimental)
 
-### Native restoration regression
+Virtual presentation aligns one independently managed desktop window to a transparent rectangular opening in the workspace's own native region. It uses genuine native window input, not capture or forwarded clicks. It does not reparent, restyle, change ownership or topmost status, or alter shell/taskbar controls.
 
-A desktop-parented HWND can still have WS_CHILD set after SetParent(null). Native restoration now checks GA_PARENT normalized against GetDesktopWindow rather than using GetParent, which can return a parent or owner depending on style. This allows the intermediate desktop-parented child state to proceed to saved style restoration. All shared window candidates explicitly reject WS_CHILD, even if their root is themselves. An untracked previously damaged window is not repaired by guessing its original style; quit and reopen the application normally, then select its fresh window. Source change is not a runtime certification.
+### Alignment and health checks
 
-### Initial virtual alignment diagnostics
+The target must be visible, enabled, independent, unowned and non-topmost. An initially maximized target can be temporarily restored with its original placement saved; a minimized target must be restored normally by the user. Same-monitor system-aware and per-monitor-aware combinations are supported only at equal effective DPI. Incompatible coordinates, existing custom workspace regions, differing effective DPI, cross-monitor alignment, inaccessible HWNDs or insufficient space fail safely.
 
-Initial restore and sizing now run as a cancellable two-stage operation. A short 180-ms dispatcher yield follows each native transition before checking its settled state. The aperture remains closed until actual geometry, foreground eligibility and workspace layout are verified. No repeated sizing or activation requests are made. Copy window diagnostics includes the original status and a bounded in-memory trace of the initial candidate, placement flags, requested/actual bounds, state transitions, and rollback. Geometry changes observed after a request are conservatively rejected instead of forcing the app into position. The actual cause of Spotify's reported restore/rollback cycle remains unverified pending the next diagnostic.
+The application-controls expander collapses before measuring the presentation area. A bounded layout-settling wait and cancellable restore/size transitions verify the actual geometry before opening the region. Applications that enforce minimum dimensions may require compact view, smaller workspace settings or a larger display; refusal is reported rather than overriding their constraints. Workspace layout changes may realign an otherwise unchanged target, with the opening closed during geometry changes.
 
+A bounded timer verifies the target's identity, geometry, workspace region and foreground eligibility. Deliberate moves, minimize/maximize, closure and incompatible geometry invalidate alignment. Temporary unrelated foreground (including Start or screen-snipping UI) instead suspends only the workspace opening without restoring or moving the application. Returning to either verified window may resume the unchanged opening; unrelated windows are not manipulated.
 
-### Activation and tab-navigation visibility
+### Visibility and release
 
-A successful region or hit test does not prove rendered pixels. Explicit alignment and ordinary workspace activation now inspect actual relative Z-order, request a nonactivating target raise only if needed, and may place the workspace itself immediately below the target if no unrelated visible window would be exposed. The next health tick observes stacking without issuing another request; the explicit Refresh visibility action can retry at unchanged geometry. An asynchronous invalidation requests ordinary repaint but does not guarantee GPU-backed content. No permanent topmost or keyboard focus enforcement is used. On tab navigation, virtual release conditionally restores the original placement and requests placement behind the workspace, correcting an activation caused by that restoration only if the workspace was foreground when release began. Explicit Release to desktop leaves normal desktop behavior. Unrelated foreground choices are respected. The prior paragraph describing unrelated foreground as ending alignment is superseded by the suspension behavior documented in README.
+Opening verification and a center-point hit test confirm geometric/input conditions, not the compositor's rendered pixels. On explicit alignment or an ordinary workspace activation, the backend may make one nonactivating ordinary stacking adjustment of the exact target. If necessary, it can adjust the workspace immediately adjacent to the target only when no unrelated visible window would be exposed. Actual relative Z-order is inspected, and an asynchronous repaint may be requested. This is not continuous stacking enforcement or input capture. The next health check records observed stacking without repeatedly raising the window.
+
+**Refresh visibility** explicitly retries presentation at unchanged geometry. **Realign window** restarts alignment when the target is normally available. Release closes the opening before conditionally restoring original placement; user-initiated moves and state changes take priority. Navigation may request placement behind the workspace; explicit desktop release leaves normal desktop behavior. The region is not reapplied after disposal.
+
+The aperture is not a security boundary. An intervening window or system flyout may be briefly visible. Separate native popups, GPU rendering/occlusion, application-specific minimum sizes and unusual DPI conditions can prevent correct presentation. Verify actual pixels and interaction manually.
+
+## Windows Graphics Capture (preview)
+
+The app targets .NET 10 with Windows SDK projection 10.0.19041.0. Capture obtains a GraphicsCaptureItem for the verified selected HWND via documented interop. The backend uses BGRA D3D11 (hardware, then WARP fallback), a two-frame free-threaded pool, approximately 8-Hz UI polling, at most one asynchronous SoftwareBitmap copy in flight, reusable pixel buffers and a WPF bitmap. Maximum frame area is 8,847,360 pixels. Resize recreates the pool after disposing the prior frame.
+
+Capture is a read-only preview. It requires an explicit start for the active view and stops on tab change, release, target closure or exit. It never forwards input, captures audio or a monitor, disables the OS indicator, records frames or writes imagery to disk. Protected, minimized, inactive or HDR content may be unavailable or imperfect. An old frame timestamp is not evidence of current activity. Profile CPU/GPU/memory before optimizing.
+
+## Desktop compatibility
+
+This mode leaves the selected application as an ordinary independent Windows window. It does not mutate foreign parent, style or placement. Use it when native or virtual hosting is unnecessary or unreliable, or when normal external interaction is preferable. Windows recovery and native accessibility remain independent in all modes.
+
+## Diagnostics and troubleshooting
+
+Use **Copy window diagnostics** after initial selection, presentation, release or a failed refresh. The bounded local report includes available before/after/current HWND topology, style, visibility, bounds, DPI context, GUI-thread state and virtual transition trace. It excludes titles, paths and input content; sharing is explicit. A diagnostic snapshot does not establish input-queue attachment, pixel visibility or app compatibility.
+
+For reproducible native/virtual failures, compare a fresh target against a never-hosted control. Record the exact Windows version, app/runtime version, mode, DPI and monitor, initial placement, requested versus actual bounds, foreground transitions, status and restoration outcome. Try direct desktop release or another presentation mode without terminating unsaved work. See [TESTING.md](TESTING.md) for the complete qualification checklist.
+
+## Platform references
+
+- [SetParent](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setparent)
+- [SetWindowRgn](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowrgn)
+- [SetWindowPos](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowpos)
+- [Windows taskbar](https://learn.microsoft.com/en-us/windows/win32/shell/taskbar)
+- [GraphicsCaptureItem interop](https://learn.microsoft.com/en-us/windows/win32/api/windows.graphics.capture.interop/nf-windows-graphics-capture-interop-igraphicscaptureiteminterop-createforwindow)
+- [Free-threaded frame pool](https://learn.microsoft.com/en-us/uwp/api/windows.graphics.capture.direct3d11captureframepool.createfreethreaded)
+- [SoftwareBitmap surface copy](https://learn.microsoft.com/en-us/uwp/api/windows.graphics.imaging.softwarebitmap.createcopyfromsurfaceasync)
+- [Windows screen capture](https://learn.microsoft.com/en-us/windows/uwp/audio-video-camera/screen-capture)
+
+The [pre-consolidation presentation document](https://github.com/Chaosyr/Lockdown-and-Focus/blob/277a9a145eeb79a5d7ecf0eebf87aabbe5809fe5/APPLICATION_PRESENTATION.md) retains the earlier investigation narrative. Where historical descriptions disagree with this guide, the current implementation takes precedence.
