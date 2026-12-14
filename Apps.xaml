@@ -4,7 +4,7 @@
     <DockPanel>
         <StackPanel DockPanel.Dock="Top">
             <TextBlock x:Name="Title" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
-            <Expander Header="Application controls" IsExpanded="True" Margin="0,4,0,8">
+            <Expander x:Name="ApplicationControls" Header="Application controls" IsExpanded="True" Margin="0,4,0,8">
                 <StackPanel>
                     <TextBlock x:Name="Target" TextWrapping="Wrap" Margin="0,4"/>
                     <WrapPanel Margin="0,4,0,8">
