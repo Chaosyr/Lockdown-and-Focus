@@ -440,8 +440,13 @@ public partial class MainWindow
             IsExpanded = false, Margin = new Thickness(0, 0, 0, 8) };
         galleryBody.Children.Add(fontExpander);
         galleryBody.Children.Add(picker);
+        var draftSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        galleryBody.Children.Insert(0, draftSummary);
         void RefreshDraft()
         {
+            roles.IsEnabled = fontActions.IsEnabled = draft is not null;
+            draftSummary.Text = draft is null ? "Using global theme · Select a palette to create a task override." :
+                "Task override draft · Save to apply; Cancel keeps the current theme.";
             if (draft is not null)
             {
                 var selected = WorkspaceFontOverrides.From(candidateFonts).Select(ui.IsChecked == true, heading.IsChecked == true,
@@ -457,7 +462,7 @@ public partial class MainWindow
         }
         inheritFonts.Click += (_, _) => { foreach (var role in allRoles) role.IsChecked = false; };
         applyFonts.Click += (_, _) => { foreach (var role in allRoles) role.IsChecked = true; };
-        picker.Synchronize(draft?.Apply(workspacePreferences) ?? workspacePreferences);
+        RefreshDraft();
         picker.PaletteChosen += value =>
         {
             candidateFonts = value.Typography;
@@ -471,9 +476,9 @@ public partial class MainWindow
             draft = null;
             candidateFonts = workspacePreferences.Typography;
             foreach (var role in allRoles) role.IsChecked = true;
-            picker.Synchronize(workspacePreferences);
+            RefreshDraft();
         };
-        var save = new Button { Content = "Save", IsDefault = true, Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
+        var save = new Button { Content = "Save", Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
         save.Click += (_, _) => dialog.DialogResult = true;
         actions.Children.Add(global);
         actions.Children.Add(save);

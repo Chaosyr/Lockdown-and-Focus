@@ -27,6 +27,10 @@ internal sealed class WorkspacePalettePicker : StackPanel
     private readonly ComboBox categories = new();
     /// <summary>Independent appearance filter, derived from actual palette colors.</summary>
     private readonly ComboBox appearance = new();
+    private readonly ComboBox order = new();
+    private readonly ComboBox jump = new() { MinWidth = 100, Margin = new Thickness(0, 0, 8, 4) };
+    private bool updatingFilters, updatingPages;
+    private readonly System.Windows.Threading.DispatcherTimer searchDelay = new() { Interval = TimeSpan.FromMilliseconds(160) };
 
     /// <summary>Visible results and an explicit empty-result message.</summary>
     private readonly TextBlock results = new() { TextWrapping = TextWrapping.Wrap };
@@ -66,15 +70,20 @@ internal sealed class WorkspacePalettePicker : StackPanel
         filters.Children.Add(search);
         Children.Add(new TextBlock { Text = "Search themes / category", Margin = new Thickness(0, 0, 0, 4) });
         Children.Add(filters);
-        appearance.ItemsSource = new[] { "All appearances", "Light themes", "Dark themes" };
+        appearance.ItemsSource = new[] { "All appearances", "Light", "Twilight", "Dark" };
         appearance.SelectedIndex = 0;
         appearance.Margin = new Thickness(0, 0, 0, 8);
-        appearance.ToolTip = "Filter by light or dark native control appearance.";
+        appearance.ToolTip = "Filter by palette brightness. Twilight includes both native control polarities.";
         Children.Add(new Label { Content = "Appearance", Target = appearance, Padding = new Thickness(0, 0, 0, 4) });
         Children.Add(appearance);
+        order.ItemsSource = new[] { "Catalogue order", "Name A–Z", "Darkest first", "Lightest first" };
+        order.SelectedIndex = 0;
+        order.Margin = new Thickness(0, 0, 0, 8);
+        Children.Add(new Label { Content = "Sort themes", Target = order, Padding = new Thickness(0, 0, 0, 4) });
+        Children.Add(order);
         var clear = new Button { Content = "Clear filters", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
         WorkspaceIcons.SetGlyph(clear, "Refresh");
-        clear.Click += (sender, args) => { search.Clear(); categories.SelectedIndex = 0; appearance.SelectedIndex = 0; favoritesOnly.IsChecked = false; };
+        clear.Click += (_, _) => ResetFilters();
         var filterActions = new WrapPanel();
         filterActions.Children.Add(clear);
         WorkspaceIcons.SetGlyph(locate, "Search");
@@ -94,14 +103,31 @@ internal sealed class WorkspacePalettePicker : StackPanel
         WorkspaceIcons.SetGlyph(nextPage, "Forward");
         paging.Children.Add(previousPage);
         paging.Children.Add(pageLabel);
+        paging.Children.Add(jump);
+        System.Windows.Automation.AutomationProperties.SetName(jump, "Jump to theme gallery page");
+        jump.SelectionChanged += (_, _) =>
+        {
+            if (updatingPages || jump.SelectedIndex < 0) return;
+            page = jump.SelectedIndex;
+            RenderPage();
+        };
         paging.Children.Add(nextPage);
         previousPage.Click += (_, _) => { page--; RenderPage(); };
         nextPage.Click += (_, _) => { page++; RenderPage(); };
         Children.Add(paging);
         Children.Add(gallery);
-        search.TextChanged += (sender, args) => Filter();
-        categories.SelectionChanged += (sender, args) => Filter();
-        appearance.SelectionChanged += (sender, args) => Filter();
+        searchDelay.Tick += (_, _) => { searchDelay.Stop(); Filter(); };
+        search.TextChanged += (_, _) =>
+        {
+            if (updatingFilters) return;
+            searchDelay.Stop();
+            searchDelay.Start();
+        };
+        Unloaded += (_, _) => searchDelay.Stop();
+        Loaded += (_, _) => Filter();
+        categories.SelectionChanged += (_, _) => Filter();
+        appearance.SelectionChanged += (_, _) => Filter();
+        order.SelectionChanged += (_, _) => Filter();
         Filter();
     }
 
@@ -118,7 +144,8 @@ internal sealed class WorkspacePalettePicker : StackPanel
         locate.ToolTip = name is null ? "Custom colors do not match a named theme." : "Locate the current draft in the gallery without changing its colors.";
         bool customFonts = value.FontOverrides != WorkspaceFontOverrides.Empty || (name is not null &&
             value.Typography != WorkspacePreferences.Palettes.Single(palette => palette.Name == name).Colors.Typography);
-        current.Text = "Current draft: " + (name ?? "Custom colors") + (value.UsesLightControls ? " · Light controls" : " · Dark controls") +
+        current.Text = "Current draft: " + (name ?? "Custom colors") + " · " + value.PaletteAppearance +
+            (value.UsesLightControls ? " · Light controls" : " · Dark controls") +
             (!value.UseThemeTypography ? " · Theme fonts off" : customFonts ? " · Custom typography" : "");
         UpdateMarkers();
     }
@@ -140,11 +167,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
     {
         if (currentName is null)
             return;
-        search.Clear();
-        categories.SelectedIndex = 0;
-        appearance.SelectedIndex = 0;
-        favoritesOnly.IsChecked = false;
-        Filter();
+        ResetFilters();
         int index = Array.FindIndex(filtered, item => item.Name == currentName);
         if (index < 0) return;
         page = WorkspacePreferences.ThemePageFor(index);
@@ -170,20 +193,47 @@ internal sealed class WorkspacePalettePicker : StackPanel
             favorites.UnionWith(draft);
             if (currentDraft is { } value)
                 Synchronize(value);
-            Filter();
+            if (favoritesOnly.IsChecked == true) Filter();
+            else UpdateMarkers();
         }
         catch (Exception exception) { current.ToolTip = "Could not save favorites: " + exception.Message; }
+    }
+
+    /// <summary>Clears all filters as one operation instead of rebuilding several pages in sequence.</summary>
+    private void ResetFilters()
+    {
+        searchDelay.Stop();
+        updatingFilters = true;
+        try
+        {
+            search.Clear();
+            categories.SelectedIndex = 0;
+            appearance.SelectedIndex = 0;
+            favoritesOnly.IsChecked = false;
+            order.SelectedIndex = 0;
+        }
+        finally { updatingFilters = false; }
+        Filter();
     }
 
     /// <summary>Filters catalogue data, not hundreds of live controls. The accepted draft is unchanged.</summary>
     private void Filter()
     {
+        if (updatingFilters) return;
+        searchDelay.Stop();
         string? category = categories.SelectedIndex > 0 ? categories.SelectedItem as string : null;
-        filtered = WorkspacePreferences.Palettes.Where(palette =>
+        string? appearanceFilter = appearance.SelectedIndex > 0 ? appearance.SelectedItem as string : null;
+        var matches = WorkspacePreferences.Palettes.Where(palette =>
             WorkspacePreferences.PaletteVisible(palette.Name, palette.Category, category, search.Text) &&
-            (appearance.SelectedIndex == 0 || (appearance.SelectedIndex == 1 && palette.Colors.UsesLightControls) ||
-                (appearance.SelectedIndex == 2 && !palette.Colors.UsesLightControls)) &&
-            (favoritesOnly.IsChecked != true || favorites.Contains(palette.Name))).ToArray();
+            (appearanceFilter is null || palette.Colors.PaletteAppearance == appearanceFilter) &&
+            (favoritesOnly.IsChecked != true || favorites.Contains(palette.Name)));
+        filtered = (order.SelectedIndex switch
+        {
+            1 => matches.OrderBy(palette => palette.Name, StringComparer.OrdinalIgnoreCase),
+            2 => matches.OrderBy(palette => palette.Colors.PaletteBrightness).ThenBy(palette => palette.Name, StringComparer.OrdinalIgnoreCase),
+            3 => matches.OrderByDescending(palette => palette.Colors.PaletteBrightness).ThenBy(palette => palette.Name, StringComparer.OrdinalIgnoreCase),
+            _ => matches
+        }).ToArray();
         page = 0;
         RenderPage();
     }
@@ -205,6 +255,15 @@ internal sealed class WorkspacePalettePicker : StackPanel
         previousPage.IsEnabled = page > 0;
         nextPage.IsEnabled = page < lastPage;
         pageLabel.Text = filtered.Length == 0 ? "No pages" : $"Page {page + 1} of {lastPage + 1}";
+        updatingPages = true;
+        try
+        {
+            jump.ItemsSource = filtered.Length == 0 ? Array.Empty<string>() :
+                Enumerable.Range(1, lastPage + 1).Select(number => $"Page {number}").ToArray();
+            jump.SelectedIndex = filtered.Length == 0 ? -1 : page;
+            jump.IsEnabled = lastPage > 0;
+        }
+        finally { updatingPages = false; }
         results.Text = filtered.Length == 0 ? "No matching themes. Change the search or category." :
             $"{filtered.Length} of {WorkspacePreferences.Palettes.Count} themes · Showing {page * WorkspacePreferences.ThemePageSize + 1}–{Math.Min(filtered.Length, (page + 1) * WorkspacePreferences.ThemePageSize)}";
         UpdateMarkers();

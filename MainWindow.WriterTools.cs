@@ -494,7 +494,8 @@ public partial class MainWindow
         int loaded = ambientPlayers.Count(player => player is not null);
         AudioConsoleButton.Content = ambientMasterMuted && loaded > 0 ? "Audio · muted…" :
             count > 0 ? $"Audio ({count})…" : loaded > 0 ? "Audio · paused…" : "Audio…";
-        AudioConsoleButton.ToolTip = $"Soundscape mixer and Windows media controls · {count} playing / {loaded} loaded";
+        AudioConsoleButton.ToolTip = $"Soundscape mixer and Windows media controls · {count} playing / {loaded} loaded · Master {Math.Round(ambientMaster * 100)}%" +
+            (ambientMasterMuted ? " · Muted" : "");
     }
 
     private void AudioConsole_Click(object sender, RoutedEventArgs e)
@@ -510,6 +511,21 @@ public partial class MainWindow
         Add("Soundscape mixer…", ShowAmbientMixer);
         Add(MediaStrip.Visibility == Visibility.Visible ? "Hide media controls" : "Show media controls", ToggleMediaStrip);
         Add(ambientMasterMuted ? "Unmute ambience" : "Mute ambience", () => { ambientMasterMuted = !ambientMasterMuted; RefreshAmbientGain(); });
+        var volumeMenu = new MenuItem { Header = $"Ambience volume ({Math.Round(ambientMaster * 100)}%)" };
+        foreach (int percent in new[] { 10, 20, 35, 50, 70, 100 })
+        {
+            int level = percent;
+            var volumeItem = new MenuItem { Header = level + "%", IsCheckable = true,
+                IsChecked = Math.Abs(ambientMaster - level / 100.0) < .001 };
+            volumeItem.Click += (_, _) =>
+            {
+                if (closing || activeTask is null) return;
+                ambientMaster = level / 100.0;
+                RefreshAmbientGain();
+            };
+            volumeMenu.Items.Add(volumeItem);
+        }
+        menu.Items.Add(volumeMenu);
         if (ambientPlayers.Any(player => player is not null))
         {
             Add("Pause ambience", () => SetAmbientPaused(true));

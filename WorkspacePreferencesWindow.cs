@@ -294,7 +294,7 @@ internal sealed class WorkspacePreferencesWindow : Window
                 return;
             }
             status.Text = SystemParameters.HighContrast ? "High contrast is active; the actual workspace uses system colors." :
-                (value.UsesLightControls ? "Light Fluent controls on Save." : "Dark Fluent controls on Save.");
+                value.PaletteAppearance + " palette · " + (value.UsesLightControls ? "Light Fluent controls on Save." : "Dark Fluent controls on Save.");
             var displayed = value.ComfortPalette(out int actualStrength);
             comfortResult.Text = SystemParameters.HighContrast ? "High contrast: adjustment suspended in the live workspace." :
                 value.ComfortMode == "Off" ? "Visual comfort off." : $"Effective strength: {actualStrength}% (requested {value.ComfortStrength}%).";

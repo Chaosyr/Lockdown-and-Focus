@@ -696,9 +696,11 @@ public partial class MainWindow : Window
             text.Text = label;
         QuickSprintButton.Visibility = activeTask is null ? Visibility.Collapsed : Visibility.Visible;
         QuickSprintButton.IsEnabled = activeTask is not null && (sprint.Deadline is not null || breaks.Started is null);
-        QuickSprintButton.Content = running ? $"Stop sprint ({ClockText(sprint.Remaining(elapsed))})" :
+        QuickSprintButton.Content = running ? (breaks.Started is null ? $"Stop sprint ({ClockText(sprint.Remaining(elapsed))})" :
+            $"Paused sprint ({ClockText(sprint.Remaining(elapsed))})") :
             finished ? "Dismiss sprint" : "2 min sprint";
-        QuickSprintButton.ToolTip = running ? "Stop the voluntary sprint without changing the task or break." :
+        QuickSprintButton.ToolTip = running ? (breaks.Started is null ? "Stop the voluntary sprint without changing the task or break." :
+            "Sprint time is paused during your break. Click to cancel the sprint, or end the break to resume.") :
             finished ? "Dismiss the elapsed sprint." : "Start a voluntary two-minute sprint in the current tool.";
         FocusDeskTab.ToolTip = running ? "Sprint remaining: " + ClockText(sprint.Remaining(elapsed)) +
             (breaks.Started is null ? "" : " (paused on break)") : finished ? "Optional sprint elapsed." : "Quiet work surface and optional short focus intervals.";
