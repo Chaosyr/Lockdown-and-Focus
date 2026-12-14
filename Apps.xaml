@@ -51,6 +51,9 @@
                 </StackPanel>
             </Expander>
             <DockPanel Margin="0,0,0,4">
+                <Button local:WorkspaceIcons.Glyph="App" x:Name="TryVirtualButton" DockPanel.Dock="Right" Content="Try virtual embedding" Click="TryVirtual_Click"
+                        Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top"
+                        ToolTip="Release native hosting and explicitly align the same document without reparenting it."/>
                 <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="QuickRealignButton" DockPanel.Dock="Right" Content="Realign window" Click="Refresh_Click"
                         Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top"/>
                 <Button local:WorkspaceIcons.Glyph="Focus" x:Name="RefreshVisibilityButton" DockPanel.Dock="Right" Content="Refresh visibility" Click="RefreshVisibility_Click"
@@ -60,6 +63,7 @@
                         Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top"/>
                 <TextBlock x:Name="Status" TextWrapping="Wrap"/>
             </DockPanel>
+            <TextBlock x:Name="InputNotice" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,4"/>
         </StackPanel>
         <Border BorderThickness="1" BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}">
             <Grid x:Name="PresentationArea">

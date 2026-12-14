@@ -59,6 +59,8 @@
                        HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
             <TextBlock x:Name="ToolbarHelper" Text="Below are tabs you may switch to." Margin="0,4,0,4" FontSize="16" TextAlignment="Center"/>
             <Border Background="{DynamicResource WorkspaceToolbarBrush}" Margin="0,0,0,8" Padding="0,2">
+                <DockPanel LastChildFill="True">
+                    <Button x:Name="TabManagerButton" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="List" Content="Tabs" Click="TabManager_Click" Visibility="Collapsed" Padding="8,4" Margin="4,0,8,0" VerticalAlignment="Center" ToolTip="Search, reorder, open or close workspace tools."/>
                 <ScrollViewer x:Name="TaskToolbarScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
                               HorizontalContentAlignment="Center" Margin="10,0" AutomationProperties.Name="Task toolbar">
                     <Grid MinWidth="{Binding ViewportWidth, ElementName=TaskToolbarScroll}">
@@ -87,6 +89,7 @@
                         </StackPanel>
                     </Grid>
                 </ScrollViewer>
+                </DockPanel>
             </Border>
             <TextBlock x:Name="NextActionText" Visibility="Collapsed" TextAlignment="Center" TextWrapping="Wrap" FontSize="14" Margin="8,0,8,4" Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
             <WrapPanel HorizontalAlignment="Center">

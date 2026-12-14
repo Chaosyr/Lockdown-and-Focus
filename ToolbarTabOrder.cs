@@ -187,7 +187,7 @@ internal sealed class ToolbarTabOrder
     /// <param name="button">Existing resource button.</param>
     /// <param name="destination">Final button index after removal.</param>
     /// <returns>True when the pair moved.</returns>
-    private bool Move(Button button, int destination)
+    internal bool Move(Button button, int destination)
     {
         Button[] buttons = Buttons();
         int source = Array.IndexOf(buttons, button);

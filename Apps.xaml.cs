@@ -135,7 +135,7 @@ public partial class Apps : UserControl, IDisposable
             ApplicationPresentationMode.GraphicsCapture => "Read-only live preview. Interact with the real application through Windows. Capture stops when you leave this tab.",
             ApplicationPresentationMode.DesktopCompatibility => "The application remains independent. No window parenting, capture or input forwarding.",
             ApplicationPresentationMode.VirtualEmbedding => "Experimental: real input through a workspace opening. An initially maximized window is restored for alignment. Realign after moving or minimizing it. Workspace layout changes realign while the target stays in place. Other foreground windows temporarily suspend the opening without restoring or moving the target.",
-            _ => "Interact with a compatible native window inside the workspace. Release restores its desktop window."
+            _ => RunningApplications.OfficeFrameClass(path) is not null ? "Office native hosting may interfere with custom ribbon and title-bar input. Virtual embedding is recommended if controls do not respond." : "Interact with a compatible native window inside the workspace. Release restores its desktop window."
         };
         RefreshButton.Content = mode switch
         {
@@ -207,6 +207,38 @@ public partial class Apps : UserControl, IDisposable
         Status.Text = "Presentation changed for this tab. Remember it explicitly to reuse it later.";
     }
 
+    /// <summary>Switches the existing selected document to virtual embedding on explicit request.</summary>
+    private async void TryVirtual_Click(object sender, RoutedEventArgs e)
+    {
+        if (disposed || releasingPermanently || restarting || discovery is not null || !host.IsAttached ||
+            process is null || !RunningApplications.Matches(process, path, processStarted))
+            return;
+        if (!Deactivate(keepBehind: false))
+            return;
+        mode = ApplicationPresentationMode.VirtualEmbedding;
+        changingMode = true;
+        try { ModeBox.SelectedIndex = (int)mode; }
+        finally { changingMode = false; }
+        selected = true;
+        manuallyReleased = false;
+        UpdateModeControls();
+        healthTimer.Start();
+        await AttachAsync();
+    }
+
+    /// <summary>Updates the read-only input warning and quick compatibility controls.</summary>
+    private void UpdateNativeInputNotice()
+    {
+        bool attached = host.IsAttached && host.HasLiveChild;
+        TryVirtualButton.Visibility = attached ? Visibility.Visible : Visibility.Collapsed;
+        QuickReleaseButton.Visibility = attached || virtualView is not null ? Visibility.Visible : Visibility.Collapsed;
+        bool disabled = attached && process is not null && NativeWindowDiagnostics.IsDisabled(preferredWindow, process.Id);
+        InputNotice.Visibility = disabled ? Visibility.Visible : Visibility.Collapsed;
+        InputNotice.Text = disabled
+            ? "The hosted document is currently disabled, possibly by a modal dialog. Finish the application's own dialog or release it to desktop. Lockdown does not force-enable foreign windows."
+            : "";
+    }
+
     /// <summary>Persists the selected backend for this exact executable without granting capture consent.</summary>
     private void SaveMode_Click(object sender, RoutedEventArgs e)
     {
@@ -266,6 +298,7 @@ public partial class Apps : UserControl, IDisposable
         SaveModeButton.IsEnabled = !busy;
         OtherWindowsButton.IsEnabled = !busy && File.Exists(path);
         AllWindowsButton.IsEnabled = !busy && File.Exists(path);
+        TryVirtualButton.IsEnabled = !busy;
         if (busy)
             OwnedDialogButton.IsEnabled = false;
     }
@@ -847,7 +880,7 @@ public partial class Apps : UserControl, IDisposable
                 LaunchButton.IsEnabled = File.Exists(path);
                 AttachButton.IsEnabled = LaunchButton.IsEnabled;
                 DetachButton.IsEnabled = host.IsAttached || preview is not null || virtualView is not null;
-                QuickReleaseButton.Visibility = virtualView is null ? Visibility.Collapsed : Visibility.Visible;
+                UpdateNativeInputNotice();
                 RefreshVisibilityButton.Visibility = virtualView is null ? Visibility.Collapsed : Visibility.Visible;
                 RefreshVisibilityButton.IsEnabled = virtualView is not null;
                 QuickRealignButton.Visibility = mode == ApplicationPresentationMode.VirtualEmbedding && virtualView is null && process is not null ? Visibility.Visible : Visibility.Collapsed;
@@ -880,6 +913,7 @@ public partial class Apps : UserControl, IDisposable
                 ? new WindowInteropHelper(workspace).Handle : IntPtr.Zero;
             StopVirtual(behind);
             host.Detach(behind);
+            UpdateNativeInputNotice();
             ShowPlaceholder(mode == ApplicationPresentationMode.GraphicsCapture ? "Preview stopped. The original window remains on the desktop." : "Application remains on the desktop.");
             DetachButton.IsEnabled = false;
             AttachButton.IsEnabled = !disposed && File.Exists(path);
@@ -921,7 +955,8 @@ public partial class Apps : UserControl, IDisposable
                 "Status: " + Status.Text + Environment.NewLine +
                 host.DescribeLifecycle(preferredWindow, id, workspace) + Environment.NewLine +
                 "Workspace state: " + (Window.GetWindow(this)?.WindowState.ToString() ?? "Unavailable") + Environment.NewLine +
-                "Workspace native: " + NativeWindowDiagnostics.Snapshot(workspace, Environment.ProcessId, workspace);
+                "Workspace native: " + NativeWindowDiagnostics.Snapshot(workspace, Environment.ProcessId, workspace) + Environment.NewLine +
+                "Selected input topology: " + NativeWindowDiagnostics.InputTopology(preferredWindow, id);
             if (mode == ApplicationPresentationMode.VirtualEmbedding)
                 report += Environment.NewLine + "Virtual alignment trace:" + Environment.NewLine +
                     (virtualDiagnostics.Count == 0 ? "No virtual alignment recorded." : string.Join(Environment.NewLine, virtualDiagnostics));
@@ -947,6 +982,7 @@ public partial class Apps : UserControl, IDisposable
                 RegisterOfficeDocuments(RunningApplications.LaunchedOfficeDocuments(process, path, processStarted));
         }
         OwnedDialogButton.IsEnabled = FindOwnedDialog() != IntPtr.Zero;
+        UpdateNativeInputNotice();
         RefreshDocumentCaption();
         if (virtualView is not null && (process is null || !RunningApplications.Matches(process, path, processStarted)))
         {
@@ -971,6 +1007,7 @@ public partial class Apps : UserControl, IDisposable
         try
         {
             host.Detach();
+            UpdateNativeInputNotice();
             DetachButton.IsEnabled = false;
             AttachButton.IsEnabled = File.Exists(path);
             Status.Text = "The embedded window changed or closed. Refresh presentation, select another window or relaunch.";

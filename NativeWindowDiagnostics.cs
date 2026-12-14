@@ -36,6 +36,27 @@ internal static class NativeWindowDiagnostics
         }
     }
 
+    /// <summary>Reports whether a verified document is disabled, without changing foreign input state.</summary>
+    internal static bool IsDisabled(IntPtr window, int expectedProcess) =>
+        window != IntPtr.Zero && expectedProcess > 0 && IsWindow(window) &&
+        GetWindowThreadProcessId(window, out uint process) != 0 && process == (uint)expectedProcess && !IsWindowEnabled(window);
+
+    /// <summary>Reports whether recorded GUI focus, capture and menu ownership belong to the selected document tree.</summary>
+    /// <remarks>A copy action can itself move focus. This is a snapshot, not proof that ribbon clicks reach their target.</remarks>
+    internal static string InputTopology(IntPtr window, int expectedProcess)
+    {
+        if (window == IntPtr.Zero || expectedProcess <= 0 || !IsWindow(window))
+            return "No verified live document.";
+        uint thread = GetWindowThreadProcessId(window, out uint process);
+        if (thread == 0 || process != (uint)expectedProcess)
+            return "Document identity no longer matches.";
+        var gui = new GuiThreadInfo { Size = (uint)Marshal.SizeOf<GuiThreadInfo>() };
+        if (!GetGUIThreadInfo(thread, ref gui))
+            return "GUI state unavailable.";
+        bool InDocument(IntPtr handle) => handle != IntPtr.Zero && (handle == window || IsChild(window, handle));
+        return $"enabled={IsWindowEnabled(window)}; focus in document={InDocument(gui.Focus)}; capture in document={InDocument(gui.Capture)}; menu owner in document={InDocument(gui.MenuOwner)}; menu owner={Format(gui.MenuOwner)}; move/size={Format(gui.MoveSize)}";
+    }
+
     /// <summary>Formats a native handle for comparison across snapshots.</summary>
     private static string Format(IntPtr handle) => $"0x{handle.ToInt64():X}";
 
@@ -62,6 +83,7 @@ internal static class NativeWindowDiagnostics
     }
 
     [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr handle);
+    [DllImport("user32.dll")] private static extern bool IsChild(IntPtr parent, IntPtr child);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr handle);
     [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr handle);
     [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr handle);

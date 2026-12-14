@@ -1306,6 +1306,7 @@ public partial class MainWindow : Window
         WhitelistIcons.Children.Add(button);
         WhitelistIcons.Children.Add(separator);
         toolbarOrder.Attach(button);
+        RefreshTabManagerButton();
         refreshLandingResources?.Invoke();
     }
 
@@ -1319,7 +1320,69 @@ public partial class MainWindow : Window
         if (index + 1 < WhitelistIcons.Children.Count && WhitelistIcons.Children[index + 1] is Border)
             WhitelistIcons.Children.RemoveAt(index + 1);
         WhitelistIcons.Children.RemoveAt(index);
+        RefreshTabManagerButton();
         refreshLandingResources?.Invoke();
+    }
+
+    /// <summary>Updates the fixed tab manager shortcut without changing toolbar selection or scroll offset.</summary>
+    private void RefreshTabManagerButton()
+    {
+        int count = WhitelistIcons.Children.OfType<Button>().Count();
+        TabManagerButton.Content = $"Tabs ({count})";
+        TabManagerButton.Visibility = activeTask is not null && count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Snapshots the current toolbar order and cached view state, without opening any tool.</summary>
+    private WorkspaceTabManager.Entry[] TabEntries()
+    {
+        return WhitelistIcons.Children.OfType<Button>().Select(button =>
+        {
+            var view = tabs.Values.FirstOrDefault(entry => ReferenceEquals(entry.Button, button)).View;
+            string name = System.Windows.Automation.AutomationProperties.GetName(button);
+            string detail = button.ToolTip as string ?? "";
+            string kind = view switch
+            {
+                Browser { IsPopup: true } => "Web popup",
+                Browser => "Website",
+                Apps { IsAdditionalWindow: true } => "Document window",
+                Apps => "Application",
+                _ => FocusTasks.TryWebUri(detail, out _) ? "Website" : "Application"
+            };
+            return new WorkspaceTabManager.Entry(button, name, kind, detail, view is not null,
+                view is not null && ReferenceEquals(view, MainContentFrame.Content));
+        }).ToArray();
+    }
+
+    /// <summary>Opens a local searchable tab overview; presentation changes happen only after the modal closes.</summary>
+    private void TabManager_Click(object sender, RoutedEventArgs e)
+    {
+        if (closing || activeTask is null)
+            return;
+        Guid sessionId = focusSessionId;
+        var manager = new WorkspaceTabManager(TabEntries, toolbarOrder.Move);
+        if (WorkspaceDialog.Show(manager, this) != true || closing || activeTask is null || focusSessionId != sessionId)
+            return;
+        if (manager.OpenButton is { } open && WhitelistIcons.Children.Contains(open))
+        {
+            open.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, open));
+            return;
+        }
+        bool activeClosed = false;
+        int failed = 0;
+        foreach (Button button in manager.CloseButtons)
+        {
+            bool current = tabs.Values.Any(entry => ReferenceEquals(entry.Button, button) && ReferenceEquals(entry.View, MainContentFrame.Content));
+            if (CloseToolView(button, navigate: false))
+                activeClosed |= current;
+            else
+                failed++;
+        }
+        if (activeClosed)
+            ReturnAfterClose();
+        else
+            UpdateToolbarSelection(MainContentFrame.Content);
+        if (failed > 0)
+            Status.Text = $"{failed} tool view(s) could not be closed. Retry Release to desktop for affected applications.";
     }
 
     /// <summary>Updates the toolbar selection and configuration-only actions for the visible view.</summary>
@@ -1334,6 +1397,7 @@ public partial class MainWindow : Window
         FocusDeskTab.Tag = view is not null && ReferenceEquals(view, focusDesk) ? "Selected" : null;
         PreviousToolButton.Visibility = activeTask is not null && PreviousTool() is not null ? Visibility.Visible : Visibility.Collapsed;
         WhitelistIcons.Visibility = WhitelistIcons.Children.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        RefreshTabManagerButton();
         ConfigurationActions.Visibility = configuring ? Visibility.Visible : Visibility.Collapsed;
         EndSessionMenu.IsEnabled = activeTask is not null;
         ResumeToolButton.Visibility = configuring && activeTask is not null && lastTool is not null &&
@@ -1679,6 +1743,7 @@ public partial class MainWindow : Window
         sprint.Clear();
         ResumeToolButton.Visibility = Visibility.Collapsed;
         WhitelistIcons.Children.Clear();
+        RefreshTabManagerButton();
     }
 
     /// <summary>Refreshes the startup preference and its session-dependent availability.</summary>
@@ -1770,26 +1835,43 @@ public partial class MainWindow : Window
     /// <summary>Closes the selected view, allowing configured tools to be opened again.</summary>
     private void CloseTab_Click(object sender, RoutedEventArgs e)
     {
-        var match = tabs.FirstOrDefault(pair => ReferenceEquals(pair.Value.View, MainContentFrame.Content));
+        var match = tabs.Values.FirstOrDefault(entry => ReferenceEquals(entry.View, MainContentFrame.Content));
+        if (match.Button is not null)
+            CloseToolView(match.Button);
+    }
+
+    /// <summary>Closes one cached view, retaining configured tool buttons and preserving unrelated active tools.</summary>
+    /// <param name="button">Exact resource button identifying the cached view.</param>
+    /// <param name="navigate">Whether to immediately return to a surviving tool if the active view closes.</param>
+    /// <returns>True if the view is gone; false if restoration failed.</returns>
+    private bool CloseToolView(Button button, bool navigate = true)
+    {
+        var match = tabs.FirstOrDefault(pair => ReferenceEquals(pair.Value.Button, button));
         if (match.Key is null)
-            return;
+            return true;
+        bool current = ReferenceEquals(match.Value.View, MainContentFrame.Content);
         if (match.Value.View is Apps app && !app.Deactivate())
         {
             Status.Text = "Could not release the application. Retry Release to desktop before closing its tab.";
-            return;
+            return false;
         }
-        ShowView(null);
-        if (match.Value.View is IDisposable disposable)
-        {
-            try { disposable.Dispose(); }
-            catch (Exception exception) { Status.Text = "Tab cleanup: " + exception.Message; }
-        }
+        if (current)
+            ShowView(null);
         tabs.Remove(match.Key);
         ForgetTool(match.Value.View);
-        // Configured tool buttons can reopen their view; popup buttons belong only to the closed tab.
         if (match.Value.View is Browser { IsPopup: true } or Apps { IsAdditionalWindow: true })
-            RemoveToolTab(match.Value.Button);
-        ReturnAfterClose();
+            RemoveToolTab(button);
+        try
+        {
+            if (match.Value.View is IDisposable disposable)
+                disposable.Dispose();
+        }
+        catch (Exception exception) { Status.Text = "Tab cleanup: " + exception.Message; }
+        if (current && navigate)
+            ReturnAfterClose();
+        else
+            UpdateToolbarSelection(MainContentFrame.Content);
+        return true;
     }
 
     /// <summary>Ends the current task through the same typed verification workflow.</summary>
