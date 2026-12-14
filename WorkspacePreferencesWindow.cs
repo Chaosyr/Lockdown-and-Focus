@@ -119,6 +119,13 @@ internal sealed class WorkspacePreferencesWindow : Window
         var clock = Toggle("Show elapsed time", current.ShowClock);
         var icons = Toggle("Show application icons", current.ShowIcons);
         var capture = Toggle("Show quick thought capture", current.ShowQuickCapture);
+        var strip = Toggle("Show recorded progress strip", current.ShowProgressStrip);
+        var compact = Toggle("Prefer compact view in new sessions", current.StartCompact);
+        var behavior = new StackPanel { Margin = new Thickness(12) };
+        tabs.Items.Add(new TabItem { Header = "Session behavior", Content = Scroll(behavior) });
+        var shortcuts = new CheckBox { Content = "Extended distraction shortcut filtering (next session)", IsChecked = current.ExtendedShortcuts, Margin = new Thickness(0, 4, 0, 8) };
+        behavior.Children.Add(shortcuts);
+        behavior.Children.Add(new TextBlock { Text = "Adds Windows Search, Widgets, Game Bar and taskbar-number shortcuts to the existing foreground filter. Standalone Windows, accessibility, lock screen, Task Manager and independent Windows recovery remain available. Applies only when the workspace owns the foreground, and only after starting a new session.", TextWrapping = TextWrapping.Wrap });
         visibility.Children.Add(new TextBlock { Text = "Focus Tools and emergency exit remain available. Hiding an indicator does not change session state.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
 
         WorkspacePreferences Read() => new((int)heading.Value, (int)margin.Value, next.IsChecked == true, helper.IsChecked == true, clock.IsChecked == true)
@@ -126,6 +133,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             InstructionSize = (int)instructions.Value, ToolbarTextSize = (int)toolbarText.Value, IconSize = (int)icon.Value,
             TabSpacing = (int)spacing.Value, TabVerticalSpacing = (int)vertical.Value, DetailSize = (int)details.Value, FooterSize = (int)footerSize.Value,
             ShowIcons = icons.IsChecked == true, ShowQuickCapture = capture.IsChecked == true,
+            ShowProgressStrip = strip.IsChecked == true, StartCompact = compact.IsChecked == true, ExtendedShortcuts = shortcuts.IsChecked == true,
             Background = background.Text, Toolbar = toolbar.Text, Selection = selection.Text, TextColor = textColor.Text, Accent = accent.Text, Separator = separator.Text
         };
         void UpdatePreview()
@@ -186,6 +194,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             details.Value = value.DetailSize; footerSize.Value = value.FooterSize; margin.Value = value.ContentMargin;
             next.IsChecked = value.ShowNextAction; helper.IsChecked = value.ShowHelper; clock.IsChecked = value.ShowClock;
             icons.IsChecked = value.ShowIcons; capture.IsChecked = value.ShowQuickCapture;
+            strip.IsChecked = value.ShowProgressStrip; compact.IsChecked = value.StartCompact; shortcuts.IsChecked = value.ExtendedShortcuts;
             UpdatePreview();
         };
         var save = new Button { Content = "Save", IsDefault = true, Margin = new Thickness(0, 0, 8, 4) };

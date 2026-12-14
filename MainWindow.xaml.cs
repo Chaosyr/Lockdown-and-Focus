@@ -32,6 +32,8 @@ public partial class MainWindow : Window
     private int undoStepIndex = -1;
     /// <summary>Last cached tool selected during this session.</summary>
     private UserControl? lastTool;
+    /// <summary>Session-local preference for the compact presentation.</summary>
+    private bool compactView;
     /// <summary>Monotonic break scheduler.</summary>
     private FocusBreakClock breaks = new();
     /// <summary>Local opt-in history and reusable checklist storage.</summary>
@@ -118,6 +120,7 @@ public partial class MainWindow : Window
         ParkThoughtButton.Visibility = workspacePreferences.ShowQuickCapture && activeTask is not null ? Visibility.Visible : Visibility.Collapsed;
         QuickProgressButton.Visibility = activeTask is not null && progress.Target > 0 ? Visibility.Visible : Visibility.Collapsed;
         QuickProgressButton.IsEnabled = progress.Completed < 1000000;
+        RefreshProgressStrip();
         ProgressButton.IsEnabled = activeTask is not null;
         BreakButton.IsEnabled = activeTask is not null;
         BreakButton.Content = breaks.Ends is TimeSpan end ? (end > session.Elapsed ? $"Resume ({(int)Math.Ceiling((end - session.Elapsed).TotalMinutes)} min)" : "Resume (break elapsed)") :
@@ -132,6 +135,46 @@ public partial class MainWindow : Window
             (progress.Target > 0 ? $"\nProgress: {progress.Completed}/{progress.Target} {progress.Unit}" : "");
     }
 
+    /// <summary>Displays recorded goal and checklist progress independently of actual activity.</summary>
+    private void RefreshProgressStrip()
+    {
+        int steps = companion.Steps.Length;
+        bool hasGoal = progress.Target > 0;
+        ProgressStrip.Visibility = workspacePreferences.ShowProgressStrip && activeTask is not null &&
+            (hasGoal || steps > 0) ? Visibility.Visible : Visibility.Collapsed;
+        var labels = new List<string>();
+        if (hasGoal)
+            labels.Add($"Goal: {progress.Completed}/{progress.Target} {progress.Unit}".TrimEnd());
+        if (steps > 0)
+            labels.Add($"Checklist: {companion.CompletedSteps}/{steps}");
+        ProgressStripLabel.Text = string.Join("  ·  ", labels);
+        ProgressStripBar.Value = hasGoal ? Math.Clamp(100.0 * progress.Completed / progress.Target, 0, 100) :
+            steps > 0 ? 100.0 * companion.CompletedSteps / steps : 0;
+        ProgressStripBar.ToolTip = hasGoal ? "Recorded numerical goal" : "Recorded checklist progress";
+    }
+
+    /// <summary>Changes presentation only, retaining task instructions, toolbar and recovery.</summary>
+    private void ApplyCompactLayout()
+    {
+        bool toolOpen = activeTask is not null && MainContentFrame.Content is UserControl view &&
+            tabs.Values.Any(entry => ReferenceEquals(entry.View, view));
+        bool compact = compactView && toolOpen;
+        CompactButton.Visibility = toolOpen ? Visibility.Visible : Visibility.Collapsed;
+        CompactButton.Content = compact ? "Full view" : "Compact view";
+        InstructionsTitle.FontSize = compact ? Math.Min(22, workspacePreferences.HeadingSize) : workspacePreferences.HeadingSize;
+        int instructionSize = workspacePreferences.InstructionSize ?? workspacePreferences.HeadingSize;
+        InstructionsTextBlock.FontSize = compact ? Math.Min(18, instructionSize) : instructionSize;
+        ToolbarHelper.Visibility = !compact && workspacePreferences.ShowHelper ? Visibility.Visible : Visibility.Collapsed;
+        MainContentFrame.Margin = new Thickness(compact ? Math.Min(4, workspacePreferences.ContentMargin) : workspacePreferences.ContentMargin);
+    }
+
+    /// <summary>Toggles a reversible compact layout without unloading the active view.</summary>
+    private void Compact_Click(object sender, RoutedEventArgs e)
+    {
+        compactView = !compactView;
+        ApplyCompactLayout();
+    }
+
     /// <summary>Applies presentation choices without recreating any task views.</summary>
     private void ApplyWorkspacePreferences()
     {
@@ -139,6 +182,7 @@ public partial class MainWindow : Window
         InstructionsTextBlock.FontSize = workspacePreferences.InstructionSize ?? workspacePreferences.HeadingSize;
         ToolbarHelper.FontSize = workspacePreferences.DetailSize;
         NextActionText.FontSize = workspacePreferences.DetailSize;
+        ProgressStripLabel.FontSize = workspacePreferences.DetailSize;
         Resources["WorkspaceTabFontSize"] = (double)workspacePreferences.ToolbarTextSize;
         Resources["WorkspaceTabPadding"] = new Thickness(workspacePreferences.TabSpacing, workspacePreferences.TabVerticalSpacing, workspacePreferences.TabSpacing, workspacePreferences.TabVerticalSpacing);
         Resources["WorkspaceTabHeight"] = (double)Math.Max(30, workspacePreferences.IconSize + 2 * workspacePreferences.TabVerticalSpacing + 2);
@@ -155,6 +199,7 @@ public partial class MainWindow : Window
         MainContentFrame.Margin = new Thickness(workspacePreferences.ContentMargin);
         ToolbarHelper.Visibility = workspacePreferences.ShowHelper ? Visibility.Visible : Visibility.Collapsed;
         SessionTime.Visibility = workspacePreferences.ShowClock ? Visibility.Visible : Visibility.Collapsed;
+        ApplyCompactLayout();
         RefreshSessionIndicators();
     }
 
@@ -384,6 +429,7 @@ public partial class MainWindow : Window
             keyboardHook.Stop();
             ClearTabs();
             activeTask = task;
+            compactView = workspacePreferences.StartCompact;
             StartupButton.IsEnabled = false;
             session.Restart();
             progress = FocusProgress.Empty;
@@ -419,7 +465,7 @@ public partial class MainWindow : Window
             ReleaseRestrictionsButton.Content = "Disable focus restrictions…";
             try
             {
-                keyboardHook.Start(new WindowInteropHelper(this).Handle);
+                keyboardHook.Start(new WindowInteropHelper(this).Handle, workspacePreferences.ExtendedShortcuts);
             }
             catch (Exception exception)
             {
@@ -571,6 +617,7 @@ public partial class MainWindow : Window
         if (view is Apps nextApplication)
             nextApplication.ActivateView();
         UpdateToolbarSelection(view);
+        ApplyCompactLayout();
         if (leavingApplication && view is not null)
         {
             // A restored desktop window can briefly take foreground when its placement is restored.

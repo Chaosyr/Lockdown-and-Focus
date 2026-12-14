@@ -2,6 +2,12 @@
 
 Run the application on Windows with the .NET 10 SDK and WebView2 Runtime. No checks below are claimed to have been executed by this change.
 
+## Owner-reported runtime evidence
+
+On December 14, 2026 the owner reported that emergency exit and exit via Configuration worked on their locally installed earlier build. The exact commit was not provided; this is not qualification of the current branch or all exit paths.
+
+## Pending qualification
+
 - Build Debug and Release and run the standalone parser tests.
 - Start without Contexts.csv: sample tasks and editor are available. Verify ordinary exit prompts, incorrect/correct statement, cancel, separate typed Emergency exit (correct, incorrect and cancelled), Ctrl+Shift+F12 in WPF, Alt+Tab and Task Manager.
 - Load a mixture of valid and malformed legacy CSV rows; valid tasks remain selectable, with line diagnostics.
@@ -56,3 +62,6 @@ Run the application on Windows with the .NET 10 SDK and WebView2 Runtime. No che
 - Check theme presets, custom RGB values, invalid color and low contrast rejection, legacy settings JSON, saved custom values, reset and cancellation. Verify existing and newly created tab sizes/icons update, including long tab lists, high contrast, narrow displays and large font settings. Confirm emergency exit remains visible and no task resets occur.
 
 - At the smallest supported window width and largest footer font size, verify footer actions wrap and the separately docked emergency exit stays accessible. Verify custom color parsing and high-contrast override.
+
+- Verify compact/full toggles on browser and native views without losing tool or task state, default compact preference, Configuration layout restoration, collapsible application controls and visible error status, progress strip with no goal, goal only, checklist only and both, and high contrast.
+- Verify extended shortcut profile is off by default and saved changes only apply on starting a new session. Test Win+S/W/G/0–9 with and without the profile, standalone Windows and recovery/accessibility combinations, outside-workspace pass-through and the one-way release. Test actual keyboard behavior on Windows before claiming support.

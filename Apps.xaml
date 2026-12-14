@@ -4,14 +4,18 @@
     <DockPanel>
         <StackPanel DockPanel.Dock="Top">
             <TextBlock x:Name="Title" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
-            <TextBlock x:Name="Target" TextWrapping="Wrap" Margin="0,4"/>
-            <WrapPanel Margin="0,4,0,8">
+            <Expander Header="Application controls" IsExpanded="True" Margin="0,4,0,8">
+                <StackPanel>
+                    <TextBlock x:Name="Target" TextWrapping="Wrap" Margin="0,4"/>
+                    <WrapPanel Margin="0,4,0,8">
                 <Button x:Name="LaunchButton" Content="Launch and embed" Click="Launch_Click" Padding="12,6" Margin="0,0,6,0"/>
                 <Button x:Name="AttachButton" Content="Select application window…" Click="Attach_Click" Padding="12,6" Margin="0,0,6,0"/>
                 <Button x:Name="RefreshButton" Content="Refresh embedding" Click="Refresh_Click" Padding="12,6" Margin="0,0,6,0"/>
                 <Button x:Name="RestartButton" Content="Close and relaunch…" Click="Restart_Click" Padding="12,6" Margin="0,0,6,0"/>
                 <Button x:Name="DetachButton" Content="Release to desktop" Click="Detach_Click" Padding="12,6" Margin="0,0,6,0" IsEnabled="False"/>
-            </WrapPanel>
+                    </WrapPanel>
+                </StackPanel>
+            </Expander>
             <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,0,0,8"/>
         </StackPanel>
         <Border BorderThickness="1" BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}">

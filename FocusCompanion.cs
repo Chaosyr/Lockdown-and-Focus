@@ -163,6 +163,12 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
     public bool ShowIcons { get; init; } = true;
     /// <summary>Whether to show the quick thought-capture button.</summary>
     public bool ShowQuickCapture { get; init; } = true;
+    /// <summary>Whether to show a self-reported progress strip.</summary>
+    public bool ShowProgressStrip { get; init; } = true;
+    /// <summary>Whether new sessions prefer a compact layout while a tool is open.</summary>
+    public bool StartCompact { get; init; }
+    /// <summary>Whether future sessions filter additional foreground distraction shortcuts.</summary>
+    public bool ExtendedShortcuts { get; init; }
     /// <summary>Workspace background.</summary>
     public string Background { get; init; } = "#202020";
     /// <summary>Toolbar surface.</summary>

@@ -83,6 +83,10 @@
             </WrapPanel>
             <TextBlock x:Name="InstructionsTextBlock" Text="Select a task to begin." FontSize="32"
                        HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="8,0,8,8"/>
+            <StackPanel x:Name="ProgressStrip" Visibility="Collapsed" Margin="16,0,16,6">
+                <TextBlock x:Name="ProgressStripLabel" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,3"/>
+                <ProgressBar x:Name="ProgressStripBar" Minimum="0" Maximum="100" Height="5" Foreground="{DynamicResource WorkspaceConfigurationBrush}" AutomationProperties.Name="Recorded task progress"/>
+            </StackPanel>
             <WrapPanel x:Name="ConfigurationActions" HorizontalAlignment="Center" Margin="0,0,0,8">
                 <Button x:Name="ResumeToolButton" Content="Resume last tool" Click="ResumeTool_Click" Visibility="Collapsed" Padding="12,6" Margin="0,0,6,4"/>
                 <Button x:Name="ReleaseRestrictionsButton" Content="Disable focus restrictions…" Click="ReleaseRestrictions_Click" Padding="12,6" Margin="0,0,6,4" IsEnabled="False" ToolTip="Release optional keyboard and browser restrictions until a new focus session. Windows recovery remains available."/>
@@ -100,6 +104,7 @@
                     Padding="12,6" ToolTip="Open a task-independent typed emergency exit prompt. Windows recovery remains available."/>
             <StackPanel>
                 <WrapPanel x:Name="FooterActions" HorizontalAlignment="Right">
+            <Button x:Name="CompactButton" Content="Compact view" Click="Compact_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Expand the working area without changing the active tool."/>
             <Button x:Name="CloseTabButton" Content="Close current tab" Click="CloseTab_Click"
                     Padding="12,6" Margin="4,0,4,4" IsEnabled="False"/>
             <Button x:Name="BreakButton" Content="Take a break" Click="Break_Click" Padding="12,6" Margin="4,0,4,4" IsEnabled="False" ToolTip="Start or end a voluntary break."/>

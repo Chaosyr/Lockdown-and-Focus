@@ -14,6 +14,8 @@ internal sealed class FocusKeyboardHook : IDisposable
     private IntPtr registration;
     private IntPtr workspace;
     private bool enabled;
+    /// <summary>Whether the active session selected the expanded distraction filter.</summary>
+    private bool extended;
     private readonly HashSet<uint> suppressed = new();
 
     /// <summary>Retains the callback without installing a hook.</summary>
@@ -21,7 +23,8 @@ internal sealed class FocusKeyboardHook : IDisposable
 
     /// <summary>Installs the filter for an explicitly started session.</summary>
     /// <param name="window">Existing workspace HWND.</param>
-    internal void Start(IntPtr window)
+    /// <param name="extended">Whether to include additional distraction shortcuts.</param>
+    internal void Start(IntPtr window, bool extended = false)
     {
         Stop();
         if (window == IntPtr.Zero)
@@ -33,6 +36,7 @@ internal sealed class FocusKeyboardHook : IDisposable
             if (registration == IntPtr.Zero)
                 throw new Win32Exception(Marshal.GetLastPInvokeError());
         }
+        this.extended = extended;
         enabled = true;
     }
 
@@ -74,7 +78,7 @@ internal sealed class FocusKeyboardHook : IDisposable
                     {
                         uint flags = unchecked((uint)Marshal.ReadInt32(data, 8));
                         if (FocusShortcutRules.Suppress(key, (flags & 0x20) != 0 || Down(0x12),
-                            Down(0x11), Down(0x10), Down(0x5B) || Down(0x5C)))
+                            Down(0x11), Down(0x10), Down(0x5B) || Down(0x5C), extended))
                         {
                             suppressed.Add(key);
                             return (IntPtr)1;

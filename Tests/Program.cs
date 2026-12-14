@@ -151,3 +151,8 @@ Check(WorkspacePreferences.Default.IsValid && !WorkspacePreferences.IsColor("#12
 Check(! (WorkspacePreferences.Default with { TextColor = "#202020" }).IsValid, "unreadable theme rejected");
 Check(! (WorkspacePreferences.Default with { IconSize = 100 }).IsValid, "icon size bounds");
 Check((WorkspacePreferences.Default with { Background = "#151D2B", Toolbar = "#202C40", Selection = "#344760", Accent = "#A8D5FF" }).IsValid, "midnight palette contrast");
+
+Check(!FocusShortcutRules.Suppress(0x53, false, false, false, true), "extended search filtering off by default");
+Check(FocusShortcutRules.Suppress(0x53, false, false, false, true, true) && FocusShortcutRules.Suppress(0x57, false, false, false, true, true), "optional search and widgets filtering");
+Check(!FocusShortcutRules.Suppress(0x5B, false, false, false, false, true) && !FocusShortcutRules.Suppress(0x55, false, false, false, true, true) && !FocusShortcutRules.Suppress(0x4C, false, false, false, true, true) && !FocusShortcutRules.Suppress(0x1B, false, true, true, false, true), "extended filter preserves recovery and accessibility");
+Check(WorkspacePreferences.Default.ShowProgressStrip && !WorkspacePreferences.Default.StartCompact && !WorkspacePreferences.Default.ExtendedShortcuts, "new preferences preserve legacy defaults");

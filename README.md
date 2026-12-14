@@ -189,3 +189,7 @@ Park thought captures a note without unloading the current tool. Complete next s
 ### Expanded workspace customization
 
 Theme settings provide six editable RGB colors, five palette presets, a sample preview and readable text-contrast validation. Sizing includes separate title/instruction sizes, toolbar text, icons, horizontal/vertical tab padding, detail/footer text and content margins. Visibility settings include toolbar icons and quick capture alongside the previous options. Older saved settings load with defaults for new fields. Changes affect the workspace shell, not external apps, web pages or Fluent Dark dialogs. High contrast overrides custom brushes. Restore defaults returns to the neutral charcoal baseline.
+
+### Compact workspace and session behavior
+
+Compact view reduces task heading sizes and content margins while a tool is open; Full view restores the configured sizes. Both retain the toolbar, task instructions and recovery controls. Workspace settings can prefer compact mode for new sessions and show/hide the recorded progress strip. Numerical goals take priority in the bar; both goal and checklist counts are shown when available. Native application controls can be collapsed manually; status stays visible. Optional extended foreground shortcut filtering in Workspace settings > Session behavior applies at the next new session and adds Win+S, Win+W, Win+G and Win+0–9. Standalone Windows, recovery and accessibility shortcuts remain available. The existing one-way release still stops all optional filtering.
