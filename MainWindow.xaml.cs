@@ -32,6 +32,12 @@ public partial class MainWindow : Window
     private FocusProgress progress = FocusProgress.Empty;
     /// <summary>Optional checklist, parking lot and break preferences.</summary>
     private FocusCompanion companion = FocusCompanion.Empty;
+    /// <summary>Debounces local notebook writes; accepted text is immediately reflected in the task checkpoint in memory.</summary>
+    private readonly DispatcherTimer notebookSaveTimer = new() { Interval = TimeSpan.FromMilliseconds(750) };
+    /// <summary>Guards synchronization of retained notes into the editor.</summary>
+    private bool synchronizingNotebook;
+    /// <summary>Preferred sidebar width for this workspace instance, in device-independent pixels.</summary>
+    private double notebookWidth = 340;
     /// <summary>Most recent quick completion, or -1.</summary>
     private int undoStepIndex = -1;
     /// <summary>Last cached tool selected during this session.</summary>
@@ -100,6 +106,12 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         toolbarOrder = new ToolbarTabOrder(WhitelistIcons, TaskToolbarScroll, () => refreshLandingResources?.Invoke());
+        notebookSaveTimer.Tick += (_, _) =>
+        {
+            notebookSaveTimer.Stop();
+            if (!closing && activeTask is not null && taskCheckpointPending)
+                SaveTaskCheckpoint();
+        };
         SessionHomeTab.Content = BuiltInTab("Home", "Task home");
         FocusDeskTab.Content = BuiltInTab("Desk", "Focus desk");
         InstructionsTextBlock.SizeChanged += (_, e) =>
@@ -136,6 +148,7 @@ public partial class MainWindow : Window
         {
             closing = true;
             timer.Stop();
+            notebookSaveTimer.Stop();
             SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
             keyboardHook.Dispose();
             Application.Current.SessionEnding -= OnSessionEnding;
@@ -183,7 +196,9 @@ public partial class MainWindow : Window
         QuickStepButton.ToolTip = nextStep >= 0 ? companion.Steps[nextStep].Text : null;
         UndoStepButton.Visibility = workspacePreferences.ShowNextAction && activeTask is not null && undoStepIndex >= 0 ? Visibility.Visible : Visibility.Collapsed;
         ParkThoughtButton.Visibility = workspacePreferences.ShowQuickCapture && activeTask is not null ? Visibility.Visible : Visibility.Collapsed;
-        ParkThoughtButton.ToolTip = string.IsNullOrWhiteSpace(companion.Parked) ? "Capture a thought locally for this task, including future sessions." : "Capture another thought. The parking lot already contains notes; review them in Task home or Focus Tools.";
+        ParkThoughtButton.Content = NotebookPanel.Visibility == Visibility.Visible ? "Hide notebook" : "Notebook…";
+        ParkThoughtButton.ToolTip = "Open or hide the task notebook beside your current tool. Notes are retained in the parking lot.";
+        UpdateNotebookStatus();
         QuickProgressButton.Visibility = activeTask is not null && progress.Target > 0 ? Visibility.Visible : Visibility.Collapsed;
         QuickProgressButton.IsEnabled = progress.Completed < 1000000;
         QuickProgressButton.ToolTip = string.IsNullOrWhiteSpace(progress.Unit) ? "Record one completed unit." : "Record one completed unit of: " + progress.Unit;
@@ -337,7 +352,7 @@ public partial class MainWindow : Window
         breakCard.Children.Add(support);
         var notesCard = WorkspaceDashboard.Section(secondary, "Parked thoughts & resume note", "Capture an idea or leave yourself a place to pick up later.");
         var notesActions = new WrapPanel();
-        var capture = new Button { Content = "Park thought…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        var capture = new Button { Content = "Notebook…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         WorkspaceIcons.SetGlyph(capture, "Note");
         capture.Click += ParkThought_Click;
         notesActions.Children.Add(capture);
@@ -450,7 +465,7 @@ public partial class MainWindow : Window
             string? symbol = label switch
             {
                 "Edit next action…" => "Edit", "Cancel sprint" => "Close", "Complete next step" => "Check",
-                "Undo step" => "Undo", "Take a break" => "Break", "Park thought…" or "Resume note…" => "Note",
+                "Undo step" => "Undo", "Take a break" => "Break", "Notebook…" or "Resume note…" => "Note",
                 "Checked in" => "Check", "Remind in 5 min" => "Break", "Resume last tool" => "Play", "Task home" => "Home", _ => null
             };
             if (symbol is not null)
@@ -505,7 +520,7 @@ public partial class MainWindow : Window
         panel = WorkspaceDashboard.Section(secondary, "Breaks & notes");
         var support = Actions();
         var pause = Add(support, "Take a break", () => Break_Click(this, new RoutedEventArgs()));
-        var park = Add(support, "Park thought…", () => ParkThought_Click(this, new RoutedEventArgs()));
+        var park = Add(support, "Notebook…", () => ParkThought_Click(this, new RoutedEventArgs()));
         Add(support, "Resume note…", () => OpenFocusTools(FocusToolsPage.ResumeNote));
         var reminder = Line(14, FontWeights.Normal);
         var checkActions = Actions();
@@ -872,7 +887,119 @@ public partial class MainWindow : Window
     /// <summary>Captures a thought without changing the active tool.</summary>
     private void ParkThought_Click(object sender, RoutedEventArgs e)
     {
-        if (activeTask is null)
+        if (activeTask is null || closing)
+            return;
+        if (NotebookPanel.Visibility == Visibility.Visible)
+        {
+            if (NotebookColumn.ActualWidth > 0)
+                notebookWidth = NotebookColumn.ActualWidth;
+            if (taskCheckpointPending)
+                SaveTaskCheckpoint();
+            HideNotebook();
+        }
+        else
+        {
+            SynchronizeNotebook();
+            NotebookPanel.Visibility = Visibility.Visible;
+            NotebookSplitter.Visibility = Visibility.Visible;
+            ResizeNotebook(notebookWidth);
+            NotebookText.Focus();
+        }
+        RefreshSessionIndicators();
+    }
+
+    /// <summary>Resizes the sidebar within a bounded share of the available content width.</summary>
+    /// <param name="width">Requested sidebar width in device-independent pixels.</param>
+    private void ResizeNotebook(double width)
+    {
+        double available = WorkspaceContent.ActualWidth;
+        double maximum = Math.Max(0, available > 0 ? available * 0.52 : 520);
+        double minimum = Math.Min(220, maximum);
+        NotebookColumn.MinWidth = 0;
+        NotebookColumn.MaxWidth = maximum;
+        NotebookColumn.MinWidth = minimum;
+        NotebookColumn.Width = new GridLength(Math.Clamp(width, minimum, maximum));
+    }
+
+    /// <summary>Retains the notebook's preferred width while keeping space for the current tool.</summary>
+    private void NotebookLayout_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (e.WidthChanged && NotebookPanel is not null && NotebookPanel.Visibility == Visibility.Visible)
+            ResizeNotebook(notebookWidth);
+    }
+
+    /// <summary>Remembers the user's explicit divider adjustment within this workspace instance.</summary>
+    private void NotebookSplitter_DragCompleted(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
+    {
+        if (NotebookPanel.Visibility == Visibility.Visible)
+        {
+            notebookWidth = NotebookColumn.ActualWidth;
+            ResizeNotebook(notebookWidth);
+        }
+    }
+
+    /// <summary>Hides the notebook without modifying the accepted task text or the selected tool.</summary>
+    private void HideNotebook()
+    {
+        NotebookPanel.Visibility = Visibility.Collapsed;
+        NotebookSplitter.Visibility = Visibility.Collapsed;
+        NotebookColumn.MinWidth = 0;
+        NotebookColumn.Width = new GridLength(0);
+    }
+
+    /// <summary>Updates the editor from the authoritative task checkpoint without generating a new write.</summary>
+    private void SynchronizeNotebook()
+    {
+        synchronizingNotebook = true;
+        try
+        {
+            NotebookTask.Text = activeTask?.TaskName ?? "";
+            string value = activeTask is null ? "" : companion.Parked;
+            if (NotebookText.Text != value)
+                NotebookText.Text = value;
+        }
+        finally { synchronizingNotebook = false; }
+        UpdateNotebookStatus();
+    }
+
+    /// <summary>Accepts notebook edits immediately in memory and schedules a bounded local save after typing stops.</summary>
+    private void NotebookText_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (synchronizingNotebook || closing || activeTask is null || NotebookPanel.Visibility != Visibility.Visible ||
+            NotebookText.Text == companion.Parked)
+            return;
+        companion = companion with { Parked = NotebookText.Text };
+        taskCheckpointPending = true;
+        notebookSaveTimer.Stop();
+        notebookSaveTimer.Start();
+        UpdateNotebookStatus();
+    }
+
+    /// <summary>Displays pending or failed local writes without implying that task completion is required.</summary>
+    private void UpdateNotebookStatus()
+    {
+        if (NotebookStatus is null)
+            return;
+        string status = taskCheckpointError is not null ? taskCheckpointError :
+            taskCheckpointPending ? "Saving locally…" : "Notes retained locally for this task.";
+        if (NotebookStatus.Text != status)
+            NotebookStatus.Text = status;
+    }
+
+    /// <summary>Retries or completes an accepted notebook checkpoint immediately.</summary>
+    private void NotebookSave_Click(object sender, RoutedEventArgs e) => SaveTaskCheckpoint();
+
+    /// <summary>Copies notebook text only on explicit request.</summary>
+    private void NotebookCopy_Click(object sender, RoutedEventArgs e)
+    {
+        try { Clipboard.SetText(NotebookText.Text); }
+        catch (Exception exception) { Status.Text = "Could not copy notebook: " + exception.Message; }
+    }
+
+    /// <summary>Retains the original optional modal single-thought capture for quick append operations.</summary>
+    private void QuickCapture_Click(object sender, RoutedEventArgs e)
+    {
+        if (activeTask is null || closing)
             return;
         var dialog = new Window { Owner = this, Title = "Park a thought", Width = 480, MinWidth = 320,
             SizeToContent = SizeToContent.Height, MaxHeight = SystemParameters.WorkArea.Height,
@@ -899,6 +1026,7 @@ public partial class MainWindow : Window
             {
                 companion = companion.Park(note.Text);
                 SaveTaskCheckpoint();
+                SynchronizeNotebook();
                 dialog.DialogResult = true;
             }
             catch (ArgumentException exception) { status.Text = exception.Message; }
@@ -925,6 +1053,8 @@ public partial class MainWindow : Window
         if (activeTask is null)
             return;
         bool due = acknowledgeDue && breaks.Started is null && nextCheckIn is TimeSpan deadline && session.Elapsed >= deadline;
+        if (taskCheckpointPending)
+            SaveTaskCheckpoint();
         var previous = progress;
         var dialog = new FocusProgressWindow(activeTask.TaskName, progress, companion, focusStore, page) { Owner = this };
         if (WorkspaceDialog.Show(dialog, this) != true)
@@ -934,6 +1064,7 @@ public partial class MainWindow : Window
         bool intervalChanged = companion.WorkMinutes != dialog.CompanionResult.WorkMinutes;
         bool contentChanged = previous != progress || !companion.Steps.SequenceEqual(dialog.CompanionResult.Steps) || companion.Parked != dialog.CompanionResult.Parked;
         companion = dialog.CompanionResult;
+        SynchronizeNotebook();
         undoStepIndex = -1;
         if (contentChanged || taskCheckpointPending)
             SaveTaskCheckpoint();
@@ -950,6 +1081,7 @@ public partial class MainWindow : Window
     /// <summary>Retains accepted task content without making successful storage an exit condition or enabling history.</summary>
     private void SaveTaskCheckpoint()
     {
+        notebookSaveTimer.Stop();
         if (activeTask is null)
             return;
         taskCheckpointPending = true;
@@ -966,6 +1098,7 @@ public partial class MainWindow : Window
             taskCheckpointError = "Could not save task checkpoint: " + exception.Message;
             Status.Text = taskCheckpointError;
         }
+        UpdateNotebookStatus();
     }
 
     /// <summary>Starts or ends a voluntary break without altering the active view or exit rules.</summary>
@@ -1704,6 +1837,15 @@ public partial class MainWindow : Window
     /// <summary>Closes cached views, including WebView2 resources, without terminating other programs.</summary>
     private void ClearTabs()
     {
+        notebookSaveTimer.Stop();
+        HideNotebook();
+        synchronizingNotebook = true;
+        try
+        {
+            NotebookText.Clear();
+            NotebookTask.Text = "";
+        }
+        finally { synchronizingNotebook = false; }
         // Restore every external window while its WPF host still exists, before unloading any view.
         foreach (var application in tabs.Values.Select(entry => entry.View).OfType<Apps>().Distinct())
         {

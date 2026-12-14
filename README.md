@@ -15,7 +15,7 @@ Lockdown and Focus is a voluntary commitment device: it gives you a reason to pa
 | Focus desk | Work with a larger timer, optional 5/10/15/25/45-minute sprints and quick progress actions. |
 | Websites | Open cached WebView2 tabs with dark rendering, navigation, zoom, mute and external-browser access. |
 | Desktop applications | Launch or select compatible windows and choose among four presentation modes. |
-| Task checkpoints | Retain numerical progress, ordered checklist ticks, next actions and parked thoughts across sessions and restarts. |
+| Task checkpoints | Retain numerical progress, ordered checklist ticks, next actions and parked thoughts across sessions and restarts; edit notes beside your tools in a docked notebook. |
 | Appearance | Browse 52 themes, including 21 Researcher palettes, or customize six workspace colours. |
 | Session tools | Take voluntary breaks, configure check-ins, save resume notes and optionally record local session history. |
 
