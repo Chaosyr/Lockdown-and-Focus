@@ -836,6 +836,7 @@ public partial class MainWindow : Window
             else if (child is TextBlock text) text.FontSize = workspacePreferences.FooterSize;
         }
         RefreshWorkspacePalette();
+        ApplyNotebookFontSize();
         MainContentFrame.Margin = new Thickness(workspacePreferences.ContentMargin);
         ToolbarHelper.Visibility = workspacePreferences.ShowHelper ? Visibility.Visible : Visibility.Collapsed;
         SessionTime.Visibility = workspacePreferences.ShowClock ? Visibility.Visible : Visibility.Collapsed;
@@ -1046,6 +1047,44 @@ public partial class MainWindow : Window
         notebookSaveTimer.Start();
         RefreshNotebookPreview();
         UpdateNotebookStatus();
+    }
+
+    /// <summary>Applies independent notebook typography without recreating the source editor or preview document.</summary>
+    private void ApplyNotebookFontSize()
+    {
+        int size = workspacePreferences.NotebookFontSize;
+        System.Windows.Documents.TextElement.SetFontSize(NotebookPanel, size);
+        NotebookHeading.FontSize = Math.Round(20.0 * size / WorkspacePreferences.Default.NotebookFontSize, 1);
+        NotebookPreview.Zoom = 100.0 * size / WorkspacePreferences.Default.NotebookFontSize;
+        NotebookFontResetButton.Content = $"{size} DIP";
+        NotebookSmallerButton.IsEnabled = size > WorkspacePreferences.MinimumNotebookFontSize;
+        NotebookLargerButton.IsEnabled = size < WorkspacePreferences.MaximumNotebookFontSize;
+        NotebookFontResetButton.IsEnabled = size != WorkspacePreferences.Default.NotebookFontSize;
+    }
+
+    /// <summary>Persists a notebook-only font adjustment without changing note text or other appearance settings.</summary>
+    private void NotebookFont_Click(object sender, RoutedEventArgs e)
+    {
+        if (closing || sender is not Button { Tag: string action })
+            return;
+        int size = action switch
+        {
+            "smaller" => workspacePreferences.NotebookFontSize - 1,
+            "larger" => workspacePreferences.NotebookFontSize + 1,
+            "reset" => WorkspacePreferences.Default.NotebookFontSize,
+            _ => workspacePreferences.NotebookFontSize
+        };
+        size = Math.Clamp(size, WorkspacePreferences.MinimumNotebookFontSize, WorkspacePreferences.MaximumNotebookFontSize);
+        if (size == workspacePreferences.NotebookFontSize)
+            return;
+        var updated = workspacePreferences with { NotebookFontSize = size };
+        try
+        {
+            focusStore.SaveWorkspacePreferences(updated);
+            workspacePreferences = updated;
+            ApplyNotebookFontSize();
+        }
+        catch (Exception exception) { Status.Text = "Could not save notebook font size: " + exception.Message; }
     }
 
     /// <summary>Shows the editable Markdown and its local formatted preview together.</summary>

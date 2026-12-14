@@ -418,6 +418,12 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
     public int DetailSize { get; init; } = 14;
     /// <summary>Footer control text size.</summary>
     public int FooterSize { get; init; } = 14;
+    /// <summary>Minimum notebook base text size, in device-independent pixels.</summary>
+    internal const int MinimumNotebookFontSize = 10;
+    /// <summary>Maximum notebook base text size, in device-independent pixels.</summary>
+    internal const int MaximumNotebookFontSize = 24;
+    /// <summary>Independent base size for notebook controls, Markdown source and scaled preview.</summary>
+    public int NotebookFontSize { get; init; } = 14;
     /// <summary>Whether to show application icons alongside their labels.</summary>
     public bool ShowIcons { get; init; } = true;
     /// <summary>Whether to show the quick thought-capture button.</summary>
@@ -504,6 +510,7 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
         (InstructionSize is null or (>= 16 and <= 48)) && MinimumInstructionSize is >= 16 and <= 48 && ToolbarTextSize is >= 10 and <= 24 &&
         IconSize is >= 16 and <= 48 && TabSpacing is >= 2 and <= 24 && TabVerticalSpacing is >= 2 and <= 12 &&
         DetailSize is >= 10 and <= 24 && FooterSize is >= 10 and <= 24 &&
+        NotebookFontSize is >= MinimumNotebookFontSize and <= MaximumNotebookFontSize &&
         IsColor(Separator) && new[] { Background, Toolbar, Selection }.All(surface =>
             HasContrast(TextColor, surface) && HasContrast(Accent, surface));
 }

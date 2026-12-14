@@ -197,3 +197,5 @@ Notebook **Live preview** displays formatted Markdown below the editable source.
 When the resource toolbar overflows, its horizontal scrollbar occupies a separate row below the tabs rather than overlaying their labels or selection underline. It disappears when all tabs fit.
 
 The notebook's left divider accepts a direct pointer drag: move left to widen or right to narrow, then release to apply the indicated width. The focused divider also supports Left/Right keys in 24-DIP increments. This avoids repeatedly changing application geometry during a drag. The preferred width is retained within the running workspace, subject to available space.
+
+Use **A− / A+** in the notebook to adjust its independent base text size (10–24 DIP). The size label resets it to 14 DIP. The Markdown source, notebook labels and proportional preview scale follow the chosen size; the rest of the workspace does not. The same preference is available in Configuration > Appearance > Sizing and spacing and is saved locally across restarts.

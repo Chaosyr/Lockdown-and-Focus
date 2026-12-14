@@ -154,6 +154,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         var vertical = AddSlider("Vertical tab padding", 2, 12, current.TabVerticalSpacing);
         var details = AddSlider("Helper / next action size", 10, 24, current.DetailSize);
         var footerSize = AddSlider("Footer text size", 10, 24, current.FooterSize);
+        var notebookSize = AddSlider("Notebook text size", WorkspacePreferences.MinimumNotebookFontSize, WorkspacePreferences.MaximumNotebookFontSize, current.NotebookFontSize);
         var margin = AddSlider("Application content margin", 0, 32, current.ContentMargin);
         CheckBox Toggle(string label, bool value)
         {
@@ -192,6 +193,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             InstructionSize = (int)instructions.Value, AutoFitInstructions = autoFit.IsChecked == true,
             MinimumInstructionSize = (int)minimumInstruction.Value, ToolbarTextSize = (int)toolbarText.Value, IconSize = (int)icon.Value,
             TabSpacing = (int)spacing.Value, TabVerticalSpacing = (int)vertical.Value, DetailSize = (int)details.Value, FooterSize = (int)footerSize.Value,
+            NotebookFontSize = (int)notebookSize.Value,
             ShowIcons = icons.IsChecked == true, ShowQuickCapture = capture.IsChecked == true,
             ShowProgressStrip = strip.IsChecked == true, StartCompact = compact.IsChecked == true, ExtendedShortcuts = shortcuts.IsChecked == true, MaskWindowsKey = windowsKey.IsChecked == true, RecordHistoryByDefault = historyDefault.IsChecked == true,
             Background = background.Text, Toolbar = toolbar.Text, Selection = selection.Text, TextColor = textColor.Text, Accent = accent.Text, Separator = separator.Text
@@ -264,7 +266,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             heading.Value = value.HeadingSize; instructions.Value = value.HeadingSize; toolbarText.Value = value.ToolbarTextSize;
             autoFit.IsChecked = value.AutoFitInstructions; minimumInstruction.Value = value.MinimumInstructionSize;
             icon.Value = value.IconSize; spacing.Value = value.TabSpacing; vertical.Value = value.TabVerticalSpacing;
-            details.Value = value.DetailSize; footerSize.Value = value.FooterSize; margin.Value = value.ContentMargin;
+            details.Value = value.DetailSize; footerSize.Value = value.FooterSize; notebookSize.Value = value.NotebookFontSize; margin.Value = value.ContentMargin;
             next.IsChecked = value.ShowNextAction; helper.IsChecked = value.ShowHelper; clock.IsChecked = value.ShowClock;
             icons.IsChecked = value.ShowIcons; capture.IsChecked = value.ShowQuickCapture;
             strip.IsChecked = value.ShowProgressStrip; compactNow.IsChecked = value.StartCompact; compact.IsChecked = value.StartCompact; shortcuts.IsChecked = value.ExtendedShortcuts; windowsKey.IsChecked = value.MaskWindowsKey; historyDefault.IsChecked = value.RecordHistoryByDefault;

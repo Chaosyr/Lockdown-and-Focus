@@ -20,7 +20,13 @@ internal static class NotebookMarkdown
     internal static FlowDocument Render(string source)
     {
         var parsed = NotebookMarkdownParser.Parse(source);
-        var document = new FlowDocument { PagePadding = new Thickness(8), FontSize = 14 };
+        var document = new FlowDocument
+        {
+            PagePadding = new Thickness(8),
+            FontSize = 14,
+            FontFamily = new FontFamily("Segoe UI"),
+            TextAlignment = TextAlignment.Left
+        };
         document.SetResourceReference(TextElement.ForegroundProperty, "WorkspaceTextBrush");
         foreach (Md.Block block in parsed.Document)
             AddBlock(document.Blocks, block, parsed.Source);

@@ -137,6 +137,11 @@ try
     var appearance = new WorkspacePreferences(28, 0, false, true, false);
     store.SaveWorkspacePreferences(appearance);
     Check(store.LoadWorkspacePreferences() == appearance, "workspace settings round trip");
+    var smallerNotebook = appearance with { NotebookFontSize = 10 };
+    store.SaveWorkspacePreferences(smallerNotebook);
+    Check(store.LoadWorkspacePreferences() == smallerNotebook, "notebook font size round trip without changing workspace appearance");
+    Check(System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>("{\"HeadingSize\":28,\"ContentMargin\":0,\"ShowNextAction\":false,\"ShowHelper\":true,\"ShowClock\":false}")?.NotebookFontSize == 14,
+        "older workspace settings retain default notebook font size");
     Check(!new WorkspacePreferences(100, -1, true, true, true).IsValid, "invalid appearance rejected");
     var preset = new FocusPreset("pages", 10, 25, 45, 5);
     store.SavePreset("Read", preset);
@@ -210,6 +215,10 @@ Check(quick.Park("one").Park("two").Parked == "one" + Environment.NewLine + "two
 Check(WorkspacePreferences.Default.IsValid && !WorkspacePreferences.IsColor("#123") && WorkspacePreferences.IsColor("#aAbBcc"), "theme color validation");
 Check(! (WorkspacePreferences.Default with { TextColor = "#202020" }).IsValid, "unreadable theme rejected");
 Check(! (WorkspacePreferences.Default with { IconSize = 100 }).IsValid, "icon size bounds");
+Check((WorkspacePreferences.Default with { NotebookFontSize = 10 }).IsValid &&
+    (WorkspacePreferences.Default with { NotebookFontSize = 24 }).IsValid &&
+    !(WorkspacePreferences.Default with { NotebookFontSize = 9 }).IsValid &&
+    !(WorkspacePreferences.Default with { NotebookFontSize = 25 }).IsValid, "notebook font size bounds");
 Check((WorkspacePreferences.Default with { Background = "#151D2B", Toolbar = "#202C40", Selection = "#344760", Accent = "#A8D5FF" }).IsValid, "midnight palette contrast");
 
 Check(!FocusShortcutRules.Suppress(0x53, false, false, false, true), "extended search filtering off by default");
