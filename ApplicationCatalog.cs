@@ -52,5 +52,5 @@ internal static class ApplicationCatalog
     /// <returns>Matching presets in catalogue order.</returns>
     internal static IEnumerable<ApplicationPreset> Search(string query, string? category = null) =>
         All.Where(item => (category is null || item.Category.Equals(category, StringComparison.OrdinalIgnoreCase)) &&
-            item.Label.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase));
+            FocusCompanion.ResourceSearchMatches(item.Label, query));
 }

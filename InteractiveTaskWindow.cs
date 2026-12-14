@@ -108,8 +108,76 @@ internal sealed class InteractiveTaskWindow : Window
         tabs.Items.Add(WorkspaceDialog.Page("Work tools", "App", tools));
         var toolCount = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
         var toolList = new StackPanel();
-        void RefreshToolCount() => toolCount.Text = toolList.Children.Count == 0 ? "No work tools yet. Choose a website or application above." : $"{toolList.Children.Count} work tools · drag grips or use arrows to reorder";
+        var finder = new StackPanel();
+        var toolSearch = new TextBox { Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 0, 4) };
+        finder.Children.Add(new Label { Content = "Find a work tool by name or target", Target = toolSearch, Padding = new Thickness(0, 0, 0, 4) });
+        finder.Children.Add(toolSearch);
+        var finderActions = new WrapPanel();
+        finder.Children.Add(finderActions);
+        var matchCount = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        finder.Children.Add(matchCount);
         var rows = new List<(TextBox Name, TextBox Target, DockPanel Row, Button Up, Button Down)>();
+        DockPanel? lastMatch = null;
+        Button? previousMatch = null, nextMatch = null;
+        bool Matches((TextBox Name, TextBox Target, DockPanel Row, Button Up, Button Down) row) =>
+            FocusCompanion.ResourceSearchMatches(row.Name.Text + " " + row.Target.Text, toolSearch.Text);
+        void RefreshFinder()
+        {
+            var matching = rows.Where(Matches).ToArray();
+            bool hasQuery = !string.IsNullOrWhiteSpace(toolSearch.Text);
+            int current = Array.FindIndex(matching, row => ReferenceEquals(row.Row, lastMatch));
+            if (current < 0) lastMatch = null;
+            matchCount.Text = !hasQuery ? "Type a search, then jump to a matching row. All tools stay in their original order." :
+                matching.Length == 0 ? "No matching tools." :
+                current < 0 ? $"{matching.Length} matching tools · choose Next match" : $"Match {current + 1} of {matching.Length}";
+            if (previousMatch is not null) previousMatch.IsEnabled = hasQuery && matching.Length > 0;
+            if (nextMatch is not null) nextMatch.IsEnabled = hasQuery && matching.Length > 0;
+        }
+        void JumpMatch(int direction)
+        {
+            if (string.IsNullOrWhiteSpace(toolSearch.Text)) return;
+            var matching = rows.Where(Matches).ToArray();
+            if (matching.Length == 0) return;
+            int current = Array.FindIndex(matching, row => ReferenceEquals(row.Row, lastMatch));
+            int index = current < 0 ? (direction > 0 ? 0 : matching.Length - 1) :
+                (current + direction + matching.Length) % matching.Length;
+            var match = matching[index];
+            lastMatch = match.Row;
+            match.Row.BringIntoView();
+            // Retain search focus for repeated Enter/Shift+Enter; the row remains editable by click.
+            RefreshFinder();
+        }
+        previousMatch = WorkspacePicker.Action(finderActions, "Previous match", "Back", () => JumpMatch(-1));
+        nextMatch = WorkspacePicker.Action(finderActions, "Next match", "Forward", () => JumpMatch(1));
+        WorkspacePicker.Action(finderActions, "Clear search", "Close", () => { toolSearch.Clear(); toolSearch.Focus(); });
+        var focusMatch = WorkspacePicker.Action(finderActions, "Edit match", "Edit", () =>
+        {
+            var match = rows.FirstOrDefault(row => ReferenceEquals(row.Row, lastMatch) && Matches(row));
+            if (match.Name is null) return;
+            match.Row.BringIntoView();
+            match.Name.Focus();
+            match.Name.SelectAll();
+        });
+        void RefreshToolCount()
+        {
+            int websites = rows.Count(row => FocusTasks.TryWebUri(row.Target.Text.Trim(), out _));
+            int desktop = rows.Count(row => !FocusTasks.TryWebUri(row.Target.Text.Trim(), out _) && row.Target.Text.Trim().EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
+            toolCount.Text = rows.Count == 0 ? "No work tools yet. Choose a website or application above." :
+                $"{rows.Count} work tools · {websites} web · {desktop} desktop · {rows.Count - websites - desktop} other / incomplete";
+            RefreshFinder();
+            focusMatch.IsEnabled = lastMatch is not null;
+        }
+        toolSearch.TextChanged += (_, _) => { lastMatch = null; RefreshToolCount(); };
+        toolSearch.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key != System.Windows.Input.Key.Enter) return;
+            args.Handled = true;
+            JumpMatch(System.Windows.Input.Keyboard.Modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift) ? -1 : 1);
+            focusMatch.IsEnabled = lastMatch is not null;
+        };
+        previousMatch.Click += (_, _) => focusMatch.IsEnabled = lastMatch is not null;
+        nextMatch.Click += (_, _) => focusMatch.IsEnabled = lastMatch is not null;
+        RefreshToolCount();
         bool loading = false;
         void DraftChanged()
         {
@@ -138,8 +206,8 @@ internal sealed class InteractiveTaskWindow : Window
             var toolName = new TextBox { Text = label, MinWidth = 64, Margin = new Thickness(0, 0, 8, 4) };
             System.Windows.Automation.AutomationProperties.SetName(toolName, "Tool name");
             var address = new TextBox { Text = target, MinWidth = 64, ToolTip = target, Margin = new Thickness(0, 0, 0, 4) };
-            address.TextChanged += (_, _) => { address.ToolTip = address.Text; DraftChanged(); };
-            toolName.TextChanged += (_, _) => DraftChanged();
+            address.TextChanged += (_, _) => { address.ToolTip = address.Text; DraftChanged(); RefreshToolCount(); };
+            toolName.TextChanged += (_, _) => { DraftChanged(); RefreshToolCount(); };
             System.Windows.Automation.AutomationProperties.SetName(address, "Tool URL or executable path");
             var remove = Action("Remove", () =>
             {
@@ -237,6 +305,11 @@ internal sealed class InteractiveTaskWindow : Window
             body.Children.Add(label);
             body.Children.Add(new Label { Content = "Website address", Target = address });
             body.Children.Add(address);
+            WorkspacePicker.Action(body, "Use website hostname as name", "Web", () =>
+            {
+                if (FocusTasks.TryWebUri(address.Text.Trim(), out var uri) && uri is not null)
+                    label.Text = uri.Host;
+            }).ToolTip = "Fill the display name from the entered URL without loading the site.";
             var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
             body.Children.Add(feedback);
             var footerActions = WorkspaceDialog.Actions();
@@ -249,6 +322,16 @@ internal sealed class InteractiveTaskWindow : Window
                 }
                 dialog.DialogResult = true;
             });
+            void UpdateWebsiteDraft()
+            {
+                bool valid = FocusTasks.TryWebUri(address.Text.Trim(), out _);
+                accept.IsEnabled = valid && !string.IsNullOrWhiteSpace(label.Text);
+                feedback.Text = !valid ? "Enter an HTTP or HTTPS URL." :
+                    string.IsNullOrWhiteSpace(label.Text) ? "Enter a name or use the hostname." : "Ready to add to the draft. No website will be opened.";
+            }
+            label.TextChanged += (_, _) => UpdateWebsiteDraft();
+            address.TextChanged += (_, _) => UpdateWebsiteDraft();
+            UpdateWebsiteDraft();
             accept.IsDefault = true;
             WorkspacePicker.Action(footerActions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
             dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading("Add website", "Web", "Add a named website to this task's draft toolbar."), body, footerActions);
@@ -286,6 +369,8 @@ internal sealed class InteractiveTaskWindow : Window
         addSurface.Margin = new Thickness(0, WorkspaceDialog.Gap, 0, WorkspaceDialog.Gap);
         tools.Children.Add(addSurface);
         tools.Children.Add(toolCount);
+        tools.Children.Add(new Expander { Header = "Find a work tool", Content = WorkspaceDialog.Surface(finder, 8),
+            Margin = new Thickness(0, 0, 0, 8), IsExpanded = false });
         tools.Children.Add(toolList);
         int selected = -1;
         int[] visibleIndices = Array.Empty<int>();
@@ -310,6 +395,8 @@ internal sealed class InteractiveTaskWindow : Window
             icon.Text = task.BrowserIcon;
             rows.Clear();
             toolList.Children.Clear();
+            lastMatch = null;
+            toolSearch.Clear();
             foreach (var tool in task.Tools) AddTool(tool.Name, tool.Target);
             RefreshToolActions();
             loading = false;
@@ -398,6 +485,23 @@ internal sealed class InteractiveTaskWindow : Window
             DraftChanged();
         });
         sideActions.Children.Add(delete);
+        fields.Children.Add(Action("Duplicate task…", () =>
+        {
+            if (selected < 0) return;
+            Capture();
+            var copy = FocusTasks.DuplicateDraft(tasks[selected], tasks);
+            int destination = selected + 1;
+            tasks.Insert(destination, copy);
+            updating = true;
+            try { taskSearch.Clear(); }
+            finally { updating = false; }
+            Refresh(destination);
+            DraftChanged();
+            status.Text = "Task copied into the draft. Only its configuration was copied; save explicitly to keep it.";
+            tabs.SelectedIndex = 0;
+            name.Focus();
+            name.SelectAll();
+        }));
         name.TextChanged += (_, _) =>
         {
             if (selected >= 0) selectedHeading.Text = name.Text;

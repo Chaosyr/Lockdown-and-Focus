@@ -69,7 +69,9 @@ internal sealed class RunningWindowPicker : Window
             accept.IsEnabled = list.SelectedItems.Count > 0;
             status.Text = discoveryError ?? $"{list.Items.Count} of {candidates.Length} matching windows";
             if (list.Items.Count == 0 && discoveryError is null)
-                status.Text += ". Refresh after restoring or opening an application window.";
+                status.Text += candidates.Length == 0 ? ". Refresh after restoring or opening an application window." : ". Clear or change the search.";
+            else if (multiple && discoveryError is null)
+                status.Text += $" · {list.SelectedItems.Count} selected";
             details.Text = list.SelectedItems.Count == 0 ? "No window selected." :
                 multiple ? $"{list.SelectedItems.Count} visible window(s) selected." :
                 ((Choice)list.SelectedItem).Title;
@@ -78,8 +80,7 @@ internal sealed class RunningWindowPicker : Window
         {
             var selected = list.SelectedItems.Cast<Choice>().Select(choice => (choice.Entry.Id, choice.Entry.StartTime, choice.Entry.Handle)).ToHashSet();
             string query = search.Text.Trim();
-            var visible = candidates.Where(choice => choice.Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                choice.Detail.Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
+            var visible = candidates.Where(choice => FocusCompanion.ResourceSearchMatches(choice.Title + " " + choice.Detail, query)).ToArray();
             updating = true;
             try
             {

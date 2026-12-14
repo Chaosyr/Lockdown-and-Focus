@@ -458,7 +458,7 @@ Check(System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>(System.T
     !WorkspacePreferences.Default.PlainNotebookPreview, "plain preview persists and remains opt-in");
 Check(WorkspacePreferences.ThemePageFor(-1) == 0 && WorkspacePreferences.ThemePageFor(0) == 0 &&
     WorkspacePreferences.ThemePageFor(23) == 0 && WorkspacePreferences.ThemePageFor(24) == 1 &&
-    WorkspacePreferences.ThemePageFor(227) == 9 && WorkspacePreferences.ThemePageFor(263) == 10 && WorkspacePreferences.ThemePageFor(275) == 11 && WorkspacePreferences.ThemePageFor(287) == 11, "bounded theme gallery page boundaries");
+    WorkspacePreferences.ThemePageFor(227) == 9 && WorkspacePreferences.ThemePageFor(263) == 10 && WorkspacePreferences.ThemePageFor(275) == 11 && WorkspacePreferences.ThemePageFor(287) == 11 && WorkspacePreferences.ThemePageFor(299) == 12, "bounded theme gallery page boundaries");
 Check(FocusCompanion.ResourceSearchMatches("Research notes · Website · Hidden · history", "notes hidden") &&
     FocusCompanion.ResourceSearchMatches("Editor", "  EDITOR   ") &&
     FocusCompanion.ResourceSearchMatches("Editor", "") &&
@@ -610,6 +610,14 @@ Check(FocusTasks.FilterTaskSelection(selectionExamples, "", false, TaskToolFilte
 Check(FocusTasks.FilterTaskSelection(selectionExamples, "", false, TaskToolFilter.All, true).SequenceEqual(new[] { selectionExamples[1], selectionExamples[2], selectionExamples[0] }) &&
     FocusTasks.FilterTaskSelection(selectionExamples, "", false, TaskToolFilter.All, false).SequenceEqual(selectionExamples),
     "task sorting preserves configured identities and order");
+var duplicateDraft = FocusTasks.DuplicateDraft(selectionExamples[0], selectionExamples);
+var secondDuplicateDraft = FocusTasks.DuplicateDraft(selectionExamples[0], selectionExamples.Append(duplicateDraft));
+Check(duplicateDraft.TaskName == "Zulu research copy" && secondDuplicateDraft.TaskName == "Zulu research copy 2" &&
+    duplicateDraft.Tools.SequenceEqual(selectionExamples[0].Tools) && !ReferenceEquals(duplicateDraft.Tools, selectionExamples[0].Tools) &&
+    duplicateDraft.Instructions == selectionExamples[0].Instructions && duplicateDraft.BrowserIcon == selectionExamples[0].BrowserIcon,
+    "task copy preserves authored fields with independent collection and unique name");
+Check(ApplicationCatalog.Search("word winword").Single().Executable == "WINWORD.EXE" &&
+    !ApplicationCatalog.Search("word coding").Any(), "catalogue search matches independent words");
 
 
 // Check-in edits preserve the original deadline unless deliberately rescheduled.
@@ -734,7 +742,7 @@ try
         "explicit clear removes journal and keeps current content");
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
-Check(WorkspacePreferences.Palettes.Count == 288 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+Check(WorkspacePreferences.Palettes.Count == 300 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
 
@@ -757,8 +765,8 @@ Check(customLight.IsValid && customLight.UsesLightControls && customLight.Palett
 Check(!(customLight with { Background = "invalid" }).UsesLightControls, "invalid draft color is safe");
 Check(WorkspacePreferences.Palettes.Count(palette => palette.Colors.PaletteAppearance == "Dark") == 114, "existing dark collection preserved");
 var twilightPalettes = WorkspacePreferences.Palettes.Where(palette => palette.Colors.PaletteAppearance == "Twilight").ToArray();
-Check(twilightPalettes.Length == 60 && twilightPalettes.GroupBy(palette => palette.Category).Count() == 6 &&
-    twilightPalettes.GroupBy(palette => palette.Category).All(group => group.Count() == 10 && group.Count(palette => palette.Colors.UsesLightControls) == 5),
+Check(twilightPalettes.Length == 72 && twilightPalettes.GroupBy(palette => palette.Category).Count() == 6 &&
+    twilightPalettes.GroupBy(palette => palette.Category).All(group => group.Count() == 12 && group.Count(palette => palette.Colors.UsesLightControls) == 6),
     "six twilight families with balanced native control polarities");
 Check(twilightPalettes.All(palette => palette.Colors.IsValid && palette.Colors.PaletteBrightness is >= .065 and <= .70),
     "twilight palettes meet luminance and contrast bounds");

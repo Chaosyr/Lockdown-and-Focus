@@ -68,19 +68,28 @@ internal sealed class ExecutablePickerWindow : Window
         var stop = ButtonFor("Stop search", searchActions);
         var browse = ButtonFor("Browse executable…", searchActions);
         var accept = ButtonFor("Use selected");
+        var copyPath = WorkspacePicker.Action(actions, "Copy selected path", "Copy", () =>
+        {
+            if (choices.SelectedItem is not string path) return;
+            try { Clipboard.SetText(path); status.Text = "Selected path copied. No executable has been launched."; }
+            catch (Exception exception) { status.Text = "Could not copy path: " + exception.Message; }
+        });
         var cancel = ButtonFor("Cancel");
         stop.IsEnabled = false;
         cancel.IsCancel = true;
         void UpdateSelection()
         {
             accept.IsEnabled = choices.SelectedItem is string && pending is null;
+            copyPath.IsEnabled = choices.SelectedItem is string;
+            bool validName = ExecutableFileSearch.IsName(name.Text.Trim());
+            registered.IsEnabled = folder.IsEnabled = drives.IsEnabled = validName && pending is null;
             selection.Text = choices.SelectedItem is string path ? "Selected executable:" + Environment.NewLine + path : "No executable selected.";
         }
         void RefreshResults()
         {
             string? previous = choices.SelectedItem as string;
             string query = resultFilter.Text.Trim();
-            var visible = paths.Where(path => path.Contains(query, StringComparison.OrdinalIgnoreCase))
+            var visible = paths.Where(path => FocusCompanion.ResourceSearchMatches(path, query))
                 .OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray();
             choices.ItemsSource = visible;
             choices.SelectedItem = previous is not null && visible.Contains(previous, StringComparer.OrdinalIgnoreCase) ? previous : null;
@@ -138,7 +147,7 @@ internal sealed class ExecutablePickerWindow : Window
                 pending = null;
                 if (!closed)
                 {
-                    registered.IsEnabled = folder.IsEnabled = drives.IsEnabled = browse.IsEnabled = name.IsEnabled = true;
+                    browse.IsEnabled = name.IsEnabled = true;
                     stop.IsEnabled = false;
                     progress.Visibility = Visibility.Collapsed;
                     UpdateSelection();
@@ -149,7 +158,9 @@ internal sealed class ExecutablePickerWindow : Window
         {
             paths.Clear();
             RefreshResults();
-            status.Text = "Filename changed. Search again or browse to an executable.";
+            status.Text = ExecutableFileSearch.IsName(name.Text.Trim()) ? "Filename ready. Search or browse to the executable." :
+                string.IsNullOrWhiteSpace(name.Text) ? "Enter an exact .exe filename to search, or browse directly." :
+                "Use an exact .exe filename, without a directory or wildcard.";
         };
         name.PreviewKeyDown += async (_, args) =>
         {
@@ -169,7 +180,13 @@ internal sealed class ExecutablePickerWindow : Window
             if (FocusDialog.Confirm(this, "Search accessible folders on all local fixed drives for this exact filename? This can be slow. Network and removable drives are excluded.", "Search local drives"))
                 await Search(ExecutableDiscovery.FixedRoots());
         };
-        stop.Click += (_, _) => pending?.Cancel();
+        stop.Click += (_, _) =>
+        {
+            if (pending is null) return;
+            stop.IsEnabled = false;
+            status.Text = "Cancelling search… Previous results remain available.";
+            pending.Cancel();
+        };
         browse.Click += (_, _) =>
         {
             var dialog = new OpenFileDialog { Filter = "Windows executables|*.exe", CheckFileExists = true };

@@ -21,10 +21,17 @@ internal sealed class ApplicationCatalogWindow : Window
             SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6) };
         header.Children.Add(new Label { Content = "Category", Target = category, Padding = new Thickness(0, 0, 0, 4) });
         header.Children.Add(category);
+        var sort = new ComboBox { ItemsSource = new[] { "Catalogue order", "Name A–Z", "Executable A–Z" },
+            SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6) };
+        header.Children.Add(new Label { Content = "Sort results", Target = sort, Padding = new Thickness(0, 0, 0, 4) });
+        header.Children.Add(sort);
+        bool updating = false;
         WorkspacePicker.Action(header, "Reset filters", "Refresh", () =>
         {
-            category.SelectedIndex = 0;
-            search.Clear();
+            updating = true;
+            try { category.SelectedIndex = 0; sort.SelectedIndex = 0; search.Clear(); }
+            finally { updating = false; }
+            Refresh();
             search.Focus();
         });
         var count = new TextBlock { TextWrapping = TextWrapping.Wrap };
@@ -38,17 +45,30 @@ internal sealed class ApplicationCatalogWindow : Window
         {
             if (list.SelectedItem is ApplicationPreset preset) { Result = preset; DialogResult = true; }
         });
+        var copyFilename = WorkspacePicker.Action(actions, "Copy filename", "Copy", () =>
+        {
+            if (list.SelectedItem is not ApplicationPreset preset) return;
+            try { Clipboard.SetText(preset.Executable); detail.Text = "Copied filename: " + preset.Executable; }
+            catch (Exception exception) { detail.Text = "Could not copy filename: " + exception.Message; }
+        });
         WorkspacePicker.Action(actions, "Cancel", "Close", () => DialogResult = false).IsCancel = true;
         void Selection()
         {
-            accept.IsEnabled = list.SelectedItem is ApplicationPreset;
+            accept.IsEnabled = copyFilename.IsEnabled = list.SelectedItem is ApplicationPreset;
             detail.Text = list.SelectedItem is ApplicationPreset preset ? "Selected: " + preset.Name + " · " + preset.Executable :
                 "Select an application to search for its installation.";
         }
         void Refresh()
         {
+            if (updating) return;
             var previous = list.SelectedItem as ApplicationPreset;
-            var matches = ApplicationCatalog.Search(search.Text, category.SelectedIndex <= 0 ? null : category.SelectedItem as string).ToArray();
+            var candidates = ApplicationCatalog.Search(search.Text, category.SelectedIndex <= 0 ? null : category.SelectedItem as string);
+            var matches = (sort.SelectedIndex switch
+            {
+                1 => candidates.OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase),
+                2 => candidates.OrderBy(item => item.Executable, StringComparer.OrdinalIgnoreCase),
+                _ => candidates
+            }).ToArray();
             list.ItemsSource = matches;
             list.SelectedItem = previous is not null && matches.Contains(previous) ? previous : null;
             count.Text = matches.Length == 0 ? "No matches. Change the category or clear the search." : $"{matches.Length} of {ApplicationCatalog.All.Count} catalogue entries";
@@ -57,6 +77,7 @@ internal sealed class ApplicationCatalogWindow : Window
         list.SelectionChanged += (_, _) => Selection();
         search.TextChanged += (_, _) => Refresh();
         category.SelectionChanged += (_, _) => Refresh();
+        sort.SelectionChanged += (_, _) => Refresh();
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         root.Children.Add(WorkspaceDialog.Surface(list, 4));

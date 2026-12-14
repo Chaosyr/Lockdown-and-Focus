@@ -83,6 +83,20 @@ internal static class FocusTasks
         return (alphabetical ? matches.OrderBy(task => task.TaskName, StringComparer.OrdinalIgnoreCase) : matches).ToArray();
     }
 
+    /// <summary>Creates an independent draft copy with a unique task name; no session state is copied.</summary>
+    /// <param name="task">Original authored task configuration.</param>
+    /// <param name="existing">Current draft tasks, including unsaved names.</param>
+    /// <returns>Copy with a new identity and independent tool collection.</returns>
+    internal static FocusTask DuplicateDraft(FocusTask task, IEnumerable<FocusTask> existing)
+    {
+        var names = existing.Select(item => item.TaskName.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string stem = (string.IsNullOrWhiteSpace(task.TaskName) ? "New task" : task.TaskName.Trim()) + " copy";
+        string label = stem;
+        for (int index = 2; names.Contains(label); index++)
+            label = stem + " " + index;
+        return task with { TaskName = label, Tools = task.Tools.Select(tool => tool with { }).ToArray() };
+    }
+
     /// <summary>Default display name when the operator does not supply one.</summary>
     internal const string DefaultDisplayName = "Someone";
 
