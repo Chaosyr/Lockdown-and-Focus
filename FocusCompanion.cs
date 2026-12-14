@@ -427,6 +427,8 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("OLED persimmon", "Near black", Default with { Background = "#120B08", Toolbar = "#201510", Selection = "#39261D", TextColor = "#FFF3E9", Accent = "#FFC39B", Separator = "#855F4B", Typography = new WorkspaceTypography("Rubik", "Barlow Condensed", "Iosevka", "Rubik", "Iosevka") }),
             ("OLED lunar violet", "Near black", Default with { Background = "#0E0A17", Toolbar = "#1B1429", Selection = "#2F2443", TextColor = "#F6EFFF", Accent = "#DAC1FF", Separator = "#70608C", Typography = new WorkspaceTypography("Plus Jakarta Sans", "Syne", "Victor Mono", "Plus Jakarta Sans", "Victor Mono") }),
             ("OLED silver", "Near black", Default with { Background = "#090B0E", Toolbar = "#15191F", Selection = "#282F38", TextColor = "#F3F6FA", Accent = "#D2DEEC", Separator = "#5C6878", Typography = new WorkspaceTypography("Geist", "Geist", "Geist Mono", "Geist", "Geist Mono") }),
+            ("Sandalwood folio", "Study", Default with { Background = "#261F19", Toolbar = "#342A22", Selection = "#493B30", TextColor = "#FFF4E5", Accent = "#F3D5AC", Separator = "#87705D", Typography = new WorkspaceTypography("Alegreya Sans", "Cormorant Garamond", "Aptos", "Source Serif 4", "Courier Prime") }),
+            ("OLED arctic plum", "Near black", Default with { Background = "#0C0B16", Toolbar = "#181727", Selection = "#2B2940", TextColor = "#F3F3FF", Accent = "#C5CCFF", Separator = "#65658A", Typography = new WorkspaceTypography("Figtree", "Space Grotesk", "Iosevka", "Figtree", "Iosevka") }),
             // Researcher season palette source: background, panel, card, foreground, accent and emphasis.
             ("Researcher S01", "Researcher", Default with { Background = "#102933", Toolbar = "#0A1E27", Selection = "#183B44", TextColor = "#F5F1DF", Accent = "#79D6CD", Separator = "#28555E", Typography = new WorkspaceTypography("Segoe UI", "Aptos Display", "Consolas", "Aptos", "Consolas") }),
             ("Researcher S02", "Researcher", Default with { Background = "#212D27", Toolbar = "#16211B", Selection = "#303D30", TextColor = "#FAF3DE", Accent = "#D4DD97", Separator = "#43533B", Typography = new WorkspaceTypography("Source Sans 3", "Alegreya Sans", "Source Code Pro", "Source Sans 3", "Source Code Pro") }),
@@ -784,6 +786,23 @@ internal sealed class FocusLocalStore
     {
         if (!value.IsValid) throw new ArgumentException("Invalid workspace settings.", nameof(value));
         Write(Path.Combine(DirectoryPath, "workspace.json"), value);
+    }
+
+    /// <summary>Loads explicit local advertising preferences without retaining request history.</summary>
+    internal BrowserAdPreferences LoadBrowserAdPreferences()
+    {
+        string path = Path.Combine(DirectoryPath, "browser-ad-block.json");
+        if (!File.Exists(path)) return BrowserAdPreferences.Default;
+        using var stream = File.OpenRead(path);
+        var value = JsonSerializer.Deserialize<BrowserAdPreferences>(stream);
+        return value is { IsValid: true } ? value : throw new FormatException("Invalid browser ad preferences.");
+    }
+
+    /// <summary>Atomically saves explicit advertising preferences only.</summary>
+    internal void SaveBrowserAdPreferences(BrowserAdPreferences value)
+    {
+        if (!value.IsValid) throw new ArgumentException("Invalid browser ad preferences.", nameof(value));
+        Write(Path.Combine(DirectoryPath, "browser-ad-block.json"), value);
     }
 
     /// <summary>Loads the global personal notebook lexicon, independently of task contents.</summary>

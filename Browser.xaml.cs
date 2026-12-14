@@ -80,7 +80,7 @@ public partial class Browser : UserControl, IDisposable
     {
         Status.Text = "Starting embedded browser…";
         string cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LockdownAndFocus_Cache");
-        var pending = environment ??= CoreWebView2Environment.CreateAsync(null, cache);
+        var pending = environment ??= CoreWebView2Environment.CreateAsync(null, cache, new CoreWebView2EnvironmentOptions { AreBrowserExtensionsEnabled = true });
         CoreWebView2Environment shared;
         try
         {
@@ -102,6 +102,7 @@ public partial class Browser : UserControl, IDisposable
         core.Profile.AreWebViewScriptApisEnabledForServiceWorkers = true;
         core.IsMuted = false;
         ApplyFocusRestrictions();
+        InitializeAdBlocking(core);
         core.NavigationStarting += (sender, args) =>
         {
             if (args.Uri != "about:blank" && !FocusTasks.TryWebUri(args.Uri, out _))
@@ -109,10 +110,13 @@ public partial class Browser : UserControl, IDisposable
                 args.Cancel = true;
                 Status.Text = "Unsupported navigation protocol. Use a normal HTTP(S) website.";
             }
+            else
+                StartAdNavigation(args.Uri, args.NavigationId);
         };
         core.SourceChanged += (_, _) =>
         {
             Address.Text = core.Source;
+            RefreshAdAddress(core.Source);
             RefreshRetainedIcon();
         };
         core.FaviconChanged += (_, _) => _ = RefreshFaviconAsync();
@@ -125,6 +129,7 @@ public partial class Browser : UserControl, IDisposable
             if (args.IsSuccess)
             {
                 _ = RefreshFaviconAsync();
+                await ApplyAdCosmeticsAsync();
                 if (nativeDarkSupported == false)
                     await ApplyFallbackDark();
             }
@@ -413,6 +418,7 @@ public partial class Browser : UserControl, IDisposable
         if (disposed)
             return;
         disposed = true;
+        ReleaseAdBlocking();
         Browse.Dispose();
     }
 }

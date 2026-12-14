@@ -12,14 +12,16 @@ Lockdown and Focus is a voluntary commitment device: it gives you a reason to pa
 | --- | --- |
 | Configuration | Create tasks, edit instructions and resources, search local task names and preview the selected task. |
 | Task home | Review your current objective, numerical goal, checklist, parked thoughts and available resources. |
-| Focus desk | Work with a larger timer, optional 5/10/15/25/45-minute sprints and quick progress actions. |
-| Websites | Open cached WebView2 tabs with dark rendering, navigation, zoom, mute and external-browser access. |
+| Focus desk | Work with a larger timer, optional preset or custom sprints, check-ins, milestones, and quick progress actions. |
+| Websites | Cached WebView2 tabs, dark rendering, local ad filtering, optional unpacked uBlock Origin/Lite integration, navigation, zoom, mute and external-browser access. |
 | Desktop applications | Launch or select compatible windows and choose among four presentation modes. |
-| Task checkpoints | Retain numerical progress, ordered checklist ticks, next actions and parked thoughts across sessions and restarts; edit notes beside your tools in a docked notebook. |
-| Appearance | Browse 100 themes, including 21 Researcher palettes, or customize six workspace colours. |
-| Session tools | Take voluntary breaks, configure check-ins, save resume notes and optionally record local session history. |
+| Task checkpoints | Retain goals, checklist ticks, next actions, definitions of done and independent parked thoughts across sessions. |
+| Writer's notebook | Multiple uncapped Markdown pages, opt-in formatted editing, split views, counts, local mixed-English spelling, bookmarks, find/replace, incremental autosaves, unlimited retained revisions and portable backups. |
+| Appearance | Browse 102 themes, including 21 Researcher palettes, with optional five-role typography, personal overrides, task palettes, favorites and theme exchange. |
+| Session tools | Voluntary breaks, contextual exit reflection, distraction parking, scratchpad, local ambient audio and opt-in session history. |
+| Workspace | Retained tab order, widths, groups, pinned resources and restorable addresses; explicit URL entry, reopening and layout profiles. |
 
-The interface uses a plain Fluent Dark design, icon-labelled tools, responsive dashboards and compact/full presentation. Native apps and websites retain their own appearance, apart from the browser's optional dark rendering.
+The interface uses a plain Fluent Dark design, icon-labelled tools, responsive dashboards and compact/full presentation. Native apps and websites retain their own appearance, apart from optional browser dark rendering and ad-slot hiding. No external browser or native application is filtered.
 
 ## Getting started
 
@@ -42,6 +44,10 @@ Returning to the same task during an active session preserves the session. Start
 ### Leaving a session
 
 Use **Configuration → Session → End session…** to return to task selection, or **Exit…** to close the application. Ordinary close requests also open exit verification. The review summarizes your progress, offers an optional resume note and then asks you to type a reflective statement. Completing a goal, saving a note or waiting out a timer is never required.
+
+## Browser ad filtering
+
+The built-in filter is enabled by default and works without downloading an extension. Use **Ads** in a browser tab to pause filtering for a site, disable it globally, hide recognized ad slots or import local domain lists. The supported uBO-style syntax is limited to exact hostname anchors and exceptions; it is not the full uBlock engine. For upstream filtering, **Ads → uBlock Origin / Lite…** can load a trusted, explicitly selected unpacked release into the shared WebView2 profile. Lite is recommended on modern Chromium runtimes. Installation and runtime compatibility are not guaranteed; see the [user guide](docs/USER_GUIDE.md#embedded-websites) for setup and limitations.
 
 ## Recovery and limitations
 
@@ -113,26 +119,3 @@ The source repository hosts the extended guides; distributed ZIPs include this R
 
 Licensed under [SML-1.0.0](https://stoatgames.icu/license-repository/licenses/sml-1-0-0/#content). See [LICENSE.md](LICENSE.md).
 
-Task workspaces also retain tab order and restorable addresses between sessions; use the tab manager or Resume last tab. Native documents require explicit reconnection. See the user guide for local data and restoration limits.
-
-During an active task, **Open URL…** opens a temporary embedded website from any view. The browser Page menu can duplicate the current address. Notebook supports Markdown formatting and an editable source with a live local preview, including pipe tables.
-
-Notebook Markdown combines GitHub-style tables, lists, alerts and references with Discord-style underline, spoilers and quotes using a pinned Markdig dependency. Double underscores underline; double asterisks bold. Rendering remains local.
-
-Optional micro-sprints, direct check-in actions and contextual exit reflections extend the existing voluntary focus tools. The original typed confirmation and independent recovery remain unchanged; no timer or progress requirement is introduced.
-
-Focus planning includes optional session intentions, retained definitions of done, recorded milestones, distraction parking, Markdown outlines and per-task pinned resource shortcuts.
-
-The work notebook includes local spelling assistance and is separate from the distraction parking lot. Legacy combined notes are preserved verbatim as notebook content.
-
-Notebook pages, local revision recovery, Markdown export, remembered layout and optional proportional scrolling are available alongside session-only reopening/timeline tools, task palettes and palette exchange.
-
-Long-form notebook pages and parking text have no artificial content length ceiling. Writer tools include dual source pages, find/replace, bookmarks, notebook backup/import, session scratchpad, layout presets, custom focus intervals, local ambient audio channels, resource groups and theme favorites.
-
-Themes include five local typography roles, independently customizable from sizing, with task overrides and portable theme files.
-
-Notebook supports side-by-side source and formatted preview, mirrored docking, mixed English spelling and a persistent personal dictionary.
-
-Notebook autosaves use immutable snapshots and incremental revision storage, with no history eviction.
-
-Theme typography is optional, with persistent per-role personal overrides and individually inheritable task font roles.

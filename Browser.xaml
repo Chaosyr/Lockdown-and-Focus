@@ -16,6 +16,18 @@
                 <Button local:WorkspaceIcons.Glyph="Forward" x:Name="ForwardButton" Content="Forward" Click="Forward_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False"/>
                 <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="ReloadButton" Content="Reload" Click="Reload_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False"/>
                 <CheckBox x:Name="ForceDarkToggle" Content="Force dark" IsChecked="True" IsEnabled="False" Click="ForceDark_Click" VerticalAlignment="Center" Margin="6,0,6,4" ToolTip="Force dark rendering on websites, including those without a native dark theme. Turn off for a site that renders poorly."/>
+                <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Advertising controls">
+                    <MenuItem x:Name="AdMenu" Header="Ads: starting…" IsEnabled="False" SubmenuOpened="AdMenu_Opened">
+                        <MenuItem x:Name="AdEnabled" Header="Built-in request blocking" IsCheckable="True" Click="AdEnabled_Click"/>
+                        <MenuItem x:Name="AdCosmetic" Header="Hide recognizable ad slots" IsCheckable="True" Click="AdCosmetic_Click"/>
+                        <MenuItem x:Name="AdException" Header="Pause built-in blocking on this site" Click="AdException_Click"/>
+                        <MenuItem Header="Manage built-in filters…" Click="AdManage_Click"/>
+                        <Separator/>
+                        <MenuItem Header="uBlock Origin / Lite…" Click="AdExtension_Click"/>
+                        <Separator/>
+                        <MenuItem x:Name="AdCount" Header="0 built-in requests blocked" IsEnabled="False"/>
+                    </MenuItem>
+                </Menu>
                 <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Page controls">
                     <MenuItem Header="_Page">
                         <MenuItem local:WorkspaceIcons.Glyph="Volume" x:Name="MuteItem" Header="Mute this tab" Click="Mute_Click" IsEnabled="False"/>

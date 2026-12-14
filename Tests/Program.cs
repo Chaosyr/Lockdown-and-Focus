@@ -151,6 +151,24 @@ Check(!(writerTypography with { Code = "https://example.com/font#Code" }).IsVali
 Check(WorkspacePreferences.Palettes.All(theme => theme.Colors.Typography.IsValid) &&
     WorkspacePreferences.Palettes.Single(theme => theme.Name == "OLED terminal").Colors.Typography.Source == "Consolas",
     "theme font role presets");
+var adImport = BrowserAdRules.Parse(new[] { "! comment", "0.0.0.0 ad.example", "||ads.example^", "@@||allowed.ads.example^", "||bad.example^$image", "example.org##.banner" });
+Check(adImport.Blocked.SequenceEqual(new[] { "ad.example", "ads.example" }) &&
+    adImport.Allowed.SequenceEqual(new[] { "allowed.ads.example" }) && adImport.Rejected == 2, "supported ad rules and explicit unsupported counts");
+var adPreferences = BrowserAdPreferences.Default with { CustomDomains = adImport.Blocked, AllowedDomains = adImport.Allowed, Exceptions = new[] { "paused.example" } };
+var adRules = new BrowserAdRules(adPreferences);
+Check(adPreferences.IsValid && adRules.ShouldBlock("news.example", "https://cdn.doubleclick.net/ad", false) &&
+    adRules.ShouldBlock("news.example", "https://sub.ads.example/ad", false), "advertising suffix matching");
+Check(!adRules.ShouldBlock("news.example", "https://notdoubleclick.net/ad", false) &&
+    !adRules.ShouldBlock("news.example", "https://doubleclick.net.evil.example/ad", false) &&
+    !adRules.ShouldBlock("news.example", "https://allowed.ads.example/ad", false) &&
+    !adRules.ShouldBlock("sub.paused.example", "https://doubleclick.net/ad", false) &&
+    !adRules.ShouldBlock("news.example", "https://doubleclick.net/ad", true) &&
+    !adRules.ShouldBlock("doubleclick.net", "https://doubleclick.net/ad", false) &&
+    !new BrowserAdRules(adPreferences with { Enabled = false }).ShouldBlock("news.example", "https://doubleclick.net/ad", false),
+    "ad exceptions, navigation and same-host safeguards");
+Check(BrowserAdRules.NormalizeDomain("HTTPS://example.org/") is null &&
+    BrowserAdRules.NormalizeDomain("*.example.org") is null && BrowserAdRules.NormalizeDomain("127.0.0.1") is null &&
+    BrowserAdRules.NormalizeDomain("Ads.Example.") == "ads.example", "ad domain validation");
 var sample = FocusTasks.Parse(FocusTasks.Example);
 Check(sample.Tasks.Count == 2 && sample.Problems.Count == 0, "sample tasks");
 var quoted = FocusTasks.Parse("Study,[Dictionary:https://example.com],\"Read, then write\",");
@@ -259,6 +277,12 @@ try
 {
     var store = new FocusLocalStore(historyDir);
     Check(!Directory.Exists(historyDir), "store constructor is read only");
+    Check(store.LoadBrowserAdPreferences().Enabled && !Directory.Exists(historyDir), "default ad preferences do not write on read");
+    store.SaveBrowserAdPreferences(adPreferences);
+    var savedAdPreferences = store.LoadBrowserAdPreferences();
+    Check(savedAdPreferences.Enabled && savedAdPreferences.CustomDomains.SequenceEqual(adPreferences.CustomDomains) &&
+        savedAdPreferences.AllowedDomains.SequenceEqual(adPreferences.AllowedDomains) &&
+        savedAdPreferences.Exceptions.SequenceEqual(adPreferences.Exceptions), "ad preference persistence");
     Check(store.LoadNotebookDictionary().Count == 0, "missing dictionary defaults empty");
     var words = NotebookDictionary.ReadWords(new[] { "Neologism", "neologism", "e’er", "e'er", "þæt", "# comment", "two words" }, out int rejected);
     Check(words.Count == 3 && rejected == 1 && NotebookDictionary.Accepts("NEOLOGISM", words) &&
@@ -644,7 +668,7 @@ try
         "explicit clear removes journal and keeps current content");
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
-Check(WorkspacePreferences.Palettes.Count == 100 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+Check(WorkspacePreferences.Palettes.Count == 102 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
 
@@ -657,8 +681,8 @@ Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && 
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 
 Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Researcher") == 21, "complete Researcher collection");
-Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Study") == 19 &&
-    WorkspacePreferences.Palettes.Count(palette => palette.Category == "Near black") == 19,
+Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Study") == 20 &&
+    WorkspacePreferences.Palettes.Count(palette => palette.Category == "Near black") == 20,
     "complete study and near-black collections");
 var researcherFirst = WorkspacePreferences.Palettes.Single(palette => palette.Name == "Researcher S01").Colors;
 Check(researcherFirst.Background == "#102933" && researcherFirst.Toolbar == "#0A1E27" && researcherFirst.Selection == "#183B44" && researcherFirst.TextColor == "#F5F1DF" && researcherFirst.Accent == "#79D6CD" && researcherFirst.Separator == "#28555E", "Researcher source role mapping");

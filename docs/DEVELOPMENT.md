@@ -16,7 +16,10 @@ The project uses C#, WPF and WebView2. The app is a voluntary task-oriented focu
 | FocusProgressWindow.cs, FocusHistoryWindow.cs | Checkpoint editing and history. |
 | WorkspacePreferencesWindow.cs, WorkspacePalettePicker.cs | Appearance, sizing, visibility and behavior drafts, palette selection and preview. |
 | WorkspaceDashboard.cs, WorkspaceDialog.cs, WorkspaceIcons.cs, ToolIcons.cs, EditorRowDrag.cs | Shared layout, dialog styling, local icons and row-ordering UI. |
-| Browser.xaml / .cs | WebView2 navigation, appearance, popups and per-tab controls. |
+| Browser.xaml / .cs, Browser.AdBlocking.cs, Browser.AdExtensions.cs, BrowserAdRules.cs | Shared WebView2 environment, navigation, dark rendering, popups, local domain rules, reversible cosmetic filtering and explicit extension lifecycle. |
+| MainWindow.NotebookWorkspace.cs, MainWindow.NotebookEditing.cs, MainWindow.NotebookSaving.cs, MainWindow.WriterTools.cs, NotebookWorkspace.cs | Page identity, editing modes, pane-aware tools, immutable snapshots and revision recovery. |
+| NotebookMarkdown.cs, NotebookMarkdownParser.cs, NotebookMarkup.cs, NotebookDictionary.cs, NotebookSpellingWorker.cs | Local Markdown rendering, statistics, prose-only spelling projection and worker-based native spelling. |
+| WorkspaceFonts.cs, MainWindow.NotebookOrientation.cs | Local font resolution and independent notebook layout. |
 | Apps.xaml / .cs, EmbeddedWindowHost.cs, VirtualWindowPresentation.cs, GraphicsPreview.cs, RunningApplications.cs, NativeWindowDiagnostics.cs | Explicit application selection and presentation lifecycle. |
 | FocusExitPrompts.cs, FocusExitReview.cs, ConfirmExit.xaml / .cs, FocusDialog.cs | Reflective exit review, verification and confirmations. |
 | FocusKeyboardHook.cs, FocusShortcutRules.cs, StartupPreference.cs | Optional foreground-scoped session behavior and ordinary startup preference. |
@@ -32,9 +35,15 @@ Focus data lives under `%LOCALAPPDATA%\LockdownAndFocus\Focus`. The local store 
 
 | File pattern | Data |
 | --- | --- |
-| `workspace.json` | Accepted workspace colors, sizing, visibility and future-session preferences. |
+| `workspace.json` | Accepted colors, typography/optional overrides, sizing, visibility and future-session preferences. |
 | `last-task.json` | Last explicitly started task name; not a session-resume instruction. |
-| `task-checkpoint-<hash>.json` | Accepted goal/units/count/objective/check-in preference, ordered checklist and parking text. |
+| `task-checkpoint-<hash>.json` | Accepted goals, checklist, independent parking text, notebook pages, bookmarks and revision head. |
+| `task-notebook-revisions-<hash>/` | Immutable linked revision batches; no automatic history eviction. |
+| `task-workspace-<hash>.json` | Ordered retained tab descriptors and last-used index, not native HWNDs or browser forms. |
+| `notebook-layout.json` | Sidebar geometry, orientation and split proportions. |
+| `notebook-dictionary.json` | Explicit personal English vocabulary. |
+| `theme-favorites.json`, `task-palette-<hash>.json` | Local favorites and task-specific colors/optional typography. |
+| `browser-ad-block.json` | Global built-in ad settings and explicit domain rules/exceptions; no request log. |
 | `checklist-<hash>.json` | Reusable unchecked descriptions, independent of retained ticks. |
 | `preset-<hash>.json` | Explicit reusable goal and reminder/break preferences. |
 | `handoff-<hash>.json` | Explicit saved resume note and timestamp. |
@@ -43,7 +52,17 @@ Focus data lives under `%LOCALAPPDATA%\LockdownAndFocus\Focus`. The local store 
 
 Legacy templates and presets supply defaults when a retained checkpoint does not exist. A saved empty checkpoint is authoritative; do not resurrect its template. A saved resume note overrides the retained objective at new-session initialization. Task names identify checkpoint ownership, so non-case-only renames require explicit migration if ever implemented.
 
-History consent, active sprint/break/clock state, cached views and browsing/input activity do not belong in task checkpoints. Notes do not belong in history. Deleting history leaves task data intact. Keep local data failures visible and nonblocking for exit. Avoid schema changes unless needed; theme identity is derived from the six accepted RGB values.
+History consent, active sprint/break/clock state, live cached views and browsing/input activity do not belong in task checkpoints. Explicit restorable resource addresses belong in the separate task-workspace descriptor. Notes do not belong in history. Deleting history leaves task data intact. Keep local data failures visible and nonblocking for exit. Avoid schema changes unless needed; theme identity is derived from the six accepted RGB values.
+
+## Browser filtering and extension lifecycle
+
+The pure domain matcher is linked into the regression executable. It treats domain suffixes on label boundaries, rejects unsupported filter syntax, gives explicit allows priority, and leaves document navigation intact. The WebView2 adapter intercepts document-origin subresources, supplies empty responses and applies reversible CSS. Global local settings are shared by live tabs; no request log or automatic list fetch is retained. Disposal removes native and static subscriptions.
+
+The shared environment enables WebView2 extensions using `AreBrowserExtensionsEnabled`. The profile API installs only an explicitly chosen extracted extension. Upstream files are not vendored, relicensed or modified; a name check is not provenance verification. The profile's native extension store owns enabled state. Keep the main navigation protocol policy intact; extension toolbar and settings pages are not implemented. Extension compatibility and WebView2 process-option conflicts must be tested on Windows. No extension operation may gate session exit or recovery.
+
+## Notebook persistence
+
+Automatic checkpoint saves use a single worker over immutable snapshots. Migration writes a revision batch before atomically updating the head; prior committed batches are not rewritten. Empty history is not accepted as implicit deletion. The whole Focus directory is required for complete backup including history. Loading history still reads all committed batches. Older builds cannot reconstruct the new journal. Source remains authoritative; formatted edits are mapped to safe source spans rather than lossy document conversion.
 
 ## Build and packaging
 
@@ -70,4 +89,3 @@ Use review branches and pull requests for substantive changes; keep related chan
 
 Run both build configurations, the standalone regression executable, packaging and the manual Windows matrix in TESTING.md before claiming qualification. Test the actual desktop backend and architecture being advertised. HTML/CSS/SVG previews illustrate layout and are not WPF runtime evidence. A successful build does not certify native window restoration or recovery; report these separately.
 
-- `task-workspace-<hash>.json` stores validated ordered tab descriptors and a last-used index, separately from task progress and history. No HWNDs, process identities, capture consent or browser form state. The same atomic write path is used, with unchanged snapshots skipped and a five-second periodic checkpoint plus transition flush. Configured resources reconcile against current CSV; temporary documents require a still-configured executable and explicit native selection.
