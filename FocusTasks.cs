@@ -17,7 +17,7 @@ public sealed record FocusTool(string Name, string Target, bool IsWebsite);
 /// <param name="TaskName">Task name.</param>
 /// <param name="Tools">Configured tools in display order.</param>
 /// <param name="Instructions">Task instructions.</param>
-/// <param name="BrowserIcon">Legacy browser icon path, retained for compatibility.</param>
+/// <param name="BrowserIcon">Optional browser executable or icon path used for website tabs.</param>
 public sealed record FocusTask(string TaskName, IReadOnlyList<FocusTool> Tools, string Instructions, string BrowserIcon);
 
 /// <summary>

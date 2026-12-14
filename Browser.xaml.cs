@@ -84,6 +84,10 @@ public partial class Browser : UserControl, IDisposable
         if (disposed)
             throw new ObjectDisposedException(nameof(Browser));
         var core = Browse.CoreWebView2;
+        core.Profile.PreferredTrackingPreventionLevel = CoreWebView2TrackingPreventionLevel.Basic;
+        core.Profile.AreWebViewScriptApisEnabledForServiceWorkers = true;
+        core.IsMuted = false;
+        ApplyFocusRestrictions();
         core.NavigationStarting += (_, args) =>
         {
             if (args.Uri != "about:blank" && !FocusTasks.TryWebUri(args.Uri, out _))
@@ -220,6 +224,22 @@ public partial class Browser : UserControl, IDisposable
             changingDark = false;
             if (!disposed)
                 ForceDarkToggle.IsEnabled = true;
+        }
+    }
+
+    /// <summary>Applies optional browser-only restrictions without modifying Windows recovery shortcuts.</summary>
+    internal void ApplyFocusRestrictions()
+    {
+        if (disposed || Browse.CoreWebView2 is not { } core)
+            return;
+        try
+        {
+            core.Settings.AreDefaultContextMenusEnabled = !owner.FocusRestrictionsEnabled;
+            core.Settings.AreBrowserAcceleratorKeysEnabled = !owner.FocusRestrictionsEnabled;
+        }
+        catch (Exception exception)
+        {
+            Status.Text = "Browser preference unavailable: " + exception.Message;
         }
     }
 

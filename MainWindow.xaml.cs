@@ -34,6 +34,8 @@ public partial class MainWindow : Window
     private bool allowClose;
     /// <summary>Prevents duplicate exit prompts during a close request.</summary>
     private bool exitPending;
+    /// <summary>Whether optional browser restrictions remain active in this focus session.</summary>
+    internal bool FocusRestrictionsEnabled { get; private set; } = true;
 
     /// <summary>Initializes the recoverable workspace without global hooks or automatic app launches.</summary>
     public MainWindow()
@@ -105,9 +107,12 @@ public partial class MainWindow : Window
             ClearTabs();
             activeTask = task;
             session.Restart();
+            FocusRestrictionsEnabled = true;
+            ReleaseRestrictionsButton.IsEnabled = true;
+            ReleaseRestrictionsButton.Content = "Disable focus restrictions…";
             foreach (FocusTool tool in task.Tools)
             {
-                var button = new Button { Content = tool.Name, Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 6, 0), ToolTip = tool.Target };
+                var button = CreateToolButton(tool.Name, tool.IsWebsite ? task.BrowserIcon : tool.Target, tool.Target);
                 string key = Guid.NewGuid().ToString("N");
                 button.Click += (_, _) => OpenTool(key, tool, button);
                 WhitelistIcons.Children.Add(button);
@@ -129,6 +134,39 @@ public partial class MainWindow : Window
     /// <param name="text">Task text.</param>
     /// <returns>Personalized instructions.</returns>
     private string Personalize(string text) => text.Replace("%PreficedToBeCalled%", string.IsNullOrWhiteSpace(activeName) ? "there" : activeName);
+
+    /// <summary>Creates a labelled toolbar button with an optional associated file icon.</summary>
+    /// <param name="name">Visible tool title.</param>
+    /// <param name="iconPath">Optional executable or icon file.</param>
+    /// <param name="target">Tool destination shown as a tooltip.</param>
+    /// <returns>Keyboard-accessible toolbar button.</returns>
+    private static Button CreateToolButton(string name, string? iconPath, string target)
+    {
+        var panel = new StackPanel { Orientation = Orientation.Horizontal };
+        if (ToolIcons.Read(iconPath) is { } icon)
+            panel.Children.Add(new Image { Source = icon, Width = 24, Height = 24, Margin = new Thickness(0, 0, 6, 0) });
+        panel.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+        var button = new Button { Content = panel, Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 6, 0), ToolTip = target };
+        System.Windows.Automation.AutomationProperties.SetName(button, name);
+        return button;
+    }
+
+    /// <summary>Releases optional browser restrictions for the remainder of the current session.</summary>
+    private void ReleaseRestrictions_Click(object sender, RoutedEventArgs e)
+    {
+        if (activeTask is null || !FocusRestrictionsEnabled)
+            return;
+        if (MessageBox.Show(this, "Disable optional browser restrictions for the rest of this session? They cannot be re-enabled until a new session begins.",
+            "Disable focus restrictions", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            return;
+        FocusRestrictionsEnabled = false;
+        ReleaseRestrictionsButton.IsEnabled = false;
+        ReleaseRestrictionsButton.Content = "Focus restrictions disabled";
+        foreach (var entry in tabs.Values)
+            if (entry.View is Browser browser)
+                browser.ApplyFocusRestrictions();
+        Status.Text = "Optional browser restrictions disabled for this session. Typed exit and emergency recovery remain available.";
+    }
 
     /// <summary>Opens a configured tool, retaining an existing browser view when possible.</summary>
     /// <param name="key">Unique tab identity.</param>
@@ -165,15 +203,15 @@ public partial class MainWindow : Window
             request.Handled = true;
             return;
         }
-        if (!request.IsUserInitiated || tabs.Count >= 32 || (request.Uri != "about:blank" && !FocusTasks.TryWebUri(request.Uri, out _)))
+        if (tabs.Count >= 32 || (request.Uri != "about:blank" && !FocusTasks.TryWebUri(request.Uri, out _)))
         {
             request.Handled = true;
-            Status.Text = "A non-user-initiated, unsupported, or excessive popup was declined. Open the page externally if needed.";
+            Status.Text = "An unsupported or excessive popup was declined. Open the page externally if needed.";
             return;
         }
         var popup = new Browser(this, null, "New tab");
         string key = Guid.NewGuid().ToString("N");
-        var button = new Button { Content = "New tab", Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 6, 0) };
+        var button = CreateToolButton("New tab", activeTask.BrowserIcon, request.Uri);
         button.Click += (_, _) => ShowView(popup);
         tabs.Add(key, (popup, button));
         WhitelistIcons.Children.Add(button);
@@ -184,9 +222,13 @@ public partial class MainWindow : Window
             if (closing || !tabs.ContainsKey(key))
                 return;
             request.NewWindow = popup.Browse.CoreWebView2;
+            popup.Browse.CoreWebView2.WindowCloseRequested += (_, _) => Dispatcher.BeginInvoke(new Action(() => ClosePopup(key)));
             popup.Browse.CoreWebView2.DocumentTitleChanged += (_, _) =>
             {
-                button.Content = popup.Browse.CoreWebView2.DocumentTitle;
+                string title = popup.Browse.CoreWebView2.DocumentTitle;
+                if (button.Content is StackPanel panel && panel.Children.OfType<TextBlock>().FirstOrDefault() is { } label)
+                    label.Text = title;
+                System.Windows.Automation.AutomationProperties.SetName(button, title);
                 button.MaxWidth = 240;
             };
         }
@@ -205,6 +247,20 @@ public partial class MainWindow : Window
         {
             request.Handled = true;
         }
+    }
+
+    /// <summary>Removes a browser popup when its own page requests closure.</summary>
+    /// <param name="key">Popup tab identity.</param>
+    private void ClosePopup(string key)
+    {
+        if (!tabs.TryGetValue(key, out var entry) || entry.View is not Browser { IsPopup: true } popup)
+            return;
+        tabs.Remove(key);
+        WhitelistIcons.Children.Remove(entry.Button);
+        if (ReferenceEquals(MainContentFrame.Content, popup))
+            ShowSelector();
+        try { popup.Dispose(); }
+        catch (Exception exception) { Debug.WriteLine("Popup cleanup: " + exception.Message); }
     }
 
     /// <summary>Closes cached views, including WebView2 resources, without terminating other programs.</summary>
@@ -284,6 +340,7 @@ public partial class MainWindow : Window
             return;
         session.Reset();
         activeTask = null;
+        ReleaseRestrictionsButton.IsEnabled = false;
         ClearTabs();
         InstructionsTitle.Text = "Choose a task";
         InstructionsTextBlock.Text = "Select a task to begin.";
