@@ -1374,9 +1374,9 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Returns to an existing tab for the same verified document instead of acquiring it twice.</summary>
-    internal bool ShowTrackedApplication(RunningApplications.Entry entry)
+    internal bool ShowTrackedApplication(RunningApplications.Entry entry, Apps? except = null)
     {
-        var existing = tabs.Values.Select(tab => tab.View).OfType<Apps>().FirstOrDefault(app => app.TracksWindow(entry));
+        var existing = tabs.Values.Select(tab => tab.View).OfType<Apps>().FirstOrDefault(app => !ReferenceEquals(app, except) && app.TracksWindow(entry));
         if (existing is null)
             return false;
         ShowView(existing);
@@ -1398,7 +1398,7 @@ public partial class MainWindow : Window
         Button? button = null;
         try
         {
-            application.InitializeAdditionalWindow(entry);
+            application.InitializeAdditionalWindow(entry, title);
             button = CreateToolButton(name, path, path);
             button.MaxWidth = 260;
             button.ToolTip = name;

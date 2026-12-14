@@ -17,6 +17,8 @@ public partial class Apps : UserControl, IDisposable
     internal bool IsAdditionalWindow { get; private set; }
     /// <summary>Exact configured executable path.</summary>
     private readonly string path;
+    /// <summary>Original configured tool label, independent of additional document captions.</summary>
+    private string resourceTitle;
     /// <summary>Dedicated native surface for the current tab.</summary>
     private readonly EmbeddedWindowHost host = new();
     /// <summary>Local preference store; no presentation choices are written until requested.</summary>
@@ -69,6 +71,7 @@ public partial class Apps : UserControl, IDisposable
     {
         InitializeComponent();
         this.path = path;
+        resourceTitle = title;
         Title.Text = title;
         ApplicationIcon.Content = WorkspaceIcons.Resource(ToolIcons.Read(path), false);
         Target.Text = path;
@@ -361,11 +364,11 @@ public partial class Apps : UserControl, IDisposable
                 return;
             if (Window.GetWindow(this) is MainWindow workspace)
             {
-                if (workspace.ShowTrackedApplication(chosen))
+                if (workspace.ShowTrackedApplication(chosen, this))
                     return;
                 if (additional)
                 {
-                    workspace.OpenAdditionalApplication(this, path, Title.Text, chosen);
+                    workspace.OpenAdditionalApplication(this, path, resourceTitle, chosen);
                     return;
                 }
             }
@@ -398,14 +401,18 @@ public partial class Apps : UserControl, IDisposable
         RunningApplications.Matches(process, path, processStarted) && process.Id == entry.Id;
 
     /// <summary>Initializes a new session-local tab before it becomes visible; no launch or attachment occurs here.</summary>
-    internal void InitializeAdditionalWindow(RunningApplications.Entry entry)
+    internal void InitializeAdditionalWindow(RunningApplications.Entry entry, string originalTitle)
     {
         if (process is not null || disposed || releasingPermanently)
             throw new InvalidOperationException("This tab already owns a selection.");
-        using var candidate = Process.GetProcessById(entry.Id);
+        var candidate = Process.GetProcessById(entry.Id);
         if (!RunningApplications.Matches(candidate, path, entry.StartTime) || !RunningApplications.IsCandidate(entry.Handle, entry.Id))
+        {
+            candidate.Dispose();
             throw new InvalidOperationException("The selected document is no longer available.");
-        process = Process.GetProcessById(entry.Id);
+        }
+        process = candidate;
+        resourceTitle = originalTitle;
         processStarted = entry.StartTime;
         preferredWindow = entry.Handle;
         IsAdditionalWindow = true;
