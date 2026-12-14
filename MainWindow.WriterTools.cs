@@ -419,8 +419,8 @@ public partial class MainWindow
                 Content = entries, IsExpanded = !string.IsNullOrWhiteSpace(group.Key), Margin = new Thickness(0, 4, 0, 4) });
         }
         panel.Children.Add(new Button { Content = "Done", IsCancel = true });
-        if (WorkspaceDialog.Show(dialog, this) == true && !closing && activeTask is not null && chosen is { } button && retainedTabs.ContainsKey(button))
-            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, button));
+        if (WorkspaceDialog.Show(dialog, this) == true && !closing && activeTask is not null && chosen is { } selectedButton && retainedTabs.ContainsKey(selectedButton))
+            selectedButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, selectedButton));
     }
 
     /// <summary>Stops and releases one explicitly loaded local audio channel.</summary>
