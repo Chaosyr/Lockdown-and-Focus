@@ -623,6 +623,11 @@ public partial class MainWindow : Window
         var match = tabs.FirstOrDefault(pair => ReferenceEquals(pair.Value.View, MainContentFrame.Content));
         if (match.Key is null)
             return;
+        if (match.Value.View is Apps app && !app.Deactivate())
+        {
+            Status.Text = "Could not release the application. Retry Release to desktop before closing its tab.";
+            return;
+        }
         ShowView(null);
         if (match.Value.View is IDisposable disposable)
         {

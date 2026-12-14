@@ -165,3 +165,7 @@ The original author noted that the application was initially vibe-coded over app
 ### Interactive task manager
 
 Edit tasks opens a structured form for valid CSV, with task creation/removal, instructions, icon browsing, website/application associations and web shortcuts for Notion, Word and PowerPoint. Apply saves through the existing validated CSV editor, preserving conflict detection and backups. Invalid existing records open the raw editor for repair rather than discarding rows.
+
+### Desktop application recovery
+
+The running-window picker lists individual visible windows, not just one per process. This is intended to improve Word, PowerPoint and Notion compatibility; these applications still require Windows qualification. Refresh embedding reattaches without restarting the task. Close and relaunch requests normal closure and waits up to 30 seconds for process exit; it never force-kills the process, and may require manual closure for multi-document or background applications. If a single-instance launcher hands off to another process, explicitly choose the resulting window. Web alternatives are available in the task editor.

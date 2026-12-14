@@ -18,6 +18,14 @@ public partial class Apps : UserControl, IDisposable
     private readonly EmbeddedWindowHost host = new();
     /// <summary>Process directly launched or explicitly selected for this tab.</summary>
     private Process? process;
+    /// <summary>Creation time of the chosen process.</summary>
+    private DateTime processStarted;
+    /// <summary>Specific selected window, retained across tab changes.</summary>
+    private IntPtr preferredWindow;
+    /// <summary>Periodic health check while the tab is visible.</summary>
+    private readonly DispatcherTimer healthTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    /// <summary>Whether a user-requested graceful restart is pending.</summary>
+    private bool restarting;
     /// <summary>Cancellation for pending window discovery.</summary>
     private CancellationTokenSource? discovery;
     /// <summary>Whether the view has been released.</summary>
@@ -46,6 +54,7 @@ public partial class Apps : UserControl, IDisposable
             if (selected && !disposed && process is not null && discovery is null)
                 Dispatcher.BeginInvoke(new Action(() => _ = AttachAsync()), DispatcherPriority.Loaded);
         };
+        healthTimer.Tick += (_, _) => CheckHost();
         Unloaded += (_, _) => Deactivate();
     }
 
@@ -54,6 +63,7 @@ public partial class Apps : UserControl, IDisposable
     {
         selected = true;
         manuallyReleased = false;
+        healthTimer.Start();
         if (IsLoaded && !disposed && process is not null && discovery is null)
             Dispatcher.BeginInvoke(new Action(() => _ = AttachAsync()), DispatcherPriority.Loaded);
     }
@@ -61,7 +71,7 @@ public partial class Apps : UserControl, IDisposable
     /// <summary>Starts or reattaches the selected directly launched program.</summary>
     private async void Launch_Click(object sender, RoutedEventArgs e)
     {
-        if (disposed || discovery is not null)
+        if (disposed || discovery is not null || restarting)
             return;
         manuallyReleased = false;
         try
@@ -80,6 +90,8 @@ public partial class Apps : UserControl, IDisposable
                 return;
             host.Detach();
             process?.Dispose();
+            process = null;
+            preferredWindow = IntPtr.Zero;
             process = Process.Start(new ProcessStartInfo(path)
             {
                 UseShellExecute = false,
@@ -87,6 +99,7 @@ public partial class Apps : UserControl, IDisposable
             });
             if (process is null)
                 throw new InvalidOperationException("The application did not return a process.");
+            processStarted = process.StartTime;
             await AttachAsync();
         }
         catch (Exception exception)
@@ -98,7 +111,7 @@ public partial class Apps : UserControl, IDisposable
     /// <summary>Allows explicit selection of a running instance of the exact configured executable.</summary>
     private async void Attach_Click(object sender, RoutedEventArgs e)
     {
-        if (disposed || discovery is not null || host.IsAttached)
+        if (disposed || discovery is not null || restarting || host.IsAttached)
             return;
         manuallyReleased = false;
         try
@@ -125,7 +138,7 @@ public partial class Apps : UserControl, IDisposable
             if (dialog.ShowDialog() != true || list.SelectedItem is not RunningApplications.Entry chosen)
                 return;
             Process selected = Process.GetProcessById(chosen.Id);
-            if (!RunningApplications.Matches(selected, path, chosen.StartTime))
+            if (!RunningApplications.Matches(selected, path, chosen.StartTime) || !RunningApplications.IsCandidate(chosen.Handle, chosen.Id))
             {
                 selected.Dispose();
                 throw new InvalidOperationException("The selected process changed or is no longer accessible.");
@@ -134,6 +147,8 @@ public partial class Apps : UserControl, IDisposable
             catch { selected.Dispose(); throw; }
             process?.Dispose();
             process = selected;
+            processStarted = chosen.StartTime;
+            preferredWindow = chosen.Handle;
             await AttachAsync();
         }
         catch (Exception exception)
@@ -145,12 +160,14 @@ public partial class Apps : UserControl, IDisposable
     /// <summary>Waits for a selected process window without blocking the dispatcher.</summary>
     private async Task AttachAsync()
     {
-        if (disposed || !selected || manuallyReleased || !IsLoaded || discovery is not null || process is null || host.IsAttached)
+        if (disposed || !selected || manuallyReleased || !IsLoaded || discovery is not null || process is null || host.IsAttached || restarting)
             return;
         using var source = new CancellationTokenSource();
         discovery = source;
         LaunchButton.IsEnabled = false;
         AttachButton.IsEnabled = false;
+        RefreshButton.IsEnabled = false;
+        RestartButton.IsEnabled = false;
         Status.Text = "Looking for a compatible main window…";
         try
         {
@@ -168,11 +185,23 @@ public partial class Apps : UserControl, IDisposable
                     return;
                 if (launched.HasExited)
                     break;
-                launched.Refresh();
-                IntPtr handle = launched.MainWindowHandle;
+                if (!RunningApplications.Matches(launched, path, processStarted))
+                    break;
+                IntPtr handle = preferredWindow;
+                if (!RunningApplications.IsCandidate(handle, launched.Id))
+                {
+                    var windows = RunningApplications.Windows(launched.Id);
+                    if (windows.Count > 1)
+                    {
+                        Status.Text = "Multiple windows found. Choose the exact document or window using Embed running application.";
+                        return;
+                    }
+                    handle = windows.Count == 1 ? windows[0].Handle : IntPtr.Zero;
+                }
                 if (handle != IntPtr.Zero && host.IsReady)
                 {
                     host.Attach(handle, launched.Id);
+                    preferredWindow = handle;
                     DetachButton.IsEnabled = true;
                     Status.Text = "Application embedded. Switching tabs or releasing it restores its desktop window.";
                     return;
@@ -198,6 +227,8 @@ public partial class Apps : UserControl, IDisposable
                 LaunchButton.IsEnabled = File.Exists(path);
                 AttachButton.IsEnabled = LaunchButton.IsEnabled && !host.IsAttached;
                 DetachButton.IsEnabled = host.IsAttached;
+                RefreshButton.IsEnabled = true;
+                RestartButton.IsEnabled = true;
                 if (source.IsCancellationRequested && selected && !manuallyReleased && IsLoaded && process is not null && !host.IsAttached)
                     Dispatcher.BeginInvoke(new Action(() => _ = AttachAsync()), DispatcherPriority.Loaded);
             }
@@ -209,6 +240,7 @@ public partial class Apps : UserControl, IDisposable
     internal bool Deactivate()
     {
         selected = false;
+        healthTimer.Stop();
         discovery?.Cancel();
         try
         {
@@ -233,6 +265,100 @@ public partial class Apps : UserControl, IDisposable
         // The tab is still selected; an explicit Launch action may embed it again.
         manuallyReleased = true;
         selected = true;
+    }
+
+    /// <summary>Clears a stale native handle without ending the task or acquiring another process.</summary>
+    private void CheckHost()
+    {
+        if (disposed || !selected || restarting || discovery is not null || !host.IsAttached || host.HasLiveChild)
+            return;
+        try
+        {
+            host.Detach();
+            DetachButton.IsEnabled = false;
+            AttachButton.IsEnabled = File.Exists(path);
+            Status.Text = "The embedded window changed or closed. Refresh embedding, select another window or relaunch.";
+        }
+        catch (Exception exception) { Status.Text = "Window restoration needs attention: " + exception.Message; }
+    }
+
+    /// <summary>Releases and reattaches the same selected window without closing the application or task.</summary>
+    private async void Refresh_Click(object sender, RoutedEventArgs e)
+    {
+        if (disposed || restarting || discovery is not null)
+            return;
+        if (!Deactivate())
+        {
+            selected = true;
+            healthTimer.Start();
+            return;
+        }
+        selected = true;
+        manuallyReleased = false;
+        healthTimer.Start();
+        if (process is null || process.HasExited)
+        {
+            Status.Text = "No live selected process. Launch or select a running application.";
+            return;
+        }
+        await AttachAsync();
+    }
+
+    /// <summary>Requests ordinary application closure so document save dialogs remain available; never kills a process.</summary>
+    private async void Restart_Click(object sender, RoutedEventArgs e)
+    {
+        if (disposed || restarting || discovery is not null)
+            return;
+        if (process is null || process.HasExited)
+        {
+            Launch_Click(sender, e);
+            return;
+        }
+        if (!FocusDialog.Confirm(Window.GetWindow(this), "Release this application and request normal closure? Save any unsaved work in the application's own dialogs. If it stays open, relaunch is cancelled.", "Close and relaunch"))
+            return;
+        if (!Deactivate())
+        {
+            selected = true;
+            healthTimer.Start();
+            return;
+        }
+        selected = true;
+        manuallyReleased = true;
+        restarting = true;
+        RestartButton.IsEnabled = false;
+        LaunchButton.IsEnabled = false;
+        AttachButton.IsEnabled = false;
+        RefreshButton.IsEnabled = false;
+        try
+        {
+            Process target = process;
+            if (!RunningApplications.Matches(target, path, processStarted) || !target.CloseMainWindow())
+            {
+                Status.Text = "Normal close was not accepted. Close the application yourself or select a window.";
+                return;
+            }
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            await target.WaitForExitAsync(timeout.Token);
+            if (!disposed && selected)
+            {
+                restarting = false;
+                Launch_Click(sender, e);
+            }
+        }
+        catch (OperationCanceledException) { if (!disposed) Status.Text = "The application remains open. No force quit was performed."; }
+        catch (Exception exception) { if (!disposed) Status.Text = "Restart unavailable: " + exception.Message; }
+        finally
+        {
+            restarting = false;
+            if (!disposed)
+            {
+                RestartButton.IsEnabled = discovery is null;
+                LaunchButton.IsEnabled = discovery is null && File.Exists(path);
+                AttachButton.IsEnabled = LaunchButton.IsEnabled && !host.IsAttached;
+                RefreshButton.IsEnabled = discovery is null;
+                if (selected) healthTimer.Start();
+            }
+        }
     }
 
     /// <inheritdoc/>

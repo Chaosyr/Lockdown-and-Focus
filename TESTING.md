@@ -37,3 +37,5 @@ Run the application on Windows with the .NET 10 SDK and WebView2 Runtime. No che
 - Verify ordinary exit review for an empty and partially completed checklist, with and without a numerical goal and parking lot. Return to task or cancel without changing session state; optionally save a handoff and verify it is available next session. Continue to the same fixed typed prompt. Verify emergency exit from either page, no-task exit, failed note storage, and Windows recovery are unaffected.
 
 - Verify interactive task creation, editing, deletion, application/icon browsing, web shortcuts, cancellation, CSV round-trip with commas and semicolons, malformed rows and external edit conflicts.
+
+- Word, PowerPoint and Notion: select exact document/window from multiple windows in one process; test open/save dialogs, new documents, DPI scaling, closing/recreating a window, refresh embedding, normal close cancellation and graceful relaunch. Do not claim native compatibility until these are tested on Windows. Check web alternatives and login flows separately.

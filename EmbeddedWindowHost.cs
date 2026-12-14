@@ -38,6 +38,9 @@ internal sealed class EmbeddedWindowHost : HwndHost
     internal bool IsReady => container != IntPtr.Zero;
     /// <summary>Whether an embedded window is currently tracked.</summary>
     internal bool IsAttached => child != IntPtr.Zero;
+    /// <summary>Whether the tracked child still exists in the original process and host.</summary>
+    internal bool HasLiveChild => IsAttached && IsWindow(child) && GetParent(child) == container &&
+        GetWindowThreadProcessId(child, out uint owner) != 0 && owner == (uint)processId;
 
     /// <summary>Creates a dedicated child window for WPF layout and clipping.</summary>
     /// <param name="hwndParent">WPF's native parent.</param>
