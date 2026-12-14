@@ -27,6 +27,9 @@ internal sealed class VirtualWindowPresentation : IDisposable
     private readonly Func<bool> identityMatches;
     private readonly DispatcherTimer timer;
     private readonly Bounds original;
+    /// <summary>Original native placement, including a maximized window's normal restore rectangle.</summary>
+    private readonly Placement originalPlacement;
+    private bool restoredMaximized;
     private Bounds aligned;
     private Bounds workspaceBounds;
     private bool moved;
@@ -53,12 +56,14 @@ internal sealed class VirtualWindowPresentation : IDisposable
         timer.Tick += CheckAlignment;
 
         if (workspaceHandle == IntPtr.Zero || GetWindowThreadProcessId(workspaceHandle, out uint owner) == 0 ||
-            owner != (uint)Environment.ProcessId || !IsNormalTarget() ||
-            GetForegroundWindow() != workspaceHandle)
-            throw new InvalidOperationException("Start alignment from the workspace with a normal, restored application window.");
-
-        if (!CompatibleDpi() || IsTopmost(workspaceHandle) || IsTopmost(target))
-            throw new NotSupportedException("Virtual embedding requires matching DPI awareness and non-topmost windows.");
+            owner != (uint)Environment.ProcessId || !IsUsableTarget())
+            throw new InvalidOperationException("Select a visible, enabled, independent, non-minimized application window.");
+        if (GetForegroundWindow() != workspaceHandle)
+            throw new InvalidOperationException("Return to Lockdown and Focus and choose Realign window.");
+        if (IsTopmost(workspaceHandle) || IsTopmost(target))
+            throw new NotSupportedException("Virtual embedding does not modify topmost windows.");
+        if (!CompatibleDpi())
+            throw new NotSupportedException("Virtual embedding requires both windows on the same monitor with compatible effective DPI.");
 
         IntPtr existing = CreateRectRgn(0, 0, 0, 0);
         if (existing == IntPtr.Zero)
@@ -72,8 +77,27 @@ internal sealed class VirtualWindowPresentation : IDisposable
         finally { DeleteObject(existing); }
 
         original = ReadBounds(target);
+        var placement = new Placement { Length = Marshal.SizeOf<Placement>() };
+        if (!GetWindowPlacement(target, ref placement))
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        originalPlacement = placement;
+        // Validate the aperture before making any changes to the selected window.
+        _ = Measure();
         try
         {
+            if (IsZoomed(target))
+            {
+                if (!IsUsableTarget() || !CompatibleDpi())
+                    throw new InvalidOperationException("The selected window changed before alignment.");
+                // Save the maximized state, then request an ordinary non-activating restored window.
+                placement.ShowCommand = 4; // SW_SHOWNOACTIVATE
+                if (!SetWindowPlacement(target, ref placement))
+                    throw new Win32Exception(Marshal.GetLastPInvokeError());
+                if (!IsUsableTarget() || IsZoomed(target))
+                    throw new InvalidOperationException("The application did not restore its normal window. Restore it manually and choose Realign window.");
+                restoredMaximized = true;
+                aligned = ReadBounds(target);
+            }
             Align(initial: true);
             timer.Start();
             workspace.Closing += WorkspaceClosing;
@@ -87,12 +111,28 @@ internal sealed class VirtualWindowPresentation : IDisposable
     }
 
     /// <summary>Checks the exact window identity and normal, usable top-level state.</summary>
-    private bool IsNormalTarget() => identityMatches() && RunningApplications.IsCandidate(target, processId) &&
-        IsWindowEnabled(target) && !IsIconic(target) && !IsZoomed(target) && !IsTopmost(target);
+    private bool IsNormalTarget() => IsUsableTarget() && !IsZoomed(target);
 
-    /// <summary>Checks DPI awareness without changing either process's awareness.</summary>
-    private bool CompatibleDpi() => AreDpiAwarenessContextsEqual(GetWindowDpiAwarenessContext(workspaceHandle),
-        GetWindowDpiAwarenessContext(target)) && GetDpiForWindow(workspaceHandle) == GetDpiForWindow(target);
+    /// <summary>Verifies independent window identity without excluding an initially maximized target.</summary>
+    private bool IsUsableTarget() => identityMatches() && RunningApplications.IsCandidate(target, processId) &&
+        IsWindowEnabled(target) && !IsIconic(target) && !IsTopmost(target);
+
+    /// <summary>Allows compatible screen coordinates without changing either process's DPI awareness.</summary>
+    /// <remarks>Mixed system/per-monitor awareness is allowed only on the same monitor at the same
+    /// effective DPI. The resulting native rectangle is still checked before opening the aperture.
+    /// Unaware contexts and cross-monitor alignment are intentionally not supported.</remarks>
+    private bool CompatibleDpi()
+    {
+        IntPtr monitor = MonitorFromWindow(workspaceHandle, 0);
+        if (monitor == IntPtr.Zero || monitor != MonitorFromWindow(target, 0))
+            return false;
+        uint dpi = GetDpiForWindow(workspaceHandle);
+        if (dpi == 0 || dpi != GetDpiForWindow(target))
+            return false;
+        int workspaceAwareness = GetAwarenessFromDpiAwarenessContext(GetWindowDpiAwarenessContext(workspaceHandle));
+        int targetAwareness = GetAwarenessFromDpiAwarenessContext(GetWindowDpiAwarenessContext(target));
+        return workspaceAwareness is 1 or 2 && targetAwareness is 1 or 2;
+    }
 
     /// <summary>Measures the requested area in screen pixels and validates it is safely inside the workspace.</summary>
     private (Bounds Area, Bounds Workspace) Measure()
@@ -223,10 +263,20 @@ internal sealed class VirtualWindowPresentation : IDisposable
         timer.Tick -= CheckAlignment;
 
         // Do not override user moves, minimization, maximization, or a replacement window.
-        if (moved && IsNormalTarget() && ReadBounds(target) == aligned &&
-            !SetWindowPos(target, IntPtr.Zero, original.Left, original.Top, original.Width, original.Height,
+        if ((moved || restoredMaximized) && IsNormalTarget() && ReadBounds(target) == aligned)
+        {
+            if (restoredMaximized)
+            {
+                var placement = originalPlacement;
+                if (!SetWindowPlacement(target, ref placement))
+                    throw new Win32Exception(Marshal.GetLastPInvokeError());
+                // Restoring maximized placement can activate the target. Do not trap focus or
+                // repeatedly enforce stacking; the restored window remains ordinary desktop UI.
+            }
+            else if (!SetWindowPos(target, IntPtr.Zero, original.Left, original.Top, original.Width, original.Height,
                 NoActivate | NoOwnerZOrder | NoZOrder))
-            throw new Win32Exception(Marshal.GetLastPInvokeError());
+                throw new Win32Exception(Marshal.GetLastPInvokeError());
+        }
 
         disposed = true;
     }
@@ -269,7 +319,19 @@ internal sealed class VirtualWindowPresentation : IDisposable
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong(IntPtr window, int index);
     [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr window);
     [DllImport("user32.dll")] private static extern IntPtr GetWindowDpiAwarenessContext(IntPtr window);
-    [DllImport("user32.dll")] private static extern bool AreDpiAwarenessContextsEqual(IntPtr first, IntPtr second);
+    [DllImport("user32.dll")] private static extern int GetAwarenessFromDpiAwarenessContext(IntPtr context);
+    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool GetWindowPlacement(IntPtr window, ref Placement placement);
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool SetWindowPlacement(IntPtr window, ref Placement placement);
+
+    /// <summary>Native WINDOWPLACEMENT in workspace coordinates; use only with placement APIs.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Placement
+    {
+        internal int Length, Flags, ShowCommand;
+        internal int MinX, MinY, MaxX, MaxY;
+        internal Bounds NormalPosition;
+    }
     [DllImport("gdi32.dll", SetLastError = true)] private static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
     [DllImport("gdi32.dll")] private static extern int CombineRgn(IntPtr destination, IntPtr first, IntPtr second, int mode);
     [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr handle);

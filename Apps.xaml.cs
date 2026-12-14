@@ -110,7 +110,7 @@ public partial class Apps : UserControl, IDisposable
         {
             ApplicationPresentationMode.GraphicsCapture => "Read-only live preview. Interact with the real application through Windows. Capture stops when you leave this tab.",
             ApplicationPresentationMode.DesktopCompatibility => "The application remains independent. No window parenting, capture or input forwarding.",
-            ApplicationPresentationMode.VirtualEmbedding => "Experimental: real input through a workspace opening. Use a normal, restored desktop window. Realign after moving or minimizing it. Workspace layout changes realign automatically while the target stays in place.",
+            ApplicationPresentationMode.VirtualEmbedding => "Experimental: real input through a workspace opening. An initially maximized window is restored for alignment. Realign after moving or minimizing it. Workspace layout changes realign automatically while the target stays in place.",
             _ => "Interact with a compatible native window inside the workspace. Release restores its desktop window."
         };
         RefreshButton.Content = mode switch
