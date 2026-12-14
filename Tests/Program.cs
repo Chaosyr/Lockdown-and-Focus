@@ -458,7 +458,11 @@ Check(System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>(System.T
     !WorkspacePreferences.Default.PlainNotebookPreview, "plain preview persists and remains opt-in");
 Check(WorkspacePreferences.ThemePageFor(-1) == 0 && WorkspacePreferences.ThemePageFor(0) == 0 &&
     WorkspacePreferences.ThemePageFor(23) == 0 && WorkspacePreferences.ThemePageFor(24) == 1 &&
-    WorkspacePreferences.ThemePageFor(227) == 9 && WorkspacePreferences.ThemePageFor(263) == 10, "bounded theme gallery page boundaries");
+    WorkspacePreferences.ThemePageFor(227) == 9 && WorkspacePreferences.ThemePageFor(263) == 10 && WorkspacePreferences.ThemePageFor(275) == 11, "bounded theme gallery page boundaries");
+Check(FocusCompanion.ResourceSearchMatches("Research notes · Website · Hidden · history", "notes hidden") &&
+    FocusCompanion.ResourceSearchMatches("Editor", "  EDITOR   ") &&
+    FocusCompanion.ResourceSearchMatches("Editor", "") &&
+    !FocusCompanion.ResourceSearchMatches("Editor · Loaded", "editor retained"), "resource search matches every word case-insensitively");
 Check((WorkspacePreferences.Default with { Background = "#151D2B", Toolbar = "#202C40", Selection = "#344760", Accent = "#A8D5FF" }).IsValid, "midnight palette contrast");
 
 Check(!FocusShortcutRules.Suppress(0x53, false, false, false, true), "extended search filtering off by default");
@@ -714,7 +718,7 @@ try
         "explicit clear removes journal and keeps current content");
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
-Check(WorkspacePreferences.Palettes.Count == 264 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+Check(WorkspacePreferences.Palettes.Count == 276 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
 
@@ -737,8 +741,8 @@ Check(customLight.IsValid && customLight.UsesLightControls && customLight.Palett
 Check(!(customLight with { Background = "invalid" }).UsesLightControls, "invalid draft color is safe");
 Check(WorkspacePreferences.Palettes.Count(palette => palette.Colors.PaletteAppearance == "Dark") == 114, "existing dark collection preserved");
 var twilightPalettes = WorkspacePreferences.Palettes.Where(palette => palette.Colors.PaletteAppearance == "Twilight").ToArray();
-Check(twilightPalettes.Length == 36 && twilightPalettes.GroupBy(palette => palette.Category).Count() == 6 &&
-    twilightPalettes.GroupBy(palette => palette.Category).All(group => group.Count() == 6 && group.Count(palette => palette.Colors.UsesLightControls) == 3),
+Check(twilightPalettes.Length == 48 && twilightPalettes.GroupBy(palette => palette.Category).Count() == 6 &&
+    twilightPalettes.GroupBy(palette => palette.Category).All(group => group.Count() == 8 && group.Count(palette => palette.Colors.UsesLightControls) == 4),
     "six twilight families with balanced native control polarities");
 Check(twilightPalettes.All(palette => palette.Colors.IsValid && palette.Colors.PaletteBrightness is >= .065 and <= .70),
     "twilight palettes meet luminance and contrast bounds");

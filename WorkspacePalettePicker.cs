@@ -123,6 +123,13 @@ internal sealed class WorkspacePalettePicker : StackPanel
             searchDelay.Stop();
             searchDelay.Start();
         };
+        search.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key != System.Windows.Input.Key.Enter && args.Key != System.Windows.Input.Key.Down) return;
+            if (searchDelay.IsEnabled) Filter();
+            if (cards.Count > 0) cards[0].Button.Focus();
+            args.Handled = true;
+        };
         Unloaded += (_, _) => searchDelay.Stop();
         Loaded += (_, _) => Filter();
         categories.SelectionChanged += (_, _) => Filter();

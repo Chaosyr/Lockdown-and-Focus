@@ -304,17 +304,10 @@ public partial class MainWindow : Window
         var instructions = new TextBlock { Text = Personalize(activeTask.Instructions), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) };
         panel.Children.Add(instructions);
         var actions = new WrapPanel();
-        if (lastTool is null && retainedResumeButton is { } savedResumeTarget && retainedTabs.TryGetValue(savedResumeTarget, out var retained) && retained.Open)
-        {
-            var resumeSaved = new Button { Content = "Resume last tab", ToolTip = retained.Name, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
-            WorkspaceIcons.SetGlyph(resumeSaved, "Play");
-            resumeSaved.Click += (_, _) =>
-            {
-                if (retainedTabs.TryGetValue(savedResumeTarget, out var saved) && saved.Open)
-                    savedResumeTarget.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, savedResumeTarget));
-            };
-            actions.Children.Add(resumeSaved);
-        }
+        var resume = new Button { Content = "Resume last tool", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        WorkspaceIcons.SetGlyph(resume, "Play");
+        resume.Click += (_, _) => ResumeDashboardTool();
+        actions.Children.Add(resume);
         var objective = new Button { Content = "Set next action…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         WorkspaceIcons.SetGlyph(objective, "Edit");
         objective.Click += EditNextAction_Click;
@@ -323,13 +316,10 @@ public partial class MainWindow : Window
         WorkspaceIcons.SetGlyph(plan, "Tasks");
         plan.Click += (_, _) => OpenFocusTools(FocusToolsPage.Progress);
         actions.Children.Add(plan);
-        if (lastTool is not null && tabs.Values.Any(entry => ReferenceEquals(entry.View, lastTool)))
-        {
-            var resume = new Button { Content = "Resume last tool", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
-            WorkspaceIcons.SetGlyph(resume, "Play");
-            resume.Click += ResumeTool_Click;
-            actions.Children.Insert(0, resume);
-        }
+        var quickNotebook = new Button { Content = "Notebook…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        WorkspaceIcons.SetGlyph(quickNotebook, "Note");
+        quickNotebook.Click += ParkThought_Click;
+        actions.Children.Add(quickNotebook);
         var taskThemeButton = new Button { Content = "Task theme…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         WorkspaceIcons.SetGlyph(taskThemeButton, "Appearance");
         taskThemeButton.Click += (_, _) => ShowTaskPalette();
@@ -444,6 +434,10 @@ public partial class MainWindow : Window
             string step = index >= 0 ? companion.Steps[index].Text : "";
             string next = string.IsNullOrWhiteSpace(progress.NextAction) ? step : progress.NextAction;
             nextLabel.Text = string.IsNullOrWhiteSpace(next) ? "Next action: not set (optional)" : "Next action: " + next;
+            nextLabel.Visibility = objective.Visibility = workspacePreferences.ShowNextAction ? Visibility.Visible : Visibility.Collapsed;
+            objective.Content = string.IsNullOrWhiteSpace(progress.NextAction) ? "Set next action…" : "Edit next action…";
+            quickNotebook.Visibility = workspacePreferences.ShowQuickCapture ? Visibility.Visible : Visibility.Collapsed;
+            UpdateDashboardResume(resume);
             intentionText.Text = IntentionSummary();
             milestoneLabel.Text = milestones.Summary(progress, companion);
             milestoneLabel.Visibility = milestoneLabel.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
@@ -475,35 +469,91 @@ public partial class MainWindow : Window
             instructions.Text = Personalize(activeTask?.Instructions ?? "");
         };
         refreshLanding();
-        var resourceCard = WorkspaceDashboard.Section(secondary, "Task resources");
+        var resourceCard = WorkspaceDashboard.Section(secondary, "Task resources", "Search names, groups, targets or status. Opening a result uses the original tab.");
+        var resourceSearch = new TextBox { Margin = new Thickness(0, 0, 0, 8), Padding = new Thickness(8, 6, 8, 6) };
+        System.Windows.Automation.AutomationProperties.SetName(resourceSearch, "Search task resources");
+        resourceCard.Children.Add(resourceSearch);
+        var resourceFilter = new ComboBox { ItemsSource = new[] { "All resources", "Loaded", "Retained", "Not open", "Pinned", "Hidden" },
+            SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(resourceFilter, "Filter task resources by state");
+        resourceCard.Children.Add(resourceFilter);
+        var resourceActions = new WrapPanel();
+        var resourceCount = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
         var resourceList = new StackPanel();
+        var resourceRows = new List<(WorkspaceTabManager.Entry Entry, Button Shortcut)>();
+        void FilterResources()
+        {
+            int shown = 0;
+            foreach (var row in resourceRows)
+            {
+                var entry = row.Entry;
+                bool stateMatches = resourceFilter.SelectedIndex switch
+                {
+                    1 => entry.IsOpen && !entry.IsRetained,
+                    2 => entry.IsRetained,
+                    3 => !entry.IsOpen,
+                    4 => entry.IsPinned,
+                    5 => entry.IsHidden,
+                    _ => true
+                };
+                bool visible = stateMatches && FocusCompanion.ResourceSearchMatches(entry.Label, resourceSearch.Text);
+                row.Shortcut.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+                if (visible) shown++;
+            }
+            resourceCount.Text = resourceRows.Count == 0 ? "No configured resources. You can work directly on this task." :
+                shown == 0 ? "No matching resources. Clear filters or change the search." :
+                $"{shown} of {resourceRows.Count} resources · {resourceRows.Count(row => row.Entry.IsHidden)} hidden";
+        }
+        WorkspacePicker.Action(resourceActions, "Clear filters", "Refresh", () =>
+        {
+            resourceSearch.Clear();
+            resourceFilter.SelectedIndex = 0;
+            resourceSearch.Focus();
+        });
+        var manage = WorkspacePicker.Action(resourceActions, "Manage tabs…", "List", () => TabManager_Click(this, new RoutedEventArgs()));
+        WorkspacePicker.Action(resourceActions, "Open URL…", "Web", () => PromptWorkspaceUrl());
+        resourceCard.Children.Add(resourceActions);
+        resourceCard.Children.Add(resourceCount);
         resourceCard.Children.Add(resourceList);
+        resourceSearch.TextChanged += (_, _) => FilterResources();
+        resourceFilter.SelectionChanged += (_, _) => FilterResources();
+        resourceSearch.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key != Key.Down && args.Key != Key.Enter) return;
+            resourceRows.FirstOrDefault(row => row.Shortcut.Visibility == Visibility.Visible).Shortcut?.Focus();
+            args.Handled = true;
+        };
         refreshLandingResources = () =>
         {
             resourceList.Children.Clear();
-            if (WhitelistIcons.Children.OfType<Button>().Any())
+            resourceRows.Clear();
+            foreach (var entry in TabEntries())
             {
-                var resources = new StackPanel();
-                foreach (Button tool in WhitelistIcons.Children.OfType<Button>())
+                var tool = entry.Button;
+                var shortcut = new Button { ToolTip = entry.Detail, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                    Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 0, 0, 6) };
+                var resource = new DockPanel();
+                var iconSource = (tool.Content as Grid)?.Children.OfType<Image>().FirstOrDefault()?.Source;
+                var icon = WorkspaceIcons.Resource(iconSource, entry.Kind is "Website" or "Web popup");
+                DockPanel.SetDock(icon, Dock.Left);
+                resource.Children.Add(icon);
+                var description = new StackPanel();
+                description.Children.Add(new TextBlock { Text = entry.Name, FontSize = 16, FontWeight = FontWeights.SemiBold,
+                    TextWrapping = TextWrapping.Wrap });
+                description.Children.Add(new TextBlock { Text = entry.Summary, FontSize = 13, TextWrapping = TextWrapping.Wrap });
+                resource.Children.Add(description);
+                shortcut.Content = resource;
+                System.Windows.Automation.AutomationProperties.SetName(shortcut, entry.Name + " · " + entry.Summary);
+                shortcut.Click += (_, _) =>
                 {
-                    string name = System.Windows.Automation.AutomationProperties.GetName(tool);
-                    var shortcut = new Button { Content = name, ToolTip = tool.ToolTip, FontSize = 18, HorizontalContentAlignment = HorizontalAlignment.Left,
-                        Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 0, 0, 8) };
-                    var resource = new StackPanel { Orientation = Orientation.Horizontal };
-                    if (retainedTabs.TryGetValue(tool, out var savedTool) && savedTool.Hidden)
-                        name += " (hidden tab)";
-                    var source = (tool.Content as Grid)?.Children.OfType<Image>().FirstOrDefault()?.Source;
-                    string target = tool.ToolTip as string ?? "";
-                    resource.Children.Add(WorkspaceIcons.Resource(source, FocusTasks.TryWebUri(target, out _) || target == "about:blank"));
-                    resource.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
-                    shortcut.Content = resource;
-                    shortcut.Click += (_, _) => tool.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, tool));
-                    resources.Children.Add(shortcut);
-                }
-                resourceList.Children.Add(resources);
+                    if (!closing && activeTask is not null && WhitelistIcons.Children.Contains(tool))
+                        tool.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, tool));
+                };
+                resourceRows.Add((entry, shortcut));
+                resourceList.Children.Add(shortcut);
             }
-            else
-                resourceList.Children.Add(new TextBlock { Text = "No tools are needed. You can work directly on your task.", TextWrapping = TextWrapping.Wrap });
+            manage.IsEnabled = resourceRows.Count > 0;
+            FilterResources();
         };
         refreshLandingResources();
         sessionLanding = WorkspaceDashboard.Create(primary, secondary);
@@ -569,7 +619,7 @@ public partial class MainWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(bar, "Optional sprint elapsed percentage");
         panel.Children.Add(bar);
         var durations = Actions();
-        foreach (int minutes in new[] { 2, 5, 10, 15, 25, 45 })
+        foreach (int minutes in new[] { 2, 5, 10, 15, 25, 45, 60 })
         {
             int duration = minutes;
             Add(durations, duration + " min", () =>
@@ -580,7 +630,7 @@ public partial class MainWindow : Window
             });
         }
         var timerActions = Actions();
-        Add(timerActions, "Custom interval…", ShowCustomSprint);
+        var customInterval = Add(timerActions, "Custom interval…", ShowCustomSprint);
         var clear = Add(timerActions, "Cancel sprint", () => { sprint.Clear(); RefreshSessionIndicators(); });
         Line(14, FontWeights.Normal).Text = "Optional intervals pause during recorded breaks. Continue, stop or leave whenever you choose.";
         var deskInstructions = WorkspaceDashboard.Section(primary, "Task instructions");
@@ -616,7 +666,9 @@ public partial class MainWindow : Window
         var snooze = Add(checkActions, "Remind in 5 min", () => AcknowledgeDeskCheckIn(true));
         panel = WorkspaceDashboard.Section(secondary, "Navigation");
         var navigation = Actions();
-        var resume = Add(navigation, "Resume last tool", () => ResumeTool_Click(this, new RoutedEventArgs()));
+        var resume = Add(navigation, "Resume last tool", ResumeDashboardTool);
+        Add(navigation, "Manage tabs…", () => TabManager_Click(this, new RoutedEventArgs()));
+        Add(navigation, "Open URL…", () => PromptWorkspaceUrl());
         Add(navigation, "Task home", ShowSessionLanding);
         Add(navigation, "Task theme…", ShowTaskPalette);
         Add(navigation, "Session timeline…", ShowSessionTimeline);
@@ -645,6 +697,7 @@ public partial class MainWindow : Window
             bar.Visibility = hasSprint ? Visibility.Visible : Visibility.Collapsed;
             bar.Value = hasSprint ? 100 * (1 - sprint.Remaining(nonBreak).TotalSeconds / sprint.Duration.TotalSeconds) : 0;
             durations.IsEnabled = !running && !onBreak;
+            customInterval.IsEnabled = !running && !onBreak;
             clear.Visibility = hasSprint ? Visibility.Visible : Visibility.Collapsed;
             clear.Content = finished ? "Dismiss timer" : "Cancel sprint";
             bool hasGoal = progress.Target > 0;
@@ -674,7 +727,7 @@ public partial class MainWindow : Window
                 nextCheckIn is TimeSpan nextDeadline ? $"Next check-in in {Math.Max(0, Math.Ceiling((nextDeadline - elapsed).TotalMinutes))} min" : "";
             reminder.Visibility = string.IsNullOrEmpty(reminder.Text) ? Visibility.Collapsed : Visibility.Visible;
             checkActions.Visibility = due ? Visibility.Visible : Visibility.Collapsed;
-            resume.Visibility = lastTool is not null && tabs.Values.Any(entry => ReferenceEquals(entry.View, lastTool)) ? Visibility.Visible : Visibility.Collapsed;
+            UpdateDashboardResume(resume);
         };
         focusDesk = WorkspaceDashboard.Create(primary, secondary);
         refreshDesk();
@@ -739,6 +792,34 @@ public partial class MainWindow : Window
 
     /// <summary>Returns to the current task overview without changing the session.</summary>
     private void SessionHome_Click(object sender, RoutedEventArgs e) => ShowSessionLanding();
+
+    /// <summary>Finds the exact surviving loaded or retained resource that the dashboard can resume.</summary>
+    private Button? DashboardResumeTarget()
+    {
+        if (closing || activeTask is null) return null;
+        var loaded = tabs.Values.FirstOrDefault(entry => ReferenceEquals(entry.View, lastTool)).Button;
+        if (loaded is not null && WhitelistIcons.Children.Contains(loaded)) return loaded;
+        return retainedResumeButton is { } saved && WhitelistIcons.Children.Contains(saved) &&
+            retainedTabs.TryGetValue(saved, out var descriptor) && descriptor.Open ? saved : null;
+    }
+
+    /// <summary>Displays the current exact resume identity, without opening or loading a resource.</summary>
+    private void UpdateDashboardResume(Button button)
+    {
+        var target = DashboardResumeTarget();
+        button.Visibility = target is null ? Visibility.Collapsed : Visibility.Visible;
+        if (target is null) return;
+        string name = System.Windows.Automation.AutomationProperties.GetName(target);
+        button.Content = "Resume: " + name;
+        button.ToolTip = name + " · " + target.ToolTip;
+    }
+
+    /// <summary>Resumes only the surviving selected resource through its ordinary click lifecycle.</summary>
+    private void ResumeDashboardTool()
+    {
+        if (DashboardResumeTarget() is { } target)
+            target.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, target));
+    }
 
     /// <summary>Finds the most recently viewed tool other than the current view.</summary>
     /// <returns>A still-cached tool, or null if no alternative remains.</returns>
@@ -2187,6 +2268,7 @@ public partial class MainWindow : Window
             return false;
         retainedTabs[button] = descriptor with { Pinned = !descriptor.Pinned };
         RefreshPinnedResources();
+        refreshLandingResources?.Invoke();
         SaveRetainedTabs();
         return true;
     }
@@ -3017,6 +3099,7 @@ public partial class MainWindow : Window
                 else
                     RemoveToolTab(button);
                 if (ReferenceEquals(retainedResumeButton, button)) retainedResumeButton = null;
+                refreshLandingResources?.Invoke();
                 SaveRetainedTabs();
             }
             return true;
@@ -3048,6 +3131,7 @@ public partial class MainWindow : Window
             ReturnAfterClose();
         else
             UpdateToolbarSelection(MainContentFrame.Content);
+        refreshLandingResources?.Invoke();
         SaveRetainedTabs();
         return true;
     }

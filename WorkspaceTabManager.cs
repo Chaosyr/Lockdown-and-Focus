@@ -151,7 +151,7 @@ internal sealed class WorkspaceTabManager : Window
                 2 => item.IsHidden,
                 _ => true
             };
-            var visible = all.Where(item => MatchesState(item) && MatchesVisibility(item) && item.Label.Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
+            var visible = all.Where(item => MatchesState(item) && MatchesVisibility(item) && FocusCompanion.ResourceSearchMatches(item.Label, query)).ToArray();
             list.ItemsSource = visible;
             foreach (var item in visible)
                 if (previous.Contains(item.Button))
