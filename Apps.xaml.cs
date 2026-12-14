@@ -226,14 +226,22 @@ public partial class Apps : UserControl, IDisposable
     }
 
     /// <summary>Closes the workspace opening before restoring the independent application.</summary>
-    private void StopVirtual()
+    private void StopVirtual(IntPtr behind = default)
     {
         if (virtualView is null)
             return;
         // Retain the instance if clearing the region fails, allowing a release retry.
-        virtualView.Dispose();
+        virtualView.Release(behind);
         virtualView = null;
         QuickReleaseButton.Visibility = Visibility.Collapsed;
+        RefreshVisibilityButton.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>Retries rendering at the current verified geometry without releasing or restarting the application.</summary>
+    private void RefreshVisibility_Click(object sender, RoutedEventArgs e)
+    {
+        try { virtualView?.RefreshVisibility(); }
+        catch (Exception exception) { Status.Text = "Visibility refresh unavailable: " + exception.Message; }
     }
 
     /// <summary>Updates the selection controls during bounded discovery or graceful close.</summary>
@@ -451,6 +459,8 @@ public partial class Apps : UserControl, IDisposable
                             ApplicationControls.IsExpanded = false;
                             // Reserve the release button before measuring, preventing a later geometry change.
                             QuickReleaseButton.Visibility = Visibility.Visible;
+                            RefreshVisibilityButton.Visibility = Visibility.Visible;
+                            RefreshVisibilityButton.IsEnabled = false;
                             QuickRealignButton.Visibility = Visibility.Collapsed;
                             // Fluent expander transitions can retain their old height after UpdateLayout.
                             // Wait for the same settled aperture for both normal and maximized targets.
@@ -481,7 +491,7 @@ public partial class Apps : UserControl, IDisposable
                                         DetachButton.IsEnabled = true;
                                     }
                                     Status.Text = message;
-                                });
+                                }, message => Status.Text = message);
                             var startingView = virtualView;
                             try
                             {
@@ -498,6 +508,7 @@ public partial class Apps : UserControl, IDisposable
                                 throw;
                             }
                             DetachButton.IsEnabled = true;
+                            RefreshVisibilityButton.IsEnabled = true;
                             Status.Text = "Virtual embedding active. Click either surface to interact; expand controls for settings.";
                             break;
                         case ApplicationPresentationMode.DesktopCompatibility:
@@ -536,6 +547,8 @@ public partial class Apps : UserControl, IDisposable
                 AttachButton.IsEnabled = LaunchButton.IsEnabled;
                 DetachButton.IsEnabled = host.IsAttached || preview is not null || virtualView is not null;
                 QuickReleaseButton.Visibility = virtualView is null ? Visibility.Collapsed : Visibility.Visible;
+                RefreshVisibilityButton.Visibility = virtualView is null ? Visibility.Collapsed : Visibility.Visible;
+                RefreshVisibilityButton.IsEnabled = virtualView is not null;
                 QuickRealignButton.Visibility = mode == ApplicationPresentationMode.VirtualEmbedding && virtualView is null && process is not null ? Visibility.Visible : Visibility.Collapsed;
                 SetModeBusy(false);
                 if (!host.IsAttached && preview is null && virtualView is null && mode != ApplicationPresentationMode.DesktopCompatibility)
@@ -560,9 +573,9 @@ public partial class Apps : UserControl, IDisposable
         StopPreview();
         try
         {
-            StopVirtual();
             IntPtr behind = keepBehind && !releasingPermanently && Window.GetWindow(this) is { } workspace
                 ? new WindowInteropHelper(workspace).Handle : IntPtr.Zero;
+            StopVirtual(behind);
             host.Detach(behind);
             ShowPlaceholder(mode == ApplicationPresentationMode.GraphicsCapture ? "Preview stopped. The original window remains on the desktop." : "Application remains on the desktop.");
             DetachButton.IsEnabled = false;
@@ -586,7 +599,7 @@ public partial class Apps : UserControl, IDisposable
     /// <summary>Explicitly restores the application to its original desktop window.</summary>
     private void Detach_Click(object sender, RoutedEventArgs e)
     {
-        if (!Deactivate())
+        if (!Deactivate(keepBehind: false))
             return;
         // The tab is still selected; an explicit Launch action may embed it again.
         manuallyReleased = true;

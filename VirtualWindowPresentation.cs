@@ -17,6 +17,10 @@ internal sealed class VirtualWindowPresentation : IDisposable
     private const uint NoSize = 0x0001;
     private const uint NoMove = 0x0002;
     private const uint RootAncestor = 2;
+    private const uint PreviousWindow = 3;
+    private const uint NextWindow = 2;
+    private const uint Invalidate = 0x0001;
+    private const uint AllChildren = 0x0080;
     private const uint NoZOrder = 0x0004;
     private const uint NoOwnerZOrder = 0x0200;
     private const int Topmost = 0x00000008;
@@ -43,6 +47,14 @@ internal sealed class VirtualWindowPresentation : IDisposable
     private bool suspended;
     /// <summary>One pending presentation adjustment following ordinary activation of our own workspace.</summary>
     private bool workspacePresentationPending;
+    /// <summary>Last observed foreground window; supplements WPF activation notifications.</summary>
+    private IntPtr lastForeground;
+    /// <summary>One deferred composition check per explicit alignment or workspace activation.</summary>
+    private bool presentationCheckPending;
+    /// <summary>Whether the current presentation has reported a stacking limitation.</summary>
+    private bool presentationLimited;
+    /// <summary>Reports a presentation warning without releasing the aligned window.</summary>
+    private readonly Action<string> presentationStatus;
     private bool disposed;
 
     /// <summary>Aligns one explicitly selected independent window with the workspace presentation area.</summary>
@@ -53,13 +65,15 @@ internal sealed class VirtualWindowPresentation : IDisposable
     /// <param name="identityMatches">Read-only verification of the original executable and process creation time.</param>
     /// <param name="trace">Local lifecycle diagnostic sink.</param>
     /// <param name="stopped">UI notification after alignment stops.</param>
-    internal VirtualWindowPresentation(Window workspace, FrameworkElement area, IntPtr target, int processId, Func<bool> identityMatches, Action<string> trace, Action<string> stopped)
+    /// <param name="presentationStatus">Nonfatal visibility status, without changing target placement.</param>
+    internal VirtualWindowPresentation(Window workspace, FrameworkElement area, IntPtr target, int processId, Func<bool> identityMatches, Action<string> trace, Action<string> stopped, Action<string> presentationStatus)
     {
         this.workspace = workspace;
         this.area = area;
         this.target = target;
         this.processId = processId;
         this.stopped = stopped;
+        this.presentationStatus = presentationStatus;
         this.trace = trace;
         this.identityMatches = identityMatches;
         workspaceHandle = new WindowInteropHelper(workspace).Handle;
@@ -144,6 +158,8 @@ internal sealed class VirtualWindowPresentation : IDisposable
         VerifyStarting(cancellation);
         VerifyPosition(measured.Area);
         VerifyHitTarget(measured.Area);
+        lastForeground = GetForegroundWindow();
+        presentationCheckPending = true;
         trace("Workspace opening and input target verified; rendered pixels are not inspected.");
         workspace.Activated += WorkspaceActivated;
         timer.Start();
@@ -166,11 +182,93 @@ internal sealed class VirtualWindowPresentation : IDisposable
         if (!regionOpen || !IsNormalTarget() || !CompatibleDpi() || IsTopmost(workspaceHandle) ||
             ReadBounds(target) != aligned)
             throw new InvalidOperationException("The selected application is no longer safely aligned.");
-        // Raising the exact normal target once can prevent the maximized WPF surface from
-        // obscuring the aperture when our toolbar takes focus. The foreground remains the workspace.
-        if (!SetWindowPos(target, IntPtr.Zero, 0, 0, 0, 0, NoMove | NoSize | NoActivate | NoOwnerZOrder))
-            throw new Win32Exception(Marshal.GetLastPInvokeError());
-        trace($"{reason}: one nonactivating ordinary Z-order adjustment; foreground=0x{GetForegroundWindow().ToInt64():X}.");
+        bool above = IsAbove(target, workspaceHandle);
+        trace($"{reason}: before stacking, target above workspace={above}.");
+        if (!above)
+        {
+            // The foreground process may not be permitted to raise another process's window.
+            // Try the ordinary nonactivating request, then inspect the actual result.
+            bool raised = SetWindowPos(target, IntPtr.Zero, 0, 0, 0, 0, NoMove | NoSize | NoActivate | NoOwnerZOrder);
+            trace($"Target raise request={raised}; above workspace={IsAbove(target, workspaceHandle)}.");
+            // If Windows did not raise it, adjust our own window instead, but only when
+            // lowering it cannot expose another visible window between the two surfaces.
+            if (!IsAbove(target, workspaceHandle) && GetForegroundWindow() == workspaceHandle &&
+                CanPlaceWorkspaceBelowTarget())
+            {
+                bool lowered = SetWindowPos(workspaceHandle, target, 0, 0, 0, 0, NoMove | NoSize | NoActivate | NoOwnerZOrder);
+                trace($"Own workspace adjacency request={lowered}; target above workspace={IsAbove(target, workspaceHandle)}.");
+            }
+        }
+        if (GetForegroundWindow() == workspaceHandle && IsNormalTarget() && ReadBounds(target) == aligned)
+        {
+            // Request an ordinary asynchronous paint, not synthetic input or synchronous
+            // cross-process rendering. Some GPU-backed apps may still ignore a repaint.
+            bool repaint = RedrawWindow(target, IntPtr.Zero, IntPtr.Zero, Invalidate | AllChildren);
+            trace($"{reason}: repaint requested={repaint}; foreground=0x{GetForegroundWindow().ToInt64():X}; target above workspace={IsAbove(target, workspaceHandle)}.");
+        }
+        presentationCheckPending = true;
+    }
+
+    /// <summary>Checks relative native stacking using a bounded, read-only walk.</summary>
+    /// <param name="upper">Window expected above the other.</param>
+    /// <param name="lower">Reference window.</param>
+    /// <returns>True if the upper window is observed above the lower window.</returns>
+    private static bool IsAbove(IntPtr upper, IntPtr lower)
+    {
+        IntPtr current = lower;
+        for (int index = 0; index < 512; index++)
+        {
+            current = GetWindow(current, PreviousWindow);
+            if (current == upper)
+                return true;
+            if (current == IntPtr.Zero || current == lower)
+                break;
+        }
+        return false;
+    }
+
+    /// <summary>Allows adjusting our own stacking only if no unrelated visible window would be exposed.</summary>
+    private bool CanPlaceWorkspaceBelowTarget()
+    {
+        IntPtr current = workspaceHandle;
+        for (int index = 0; index < 128; index++)
+        {
+            current = GetWindow(current, NextWindow);
+            if (current == target)
+                return true;
+            if (current == IntPtr.Zero || current == workspaceHandle || IsWindowVisible(current))
+                return false;
+        }
+        return false;
+    }
+
+    /// <summary>Reports observed stacking limitations without destroying a geometrically valid opening.</summary>
+    private void CheckPresentation()
+    {
+        bool above = IsAbove(target, workspaceHandle);
+        trace($"Settled presentation: target above workspace={above}; foreground=0x{GetForegroundWindow().ToInt64():X}.");
+        if (!above && GetForegroundWindow() == workspaceHandle)
+        {
+            presentationLimited = true;
+            presentationStatus("Window aligned; visibility may be limited while Lockdown is active. Use Refresh visibility or click the application.");
+        }
+        else if (presentationLimited)
+        {
+            presentationLimited = false;
+            presentationStatus("Virtual embedding active. Click either surface to interact; expand controls for settings.");
+        }
+    }
+
+    /// <summary>Explicitly retries visual presentation at unchanged geometry, without releasing the target.</summary>
+    internal void RefreshVisibility()
+    {
+        if (disposed || suspended || GetForegroundWindow() != workspaceHandle)
+            return;
+        var measured = Measure();
+        if (measured.Area != aligned || measured.Workspace != workspaceBounds || !IsNormalTarget() || ReadBounds(target) != aligned)
+            throw new InvalidOperationException("The window or workspace moved. Choose Realign window instead.");
+        VerifyOpening(measured.Area, measured.Workspace);
+        PresentAboveWorkspace("Explicit visibility refresh");
     }
 
     /// <summary>Checks that the same explicit start is still current after yielding to the dispatcher.</summary>
@@ -371,10 +469,15 @@ internal sealed class VirtualWindowPresentation : IDisposable
                 return;
             }
             IntPtr foreground = GetForegroundWindow();
+            bool returnedToWorkspace = foreground == workspaceHandle && lastForeground != workspaceHandle;
+            lastForeground = foreground;
+            if (returnedToWorkspace)
+                workspacePresentationPending = true;
             if (foreground != workspaceHandle)
                 workspacePresentationPending = false;
             if (foreground != workspaceHandle && foreground != target)
             {
+                presentationCheckPending = false;
                 if (!suspended)
                 {
                     GetWindowThreadProcessId(foreground, out uint foregroundProcess);
@@ -406,6 +509,8 @@ internal sealed class VirtualWindowPresentation : IDisposable
                 workspacePresentationPending = false;
                 if (foreground == workspaceHandle)
                     PresentAboveWorkspace("Workspace return after suspension");
+                else
+                    presentationCheckPending = true;
                 trace("Opening resumed at unchanged verified geometry; no size, move or focus request.");
                 return;
             }
@@ -418,6 +523,11 @@ internal sealed class VirtualWindowPresentation : IDisposable
                 PresentAboveWorkspace("Workspace activation");
                 // Input targeting is observable, but the compositor's pixels are not.
                 VerifyHitTarget(measured.Area);
+            }
+            else if (presentationCheckPending)
+            {
+                presentationCheckPending = false;
+                CheckPresentation();
             }
         }
         catch (Exception exception)
@@ -443,16 +553,22 @@ internal sealed class VirtualWindowPresentation : IDisposable
     }
 
     /// <summary>Closes the aperture and restores original bounds only when the target still matches our last assigned geometry.</summary>
-    public void Dispose()
+    public void Dispose() => Release();
+
+    /// <summary>Releases the geometry and optionally keeps the restored window behind the selected workspace on tab navigation.</summary>
+    /// <param name="behind">The workspace HWND, or zero for ordinary desktop release.</param>
+    internal void Release(IntPtr behind = default)
     {
         if (disposed)
             return;
+        bool workspaceWasForeground = behind == workspaceHandle && GetForegroundWindow() == workspaceHandle;
         timer.Stop();
         Trace("Before release");
         CloseRegion();
         workspace.Closing -= WorkspaceClosing;
         workspace.Activated -= WorkspaceActivated;
         workspacePresentationPending = false;
+        presentationCheckPending = false;
         timer.Tick -= CheckAlignment;
 
         // Do not override user moves, minimization, maximization, or a replacement window.
@@ -463,14 +579,29 @@ internal sealed class VirtualWindowPresentation : IDisposable
                 var placement = originalPlacement;
                 if (!SetWindowPlacement(target, ref placement))
                     throw new Win32Exception(Marshal.GetLastPInvokeError());
-                // Restoring maximized placement can activate the target. Do not trap focus or
-                // repeatedly enforce stacking; the restored window remains ordinary desktop UI.
+                // Restoring maximized placement can activate the target. Navigation below
+                // corrects only that transition, not an unrelated user foreground choice.
             }
             else if (!SetWindowPos(target, IntPtr.Zero, original.Left, original.Top, original.Width, original.Height,
                 NoActivate | NoOwnerZOrder | NoZOrder))
                 throw new Win32Exception(Marshal.GetLastPInvokeError());
         }
 
+        if (workspaceWasForeground && IsUsableTarget() && !IsTopmost(workspaceHandle))
+        {
+            IntPtr foreground = GetForegroundWindow();
+            if (foreground == target)
+            {
+                // Recover our own foreground only when our placement restore displaced it.
+                bool returned = SetForegroundWindow(workspaceHandle);
+                trace($"Tab release: own foreground restoration={returned}.");
+            }
+            if (GetForegroundWindow() == workspaceHandle)
+            {
+                bool placed = SetWindowPos(target, workspaceHandle, 0, 0, 0, 0, NoMove | NoSize | NoActivate | NoOwnerZOrder);
+                trace($"Tab release: behind-workspace request={placed}; workspace above target={IsAbove(workspaceHandle, target)}.");
+            }
+        }
         disposed = true;
         Trace("After release");
     }
@@ -521,6 +652,10 @@ internal sealed class VirtualWindowPresentation : IDisposable
     [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr window);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr window, uint command);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool RedrawWindow(IntPtr window, IntPtr update, IntPtr region, uint flags);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong(IntPtr window, int index);
     [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr window);
     [DllImport("user32.dll")] private static extern IntPtr GetWindowDpiAwarenessContext(IntPtr window);
