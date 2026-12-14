@@ -279,11 +279,15 @@ public partial class MainWindow : Window
         var instructions = new TextBlock { Text = Personalize(activeTask.Instructions), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) };
         panel.Children.Add(instructions);
         var actions = new WrapPanel();
-        if (retainedResumeButton is { } resume && retainedTabs.TryGetValue(resume, out var retained) && retained.Open)
+        if (lastTool is null && retainedResumeButton is { } savedResumeTarget && retainedTabs.TryGetValue(savedResumeTarget, out var retained) && retained.Open)
         {
             var resumeSaved = new Button { Content = "Resume last tab", ToolTip = retained.Name, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
             WorkspaceIcons.SetGlyph(resumeSaved, "Play");
-            resumeSaved.Click += (_, _) => { if (retainedTabs.ContainsKey(resume)) resume.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, resume)); };
+            resumeSaved.Click += (_, _) =>
+            {
+                if (retainedTabs.TryGetValue(savedResumeTarget, out var saved) && saved.Open)
+                    savedResumeTarget.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, savedResumeTarget));
+            };
             actions.Children.Add(resumeSaved);
         }
         var objective = new Button { Content = "Set next action…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
@@ -297,7 +301,7 @@ public partial class MainWindow : Window
         if (lastTool is not null && tabs.Values.Any(entry => ReferenceEquals(entry.View, lastTool)))
         {
             var resume = new Button { Content = "Resume last tool", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
-        WorkspaceIcons.SetGlyph(resume, "Play");
+            WorkspaceIcons.SetGlyph(resume, "Play");
             resume.Click += ResumeTool_Click;
             actions.Children.Insert(0, resume);
         }
