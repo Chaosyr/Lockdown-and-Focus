@@ -81,9 +81,9 @@ public partial class MainWindow
                     RestoreNotebookSelection();
                 }, (_, e) => { e.CanExecute = captured == ApplicationCommands.Undo ? item.Source.CanUndo : item.Source.CanRedo; e.Handled = true; }));
             }
-            item.Source.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, _) =>
+            item.Source.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, args) =>
             {
-                if (workspacePreferences.NotebookSpellCheck && item.Source.IsVisible)
+                if (args.VerticalChange != 0 && workspacePreferences.NotebookSpellCheck && item.Source.IsVisible)
                     QueueNotebookAnalysis();
             }));
             item.Source.ContextMenu = new ContextMenu();

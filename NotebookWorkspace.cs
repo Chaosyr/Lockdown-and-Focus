@@ -37,20 +37,56 @@ internal static class NotebookWorkspace
         pages.All(page => page is { IsValid: true } && page.Id != Guid.Empty) &&
         pages.Select(page => page.Id).Distinct().Count() == pages.Length;
 
+    /// <summary>Returns the new prefix length or -1 if existing history would be lost or reordered.</summary>
+    internal static int AddedRevisionCount(NotebookRevision[] previous, NotebookRevision[] current)
+    {
+        if (ReferenceEquals(previous, current))
+            return 0;
+        int added = current.Length - previous.Length;
+        if (added < 0)
+            return -1;
+        for (int i = 0; i < previous.Length; i++)
+            if (previous[i] != current[added + i])
+                return -1;
+        return added;
+    }
+
+    /// <summary>Identifies unchanged checkpoints, avoiding a disk write on repeated save actions.</summary>
+    internal static bool SameCheckpoint(FocusTaskCheckpoint first, FocusTaskCheckpoint second) =>
+        first.Progress == second.Progress && first.Parked == second.Parked &&
+        first.DefinitionOfDone == second.DefinitionOfDone && first.Notebook == second.Notebook &&
+        first.ActiveNotebookPage == second.ActiveNotebookPage &&
+        first.NotebookRevisionHead == second.NotebookRevisionHead &&
+        first.Steps.SequenceEqual(second.Steps) && first.NotebookPages.SequenceEqual(second.NotebookPages) &&
+        first.NotebookBookmarks.SequenceEqual(second.NotebookBookmarks) &&
+        (ReferenceEquals(first.NotebookRevisions, second.NotebookRevisions) ||
+            first.NotebookRevisions.SequenceEqual(second.NotebookRevisions));
+
     /// <summary>Records previous saved content for changed or removed pages, newest first.</summary>
     internal static NotebookRevision[] Capture(NotebookPage[] previous, NotebookPage[] current, NotebookRevision[] existing, DateTimeOffset at)
     {
-        var result = existing.ToList();
+        var changed = new List<NotebookRevision>();
+        var currentById = current.ToDictionary(page => page.Id);
         foreach (NotebookPage page in previous)
         {
-            if (current.Any(candidate => candidate == page))
+            if (currentById.TryGetValue(page.Id, out var candidate) && candidate == page)
                 continue;
-            if (result.FirstOrDefault(item => item.Page.Id == page.Id)?.Page == page)
+            if (existing.FirstOrDefault(item => item.Page.Id == page.Id)?.Page == page)
                 continue;
-            result.Insert(0, new NotebookRevision(page, at));
+            changed.Add(new NotebookRevision(page, at));
         }
-        return result.ToArray();
+        if (changed.Count == 0)
+            return existing;
+        changed.Reverse();
+        return changed.Concat(existing).ToArray();
     }
+}
+
+/// <summary>Immutable revision segment, ordered newest first and linked to the previous committed segment.</summary>
+internal sealed record NotebookRevisionBatch(Guid? Previous, NotebookRevision[] Revisions)
+{
+    internal bool IsValid => Previous != Guid.Empty && Revisions is { Length: > 0 } &&
+        Revisions.All(revision => revision is { IsValid: true });
 }
 
 /// <summary>Independent local notebook presentation settings; no task content or history.</summary>

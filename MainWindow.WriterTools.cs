@@ -9,7 +9,7 @@ namespace Lockdown_and_Focus;
 
 public partial class MainWindow
 {
-    private readonly DispatcherTimer notebookAnalysisTimer = new() { Interval = TimeSpan.FromMilliseconds(350) };
+    private readonly DispatcherTimer notebookAnalysisTimer = new(DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromMilliseconds(850) };
     private bool splitNotebook;
     private bool synchronizingSecondNotebook;
     private Guid secondNotebookPageId;
@@ -129,9 +129,7 @@ public partial class MainWindow
             secondNotebookPageId == notebookPageId || NotebookPanel.Visibility != Visibility.Visible)
             return;
         companion = NotebookWorkspace.SetText(companion, secondNotebookPageId, NotebookSecondText.Text);
-        taskCheckpointPending = true;
-        notebookSaveTimer.Stop();
-        notebookSaveTimer.Start();
+        MarkNotebookEdited();
         QueueNotebookAnalysis();
         UpdateNotebookStatus();
     }

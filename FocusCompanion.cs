@@ -396,6 +396,8 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("OLED indigo ink", "Near black", Default with { Background = "#0B0B18", Toolbar = "#17172A", Selection = "#2A2A43", TextColor = "#F5F1FF", Accent = "#C5C5FF", Separator = "#66658B", Typography = new WorkspaceTypography("Segoe UI", "Constantia", "Consolas", "Constantia", "Consolas") }),
             ("Quill and vellum", "Study", Default with { Background = "#241E18", Toolbar = "#342A22", Selection = "#493C30", TextColor = "#FFF4DF", Accent = "#F4D2A0", Separator = "#89725D", Typography = new WorkspaceTypography("Segoe UI", "Georgia", "Segoe UI", "Palatino Linotype", "Consolas") }),
             ("OLED heather", "Near black", Default with { Background = "#100D16", Toolbar = "#1D1726", Selection = "#32283F", TextColor = "#F8F0FF", Accent = "#DCC4FF", Separator = "#79658B", Typography = new WorkspaceTypography("Segoe UI", "Constantia", "Segoe UI", "Constantia", "Consolas") }),
+            ("Quiet graphite", "Study", Default with { Background = "#1D2225", Toolbar = "#293034", Selection = "#3B464C", TextColor = "#F5F3EE", Accent = "#D3E7E0", Separator = "#6B7E85", Typography = new WorkspaceTypography("Segoe UI", "Georgia", "Segoe UI", "Cambria", "Consolas") }),
+            ("OLED mulberry", "Near black", Default with { Background = "#130B13", Toolbar = "#211523", Selection = "#38243A", TextColor = "#FFF1FA", Accent = "#F7C3E4", Separator = "#805D7C", Typography = new WorkspaceTypography("Segoe UI", "Constantia", "Segoe UI", "Constantia", "Consolas") }),
             // Researcher season palette source: background, panel, card, foreground, accent and emphasis.
             ("Researcher S01", "Researcher", Default with { Background = "#102933", Toolbar = "#0A1E27", Selection = "#183B44", TextColor = "#F5F1DF", Accent = "#79D6CD", Separator = "#28555E" }),
             ("Researcher S02", "Researcher", Default with { Background = "#212D27", Toolbar = "#16211B", Selection = "#303D30", TextColor = "#FAF3DE", Accent = "#D4DD97", Separator = "#43533B" }),
@@ -591,6 +593,8 @@ internal sealed record FocusTaskCheckpoint(FocusProgress Progress, FocusStep[] S
     public NotebookPage[] NotebookPages { get; init; } = Array.Empty<NotebookPage>();
     /// <summary>Previous saved page contents retained until explicitly cleared, independent of opt-in session history.</summary>
     public NotebookRevision[] NotebookRevisions { get; init; } = Array.Empty<NotebookRevision>();
+    /// <summary>Head of immutable revision batches; older checkpoints contain inline revisions instead.</summary>
+    public Guid? NotebookRevisionHead { get; init; }
     /// <summary>Explicit user-authored navigation anchors for notebook pages.</summary>
     public NotebookBookmark[] NotebookBookmarks { get; init; } = Array.Empty<NotebookBookmark>();
     /// <summary>Last explicitly selected notebook page.</summary>
@@ -685,6 +689,10 @@ internal sealed class FocusLocalStore
 {
     /// <summary>Directory dedicated to focus tools.</summary>
     internal string DirectoryPath { get; }
+
+    private readonly object checkpointGate = new();
+    private readonly Dictionary<string, CheckpointCache> checkpointCache = new(StringComparer.OrdinalIgnoreCase);
+    private sealed record CheckpointCache(FocusTaskCheckpoint? Value, long Length, DateTime Modified);
 
     /// <summary>Creates a store without writing to disk.</summary>
     /// <param name="directory">Optional isolated storage directory.</param>
@@ -904,13 +912,55 @@ internal sealed class FocusLocalStore
     /// <returns>Retained task checkpoint or null.</returns>
     internal FocusTaskCheckpoint? LoadTaskCheckpoint(string task)
     {
+        lock (checkpointGate)
+            return ReadCheckpoint(task, refresh: true);
+    }
+
+    /// <summary>Reads the checkpoint and its committed revision chain without writing on load.</summary>
+    private FocusTaskCheckpoint? ReadCheckpoint(string task, bool refresh = false)
+    {
         string path = TaskPath(task, "task-checkpoint");
-        if (!File.Exists(path))
+        var info = new FileInfo(path);
+        long length = info.Exists ? info.Length : -1;
+        DateTime modified = info.Exists ? info.LastWriteTimeUtc : DateTime.MinValue;
+        if (!refresh && checkpointCache.TryGetValue(path, out var cached) && cached.Length == length && cached.Modified == modified)
+            return cached.Value;
+        if (!info.Exists)
+        {
+            checkpointCache[path] = new CheckpointCache(null, length, modified);
             return null;
+        }
         using var stream = File.OpenRead(path);
         var checkpoint = JsonSerializer.Deserialize<FocusTaskCheckpoint>(stream);
-        return checkpoint is { IsValid: true } ? checkpoint : throw new FormatException("Invalid retained task checkpoint.");
+        if (checkpoint is not { IsValid: true })
+            throw new FormatException("Invalid retained task checkpoint.");
+        if (checkpoint.NotebookRevisionHead is Guid head)
+        {
+            if (checkpoint.NotebookRevisions.Length != 0)
+                throw new FormatException("Ambiguous notebook revision storage.");
+            var revisions = new List<NotebookRevision>();
+            var visited = new HashSet<Guid>();
+            Guid? next = head;
+            while (next is Guid id)
+            {
+                if (id == Guid.Empty || !visited.Add(id))
+                    throw new FormatException("Invalid notebook revision chain.");
+                using var batchStream = File.OpenRead(RevisionBatchPath(task, id));
+                var batch = JsonSerializer.Deserialize<NotebookRevisionBatch>(batchStream);
+                if (batch is not { IsValid: true })
+                    throw new FormatException("Invalid notebook revision batch.");
+                revisions.AddRange(batch.Revisions);
+                next = batch.Previous;
+            }
+            checkpoint = checkpoint with { NotebookRevisions = revisions.ToArray() };
+        }
+        checkpointCache[path] = new CheckpointCache(checkpoint, length, modified);
+        return checkpoint;
     }
+
+    /// <summary>Task-isolated revision storage, independent of session history.</summary>
+    private string RevisionDirectory(string task) => Path.ChangeExtension(TaskPath(task, "task-notebook-revisions"), null);
+    private string RevisionBatchPath(string task, Guid id) => Path.Combine(RevisionDirectory(task), id.ToString("N") + ".json");
 
     /// <summary>Atomically retains an accepted checkpoint without enabling session history.</summary>
     /// <param name="task">Configured task name.</param>
@@ -919,7 +969,42 @@ internal sealed class FocusLocalStore
     {
         if (!checkpoint.IsValid)
             throw new ArgumentException("Invalid retained task checkpoint.", nameof(checkpoint));
-        Write(TaskPath(task, "task-checkpoint"), checkpoint);
+        lock (checkpointGate)
+        {
+            string path = TaskPath(task, "task-checkpoint");
+            var previous = ReadCheckpoint(task);
+            var oldRevisions = previous?.NotebookRevisions ?? Array.Empty<NotebookRevision>();
+            var revisions = checkpoint.NotebookRevisions;
+            Guid? head = previous?.NotebookRevisionHead;
+            if (revisions.Length == 0)
+                head = null;
+            else
+            {
+                int prefix = NotebookWorkspace.AddedRevisionCount(oldRevisions, revisions);
+                if (prefix < 0)
+                    throw new InvalidOperationException("Notebook revision history changed unexpectedly. Reload before saving.");
+                if (head is null)
+                    prefix = revisions.Length;
+                if (prefix > 0)
+                {
+                    Guid id = Guid.NewGuid();
+                    Directory.CreateDirectory(RevisionDirectory(task));
+                    Write(RevisionBatchPath(task, id), new NotebookRevisionBatch(head, revisions.Take(prefix).ToArray()));
+                    head = id;
+                }
+            }
+            var accepted = checkpoint with { NotebookRevisionHead = head };
+            // Existing revision batches are immutable. Commit the new reference only after its batch is written.
+            if (previous is null || !NotebookWorkspace.SameCheckpoint(previous, accepted))
+            {
+                Write(path, accepted with { NotebookRevisions = Array.Empty<NotebookRevision>() });
+                var info = new FileInfo(path);
+                checkpointCache[path] = new CheckpointCache(accepted, info.Length, info.LastWriteTimeUtc);
+            }
+            // Explicitly cleared history is physically removed only after the checkpoint commits.
+            if (revisions.Length == 0 && Directory.Exists(RevisionDirectory(task)))
+                Directory.Delete(RevisionDirectory(task), true);
+        }
     }
 
     /// <summary>Loads a previously saved checklist with all steps unchecked.</summary>

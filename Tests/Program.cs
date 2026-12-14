@@ -571,9 +571,50 @@ try
     var manuscriptRoundTrip = checkpointStore.LoadTaskCheckpoint("Manuscript");
     Check(manuscriptRoundTrip?.Notebook == longManuscript && manuscriptRoundTrip.NotebookPages[0].Text == longManuscript,
         "long manuscript persists exactly in original and additional page");
+
+    string legacyTask = "Legacy revisions";
+    string legacyKey = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(legacyTask.ToUpperInvariant())));
+    string legacyPath = Path.Combine(checkpointRoot, "task-checkpoint-" + legacyKey + ".json");
+    string journalPath = Path.Combine(checkpointRoot, "task-notebook-revisions-" + legacyKey);
+    var firstRevision = new NotebookRevision(new NotebookPage(Guid.Empty, "Notes", longManuscript), DateTimeOffset.Now);
+    var oldHistory = Enumerable.Range(0, 75).Select(index => firstRevision with { SavedAt = firstRevision.SavedAt.AddSeconds(-index) }).ToArray();
+    var legacyCheckpoint = checkpoint with { Notebook = "Current", NotebookRevisions = oldHistory };
+    File.WriteAllText(legacyPath, System.Text.Json.JsonSerializer.Serialize(legacyCheckpoint));
+    var legacyLoaded = checkpointStore.LoadTaskCheckpoint(legacyTask)!;
+    Check(legacyLoaded.NotebookRevisions.SequenceEqual(oldHistory) && !Directory.Exists(journalPath), "legacy history loads without migration writes");
+    checkpointStore.SaveTaskCheckpoint(legacyTask, legacyLoaded);
+    Check(new FileInfo(legacyPath).Length < 10000 && Directory.GetFiles(journalPath).Length == 1,
+        "migration moves full history out of the current checkpoint");
+    string firstBatch = Directory.GetFiles(journalPath).Single();
+    long firstSize = new FileInfo(firstBatch).Length;
+    DateTime firstModified = File.GetLastWriteTimeUtc(firstBatch);
+    var subsequentRevision = new NotebookRevision(new NotebookPage(Guid.Empty, "Notes", "Current"), DateTimeOffset.Now);
+    var extended = legacyLoaded with { Notebook = "Next", NotebookRevisions = new[] { subsequentRevision }.Concat(oldHistory).ToArray() };
+    checkpointStore.SaveTaskCheckpoint(legacyTask, extended);
+    Check(Directory.GetFiles(journalPath).Length == 2 && new FileInfo(firstBatch).Length == firstSize &&
+        File.GetLastWriteTimeUtc(firstBatch) == firstModified &&
+        Directory.GetFiles(journalPath).Where(file => file != firstBatch).All(file => new FileInfo(file).Length < 10000),
+        "incremental save writes only the new revision batch, not old manuscripts");
+    var journalReload = new FocusLocalStore(checkpointRoot).LoadTaskCheckpoint(legacyTask)!;
+    Check(journalReload.Notebook == "Next" && journalReload.NotebookRevisions.SequenceEqual(extended.NotebookRevisions),
+        "journal restart preserves every revision and ordering");
+    DateTime checkpointModified = File.GetLastWriteTimeUtc(legacyPath);
+    checkpointStore.SaveTaskCheckpoint(legacyTask, extended);
+    Check(Directory.GetFiles(journalPath).Length == 2 && File.GetLastWriteTimeUtc(legacyPath) == checkpointModified,
+        "unchanged save performs no disk write");
+    bool rejectedHistoryLoss = false;
+    try { checkpointStore.SaveTaskCheckpoint(legacyTask, extended with { NotebookRevisions = new[] { subsequentRevision } }); }
+    catch (InvalidOperationException) { rejectedHistoryLoss = true; }
+    Check(rejectedHistoryLoss && new FocusLocalStore(checkpointRoot).LoadTaskCheckpoint(legacyTask)!.NotebookRevisions.Length == 76,
+        "stale shortened history cannot overwrite retained versions");
+    File.WriteAllText(Path.Combine(journalPath, Guid.NewGuid().ToString("N") + ".json"), "{}");
+    Check(new FocusLocalStore(checkpointRoot).LoadTaskCheckpoint(legacyTask)!.NotebookRevisions.Length == 76, "unreferenced batch ignored");
+    checkpointStore.SaveTaskCheckpoint(legacyTask, extended with { NotebookRevisions = Array.Empty<NotebookRevision>() });
+    Check(!Directory.Exists(journalPath) && new FocusLocalStore(checkpointRoot).LoadTaskCheckpoint(legacyTask)!.NotebookRevisions.Length == 0,
+        "explicit clear removes journal and keeps current content");
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
-Check(WorkspacePreferences.Palettes.Count == 78 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+Check(WorkspacePreferences.Palettes.Count == 80 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
 
@@ -586,8 +627,8 @@ Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && 
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 
 Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Researcher") == 21, "complete Researcher collection");
-Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Study") == 13 &&
-    WorkspacePreferences.Palettes.Count(palette => palette.Category == "Near black") == 13,
+Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Study") == 14 &&
+    WorkspacePreferences.Palettes.Count(palette => palette.Category == "Near black") == 14,
     "complete study and near-black collections");
 var researcherFirst = WorkspacePreferences.Palettes.Single(palette => palette.Name == "Researcher S01").Colors;
 Check(researcherFirst.Background == "#102933" && researcherFirst.Toolbar == "#0A1E27" && researcherFirst.Selection == "#183B44" && researcherFirst.TextColor == "#F5F1DF" && researcherFirst.Accent == "#79D6CD" && researcherFirst.Separator == "#28555E", "Researcher source role mapping");

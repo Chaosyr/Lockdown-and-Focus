@@ -47,7 +47,7 @@ public partial class MainWindow : Window
     /// <summary>Optional checklist, parking lot and break preferences.</summary>
     private FocusCompanion companion = FocusCompanion.Empty;
     /// <summary>Debounces local notebook writes; accepted text is immediately reflected in the task checkpoint in memory.</summary>
-    private readonly DispatcherTimer notebookSaveTimer = new() { Interval = TimeSpan.FromMilliseconds(750) };
+    private readonly DispatcherTimer notebookSaveTimer = new(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(500) };
     /// <summary>Guards synchronization of retained notes into the editor.</summary>
     private bool synchronizingNotebook;
     /// <summary>Source and total statistics cached until the notebook text changes.</summary>
@@ -101,6 +101,9 @@ public partial class MainWindow : Window
     private string? taskCheckpointError;
     /// <summary>Whether accepted task content still needs to be written.</summary>
     private bool taskCheckpointPending;
+    private long notebookEditGeneration;
+    private string? previewSource;
+    private WorkspaceTypography? previewTypography;
     /// <summary>Process creation identity used for interrupted-session detection.</summary>
     private readonly long historyOwnerStarted = CurrentProcessStarted();
     /// <summary>Wall-clock start for history summaries.</summary>
@@ -140,7 +143,7 @@ public partial class MainWindow : Window
         {
             notebookSaveTimer.Stop();
             if (!closing && activeTask is not null && taskCheckpointPending)
-                SaveTaskCheckpoint();
+                BeginNotebookAutosave();
         };
         SessionHomeTab.Content = BuiltInTab("Home", "Task home");
         FocusDeskTab.Content = BuiltInTab("Desk", "Focus desk");
@@ -1138,9 +1141,7 @@ public partial class MainWindow : Window
         NotebookOutlinePanel.Visibility = Visibility.Collapsed;
         NotebookOutlineList.ItemsSource = null;
         companion = NotebookWorkspace.SetText(companion, notebookPageId, NotebookText.Text);
-        taskCheckpointPending = true;
-        notebookSaveTimer.Stop();
-        notebookSaveTimer.Start();
+        MarkNotebookEdited();
         QueueNotebookAnalysis();
         UpdateNotebookStatus();
     }
@@ -1414,12 +1415,19 @@ public partial class MainWindow : Window
             return;
         try
         {
-            NotebookPreview.Document = NotebookMarkdown.Render(NotebookText.Text, EffectiveTypography);
+            string source = NotebookText.Text;
+            var typography = EffectiveTypography;
+            if (previewSource == source && previewTypography == typography)
+                return;
+            NotebookPreview.Document = NotebookMarkdown.Render(source, typography);
+            previewSource = source;
+            previewTypography = typography;
             if (notebookLayout.SyncScroll)
                 Dispatcher.BeginInvoke(new Action(() => SyncNotebookScroll(NotebookText, NotebookPreview)), DispatcherPriority.Loaded);
         }
         catch (Exception exception)
         {
+            previewSource = null;
             NotebookPreview.Document = new System.Windows.Documents.FlowDocument(
                 new System.Windows.Documents.Paragraph(new System.Windows.Documents.Run("Preview unavailable: " + exception.Message)));
         }
@@ -1431,13 +1439,15 @@ public partial class MainWindow : Window
         if (NotebookStatus is null)
             return;
         string status = taskCheckpointError is not null ? taskCheckpointError :
-            taskCheckpointPending ? "Saving locally…" : "Notes retained locally for this task.";
+            pendingCheckpointWrite is not null ? "Saving locally…" :
+            taskCheckpointPending ? "Changes pending…" : "Notes retained locally for this task.";
         if (NotebookStatus.Text != status)
             NotebookStatus.Text = status;
+        NotebookStatus.ToolTip = taskCheckpointError ?? "Accepted text is saved after a short typing pause. Recovery versions are stored incrementally.";
     }
 
     /// <summary>Retries or completes an accepted notebook checkpoint immediately.</summary>
-    private void NotebookSave_Click(object sender, RoutedEventArgs e) => SaveTaskCheckpoint();
+    private void NotebookSave_Click(object sender, RoutedEventArgs e) => BeginNotebookAutosave(force: true);
 
     /// <summary>Copies notebook text only on explicit request.</summary>
     private void NotebookCopy_Click(object sender, RoutedEventArgs e)
@@ -1556,41 +1566,6 @@ public partial class MainWindow : Window
         else if (wasRecording)
             StopHistoryRecording();
         RefreshSessionIndicators();
-    }
-
-    /// <summary>Retains accepted task content without making successful storage an exit condition or enabling history.</summary>
-    private void SaveTaskCheckpoint()
-    {
-        notebookSaveTimer.Stop();
-        if (activeTask is null)
-            return;
-        taskCheckpointPending = true;
-        try
-        {
-            NotebookPage[] pages = NotebookWorkspace.Pages(companion);
-            var revisions = NotebookWorkspace.Capture(lastSavedNotebookPages, pages, notebookRevisions, DateTimeOffset.Now);
-            focusStore.SaveTaskCheckpoint(activeTask.TaskName, new FocusTaskCheckpoint(progress, companion.Steps, companion.Parked)
-            {
-                DefinitionOfDone = companion.DefinitionOfDone,
-                Notebook = companion.Notebook,
-                NotebookPages = companion.NotebookPages,
-                NotebookRevisions = revisions,
-                NotebookBookmarks = notebookBookmarks,
-                ActiveNotebookPage = notebookPageId
-            });
-            lastSavedNotebookPages = pages;
-            notebookRevisions = revisions;
-            taskCheckpointPending = false;
-            if (taskCheckpointError is not null)
-                Status.Text = "Task checkpoint saved locally.";
-            taskCheckpointError = null;
-        }
-        catch (Exception exception)
-        {
-            taskCheckpointError = "Could not save task checkpoint: " + exception.Message;
-            Status.Text = taskCheckpointError;
-        }
-        UpdateNotebookStatus();
     }
 
     /// <summary>Starts or ends a voluntary break without altering the active view or exit rules.</summary>

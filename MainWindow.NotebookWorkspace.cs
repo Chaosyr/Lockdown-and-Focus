@@ -59,6 +59,9 @@ public partial class MainWindow
     private void ClearNotebookWorkspace()
     {
         notebookPageId = Guid.Empty;
+        notebookEditGeneration = 0;
+        previewSource = null;
+        previewTypography = null;
         lastSavedNotebookPages = Array.Empty<NotebookPage>();
         notebookRevisions = Array.Empty<NotebookRevision>();
         taskPalette = null;
@@ -204,6 +207,8 @@ public partial class MainWindow
     {
         if (activeTask is null || closing)
             return;
+        if (taskCheckpointPending)
+            SaveTaskCheckpoint();
         Guid captured = focusSessionId;
         var dialog = new Window { Title = "Notebook revision history", Width = 780, Height = 580, MinWidth = 360, MinHeight = 340 };
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
