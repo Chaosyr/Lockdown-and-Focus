@@ -30,7 +30,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         Result = current;
         CompactViewResult = compactView;
         Title = "Workspace settings";
-        Width = 780;
+        Width = 1080;
         Height = 720;
         MinWidth = 420;
         MinHeight = 340;
@@ -55,25 +55,29 @@ internal sealed class WorkspacePreferencesWindow : Window
         preview.Children.Add(previewBar);
         preview.Children.Add(sample);
         preview.Children.Add(detail);
-        DockPanel.SetDock(preview, Dock.Top);
-        root.Children.Add(preview);
+        var previewPanel = WorkspaceDialog.Heading("Live preview", "Appearance", "Unsaved changes are shown here.");
+        previewPanel.Children.Add(preview);
+        preview.Margin = new Thickness(0, 12, 0, 0);
+        root.Children.Add(WorkspaceDialog.Band(WorkspaceDialog.Heading("Workspace settings", "Settings", "Adjust the appearance and behavior of your focus workspace."), Dock.Top));
 
         var footer = new StackPanel();
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) };
         footer.Children.Add(status);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         footer.Children.Add(actions);
-        DockPanel.SetDock(footer, Dock.Bottom);
-        root.Children.Add(footer);
+        root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         var tabs = new TabControl();
-        root.Children.Add(tabs);
-        var colors = new StackPanel { Margin = new Thickness(12) };
-        var sizes = new StackPanel { Margin = new Thickness(12) };
-        var visibility = new StackPanel { Margin = new Thickness(12) };
-        tabs.Items.Add(new TabItem { Header = "Theme", Content = Scroll(colors) });
-        tabs.Items.Add(new TabItem { Header = "Sizing & spacing", Content = Scroll(sizes) });
-        tabs.Items.Add(new TabItem { Header = "Visibility", Content = Scroll(visibility) });
-        colors.Children.Add(new TextBlock { Text = "Customize workspace colors using #RRGGBB. Native apps and Fluent Dark dialogs retain their own appearance. Windows high contrast takes priority.",
+        root.Children.Add(WorkspaceDialog.EditorWithPreview(tabs, WorkspaceDialog.Surface(previewPanel)));
+        var colors = new StackPanel();
+        colors.Children.Add(WorkspaceDialog.Heading("Workspace palette", "Appearance"));
+        var sizes = new StackPanel();
+        sizes.Children.Add(WorkspaceDialog.Heading("Typography & spacing", "Expand"));
+        var visibility = new StackPanel();
+        visibility.Children.Add(WorkspaceDialog.Heading("Visible workspace elements", "Info"));
+        tabs.Items.Add(WorkspaceDialog.Page("Theme", "Appearance", colors));
+        tabs.Items.Add(WorkspaceDialog.Page("Sizing & spacing", "Expand", sizes));
+        tabs.Items.Add(WorkspaceDialog.Page("Visibility", "Info", visibility));
+        colors.Children.Add(new TextBlock { Text = "Customize workspace colors using #RRGGBB. Dialog sections follow the accepted workspace palette; native apps and Fluent controls retain their own appearance. Windows high contrast takes priority.",
             TextWrapping = TextWrapping.Wrap });
         var colorFields = new List<TextBox>();
         TextBox ColorField(string label, string value)
@@ -142,11 +146,13 @@ internal sealed class WorkspacePreferencesWindow : Window
         var icons = Toggle("Show application icons", current.ShowIcons);
         var capture = Toggle("Show quick thought capture", current.ShowQuickCapture);
         var strip = Toggle("Show recorded progress strip", current.ShowProgressStrip);
+        visibility.Children.Add(WorkspaceDialog.Heading("Compact presentation", "Expand"));
         var compactNow = Toggle("Use compact view now (all workspace views)", compactView);
         var compact = Toggle("Start in compact view at launch and in new sessions", current.StartCompact);
         visibility.Children.Add(new TextBlock { Text = "The current mode takes effect on Save and stays the same across Configuration, Task home and tools. The default is used at launch and when starting a new session.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) });
-        var behavior = new StackPanel { Margin = new Thickness(12) };
-        tabs.Items.Add(new TabItem { Header = "Session behavior", Content = Scroll(behavior) });
+        var behavior = new StackPanel();
+        behavior.Children.Add(WorkspaceDialog.Heading("Session preferences", "Focus"));
+        tabs.Items.Add(WorkspaceDialog.Page("Session behavior", "Focus", behavior));
         var shortcuts = new CheckBox { Content = "Extended distraction shortcut filtering (next session)", IsChecked = current.ExtendedShortcuts, Margin = new Thickness(0, 4, 0, 8) };
         behavior.Children.Add(shortcuts);
         behavior.Children.Add(new TextBlock { Text = "Adds Windows Search, Widgets, Game Bar and taskbar-number shortcuts to the existing foreground filter. Accessibility, lock screen, Task Manager and independent Windows recovery remain available. Applies only when the workspace owns the foreground, and only after starting a new session.", TextWrapping = TextWrapping.Wrap });
@@ -223,6 +229,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             check.Unchecked += (_, _) => UpdatePreview();
         }
         var reset = new Button { Content = "Restore defaults", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+        WorkspaceIcons.SetGlyph(reset, "Undo");
         reset.Click += (_, _) =>
         {
             var value = WorkspacePreferences.Default;
@@ -238,6 +245,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             UpdatePreview();
         };
         var save = new Button { Content = "Save", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+        WorkspaceIcons.SetGlyph(save, "Save");
         save.Click += (_, _) =>
         {
             var value = Read();
@@ -248,7 +256,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         };
         actions.Children.Add(reset);
         actions.Children.Add(save);
-        actions.Children.Add(new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(0, 0, 0, 4) });
+        var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 0, 4) };
+        WorkspaceIcons.SetGlyph(cancel, "Close");
+        actions.Children.Add(cancel);
         Content = root;
         tabs.SelectedIndex = (int)page;
         UpdatePreview();
@@ -260,8 +270,4 @@ internal sealed class WorkspacePreferencesWindow : Window
     private static SolidColorBrush Brush(string value) => new(Color.FromRgb(Convert.ToByte(value.Substring(1, 2), 16),
         Convert.ToByte(value.Substring(3, 2), 16), Convert.ToByte(value.Substring(5, 2), 16)));
 
-    /// <summary>Allows settings to scroll on small displays.</summary>
-    /// <param name="content">Settings group.</param>
-    /// <returns>Scrollable group.</returns>
-    private static ScrollViewer Scroll(UIElement content) => new() { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
 }

@@ -21,7 +21,7 @@ internal sealed class FocusExitReview : UserControl
         TimeSpan breakTime, FocusLocalStore store, Action continueExit, Action returnToTask, Action emergency)
     {
         var panel = new StackPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
-        panel.Children.Add(new TextBlock { Text = "Before you go", FontSize = 24, FontWeight = FontWeights.SemiBold });
+        panel.Children.Add(WorkspaceDialog.Heading("Before you go", "Exit"));
         panel.Children.Add(new TextBlock { Text = task, FontSize = 18, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 12) });
 
         string summary = $"Elapsed: {elapsed:g} · Breaks: {breakTime:g}";
@@ -57,6 +57,7 @@ internal sealed class FocusExitReview : UserControl
         panel.Children.Add(note);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
         var save = new Button { Content = "Save resume note", HorizontalAlignment = HorizontalAlignment.Left, Padding = WorkspaceDialog.ButtonPadding };
+        WorkspaceIcons.SetGlyph(save, "Save");
         save.Click += (_, _) =>
         {
             try { store.SaveHandoff(task, note.Text); status.Text = "Resume note saved locally."; }
@@ -66,6 +67,7 @@ internal sealed class FocusExitReview : UserControl
         if (!string.IsNullOrWhiteSpace(companion.Parked))
         {
             var copy = new Button { Content = "Copy parked thoughts", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
+            WorkspaceIcons.SetGlyph(copy, "Copy");
             copy.Click += (_, _) =>
             {
                 try { Clipboard.SetText(companion.Parked); status.Text = "Parked thoughts copied."; }
@@ -78,8 +80,11 @@ internal sealed class FocusExitReview : UserControl
 
         var actions = new WrapPanel();
         var back = new Button { Content = "Return to task", IsCancel = true, IsDefault = true, Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
+        WorkspaceIcons.SetGlyph(back, "Back");
         var next = new Button { Content = "Continue to verification", Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
+        WorkspaceIcons.SetGlyph(next, "Check");
         var urgent = new Button { Content = "Emergency exit…", Margin = new Thickness(0, 0, 0, 4), Padding = WorkspaceDialog.ButtonPadding };
+        WorkspaceIcons.SetGlyph(urgent, "Exit");
         back.Click += (_, _) => returnToTask();
         next.Click += (_, _) => continueExit();
         urgent.Click += (_, _) => emergency();
@@ -87,7 +92,7 @@ internal sealed class FocusExitReview : UserControl
         actions.Children.Add(next);
         actions.Children.Add(urgent);
         panel.Children.Add(actions);
-        Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        Content = new ScrollViewer { Content = WorkspaceDialog.Surface(panel, 0), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(WorkspaceDialog.Outer) };
         Loaded += (_, _) => back.Focus();
     }
 }

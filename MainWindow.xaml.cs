@@ -616,7 +616,7 @@ public partial class MainWindow : Window
         var dialog = new Window { Title = "Next action", Width = 480, MinWidth = 320,
             SizeToContent = SizeToContent.Height, MaxHeight = SystemParameters.WorkArea.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
-        var panel = new StackPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+        var panel = WorkspaceDialog.Heading("Next action", "Edit");
         panel.Children.Add(new TextBlock { Text = "What is the next concrete thing you want to do? Leave blank to use the next unchecked checklist step.", TextWrapping = TextWrapping.Wrap });
         var input = new TextBox { Text = progress.NextAction, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true,
             MinHeight = 64, MaxHeight = 160, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 8, 0, 8) };
@@ -624,11 +624,14 @@ public partial class MainWindow : Window
         panel.Children.Add(input);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         var save = new Button { Content = "Apply", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 0) };
+        WorkspaceIcons.SetGlyph(save, "Check");
         save.Click += (_, _) => dialog.DialogResult = true;
         actions.Children.Add(save);
-        actions.Children.Add(new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding });
+        var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding };
+        WorkspaceIcons.SetGlyph(cancel, "Close");
+        actions.Children.Add(cancel);
         panel.Children.Add(actions);
-        dialog.Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        dialog.Content = new ScrollViewer { Content = WorkspaceDialog.Surface(panel), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(WorkspaceDialog.Outer) };
         dialog.Loaded += (_, _) => { input.Focus(); input.SelectAll(); };
         if (WorkspaceDialog.Show(dialog, this) != true)
             return;
@@ -836,7 +839,7 @@ public partial class MainWindow : Window
         var dialog = new Window { Owner = this, Title = "Park a thought", Width = 480, MinWidth = 320,
             SizeToContent = SizeToContent.Height, MaxHeight = SystemParameters.WorkArea.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
-        var panel = new StackPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+        var panel = WorkspaceDialog.Heading("Park a thought", "Note");
         panel.Children.Add(new TextBlock { Text = "Capture it here and return to your task. The note stays in memory for this session.", TextWrapping = TextWrapping.Wrap });
         var note = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 80, MaxHeight = 200, MaxLength = 4000,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 8, 0, 8) };
@@ -846,6 +849,7 @@ public partial class MainWindow : Window
         panel.Children.Add(status);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         var save = new Button { Content = "Park and return", Margin = new Thickness(0, 8, 8, 0), Padding = WorkspaceDialog.ButtonPadding };
+        WorkspaceIcons.SetGlyph(save, "Note");
         save.Click += (_, _) =>
         {
             if (string.IsNullOrWhiteSpace(note.Text))
@@ -861,9 +865,11 @@ public partial class MainWindow : Window
             catch (ArgumentException exception) { status.Text = exception.Message; }
         };
         actions.Children.Add(save);
-        actions.Children.Add(new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(0, 8, 0, 0) });
+        var cancel = new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(0, 8, 0, 0) };
+        WorkspaceIcons.SetGlyph(cancel, "Close");
+        actions.Children.Add(cancel);
         panel.Children.Add(actions);
-        dialog.Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        dialog.Content = new ScrollViewer { Content = WorkspaceDialog.Surface(panel), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(WorkspaceDialog.Outer) };
         dialog.Loaded += (_, _) => note.Focus();
         WorkspaceDialog.Show(dialog, this);
         RefreshSessionIndicators();

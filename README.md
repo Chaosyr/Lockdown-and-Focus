@@ -287,3 +287,8 @@ Task home and Focus desk now use the available desktop width in a 60/40 two-colu
 ### Consistent workspace tool styling
 
 Configuration uses responsive selection and task-preview panels with the same breakpoint as Task home and Focus desk. Existing configuration category menus remain available. Built-in tools, configured website/application tabs, popup tabs and resource shortcuts have icons; file-associated icons are reused when available, otherwise a Windows symbol is shown. The tool icon size/visibility preference still applies to tool icons; command icons supplement text labels. Browser navigation wraps on narrow widths with a separate read-only address field; application controls retain a compact, collapsible header and the original presentation area and release actions. No new icon network lookups, browser behavior or native embedding changes.
+
+
+### Consistent submenus and dialogs
+
+App-owned settings, Focus Tools, history, structured/CSV editors, executable and application pickers, quick capture and exit/confirmation views share plain palette-aware sections, labeled local Windows icons, readable wrapping and consistent action bands. Workspace settings shows its existing live preview alongside the editor on wide dialogs, stacking on narrow ones. Focus Tools has stable dialog bounds, a task heading and scrollable icon-labeled tabs. Dialog palettes reflect the accepted workspace theme at opening, including high contrast; native Fluent controls retain their templates. Existing edit, save, cancel, deletion, discovery, exit and recovery semantics are unchanged.

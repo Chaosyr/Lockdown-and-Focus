@@ -15,7 +15,7 @@ internal sealed class InteractiveTaskWindow : Window
     internal InteractiveTaskWindow(string configPath, string? original, string source)
     {
         Title = "Task manager";
-        Width = 980;
+        Width = 1120;
         Height = 720;
         MinWidth = 560;
         MinHeight = 380;
@@ -23,20 +23,19 @@ internal sealed class InteractiveTaskWindow : Window
         var tasks = FocusTasks.Parse(source).Tasks;
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var heading = new StackPanel { Margin = new Thickness(0, 0, 0, 16) };
-        heading.Children.Add(new TextBlock { Text = "Manage focus tasks", FontSize = 24, FontWeight = FontWeights.SemiBold });
-        heading.Children.Add(new TextBlock { Text = "Edit your task instructions and work tools. Save applies all changes together.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
-        DockPanel.SetDock(heading, Dock.Top);
-        root.Children.Add(heading);
+        heading.Children.Add(WorkspaceDialog.Heading("Manage focus tasks", "Tasks", "Edit your task instructions and work tools. Save applies all changes together."));
+        root.Children.Add(WorkspaceDialog.Band(heading, Dock.Top));
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) };
         var footer = new StackPanel();
         footer.Children.Add(status);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         footer.Children.Add(actions);
-        DockPanel.SetDock(footer, Dock.Bottom);
-        root.Children.Add(footer);
-        var side = new DockPanel { Width = 192, Margin = new Thickness(0, 0, 16, 0) };
-        DockPanel.SetDock(side, Dock.Left);
-        root.Children.Add(side);
+        root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
+        var side = new DockPanel { Width = 208 };
+        var sideSurface = WorkspaceDialog.Surface(side, 8);
+        sideSurface.Margin = new Thickness(0, 0, 12, 0);
+        DockPanel.SetDock(sideSurface, Dock.Left);
+        root.Children.Add(sideSurface);
         var list = new ListBox { HorizontalContentAlignment = HorizontalAlignment.Stretch };
         ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
         var itemText = new FrameworkElementFactory(typeof(TextBlock));
@@ -51,7 +50,8 @@ internal sealed class InteractiveTaskWindow : Window
         side.Children.Add(sideActions);
         side.Children.Add(list);
         var fields = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
-        root.Children.Add(new ScrollViewer { Content = fields, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
+        root.Children.Add(WorkspaceDialog.Surface(new ScrollViewer { Content = fields, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }));
+        fields.Children.Add(WorkspaceDialog.Heading("Task details", "Edit"));
         TextBox Field(string label)
         {
             var box = new TextBox { Margin = new Thickness(0, 0, 0, 8) };
@@ -62,6 +62,14 @@ internal sealed class InteractiveTaskWindow : Window
         Button Action(string label, Action action)
         {
             var button = new Button { Content = label, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4) };
+            string? symbol = label switch
+            {
+                "Save tasks" => "Save", "Cancel" or "Remove" or "Delete…" => "Close", "New" => "Add",
+                "Add website" or "Notion web" or "Word web" or "PowerPoint web" => "Web", "Add application" => "App",
+                "Browse browser icon…" or "Browse…" or "Find executable…" or "Find selected…" or "Application catalogue…" or "IntelliJ IDEA…" or "JetBrains Rider…" => "Search", _ => null
+            };
+            if (symbol is not null)
+                WorkspaceIcons.SetGlyph(button, symbol);
             button.Click += (_, _) => action();
             return button;
         }
@@ -76,7 +84,7 @@ internal sealed class InteractiveTaskWindow : Window
             var picker = new OpenFileDialog { Filter = "Icons and executables|*.ico;*.exe;*.png|All files|*.*" };
             if (picker.ShowDialog(this) == true) icon.Text = picker.FileName;
         }));
-        fields.Children.Add(new TextBlock { Text = "Associated websites and applications", FontSize = 20, Margin = new Thickness(0, 12, 0, 4) });
+        fields.Children.Add(WorkspaceDialog.Heading("Associated websites and applications", "App"));
         fields.Children.Add(new TextBlock { Text = "Drag tool grips or use the arrows to change their toolbar order. Save tasks to apply the order to future sessions.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
         var toolList = new StackPanel();
         fields.Children.Add(toolList);
@@ -149,15 +157,15 @@ internal sealed class InteractiveTaskWindow : Window
             var dialog = new Window { Owner = this, Title = "Find a work application", Width = 600, Height = 520,
                 MinWidth = 320, MinHeight = 260, WindowStartupLocation = WindowStartupLocation.CenterOwner };
             var layout = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
-            var header = new StackPanel();
+            var header = WorkspaceDialog.Heading("Application catalogue", "App");
             header.Children.Add(new TextBlock { Text = "Choose an application to locate its installed executable. Native hosting depends on the application and Windows.",
                 TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
             var search = new TextBox { Margin = new Thickness(0, 0, 0, 8), ToolTip = "Search by application, category or executable filename." };
             System.Windows.Automation.AutomationProperties.SetName(search, "Search application catalogue");
             header.Children.Add(search);
-            DockPanel.SetDock(header, Dock.Top);
-            layout.Children.Add(header);
-            var results = new ListBox { DisplayMemberPath = "Label" };
+            layout.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
+            var results = new ListBox();
+            WorkspaceDialog.WrapList(results, "Label");
             void Refresh()
             {
                 results.ItemsSource = ApplicationCatalog.Search(search.Text).ToArray();
@@ -171,9 +179,8 @@ internal sealed class InteractiveTaskWindow : Window
                     dialog.DialogResult = true;
             }));
             buttons.Children.Add(Action("Cancel", () => dialog.DialogResult = false));
-            DockPanel.SetDock(buttons, Dock.Bottom);
-            layout.Children.Add(buttons);
-            layout.Children.Add(results);
+            layout.Children.Add(WorkspaceDialog.Band(buttons, Dock.Bottom));
+            layout.Children.Add(WorkspaceDialog.Surface(results, 4));
             dialog.Content = layout;
             Refresh();
             dialog.Loaded += (_, _) => search.Focus();

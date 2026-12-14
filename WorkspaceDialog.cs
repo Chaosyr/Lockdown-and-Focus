@@ -1,4 +1,8 @@
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Documents;
+using System.Windows.Media;
 
 namespace Lockdown_and_Focus;
 
@@ -14,6 +18,148 @@ internal static class WorkspaceDialog
     /// <summary>Standard button padding.</summary>
     internal static Thickness ButtonPadding => new(12, 6, 12, 6);
 
+    /// <summary>Creates a consistent icon-and-label heading for a dialog or a section.</summary>
+    /// <param name="title">Visible heading.</param>
+    /// <param name="glyph">Named local Windows symbol.</param>
+    /// <param name="description">Optional explanation.</param>
+    /// <returns>Heading and supporting text.</returns>
+    internal static StackPanel Heading(string title, string glyph, string? description = null)
+    {
+        var panel = new StackPanel();
+        var titleRow = new DockPanel { Margin = new Thickness(0, 0, 0, description is null ? 0 : Gap) };
+        var icon = WorkspaceIcons.Create(glyph);
+        icon.FontSize = 20;
+        icon.SetResourceReference(TextBlock.ForegroundProperty, "WorkspaceConfigurationBrush");
+        DockPanel.SetDock(icon, Dock.Left);
+        titleRow.Children.Add(icon);
+        titleRow.Children.Add(new TextBlock { Text = title, FontSize = 22, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+        panel.Children.Add(titleRow);
+        if (description is not null)
+            panel.Children.Add(new TextBlock { Text = description, TextWrapping = TextWrapping.Wrap });
+        return panel;
+    }
+
+    /// <summary>Wraps existing content in a flat palette-aware surface without changing the child controls.</summary>
+    /// <param name="content">Unparented content.</param>
+    /// <param name="padding">Inner inset.</param>
+    /// <returns>Plain section border.</returns>
+    internal static Border Surface(UIElement content, double padding = 12)
+    {
+        var border = new Border { Child = content, CornerRadius = new CornerRadius(4),
+            BorderThickness = new Thickness(1), Padding = new Thickness(padding) };
+        border.SetResourceReference(Border.BackgroundProperty, "WorkspaceToolbarBrush");
+        border.SetResourceReference(Border.BorderBrushProperty, "WorkspaceSeparatorBrush");
+        border.SetResourceReference(TextElement.ForegroundProperty, "WorkspaceTextBrush");
+        return border;
+    }
+
+    /// <summary>Creates a pinned header or action band, independent of the scrolling body.</summary>
+    /// <param name="content">Unparented header or footer content.</param>
+    /// <param name="dock">Dock position.</param>
+    /// <returns>Styled band ready to append to the root DockPanel.</returns>
+    internal static Border Band(UIElement content, Dock dock)
+    {
+        var border = Surface(content);
+        border.Margin = dock == Dock.Top ? new Thickness(0, 0, 0, Gap) : new Thickness(0, Gap, 0, 0);
+        DockPanel.SetDock(border, dock);
+        return border;
+    }
+
+    /// <summary>Creates a labeled tab with a local icon and a scrollable, consistently inset body.</summary>
+    /// <param name="title">Tab label.</param>
+    /// <param name="glyph">Named Windows symbol.</param>
+    /// <param name="content">Unparented editor controls.</param>
+    /// <returns>Tab preserving the supplied controls and their state.</returns>
+    internal static TabItem Page(string title, string glyph, UIElement content)
+    {
+        var label = new StackPanel { Orientation = Orientation.Horizontal };
+        label.Children.Add(WorkspaceIcons.Create(glyph));
+        label.Children.Add(new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center });
+        var tab = new TabItem { Header = label, Content = new ScrollViewer
+        {
+            Content = Surface(content, 12), VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Padding = new Thickness(0, Gap, 0, 0)
+        } };
+        System.Windows.Automation.AutomationProperties.SetName(tab, title);
+        return tab;
+    }
+
+    /// <summary>Arranges an editor and its live preview side by side when space permits, otherwise stacks them.</summary>
+    /// <param name="editor">Existing editor control.</param>
+    /// <param name="preview">Existing live preview.</param>
+    /// <returns>Responsive layout that does not reconstruct either control.</returns>
+    internal static Grid EditorWithPreview(FrameworkElement editor, UIElement preview)
+    {
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        var sample = new ScrollViewer { Content = preview, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, MaxHeight = 160, Margin = new Thickness(0, 0, 0, Gap) };
+        grid.Children.Add(sample);
+        grid.Children.Add(editor);
+        Grid.SetRow(editor, 1);
+        bool wide = false;
+        void Reflow()
+        {
+            bool next = grid.ActualWidth >= 840;
+            if (wide == next)
+                return;
+            wide = next;
+            grid.ColumnDefinitions[0].Width = new GridLength(wide ? 1.7 : 1, GridUnitType.Star);
+            grid.ColumnDefinitions[1].Width = wide ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+            grid.RowDefinitions[0].Height = wide ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+            grid.RowDefinitions[1].Height = wide ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+            Grid.SetRow(editor, wide ? 0 : 1);
+            Grid.SetColumn(sample, wide ? 1 : 0);
+            sample.Margin = wide ? new Thickness(Gap, 0, 0, 0) : new Thickness(0, 0, 0, Gap);
+            sample.MaxHeight = wide ? double.PositiveInfinity : 160;
+        }
+        grid.Loaded += (sender, args) => Reflow();
+        grid.SizeChanged += (sender, args) => Reflow();
+        return grid;
+    }
+
+    /// <summary>Wraps long text-only list entries, keeping the existing data records and selection.</summary>
+    /// <param name="list">List to style.</param>
+    /// <param name="property">Optional display property instead of the item itself.</param>
+    internal static void WrapList(ListBox list, string? property = null)
+    {
+        list.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
+        var text = new FrameworkElementFactory(typeof(TextBlock));
+        text.SetBinding(TextBlock.TextProperty, property is null ? new Binding() : new Binding(property));
+        text.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
+        text.SetValue(FrameworkElement.MarginProperty, new Thickness(4, 6, 4, 6));
+        list.ItemTemplate = new DataTemplate { VisualTree = text };
+    }
+
+    /// <summary>Copies only the accepted workspace palette to the owned dialog; native Fluent controls retain their templates.</summary>
+    /// <param name="dialog">Dialog being opened.</param>
+    /// <param name="owner">Existing owner or parent dialog.</param>
+    private static void ApplyPalette(Window dialog, Window? owner)
+    {
+        var defaults = new (string Key, Brush Value)[]
+        {
+            ("WorkspaceHeaderBrush", new SolidColorBrush(Color.FromRgb(32, 32, 32))),
+            ("WorkspaceToolbarBrush", new SolidColorBrush(Color.FromRgb(42, 42, 42))),
+            ("WorkspaceTextBrush", Brushes.White),
+            ("WorkspaceConfigurationBrush", Brushes.LightBlue),
+            ("WorkspaceSeparatorBrush", new SolidColorBrush(Color.FromRgb(98, 98, 98)))
+        };
+        foreach (var entry in defaults)
+        {
+            bool background = entry.Key is "WorkspaceHeaderBrush" or "WorkspaceToolbarBrush";
+            dialog.Resources[entry.Key] = SystemParameters.HighContrast
+                ? (background ? SystemColors.WindowBrush : SystemColors.WindowTextBrush)
+                : owner?.TryFindResource(entry.Key) as Brush ?? entry.Value;
+        }
+        dialog.SetResourceReference(Control.BackgroundProperty, "WorkspaceHeaderBrush");
+        dialog.SetResourceReference(Control.ForegroundProperty, "WorkspaceTextBrush");
+    }
+
     /// <summary>Centers a dialog on its existing owner and limits its size to the available work area.</summary>
     /// <param name="dialog">Window to display.</param>
     /// <param name="owner">Existing owner, if available.</param>
@@ -22,6 +168,7 @@ internal static class WorkspaceDialog
     {
         if (owner is not null && dialog.Owner != owner)
             dialog.Owner = owner;
+        ApplyPalette(dialog, owner);
         dialog.ShowInTaskbar = false;
         dialog.WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
         double width = SystemParameters.WorkArea.Width;

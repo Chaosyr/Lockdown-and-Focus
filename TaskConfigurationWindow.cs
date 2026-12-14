@@ -28,20 +28,21 @@ internal sealed class TaskConfigurationWindow : Window
                 "Use double quotes around CSV fields containing commas. Tools are optional. Nothing is launched while editing.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
         };
-        DockPanel.SetDock(heading, Dock.Top);
-        layout.Children.Add(heading);
-        var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-        DockPanel.SetDock(actions, Dock.Bottom);
-        layout.Children.Add(actions);
+        var header = WorkspaceDialog.Heading("Advanced CSV editor", "Edit");
+        header.Children.Add(heading);
+        layout.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
+        var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
+        layout.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
         var status = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, Height = 90, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        DockPanel.SetDock(status, Dock.Bottom);
-        layout.Children.Add(status);
+        var validation = WorkspaceDialog.Heading("Validation", "Check");
+        validation.Children.Add(status);
+        layout.Children.Add(WorkspaceDialog.Band(validation, Dock.Bottom));
         var editor = new TextBox
         {
             Text = text, AcceptsReturn = true, AcceptsTab = true, FontFamily = new FontFamily("Consolas"),
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto
         };
-        layout.Children.Add(editor);
+        layout.Children.Add(WorkspaceDialog.Surface(editor, 4));
         void Validate(bool save)
         {
             var result = FocusTasks.Parse(editor.Text);
@@ -57,6 +58,7 @@ internal sealed class TaskConfigurationWindow : Window
         Button Action(string label, Action action)
         {
             var button = new Button { Content = label, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 0) };
+            WorkspaceIcons.SetGlyph(button, label == "Validate" ? "Check" : label == "Save tasks" ? "Save" : "Close");
             button.Click += (_, _) => action();
             return button;
         }

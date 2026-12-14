@@ -23,25 +23,27 @@ internal sealed class FocusHistoryWindow : Window
         ShowInTaskbar = false;
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var header = new StackPanel();
-        header.Children.Add(new TextBlock { Text = "Session history", FontSize = 24, FontWeight = FontWeights.SemiBold });
+        header.Children.Add(WorkspaceDialog.Heading("Session history", "History", "Locally recorded sessions only."));
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 12) };
         var totals = new TextBlock { FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 8, 0, 0) };
         header.Children.Add(totals);
         header.Children.Add(status);
-        DockPanel.SetDock(header, Dock.Top);
-        root.Children.Add(header);
+        root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         var footer = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
         var clear = new Button { Content = "Delete history…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4) };
+        WorkspaceIcons.SetGlyph(clear, "Close");
         var close = new Button { Content = "Close", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 0, 4) };
+        WorkspaceIcons.SetGlyph(close, "Close");
         var refresh = new Button { Content = "Refresh", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4) };
+        WorkspaceIcons.SetGlyph(refresh, "Refresh");
         footer.Children.Add(refresh);
         footer.Children.Add(clear);
         footer.Children.Add(close);
-        DockPanel.SetDock(footer, Dock.Bottom);
-        root.Children.Add(footer);
+        root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         var list = new ListBox { HorizontalContentAlignment = HorizontalAlignment.Stretch };
-        root.Children.Add(list);
+        WorkspaceDialog.WrapList(list);
+        root.Children.Add(WorkspaceDialog.Surface(list, 4));
 
         void Refresh()
         {

@@ -22,25 +22,25 @@ internal sealed class ExecutablePickerWindow : Window
         MinHeight = 300;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
-        var header = new StackPanel();
+        var header = WorkspaceDialog.Heading("Find an executable", "Search");
         header.Children.Add(new TextBlock { Text = "Executable filename (for example, rider64.exe)", TextWrapping = TextWrapping.Wrap });
         var name = new TextBox { Text = initialName, IsReadOnly = ExecutableFileSearch.IsName(initialName), Margin = new Thickness(0, 4, 0, 8) };
         header.Children.Add(name);
         var status = new TextBlock { Text = "Search registered and running applications, or choose a directory.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
         header.Children.Add(status);
-        DockPanel.SetDock(header, Dock.Top);
-        root.Children.Add(header);
+        root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-        DockPanel.SetDock(actions, Dock.Bottom);
-        root.Children.Add(actions);
+        root.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
         var choices = new ListBox();
-        root.Children.Add(choices);
+        WorkspaceDialog.WrapList(choices);
+        root.Children.Add(WorkspaceDialog.Surface(choices, 4));
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         CancellationTokenSource? pending = null;
         bool closed = false;
         Button ButtonFor(string label)
         {
             var button = new Button { Content = label, Margin = new Thickness(0, 4, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
+            WorkspaceIcons.SetGlyph(button, label is "Cancel" or "Stop search" ? "Close" : label == "Use selected" ? "Check" : "Search");
             actions.Children.Add(button);
             return button;
         }

@@ -319,21 +319,28 @@ public partial class Apps : UserControl, IDisposable
                     "No visible independent window of this executable was found. Restore it from the desktop or tray, or quit and reopen it normally.";
                 return;
             }
-            var list = new ListBox { ItemsSource = candidates, DisplayMemberPath = "Label", Margin = new Thickness(8), SelectedIndex = 0 };
+            var list = new ListBox { ItemsSource = candidates, SelectedIndex = 0 };
+            WorkspaceDialog.WrapList(list, "Label");
             var dialog = new Window { Owner = Window.GetWindow(this), Title = "Select running application", Width = 560, Height = 360, WindowStartupLocation = WindowStartupLocation.CenterOwner };
             var layout = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
             var accept = new Button { Content = "Use selected window", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 8, 8, 0), IsDefault = true };
-            DockPanel.SetDock(accept, Dock.Bottom);
-            layout.Children.Add(accept);
-            layout.Children.Add(list);
+            WorkspaceIcons.SetGlyph(accept, "Check");
+            var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
+            actions.Children.Add(accept);
+            var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 8, 0, 0) };
+            WorkspaceIcons.SetGlyph(cancel, "Close");
+            actions.Children.Add(cancel);
+            layout.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
+            layout.Children.Add(WorkspaceDialog.Surface(list, 4));
             accept.Click += (_, _) =>
             {
                 if (list.SelectedItem is RunningApplications.Entry)
                     dialog.DialogResult = true;
             };
             var hint = new TextBlock { Text = "Choose another window of this exact executable. The current window is released only after confirmation.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8) };
-            DockPanel.SetDock(hint, Dock.Top);
-            layout.Children.Insert(0, hint);
+            var header = WorkspaceDialog.Heading("Select running application", "App");
+            header.Children.Add(hint);
+            layout.Children.Insert(0, WorkspaceDialog.Band(header, Dock.Top));
             dialog.Content = layout;
             if (WorkspaceDialog.Show(dialog, Window.GetWindow(this)) != true || list.SelectedItem is not RunningApplications.Entry chosen)
                 return;

@@ -34,17 +34,19 @@ internal sealed class FocusProgressWindow : Window
         Result = current;
         CompanionResult = companion;
         Title = "Focus tools";
-        Width = 660;
-        MinWidth = 320;
+        Width = 920;
+        Height = 660;
+        MinWidth = 360;
+        MinHeight = 340;
         MaxHeight = SystemParameters.WorkArea.Height;
-        SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
 
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var tabs = new TabControl();
-        var panel = new StackPanel { Margin = new Thickness(12) };
-        panel.Children.Add(new TextBlock { Text = task, FontSize = 22, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+        var panel = new StackPanel();
+        root.Children.Add(WorkspaceDialog.Band(WorkspaceDialog.Heading("Focus tools", "Focus", task), Dock.Top));
+        panel.Children.Add(WorkspaceDialog.Heading("Recorded goal & next action", "Tasks"));
         panel.Children.Add(new TextBlock { Text = "Optional checkpoint. Record what you have achieved and what you will do next. You can take breaks or leave regardless of progress.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 12) });
         TextBox Field(string label, string value)
         {
@@ -59,7 +61,9 @@ internal sealed class FocusProgressWindow : Window
         var completed = Field("Completed", current.Completed.ToString());
         var countActions = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
         var decrement = new Button { Content = "−1 completed", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 0) };
+        WorkspaceIcons.SetGlyph(decrement, "Minus");
         var increment = new Button { Content = "+1 completed", Padding = WorkspaceDialog.ButtonPadding };
+        WorkspaceIcons.SetGlyph(increment, "Add");
         void Adjust(int change)
         {
             if (int.TryParse(completed.Text, out int value) && value is >= 0 and <= 1000000)
@@ -71,6 +75,7 @@ internal sealed class FocusProgressWindow : Window
         countActions.Children.Add(increment);
         panel.Children.Add(countActions);
         var bar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 8, Margin = new Thickness(0, 4, 0, 4) };
+        WorkspaceDashboard.Accent(bar);
         var barLabel = new TextBlock { Margin = new Thickness(0, 0, 0, 8), TextWrapping = TextWrapping.Wrap };
         void UpdateGoalDisplay()
         {
@@ -100,8 +105,9 @@ internal sealed class FocusProgressWindow : Window
         var reminders = new ComboBox { ItemsSource = intervals.Select(value => value == 0 ? "Off" : value + " minutes").ToArray(), SelectedIndex = Array.IndexOf(intervals, current.CheckInMinutes), Margin = new Thickness(0, 0, 0, 8) };
         panel.Children.Add(new Label { Content = "Gentle check-in reminder", Target = reminders });
         panel.Children.Add(reminders);
-        tabs.Items.Add(new TabItem { Header = "Progress", Content = Scroll(panel) });
-        var checklist = new StackPanel { Margin = new Thickness(12) };
+        tabs.Items.Add(WorkspaceDialog.Page("Progress", "Tasks", panel));
+        var checklist = new StackPanel();
+        checklist.Children.Add(WorkspaceDialog.Heading("Checklist steps", "Check"));
         checklist.Children.Add(new TextBlock { Text = "Break this task into manageable steps. Drag a grip above or below another step, use the arrows, or save a reusable checklist.", TextWrapping = TextWrapping.Wrap });
         var steps = new StackPanel { Margin = new Thickness(0, 8, 0, 8) };
         checklist.Children.Add(steps);
@@ -123,6 +129,7 @@ internal sealed class FocusProgressWindow : Window
             var up = new Button { Content = "↑", Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(8, 0, 0, 0), ToolTip = "Move step up" };
             var down = new Button { Content = "↓", Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(4, 0, 0, 0), ToolTip = "Move step down" };
             var remove = new Button { Content = "Remove", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(8, 0, 0, 0) };
+            WorkspaceIcons.SetGlyph(remove, "Close");
             var check = new CheckBox { Content = new TextBlock { Text = step.Text, TextWrapping = TextWrapping.Wrap }, IsChecked = step.Completed, VerticalAlignment = VerticalAlignment.Center };
             System.Windows.Automation.AutomationProperties.SetName(up, "Move up: " + step.Text);
             System.Windows.Automation.AutomationProperties.SetName(down, "Move down: " + step.Text);
@@ -169,6 +176,7 @@ internal sealed class FocusProgressWindow : Window
         checklist.Children.Add(new Label { Content = "Add steps (one per line)", Target = entry });
         checklist.Children.Add(entry);
         var add = new Button { Content = "Add steps", Margin = new Thickness(0, 4, 0, 8) };
+        WorkspaceIcons.SetGlyph(add, "Add");
         add.Click += (_, _) =>
         {
             foreach (var step in FocusCompanion.ParseSteps(entry.Text).Take(Math.Max(0, 200 - steps.Children.Count)))
@@ -178,6 +186,7 @@ internal sealed class FocusProgressWindow : Window
         checklist.Children.Add(add);
         var templateStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
         var template = new Button { Content = "Save reusable checklist for this task", Margin = new Thickness(0, 4, 0, 8) };
+        WorkspaceIcons.SetGlyph(template, "Save");
         template.Click += (_, _) =>
         {
             if (!FocusDialog.Confirm(this, "Replace the saved checklist with these steps for future sessions? An empty list clears the template.", "Save checklist template"))
@@ -187,14 +196,16 @@ internal sealed class FocusProgressWindow : Window
         };
         checklist.Children.Add(template);
         checklist.Children.Add(templateStatus);
-        tabs.Items.Add(new TabItem { Header = "Checklist", Content = Scroll(checklist) });
+        tabs.Items.Add(WorkspaceDialog.Page("Checklist", "Check", checklist));
 
-        var parking = new StackPanel { Margin = new Thickness(12) };
+        var parking = new StackPanel();
+        parking.Children.Add(WorkspaceDialog.Heading("Parked thoughts", "Note"));
         parking.Children.Add(new TextBlock { Text = "Park unrelated ideas here instead of switching tasks. Notes stay in memory for this session unless you explicitly copy or export them.", TextWrapping = TextWrapping.Wrap });
         var notes = new TextBox { Text = companion.Parked, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 160, MaxHeight = 300, MaxLength = 100000, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 8, 0, 8) };
         parking.Children.Add(notes);
         var noteStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
         var copy = new Button { Content = "Copy parked thoughts", Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
+        WorkspaceIcons.SetGlyph(copy, "Copy");
         copy.Click += (_, _) =>
         {
             try { if (notes.Text.Length > 0) { Clipboard.SetText(notes.Text); noteStatus.Text = "Copied."; } }
@@ -202,6 +213,7 @@ internal sealed class FocusProgressWindow : Window
         };
         parking.Children.Add(copy);
         var export = new Button { Content = "Export thoughts to text file…", Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
+        WorkspaceIcons.SetGlyph(export, "External");
         export.Click += (_, _) =>
         {
             var file = new Microsoft.Win32.SaveFileDialog { Filter = "Text files (*.txt)|*.txt", FileName = "Parked thoughts.txt", OverwritePrompt = true };
@@ -212,9 +224,10 @@ internal sealed class FocusProgressWindow : Window
         };
         parking.Children.Add(export);
         parking.Children.Add(noteStatus);
-        tabs.Items.Add(new TabItem { Header = "Parking lot", Content = Scroll(parking) });
+        tabs.Items.Add(WorkspaceDialog.Page("Parking lot", "Note", parking));
 
-        var options = new StackPanel { Margin = new Thickness(12) };
+        var options = new StackPanel();
+        options.Children.Add(WorkspaceDialog.Heading("Break preferences", "Break"));
         options.Children.Add(new TextBlock { Text = "Breaks are suggestions. Start or resume one from the footer whenever you want, with no mandatory wait.", TextWrapping = TextWrapping.Wrap });
         int[] workIntervals = { 0, 25, 45, 60 };
         int[] breakIntervals = { 5, 10, 15 };
@@ -224,11 +237,13 @@ internal sealed class FocusProgressWindow : Window
         options.Children.Add(work);
         options.Children.Add(new Label { Content = "Suggested break duration", Target = length });
         options.Children.Add(length);
+        options.Children.Add(WorkspaceDialog.Heading("Local history & reusable defaults", "History"));
         var history = new CheckBox { Content = new TextBlock { Text = "Record this session locally (autosave)", TextWrapping = TextWrapping.Wrap }, IsChecked = companion.RecordHistory, Margin = new Thickness(0, 16, 0, 8) };
         options.Children.Add(history);
         options.Children.Add(new TextBlock { Text = "Save checkpoint applies this choice immediately. Records are updated every 30 seconds and when progress changes. Disabling recording removes the current checkpoint. No display names, notes, URLs or keyboard activity are stored. Use History in the footer to review your records.", TextWrapping = TextWrapping.Wrap });
         var presetStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
         var savePreset = new Button { Content = "Save goal and reminder defaults for this task", Margin = new Thickness(0, 12, 0, 4) };
+        WorkspaceIcons.SetGlyph(savePreset, "Save");
         savePreset.Click += (_, _) =>
         {
             if (!int.TryParse(target.Text, out int goal))
@@ -245,6 +260,7 @@ internal sealed class FocusProgressWindow : Window
         };
         options.Children.Add(savePreset);
         var clearPreset = new Button { Content = "Remove saved task defaults", Margin = new Thickness(0, 0, 0, 4) };
+        WorkspaceIcons.SetGlyph(clearPreset, "Close");
         clearPreset.Click += (_, _) =>
         {
             try { store.DeletePreset(task); presetStatus.Text = "Defaults removed."; }
@@ -252,9 +268,10 @@ internal sealed class FocusProgressWindow : Window
         };
         options.Children.Add(clearPreset);
         options.Children.Add(presetStatus);
-        tabs.Items.Add(new TabItem { Header = "Breaks & history", Content = Scroll(options) });
+        tabs.Items.Add(WorkspaceDialog.Page("Breaks & history", "Break", options));
 
-        var handoffPanel = new StackPanel { Margin = new Thickness(12) };
+        var handoffPanel = new StackPanel();
+        handoffPanel.Children.Add(WorkspaceDialog.Heading("Resume note", "Note"));
         handoffPanel.Children.Add(new TextBlock { Text = "Save an explicit note for the next time you start this task. This is separate from private parked thoughts.", TextWrapping = TextWrapping.Wrap });
         var handoffText = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MaxLength = 4000, MinHeight = 90, Margin = new Thickness(0, 8, 0, 8) };
         var handoffStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
@@ -262,9 +279,11 @@ internal sealed class FocusProgressWindow : Window
         catch (Exception exception) { handoffStatus.Text = exception.Message; }
         handoffPanel.Children.Add(handoffText);
         var useNext = new Button { Content = "Use current next action", Margin = new Thickness(0, 0, 0, 4) };
+        WorkspaceIcons.SetGlyph(useNext, "Copy");
         useNext.Click += (_, _) => handoffText.Text = next.Text;
         handoffPanel.Children.Add(useNext);
         var saveHandoff = new Button { Content = "Save resume note locally", Margin = new Thickness(0, 0, 0, 4) };
+        WorkspaceIcons.SetGlyph(saveHandoff, "Save");
         saveHandoff.Click += (_, _) =>
         {
             try { store.SaveHandoff(task, handoffText.Text); handoffStatus.Text = "Saved for the next session."; }
@@ -272,6 +291,7 @@ internal sealed class FocusProgressWindow : Window
         };
         handoffPanel.Children.Add(saveHandoff);
         var deleteHandoff = new Button { Content = "Delete saved resume note" };
+        WorkspaceIcons.SetGlyph(deleteHandoff, "Close");
         deleteHandoff.Click += (_, _) =>
         {
             try { store.DeleteHandoff(task); handoffText.Clear(); handoffStatus.Text = "Resume note deleted."; }
@@ -279,11 +299,13 @@ internal sealed class FocusProgressWindow : Window
         };
         handoffPanel.Children.Add(deleteHandoff);
         handoffPanel.Children.Add(handoffStatus);
-        tabs.Items.Add(new TabItem { Header = "Resume note", Content = Scroll(handoffPanel) });
+        tabs.Items.Add(WorkspaceDialog.Page("Resume note", "Note", handoffPanel));
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         var save = new Button { Content = "Save checkpoint", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 0) };
+        WorkspaceIcons.SetGlyph(save, "Save");
         var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding };
+        WorkspaceIcons.SetGlyph(cancel, "Close");
         save.Click += (_, _) =>
         {
             int interval = reminders.SelectedIndex >= 0 ? intervals[reminders.SelectedIndex] : 0;
@@ -304,15 +326,10 @@ internal sealed class FocusProgressWindow : Window
         var footer = new StackPanel();
         footer.Children.Add(status);
         footer.Children.Add(actions);
-        DockPanel.SetDock(footer, Dock.Bottom);
-        root.Children.Add(footer);
+        root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         root.Children.Add(tabs);
         Content = root;
         tabs.SelectedIndex = (int)page;
     }
 
-    /// <summary>Provides overflow scrolling for a focus tool tab.</summary>
-    /// <param name="content">Tab content.</param>
-    /// <returns>Scrollable tab surface.</returns>
-    private static ScrollViewer Scroll(UIElement content) => new() { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
 }
