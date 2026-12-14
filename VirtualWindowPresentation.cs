@@ -14,6 +14,9 @@ namespace Lockdown_and_Focus;
 internal sealed class VirtualWindowPresentation : IDisposable
 {
     private const uint NoActivate = 0x0010;
+    private const uint NoSize = 0x0001;
+    private const uint NoMove = 0x0002;
+    private const uint RootAncestor = 2;
     private const uint NoZOrder = 0x0004;
     private const uint NoOwnerZOrder = 0x0200;
     private const int Topmost = 0x00000008;
@@ -132,7 +135,21 @@ internal sealed class VirtualWindowPresentation : IDisposable
             throw new InvalidOperationException($"Workspace layout changed during alignment: requested {measured.Area}, current {current.Area}. Choose Realign window.");
         workspaceBounds = measured.Workspace;
         OpenRegion(measured.Area, measured.Workspace);
-        trace("Workspace opening applied successfully.");
+        VerifyOpening(measured.Area, measured.Workspace);
+        // A maximized WPF surface can compose over an otherwise valid region opening.
+        // Place the already verified normal window above our workspace once, without activation,
+        // topmost, ownership or parent changes. No ongoing Z-order enforcement is performed.
+        IntPtr foreground = GetForegroundWindow();
+        if (foreground == workspaceHandle)
+        {
+            if (!SetWindowPos(target, IntPtr.Zero, 0, 0, 0, 0, NoMove | NoSize | NoActivate | NoOwnerZOrder))
+                throw new Win32Exception(Marshal.GetLastPInvokeError());
+            trace("One-time ordinary Z-order presentation requested; no activation.");
+        }
+        VerifyStarting(cancellation);
+        VerifyPosition(measured.Area);
+        VerifyHitTarget(measured.Area);
+        trace("Workspace opening and input target verified; rendered pixels are not inspected.");
         timer.Start();
     }
 
@@ -243,6 +260,8 @@ internal sealed class VirtualWindowPresentation : IDisposable
         VerifyPosition(measured.Area);
         workspaceBounds = measured.Workspace;
         OpenRegion(measured.Area, measured.Workspace);
+        VerifyOpening(measured.Area, measured.Workspace);
+        VerifyHitTarget(measured.Area);
         trace("Layout realignment succeeded.");
     }
 
@@ -267,6 +286,41 @@ internal sealed class VirtualWindowPresentation : IDisposable
             if (whole != IntPtr.Zero) DeleteObject(whole);
             if (hole != IntPtr.Zero) DeleteObject(hole);
         }
+    }
+
+    /// <summary>Checks that Windows retained the intended opening in our own native region.</summary>
+    /// <param name="opening">Verified screen rectangle of the application.</param>
+    /// <param name="outer">Workspace window rectangle.</param>
+    private void VerifyOpening(Bounds opening, Bounds outer)
+    {
+        IntPtr region = CreateRectRgn(0, 0, 0, 0);
+        if (region == IntPtr.Zero)
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        try
+        {
+            int result = GetWindowRgn(workspaceHandle, region);
+            int x = opening.Left - outer.Left + opening.Width / 2;
+            int y = opening.Top - outer.Top + opening.Height / 2;
+            bool centerExcluded = result != 0 && !PtInRegion(region, x, y);
+            bool headerIncluded = result != 0 && PtInRegion(region, outer.Width / 2, 12);
+            trace($"Region verification: type={result}; center excluded={centerExcluded}; header included={headerIncluded}");
+            if (!centerExcluded || !headerIncluded)
+                throw new InvalidOperationException("Windows did not retain the expected workspace opening.");
+        }
+        finally { DeleteObject(region); }
+    }
+
+    /// <summary>Verifies that a central point in the opening hits the selected top-level target, not the workspace or another application.</summary>
+    /// <param name="opening">Verified presentation rectangle.</param>
+    /// <remarks>This is an input routing check, not a rendered-image or capture test.</remarks>
+    private void VerifyHitTarget(Bounds opening)
+    {
+        var point = new NativePoint { X = opening.Left + opening.Width / 2, Y = opening.Top + opening.Height / 2 };
+        IntPtr hit = WindowFromPoint(point);
+        IntPtr root = hit == IntPtr.Zero ? IntPtr.Zero : GetAncestor(hit, RootAncestor);
+        trace($"Opening hit test: point={point.X},{point.Y}; hit=0x{hit.ToInt64():X}; root=0x{root.ToInt64():X}; expected=0x{target.ToInt64():X}");
+        if (root != target && hit != target)
+            throw new InvalidOperationException("The opening is not reaching the selected application. Another window or the workspace may cover it. Choose Realign window or desktop compatibility.");
     }
 
     /// <summary>Removes our region before changing geometry, showing dialogs or leaving the tab.</summary>
@@ -294,6 +348,9 @@ internal sealed class VirtualWindowPresentation : IDisposable
             IntPtr foreground = GetForegroundWindow();
             if (foreground != workspaceHandle && foreground != target)
             {
+                GetWindowThreadProcessId(foreground, out uint foregroundProcess);
+                IntPtr foregroundRoot = GetAncestor(foreground, RootAncestor);
+                trace($"Unrelated foreground: HWND=0x{foreground.ToInt64():X}; PID={foregroundProcess}; root=0x{foregroundRoot.ToInt64():X}");
                 Stop("Alignment ended for another active window or dialog. Choose Realign window when ready.");
                 return;
             }
@@ -380,6 +437,16 @@ internal sealed class VirtualWindowPresentation : IDisposable
         public static bool operator !=(Bounds first, Bounds second) => !first.Equals(second);
     }
 
+    /// <summary>Screen point for a native window hit test.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        internal int X, Y;
+    }
+
+    [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(NativePoint point);
+    [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr window, uint flags);
+    [DllImport("gdi32.dll")] private static extern bool PtInRegion(IntPtr region, int x, int y);
     [DllImport("user32.dll", SetLastError = true)] private static extern bool GetWindowRect(IntPtr window, out Bounds bounds);
     [DllImport("user32.dll", SetLastError = true)] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll", SetLastError = true)] private static extern int SetWindowRgn(IntPtr window, IntPtr region, bool redraw);

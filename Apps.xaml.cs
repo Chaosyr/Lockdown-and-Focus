@@ -130,6 +130,7 @@ public partial class Apps : UserControl, IDisposable
             _ => "Refresh presentation"
         };
         DetachButton.Content = mode == ApplicationPresentationMode.GraphicsCapture ? "Stop preview" : "Release to desktop";
+        QuickRealignButton.Visibility = mode == ApplicationPresentationMode.VirtualEmbedding && process is not null && virtualView is null ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>Releases the current backend before changing the selected presentation strategy.</summary>
@@ -414,6 +415,9 @@ public partial class Apps : UserControl, IDisposable
                             ApplicationControls.IsExpanded = false;
                             // Reserve the release button before measuring, preventing a later geometry change.
                             QuickReleaseButton.Visibility = Visibility.Visible;
+                            QuickRealignButton.Visibility = Visibility.Collapsed;
+                            // Flush pending expander layout before reading screen geometry.
+                            UpdateLayout();
                             await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
                             source.Token.ThrowIfCancellationRequested();
                             if (!selected || !IsLoaded || releasingPermanently)
@@ -432,6 +436,7 @@ public partial class Apps : UserControl, IDisposable
                                         StopVirtual();
                                         manuallyReleased = true;
                                         DetachButton.IsEnabled = false;
+                                        QuickRealignButton.Visibility = Visibility.Visible;
                                         ShowPlaceholder(message);
                                     }
                                     catch (Exception exception)
@@ -495,6 +500,7 @@ public partial class Apps : UserControl, IDisposable
                 AttachButton.IsEnabled = LaunchButton.IsEnabled;
                 DetachButton.IsEnabled = host.IsAttached || preview is not null || virtualView is not null;
                 QuickReleaseButton.Visibility = virtualView is null ? Visibility.Collapsed : Visibility.Visible;
+                QuickRealignButton.Visibility = mode == ApplicationPresentationMode.VirtualEmbedding && virtualView is null && process is not null ? Visibility.Visible : Visibility.Collapsed;
                 SetModeBusy(false);
                 if (!host.IsAttached && preview is null && virtualView is null && mode != ApplicationPresentationMode.DesktopCompatibility)
                     ShowPlaceholder(Status.Text);

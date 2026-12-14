@@ -30,6 +30,8 @@
                 </StackPanel>
             </Expander>
             <DockPanel Margin="0,0,0,8">
+                <Button x:Name="QuickRealignButton" DockPanel.Dock="Right" Content="Realign window" Click="Refresh_Click"
+                        Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top"/>
                 <Button x:Name="QuickReleaseButton" DockPanel.Dock="Right" Content="Release to desktop" Click="Detach_Click"
                         Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top"/>
                 <TextBlock x:Name="Status" TextWrapping="Wrap"/>

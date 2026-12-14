@@ -120,3 +120,8 @@ On December 14, 2026 the owner reported that emergency exit and exit via Configu
 - Search for mixed-case and partial task names; clear the search, try no matches, and confirm an explicit selection. Verify current-session versus switch labels, cancel task switching, and reload malformed configuration. Confirm no search result silently starts a session.
 - In Compact view check long next actions and status messages at narrow width, tooltips, keyboard access, high contrast and emergency controls. Verify full view still wraps text and native/virtual presentation is not covered by the workspace chrome.
 - In a configured website and a popup verify Resource is available only for a configured URL; page zoom is bounded, reset works, mute is scoped to the tab, explicit address copy works, empty status collapses, and navigation or initialization errors remain visible. Check keyboard access, cache reuse, and no changes to optional focus restrictions.
+
+
+### Virtual visibility follow-up (Windows verification pending)
+
+- Reproduce the accepted 1910×685 rectangle at 96 DPI with an initially maximized target. Verify the own-region center is excluded, header is retained, the one-time ordinary Z-order request does not activate or make the target topmost, and the center hit resolves to the exact selected HWND. Confirm actual rendered content is visible and interactive; the hit test alone is not evidence of rendering. Check both foreground transitions, layout realignment without repeated stacking, unrelated foreground diagnostics, direct Realign and Release, restoration, cancellation and independent OS recovery. Test a covered target and verify a visible failure rather than a misleading success.
