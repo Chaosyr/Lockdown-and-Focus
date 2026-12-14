@@ -47,7 +47,9 @@ public partial class Apps : UserControl, IDisposable
         HostSlot.Content = host;
         LaunchButton.IsEnabled = File.Exists(path);
         AttachButton.IsEnabled = LaunchButton.IsEnabled;
-        Status.Text = LaunchButton.IsEnabled ? "Launch the configured application to embed its compatible main window." :
+        Status.Text = LaunchButton.IsEnabled ? (JetBrainsInstallations.IsLauncher(path) ?
+            "Launch the IDE, open a project, then select its project window using Embed running application." :
+            "Launch the configured application to embed its compatible main window.") :
             "Executable not found. Edit the task configuration to update its path.";
         Loaded += (_, _) =>
         {
@@ -78,6 +80,11 @@ public partial class Apps : UserControl, IDisposable
         {
             if (process is not null && !process.HasExited)
             {
+                if (JetBrainsInstallations.IsLauncher(path) && preferredWindow == IntPtr.Zero)
+                {
+                    Status.Text = "Open the desired IDE project, then use Embed running application to choose its window.";
+                    return;
+                }
                 await AttachAsync();
                 return;
             }
@@ -100,6 +107,11 @@ public partial class Apps : UserControl, IDisposable
             if (process is null)
                 throw new InvalidOperationException("The application did not return a process.");
             processStarted = process.StartTime;
+            if (JetBrainsInstallations.IsLauncher(path))
+            {
+                Status.Text = "IDE launch requested. Wait for the project to open, then use Embed running application. Splash screens and launcher handoffs are not attached automatically.";
+                return;
+            }
             await AttachAsync();
         }
         catch (Exception exception)
@@ -162,6 +174,11 @@ public partial class Apps : UserControl, IDisposable
     {
         if (disposed || !selected || manuallyReleased || !IsLoaded || discovery is not null || process is null || host.IsAttached || restarting)
             return;
+        if (JetBrainsInstallations.IsLauncher(path) && preferredWindow == IntPtr.Zero)
+        {
+            Status.Text = "Select the exact IDE project window using Embed running application.";
+            return;
+        }
         using var source = new CancellationTokenSource();
         discovery = source;
         LaunchButton.IsEnabled = false;

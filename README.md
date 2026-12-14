@@ -173,3 +173,7 @@ The running-window picker lists individual visible windows, not just one per pro
 ### Workspace preferences
 
 Configuration > Workspace settings adjusts task text size (18–48 DIPs), content inset (0–32 DIPs), next-action visibility, helper text and elapsed clock. Restore defaults is available. Settings are saved locally without changing task definitions, active progress, restrictions or recovery. Graceful relaunch requests closure of the exact selected window; if the application process continues hosting other documents, it will not be terminated or automatically duplicated.
+
+### JetBrains IDEs for coding tasks
+
+The interactive task manager includes IntelliJ IDEA and JetBrains Rider installation pickers. These look for `idea64.exe` and `rider64.exe` in running processes, Windows installation records, common Program Files and per-user Toolbox locations, plus bounded legacy Toolbox directories. Custom install paths can be selected manually. The exact executable is stored in the existing CSV format. After launching, open the desired project and explicitly select its window with Embed running application; this avoids automatic attachment to transient IDE splash screens or unrelated project windows. If Toolbox updates invalidate the path, edit the association. Refresh embedding and graceful close/relaunch preserve task state. Native IDE hosting remains experimental: Java/Swing dialogs, menus, debugger windows, terminal focus, DPI, multiple projects and external backend processes require Windows qualification.
