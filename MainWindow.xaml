@@ -5,12 +5,12 @@
         WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="NoResize" WindowState="Maximized"
         FontSize="14">
     <Window.Resources>
-        <SolidColorBrush x:Key="WorkspaceHeaderBrush" Color="#403838"/>
-        <SolidColorBrush x:Key="WorkspaceToolbarBrush" Color="#353030"/>
+        <SolidColorBrush x:Key="WorkspaceHeaderBrush" Color="#202020"/>
+        <SolidColorBrush x:Key="WorkspaceToolbarBrush" Color="#303030"/>
         <SolidColorBrush x:Key="WorkspaceTextBrush" Color="#FFFFFF"/>
         <SolidColorBrush x:Key="WorkspaceConfigurationBrush" Color="#ADD8E6"/>
-        <SolidColorBrush x:Key="WorkspaceSeparatorBrush" Color="#A69B9B"/>
-        <SolidColorBrush x:Key="WorkspaceSelectionBrush" Color="#655858"/>
+        <SolidColorBrush x:Key="WorkspaceSeparatorBrush" Color="#A6A6A6"/>
+        <SolidColorBrush x:Key="WorkspaceSelectionBrush" Color="#484848"/>
         <Style x:Key="WorkspaceTabButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>

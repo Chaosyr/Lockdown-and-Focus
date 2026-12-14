@@ -73,7 +73,7 @@ public partial class MainWindow : Window
         RefreshStartupButton();
     }
 
-    /// <summary>Updates the original header colors when Windows high contrast changes.</summary>
+    /// <summary>Updates the workspace header colors when Windows high contrast changes.</summary>
     /// <param name="sender">System property notification source.</param>
     /// <param name="e">Changed property.</param>
     private void OnSystemParametersChanged(object? sender, PropertyChangedEventArgs e)
@@ -86,16 +86,16 @@ public partial class MainWindow : Window
             Dispatcher.BeginInvoke(new Action(RefreshWorkspacePalette));
     }
 
-    /// <summary>Applies the original header palette or the current high-contrast system brushes.</summary>
+    /// <summary>Applies the neutral dark header palette or the current high-contrast system brushes.</summary>
     private void RefreshWorkspacePalette()
     {
         bool highContrast = SystemParameters.HighContrast;
-        Resources["WorkspaceHeaderBrush"] = highContrast ? SystemColors.WindowBrush : new SolidColorBrush(Color.FromRgb(64, 56, 56));
-        Resources["WorkspaceToolbarBrush"] = highContrast ? SystemColors.WindowBrush : new SolidColorBrush(Color.FromRgb(53, 48, 48));
+        Resources["WorkspaceHeaderBrush"] = highContrast ? SystemColors.WindowBrush : new SolidColorBrush(Color.FromRgb(32, 32, 32));
+        Resources["WorkspaceToolbarBrush"] = highContrast ? SystemColors.WindowBrush : new SolidColorBrush(Color.FromRgb(48, 48, 48));
         Resources["WorkspaceTextBrush"] = highContrast ? SystemColors.WindowTextBrush : Brushes.White;
         Resources["WorkspaceConfigurationBrush"] = highContrast ? SystemColors.WindowTextBrush : Brushes.LightBlue;
-        Resources["WorkspaceSeparatorBrush"] = highContrast ? SystemColors.WindowTextBrush : new SolidColorBrush(Color.FromRgb(166, 155, 155));
-        Resources["WorkspaceSelectionBrush"] = highContrast ? SystemColors.WindowBrush : new SolidColorBrush(Color.FromRgb(101, 88, 88));
+        Resources["WorkspaceSeparatorBrush"] = highContrast ? SystemColors.WindowTextBrush : new SolidColorBrush(Color.FromRgb(166, 166, 166));
+        Resources["WorkspaceSelectionBrush"] = highContrast ? SystemColors.WindowBrush : new SolidColorBrush(Color.FromRgb(72, 72, 72));
     }
 
     /// <summary>Loads configuration, retaining valid rows and showing errors.</summary>
