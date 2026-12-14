@@ -95,62 +95,21 @@ internal sealed class InteractiveTaskWindow : Window
             toolList.Children.Add(row);
             rows.Add((toolName, address, row));
         }
-        void AddIde(string label, string executable)
+        void AddExecutable(string label, string executable)
         {
-            try
-            {
-                var candidates = JetBrainsInstallations.Find(executable);
-                var dialog = new Window { Owner = this, Title = "Choose " + label + " installation", Width = 760, Height = 360,
-                    MinWidth = 360, MinHeight = 220, WindowStartupLocation = WindowStartupLocation.CenterOwner };
-                var layout = new DockPanel { Margin = new Thickness(12) };
-                var message = new TextBlock { Text = candidates.Length == 0 ?
-                    "No installation found in common locations. Browse to the IDE's bin folder." :
-                    "Select the exact IDE executable. Multiple installed versions may be listed.",
-                    TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
-                DockPanel.SetDock(message, Dock.Top);
-                layout.Children.Add(message);
-                var choices = new ListBox { ItemsSource = candidates, SelectedIndex = candidates.Length > 0 ? 0 : -1 };
-                string? chosen = null;
-                var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
-                buttons.Children.Add(Action("Use selected", () =>
-                {
-                    if (choices.SelectedItem is not string path || !File.Exists(path)) return;
-                    chosen = path;
-                    dialog.DialogResult = true;
-                }));
-                buttons.Children.Add(Action("Browse…", () =>
-                {
-                    var picker = new OpenFileDialog { Filter = label + "|" + executable, FileName = executable, CheckFileExists = true };
-                    if (picker.ShowDialog(dialog) != true) return;
-                    if (!string.Equals(Path.GetFileName(picker.FileName), executable, StringComparison.OrdinalIgnoreCase))
-                    {
-                        message.Text = "Choose " + executable + " from the IDE installation's bin folder.";
-                        return;
-                    }
-                    chosen = picker.FileName;
-                    dialog.DialogResult = true;
-                }));
-                buttons.Children.Add(Action("Cancel", () => dialog.DialogResult = false));
-                DockPanel.SetDock(buttons, Dock.Bottom);
-                layout.Children.Add(buttons);
-                layout.Children.Add(choices);
-                dialog.Content = layout;
-                if (dialog.ShowDialog() == true && chosen is not null)
-                    AddTool(label, chosen);
-            }
-            catch (Exception exception)
-            {
-                status.Text = "Could not locate the IDE: " + exception.Message + ". Use Add application to browse manually.";
-            }
+            var picker = new ExecutablePickerWindow(executable) { Owner = this };
+            if (picker.ShowDialog() == true && picker.Result is { } path)
+                AddTool(string.IsNullOrWhiteSpace(label) ? Path.GetFileNameWithoutExtension(path) : label, path);
         }
         var add = new WrapPanel();
         add.Children.Add(Action("Add website", () => AddTool("", "https://")));
         add.Children.Add(Action("Add application", () => AddTool("", "")));
+        add.Children.Add(Action("Find executable…", () => AddExecutable("", "")));
         add.Children.Add(Action("Notion web", () => AddTool("Notion", "https://www.notion.so/")));
         add.Children.Add(Action("Word web", () => AddTool("Word", "https://word.cloud.microsoft/")));
         add.Children.Add(Action("PowerPoint web", () => AddTool("PowerPoint", "https://powerpoint.cloud.microsoft/")));
-        add.Children.Add(Action("IntelliJ IDEA…", () => AddIde("IntelliJ IDEA", "idea64.exe")));
-        add.Children.Add(Action("JetBrains Rider…", () => AddIde("JetBrains Rider", "rider64.exe")));
+        add.Children.Add(Action("IntelliJ IDEA…", () => AddExecutable("IntelliJ IDEA", "idea64.exe")));
+        add.Children.Add(Action("JetBrains Rider…", () => AddExecutable("JetBrains Rider", "rider64.exe")));
         fields.Children.Add(add);
         int selected = -1;
         bool updating = false;

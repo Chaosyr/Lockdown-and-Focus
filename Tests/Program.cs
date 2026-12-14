@@ -110,3 +110,30 @@ catch (FormatException)
 {
     Console.WriteLine("PASS: reserved task name rejected");
 }
+
+Check(ExecutableFileSearch.IsName("rider64.exe") && !ExecutableFileSearch.IsName("*.exe") &&
+    !ExecutableFileSearch.IsName("../rider64.exe"), "exact executable name validation");
+string searchRoot = Path.Combine(Path.GetTempPath(), "laf-search-" + Guid.NewGuid().ToString("N"));
+try
+{
+    string nested = Path.Combine(searchRoot, "arbitrary", "nested");
+    Directory.CreateDirectory(nested);
+    File.WriteAllText(Path.Combine(nested, "RIDER64.EXE"), "");
+    File.WriteAllText(Path.Combine(nested, "rider64.exe.txt"), "");
+    var found = ExecutableFileSearch.Find("rider64.exe", new[] { searchRoot, searchRoot }, 100, CancellationToken.None);
+    Check(found.Paths.Length == 1 && !found.Limited, "arbitrary nested search and duplicate roots");
+    Check(ExecutableFileSearch.Find("rider64.exe", new[] { searchRoot }, 1, CancellationToken.None).Limited, "search limit reported");
+    using var cancelled = new CancellationTokenSource();
+    cancelled.Cancel();
+    try
+    {
+        ExecutableFileSearch.Find("rider64.exe", new[] { searchRoot }, 100, cancelled.Token);
+        throw new InvalidOperationException("Cancellation was ignored.");
+    }
+    catch (OperationCanceledException) { Console.WriteLine("PASS: executable search cancellation"); }
+}
+finally
+{
+    if (Directory.Exists(searchRoot))
+        Directory.Delete(searchRoot, true);
+}
