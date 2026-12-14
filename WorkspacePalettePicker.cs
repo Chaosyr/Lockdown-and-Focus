@@ -37,7 +37,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
     /// <summary>Creates the gallery from the shared, validated palette catalogue.</summary>
     internal WorkspacePalettePicker()
     {
-        Children.Add(WorkspaceDialog.Heading("Choose a theme", "Appearance", "Select a palette to preview its colors. Save applies the changes to your workspace."));
+        Children.Add(WorkspaceDialog.Heading("Choose a theme", "Appearance", "Select a theme to preview its colors and typography. Save applies the changes to your workspace."));
         current.Margin = new Thickness(0, 12, 0, 8);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(current, System.Windows.Automation.AutomationLiveSetting.Polite);
         Children.Add(current);
@@ -98,7 +98,8 @@ internal sealed class WorkspacePalettePicker : StackPanel
         favorite.IsEnabled = name is not null;
         favorite.Content = name is not null && favorites.Contains(name) ? "Unfavorite current theme" : "Favorite current theme";
         locate.ToolTip = name is null ? "Custom colors do not match a named theme." : "Locate the current draft in the gallery without changing its colors.";
-        current.Text = "Current draft: " + (name ?? "Custom colors");
+        bool customFonts = name is not null && value.Typography != WorkspacePreferences.Palettes.Single(palette => palette.Name == name).Colors.Typography;
+        current.Text = "Current draft: " + (name ?? "Custom colors") + (customFonts ? " · Custom typography" : "");
         foreach (var card in cards)
         {
             bool selected = string.Equals(name, card.Name, StringComparison.Ordinal);
@@ -174,10 +175,14 @@ internal sealed class WorkspacePalettePicker : StackPanel
         var sample = new StackPanel { Background = Brush(palette.Background) };
         var toolbar = new Border { Background = Brush(palette.Toolbar), Padding = new Thickness(4), Child = new TextBlock
         {
-            Text = "Task home", FontSize = 11, Foreground = Brush(palette.Accent), Background = Brush(palette.Selection), Padding = new Thickness(3, 1, 3, 1)
+            Text = "Task home", FontFamily = WorkspaceFonts.Resolve(palette.Typography.Interface), FontSize = 11, Foreground = Brush(palette.Accent), Background = Brush(palette.Selection), Padding = new Thickness(3, 1, 3, 1)
         } };
         sample.Children.Add(toolbar);
-        sample.Children.Add(new TextBlock { Text = "Focus session", FontSize = 12, Foreground = Brush(palette.TextColor), Margin = new Thickness(5) });
+        sample.Children.Add(new TextBlock { Text = "Focus session", FontFamily = WorkspaceFonts.Resolve(palette.Typography.Heading), FontSize = 14, Foreground = Brush(palette.TextColor), Margin = new Thickness(5, 4, 5, 0) });
+        sample.Children.Add(new TextBlock { Text = "A page of notes", FontFamily = WorkspaceFonts.Resolve(palette.Typography.Prose), FontSize = 12, Foreground = Brush(palette.TextColor), Margin = new Thickness(5, 0, 5, 0) });
+        sample.Children.Add(new TextBlock { Text = "var note = 1;", FontFamily = WorkspaceFonts.Resolve(palette.Typography.Code, "Consolas"), FontSize = 11, Foreground = Brush(palette.Accent), Margin = new Thickness(5, 0, 5, 4) });
+        body.Children.Add(new TextBlock { Text = palette.Typography.Heading + " / " + palette.Typography.Prose,
+            FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) });
         body.Children.Add(new Border { Child = sample, BorderBrush = Brush(palette.Separator), BorderThickness = new Thickness(1) });
         var swatches = new UniformGrid { Rows = 1, Columns = 6, Height = 15, Margin = new Thickness(0, 5, 0, 0) };
         foreach (var (role, color) in new[] { ("Background", palette.Background), ("Toolbar", palette.Toolbar), ("Selection", palette.Selection),

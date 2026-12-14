@@ -332,7 +332,10 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
     /// <summary>Existing workspace appearance.</summary>
     internal static WorkspacePreferences Default { get; } = new(32, 16, true, true, true);
 
-    /// <summary>Named palette presets; all retain the original settings defaults outside their six colors.</summary>
+    /// <summary>Five font-family roles included with theme colors; sizing and behavior remain independent.</summary>
+    public WorkspaceTypography Typography { get; init; } = WorkspaceTypography.Default;
+
+    /// <summary>Named theme presets with color and font roles; all other settings retain their defaults.</summary>
     internal static IReadOnlyList<(string Name, string Category, WorkspacePreferences Colors)> Palettes { get; } =
         Array.AsReadOnly(new (string Name, string Category, WorkspacePreferences Colors)[]
         {
@@ -367,26 +370,30 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Mulberry", "Violet & rose", Default with { Background = "#2A1D31", Toolbar = "#392943", Selection = "#4F3A59", TextColor = "#FAEFFB", Accent = "#EDC7F0", Separator = "#8E7099" }),
             ("Amethyst", "Violet & rose", Default with { Background = "#211E36", Toolbar = "#302A48", Selection = "#443B60", TextColor = "#F5F0FF", Accent = "#DCC5FF", Separator = "#81719D" }),
             ("Rosewood", "Violet & rose", Default with { Background = "#302129", Toolbar = "#402E38", Selection = "#563E4C", TextColor = "#FFF1F5", Accent = "#F7C7D6", Separator = "#977587" }),
-            ("Library lamplight", "Study", Default with { Background = "#201A16", Toolbar = "#2B231D", Selection = "#423329", TextColor = "#FFF4DF", Accent = "#FFD8A0", Separator = "#79634C" }),
+            ("Library lamplight", "Study", Default with { Typography = new WorkspaceTypography("Segoe UI", "Georgia", "Segoe UI", "Georgia", "Consolas"), Background = "#201A16", Toolbar = "#2B231D", Selection = "#423329", TextColor = "#FFF4DF", Accent = "#FFD8A0", Separator = "#79634C" }),
             ("Chalkboard", "Study", Default with { Background = "#14201D", Toolbar = "#1C2C26", Selection = "#2C4037", TextColor = "#F3FAED", Accent = "#D0F0B7", Separator = "#5D7A6B" }),
-            ("Drafting blueprint", "Study", Default with { Background = "#12243B", Toolbar = "#1C304B", Selection = "#2A425E", TextColor = "#F0F6FF", Accent = "#A7DEFF", Separator = "#5B7895" }),
-            ("Ink & parchment", "Study", Default with { Background = "#25232A", Toolbar = "#302D35", Selection = "#443E46", TextColor = "#FFF2D8", Accent = "#F3CDA0", Separator = "#81736F" }),
+            ("Drafting blueprint", "Study", Default with { Typography = new WorkspaceTypography("Segoe UI", "Bahnschrift", "Consolas", "Segoe UI", "Consolas"), Background = "#12243B", Toolbar = "#1C304B", Selection = "#2A425E", TextColor = "#F0F6FF", Accent = "#A7DEFF", Separator = "#5B7895" }),
+            ("Ink & parchment", "Study", Default with { Typography = new WorkspaceTypography("Segoe UI", "Palatino Linotype", "Segoe UI", "Palatino Linotype", "Consolas"), Background = "#25232A", Toolbar = "#302D35", Selection = "#443E46", TextColor = "#FFF2D8", Accent = "#F3CDA0", Separator = "#81736F" }),
             ("OLED neutral", "Near black", Default with { Background = "#08090A", Toolbar = "#111315", Selection = "#23272A", TextColor = "#F1F3F4", Accent = "#CCD8E0", Separator = "#505961" }),
             ("OLED cyan", "Near black", Default with { Background = "#070D10", Toolbar = "#0D171B", Selection = "#1B2B31", TextColor = "#EAFBFF", Accent = "#82E7F2", Separator = "#42646E" }),
             ("OLED amber", "Near black", Default with { Background = "#100C07", Toolbar = "#1A140B", Selection = "#2C2214", TextColor = "#FFF3DC", Accent = "#FFD080", Separator = "#735B37" }),
             ("OLED orchid", "Near black", Default with { Background = "#0D0912", Toolbar = "#181020", Selection = "#2C2037", TextColor = "#FAF0FF", Accent = "#E9B6FF", Separator = "#6E547F" }),
-            ("Candlelit vellum", "Study", Default with { Background = "#231B16", Toolbar = "#30251C", Selection = "#443225", TextColor = "#FFF2DB", Accent = "#FFD6A0", Separator = "#826950" }),
+            ("Candlelit vellum", "Study", Default with { Typography = new WorkspaceTypography("Segoe UI", "Cambria", "Segoe UI", "Cambria", "Consolas"), Background = "#231B16", Toolbar = "#30251C", Selection = "#443225", TextColor = "#FFF2DB", Accent = "#FFD6A0", Separator = "#826950" }),
             ("Rainy windows", "Study", Default with { Background = "#19262D", Toolbar = "#23353F", Selection = "#354B56", TextColor = "#EFF8FF", Accent = "#B8E8ED", Separator = "#67838E" }),
             ("OLED rose", "Near black", Default with { Background = "#11090D", Toolbar = "#1B1117", Selection = "#30212A", TextColor = "#FFF1F6", Accent = "#FFC0DB", Separator = "#745564" }),
             ("OLED moss", "Near black", Default with { Background = "#090E09", Toolbar = "#121B12", Selection = "#233322", TextColor = "#F3FAEE", Accent = "#C9F0AB", Separator = "#576E4D" }),
-            ("Fountain pen", "Study", Default with { Background = "#1C202A", Toolbar = "#272D39", Selection = "#374454", TextColor = "#F6F2E8", Accent = "#D0E6FF", Separator = "#6D7C91" }),
+            ("Fountain pen", "Study", Default with { Typography = new WorkspaceTypography("Segoe UI", "Constantia", "Segoe UI", "Constantia", "Consolas"), Background = "#1C202A", Toolbar = "#272D39", Selection = "#374454", TextColor = "#F6F2E8", Accent = "#D0E6FF", Separator = "#6D7C91" }),
             ("Winter library", "Study", Default with { Background = "#252C31", Toolbar = "#303B42", Selection = "#42525B", TextColor = "#F6F5ED", Accent = "#C1E4F2", Separator = "#738891" }),
-            ("OLED cobalt", "Near black", Default with { Background = "#080B15", Toolbar = "#11192B", Selection = "#202C47", TextColor = "#F2F5FF", Accent = "#AFC8FF", Separator = "#4D6087" }),
+            ("OLED cobalt", "Near black", Default with { Typography = new WorkspaceTypography("Segoe UI", "Bahnschrift", "Consolas", "Segoe UI", "Consolas"), Background = "#080B15", Toolbar = "#11192B", Selection = "#202C47", TextColor = "#F2F5FF", Accent = "#AFC8FF", Separator = "#4D6087" }),
             ("OLED copper", "Near black", Default with { Background = "#100B09", Toolbar = "#1C1410", Selection = "#30221B", TextColor = "#FFF2E8", Accent = "#FFC69C", Separator = "#795944" }),
-            ("Midnight quill", "Study", Default with { Background = "#20212C", Toolbar = "#2B2D3A", Selection = "#3B4052", TextColor = "#F6F1E9", Accent = "#C9D6FF", Separator = "#707890" }),
-            ("Sepia manuscript", "Study", Default with { Background = "#2A211A", Toolbar = "#352B22", Selection = "#49392D", TextColor = "#FFF2D9", Accent = "#F4D3A0", Separator = "#886D53" }),
+            ("Midnight quill", "Study", Default with { Typography = new WorkspaceTypography("Segoe UI", "Cambria", "Segoe UI", "Cambria", "Consolas"), Background = "#20212C", Toolbar = "#2B2D3A", Selection = "#3B4052", TextColor = "#F6F1E9", Accent = "#C9D6FF", Separator = "#707890" }),
+            ("Sepia manuscript", "Study", Default with { Typography = new WorkspaceTypography("Segoe UI", "Georgia", "Segoe UI", "Georgia", "Consolas"), Background = "#2A211A", Toolbar = "#352B22", Selection = "#49392D", TextColor = "#FFF2D9", Accent = "#F4D3A0", Separator = "#886D53" }),
             ("OLED jade", "Near black", Default with { Background = "#07100D", Toolbar = "#101B16", Selection = "#20352C", TextColor = "#EFFFF6", Accent = "#9BE9CA", Separator = "#507B69" }),
             ("OLED amethyst", "Near black", Default with { Background = "#100B18", Toolbar = "#1B1327", Selection = "#30223F", TextColor = "#F8F0FF", Accent = "#E3C0FF", Separator = "#765A90" }),
+            ("Scriptorium", "Study", Default with { Background = "#261D19", Toolbar = "#352A23", Selection = "#493A30", TextColor = "#FFF4DF", Accent = "#F4D4AB", Separator = "#89725D", Typography = new WorkspaceTypography("Segoe UI", "Georgia", "Segoe UI", "Palatino Linotype", "Consolas") }),
+            ("Editorial slate", "Study", Default with { Background = "#1B2630", Toolbar = "#273746", Selection = "#3B4D5D", TextColor = "#F0F5FC", Accent = "#C3E0FF", Separator = "#6B8294", Typography = new WorkspaceTypography("Segoe UI", "Cambria", "Segoe UI", "Cambria", "Consolas") }),
+            ("OLED terminal", "Near black", Default with { Background = "#080D0B", Toolbar = "#131D17", Selection = "#25352C", TextColor = "#F0F9F2", Accent = "#B7F1C8", Separator = "#527360", Typography = new WorkspaceTypography("Segoe UI", "Bahnschrift", "Consolas", "Segoe UI", "Consolas") }),
+            ("OLED indigo ink", "Near black", Default with { Background = "#0B0B18", Toolbar = "#17172A", Selection = "#2A2A43", TextColor = "#F5F1FF", Accent = "#C5C5FF", Separator = "#66658B", Typography = new WorkspaceTypography("Segoe UI", "Constantia", "Consolas", "Constantia", "Consolas") }),
             // Researcher season palette source: background, panel, card, foreground, accent and emphasis.
             ("Researcher S01", "Researcher", Default with { Background = "#102933", Toolbar = "#0A1E27", Selection = "#183B44", TextColor = "#F5F1DF", Accent = "#79D6CD", Separator = "#28555E" }),
             ("Researcher S02", "Researcher", Default with { Background = "#212D27", Toolbar = "#16211B", Selection = "#303D30", TextColor = "#FAF3DE", Accent = "#D4DD97", Separator = "#43533B" }),
@@ -549,6 +556,7 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
         IconSize is >= 16 and <= 48 && TabSpacing is >= 2 and <= 24 && TabVerticalSpacing is >= 2 and <= 12 &&
         DetailSize is >= 10 and <= 24 && FooterSize is >= 10 and <= 24 &&
         NotebookFontSize is >= MinimumNotebookFontSize and <= MaximumNotebookFontSize &&
+        Typography is { IsValid: true } &&
         IsColor(Separator) && new[] { Background, Toolbar, Selection }.All(surface =>
             HasContrast(TextColor, surface) && HasContrast(Accent, surface));
 }
@@ -781,7 +789,7 @@ internal sealed class FocusLocalStore
         return value is { IsValid: true } ? value : throw new FormatException("Invalid task palette.");
     }
 
-    /// <summary>Stores only six validated color roles for a task, or removes the override.</summary>
+    /// <summary>Stores validated theme roles for a task, or removes the override.</summary>
     internal void SaveTaskPalette(string task, WorkspacePalette? value)
     {
         string path = TaskPath(task, "task-palette");

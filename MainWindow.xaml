@@ -6,6 +6,7 @@
         WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="NoResize" WindowState="Maximized"
         FontSize="14" Background="{DynamicResource WorkspaceHeaderBrush}">
     <Window.Resources>
+        <FontFamily x:Key="WorkspaceHeadingFont">Segoe UI</FontFamily>
         <SolidColorBrush x:Key="WorkspaceHeaderBrush" Color="#202020"/>
         <SolidColorBrush x:Key="WorkspaceToolbarBrush" Color="#2A2A2A"/>
         <SolidColorBrush x:Key="WorkspaceTextBrush" Color="#FFFFFF"/>

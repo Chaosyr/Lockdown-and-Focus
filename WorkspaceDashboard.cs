@@ -30,14 +30,16 @@ internal static class WorkspaceDashboard
         section.SetResourceReference(Border.BorderBrushProperty, "WorkspaceSeparatorBrush");
         section.SetResourceReference(TextElement.ForegroundProperty, "WorkspaceTextBrush");
         column.Children.Add(section);
-        content.Children.Add(new TextBlock
+        var title = new TextBlock
         {
             Text = heading,
             FontSize = 22,
             FontWeight = FontWeights.SemiBold,
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 12)
-        });
+        };
+        title.SetResourceReference(TextBlock.FontFamilyProperty, "WorkspaceHeadingFont");
+        content.Children.Add(title);
         if (!string.IsNullOrWhiteSpace(description))
             content.Children.Add(new TextBlock { Text = description, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
         return content;

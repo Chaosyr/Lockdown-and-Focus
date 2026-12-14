@@ -25,7 +25,7 @@ public partial class MainWindow
     private NotebookPage ActiveNotebookPage() => NotebookWorkspace.Pages(companion).FirstOrDefault(page => page.Id == ActiveNotebookPageId) ?? CurrentNotebookPage();
 
     /// <summary>Associates each rendered view with its exact original source and verified editable runs.</summary>
-    private sealed record FormattedState(string Source, (Run Run, int Start)[] Runs);
+    private sealed record FormattedState(string Source, WorkspaceTypography Typography, (Run Run, int Start)[] Runs);
 
     /// <summary>Wires both raw and formatted surfaces to common page-aware tools and local spelling.</summary>
     private void InitializeNotebookEditing()
@@ -185,9 +185,10 @@ public partial class MainWindow
                 if (pair.Rich == NotebookRichSecond && !splitNotebook) continue;
                 string source = pair.Source.Text;
                 double size = workspacePreferences.NotebookFontSize;
-                if (formattedStates.TryGetValue(pair.Rich, out var prior) && prior.Source == source && pair.Rich.Document.FontSize == size)
+                var typography = EffectiveTypography;
+                if (formattedStates.TryGetValue(pair.Rich, out var prior) && prior.Source == source && prior.Typography == typography && pair.Rich.Document.FontSize == size)
                     continue;
-                var document = NotebookMarkdown.Render(source);
+                var document = NotebookMarkdown.Render(source, typography);
                 double scale = size / 14.0;
                 foreach (Run run in DocumentRuns(document))
                     if (run.ReadLocalValue(TextElement.FontSizeProperty) is double value) run.FontSize = value * scale;
@@ -201,7 +202,7 @@ public partial class MainWindow
                     return (Run: run, Start: valid ? start : -1);
                 }).Where(item => item.Start >= 0).ToArray();
                 pair.Rich.Document = document;
-                formattedStates[pair.Rich] = new FormattedState(source, runs);
+                formattedStates[pair.Rich] = new FormattedState(source, typography, runs);
                 SelectRendered(pair.Rich, pair.Source.SelectionStart, pair.Source.SelectionLength);
             }
         }

@@ -17,26 +17,27 @@ internal static class NotebookMarkdown
     /// <summary>Creates a local formatted document without modifying the stored Markdown.</summary>
     /// <param name="source">Accepted notebook text.</param>
     /// <returns>Formatted document.</returns>
-    internal static FlowDocument Render(string source)
+    internal static FlowDocument Render(string source, WorkspaceTypography? typography = null)
     {
+        var fonts = typography ?? WorkspaceTypography.Default;
         var parsed = NotebookMarkdownParser.Parse(source);
         var document = new FlowDocument
         {
             PagePadding = new Thickness(8),
             FontSize = 14,
-            FontFamily = new FontFamily("Segoe UI"),
+            FontFamily = WorkspaceFonts.Resolve(fonts.Prose),
             TextAlignment = TextAlignment.Left
         };
         document.SetResourceReference(TextElement.ForegroundProperty, "WorkspaceTextBrush");
         foreach (Md.Block block in parsed.Document)
-            AddBlock(document.Blocks, block, parsed.Source);
+            AddBlock(document.Blocks, block, parsed.Source, fonts);
         if (document.Blocks.Count == 0)
             document.Blocks.Add(new Paragraph(new Run("") { Tag = new NotebookRenderedSpan(0, 0) }));
         return document;
     }
 
     /// <summary>Renders parsed block structure, preserving nested lists, quotes and inline formatting.</summary>
-    private static void AddBlock(BlockCollection target, Md.Block block, string source)
+    private static void AddBlock(BlockCollection target, Md.Block block, string source, WorkspaceTypography fonts)
     {
         switch (block)
         {
@@ -44,17 +45,18 @@ internal static class NotebookMarkdown
                 var title = NewParagraph();
                 title.FontSize = Math.Max(15, 26 - heading.Level * 2);
                 title.FontWeight = FontWeights.SemiBold;
-                AddChildren(title.Inlines, heading.Inline, source);
+                title.FontFamily = WorkspaceFonts.Resolve(fonts.Heading);
+                AddChildren(title.Inlines, heading.Inline, source, fonts);
                 target.Add(title);
                 break;
             case Md.ParagraphBlock text:
                 var paragraph = NewParagraph();
-                AddChildren(paragraph.Inlines, text.Inline, source, allowSubtext: true);
+                AddChildren(paragraph.Inlines, text.Inline, source, fonts, allowSubtext: true);
                 target.Add(paragraph);
                 break;
             case Md.CodeBlock code:
                 var codeParagraph = NewParagraph();
-                codeParagraph.FontFamily = new FontFamily("Consolas");
+                codeParagraph.FontFamily = WorkspaceFonts.Resolve(fonts.Code, "Consolas");
                 codeParagraph.Inlines.Add(new Run(code.Lines.ToString()));
                 target.Add(codeParagraph);
                 break;
@@ -64,7 +66,7 @@ internal static class NotebookMarkdown
                 target.Add(new BlockUIContainer(rule));
                 break;
             case Mt.Table table:
-                AddTable(target, table, source);
+                AddTable(target, table, source, fonts);
                 break;
             case Md.ListBlock list:
                 var items = new System.Windows.Documents.List
@@ -81,7 +83,7 @@ internal static class NotebookMarkdown
                         continue;
                     var entry = new ListItem();
                     foreach (Md.Block nested in child)
-                        AddBlock(entry.Blocks, nested, source);
+                        AddBlock(entry.Blocks, nested, source, fonts);
                     if (entry.Blocks.Count == 0)
                         entry.Blocks.Add(NewParagraph());
                     items.ListItems.Add(entry);
@@ -96,13 +98,13 @@ internal static class NotebookMarkdown
                 label.Inlines.Add(new Run(alert.Kind.ToString().ToUpperInvariant()));
                 alertSection.Blocks.Add(label);
                 foreach (Md.Block nested in alert)
-                    AddBlock(alertSection.Blocks, nested, source);
+                    AddBlock(alertSection.Blocks, nested, source, fonts);
                 target.Add(alertSection);
                 break;
             case Md.QuoteBlock quote:
                 var section = QuoteSection();
                 foreach (Md.Block nested in quote)
-                    AddBlock(section.Blocks, nested, source);
+                    AddBlock(section.Blocks, nested, source, fonts);
                 target.Add(section);
                 break;
             case Footnote note:
@@ -111,13 +113,13 @@ internal static class NotebookMarkdown
                 number.Inlines.Add(new Run($"[{note.Order}]"));
                 target.Add(number);
                 foreach (Md.Block nested in note)
-                    AddBlock(target, nested, source);
+                    AddBlock(target, nested, source, fonts);
                 break;
             case Md.LinkReferenceDefinition:
                 break;
             case Md.ContainerBlock container:
                 foreach (Md.Block nested in container)
-                    AddBlock(target, nested, source);
+                    AddBlock(target, nested, source, fonts);
                 break;
             default:
                 string literal = SourceText(source, block.Span.Start, block.Span.End);
@@ -139,7 +141,7 @@ internal static class NotebookMarkdown
     }
 
     /// <summary>Renders a pipe table with notebook default and explicit alignment.</summary>
-    private static void AddTable(BlockCollection target, Mt.Table parsed, string source)
+    private static void AddTable(BlockCollection target, Mt.Table parsed, string source, WorkspaceTypography fonts)
     {
         int count = parsed.ColumnDefinitions.Count;
         if (count == 0)
@@ -161,7 +163,7 @@ internal static class NotebookMarkdown
                 var cell = new TableCell { Padding = new Thickness(5), BorderThickness = new Thickness(0.5) };
                 cell.SetResourceReference(TableCell.BorderBrushProperty, "WorkspaceSeparatorBrush");
                 foreach (Md.Block nested in parsedCell)
-                    AddBlock(cell.Blocks, nested, source);
+                    AddBlock(cell.Blocks, nested, source, fonts);
                 if (cell.Blocks.Count == 0)
                     cell.Blocks.Add(NewParagraph());
                 foreach (Paragraph paragraph in cell.Blocks.OfType<Paragraph>())
@@ -192,7 +194,7 @@ internal static class NotebookMarkdown
     }
 
     /// <summary>Renders inline sequences, including Discord subtext at the start of a line.</summary>
-    private static void AddChildren(InlineCollection target, Mi.ContainerInline? container, string source, bool allowSubtext = false)
+    private static void AddChildren(InlineCollection target, Mi.ContainerInline? container, string source, WorkspaceTypography fonts, bool allowSubtext = false)
     {
         if (container is null)
             return;
@@ -215,13 +217,13 @@ internal static class NotebookMarkdown
                 target.Add(small);
             }
             else
-                AddInline(small?.Inlines ?? target, inline, source);
+                AddInline(small?.Inlines ?? target, inline, source, fonts);
             startOfLine = false;
         }
     }
 
     /// <summary>Maps parsed inline nodes to nested text formatting and local spoiler reveal controls.</summary>
-    private static void AddInline(InlineCollection target, Mi.Inline inline, string source)
+    private static void AddInline(InlineCollection target, Mi.Inline inline, string source, WorkspaceTypography fonts)
     {
         switch (inline)
         {
@@ -232,7 +234,7 @@ internal static class NotebookMarkdown
                 target.Add(new Run(entity.Transcoded.ToString()));
                 break;
             case Mi.CodeInline code:
-                target.Add(new Run(code.Content) { FontFamily = new FontFamily("Consolas") });
+                target.Add(new Run(code.Content) { FontFamily = WorkspaceFonts.Resolve(fonts.Code, "Consolas") });
                 break;
             case Mi.LineBreakInline:
                 target.Add(new LineBreak());
@@ -244,7 +246,7 @@ internal static class NotebookMarkdown
                     var reveal = new Button { Content = "Reveal spoiler", Padding = new Thickness(4, 0, 4, 0), MaxWidth = 260 };
                     System.Windows.Automation.AutomationProperties.SetName(reveal, "Reveal or hide spoiler");
                     var text = new TextBlock { TextWrapping = TextWrapping.Wrap };
-                    AddChildren(text.Inlines, emphasis, source);
+                    AddChildren(text.Inlines, emphasis, source, fonts);
                     bool visible = false;
                     reveal.Click += (_, _) =>
                     {
@@ -262,14 +264,14 @@ internal static class NotebookMarkdown
                     case "bold": span.FontWeight = FontWeights.Bold; break;
                     default: span.FontStyle = FontStyles.Italic; break;
                 }
-                AddChildren(span.Inlines, emphasis, source);
+                AddChildren(span.Inlines, emphasis, source, fonts);
                 target.Add(span);
                 break;
             case Mi.LinkInline link:
                 if (link.IsImage)
                     target.Add(new Run("[Image: "));
                 var label = new Span { TextDecorations = TextDecorations.Underline };
-                AddChildren(label.Inlines, link, source);
+                AddChildren(label.Inlines, link, source, fonts);
                 target.Add(label);
                 if (link.IsImage)
                     target.Add(new Run("]"));
@@ -287,7 +289,7 @@ internal static class NotebookMarkdown
                     target.Add(new Run($"[{footnote.Index}]") { BaselineAlignment = BaselineAlignment.Superscript });
                 break;
             case Mi.ContainerInline children:
-                AddChildren(target, children, source);
+                AddChildren(target, children, source, fonts);
                 break;
             default:
                 target.Add(new Run(SourceText(source, inline.Span.Start, inline.Span.End)));

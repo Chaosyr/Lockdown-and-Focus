@@ -51,6 +51,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         var sample = new TextBlock { Text = "Complete the next useful step.", TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4) };
         var detail = new TextBlock { Text = "Next: Continue the current task", TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4) };
         var previewGoal = new TextBlock { Text = "Recorded goal: 12 / 25", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        var previewProse = new TextBlock { Text = "Notebook: a page of notes.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4) };
+        var previewSource = new TextBlock { Text = "**Markdown source**", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4) };
+        var previewCode = new TextBlock { Text = "var note = 1;", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4) };
         var previewProgress = new Grid { Height = 7 };
         previewProgress.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12, GridUnitType.Star) });
         previewProgress.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(13, GridUnitType.Star) });
@@ -66,6 +69,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         preview.Children.Add(sample);
         preview.Children.Add(detail);
         preview.Children.Add(goalSurface);
+        preview.Children.Add(previewProse);
+        preview.Children.Add(previewSource);
+        preview.Children.Add(previewCode);
         var previewPanel = WorkspaceDialog.Heading("Live preview", "Appearance", "Unsaved changes are shown here.");
         previewPanel.Children.Add(preview);
         preview.Margin = new Thickness(0, 12, 0, 0);
@@ -130,6 +136,29 @@ internal sealed class WorkspacePreferencesWindow : Window
         custom.Children.Add(customActions);
         colors.Children.Add(new Expander { Header = "Custom colors", Content = custom, IsExpanded = current.PaletteName() is null,
             Margin = new Thickness(0, 0, 0, 12) });
+        var typographyPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+        typographyPanel.Children.Add(new TextBlock { Text = "Choose installed font families for each role. Font sizes remain under Sizing & spacing. Missing fonts use local fallbacks.", TextWrapping = TextWrapping.Wrap });
+        var families = WorkspaceFonts.Families();
+        ComboBox FontField(string label, string value)
+        {
+            var field = new ComboBox { ItemsSource = families.Contains(value, StringComparer.OrdinalIgnoreCase) ? families : new[] { value }.Concat(families).ToArray(),
+                Margin = new Thickness(0, 0, 0, 6), MaxDropDownHeight = 280, IsTextSearchEnabled = true };
+            field.SelectedItem = field.Items.Cast<string>().FirstOrDefault(name => string.Equals(name, value, StringComparison.OrdinalIgnoreCase));
+            typographyPanel.Children.Add(new Label { Content = label, Target = field });
+            typographyPanel.Children.Add(field);
+            return field;
+        }
+        var uiFont = FontField("Interface / controls", current.Typography.Interface);
+        var headingFont = FontField("Headings", current.Typography.Heading);
+        var sourceFont = FontField("Markdown source", current.Typography.Source);
+        var proseFont = FontField("Formatted notebook prose", current.Typography.Prose);
+        var codeFont = FontField("Formatted code", current.Typography.Code);
+        var fontFields = new[] { uiFont, headingFont, sourceFont, proseFont, codeFont };
+        var retainFonts = new CheckBox { Content = "Keep my current fonts when choosing a preset", Margin = new Thickness(0, 4, 0, 8) };
+        typographyPanel.Children.Add(retainFonts);
+        var resetFonts = new Button { Content = "Reset fonts only", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left };
+        typographyPanel.Children.Add(resetFonts);
+        colors.Children.Add(new Expander { Header = "Theme typography", Content = typographyPanel, IsExpanded = true, Margin = new Thickness(0, 0, 0, 8) });
         colors.Children.Add(picker);
 
         var sliders = new List<Slider>();
@@ -195,6 +224,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         behavior.Children.Add(historyDefault);
         behavior.Children.Add(new TextBlock { Text = "Optional persistent consent. History stays on this device; individual sessions can still opt out. No activity surveillance.", TextWrapping = TextWrapping.Wrap });
 
+        WorkspaceTypography ReadFonts() => new((string?)uiFont.SelectedItem ?? current.Typography.Interface,
+            (string?)headingFont.SelectedItem ?? current.Typography.Heading, (string?)sourceFont.SelectedItem ?? current.Typography.Source,
+            (string?)proseFont.SelectedItem ?? current.Typography.Prose, (string?)codeFont.SelectedItem ?? current.Typography.Code);
         WorkspacePreferences Read() => new((int)heading.Value, (int)margin.Value, next.IsChecked == true, helper.IsChecked == true, clock.IsChecked == true)
         {
             InstructionSize = (int)instructions.Value, AutoFitInstructions = autoFit.IsChecked == true,
@@ -203,7 +235,8 @@ internal sealed class WorkspacePreferencesWindow : Window
             NotebookFontSize = (int)notebookSize.Value, NotebookSpellCheck = notebookSpelling.IsChecked == true,
             ShowIcons = icons.IsChecked == true, ShowQuickCapture = capture.IsChecked == true,
             ShowProgressStrip = strip.IsChecked == true, StartCompact = compact.IsChecked == true, ExtendedShortcuts = shortcuts.IsChecked == true, MaskWindowsKey = windowsKey.IsChecked == true, RecordHistoryByDefault = historyDefault.IsChecked == true,
-            Background = background.Text, Toolbar = toolbar.Text, Selection = selection.Text, TextColor = textColor.Text, Accent = accent.Text, Separator = separator.Text
+            Background = background.Text, Toolbar = toolbar.Text, Selection = selection.Text, TextColor = textColor.Text, Accent = accent.Text, Separator = separator.Text,
+            Typography = ReadFonts()
         };
         bool applyingColors = false;
         void UpdatePreview()
@@ -214,10 +247,21 @@ internal sealed class WorkspacePreferencesWindow : Window
             picker.Synchronize(value);
             if (!value.IsValid)
             {
-                status.Text = "Use valid #RRGGBB colors with at least 4.5:1 contrast for text and accent on each surface.";
+                status.Text = "Use valid #RRGGBB colors with at least 4.5:1 contrast for text and accent on each surface, and valid local font-family names.";
                 return;
             }
             status.Text = SystemParameters.HighContrast ? "High contrast is active; the actual workspace uses system colors." : "";
+            var typography = value.Typography;
+            var missing = new[] { typography.Interface, typography.Heading, typography.Source, typography.Prose, typography.Code }
+                .Distinct().Where(name => !WorkspaceFonts.IsInstalled(name)).ToArray();
+            if (missing.Length > 0)
+                status.Text += (status.Text.Length == 0 ? "" : " ") + "Local fallback for: " + string.Join(", ", missing);
+            preview.SetValue(System.Windows.Documents.TextElement.FontFamilyProperty, WorkspaceFonts.Resolve(typography.Interface));
+            previewTitle.FontFamily = WorkspaceFonts.Resolve(typography.Heading);
+            previewProse.FontFamily = WorkspaceFonts.Resolve(typography.Prose);
+            previewSource.FontFamily = WorkspaceFonts.Resolve(typography.Source);
+            previewCode.FontFamily = WorkspaceFonts.Resolve(typography.Code, "Consolas");
+            previewProse.Foreground = previewSource.Foreground = previewCode.Foreground = Brush(value.TextColor);
             preview.Background = Brush(value.Background);
             previewTitle.Foreground = previewHelper.Foreground = sample.Foreground = active.Foreground = Brush(value.TextColor);
             config.Foreground = detail.Foreground = Brush(value.Accent);
@@ -251,7 +295,36 @@ internal sealed class WorkspacePreferencesWindow : Window
             finally { applyingColors = false; }
             UpdatePreview();
         }
-        picker.PaletteChosen += SetColors;
+        void SetFonts(WorkspaceTypography value)
+        {
+            applyingColors = true;
+            try
+            {
+                foreach (var (field, family) in new[] { (uiFont, value.Interface), (headingFont, value.Heading), (sourceFont, value.Source), (proseFont, value.Prose), (codeFont, value.Code) })
+                {
+                    var choices = field.Items.Cast<string>().ToArray();
+                    if (!choices.Contains(family, StringComparer.OrdinalIgnoreCase))
+                        field.ItemsSource = new[] { family }.Concat(choices).ToArray();
+                    field.SelectedItem = field.Items.Cast<string>().First(name => string.Equals(name, family, StringComparison.OrdinalIgnoreCase));
+                }
+            }
+            finally { applyingColors = false; }
+            UpdatePreview();
+        }
+        void SetTheme(WorkspacePreferences value)
+        {
+            SetColors(value);
+            SetFonts(value.Typography);
+        }
+        picker.PaletteChosen += value =>
+        {
+            SetColors(value);
+            if (retainFonts.IsChecked != true)
+                SetFonts(value.Typography);
+        };
+        resetFonts.Click += (_, _) => SetFonts(WorkspaceTypography.Default);
+        foreach (var field in fontFields)
+            field.SelectionChanged += (_, _) => UpdatePreview();
         importTheme.Click += (_, _) =>
         {
             var file = new Microsoft.Win32.OpenFileDialog { Filter = "Palette JSON (*.json)|*.json" };
@@ -264,7 +337,7 @@ internal sealed class WorkspacePreferencesWindow : Window
                 var palette = System.Text.Json.JsonSerializer.Deserialize<WorkspacePalette>(System.IO.File.ReadAllText(file.FileName));
                 if (palette is not { IsValid: true })
                     throw new FormatException("Invalid palette or insufficient contrast.");
-                SetColors(palette.Apply(Read()));
+                SetTheme(palette.Apply(Read()));
             }
             catch (Exception exception) { status.Text = "Could not import palette: " + exception.Message; }
         };
@@ -299,7 +372,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         reset.Click += (_, _) =>
         {
             var value = WorkspacePreferences.Default;
-            SetColors(value);
+            SetTheme(value);
             heading.Value = value.HeadingSize; instructions.Value = value.HeadingSize; toolbarText.Value = value.ToolbarTextSize;
             autoFit.IsChecked = value.AutoFitInstructions; minimumInstruction.Value = value.MinimumInstructionSize;
             icon.Value = value.IconSize; spacing.Value = value.TabSpacing; vertical.Value = value.TabVerticalSpacing;

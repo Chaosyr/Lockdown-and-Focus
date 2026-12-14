@@ -32,7 +32,9 @@ internal static class WorkspaceDialog
         icon.SetResourceReference(TextBlock.ForegroundProperty, "WorkspaceConfigurationBrush");
         DockPanel.SetDock(icon, Dock.Left);
         titleRow.Children.Add(icon);
-        titleRow.Children.Add(new TextBlock { Text = title, FontSize = 22, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+        var heading = new TextBlock { Text = title, FontSize = 22, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+        heading.SetResourceReference(TextBlock.FontFamilyProperty, "WorkspaceHeadingFont");
+        titleRow.Children.Add(heading);
         panel.Children.Add(titleRow);
         if (description is not null)
             panel.Children.Add(new TextBlock { Text = description, TextWrapping = TextWrapping.Wrap });
@@ -156,6 +158,8 @@ internal static class WorkspaceDialog
                 ? (background ? SystemColors.WindowBrush : SystemColors.WindowTextBrush)
                 : owner?.TryFindResource(entry.Key) as Brush ?? entry.Value;
         }
+        dialog.FontFamily = owner?.FontFamily ?? WorkspaceFonts.Resolve(WorkspaceTypography.Default.Interface);
+        dialog.Resources["WorkspaceHeadingFont"] = owner?.TryFindResource("WorkspaceHeadingFont") as FontFamily ?? WorkspaceFonts.Resolve(WorkspaceTypography.Default.Heading);
         dialog.SetResourceReference(Control.BackgroundProperty, "WorkspaceHeaderBrush");
         dialog.SetResourceReference(Control.ForegroundProperty, "WorkspaceTextBrush");
     }

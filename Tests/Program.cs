@@ -112,6 +112,20 @@ string spellingMask = NotebookMarkdownParser.SpellingText(spellingSource);
 Check(spellingMask.Length == spellingSource.Length && spellingMask.Contains("Writting") && spellingMask.Contains("misspeled") &&
     !spellingMask.Contains("badCode") && !spellingMask.Contains("example") && !spellingMask.Contains("myIdentifier") &&
     !spellingMask.Contains("nooCode"), "Markdown-aware spelling keeps prose offsets and excludes technical text");
+var writerTypography = new WorkspaceTypography("Segoe UI", "Georgia", "Consolas", "Cambria", "Consolas");
+var writerPreferences = WorkspacePreferences.Default with { Typography = writerTypography, NotebookFontSize = 18 };
+var writerPalette = WorkspacePalette.From(writerPreferences);
+Check(writerPalette.IsValid && writerPalette.Apply(WorkspacePreferences.Default).Typography == writerTypography &&
+    writerPalette.Apply(WorkspacePreferences.Default).NotebookFontSize == WorkspacePreferences.Default.NotebookFontSize, "theme typography independent of font sizes");
+var oldColorPalette = writerPalette with { Typography = null };
+Check(oldColorPalette.Apply(writerPreferences).Typography == writerTypography, "old color-only palette inherits recipient fonts");
+Check(System.Text.Json.JsonSerializer.Deserialize<WorkspacePalette>(System.Text.Json.JsonSerializer.Serialize(writerPalette)) == writerPalette,
+    "portable theme typography round trip");
+Check(!(writerTypography with { Code = "https://example.com/font#Code" }).IsValid &&
+    !(writerTypography with { Prose = "" }).IsValid, "font roles reject paths and empty names");
+Check(WorkspacePreferences.Palettes.All(theme => theme.Colors.Typography.IsValid) &&
+    WorkspacePreferences.Palettes.Single(theme => theme.Name == "OLED terminal").Colors.Typography.Source == "Consolas",
+    "theme font role presets");
 var sample = FocusTasks.Parse(FocusTasks.Example);
 Check(sample.Tasks.Count == 2 && sample.Problems.Count == 0, "sample tasks");
 var quoted = FocusTasks.Parse("Study,[Dictionary:https://example.com],\"Read, then write\",");
@@ -547,7 +561,7 @@ try
         "long manuscript persists exactly in original and additional page");
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
-Check(WorkspacePreferences.Palettes.Count == 72 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+Check(WorkspacePreferences.Palettes.Count == 76 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
 
@@ -560,8 +574,8 @@ Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && 
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 
 Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Researcher") == 21, "complete Researcher collection");
-Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Study") == 10 &&
-    WorkspacePreferences.Palettes.Count(palette => palette.Category == "Near black") == 10,
+Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Study") == 12 &&
+    WorkspacePreferences.Palettes.Count(palette => palette.Category == "Near black") == 12,
     "complete study and near-black collections");
 var researcherFirst = WorkspacePreferences.Palettes.Single(palette => palette.Name == "Researcher S01").Colors;
 Check(researcherFirst.Background == "#102933" && researcherFirst.Toolbar == "#0A1E27" && researcherFirst.Selection == "#183B44" && researcherFirst.TextColor == "#F5F1DF" && researcherFirst.Accent == "#79D6CD" && researcherFirst.Separator == "#28555E", "Researcher source role mapping");

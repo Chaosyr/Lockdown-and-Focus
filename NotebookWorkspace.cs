@@ -64,16 +64,34 @@ internal sealed record NotebookLayoutPreferences(double Width = 340, double Prev
         fromExtent > 0 && toExtent > 0 ? Math.Clamp(offset / fromExtent, 0, 1) * toExtent : 0;
 }
 
-/// <summary>Portable six-role palette; no task data, behavior preferences or executable content.</summary>
+/// <summary>Local font-family names for distinct interface, heading, source, prose and code roles.</summary>
+internal sealed record WorkspaceTypography(string Interface, string Heading, string Source, string Prose, string Code)
+{
+    /// <summary>Original notebook and workspace fonts.</summary>
+    internal static WorkspaceTypography Default { get; } = new("Segoe UI", "Segoe UI", "Segoe UI", "Segoe UI", "Consolas");
+
+    /// <summary>Accepts plain family names only, never external paths, URIs or WPF font-file references.</summary>
+    internal bool IsValid => new[] { Interface, Heading, Source, Prose, Code }.All(IsFamilyName);
+
+    private static bool IsFamilyName(string? value) => !string.IsNullOrWhiteSpace(value) &&
+        value == value.Trim() && !value.Any(character => char.IsControl(character) || "\\/:#<>,|?*".Contains(character));
+}
+
+/// <summary>Portable colors and optional typography; no task data, behavior preferences or executable content.</summary>
 internal sealed record WorkspacePalette(string Background, string Toolbar, string Selection, string TextColor, string Accent, string Separator)
 {
-    internal static WorkspacePalette From(WorkspacePreferences value) =>
-        new(value.Background, value.Toolbar, value.Selection, value.TextColor, value.Accent, value.Separator);
+    /// <summary>Null represents an older color-only palette and inherits the recipient's fonts.</summary>
+    public WorkspaceTypography? Typography { get; init; }
 
-    /// <summary>Applies only colors, preserving all other settings.</summary>
+    internal static WorkspacePalette From(WorkspacePreferences value) =>
+        new(value.Background, value.Toolbar, value.Selection, value.TextColor, value.Accent, value.Separator)
+        { Typography = value.Typography };
+
+    /// <summary>Applies theme colors and supplied typography, preserving sizing and other preferences.</summary>
     internal WorkspacePreferences Apply(WorkspacePreferences value) => value with
     {
-        Background = Background, Toolbar = Toolbar, Selection = Selection, TextColor = TextColor, Accent = Accent, Separator = Separator
+        Background = Background, Toolbar = Toolbar, Selection = Selection, TextColor = TextColor, Accent = Accent, Separator = Separator,
+        Typography = Typography ?? value.Typography
     };
 
     internal bool IsValid => Apply(WorkspacePreferences.Default).IsValid;

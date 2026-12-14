@@ -379,7 +379,7 @@ public partial class MainWindow
         WorkspaceDialog.Show(dialog, this);
     }
 
-    /// <summary>Chooses a task-only palette or removes the override without changing global preferences.</summary>
+    /// <summary>Chooses a task-only theme or removes the override without changing global preferences.</summary>
     private void ShowTaskPalette()
     {
         if (activeTask is null || closing)
@@ -388,7 +388,7 @@ public partial class MainWindow
         var dialog = new Window { Title = "Task theme", Width = 700, Height = 640, MinWidth = 340, MinHeight = 300 };
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         root.Children.Add(WorkspaceDialog.Band(WorkspaceDialog.Heading("Task theme", "Appearance",
-            "Choose colors for this task only, or return to the global workspace theme. Other appearance settings remain shared."), Dock.Top));
+            "Choose colors and typography for this task only, or return to the global workspace theme. Sizes and other appearance settings remain shared."), Dock.Top));
         var picker = new WorkspacePalettePicker();
         WorkspacePalette? draft = taskPalette;
         picker.Synchronize(draft?.Apply(workspacePreferences) ?? workspacePreferences);

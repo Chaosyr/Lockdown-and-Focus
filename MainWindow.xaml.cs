@@ -1414,7 +1414,7 @@ public partial class MainWindow : Window
             return;
         try
         {
-            NotebookPreview.Document = NotebookMarkdown.Render(NotebookText.Text);
+            NotebookPreview.Document = NotebookMarkdown.Render(NotebookText.Text, EffectiveTypography);
             if (notebookLayout.SyncScroll)
                 Dispatcher.BeginInvoke(new Action(() => SyncNotebookScroll(NotebookText, NotebookPreview)), DispatcherPriority.Loaded);
         }
@@ -1745,6 +1745,26 @@ public partial class MainWindow : Window
         Resources["WorkspaceSeparatorBrush"] = highContrast ? SystemColors.WindowTextBrush : Brush(palette.Separator);
         Resources["WorkspaceSelectionBrush"] = highContrast ? SystemColors.WindowBrush : Brush(palette.Selection);
         Resources["WorkspaceUnderlineBrush"] = highContrast ? SystemColors.WindowTextBrush : Brush(palette.Accent);
+        ApplyWorkspaceTypography(palette.Typography);
+    }
+
+    /// <summary>Effective fonts combine the task theme with global preferences, without changing font sizes.</summary>
+    private WorkspaceTypography EffectiveTypography => (taskPalette?.Apply(workspacePreferences) ?? workspacePreferences).Typography;
+
+    /// <summary>Applies only presentation fonts, leaving hosted application and browser content untouched.</summary>
+    private void ApplyWorkspaceTypography(WorkspaceTypography typography)
+    {
+        FontFamily = WorkspaceFonts.Resolve(typography.Interface);
+        var heading = WorkspaceFonts.Resolve(typography.Heading);
+        Resources["WorkspaceHeadingFont"] = heading;
+        InstructionsTitle.FontFamily = heading;
+        NotebookHeading.FontFamily = heading;
+        var source = WorkspaceFonts.Resolve(typography.Source);
+        NotebookText.FontFamily = NotebookSecondText.FontFamily = source;
+        RefreshNotebookPreview();
+        RefreshFormattedEditors();
+        if (IsLoaded)
+            FitInstructionText(compactView);
     }
 
     /// <summary>Loads configuration, retaining valid rows and showing errors.</summary>
