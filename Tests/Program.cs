@@ -181,11 +181,15 @@ Check(FocusReminderState.Evaluate(true, true, false, true, true, false) ==
 Check(FocusReminderState.Evaluate(true, true, true, true, false, false) == FocusReminderKind.BreakElapsed &&
     FocusReminderState.Evaluate(true, true, false, true, false, true) == FocusReminderKind.CheckIn &&
     FocusReminderState.Evaluate(false, true, false, true, true, false) == FocusReminderKind.None, "break, deferral and inactive reminder behavior");
-Check(AmbientPresets.Recordings.Count == 6 && AmbientPresets.Recordings.Select(recording => recording.Id).Distinct().Count() == 6,
+Check(AmbientPresets.Recordings.Count == 11 && AmbientPresets.Recordings.Select(recording => recording.Id).Distinct().Count() == 11,
     "unique real recording presets");
-Check(AmbientPresets.Recordings.All(recording => recording.License is "Public domain" or "CC0 1.0" or "CC BY 3.0" or "CC BY-SA 4.0" &&
-    recording.MediaUrl.StartsWith("https://upload.wikimedia.org/") && recording.SourceUrl.StartsWith("https://commons.wikimedia.org/") &&
-    !string.IsNullOrWhiteSpace(recording.Author)), "commercially permitted catalogue with credits");
+Check(AmbientPresets.Recordings.All(recording => recording.License is ("Public domain" or "CC0 1.0" or "CC BY 3.0" or "CC BY 4.0") &&
+    recording.MediaUrl.StartsWith("https://raw.githubusercontent.com/rafaelmardojai/blanket/" + AmbientPresets.Revision + "/") &&
+    (recording.SourceUrl.StartsWith("https://freesound.org/") || recording.SourceUrl.StartsWith("https://soundbible.com/")) &&
+    recording.BlobSha.Length == 40 && recording.BlobSha.All(Uri.IsHexDigit) && recording.ByteCount > 0 &&
+    !string.IsNullOrWhiteSpace(recording.Author) && recording.FullCredit.Contains(recording.LicenseUrl) &&
+    recording.FullCredit.Contains(recording.SourceUrl) && recording.FullCredit.Contains(AmbientPresets.CreditsUrl)),
+    "commercially permitted pinned catalogue with complete credits");
 var sample = FocusTasks.Parse(FocusTasks.Example);
 Check(sample.Tasks.Count == 2 && sample.Problems.Count == 0, "sample tasks");
 var quoted = FocusTasks.Parse("Study,[Dictionary:https://example.com],\"Read, then write\",");
@@ -688,7 +692,7 @@ try
         "explicit clear removes journal and keeps current content");
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
-Check(WorkspacePreferences.Palettes.Count == 210 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+Check(WorkspacePreferences.Palettes.Count == 216 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
 
@@ -702,8 +706,8 @@ Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() 
 
 Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Researcher") == 21, "complete Researcher collection");
 var lightPalettes = WorkspacePreferences.Palettes.Where(palette => palette.Colors.UsesLightControls).ToArray();
-Check(lightPalettes.Length == 96 && lightPalettes.GroupBy(palette => palette.Category).Count() == 6 &&
-    lightPalettes.GroupBy(palette => palette.Category).All(group => group.Count() == 16), "six expanded light collections");
+Check(lightPalettes.Length == 102 && lightPalettes.GroupBy(palette => palette.Category).Count() == 6 &&
+    lightPalettes.GroupBy(palette => palette.Category).All(group => group.Count() == 17), "six expanded light collections");
 Check(!WorkspacePreferences.Default.UsesLightControls && lightPalettes.All(palette => palette.Colors.IsValid), "default stays dark; light palette contrast");
 var customLight = WorkspacePreferences.Default with { Background = "#FFFFFF", Toolbar = "#F2F2F2", Selection = "#DDDDDD", TextColor = "#202020", Accent = "#234567" };
 Check(customLight.IsValid && customLight.UsesLightControls && customLight.PaletteName() is null &&

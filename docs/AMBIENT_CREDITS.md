@@ -1,6 +1,24 @@
 # Ambient recording credits
 
-All curated recordings permit commercial use at no license fee. CC BY and CC BY-SA require attribution; share-alike applies to distributed adaptations. The audio remains under its respective license, not the application's code license. The application downloads the original Ogg Vorbis file after explicit consent and converts to PCM WAV for local playback. It does not synthesize, remix or bundle these recordings. Original source and license information were reviewed on December 14, 2026.
+The active catalogue uses actual recorded ambience distributed by [Blanket at a pinned revision](https://github.com/rafaelmardojai/blanket/tree/0555c2f8df2c3e250279703e79cecf9c349fd7db/data/resources/sounds), with [upstream per-sound credits](https://github.com/rafaelmardojai/blanket/blob/0555c2f8df2c3e250279703e79cecf9c349fd7db/SOUNDS_LICENSING.md). No Blanket application code is included. All selected recordings allow commercial use without a license fee; CC BY requires attribution. The respective audio license, not the application's code license, applies. Upstream edited loops are preserved and decoded to PCM WAV only after explicit download consent. Synthetic noise and the storm remix are excluded.
+
+| Recording | Author | Editor | License | Original source |
+| --- | --- | --- | --- | --- |
+| Rainfall | alex36917 | Porrumentzio | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Original recording](https://freesound.org/people/alex36917/sounds/524605/) |
+| Ocean waves | Luftrum | Porrumentzio | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Original recording](https://freesound.org/people/Luftrum/sounds/48412/) |
+| Fireplace | ezwa | — | [Public domain](https://creativecommons.org/publicdomain/mark/1.0/) | [Original recording](https://soundbible.com/1543-Fireplace.html) |
+| Wind | felix.blume | Porrumentzio | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Original recording](https://freesound.org/people/felix.blume/sounds/217506/) |
+| Birdsong | kvgarlic | Porrumentzio | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Original recording](https://freesound.org/people/kvgarlic/sounds/156826/) |
+| Flowing stream | gluckose | — | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Original recording](https://freesound.org/people/gluckose/sounds/333987/) |
+| Summer night crickets | Lisa Redfern | — | [Public domain](https://creativecommons.org/publicdomain/mark/1.0/) | [Original recording](https://soundbible.com/2083-Crickets-Chirping-At-Night.html) |
+| Coffee shop ambience | stephan | — | [Public domain](https://creativecommons.org/publicdomain/mark/1.0/) | [Original recording](https://soundbible.com/1664-Restaurant-Ambiance.html) |
+| Boat ambience | Falcet | Porrumentzio | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Original recording](https://freesound.org/people/Falcet/sounds/439365/) |
+| Train ambience | SDLx | — | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [Original recording](https://freesound.org/people/SDLx/sounds/259988/) |
+| City street ambience | gezortenplotz | Porrumentzio | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [Original recording](https://freesound.org/people/gezortenplotz/sounds/44796/) |
+
+Keep the full credits and respective license with redistributed recordings. Older Wikimedia cache entries remain untouched and retain their separate credit sidecars. Original credits for those previous presets are preserved below.
+
+## Previous Wikimedia catalogue (inactive)
 
 | Recording | Author | License | Source |
 | --- | --- | --- | --- |

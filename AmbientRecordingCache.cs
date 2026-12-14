@@ -1,6 +1,8 @@
 using System.IO;
 using System.Net.Http;
 using System.Text;
+using System.Security.Cryptography;
+using System.Net;
 using NVorbis;
 
 namespace Lockdown_and_Focus;
@@ -10,9 +12,11 @@ internal static class AmbientRecordingCache
 {
     private static readonly HttpClient Client = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(5) };
     private static readonly SemaphoreSlim Gate = new(1, 1);
+    // Accessed only under Gate; cached playback remains available during a provider cooldown.
+    private static DateTimeOffset retryAfter;
 
     internal static string PathFor(string directory, AmbientRecording recording) =>
-        Path.Combine(directory, "recording-v1-" + recording.Id + ".wav");
+        Path.Combine(directory, "recording-v2-" + recording.Id + "-" + recording.BlobSha[..12] + ".wav");
 
     internal static bool IsCached(string directory, AmbientRecording recording)
     {
@@ -41,16 +45,44 @@ internal static class AmbientRecordingCache
         try
         {
             if (IsCached(directory, recording)) return path;
+            if (DateTimeOffset.UtcNow < retryAfter)
+                throw new InvalidOperationException("Audio provider is temporarily rate limited. Try again after " + retryAfter.ToLocalTime().ToString("g") + " or play a cached/local track.");
             Directory.CreateDirectory(directory);
             using var request = new HttpRequestMessage(HttpMethod.Get, recording.MediaUrl);
             request.Headers.UserAgent.ParseAdd("LockdownAndFocus/1.0 (user-selected ambient recording)");
             using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+            {
+                var now = DateTimeOffset.UtcNow;
+                retryAfter = response.Headers.RetryAfter?.Date ?? now.Add(response.Headers.RetryAfter?.Delta ?? TimeSpan.FromMinutes(2));
+                if (retryAfter <= now) retryAfter = now.AddMinutes(2);
+                throw new InvalidOperationException("Audio provider is rate limited. Try again after " + retryAfter.ToLocalTime().ToString("g") + " or play a cached/local track.");
+            }
             response.EnsureSuccessStatusCode();
+            if (response.Content.Headers.ContentLength is long length && length != recording.ByteCount)
+                throw new FormatException("Unexpected recording size.");
+            // Bound acquisition to the exact published asset size, including chunked responses.
             await using (var download = File.Create(temporary + ".ogg"))
-                await response.Content.CopyToAsync(download, cancellation).ConfigureAwait(false);
+            await using (var input = await response.Content.ReadAsStreamAsync(cancellation).ConfigureAwait(false))
+            {
+                byte[] buffer = new byte[65536];
+                long total = 0;
+                int read;
+                while ((read = await input.ReadAsync(buffer.AsMemory(), cancellation).ConfigureAwait(false)) != 0)
+                {
+                    total += read;
+                    if (total > recording.ByteCount)
+                        throw new FormatException("Recording exceeded its published size.");
+                    await download.WriteAsync(buffer.AsMemory(0, read), cancellation).ConfigureAwait(false);
+                }
+                if (total != recording.ByteCount)
+                    throw new FormatException("Incomplete recording.");
+            }
+            if (!MatchesPublishedBlob(temporary + ".ogg", recording, cancellation))
+                throw new FormatException("Recording does not match the pinned upstream asset.");
             await Task.Run(() => Decode(temporary + ".ogg", temporary + ".wav", cancellation), cancellation).ConfigureAwait(false);
             cancellation.ThrowIfCancellationRequested();
-            File.WriteAllText(path + ".txt", recording.Credit + Environment.NewLine + recording.SourceUrl + Environment.NewLine + recording.LicenseUrl);
+            File.WriteAllText(path + ".txt", recording.FullCredit);
             File.Move(temporary + ".wav", path, true);
             return path;
         }
@@ -63,6 +95,23 @@ internal static class AmbientRecordingCache
             }
             finally { Gate.Release(); }
         }
+    }
+
+    /// <summary>Matches Git's published blob identity and size before decoding. This is an integrity check, not a signature.</summary>
+    private static bool MatchesPublishedBlob(string path, AmbientRecording recording, CancellationToken cancellation)
+    {
+        using var stream = File.OpenRead(path);
+        if (stream.Length != recording.ByteCount) return false;
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
+        hash.AppendData(Encoding.ASCII.GetBytes("blob " + stream.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\0"));
+        byte[] buffer = new byte[65536];
+        int read;
+        while ((read = stream.Read(buffer, 0, buffer.Length)) != 0)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            hash.AppendData(buffer, 0, read);
+        }
+        return string.Equals(Convert.ToHexString(hash.GetHashAndReset()), recording.BlobSha, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Decodes actual recorded samples; preserves channels and rate and adds no generated sound.</summary>

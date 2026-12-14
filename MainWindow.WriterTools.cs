@@ -509,7 +509,7 @@ public partial class MainWindow
                 catch (Exception exception) { StopAmbient(channel); label.Text = "Could not open audio: " + exception.Message; }
             }
             string directory = Path.Combine(focusStore.DirectoryPath, "ambient-cache");
-            var presets = new ComboBox { ItemsSource = AmbientPresets.Recordings, DisplayMemberPath = "Name", SelectedIndex = 0, MinWidth = 170, Margin = new Thickness(0, 4, 6, 4) };
+            var presets = new ComboBox { ItemsSource = AmbientPresets.Recordings, DisplayMemberPath = "Name", SelectedIndex = channel switch { 1 => 5, 2 => 2, _ => 0 }, MinWidth = 170, Margin = new Thickness(0, 4, 6, 4) };
             System.Windows.Automation.AutomationProperties.SetName(presets, $"Track {channel + 1} ambient preset");
             controls.Children.Add(presets);
             var credit = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
@@ -518,8 +518,9 @@ public partial class MainWindow
             void RefreshRecording()
             {
                 if (presets.SelectedItem is not AmbientRecording recording) return;
-                credit.Text = recording.Author + " · " + recording.License + " · Commercial use permitted";
-                credit.ToolTip = recording.SourceUrl + Environment.NewLine + recording.LicenseUrl;
+                credit.Text = recording.Author + (string.IsNullOrEmpty(recording.Editor) ? "" : " · Edited by " + recording.Editor) +
+                    " · " + recording.License + " · Commercial use permitted";
+                credit.ToolTip = recording.FullCredit;
                 play.Content = AmbientRecordingCache.IsCached(directory, recording) ? "Play recording" : "Download and play";
             }
             presets.SelectionChanged += (_, _) => RefreshRecording();
@@ -528,14 +529,14 @@ public partial class MainWindow
             {
                 if (presets.SelectedItem is not AmbientRecording recording) return;
                 if (!AmbientRecordingCache.IsCached(directory, recording) &&
-                    !FocusDialog.Confirm(dialog, "Download this recording from Wikimedia Commons?\n" + recording.SourceUrl + "\n" + recording.Credit,
+                    !FocusDialog.Confirm(dialog, "Download this version-pinned recording from Blanket's public GitHub audio collection?\n" + recording.FullCredit,
                         "Download real recording"))
                     return;
                 int request = ++generation;
                 acquisition?.Cancel();
                 using var cancellation = new CancellationTokenSource();
                 acquisition = cancellation;
-                play.IsEnabled = false;
+                play.IsEnabled = presets.IsEnabled = false;
                 label.Text = "Preparing " + recording.Name + "…";
                 try
                 {
@@ -551,14 +552,14 @@ public partial class MainWindow
                 finally
                 {
                     if (ReferenceEquals(acquisition, cancellation)) acquisition = null;
-                    if (!mixerClosed) { play.IsEnabled = true; RefreshRecording(); }
+                    if (!mixerClosed) { play.IsEnabled = presets.IsEnabled = true; RefreshRecording(); }
                 }
             };
             controls.Children.Add(play);
             WriterAction(controls, "Copy recording credits", () =>
             {
                 if (presets.SelectedItem is AmbientRecording recording)
-                    try { Clipboard.SetText(recording.Credit + Environment.NewLine + recording.SourceUrl + Environment.NewLine + recording.LicenseUrl); }
+                    try { Clipboard.SetText(recording.FullCredit); }
                     catch (Exception exception) { label.Text = exception.Message; }
             });
             WriterAction(controls, "Load local track…", () =>
