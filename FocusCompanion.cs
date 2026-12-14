@@ -24,6 +24,33 @@ internal sealed record FocusCompanion(FocusStep[] Steps, string Parked, int Work
     /// <summary>Number of completed checklist steps.</summary>
     internal int CompletedSteps => Steps.Count(step => step.Completed);
 
+    /// <summary>Index of the next incomplete step, or -1.</summary>
+    internal int NextStepIndex => Array.FindIndex(Steps, step => !step.Completed);
+
+    /// <summary>Returns a checkpoint with one changed completion mark.</summary>
+    /// <param name="index">Existing step index.</param>
+    /// <param name="completed">New completion state.</param>
+    /// <returns>Independent checkpoint.</returns>
+    internal FocusCompanion SetStep(int index, bool completed)
+    {
+        var updated = (FocusStep[])Steps.Clone();
+        updated[index] = updated[index] with { Completed = completed };
+        return this with { Steps = updated };
+    }
+
+    /// <summary>Appends a thought without losing existing session notes.</summary>
+    /// <param name="thought">Thought to capture.</param>
+    /// <returns>Updated checkpoint.</returns>
+    internal FocusCompanion Park(string thought)
+    {
+        if (string.IsNullOrWhiteSpace(thought))
+            return this;
+        string combined = string.IsNullOrWhiteSpace(Parked) ? thought.Trim() : Parked + Environment.NewLine + thought.Trim();
+        if (combined.Length > 100000)
+            throw new ArgumentException("Parking lot is full. Edit or export existing notes first.", nameof(thought));
+        return this with { Parked = combined };
+    }
+
     /// <summary>Parses one unchecked step per nonempty line, limited to 200 steps.</summary>
     /// <param name="text">Multiline checklist description.</param>
     /// <returns>New unchecked steps.</returns>

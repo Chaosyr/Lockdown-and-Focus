@@ -77,9 +77,14 @@
                 </ScrollViewer>
             </Border>
             <TextBlock x:Name="NextActionText" Visibility="Collapsed" TextAlignment="Center" TextWrapping="Wrap" FontSize="14" Margin="8,0,8,4" Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
+            <WrapPanel HorizontalAlignment="Center">
+                <Button x:Name="QuickStepButton" Content="Complete next step" Click="QuickStep_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,4,4"/>
+                <Button x:Name="UndoStepButton" Content="Undo" Click="UndoStep_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,0,4"/>
+            </WrapPanel>
             <TextBlock x:Name="InstructionsTextBlock" Text="Select a task to begin." FontSize="32"
                        HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="8,0,8,8"/>
             <WrapPanel x:Name="ConfigurationActions" HorizontalAlignment="Center" Margin="0,0,0,8">
+                <Button x:Name="ResumeToolButton" Content="Resume last tool" Click="ResumeTool_Click" Visibility="Collapsed" Padding="12,6" Margin="0,0,6,4"/>
                 <Button x:Name="ReleaseRestrictionsButton" Content="Disable focus restrictions…" Click="ReleaseRestrictions_Click" Padding="12,6" Margin="0,0,6,4" IsEnabled="False" ToolTip="Release optional keyboard and browser restrictions until a new focus session. Windows recovery remains available."/>
                 <Button x:Name="StartupButton" Content="Startup preference…" Click="Startup_Click" Padding="12,6" Margin="0,0,6,4" ToolTip="Optional launch at Windows sign-in. Change before or after a focus session. Windows startup controls remain available."/>
                 <Button Content="Workspace settings…" Click="WorkspaceSettings_Click" Padding="12,6" Margin="0,0,6,4"/>
@@ -96,6 +101,7 @@
             <Button x:Name="CloseTabButton" DockPanel.Dock="Right" Content="Close current tab" Click="CloseTab_Click"
                     Padding="12,6" Margin="8,0,0,0" IsEnabled="False"/>
             <Button x:Name="BreakButton" DockPanel.Dock="Right" Content="Take a break" Click="Break_Click" Padding="12,6" Margin="8,0,0,0" IsEnabled="False" ToolTip="Start or end a voluntary break."/>
+            <Button x:Name="ParkThoughtButton" DockPanel.Dock="Right" Content="Park thought…" Click="ParkThought_Click" Padding="8,6" Margin="8,0,0,0" Visibility="Collapsed"/>
             <Button x:Name="ProgressButton" DockPanel.Dock="Right" Content="Focus tools…" Click="Progress_Click" Padding="12,6" Margin="8,0,0,0" IsEnabled="False" ToolTip="Progress, checklist, parked thoughts, breaks and history preferences."/>
             <Button x:Name="QuickProgressButton" DockPanel.Dock="Right" Content="+1" Click="QuickProgress_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,0,0" ToolTip="Record one completed unit without opening a dialog."/>
             <TextBlock x:Name="SessionTime" DockPanel.Dock="Right" Text="No active session" VerticalAlignment="Center" Margin="8,0"/>

@@ -28,6 +28,10 @@ public partial class MainWindow : Window
     private FocusProgress progress = FocusProgress.Empty;
     /// <summary>Optional checklist, parking lot and break preferences.</summary>
     private FocusCompanion companion = FocusCompanion.Empty;
+    /// <summary>Most recent quick completion, or -1.</summary>
+    private int undoStepIndex = -1;
+    /// <summary>Last cached tool selected during this session.</summary>
+    private UserControl? lastTool;
     /// <summary>Monotonic break scheduler.</summary>
     private FocusBreakClock breaks = new();
     /// <summary>Local opt-in history and reusable checklist storage.</summary>
@@ -107,6 +111,11 @@ public partial class MainWindow : Window
             next = companion.Steps.FirstOrDefault(step => !step.Completed)?.Text ?? "";
         NextActionText.Text = "Next: " + next;
         NextActionText.Visibility = workspacePreferences.ShowNextAction && activeTask is not null && !string.IsNullOrWhiteSpace(next) ? Visibility.Visible : Visibility.Collapsed;
+        int nextStep = companion.NextStepIndex;
+        QuickStepButton.Visibility = workspacePreferences.ShowNextAction && activeTask is not null && nextStep >= 0 ? Visibility.Visible : Visibility.Collapsed;
+        QuickStepButton.ToolTip = nextStep >= 0 ? companion.Steps[nextStep].Text : null;
+        UndoStepButton.Visibility = workspacePreferences.ShowNextAction && activeTask is not null && undoStepIndex >= 0 ? Visibility.Visible : Visibility.Collapsed;
+        ParkThoughtButton.Visibility = activeTask is not null ? Visibility.Visible : Visibility.Collapsed;
         QuickProgressButton.Visibility = activeTask is not null && progress.Target > 0 ? Visibility.Visible : Visibility.Collapsed;
         QuickProgressButton.IsEnabled = progress.Completed < 1000000;
         ProgressButton.IsEnabled = activeTask is not null;
@@ -159,6 +168,68 @@ public partial class MainWindow : Window
         RefreshSessionIndicators();
     }
 
+    /// <summary>Completes the first unchecked checklist item.</summary>
+    private void QuickStep_Click(object sender, RoutedEventArgs e)
+    {
+        int index = companion.NextStepIndex;
+        if (activeTask is null || index < 0)
+            return;
+        companion = companion.SetStep(index, true);
+        undoStepIndex = index;
+        RefreshSessionIndicators();
+    }
+
+    /// <summary>Reverses the latest quick checklist completion.</summary>
+    private void UndoStep_Click(object sender, RoutedEventArgs e)
+    {
+        if (activeTask is null || undoStepIndex < 0 || undoStepIndex >= companion.Steps.Length)
+            return;
+        companion = companion.SetStep(undoStepIndex, false);
+        undoStepIndex = -1;
+        RefreshSessionIndicators();
+    }
+
+    /// <summary>Captures a thought without changing the active tool.</summary>
+    private void ParkThought_Click(object sender, RoutedEventArgs e)
+    {
+        if (activeTask is null)
+            return;
+        var dialog = new Window { Owner = this, Title = "Park a thought", Width = 480, MinWidth = 320,
+            SizeToContent = SizeToContent.Height, MaxHeight = SystemParameters.WorkArea.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
+        var panel = new StackPanel { Margin = new Thickness(20) };
+        panel.Children.Add(new TextBlock { Text = "Capture it here and return to your task. The note stays in memory for this session.", TextWrapping = TextWrapping.Wrap });
+        var note = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 80, MaxHeight = 200, MaxLength = 4000,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 8, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(note, "Thought to park");
+        panel.Children.Add(note);
+        var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        panel.Children.Add(status);
+        var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
+        var save = new Button { Content = "Park and return", Margin = new Thickness(0, 8, 8, 0), Padding = new Thickness(10, 6, 10, 6) };
+        save.Click += (_, _) =>
+        {
+            if (string.IsNullOrWhiteSpace(note.Text))
+            {
+                status.Text = "Enter a thought first.";
+                return;
+            }
+            try
+            {
+                companion = companion.Park(note.Text);
+                dialog.DialogResult = true;
+            }
+            catch (ArgumentException exception) { status.Text = exception.Message; }
+        };
+        actions.Children.Add(save);
+        actions.Children.Add(new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(0, 8, 0, 0) });
+        panel.Children.Add(actions);
+        dialog.Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        dialog.Loaded += (_, _) => note.Focus();
+        dialog.ShowDialog();
+        RefreshSessionIndicators();
+    }
+
     /// <summary>Edits the current session's optional goal and check-in preference.</summary>
     private void Progress_Click(object sender, RoutedEventArgs e)
     {
@@ -170,6 +241,7 @@ public partial class MainWindow : Window
         progress = dialog.Result;
         bool intervalChanged = companion.WorkMinutes != dialog.CompanionResult.WorkMinutes;
         companion = dialog.CompanionResult;
+        undoStepIndex = -1;
         if (intervalChanged && breaks.Started is null)
             breaks.Schedule(session.Elapsed, companion.WorkMinutes);
         nextCheckIn = progress.CheckInMinutes > 0 && !progress.IsComplete ?
@@ -299,6 +371,7 @@ public partial class MainWindow : Window
             session.Restart();
             progress = FocusProgress.Empty;
             companion = FocusCompanion.Empty;
+            undoStepIndex = -1;
             breaks = new FocusBreakClock();
             focusSessionId = Guid.NewGuid();
             focusSessionStarted = DateTimeOffset.Now;
@@ -409,6 +482,8 @@ public partial class MainWindow : Window
         ConfigurationTab.Tag = configuring ? "Selected" : null;
         WhitelistIcons.Visibility = WhitelistIcons.Children.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         ConfigurationActions.Visibility = configuring ? Visibility.Visible : Visibility.Collapsed;
+        ResumeToolButton.Visibility = configuring && activeTask is not null && lastTool is not null &&
+            tabs.Values.Any(entry => ReferenceEquals(entry.View, lastTool)) ? Visibility.Visible : Visibility.Collapsed;
         CloseTabButton.IsEnabled = false;
         foreach (Button button in WhitelistIcons.Children.OfType<Button>())
             button.Tag = null;
@@ -468,6 +543,8 @@ public partial class MainWindow : Window
             return;
         }
         MainContentFrame.Content = view;
+        if (view is UserControl tool && tabs.Values.Any(entry => ReferenceEquals(entry.View, tool)))
+            lastTool = tool;
         if (view is Apps nextApplication)
             nextApplication.ActivateView();
         UpdateToolbarSelection(view);
@@ -549,6 +626,8 @@ public partial class MainWindow : Window
         if (!tabs.TryGetValue(key, out var entry) || entry.View is not Browser { IsPopup: true } popup)
             return;
         tabs.Remove(key);
+        if (ReferenceEquals(lastTool, entry.View))
+            lastTool = null;
         RemoveToolTab(entry.Button);
         if (ReferenceEquals(MainContentFrame.Content, popup))
             ShowSelector();
@@ -575,6 +654,8 @@ public partial class MainWindow : Window
             }
         }
         tabs.Clear();
+        lastTool = null;
+        ResumeToolButton.Visibility = Visibility.Collapsed;
         WhitelistIcons.Children.Clear();
     }
 
@@ -616,6 +697,13 @@ public partial class MainWindow : Window
         {
             Status.Text = "Could not change startup preference: " + exception.Message;
         }
+    }
+
+    /// <summary>Reopens the last cached tool without changing the task.</summary>
+    private void ResumeTool_Click(object sender, RoutedEventArgs e)
+    {
+        if (activeTask is not null && lastTool is not null && tabs.Values.Any(entry => ReferenceEquals(entry.View, lastTool)))
+            ShowView(lastTool);
     }
 
     /// <summary>Returns to task selection.</summary>
@@ -665,6 +753,8 @@ public partial class MainWindow : Window
             catch (Exception exception) { Status.Text = "Tab cleanup: " + exception.Message; }
         }
         tabs.Remove(match.Key);
+        if (ReferenceEquals(lastTool, match.Value.View))
+            lastTool = null;
         // Configured tool buttons can reopen their view; popup buttons belong only to the closed tab.
         if (match.Value.View is Browser browser && browser.IsPopup)
             RemoveToolTab(match.Value.Button);
@@ -682,6 +772,7 @@ public partial class MainWindow : Window
         activeTask = null;
         progress = FocusProgress.Empty;
         companion = FocusCompanion.Empty;
+        undoStepIndex = -1;
         breaks = new FocusBreakClock();
         focusSessionId = Guid.Empty;
         nextCheckIn = null;

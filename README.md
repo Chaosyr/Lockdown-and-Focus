@@ -181,3 +181,7 @@ The interactive task manager includes IntelliJ IDEA and JetBrains Rider shortcut
 ### Application catalogue and window switching
 
 The interactive task manager offers a searchable catalogue of coding, Office, notes, research, reading, creative and audio applications. Each entry supplies only an exact executable filename to the generic discovery picker. Entries are conveniences, not proof of native hosting compatibility; different editions may use different executables. Choose a custom filename when needed. Supported JetBrains launcher names also include PyCharm, WebStorm, CLion, GoLand, RustRover and DataGrip and retain explicit project-window selection. Select application window can be used while an app is embedded: cancelling leaves the original window attached; confirming another exact matching window releases the original first. No task restart is required.
+
+### Quick focus actions
+
+Park thought captures a note without unloading the current tool. Complete next step and Undo update the checklist independently of numerical progress. Configuration offers Resume last tool while the last selected view is cached. Notes remain in memory unless explicitly copied or exported.

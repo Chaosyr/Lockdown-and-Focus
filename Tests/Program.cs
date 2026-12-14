@@ -140,3 +140,9 @@ finally
 
 Check(ApplicationCatalog.All.All(item => ExecutableFileSearch.IsName(item.Executable)), "catalogue exact executable names");
 Check(ApplicationCatalog.Search("writing").Any(item => item.Executable == "WINWORD.EXE") && ApplicationCatalog.Search("RIDER64").Count() == 1, "catalogue category and filename search");
+
+var quick = FocusCompanion.Empty with { Steps = FocusCompanion.ParseSteps("First\nSecond") };
+var advanced = quick.SetStep(quick.NextStepIndex, true);
+Check(quick.CompletedSteps == 0 && advanced.NextStepIndex == 1, "quick step preserves old checkpoint");
+Check(advanced.SetStep(0, false).NextStepIndex == 0, "undo checklist step");
+Check(quick.Park("one").Park("two").Parked == "one" + Environment.NewLine + "two" && quick.Parked == "", "quick parking appends");
