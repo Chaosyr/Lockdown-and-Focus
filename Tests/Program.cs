@@ -315,3 +315,20 @@ Check(FocusCompanion.TryDropDestination(3, 0, true, 4, out int dropAfterFirst) &
 Check(!FocusCompanion.TryDropDestination(0, 1, false, 4, out _), "adjacent drop before target is no-op");
 Check(!FocusCompanion.TryDropDestination(1, 1, true, 4, out _), "self drop rejected");
 Check(!FocusCompanion.TryDropDestination(-1, 2, true, 4, out _), "foreign row rejected");
+
+
+// Optional sprints use non-break elapsed time and never replace a running sprint.
+var sprintClock = new FocusSprint();
+Check(!sprintClock.TryStart(TimeSpan.Zero, 3), "unsupported sprint duration");
+Check(sprintClock.TryStart(TimeSpan.FromMinutes(2), 5), "start optional sprint");
+Check(!sprintClock.TryStart(TimeSpan.FromMinutes(3), 10), "running sprint cannot be replaced");
+var sprintBreak = new FocusBreakClock();
+sprintBreak.Start(TimeSpan.FromMinutes(4), 5);
+TimeSpan duringBreak = TimeSpan.FromMinutes(8) - sprintBreak.TotalAt(TimeSpan.FromMinutes(8));
+Check(sprintClock.Remaining(duringBreak) == TimeSpan.FromMinutes(3), "sprint freezes during recorded break");
+sprintBreak.Resume(TimeSpan.FromMinutes(9), 0);
+TimeSpan afterBreak = TimeSpan.FromMinutes(12) - sprintBreak.TotalAt(TimeSpan.FromMinutes(12));
+Check(sprintClock.IsElapsed(afterBreak) && sprintClock.Remaining(afterBreak) == TimeSpan.Zero, "sprint elapses after resume");
+Check(sprintClock.TryStart(afterBreak, 15), "elapsed sprint can be replaced");
+sprintClock.Clear();
+Check(sprintClock.Deadline is null && !sprintClock.IsElapsed(afterBreak), "clear sprint independently");

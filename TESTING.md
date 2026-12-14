@@ -155,3 +155,10 @@ On December 14, 2026 the owner reported that emergency exit and exit via Configu
 
 - Drag checklist rows above/below other rows, including first/last, duplicates, checked entries, adjacent no-op, canceled and outside drops. Verify no text or completion changes; arrows remain usable, template save retains order but not completion, checkpoint save applies order and Cancel discards draft.
 - Reorder configured tool rows by grip and arrows after editing names/paths; verify serialized CSV order and toolbar order on a new session. Reorder configured tasks with arrows and verify current edits remain captured, selected task stays selected, save retains ordering and cancel does not modify CSV. Verify native and browser views are not opened by reordering.
+
+
+### Focus desk and type-to-filter selector (Windows verification pending)
+
+- From a task with and without configured tools, open Focus desk, start each supported sprint, cancel, finish, switch tools and return. Confirm timer continuity, pause during voluntary break, resume, no duplicate timer, nonmodal completion, no automatic task completion or new restrictions. Test a task switch/end and same-task continuation. Verify compact and full presentation, long objectives, small display, visibility preferences and keyboard/emergency access. Check direct capture, resume note, goal and checklist actions, and that no sprint data is written to history or reusable defaults.
+- Set a check-in, acknowledge a due reminder or defer five minutes from the desk. Verify only its deadline changes, pause during breaks, goal completion and disable behavior. Run pure sprint-clock regression cases.
+- In the editable task dropdown use Ctrl+A and type a partial mixed-case name, backspace, paste, choose with mouse/keyboard, test zero results, Show all, reopen after a filtered choice, and cancel switching tasks. Verify caret and query survive filter refresh, the native selection and preview agree, and a partial or arbitrary name cannot confirm a session. Validate initial remembered selection and keyboard-only use in the Fluent theme.

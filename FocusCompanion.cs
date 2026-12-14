@@ -158,6 +158,50 @@ internal sealed class FocusBreakClock
     internal TimeSpan TotalAt(TimeSpan elapsed) => Total + (Started is TimeSpan start && elapsed >= start ? elapsed - start : TimeSpan.Zero);
 }
 
+/// <summary>A voluntary short focus timer, measured only in session time outside recorded breaks.</summary>
+/// <remarks>Does not alter session duration, progress, history, restrictions or exit rules.</remarks>
+internal sealed class FocusSprint
+{
+    /// <summary>Selected interval length.</summary>
+    internal TimeSpan Duration { get; private set; }
+    /// <summary>Deadline on the non-break elapsed clock, or null when cleared.</summary>
+    internal TimeSpan? Deadline { get; private set; }
+
+    /// <summary>Starts an interval without replacing a running timer.</summary>
+    /// <param name="elapsed">Elapsed session time excluding recorded breaks.</param>
+    /// <param name="minutes">Selected supported duration.</param>
+    /// <returns>True if started.</returns>
+    internal bool TryStart(TimeSpan elapsed, int minutes)
+    {
+        if (minutes is not (5 or 10 or 15 or 25 or 45) || IsRunning(elapsed))
+            return false;
+        Duration = TimeSpan.FromMinutes(minutes);
+        Deadline = elapsed + Duration;
+        return true;
+    }
+
+    /// <summary>Returns the remaining duration, bounded by zero and the selected interval.</summary>
+    /// <param name="elapsed">Elapsed session time excluding recorded breaks.</param>
+    /// <returns>Remaining time.</returns>
+    internal TimeSpan Remaining(TimeSpan elapsed) => Deadline is TimeSpan deadline
+        ? TimeSpan.FromTicks(Math.Clamp((deadline - elapsed).Ticks, 0, Duration.Ticks)) : TimeSpan.Zero;
+
+    /// <summary>Whether the selected interval is still running.</summary>
+    /// <param name="elapsed">Elapsed non-break time.</param>
+    internal bool IsRunning(TimeSpan elapsed) => Deadline is not null && Remaining(elapsed) > TimeSpan.Zero;
+
+    /// <summary>Whether the selected interval has elapsed.</summary>
+    /// <param name="elapsed">Elapsed non-break time.</param>
+    internal bool IsElapsed(TimeSpan elapsed) => Deadline is not null && Remaining(elapsed) == TimeSpan.Zero;
+
+    /// <summary>Clears the timer independently of the session.</summary>
+    internal void Clear()
+    {
+        Duration = TimeSpan.Zero;
+        Deadline = null;
+    }
+}
+
 /// <summary>Opted-in session summary, without display names, notes, browsing or keyboard activity.</summary>
 internal sealed record FocusSessionRecord(Guid Id, string Task, DateTimeOffset Started, DateTimeOffset Ended,
     long ElapsedSeconds, long BreakSeconds, int BreakCount, string Unit, int Target, int Completed,

@@ -75,6 +75,11 @@
                                 Click="SessionHome_Click" Visibility="Collapsed" AutomationProperties.Name="Task home"
                                 ToolTip="Return to your task overview without ending the session."/>
                         <Border Width="1" Height="16" Margin="5,0" VerticalAlignment="Center"
+                                Background="{DynamicResource WorkspaceSeparatorBrush}" Visibility="{Binding Visibility, ElementName=FocusDeskTab}"/>
+                        <Button x:Name="FocusDeskTab" Style="{StaticResource WorkspaceTabButton}" Content="Focus desk"
+                                Click="FocusDesk_Click" Visibility="Collapsed" AutomationProperties.Name="Focus desk"
+                                ToolTip="Quiet work surface and optional short focus intervals."/>
+                        <Border Width="1" Height="16" Margin="5,0" VerticalAlignment="Center"
                                 Background="{DynamicResource WorkspaceSeparatorBrush}" Visibility="{Binding Visibility, ElementName=WhitelistIcons}"/>
                         <StackPanel x:Name="WhitelistIcons" Orientation="Horizontal" VerticalAlignment="Center"/>
                         </StackPanel>

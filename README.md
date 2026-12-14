@@ -269,3 +269,8 @@ Task home now includes a live optional checkpoint with next action, separate num
 
 
 Checklist and configured tool rows now support dedicated drag grips: drop in the upper or lower half of another row to insert before or after it. Arrow buttons remain available; task manager task order can also be changed with arrows. Reordering preserves existing check marks and unsaved field values; the respective checkpoint/configuration save applies the draft order, and Cancel discards it. Active task tool configuration remains unchanged until a new session.
+
+
+### Focus desk and integrated task selection
+
+The Focus desk is a quiet session surface for reading, studying or work away from the keyboard. Choose an optional 5/10/15/25/45-minute sprint, or work without one. The sprint uses non-break elapsed time, remains active when switching tools, pauses during voluntary breaks and can be cancelled without changing the session. Its toolbar entry indicates a running or elapsed interval without a modal or sound. The desk shares existing goal/checklist actions, next action, parking, resume note, break controls and cached navigation. A due check-in can be acknowledged or deferred five minutes without opening a full editor. No sprint or check-in activity is separately persisted, and elapsed time is not evidence of concentration. The task selector is now an editable dropdown: type a partial local task name, select a matching configured task and confirm explicitly. Show all clears the filter; arbitrary typed text cannot start a task. This replaces the separate optional filter expander.

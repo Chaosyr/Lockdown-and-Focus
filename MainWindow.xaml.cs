@@ -38,6 +38,12 @@ public partial class MainWindow : Window
     private ScrollViewer? sessionLanding;
     /// <summary>Refreshes the live task overview without rebuilding its controls or disturbing keyboard focus.</summary>
     private Action? refreshLanding;
+    /// <summary>Quiet work surface retained within the current task.</summary>
+    private ScrollViewer? focusDesk;
+    /// <summary>Refreshes the existing quiet surface without recreating its controls.</summary>
+    private Action? refreshDesk;
+    /// <summary>Optional short interval independent of session duration.</summary>
+    private readonly FocusSprint sprint = new();
     /// <summary>Current workspace-wide presentation mode, initialized from the saved default at startup and each new session.</summary>
     private bool compactView;
     /// <summary>Monotonic break scheduler.</summary>
@@ -168,6 +174,9 @@ public partial class MainWindow : Window
         QuickDecrementButton.Visibility = QuickProgressButton.Visibility;
         QuickDecrementButton.IsEnabled = progress.Completed > 0;
         RefreshProgressStrip();
+        RefreshDeskIndicator(elapsed - breakTime);
+        if (focusDesk is not null && ReferenceEquals(MainContentFrame.Content, focusDesk))
+            refreshDesk?.Invoke();
         if (sessionLanding is not null && ReferenceEquals(MainContentFrame.Content, sessionLanding))
             refreshLanding?.Invoke();
         RefreshHistoryIndicator();
@@ -213,6 +222,9 @@ public partial class MainWindow : Window
             resume.Click += ResumeTool_Click;
             actions.Children.Insert(0, resume);
         }
+        var desk = new Button { Content = "Open focus desk", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        desk.Click += FocusDesk_Click;
+        actions.Children.Add(desk);
         panel.Children.Add(actions);
 
         var checkpoint = new StackPanel { Margin = new Thickness(0, 8, 0, 12) };
@@ -321,6 +333,159 @@ public partial class MainWindow : Window
             panel.Children.Add(new TextBlock { Text = "No tools are needed. You can work directly on your task.", TextWrapping = TextWrapping.Wrap });
         sessionLanding = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         ShowView(sessionLanding);
+    }
+
+    /// <summary>Shows the optional quiet work surface through normal release-aware navigation.</summary>
+    private void FocusDesk_Click(object sender, RoutedEventArgs e)
+    {
+        if (activeTask is null)
+            return;
+        if (focusDesk is null)
+            CreateFocusDesk();
+        ShowView(focusDesk);
+        RefreshSessionIndicators();
+    }
+
+    /// <summary>Creates a quiet work surface with a voluntary interval timer and the existing focus actions.</summary>
+    private void CreateFocusDesk()
+    {
+        var panel = new StackPanel { MaxWidth = 720, Margin = new Thickness(20),
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        TextBlock Line(double size, FontWeight weight)
+        {
+            var text = new TextBlock { FontSize = size, FontWeight = weight, TextWrapping = TextWrapping.Wrap,
+                TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 4, 0, 4) };
+            panel.Children.Add(text);
+            return text;
+        }
+        WrapPanel Actions()
+        {
+            var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 8) };
+            panel.Children.Add(actions);
+            return actions;
+        }
+        Button Add(WrapPanel parent, string label, Action action)
+        {
+            var button = new Button { Content = label, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(4) };
+            button.Click += (_, _) => action();
+            parent.Children.Add(button);
+            return button;
+        }
+        Line(18, FontWeights.SemiBold).Text = "Focus desk";
+        var objective = Line(28, FontWeights.SemiBold);
+        var objectiveActions = Actions();
+        Add(objectiveActions, "Edit next action…", () => EditNextAction_Click(this, new RoutedEventArgs()));
+        var time = Line(48, FontWeights.Light);
+        var timerState = Line(14, FontWeights.Normal);
+        var bar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 6, Margin = new Thickness(0, 8, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(bar, "Optional sprint elapsed percentage");
+        panel.Children.Add(bar);
+        var durations = Actions();
+        foreach (int minutes in new[] { 5, 10, 15, 25, 45 })
+        {
+            int duration = minutes;
+            Add(durations, duration + " min", () =>
+            {
+                if (activeTask is not null && breaks.Started is null &&
+                    sprint.TryStart(session.Elapsed - breaks.TotalAt(session.Elapsed), duration))
+                    RefreshSessionIndicators();
+            });
+        }
+        var timerActions = Actions();
+        var clear = Add(timerActions, "Cancel sprint", () => { sprint.Clear(); RefreshSessionIndicators(); });
+        Line(14, FontWeights.Normal).Text = "Optional intervals pause during recorded breaks. Continue, stop or leave whenever you choose.";
+        var goal = Line(16, FontWeights.Normal);
+        var checklist = Line(16, FontWeights.Normal);
+        var progressActions = Actions();
+        var plus = Add(progressActions, "+1 unit", () => AdjustQuickProgress(1));
+        var minus = Add(progressActions, "−1", () => AdjustQuickProgress(-1));
+        var step = Add(progressActions, "Complete next step", () => QuickStep_Click(this, new RoutedEventArgs()));
+        var undo = Add(progressActions, "Undo step", () => UndoStep_Click(this, new RoutedEventArgs()));
+        var support = Actions();
+        var pause = Add(support, "Take a break", () => Break_Click(this, new RoutedEventArgs()));
+        var park = Add(support, "Park thought…", () => ParkThought_Click(this, new RoutedEventArgs()));
+        Add(support, "Resume note…", () => OpenFocusTools(FocusToolsPage.ResumeNote));
+        var reminder = Line(14, FontWeights.Normal);
+        var checkActions = Actions();
+        var acknowledge = Add(checkActions, "Checked in", () => AcknowledgeDeskCheckIn(false));
+        var snooze = Add(checkActions, "Remind in 5 min", () => AcknowledgeDeskCheckIn(true));
+        var navigation = Actions();
+        var resume = Add(navigation, "Resume last tool", () => ResumeTool_Click(this, new RoutedEventArgs()));
+        Add(navigation, "Task home", ShowSessionLanding);
+        refreshDesk = () =>
+        {
+            TimeSpan elapsed = session.Elapsed;
+            TimeSpan nonBreak = elapsed - breaks.TotalAt(elapsed);
+            bool onBreak = breaks.Started is not null;
+            bool running = sprint.IsRunning(nonBreak);
+            bool finished = sprint.IsElapsed(nonBreak);
+            bool hasSprint = sprint.Deadline is not null;
+            int index = companion.NextStepIndex;
+            string next = string.IsNullOrWhiteSpace(progress.NextAction) && index >= 0 ? companion.Steps[index].Text : progress.NextAction;
+            objective.Text = string.IsNullOrWhiteSpace(next) ? "Choose one useful next step" : next;
+            objective.Visibility = objectiveActions.Visibility = workspacePreferences.ShowNextAction ? Visibility.Visible : Visibility.Collapsed;
+            time.Visibility = hasSprint || workspacePreferences.ShowClock ? Visibility.Visible : Visibility.Collapsed;
+            time.Text = ClockText(hasSprint ? sprint.Remaining(nonBreak) : breaks.IntervalAt(elapsed));
+            timerState.Text = running ? (onBreak ? "Sprint paused during your break" : "Optional sprint remaining") :
+                finished ? "Sprint elapsed. Continue or take a break whenever ready." : onBreak ? "On break" : "Choose a short interval, or work without one.";
+            bar.Visibility = hasSprint ? Visibility.Visible : Visibility.Collapsed;
+            bar.Value = hasSprint ? 100 * (1 - sprint.Remaining(nonBreak).TotalSeconds / sprint.Duration.TotalSeconds) : 0;
+            durations.IsEnabled = !running && !onBreak;
+            clear.Visibility = hasSprint ? Visibility.Visible : Visibility.Collapsed;
+            clear.Content = finished ? "Dismiss timer" : "Cancel sprint";
+            bool hasGoal = progress.Target > 0;
+            goal.Visibility = workspacePreferences.ShowProgressStrip && hasGoal ? Visibility.Visible : Visibility.Collapsed;
+            goal.Text = $"Recorded goal: {progress.Completed}/{progress.Target} {progress.Unit} · " +
+                (progress.IsComplete ? "Goal reached" : $"{progress.Remaining} remaining");
+            checklist.Visibility = workspacePreferences.ShowProgressStrip && companion.Steps.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            checklist.Text = $"Checklist: {companion.CompletedSteps}/{companion.Steps.Length}";
+            plus.Visibility = minus.Visibility = hasGoal ? Visibility.Visible : Visibility.Collapsed;
+            plus.Content = string.IsNullOrWhiteSpace(progress.Unit) ? "+1 unit" : "+1";
+            plus.ToolTip = "Record one completed unit: " + progress.Unit;
+            plus.IsEnabled = progress.Completed < 1000000;
+            minus.IsEnabled = progress.Completed > 0;
+            step.Visibility = workspacePreferences.ShowNextAction && index >= 0 ? Visibility.Visible : Visibility.Collapsed;
+            step.ToolTip = index >= 0 ? companion.Steps[index].Text : null;
+            undo.Visibility = workspacePreferences.ShowNextAction && undoStepIndex >= 0 ? Visibility.Visible : Visibility.Collapsed;
+            pause.Content = onBreak ? "Resume work" : "Take a break";
+            park.Visibility = workspacePreferences.ShowQuickCapture ? Visibility.Visible : Visibility.Collapsed;
+            bool due = !onBreak && nextCheckIn is TimeSpan deadline && elapsed >= deadline && !progress.IsComplete;
+            reminder.Text = due ? "Gentle check-in: is your next action still useful?" :
+                onBreak && nextCheckIn is not null ? "Check-in reminder paused during break." :
+                nextCheckIn is TimeSpan nextDeadline ? $"Next check-in in {Math.Max(0, Math.Ceiling((nextDeadline - elapsed).TotalMinutes))} min" : "";
+            reminder.Visibility = string.IsNullOrEmpty(reminder.Text) ? Visibility.Collapsed : Visibility.Visible;
+            checkActions.Visibility = due ? Visibility.Visible : Visibility.Collapsed;
+            resume.Visibility = lastTool is not null && tabs.Values.Any(entry => ReferenceEquals(entry.View, lastTool)) ? Visibility.Visible : Visibility.Collapsed;
+        };
+        focusDesk = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        refreshDesk();
+    }
+
+    /// <summary>Indicates an optional sprint on its existing toolbar entry without interrupting other tools.</summary>
+    /// <param name="elapsed">Non-break elapsed session time.</param>
+    private void RefreshDeskIndicator(TimeSpan elapsed)
+    {
+        bool running = sprint.IsRunning(elapsed);
+        bool finished = sprint.IsElapsed(elapsed);
+        string label = running ? "Focus desk · Sprint" : finished ? "Focus desk · Ready" : "Focus desk";
+        if (!Equals(FocusDeskTab.Content, label))
+            FocusDeskTab.Content = label;
+        FocusDeskTab.ToolTip = running ? "Sprint remaining: " + ClockText(sprint.Remaining(elapsed)) +
+            (breaks.Started is null ? "" : " (paused on break)") : finished ? "Optional sprint elapsed." : "Quiet work surface and optional short focus intervals.";
+    }
+
+    /// <summary>Acknowledges or defers a due check-in without changing progress or other session settings.</summary>
+    /// <param name="defer">Whether to defer for five minutes instead of the configured interval.</param>
+    private void AcknowledgeDeskCheckIn(bool defer)
+    {
+        if (activeTask is null || progress.CheckInMinutes <= 0 || progress.IsComplete || breaks.Started is not null)
+            return;
+        TimeSpan elapsed = session.Elapsed;
+        if (nextCheckIn is not TimeSpan deadline || elapsed < deadline)
+            return;
+        nextCheckIn = elapsed + TimeSpan.FromMinutes(defer ? 5 : progress.CheckInMinutes);
+        RefreshSessionIndicators();
     }
 
     /// <summary>Returns to the current task overview without changing the session.</summary>
@@ -986,6 +1151,8 @@ public partial class MainWindow : Window
         ConfigurationTab.Tag = configuring ? "Selected" : null;
         SessionHomeTab.Visibility = activeTask is null ? Visibility.Collapsed : Visibility.Visible;
         SessionHomeTab.Tag = view is not null && ReferenceEquals(view, sessionLanding) ? "Selected" : null;
+        FocusDeskTab.Visibility = activeTask is null ? Visibility.Collapsed : Visibility.Visible;
+        FocusDeskTab.Tag = view is not null && ReferenceEquals(view, focusDesk) ? "Selected" : null;
         PreviousToolButton.Visibility = activeTask is not null && PreviousTool() is not null ? Visibility.Visible : Visibility.Collapsed;
         WhitelistIcons.Visibility = WhitelistIcons.Children.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         ConfigurationActions.Visibility = configuring ? Visibility.Visible : Visibility.Collapsed;
@@ -1184,6 +1351,9 @@ public partial class MainWindow : Window
         lastTool = null;
         sessionLanding = null;
         refreshLanding = null;
+        focusDesk = null;
+        refreshDesk = null;
+        sprint.Clear();
         ResumeToolButton.Visibility = Visibility.Collapsed;
         WhitelistIcons.Children.Clear();
     }
@@ -1308,6 +1478,7 @@ public partial class MainWindow : Window
         keyboardHook.Stop();
         session.Reset();
         activeTask = null;
+        sprint.Clear();
         progress = FocusProgress.Empty;
         companion = FocusCompanion.Empty;
         undoStepIndex = -1;

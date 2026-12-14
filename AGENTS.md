@@ -39,3 +39,5 @@ Lockdown and Focus is a Windows WPF/.NET 10 personal focus workspace and volunta
 - Virtual alignment may temporarily restore an initially maximized target after explicit selection, preserving its native placement for conditional release. Accept system/per-monitor awareness combinations only at equal effective DPI on the same monitor and verify final geometry. Never modify a foreign process's DPI awareness or force a minimized window to reopen.
 
 - Compact mode is a workspace-wide presentation choice, including Configuration and Task home. Keep the current toggle and saved startup/new-session default distinct and never change the session when switching presentation. Group related implementation, regression and documentation changes into one cumulative commit per pass rather than separate per-file commits; do not rewrite existing branch history.
+
+- Optional sprint timers and check-in actions are session-local aids, not activity measurements or exit requirements. They must not modify restrictions, history consent, session duration or independent recovery. Keep task filtering local and require confirmation of a real configured task, never free text.
