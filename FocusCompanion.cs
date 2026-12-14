@@ -36,8 +36,6 @@ internal sealed record FocusCompanion(FocusStep[] Steps, string Parked, int Work
         if (string.IsNullOrWhiteSpace(note))
             return this;
         string combined = Notebook.Length == 0 ? note.Trim() : Notebook + Environment.NewLine + Environment.NewLine + note.Trim();
-        if (combined.Length > 100000)
-            throw new ArgumentException("Notebook is full. Edit or copy existing work notes first.", nameof(note));
         return this with { Notebook = combined };
     }
 
@@ -103,8 +101,6 @@ internal sealed record FocusCompanion(FocusStep[] Steps, string Parked, int Work
         if (string.IsNullOrWhiteSpace(thought))
             return this;
         string combined = string.IsNullOrWhiteSpace(Parked) ? thought.Trim() : Parked + Environment.NewLine + thought.Trim();
-        if (combined.Length > 100000)
-            throw new ArgumentException("Parking lot is full. Edit or export existing notes first.", nameof(thought));
         return this with { Parked = combined };
     }
 
@@ -193,7 +189,7 @@ internal sealed class FocusSprint
     /// <returns>True if started.</returns>
     internal bool TryStart(TimeSpan elapsed, int minutes)
     {
-        if (minutes is not (2 or 5 or 10 or 15 or 25 or 45) || IsRunning(elapsed))
+        if (minutes is < 1 or > 1440 || IsRunning(elapsed))
             return false;
         Duration = TimeSpan.FromMinutes(minutes);
         Deadline = elapsed + Duration;
@@ -383,6 +379,10 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Rainy windows", "Study", Default with { Background = "#19262D", Toolbar = "#23353F", Selection = "#354B56", TextColor = "#EFF8FF", Accent = "#B8E8ED", Separator = "#67838E" }),
             ("OLED rose", "Near black", Default with { Background = "#11090D", Toolbar = "#1B1117", Selection = "#30212A", TextColor = "#FFF1F6", Accent = "#FFC0DB", Separator = "#745564" }),
             ("OLED moss", "Near black", Default with { Background = "#090E09", Toolbar = "#121B12", Selection = "#233322", TextColor = "#F3FAEE", Accent = "#C9F0AB", Separator = "#576E4D" }),
+            ("Fountain pen", "Study", Default with { Background = "#1C202A", Toolbar = "#272D39", Selection = "#374454", TextColor = "#F6F2E8", Accent = "#D0E6FF", Separator = "#6D7C91" }),
+            ("Winter library", "Study", Default with { Background = "#252C31", Toolbar = "#303B42", Selection = "#42525B", TextColor = "#F6F5ED", Accent = "#C1E4F2", Separator = "#738891" }),
+            ("OLED cobalt", "Near black", Default with { Background = "#080B15", Toolbar = "#11192B", Selection = "#202C47", TextColor = "#F2F5FF", Accent = "#AFC8FF", Separator = "#4D6087" }),
+            ("OLED copper", "Near black", Default with { Background = "#100B09", Toolbar = "#1C1410", Selection = "#30221B", TextColor = "#FFF2E8", Accent = "#FFC69C", Separator = "#795944" }),
             // Researcher season palette source: background, panel, card, foreground, accent and emphasis.
             ("Researcher S01", "Researcher", Default with { Background = "#102933", Toolbar = "#0A1E27", Selection = "#183B44", TextColor = "#F5F1DF", Accent = "#79D6CD", Separator = "#28555E" }),
             ("Researcher S02", "Researcher", Default with { Background = "#212D27", Toolbar = "#16211B", Selection = "#303D30", TextColor = "#FAF3DE", Accent = "#D4DD97", Separator = "#43533B" }),
@@ -577,6 +577,8 @@ internal sealed record FocusTaskCheckpoint(FocusProgress Progress, FocusStep[] S
     public NotebookPage[] NotebookPages { get; init; } = Array.Empty<NotebookPage>();
     /// <summary>Bounded previous saved page contents, independent of opt-in session history.</summary>
     public NotebookRevision[] NotebookRevisions { get; init; } = Array.Empty<NotebookRevision>();
+    /// <summary>Explicit user-authored navigation anchors for notebook pages.</summary>
+    public NotebookBookmark[] NotebookBookmarks { get; init; } = Array.Empty<NotebookBookmark>();
     /// <summary>Last explicitly selected notebook page.</summary>
     public Guid ActiveNotebookPage { get; init; }
 
@@ -595,11 +597,12 @@ internal sealed record FocusTaskCheckpoint(FocusProgress Progress, FocusStep[] S
         Progress.Target is >= 0 and <= 1000000 && Progress.Completed is >= 0 and <= 1000000 &&
         Progress.CheckInMinutes is 0 or 15 or 25 or 45 or 60 &&
         Steps is not null && Steps.Length <= 200 && Steps.All(step => step is not null && !string.IsNullOrWhiteSpace(step.Text)) &&
-        Parked is not null && Parked.Length <= 100000 &&
-        (Notebook is null || Notebook.Length <= 100000) &&
+        Parked is not null &&
         NotebookWorkspace.ValidPages(NotebookPages) &&
         NotebookRevisions is not null && NotebookRevisions.Length <= NotebookWorkspace.MaximumRevisions &&
         NotebookRevisions.All(revision => revision is { IsValid: true }) &&
+        NotebookBookmarks is not null && NotebookBookmarks.All(mark => mark is { IsValid: true } &&
+            (mark.PageId == Guid.Empty || NotebookPages.Any(page => page.Id == mark.PageId))) &&
         (ActiveNotebookPage == Guid.Empty || NotebookPages.Any(page => page.Id == ActiveNotebookPage)) &&
         DefinitionOfDone is not null && DefinitionOfDone.Length <= 4000;
 }
@@ -615,6 +618,8 @@ internal sealed record RetainedWorkspaceTab(string Kind, string Name, string Tar
 {
     /// <summary>Whether to show a fixed resource shortcut.</summary>
     public bool Pinned { get; init; }
+    /// <summary>Optional user-defined resource group; independent of tab order and pin state.</summary>
+    public string Group { get; init; } = "";
     /// <summary>Maximum fixed shortcuts, to protect workspace navigation space.</summary>
     internal const int MaximumPins = 3;
 
@@ -630,7 +635,7 @@ internal sealed record RetainedWorkspaceTab(string Kind, string Name, string Tar
     /// <summary>Validates supported targets and bounded local text without creating a view.</summary>
     internal bool IsValid => !string.IsNullOrWhiteSpace(Name) && Name.Length <= 8192 &&
         !string.IsNullOrWhiteSpace(Target) && Target.Length <= 65536 &&
-        (Width is null || Width.Value >= MinimumWidth && Width.Value <= MaximumWidth) &&
+        Group is not null && (Width is null || Width.Value >= MinimumWidth && Width.Value <= MaximumWidth) &&
         (Kind switch
         {
             "configured" => RestorableAddress(Target) || IsExecutable(Target),
@@ -729,6 +734,20 @@ internal sealed class FocusLocalStore
         if (!value.IsValid) throw new ArgumentException("Invalid workspace settings.", nameof(value));
         Write(Path.Combine(DirectoryPath, "workspace.json"), value);
     }
+
+    /// <summary>Loads named theme favorites independently of accepted colors and task settings.</summary>
+    internal string[] LoadThemeFavorites()
+    {
+        string path = Path.Combine(DirectoryPath, "theme-favorites.json");
+        if (!File.Exists(path))
+            return Array.Empty<string>();
+        return (JsonSerializer.Deserialize<string[]>(File.ReadAllText(path)) ?? Array.Empty<string>())
+            .Where(name => WorkspacePreferences.Palettes.Any(palette => palette.Name == name)).Distinct().ToArray();
+    }
+
+    /// <summary>Stores recognized favorites without changing the accepted workspace palette.</summary>
+    internal void SaveThemeFavorites(IEnumerable<string> names) =>
+        Write(Path.Combine(DirectoryPath, "theme-favorites.json"), names.Where(name => WorkspacePreferences.Palettes.Any(palette => palette.Name == name)).Distinct().ToArray());
 
     /// <summary>Loads the independent notebook layout or its default without writing.</summary>
     internal NotebookLayoutPreferences LoadNotebookLayout()
@@ -854,7 +873,8 @@ internal sealed class FocusLocalStore
         string path = TaskPath(task, "task-checkpoint");
         if (!File.Exists(path))
             return null;
-        var checkpoint = JsonSerializer.Deserialize<FocusTaskCheckpoint>(File.ReadAllText(path));
+        using var stream = File.OpenRead(path);
+        var checkpoint = JsonSerializer.Deserialize<FocusTaskCheckpoint>(stream);
         return checkpoint is { IsValid: true } ? checkpoint : throw new FormatException("Invalid retained task checkpoint.");
     }
 
@@ -960,7 +980,8 @@ internal sealed class FocusLocalStore
         string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            File.WriteAllText(temporary, JsonSerializer.Serialize(value));
+            using (var stream = File.Create(temporary))
+                JsonSerializer.Serialize(stream, value);
             File.Move(temporary, path, true);
         }
         finally

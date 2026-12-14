@@ -16,7 +16,7 @@ Lockdown and Focus is a voluntary commitment device: it gives you a reason to pa
 | Websites | Open cached WebView2 tabs with dark rendering, navigation, zoom, mute and external-browser access. |
 | Desktop applications | Launch or select compatible windows and choose among four presentation modes. |
 | Task checkpoints | Retain numerical progress, ordered checklist ticks, next actions and parked thoughts across sessions and restarts; edit notes beside your tools in a docked notebook. |
-| Appearance | Browse 64 themes, including 21 Researcher palettes, or customize six workspace colours. |
+| Appearance | Browse 68 themes, including 21 Researcher palettes, or customize six workspace colours. |
 | Session tools | Take voluntary breaks, configure check-ins, save resume notes and optionally record local session history. |
 
 The interface uses a plain Fluent Dark design, icon-labelled tools, responsive dashboards and compact/full presentation. Native apps and websites retain their own appearance, apart from the browser's optional dark rendering.
@@ -126,3 +126,5 @@ Focus planning includes optional session intentions, retained definitions of don
 The work notebook includes local spelling assistance and is separate from the distraction parking lot. Legacy combined notes are preserved verbatim as notebook content.
 
 Notebook pages, bounded local revision recovery, Markdown export, remembered layout and optional proportional scrolling are available alongside session-only reopening/timeline tools, task palettes and palette exchange.
+
+Long-form notebook pages and parking text have no artificial content length ceiling. Writer tools include dual source pages, find/replace, bookmarks, notebook backup/import, session scratchpad, layout presets, custom focus intervals, local ambient audio channels, resource groups and theme favorites.

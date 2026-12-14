@@ -8,11 +8,11 @@ namespace Lockdown_and_Focus;
 internal sealed class WorkspaceTabManager : Window
 {
     /// <summary>Local snapshot of an existing toolbar button and its current view state.</summary>
-    internal sealed record Entry(Button Button, string Name, string Kind, string Detail, bool IsOpen, bool IsCurrent, bool IsRetained = false, bool IsPinned = false)
+    internal sealed record Entry(Button Button, string Name, string Kind, string Detail, bool IsOpen, bool IsCurrent, bool IsRetained = false, bool IsPinned = false, string Group = "")
     {
         /// <summary>Readable name, kind and status for the list's wrapping template.</summary>
         public string Label => $"{Name} · {Kind} · {(IsCurrent ? "Current" : IsRetained ? "Retained · click to resume" : IsOpen ? "Open" : "Not open")}" +
-            (IsPinned ? " · Pinned" : "") + (string.IsNullOrWhiteSpace(Detail) || Detail == Name ? "" : "\n" + Detail);
+            (IsPinned ? " · Pinned" : "") + (string.IsNullOrWhiteSpace(Group) ? "" : " · Group: " + Group) + (string.IsNullOrWhiteSpace(Detail) || Detail == Name ? "" : "\n" + Detail);
     }
 
     /// <summary>Resource to activate after the dialog closes.</summary>
@@ -23,7 +23,7 @@ internal sealed class WorkspaceTabManager : Window
     /// <summary>Creates the tab manager with live snapshot and reorder callbacks.</summary>
     /// <param name="snapshot">Returns the current toolbar entries in session order.</param>
     /// <param name="move">Moves an existing button to a final index.</param>
-    internal WorkspaceTabManager(Func<Entry[]> snapshot, Func<Button, int, bool> move, Func<Button, bool> togglePin)
+    internal WorkspaceTabManager(Func<Entry[]> snapshot, Func<Button, int, bool> move, Func<Button, bool> togglePin, Action<Button[], string> assignGroup)
     {
         Title = "Manage tabs";
         Width = 800;
@@ -54,6 +54,7 @@ internal sealed class WorkspaceTabManager : Window
         var earlier = ActionButton("Move earlier", "Back");
         var later = ActionButton("Move later", "Forward");
         var pin = ActionButton("Pin / unpin", "Check");
+        var group = ActionButton("Set group…", "List");
         var refresh = ActionButton("Refresh list", "Refresh");
         var open = ActionButton("Open selected", "Play");
         var close = ActionButton("Close selected views", "Close");
@@ -75,6 +76,7 @@ internal sealed class WorkspaceTabManager : Window
             pin.Content = index >= 0 && selected[0].IsPinned ? "Unpin selected" : "Pin selected";
             pin.ToolTip = $"Up to {RetainedWorkspaceTab.MaximumPins} fixed shortcuts per task.";
             close.IsEnabled = selected.Any(item => item.IsOpen);
+            group.IsEnabled = selected.Length > 0;
         }
 
         void Refresh()
@@ -121,6 +123,26 @@ internal sealed class WorkspaceTabManager : Window
         {
             if (list.SelectedItems.Count == 1 && list.SelectedItem is Entry item && togglePin(item.Button))
                 Refresh();
+        };
+        group.Click += (_, _) =>
+        {
+            var selected = list.SelectedItems.Cast<Entry>().ToArray();
+            if (selected.Length == 0)
+                return;
+            var dialog = new Window { Title = "Resource group", Width = 420, SizeToContent = SizeToContent.Height };
+            var panel = WorkspaceDialog.Heading("Resource group", "List", "Enter a group name for selected resources, or leave blank to remove their grouping.");
+            var input = new TextBox { Text = selected.Select(item => item.Group).Distinct().Count() == 1 ? selected[0].Group : "", Margin = new Thickness(0, 8, 0, 8) };
+            panel.Children.Add(input);
+            var save = new Button { Content = "Apply group", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding };
+            save.Click += (_, _) => dialog.DialogResult = true;
+            panel.Children.Add(save);
+            panel.Children.Add(new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(0, 4, 0, 0) });
+            dialog.Content = WorkspaceDialog.Surface(panel);
+            if (WorkspaceDialog.Show(dialog, this) == true)
+            {
+                assignGroup(selected.Select(item => item.Button).ToArray(), input.Text.Trim());
+                Refresh();
+            }
         };
         refresh.Click += (_, _) => Refresh();
         open.Click += (_, _) => OpenSelected();

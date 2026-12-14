@@ -4,7 +4,7 @@ namespace Lockdown_and_Focus;
 internal sealed record NotebookPage(Guid Id, string Title, string Text)
 {
     internal bool IsValid => !string.IsNullOrWhiteSpace(Title) && Title.Length <= 100 &&
-        Text is not null && Text.Length <= 100000;
+        Text is not null;
 }
 
 /// <summary>A previous accepted page version retained locally for recovery, not session activity history.</summary>
@@ -17,7 +17,6 @@ internal sealed record NotebookRevision(NotebookPage Page, DateTimeOffset SavedA
 /// <summary>Bounded, immutable notebook page and revision operations.</summary>
 internal static class NotebookWorkspace
 {
-    internal const int MaximumExtraPages = 12;
     internal const int MaximumRevisions = 20;
 
     /// <summary>Lists the original notes and additional pages without changing their identity or text.</summary>
@@ -27,8 +26,6 @@ internal static class NotebookWorkspace
     /// <summary>Returns a companion with one page edited, preserving every other field.</summary>
     internal static FocusCompanion SetText(FocusCompanion companion, Guid id, string text)
     {
-        if (text.Length > 100000)
-            throw new ArgumentException("Notebook page is full.", nameof(text));
         if (id == Guid.Empty)
             return companion with { Notebook = text };
         if (!companion.NotebookPages.Any(page => page.Id == id))
@@ -38,7 +35,7 @@ internal static class NotebookWorkspace
 
     /// <summary>Validates bounded, unique additional page identities and non-null content.</summary>
     internal static bool ValidPages(NotebookPage[]? pages) => pages is not null &&
-        pages.Length <= MaximumExtraPages && pages.All(page => page is { IsValid: true } && page.Id != Guid.Empty) &&
+        pages.All(page => page is { IsValid: true } && page.Id != Guid.Empty) &&
         pages.Select(page => page.Id).Distinct().Count() == pages.Length;
 
     /// <summary>Records previous saved content for changed or removed pages, newest first.</summary>
@@ -81,4 +78,79 @@ internal sealed record WorkspacePalette(string Background, string Toolbar, strin
     };
 
     internal bool IsValid => Apply(WorkspacePreferences.Default).IsValid;
+}
+
+
+/// <summary>Explicit textual navigation anchor, with an offset hint for repeated passages.</summary>
+internal sealed record NotebookBookmark(Guid PageId, string Name, string Anchor, int Offset)
+{
+    internal bool IsValid => !string.IsNullOrWhiteSpace(Name) && !string.IsNullOrEmpty(Anchor) && Offset >= 0;
+    public string Label => Name;
+
+    /// <summary>Locates the closest exact anchor occurrence; returns -1 if the passage changed.</summary>
+    internal int Locate(string source)
+    {
+        int closest = -1;
+        for (int start = 0; start <= source.Length - Anchor.Length;)
+        {
+            int index = source.IndexOf(Anchor, start, StringComparison.Ordinal);
+            if (index < 0)
+                break;
+            if (closest < 0 || Math.Abs((long)index - Offset) < Math.Abs((long)closest - Offset))
+                closest = index;
+            start = index + 1;
+        }
+        return closest;
+    }
+}
+
+/// <summary>Portable Markdown pages, not executable content or session data.</summary>
+internal sealed record NotebookBackup(int Version, NotebookPage[] Pages)
+{
+    internal bool IsValid => Version == 1 && Pages is not null && Pages.Length > 0 &&
+        Pages.All(page => page is { IsValid: true }) && Pages.Select(page => page.Id).Distinct().Count() == Pages.Length;
+
+    /// <summary>Imports copies under new identities so current pages cannot be overwritten.</summary>
+    internal NotebookPage[] Copies() => Pages.Select(page => page with { Id = Guid.NewGuid() }).ToArray();
+}
+
+/// <summary>Literal source find/replace with optional case sensitivity and Unicode word boundaries.</summary>
+internal static class NotebookReplace
+{
+    internal static int[] Matches(string source, string query, bool matchCase, bool wholeWord)
+    {
+        if (string.IsNullOrEmpty(query))
+            return Array.Empty<int>();
+        var comparison = matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        var matches = new List<int>();
+        bool Word(char value) => char.IsLetterOrDigit(value) || value == '_';
+        for (int start = 0; start <= source.Length - query.Length;)
+        {
+            int index = source.IndexOf(query, start, comparison);
+            if (index < 0)
+                break;
+            int end = index + query.Length;
+            if (!wholeWord || ((index == 0 || !Word(source[index - 1])) && (end == source.Length || !Word(source[end]))))
+            {
+                matches.Add(index);
+                start = end;
+            }
+            else
+                start = index + 1;
+        }
+        return matches.ToArray();
+    }
+
+    internal static string ReplaceAll(string source, string query, string replacement, bool matchCase, bool wholeWord)
+    {
+        var result = new System.Text.StringBuilder();
+        int offset = 0;
+        foreach (int index in Matches(source, query, matchCase, wholeWord))
+        {
+            result.Append(source, offset, index - offset).Append(replacement);
+            offset = index + query.Length;
+        }
+        result.Append(source, offset, source.Length - offset);
+        return result.ToString();
+    }
 }

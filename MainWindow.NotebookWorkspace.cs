@@ -26,6 +26,14 @@ public partial class MainWindow
         catch (Exception exception) { Status.Text = "Could not load notebook layout: " + exception.Message; }
         notebookWidth = notebookLayout.Width;
         NotebookSyncToggle.IsChecked = notebookLayout.SyncScroll;
+        notebookAnalysisTimer.Tick += (_, _) =>
+        {
+            notebookAnalysisTimer.Stop();
+            if (closing || activeTask is null || NotebookPanel.Visibility != Visibility.Visible)
+                return;
+            RefreshNotebookCounts();
+            RefreshNotebookPreview();
+        };
         NotebookText.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, args) =>
         {
             if (args.VerticalChange != 0)
@@ -47,6 +55,7 @@ public partial class MainWindow
         taskPalette = null;
         closedWebsites.Clear();
         sessionTimeline.Clear();
+        ClearWriterTools();
         synchronizingNotebook = true;
         try { NotebookPageList.ItemsSource = null; }
         finally { synchronizingNotebook = false; }
@@ -91,11 +100,16 @@ public partial class MainWindow
             item.Click += (_, _) => action();
             menu.Items.Add(item);
         }
-        Add("New page…", () => EditNotebookPageName(false), companion.NotebookPages.Length < NotebookWorkspace.MaximumExtraPages);
+        Add("New page…", () => EditNotebookPageName(false));
         Add("Rename page…", () => EditNotebookPageName(true), notebookPageId != Guid.Empty);
         Add("Delete page…", DeleteNotebookPage, notebookPageId != Guid.Empty);
         menu.Items.Add(new Separator());
+        Add("Find and replace…", ShowNotebookReplace);
+        Add("Bookmarks…", ShowNotebookBookmarks);
+        Add(splitNotebook ? "Close second page" : "Split notebook pages", ToggleNotebookSplit, splitNotebook || companion.NotebookPages.Length > 0);
         Add("Export this page (.md)…", ExportNotebookPage);
+        Add("Backup all notebook pages…", ExportNotebookBackup);
+        Add("Import notebook backup…", ImportNotebookBackup);
         Add("Revision history…", ShowNotebookRevisions);
         Add("Reset sidebar dimensions", () =>
         {
@@ -110,8 +124,7 @@ public partial class MainWindow
     /// <summary>Creates or renames an additional page through an explicit local dialog.</summary>
     private void EditNotebookPageName(bool rename)
     {
-        if (activeTask is null || closing || (rename && notebookPageId == Guid.Empty) ||
-            (!rename && companion.NotebookPages.Length >= NotebookWorkspace.MaximumExtraPages))
+        if (activeTask is null || closing || (rename && notebookPageId == Guid.Empty))
             return;
         Guid captured = focusSessionId, pageId = notebookPageId;
         var dialog = new Window { Title = rename ? "Rename page" : "New notebook page", Width = 440, SizeToContent = SizeToContent.Height };
@@ -149,6 +162,7 @@ public partial class MainWindow
         if (taskCheckpointPending)
             return;
         companion = companion with { NotebookPages = companion.NotebookPages.Where(page => page.Id != notebookPageId).ToArray() };
+        notebookBookmarks = notebookBookmarks.Where(mark => mark.PageId != notebookPageId).ToArray();
         notebookPageId = Guid.Empty;
         SynchronizeNotebook();
         SaveTaskCheckpoint();
@@ -235,11 +249,6 @@ public partial class MainWindow
         else
         {
             var pages = companion.NotebookPages;
-            if (!pages.Any(page => page.Id == revision.Page.Id) && pages.Length >= NotebookWorkspace.MaximumExtraPages)
-            {
-                Status.Text = "Page limit reached. Remove or export another page before restoring a deleted page.";
-                return;
-            }
             companion = companion with { NotebookPages = pages.Any(page => page.Id == revision.Page.Id)
                 ? pages.Select(page => page.Id == revision.Page.Id ? revision.Page : page).ToArray()
                 : pages.Append(revision.Page).ToArray() };
@@ -264,7 +273,7 @@ public partial class MainWindow
             return;
         Dispatcher.BeginInvoke(new Action(() =>
         {
-            if (closing || NotebookPreviewMode.IsChecked != true)
+            if (closing || (NotebookPreviewMode.IsChecked != true && !splitNotebook))
                 return;
             double total = NotebookEditorRow.ActualHeight + NotebookPreviewRow.ActualHeight;
             if (total > 0)
@@ -419,6 +428,11 @@ public partial class MainWindow
         menu.Items.Add(new Separator());
         Add("Reopen closed page", ReopenClosedWebsite, closedWebsites.Count > 0);
         Add("Session timeline…", ShowSessionTimeline);
+        Add("Session scratchpad…", ShowScratchpad);
+        Add("Custom focus interval…", ShowCustomSprint, breaks.Started is null);
+        Add("Ambient audio mixer…", ShowAmbientMixer);
+        Add("Workspace layout…", ShowLayoutProfiles);
+        Add("Resource groups…", ShowResourceGroups);
         Add("Task theme…", ShowTaskPalette);
         menu.IsOpen = true;
     }

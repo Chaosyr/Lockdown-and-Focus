@@ -112,7 +112,6 @@ internal static class NotebookMarkdownParser
     /// <summary>Builds a source-line outline using the actual Markdown parser, excluding fenced code and quoted headings.</summary>
     internal static OutlineHeading[] Outline(string source) =>
         Parse(source).Document.OfType<HeadingBlock>()
-            .Take(200)
             .Select(heading => new OutlineHeading(heading.Line, heading.Level, heading.Inline?.ToString() ?? heading.Lines.ToString()))
             .ToArray();
 

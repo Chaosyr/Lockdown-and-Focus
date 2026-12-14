@@ -571,6 +571,7 @@ public partial class MainWindow : Window
             });
         }
         var timerActions = Actions();
+        Add(timerActions, "Custom interval…", ShowCustomSprint);
         var clear = Add(timerActions, "Cancel sprint", () => { sprint.Clear(); RefreshSessionIndicators(); });
         Line(14, FontWeights.Normal).Text = "Optional intervals pause during recorded breaks. Continue, stop or leave whenever you choose.";
         var deskInstructions = WorkspaceDashboard.Section(primary, "Task instructions");
@@ -1118,6 +1119,8 @@ public partial class MainWindow : Window
                 NotebookText.Text = value;
         }
         finally { synchronizingNotebook = false; }
+        RefreshSecondaryNotebook();
+        notebookAnalysisTimer.Stop();
         RefreshNotebookCounts();
         RefreshNotebookPreview();
         UpdateNotebookStatus();
@@ -1135,8 +1138,7 @@ public partial class MainWindow : Window
         taskCheckpointPending = true;
         notebookSaveTimer.Stop();
         notebookSaveTimer.Start();
-        RefreshNotebookCounts();
-        RefreshNotebookPreview();
+        QueueNotebookAnalysis();
         UpdateNotebookStatus();
     }
 
@@ -1144,7 +1146,12 @@ public partial class MainWindow : Window
     private void NotebookSelection_Changed(object sender, RoutedEventArgs e)
     {
         if (!synchronizingNotebook && !closing && activeTask is not null)
-            RefreshNotebookCounts();
+        {
+            if (NotebookText.Text.Length < 50000 && NotebookText.SelectionLength < 50000 && !notebookAnalysisTimer.IsEnabled)
+                RefreshNotebookCounts();
+            else
+                QueueNotebookAnalysis();
+        }
     }
 
     /// <summary>Displays live total or selected/total counts, independently of checkpoint storage.</summary>
@@ -1217,7 +1224,7 @@ public partial class MainWindow : Window
             var headings = NotebookMarkdownParser.Outline(NotebookText.Text);
             NotebookOutlineList.ItemsSource = headings;
             NotebookOutlineList.SelectedIndex = headings.Length > 0 ? 0 : -1;
-            NotebookOutlineStatus.Text = headings.Length == 0 ? "No top-level headings yet." : $"{headings.Length} heading(s)" + (headings.Length == 200 ? " (first 200)" : "");
+            NotebookOutlineStatus.Text = headings.Length == 0 ? "No top-level headings yet." : $"{headings.Length} heading(s)";
             NotebookOutlineList.Focus();
         }
         catch (Exception exception)
@@ -1300,6 +1307,7 @@ public partial class MainWindow : Window
         try
         {
             NotebookText.SpellCheck.IsEnabled = workspacePreferences.NotebookSpellCheck;
+            NotebookSecondText.SpellCheck.IsEnabled = workspacePreferences.NotebookSpellCheck;
         }
         catch (Exception exception)
         {
@@ -1367,13 +1375,9 @@ public partial class MainWindow : Window
     /// <summary>Shows the editable Markdown and its local formatted preview together.</summary>
     private void NotebookMode_Click(object sender, RoutedEventArgs e)
     {
-        bool preview = NotebookPreviewMode.IsChecked == true;
-        NotebookEditorRow.Height = new GridLength(preview ? 1 - notebookLayout.PreviewRatio : 1, GridUnitType.Star);
-        NotebookPreviewRow.Height = preview ? new GridLength(notebookLayout.PreviewRatio, GridUnitType.Star) : new GridLength(0);
-        NotebookPreviewSplitter.Visibility = preview ? Visibility.Visible : Visibility.Collapsed;
-        NotebookPreview.Visibility = preview ? Visibility.Visible : Visibility.Collapsed;
-        if (preview)
-            RefreshNotebookPreview();
+        if (NotebookPreviewMode.IsChecked == true)
+            splitNotebook = false;
+        ApplyNotebookPaneLayout();
     }
 
     /// <summary>Formats the current selection without converting or replacing unrelated Markdown.</summary>
@@ -1383,18 +1387,11 @@ public partial class MainWindow : Window
             return;
         string selected = NotebookText.SelectedText;
         string replacement = NotebookMarkup.Format(operation, selected);
-        if (NotebookText.Text.Length - selected.Length + replacement.Length > NotebookText.MaxLength)
-        {
-            Status.Text = "The notebook text limit was reached.";
-            return;
-        }
         int start = NotebookText.SelectionStart;
         if (operation == "table" || operation == "heading" || operation == "list" || operation == "task")
         {
             if (start > 0 && NotebookText.Text[start - 1] != '\n')
                 replacement = Environment.NewLine + replacement;
-            if (NotebookText.Text.Length - selected.Length + replacement.Length > NotebookText.MaxLength)
-                return;
         }
         NotebookText.SelectedText = replacement;
         NotebookText.Select(start, replacement.Length);
@@ -1463,7 +1460,7 @@ public partial class MainWindow : Window
         panel.Children.Add(new TextBlock { Text = distraction ?
             "What are you tempted to switch to? Save it as a Later item in your separate parking lot. No activity is tracked." :
             "Append a work note to your task notebook. It is retained locally, independently of the parking lot.", TextWrapping = TextWrapping.Wrap });
-        var note = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 80, MaxHeight = 200, MaxLength = 4000,
+        var note = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 80, MaxHeight = 200,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 8, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetName(note, distraction ? "Distraction to park" : "Work note to add");
         panel.Children.Add(note);
@@ -1569,6 +1566,7 @@ public partial class MainWindow : Window
                 Notebook = companion.Notebook,
                 NotebookPages = companion.NotebookPages,
                 NotebookRevisions = revisions,
+                NotebookBookmarks = notebookBookmarks,
                 ActiveNotebookPage = notebookPageId
             });
             lastSavedNotebookPages = pages;
@@ -1831,6 +1829,7 @@ public partial class MainWindow : Window
                 companion = retained.RestoreContent(companion);
                 notebookPageId = retained.ActiveNotebookPage;
                 notebookRevisions = retained.NotebookRevisions;
+                notebookBookmarks = retained.NotebookBookmarks;
                 // Upgrade legacy combined notes only on the next accepted checkpoint write.
                 taskCheckpointPending = retained.Notebook is null;
             }
@@ -2137,7 +2136,7 @@ public partial class MainWindow : Window
             if (view is null && descriptor?.Address is { } address)
                 detail = address;
             return new WorkspaceTabManager.Entry(button, name, kind, detail, view is not null || descriptor?.Open == true,
-                view is not null && ReferenceEquals(view, MainContentFrame.Content), view is null && descriptor?.Open == true, descriptor?.Pinned == true);
+                view is not null && ReferenceEquals(view, MainContentFrame.Content), view is null && descriptor?.Open == true, descriptor?.Pinned == true, descriptor?.Group ?? "");
         }).ToArray();
     }
 
@@ -2147,7 +2146,7 @@ public partial class MainWindow : Window
         if (closing || activeTask is null)
             return;
         Guid sessionId = focusSessionId;
-        var manager = new WorkspaceTabManager(TabEntries, toolbarOrder.Move, ToggleResourcePin);
+        var manager = new WorkspaceTabManager(TabEntries, toolbarOrder.Move, ToggleResourcePin, AssignResourceGroup);
         if (WorkspaceDialog.Show(manager, this) != true || closing || activeTask is null || focusSessionId != sessionId)
             return;
         if (manager.OpenButton is { } open && WhitelistIcons.Children.Contains(open))

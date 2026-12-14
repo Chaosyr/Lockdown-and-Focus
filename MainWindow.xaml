@@ -369,7 +369,7 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition x:Name="NotebookPreviewRow" Height="0"/>
                         </Grid.RowDefinitions>
-                        <TextBox x:Name="NotebookText" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="100000"
+                        <TextBox x:Name="NotebookText" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" AcceptsReturn="True" TextWrapping="Wrap"
                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Top"
                                  TextChanged="NotebookText_Changed" SelectionChanged="NotebookSelection_Changed"
                                  AutomationProperties.Name="Task notebook Markdown source" Padding="8"/>
@@ -377,6 +377,17 @@
                                       ResizeBehavior="PreviousAndNext" Visibility="Collapsed" Background="{DynamicResource WorkspaceSeparatorBrush}" DragCompleted="NotebookPreviewResize_Completed" AutomationProperties.Name="Resize Markdown preview"/>
                         <FlowDocumentScrollViewer x:Name="NotebookPreview" Grid.Row="2" Visibility="Collapsed" IsToolBarVisible="False" MinZoom="50" MaxZoom="200"
                                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Formatted notebook preview"/>
+                        <DockPanel x:Name="NotebookSecondPanel" Grid.Row="2" Visibility="Collapsed">
+                            <DockPanel DockPanel.Dock="Top" Margin="0,4">
+                                <Button DockPanel.Dock="Right" Content="Close split" Click="NotebookCloseSplit_Click" Padding="6,2" Margin="4,0,0,0"
+                                        FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"/>
+                                <ComboBox x:Name="NotebookSecondList" DisplayMemberPath="Title" SelectionChanged="NotebookSecond_Changed"
+                                          FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" AutomationProperties.Name="Second notebook page"/>
+                            </DockPanel>
+                            <TextBox x:Name="NotebookSecondText" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                     FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Padding="8"
+                                     TextChanged="NotebookSecondText_Changed" AutomationProperties.Name="Second notebook Markdown source"/>
+                        </DockPanel>
                     </Grid>
                 </DockPanel>
             </Border>

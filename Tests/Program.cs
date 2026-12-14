@@ -61,7 +61,10 @@ var splitNotes = new FocusTaskCheckpoint(FocusProgress.Empty, Array.Empty<FocusS
 var splitRestored = System.Text.Json.JsonSerializer.Deserialize<FocusTaskCheckpoint>(System.Text.Json.JsonSerializer.Serialize(splitNotes))?.RestoreContent(FocusCompanion.Empty);
 Check(splitRestored?.Notebook == separateNotes.Notebook && splitRestored.Parked == separateNotes.Parked &&
     (splitNotes with { Notebook = "" }).RestoreContent(FocusCompanion.Empty).Notebook == "", "split checkpoint round trip and explicit empty notebook");
-Check(!(splitNotes with { Notebook = new string('x', 100001) }).IsValid, "independent notebook bounds");
+var longManuscript = string.Concat(Enumerable.Repeat("Long manuscript paragraph.\r\n\r\n", 40000));
+Check((splitNotes with { Notebook = longManuscript }).IsValid &&
+    FocusCompanion.Empty.AppendNotebook(longManuscript).Notebook.StartsWith("Long manuscript paragraph."),
+    "long notebook accepted without a character ceiling");
 var extraPage = new NotebookPage(Guid.NewGuid(), "Research", "Original");
 var pagedNotes = FocusCompanion.Empty with { Notebook = "Main", NotebookPages = new[] { extraPage } };
 var changedPage = NotebookWorkspace.SetText(pagedNotes, extraPage.Id, "Changed");
@@ -80,6 +83,17 @@ Check(NotebookLayoutPreferences.MapScroll(50, 100, 200) == 100 && NotebookLayout
 var portablePalette = WorkspacePalette.From(WorkspacePreferences.Palettes[1].Colors);
 Check(portablePalette.IsValid && portablePalette.Apply(WorkspacePreferences.Default with { NotebookFontSize = 11 }).NotebookFontSize == 11,
     "portable palette preserves unrelated preferences");
+Check(NotebookWorkspace.ValidPages(Enumerable.Range(0, 50).Select(i => new NotebookPage(Guid.NewGuid(), "Chapter " + i, longManuscript)).ToArray()),
+    "notebook does not impose an arbitrary page count");
+Check(NotebookReplace.ReplaceAll("Cat cat scatter CAT", "cat", "dog", false, true) == "dog dog scatter dog" &&
+    NotebookReplace.ReplaceAll("Cat cat", "cat", "$1", true, false) == "Cat $1", "literal case and whole-word replacement");
+var mark = new NotebookBookmark(Guid.Empty, "Passage", "test", 12);
+Check(mark.Locate("test and then test") == 14 && mark.Locate("nothing") == -1, "bookmark nearest exact passage");
+var portableNotes = new NotebookBackup(1, NotebookWorkspace.Pages(pagedNotes));
+Check(portableNotes.IsValid && portableNotes.Copies().All(page => page.Id != Guid.Empty && portableNotes.Pages.All(old => old.Id != page.Id)),
+    "backup imports independent copies");
+Check((pinned with { Group = "Research" }).IsValid && System.Text.Json.JsonSerializer.Deserialize<RetainedWorkspaceTab>(
+    System.Text.Json.JsonSerializer.Serialize(pinned with { Group = "Research" }))?.Group == "Research", "resource group persistence");
 var sample = FocusTasks.Parse(FocusTasks.Example);
 Check(sample.Tasks.Count == 2 && sample.Problems.Count == 0, "sample tasks");
 var quoted = FocusTasks.Parse("Study,[Dictionary:https://example.com],\"Read, then write\",");
@@ -470,7 +484,9 @@ Check(NotebookMarkup.Find("Alpha beta alpha", "ALPHA", 0, 5, false) == 11 &&
     NotebookMarkup.Find("Alpha beta alpha", "missing", 0, 0, false) == -1,
     "notebook literal search next previous wrap and no match");
 var sprintClock = new FocusSprint();
-Check(!sprintClock.TryStart(TimeSpan.Zero, 3), "unsupported sprint duration");
+Check(!sprintClock.TryStart(TimeSpan.Zero, 0) && !sprintClock.TryStart(TimeSpan.Zero, 1441), "custom sprint duration bounds");
+var customSprint = new FocusSprint();
+Check(customSprint.TryStart(TimeSpan.Zero, 37) && customSprint.Remaining(TimeSpan.FromMinutes(1)) == TimeSpan.FromMinutes(36), "custom focus interval");
 Check(sprintClock.TryStart(TimeSpan.FromMinutes(2), 5), "start optional sprint");
 Check(!sprintClock.TryStart(TimeSpan.FromMinutes(3), 10), "running sprint cannot be replaced");
 var sprintBreak = new FocusBreakClock();
@@ -504,10 +520,16 @@ try
     checkpointStore.SaveTaskCheckpoint("Read", new FocusTaskCheckpoint(FocusProgress.Empty, Array.Empty<FocusStep>(), ""));
     var cleared = checkpointStore.LoadTaskCheckpoint("Read");
     Check(cleared is not null && cleared.Progress == FocusProgress.Empty && cleared.Steps.Length == 0 && cleared.Parked == "", "explicit empty checkpoint overrides defaults");
-    Check(!(checkpoint with { Steps = new[] { new FocusStep("", false) } }).IsValid && !(checkpoint with { Parked = new string('x', 100001) }).IsValid, "invalid checkpoint rejected");
+    Check(!(checkpoint with { Steps = new[] { new FocusStep("", false) } }).IsValid &&
+        (checkpoint with { Parked = longManuscript }).IsValid, "invalid checklist rejected but long parking text accepted");
+    var manuscriptCheckpoint = checkpoint with { Notebook = longManuscript, NotebookPages = new[] { new NotebookPage(Guid.NewGuid(), "Long chapter", longManuscript) } };
+    checkpointStore.SaveTaskCheckpoint("Manuscript", manuscriptCheckpoint);
+    var manuscriptRoundTrip = checkpointStore.LoadTaskCheckpoint("Manuscript");
+    Check(manuscriptRoundTrip?.Notebook == longManuscript && manuscriptRoundTrip.NotebookPages[0].Text == longManuscript,
+        "long manuscript persists exactly in original and additional page");
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
-Check(WorkspacePreferences.Palettes.Count == 64 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+Check(WorkspacePreferences.Palettes.Count == 68 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
 
@@ -520,8 +542,8 @@ Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && 
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 
 Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Researcher") == 21, "complete Researcher collection");
-Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Study") == 6 &&
-    WorkspacePreferences.Palettes.Count(palette => palette.Category == "Near black") == 6,
+Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Study") == 8 &&
+    WorkspacePreferences.Palettes.Count(palette => palette.Category == "Near black") == 8,
     "complete study and near-black collections");
 var researcherFirst = WorkspacePreferences.Palettes.Single(palette => palette.Name == "Researcher S01").Colors;
 Check(researcherFirst.Background == "#102933" && researcherFirst.Toolbar == "#0A1E27" && researcherFirst.Selection == "#183B44" && researcherFirst.TextColor == "#F5F1DF" && researcherFirst.Accent == "#79D6CD" && researcherFirst.Separator == "#28555E", "Researcher source role mapping");

@@ -29,6 +29,10 @@ internal sealed class WorkspacePalettePicker : StackPanel
     private readonly Button locate = new() { Content = "Find current theme", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8), IsEnabled = false };
     /// <summary>Name of the recognized draft palette, or null for custom colors.</summary>
     private string? currentName;
+    private readonly FocusLocalStore favoritesStore = new();
+    private readonly HashSet<string> favorites = new(StringComparer.Ordinal);
+    private readonly CheckBox favoritesOnly = new() { Content = "Favorites only", Margin = new Thickness(0, 0, 8, 8) };
+    private readonly Button favorite = new() { Content = "Favorite current theme", IsEnabled = false, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
 
     /// <summary>Creates the gallery from the shared, validated palette catalogue.</summary>
     internal WorkspacePalettePicker()
@@ -37,6 +41,8 @@ internal sealed class WorkspacePalettePicker : StackPanel
         current.Margin = new Thickness(0, 12, 0, 8);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(current, System.Windows.Automation.AutomationLiveSetting.Polite);
         Children.Add(current);
+        try { favorites.UnionWith(favoritesStore.LoadThemeFavorites()); }
+        catch (Exception exception) { current.ToolTip = "Could not load favorites: " + exception.Message; }
         var filters = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
         categories.ItemsSource = new[] { "All categories" }.Concat(WorkspacePreferences.Palettes.Select(palette => palette.Category).Distinct()).ToArray();
         categories.SelectedIndex = 0;
@@ -53,12 +59,17 @@ internal sealed class WorkspacePalettePicker : StackPanel
         Children.Add(filters);
         var clear = new Button { Content = "Clear filters", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
         WorkspaceIcons.SetGlyph(clear, "Refresh");
-        clear.Click += (sender, args) => { search.Clear(); categories.SelectedIndex = 0; };
+        clear.Click += (sender, args) => { search.Clear(); categories.SelectedIndex = 0; favoritesOnly.IsChecked = false; };
         var filterActions = new WrapPanel();
         filterActions.Children.Add(clear);
         WorkspaceIcons.SetGlyph(locate, "Search");
         locate.Click += (_, _) => LocateCurrent();
         filterActions.Children.Add(locate);
+        favorite.Click += (_, _) => ToggleFavorite();
+        filterActions.Children.Add(favorite);
+        favoritesOnly.Checked += (_, _) => Filter();
+        favoritesOnly.Unchecked += (_, _) => Filter();
+        filterActions.Children.Add(favoritesOnly);
         Children.Add(filterActions);
         results.Margin = new Thickness(0, 0, 0, 8);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(results, System.Windows.Automation.AutomationLiveSetting.Polite);
@@ -84,12 +95,14 @@ internal sealed class WorkspacePalettePicker : StackPanel
         string? name = value.PaletteName();
         currentName = name;
         locate.IsEnabled = name is not null;
+        favorite.IsEnabled = name is not null;
+        favorite.Content = name is not null && favorites.Contains(name) ? "Unfavorite current theme" : "Favorite current theme";
         locate.ToolTip = name is null ? "Custom colors do not match a named theme." : "Locate the current draft in the gallery without changing its colors.";
         current.Text = "Current draft: " + (name ?? "Custom colors");
         foreach (var card in cards)
         {
             bool selected = string.Equals(name, card.Name, StringComparison.Ordinal);
-            card.Marker.Text = selected ? "Selected" : card.Category;
+            card.Marker.Text = (selected ? "Selected" : card.Category) + (favorites.Contains(card.Name) ? " · Favorite" : "");
             card.Marker.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
             System.Windows.Automation.AutomationProperties.SetHelpText(card.Button, selected ? "Selected draft palette" : card.Category + " palette");
         }
@@ -105,8 +118,28 @@ internal sealed class WorkspacePalettePicker : StackPanel
             return;
         search.Clear();
         categories.SelectedIndex = 0;
+        favoritesOnly.IsChecked = false;
         card.Button.BringIntoView();
         card.Button.Focus();
+    }
+
+    /// <summary>Changes only the independent local favorites list.</summary>
+    private void ToggleFavorite()
+    {
+        if (currentName is not { } name)
+            return;
+        var draft = favorites.ToHashSet(StringComparer.Ordinal);
+        if (!draft.Add(name))
+            draft.Remove(name);
+        try
+        {
+            favoritesStore.SaveThemeFavorites(draft);
+            favorites.Clear();
+            favorites.UnionWith(draft);
+            Synchronize(WorkspacePreferences.Palettes.Single(palette => palette.Name == name).Colors);
+            Filter();
+        }
+        catch (Exception exception) { current.ToolTip = "Could not save favorites: " + exception.Message; }
     }
 
     /// <summary>Filters the existing cards without applying any palette or modifying the draft.</summary>
@@ -116,7 +149,8 @@ internal sealed class WorkspacePalettePicker : StackPanel
         int count = 0;
         foreach (var card in cards)
         {
-            bool visible = WorkspacePreferences.PaletteVisible(card.Name, card.Category, category, search.Text);
+            bool visible = WorkspacePreferences.PaletteVisible(card.Name, card.Category, category, search.Text) &&
+                (favoritesOnly.IsChecked != true || favorites.Contains(card.Name));
             card.Button.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
             if (visible)
                 count++;
