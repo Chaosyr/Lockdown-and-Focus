@@ -41,6 +41,8 @@ public partial class Browser : UserControl, IDisposable
         initialUrl = url;
         Title.Text = title;
         ForceDarkToggle.IsChecked = forceDark;
+        if (!SystemParameters.HighContrast)
+            Browse.DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, 32, 32, 32);
         Address.Text = url ?? "";
         Ready = InitializeBrowser();
         // Observe failures for configured tabs as well as popup callers.

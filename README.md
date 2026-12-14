@@ -68,6 +68,10 @@ Use Windows Task Manager to close the application if necessary and disable its s
 
 The foreground-scoped keyboard filter and optional browser-local restrictions can be released once per session using the confirmed button described above. Copilot shortcut filtering is best effort and does not uninstall or disable the Windows Copilot service; other activation routes may remain available. The operating system's own accessibility and emergency controls are never suppressed.
 
+## Application appearance
+
+The application uses the built-in WPF Fluent Dark theme by default, including task selection, native controls, configuration editor, confirmation dialogs and running-application selection. Windows high-contrast themes remain supported by Fluent. External applications and operating-system-owned UI retain their own appearance; embedding does not recolor another process.
+
 ## Browser appearance
 
 Every embedded browser tab starts with native dark preference and Chromium forced dark rendering enabled, including popup tabs. If the local runtime does not support the Chromium command, a visual-only stylesheet darkens light pages and attempts to preserve media colors. Use **Force dark** to disable the forced transformation for a tab if a site renders poorly; native site dark preferences remain. Windows high contrast takes priority at initialization. This is best-effort rendering, not a guarantee that every protected document, PDF, cross-origin frame, image or custom-drawn page will appear dark.

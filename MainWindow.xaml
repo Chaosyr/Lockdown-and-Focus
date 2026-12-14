@@ -3,8 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Lockdown and Focus" Width="1200" Height="800" MinWidth="640" MinHeight="420"
         WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="NoResize" WindowState="Maximized"
-        Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
-        Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}">
+        FontSize="14">
     <DockPanel LastChildFill="True" Margin="16">
         <StackPanel DockPanel.Dock="Top">
             <DockPanel LastChildFill="True" Margin="0,0,0,10">

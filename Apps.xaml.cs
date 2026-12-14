@@ -60,9 +60,9 @@ public partial class Apps : UserControl, IDisposable
             if (!Path.IsPathFullyQualified(path) || !File.Exists(path) ||
                 !Path.GetExtension(path).Equals(".exe", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Choose an existing absolute executable path.");
-            if (MessageBox.Show(Window.GetWindow(this), "Launch and attempt to embed this application?\n\n" + path +
+            if (!FocusDialog.Confirm(Window.GetWindow(this), "Launch and attempt to embed this application?\n\n" + path +
                 "\n\nUnsupported windows remain on the desktop. Save your work before closing the host.",
-                "Launch application", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+                "Launch application"))
                 return;
             host.Detach();
             process?.Dispose();

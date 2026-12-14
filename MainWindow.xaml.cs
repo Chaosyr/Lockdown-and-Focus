@@ -104,8 +104,8 @@ public partial class MainWindow : Window
     private void StartSession(FocusTask task, string name)
     {
         if (activeTask is not null && activeTask != task &&
-            MessageBox.Show(this, "Switch tasks and close the current workspace tabs? Hosted desktop applications will be restored to their own windows.",
-                "Switch focus task", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            !FocusDialog.Confirm(this, "Switch tasks and close the current workspace tabs? Hosted desktop applications will be restored to their own windows.",
+                "Switch focus task"))
             return;
         string? keyboardProblem = null;
         if (activeTask != task)
@@ -173,8 +173,8 @@ public partial class MainWindow : Window
     {
         if (activeTask is null || !FocusRestrictionsEnabled)
             return;
-        if (MessageBox.Show(this, "Disable optional keyboard and browser restrictions for the rest of this session? They cannot be re-enabled until a new session begins.",
-            "Disable focus restrictions", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+        if (!FocusDialog.Confirm(this, "Disable optional keyboard and browser restrictions for the rest of this session? They cannot be re-enabled until a new session begins.",
+            "Disable focus restrictions"))
             return;
         FocusRestrictionsEnabled = false;
         keyboardHook.Stop();
@@ -330,8 +330,7 @@ public partial class MainWindow : Window
             string question = registered ?
                 "Remove the Lockdown and Focus startup entry?" :
                 "Open Lockdown and Focus automatically at Windows sign-in? It will open task selection. This preference is locked inside the app during a focus session. You can still disable it in Windows startup settings.";
-            if (MessageBox.Show(this, question, "Launch at sign-in", MessageBoxButton.YesNo,
-                MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            if (!FocusDialog.Confirm(this, question, "Launch at sign-in"))
                 return;
 
             StartupPreference.Set(!registered);

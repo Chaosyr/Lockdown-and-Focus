@@ -1,0 +1,54 @@
+using System.Windows;
+using System.Windows.Controls;
+
+namespace Lockdown_and_Focus;
+
+/// <summary>
+/// Provides an application-themed confirmation dialog rather than a native message box that follows the desktop theme.
+/// </summary>
+internal static class FocusDialog
+{
+    /// <summary>
+    /// Shows an owned confirmation using the shared WPF theme. Closing the window or pressing Escape declines the action.
+    /// </summary>
+    /// <param name="owner">Owning workspace or dialog, if available.</param>
+    /// <param name="message">Full explanation of the proposed action.</param>
+    /// <param name="title">Dialog title.</param>
+    /// <returns>True only when the operator explicitly selects Yes.</returns>
+    internal static bool Confirm(Window? owner, string message, string title)
+    {
+        var dialog = new Window
+        {
+            Title = title,
+            Width = 560,
+            MinWidth = 320,
+            MaxWidth = SystemParameters.WorkArea.Width,
+            MaxHeight = SystemParameters.WorkArea.Height,
+            SizeToContent = SizeToContent.Height,
+            ResizeMode = ResizeMode.NoResize,
+            ShowInTaskbar = false,
+            WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner
+        };
+        if (owner is not null)
+            dialog.Owner = owner;
+
+        var layout = new DockPanel { Margin = new Thickness(24) };
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 20, 0, 0) };
+        var accept = new Button { Content = "Yes", MinWidth = 84, Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 0, 8, 0) };
+        var decline = new Button { Content = "No", MinWidth = 84, Padding = new Thickness(12, 8, 12, 8), IsCancel = true, IsDefault = true };
+        accept.Click += (_, _) => dialog.DialogResult = true;
+        decline.Click += (_, _) => dialog.DialogResult = false;
+        actions.Children.Add(accept);
+        actions.Children.Add(decline);
+        DockPanel.SetDock(actions, Dock.Bottom);
+        layout.Children.Add(actions);
+        layout.Children.Add(new ScrollViewer
+        {
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, FontSize = 14 }
+        });
+        dialog.Content = layout;
+        dialog.Loaded += (_, _) => decline.Focus();
+        return dialog.ShowDialog() == true;
+    }
+}
