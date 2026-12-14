@@ -7,7 +7,7 @@
             <TextBlock x:Name="Target" TextWrapping="Wrap" Margin="0,4"/>
             <WrapPanel Margin="0,4,0,8">
                 <Button x:Name="LaunchButton" Content="Launch and embed" Click="Launch_Click" Padding="12,6" Margin="0,0,6,0"/>
-                <Button x:Name="AttachButton" Content="Embed running application…" Click="Attach_Click" Padding="12,6" Margin="0,0,6,0"/>
+                <Button x:Name="AttachButton" Content="Select application window…" Click="Attach_Click" Padding="12,6" Margin="0,0,6,0"/>
                 <Button x:Name="RefreshButton" Content="Refresh embedding" Click="Refresh_Click" Padding="12,6" Margin="0,0,6,0"/>
                 <Button x:Name="RestartButton" Content="Close and relaunch…" Click="Restart_Click" Padding="12,6" Margin="0,0,6,0"/>
                 <Button x:Name="DetachButton" Content="Release to desktop" Click="Detach_Click" Padding="12,6" Margin="0,0,6,0" IsEnabled="False"/>

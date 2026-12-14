@@ -101,10 +101,47 @@ internal sealed class InteractiveTaskWindow : Window
             if (picker.ShowDialog() == true && picker.Result is { } path)
                 AddTool(string.IsNullOrWhiteSpace(label) ? Path.GetFileNameWithoutExtension(path) : label, path);
         }
+        void AddFromCatalog()
+        {
+            var dialog = new Window { Owner = this, Title = "Find a work application", Width = 600, Height = 520,
+                MinWidth = 320, MinHeight = 260, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+            var layout = new DockPanel { Margin = new Thickness(16) };
+            var header = new StackPanel();
+            header.Children.Add(new TextBlock { Text = "Choose an application to locate its installed executable. Native hosting depends on the application and Windows.",
+                TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+            var search = new TextBox { Margin = new Thickness(0, 0, 0, 8), ToolTip = "Search by application, category or executable filename." };
+            System.Windows.Automation.AutomationProperties.SetName(search, "Search application catalogue");
+            header.Children.Add(search);
+            DockPanel.SetDock(header, Dock.Top);
+            layout.Children.Add(header);
+            var results = new ListBox { DisplayMemberPath = "Label" };
+            void Refresh()
+            {
+                results.ItemsSource = ApplicationCatalog.Search(search.Text).ToArray();
+                results.SelectedIndex = results.Items.Count > 0 ? 0 : -1;
+            }
+            search.TextChanged += (_, _) => Refresh();
+            var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
+            buttons.Children.Add(Action("Find selected…", () =>
+            {
+                if (results.SelectedItem is ApplicationPreset)
+                    dialog.DialogResult = true;
+            }));
+            buttons.Children.Add(Action("Cancel", () => dialog.DialogResult = false));
+            DockPanel.SetDock(buttons, Dock.Bottom);
+            layout.Children.Add(buttons);
+            layout.Children.Add(results);
+            dialog.Content = layout;
+            Refresh();
+            dialog.Loaded += (_, _) => search.Focus();
+            if (dialog.ShowDialog() == true && results.SelectedItem is ApplicationPreset preset)
+                AddExecutable(preset.Name, preset.Executable);
+        }
         var add = new WrapPanel();
         add.Children.Add(Action("Add website", () => AddTool("", "https://")));
         add.Children.Add(Action("Add application", () => AddTool("", "")));
         add.Children.Add(Action("Find executable…", () => AddExecutable("", "")));
+        add.Children.Add(Action("Application catalogue…", AddFromCatalog));
         add.Children.Add(Action("Notion web", () => AddTool("Notion", "https://www.notion.so/")));
         add.Children.Add(Action("Word web", () => AddTool("Word", "https://word.cloud.microsoft/")));
         add.Children.Add(Action("PowerPoint web", () => AddTool("PowerPoint", "https://powerpoint.cloud.microsoft/")));

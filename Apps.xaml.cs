@@ -48,7 +48,7 @@ public partial class Apps : UserControl, IDisposable
         LaunchButton.IsEnabled = File.Exists(path);
         AttachButton.IsEnabled = LaunchButton.IsEnabled;
         Status.Text = LaunchButton.IsEnabled ? (JetBrainsInstallations.IsLauncher(path) ?
-            "Launch the IDE, open a project, then select its project window using Embed running application." :
+            "Launch the IDE, open a project, then select its project window using Select application window." :
             "Launch the configured application to embed its compatible main window.") :
             "Executable not found. Edit the task configuration to update its path.";
         Loaded += (_, _) =>
@@ -82,7 +82,7 @@ public partial class Apps : UserControl, IDisposable
             {
                 if (JetBrainsInstallations.IsLauncher(path) && preferredWindow == IntPtr.Zero)
                 {
-                    Status.Text = "Open the desired IDE project, then use Embed running application to choose its window.";
+                    Status.Text = "Open the desired IDE project, then use Select application window to choose its window.";
                     return;
                 }
                 await AttachAsync();
@@ -109,7 +109,7 @@ public partial class Apps : UserControl, IDisposable
             processStarted = process.StartTime;
             if (JetBrainsInstallations.IsLauncher(path))
             {
-                Status.Text = "IDE launch requested. Wait for the project to open, then use Embed running application. Splash screens and launcher handoffs are not attached automatically.";
+                Status.Text = "IDE launch requested. Wait for the project to open, then use Select application window. Splash screens and launcher handoffs are not attached automatically.";
                 return;
             }
             await AttachAsync();
@@ -123,15 +123,15 @@ public partial class Apps : UserControl, IDisposable
     /// <summary>Allows explicit selection of a running instance of the exact configured executable.</summary>
     private async void Attach_Click(object sender, RoutedEventArgs e)
     {
-        if (disposed || discovery is not null || restarting || host.IsAttached)
+        if (disposed || discovery is not null || restarting)
             return;
-        manuallyReleased = false;
         try
         {
             var candidates = RunningApplications.Find(path);
             if (candidates.Count == 0)
             {
-                Status.Text = "No accessible matching executable with a main window was found.";
+                Status.Text = host.IsAttached ? "No other accessible matching window was found. The current window remains embedded." :
+                    "No accessible matching executable with a main window was found.";
                 return;
             }
             var list = new ListBox { ItemsSource = candidates, DisplayMemberPath = "Label", Margin = new Thickness(8), SelectedIndex = 0 };
@@ -146,6 +146,9 @@ public partial class Apps : UserControl, IDisposable
                 if (list.SelectedItem is RunningApplications.Entry)
                     dialog.DialogResult = true;
             };
+            var hint = new TextBlock { Text = "Choose another window of this exact executable. The current window is released only after confirmation.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8) };
+            DockPanel.SetDock(hint, Dock.Top);
+            layout.Children.Insert(0, hint);
             dialog.Content = layout;
             if (dialog.ShowDialog() != true || list.SelectedItem is not RunningApplications.Entry chosen)
                 return;
@@ -161,6 +164,7 @@ public partial class Apps : UserControl, IDisposable
             process = selected;
             processStarted = chosen.StartTime;
             preferredWindow = chosen.Handle;
+            manuallyReleased = false;
             await AttachAsync();
         }
         catch (Exception exception)
@@ -176,7 +180,7 @@ public partial class Apps : UserControl, IDisposable
             return;
         if (JetBrainsInstallations.IsLauncher(path) && preferredWindow == IntPtr.Zero)
         {
-            Status.Text = "Select the exact IDE project window using Embed running application.";
+            Status.Text = "Select the exact IDE project window using Select application window.";
             return;
         }
         using var source = new CancellationTokenSource();
@@ -207,7 +211,7 @@ public partial class Apps : UserControl, IDisposable
                 IntPtr handle = preferredWindow;
                 if (handle != IntPtr.Zero && !RunningApplications.IsCandidate(handle, launched.Id))
                 {
-                    Status.Text = "The selected window is no longer available. Choose another exact window using Embed running application.";
+                    Status.Text = "The selected window is no longer available. Choose another exact window using Select application window.";
                     return;
                 }
                 if (handle == IntPtr.Zero)
@@ -215,7 +219,7 @@ public partial class Apps : UserControl, IDisposable
                     var windows = RunningApplications.Windows(launched.Id);
                     if (windows.Count > 1)
                     {
-                        Status.Text = "Multiple windows found. Choose the exact document or window using Embed running application.";
+                        Status.Text = "Multiple windows found. Choose the exact document or window using Select application window.";
                         return;
                     }
                     handle = windows.Count == 1 ? windows[0].Handle : IntPtr.Zero;
@@ -247,7 +251,7 @@ public partial class Apps : UserControl, IDisposable
             if (!disposed)
             {
                 LaunchButton.IsEnabled = File.Exists(path);
-                AttachButton.IsEnabled = LaunchButton.IsEnabled && !host.IsAttached;
+                AttachButton.IsEnabled = LaunchButton.IsEnabled;
                 DetachButton.IsEnabled = host.IsAttached;
                 RefreshButton.IsEnabled = true;
                 RestartButton.IsEnabled = true;
@@ -384,7 +388,7 @@ public partial class Apps : UserControl, IDisposable
             {
                 RestartButton.IsEnabled = discovery is null;
                 LaunchButton.IsEnabled = discovery is null && File.Exists(path);
-                AttachButton.IsEnabled = LaunchButton.IsEnabled && !host.IsAttached;
+                AttachButton.IsEnabled = LaunchButton.IsEnabled;
                 RefreshButton.IsEnabled = discovery is null;
                 if (selected) healthTimer.Start();
             }
