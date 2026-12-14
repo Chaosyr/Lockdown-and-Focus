@@ -88,6 +88,10 @@ Use **Focus tools…** in the footer to set an optional unit (such as lessons or
 
 Use **Breaks & history** to explicitly save goal units, targets and reminder intervals for a particular task, or remove those defaults. Each new session starts with zero completed units and history off. A separate **Resume note** tab saves a user-authored next action for the next session, with independent deletion. The header displays the next action or first unchecked checklist step, and the footer +1 button records progress without opening a dialog. The clock tooltip separates recorded break time from non-break elapsed time; neither proves active work. Check-in deadlines are shifted by voluntary break duration.
 
+### Ordinary exit review
+
+During a task, ordinary exit and End session first show elapsed time, recorded progress and up to four remaining checklist steps. Return to the task, optionally save a resume note or copy parked thoughts, or continue to the randomized typed verification. No note, completion target, delay or successful file operation is required. The separate emergency prompt can be reached from either page and remains unchanged. The same review dialog is reused for verification.
+
 ## Browser appearance
 
 Every embedded browser tab starts with native dark preference and Chromium forced dark rendering enabled, including popup tabs. If the local runtime does not support the Chromium command, a visual-only stylesheet darkens light pages and attempts to preserve media colors. Use **Force dark** to disable the forced transformation for a tab if a site renders poorly; native site dark preferences remain. Windows high contrast takes priority at initialization. This is best-effort rendering, not a guarantee that every protected document, PDF, cross-origin frame, image or custom-drawn page will appear dark.

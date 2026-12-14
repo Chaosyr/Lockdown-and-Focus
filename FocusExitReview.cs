@@ -1,0 +1,93 @@
+using System.Windows;
+using System.Windows.Controls;
+
+namespace Lockdown_and_Focus;
+
+/// <summary>Displays a task checkpoint before ordinary typed exit verification.</summary>
+/// <remarks>The review does not require completion, a reason, a saved note or a minimum waiting time.</remarks>
+internal sealed class FocusExitReview : UserControl
+{
+    /// <summary>Creates an exit review with optional handoff saving.</summary>
+    /// <param name="task">Current task name.</param>
+    /// <param name="progress">Self-reported goal and next action.</param>
+    /// <param name="companion">Current checklist and parking lot.</param>
+    /// <param name="elapsed">Elapsed session time.</param>
+    /// <param name="breakTime">Voluntarily recorded break time.</param>
+    /// <param name="store">Local resume-note store.</param>
+    /// <param name="continueExit">Proceeds to the typed verification.</param>
+    /// <param name="returnToTask">Cancels exit.</param>
+    /// <param name="emergency">Opens the independent emergency prompt.</param>
+    internal FocusExitReview(string task, FocusProgress progress, FocusCompanion companion, TimeSpan elapsed,
+        TimeSpan breakTime, FocusLocalStore store, Action continueExit, Action returnToTask, Action emergency)
+    {
+        var panel = new StackPanel { Margin = new Thickness(20) };
+        panel.Children.Add(new TextBlock { Text = "Before you go", FontSize = 24, FontWeight = FontWeights.SemiBold });
+        panel.Children.Add(new TextBlock { Text = task, FontSize = 18, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 12) });
+
+        string summary = $"Elapsed: {elapsed:g} · Breaks: {breakTime:g}";
+        if (progress.Target > 0)
+            summary += $"\nRecorded progress: {progress.Completed}/{progress.Target} {progress.Unit}";
+        if (companion.Steps.Length > 0)
+            summary += $"\nChecklist: {companion.CompletedSteps}/{companion.Steps.Length} completed";
+        panel.Children.Add(new TextBlock { Text = summary, TextWrapping = TextWrapping.Wrap });
+
+        var remaining = companion.Steps.Where(step => !step.Completed).Select(step => step.Text).Take(4).ToArray();
+        if (remaining.Length > 0)
+        {
+            panel.Children.Add(new TextBlock { Text = "Remaining steps", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 4) });
+            foreach (string step in remaining)
+                panel.Children.Add(new TextBlock { Text = "• " + step, TextWrapping = TextWrapping.Wrap });
+            int more = companion.Steps.Length - companion.CompletedSteps - remaining.Length;
+            if (more > 0)
+                panel.Children.Add(new TextBlock { Text = $"And {more} more." });
+        }
+
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Would one small step help, or is this a good stopping point? You can return to the task, or proceed with leaving. Progress is self-reported, not an exit requirement.",
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 8)
+        });
+        var note = new TextBox
+        {
+            Text = string.IsNullOrWhiteSpace(progress.NextAction) ? remaining.FirstOrDefault() ?? "" : progress.NextAction,
+            AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MaxLength = 4000, MinHeight = 64,
+            Margin = new Thickness(0, 0, 0, 6)
+        };
+        panel.Children.Add(new Label { Content = "Optional next step for a future session", Target = note });
+        panel.Children.Add(note);
+        var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
+        var save = new Button { Content = "Save resume note", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(10, 6, 10, 6) };
+        save.Click += (_, _) =>
+        {
+            try { store.SaveHandoff(task, note.Text); status.Text = "Resume note saved locally."; }
+            catch (Exception exception) { status.Text = "Could not save note: " + exception.Message; }
+        };
+        panel.Children.Add(save);
+        if (!string.IsNullOrWhiteSpace(companion.Parked))
+        {
+            var copy = new Button { Content = "Copy parked thoughts", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
+            copy.Click += (_, _) =>
+            {
+                try { Clipboard.SetText(companion.Parked); status.Text = "Parked thoughts copied."; }
+                catch (Exception exception) { status.Text = exception.Message; }
+            };
+            panel.Children.Add(copy);
+            panel.Children.Add(new TextBlock { Text = "Parked thoughts will otherwise be lost at session end.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+        }
+        panel.Children.Add(status);
+
+        var actions = new WrapPanel();
+        var back = new Button { Content = "Return to task", IsCancel = true, IsDefault = true, Margin = new Thickness(0, 0, 8, 4), Padding = new Thickness(12, 8, 12, 8) };
+        var next = new Button { Content = "Continue to verification", Margin = new Thickness(0, 0, 8, 4), Padding = new Thickness(12, 8, 12, 8) };
+        var urgent = new Button { Content = "Emergency exit…", Margin = new Thickness(0, 0, 0, 4), Padding = new Thickness(12, 8, 12, 8) };
+        back.Click += (_, _) => returnToTask();
+        next.Click += (_, _) => continueExit();
+        urgent.Click += (_, _) => emergency();
+        actions.Children.Add(back);
+        actions.Children.Add(next);
+        actions.Children.Add(urgent);
+        panel.Children.Add(actions);
+        Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        Loaded += (_, _) => back.Focus();
+    }
+}

@@ -715,12 +715,21 @@ public partial class MainWindow : Window
             ShowInTaskbar = false
         };
         bool emergency = false;
-        dialog.Content = new ConfirmExit(prompt, () => dialog.DialogResult = true,
-            () => dialog.DialogResult = false, () =>
-            {
-                emergency = true;
-                dialog.DialogResult = false;
-            });
+        void RequestEmergency()
+        {
+            emergency = true;
+            dialog.DialogResult = false;
+        }
+        void ShowVerification()
+        {
+            dialog.Content = new ConfirmExit(prompt, () => dialog.DialogResult = true,
+                () => dialog.DialogResult = false, RequestEmergency);
+        }
+        if (activeTask is not null)
+            dialog.Content = new FocusExitReview(task, progress, companion, session.Elapsed, breaks.TotalAt(session.Elapsed),
+                focusStore, ShowVerification, () => dialog.DialogResult = false, RequestEmergency);
+        else
+            ShowVerification();
         bool confirmed = dialog.ShowDialog() == true;
         if (emergency)
         {
