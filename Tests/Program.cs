@@ -277,3 +277,13 @@ try
     Check(FocusHistoryTotals.Calculate(FocusHistoryTotals.Merge(totalHistoryStore.ReadAll().Records, null)).ElapsedSeconds == 12060, "totals include older records");
 }
 finally { if (Directory.Exists(totalHistoryRoot)) Directory.Delete(totalHistoryRoot, true); }
+
+
+// The working interval is independent of total session and break durations.
+var intervalClock = new FocusBreakClock();
+Check(intervalClock.IntervalAt(TimeSpan.FromMinutes(25)) == TimeSpan.FromMinutes(25), "initial working interval");
+intervalClock.Start(TimeSpan.FromMinutes(25), 5);
+Check(intervalClock.IntervalAt(TimeSpan.FromMinutes(30)) == TimeSpan.FromMinutes(25), "working interval freezes during break");
+intervalClock.Resume(TimeSpan.FromMinutes(30), 25);
+Check(intervalClock.IntervalAt(TimeSpan.FromMinutes(30)) == TimeSpan.Zero, "working interval resets on resume");
+Check(intervalClock.IntervalAt(TimeSpan.FromMinutes(40)) == TimeSpan.FromMinutes(10) && intervalClock.TotalAt(TimeSpan.FromMinutes(40)) == TimeSpan.FromMinutes(5), "working interval and cumulative breaks remain separate");
