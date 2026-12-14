@@ -71,3 +71,5 @@ Lockdown and Focus is a Windows WPF/.NET 10 personal focus workspace and volunta
 - Horizontal toolbar scrolling handles the workspace's own horizontal wheel messages only over the resource strip, preserves signed partial deltas and screen coordinates, and removes its local hook on close. Keep fixed navigation stationary, avoid global input hooks, and preserve ordinary input outside the strip, modifier shortcuts and drag reordering.
 
 - Use browser-provided website favicons with bounded local origin cache and configured fallback; no separate network requests or background navigation. Resize resource tabs through their paired separators, retain optional widths, preserve existing view identity, title ellipsis, icon preferences and drag order.
+
+- Universal URL entry remains a deliberate action during an active task, uses the shared temporary tab lifecycle and respects the retained tab limit. Markdown notes retain raw source, with a local editable source and inert preview; never navigate links or load images automatically. Table formatting uses default `---` and explicit left, center and right alignment. Keep all recovery controls independent.

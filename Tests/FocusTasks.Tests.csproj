@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../FocusTasks.cs" Link="FocusTasks.cs" />
+    <Compile Include="../NotebookMarkup.cs" Link="NotebookMarkup.cs" />
     <Compile Include="../FocusProgress.cs" Link="FocusProgress.cs" />
     <Compile Include="../ExecutableFileSearch.cs" Link="ExecutableFileSearch.cs" />
     <Compile Include="../ApplicationCatalog.cs" Link="ApplicationCatalog.cs" />

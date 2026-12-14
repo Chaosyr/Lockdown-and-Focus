@@ -988,6 +988,7 @@ public partial class MainWindow : Window
                 NotebookText.Text = value;
         }
         finally { synchronizingNotebook = false; }
+        RefreshNotebookPreview();
         UpdateNotebookStatus();
     }
 
@@ -1001,7 +1002,51 @@ public partial class MainWindow : Window
         taskCheckpointPending = true;
         notebookSaveTimer.Stop();
         notebookSaveTimer.Start();
+        RefreshNotebookPreview();
         UpdateNotebookStatus();
+    }
+
+    /// <summary>Shows the editable Markdown and its local formatted preview together.</summary>
+    private void NotebookMode_Click(object sender, RoutedEventArgs e)
+    {
+        bool preview = NotebookPreviewMode.IsChecked == true;
+        NotebookPreviewRow.Height = preview ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        NotebookPreviewSplitter.Visibility = preview ? Visibility.Visible : Visibility.Collapsed;
+        NotebookPreview.Visibility = preview ? Visibility.Visible : Visibility.Collapsed;
+        if (preview)
+            RefreshNotebookPreview();
+    }
+
+    /// <summary>Formats the current selection without converting or replacing unrelated Markdown.</summary>
+    private void NotebookFormat_Click(object sender, RoutedEventArgs e)
+    {
+        if (activeTask is null || closing || sender is not Button { Tag: string operation })
+            return;
+        string selected = NotebookText.SelectedText;
+        string replacement = NotebookMarkup.Format(operation, selected);
+        if (NotebookText.Text.Length - selected.Length + replacement.Length > NotebookText.MaxLength)
+        {
+            Status.Text = "The notebook text limit was reached.";
+            return;
+        }
+        int start = NotebookText.SelectionStart;
+        if (operation == "table" || operation == "heading" || operation == "list" || operation == "task")
+        {
+            if (start > 0 && NotebookText.Text[start - 1] != '\n')
+                replacement = Environment.NewLine + replacement;
+            if (NotebookText.Text.Length - selected.Length + replacement.Length > NotebookText.MaxLength)
+                return;
+        }
+        NotebookText.SelectedText = replacement;
+        NotebookText.Select(start, replacement.Length);
+        NotebookText.Focus();
+    }
+
+    /// <summary>Renders accepted notes without executing markup or loading resources.</summary>
+    private void RefreshNotebookPreview()
+    {
+        if (NotebookPreviewMode.IsChecked == true)
+            NotebookPreview.Document = NotebookMarkdown.Render(NotebookText.Text);
     }
 
     /// <summary>Displays pending or failed local writes without implying that task completion is required.</summary>
@@ -1563,6 +1608,7 @@ public partial class MainWindow : Window
         int count = WhitelistIcons.Children.OfType<Button>().Count();
         TabManagerButton.Content = $"Tabs ({count})";
         TabManagerButton.Visibility = activeTask is not null && count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        OpenUrlButton.Visibility = activeTask is not null ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>Snapshots the current toolbar order and cached view state, without opening any tool.</summary>
@@ -1917,17 +1963,99 @@ public partial class MainWindow : Window
             ConfigurationTab.Focus();
     }
 
-    /// <summary>Opens an explicitly supplied native-application hyperlink as a temporary browser tab.</summary>
-    /// <param name="source">Selected native application view.</param>
-    /// <param name="address">Validated HTTP or HTTPS address.</param>
-    internal void OpenApplicationLink(Apps source, Uri address)
+    /// <summary>Opens a new website directly from the fixed workspace toolbar.</summary>
+    private void OpenUrl_Click(object sender, RoutedEventArgs e) => PromptWorkspaceUrl();
+
+    /// <summary>Accepts an explicitly entered URL from any active workspace view.</summary>
+    /// <param name="source">Optional originating application, which must still be selected.</param>
+    internal void PromptWorkspaceUrl(Apps? source = null)
+    {
+        if (closing || activeTask is null || (source is not null && !ReferenceEquals(MainContentFrame.Content, source)))
+            return;
+        if (retainedTabs.Values.Count(item => item.Open) >= 32)
+        {
+            Status.Text = "The session tab limit was reached. Close an open or retained view first.";
+            return;
+        }
+        Guid sessionId = focusSessionId;
+        object? previous = MainContentFrame.Content;
+        var dialog = new Window { Title = "Open URL", Width = 560, Height = 320, MinWidth = 320 };
+        var panel = WorkspaceDialog.Heading("Open URL", "Web", "Enter or paste an HTTP or HTTPS address to open in a new workspace tab.");
+        var input = new TextBox { Margin = new Thickness(0, 12, 0, 8), MaxLength = 65536 };
+        System.Windows.Automation.AutomationProperties.SetName(input, "Website address");
+        panel.Children.Add(input);
+        var message = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        panel.Children.Add(message);
+        var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+        var paste = new Button { Content = "Paste", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 0) };
+        WorkspaceIcons.SetGlyph(paste, "Copy");
+        paste.Click += (_, _) =>
+        {
+            try
+            {
+                if (Clipboard.ContainsText())
+                {
+                    input.Text = Clipboard.GetText();
+                    input.CaretIndex = input.Text.Length;
+                    input.Focus();
+                }
+                else
+                    message.Text = "The clipboard does not contain text.";
+            }
+            catch (Exception exception) { message.Text = "Could not read clipboard: " + exception.Message; }
+        };
+        var open = new Button { Content = "Open in workspace", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 0) };
+        WorkspaceIcons.SetGlyph(open, "Web");
+        var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding };
+        WorkspaceIcons.SetGlyph(cancel, "Close");
+        actions.Children.Add(paste);
+        actions.Children.Add(open);
+        actions.Children.Add(cancel);
+        panel.Children.Add(actions);
+        Uri? address = null;
+        open.Click += (_, _) =>
+        {
+            if (!FocusTasks.TryWorkspaceWebUri(input.Text, out address))
+            {
+                message.Text = "Enter a valid HTTP or HTTPS address without embedded credentials.";
+                return;
+            }
+            dialog.DialogResult = true;
+        };
+        dialog.Content = new ScrollViewer { Content = WorkspaceDialog.Surface(panel), Margin = new Thickness(WorkspaceDialog.Outer), VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        dialog.Loaded += (_, _) => input.Focus();
+        if (WorkspaceDialog.Show(dialog, this) != true || address is null || closing ||
+            activeTask is null || focusSessionId != sessionId || !ReferenceEquals(MainContentFrame.Content, previous))
+            return;
+        try { OpenWorkspaceLink(address); }
+        catch (Exception exception) { Status.Text = "Could not open web link: " + exception.Message; }
+    }
+
+    /// <summary>Duplicates a selected browser's current address in an independent tab.</summary>
+    /// <param name="source">Browser initiating the explicit action.</param>
+    internal void DuplicateWorkspacePage(Browser source)
     {
         if (closing || activeTask is null || !ReferenceEquals(MainContentFrame.Content, source))
-            throw new InvalidOperationException("The application tab is no longer selected.");
+            return;
+        if (!FocusTasks.TryWorkspaceWebUri(source.RetainedAddress, out Uri? address) || address is null)
+        {
+            Status.Text = "No valid HTTP or HTTPS address is available to duplicate.";
+            return;
+        }
+        try { OpenWorkspaceLink(address); }
+        catch (Exception exception) { Status.Text = "Could not duplicate page: " + exception.Message; }
+    }
+
+    /// <summary>Creates a retained temporary browser tab using the ordinary workspace lifecycle.</summary>
+    /// <param name="address">Explicitly supplied HTTP(S) address.</param>
+    private void OpenWorkspaceLink(Uri address)
+    {
+        if (closing || activeTask is null)
+            throw new InvalidOperationException("There is no active task.");
         if (retainedTabs.Values.Count(item => item.Open) >= 32)
             throw new InvalidOperationException("The session tab limit was reached.");
-        if (!FocusTasks.TryWebUri(address.AbsoluteUri, out _))
-            throw new InvalidOperationException("Only HTTP and HTTPS links are supported.");
+        if (!FocusTasks.TryWorkspaceWebUri(address.AbsoluteUri, out _))
+            throw new InvalidOperationException("Only HTTP and HTTPS links without embedded credentials are supported.");
         var popup = new Browser(this, address.AbsoluteUri, address.Host, temporary: true);
         string key = Guid.NewGuid().ToString("N");
         var button = CreateToolButton(address.Host, activeTask.BrowserIcon, address.AbsoluteUri);
@@ -2078,6 +2206,7 @@ public partial class MainWindow : Window
         {
             NotebookText.Clear();
             NotebookTask.Text = "";
+            NotebookPreview.Document = new System.Windows.Documents.FlowDocument();
         }
         finally { synchronizingNotebook = false; }
         // Restore every external window while its WPF host still exists, before unloading any view.

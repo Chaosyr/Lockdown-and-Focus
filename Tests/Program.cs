@@ -20,6 +20,19 @@ string executable = Path.Combine(Path.GetTempPath(), "folder, with spaces", "app
 var executableTask = FocusTasks.Parse($"Desktop,[Tool:\"{executable}\"],Read,");
 Check(executableTask.Tasks.Single().Tools.Single().Target == executable, "legacy quoted executable path with comma");
 Check(!FocusTasks.TryWebUri("javascript:alert(1)", out _), "reject non-web schemes");
+Check(FocusTasks.TryWorkspaceWebUri("  https://example.com/page?q=1#source  ", out var workspaceUrl) &&
+    workspaceUrl?.AbsoluteUri == "https://example.com/page?q=1#source", "workspace URL trim and normalization");
+Check(!FocusTasks.TryWorkspaceWebUri("https://user:password@example.com/", out _) &&
+    !FocusTasks.TryWorkspaceWebUri("file:///secret.txt", out _) &&
+    !FocusTasks.TryWorkspaceWebUri("about:blank", out _) &&
+    !FocusTasks.TryWorkspaceWebUri("example.com", out _) &&
+    !FocusTasks.TryWorkspaceWebUri("https://exam\nple.com/", out _), "workspace URL rejects credentials and unsupported input");
+Check(!FocusTasks.TryWorkspaceWebUri("https://example.com/" + new string('a', 65536), out _), "workspace URL rejects excessive input");
+Check(NotebookMarkup.Cells("| A | B\\|C | D |").SequenceEqual(new[] { "A", "B|C", "D" }), "Markdown escaped table pipe");
+Check(new[] { "---", ":---", ":---:", "---:" }.All(NotebookMarkup.IsAlignment) &&
+    !NotebookMarkup.IsAlignment("::---") && !NotebookMarkup.IsAlignment("--"), "Markdown table alignment markers");
+Check(NotebookMarkup.Format("table", "").Contains("| --- | --- | --- |") &&
+    NotebookMarkup.Format("align", ":---") == ":---:" && NotebookMarkup.Format("align", "---:") == "---", "Markdown formatter table defaults and alignment cycle");
 Check(FocusTasks.Parse("Study,\"[Site:https://example.com]\",Read,").Tasks.Count == 1, "quoted tool field");
 var standardNested = FocusTasks.Parse($"Desktop,\"[Tool:\"\"{executable}\"\"]\",Read,");
 Check(standardNested.Tasks.Single().Tools.Single().Target == executable, "standard quoted nested executable");

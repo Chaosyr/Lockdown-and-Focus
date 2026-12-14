@@ -114,3 +114,5 @@ The source repository hosts the extended guides; distributed ZIPs include this R
 Licensed under [SML-1.0.0](https://stoatgames.icu/license-repository/licenses/sml-1-0-0/#content). See [LICENSE.md](LICENSE.md).
 
 Task workspaces also retain tab order and restorable addresses between sessions; use the tab manager or Resume last tab. Native documents require explicit reconnection. See the user guide for local data and restoration limits.
+
+During an active task, **Open URL…** opens a temporary embedded website from any view. The browser Page menu can duplicate the current address. Notebook supports Markdown formatting and an editable source with a live local preview, including pipe tables.

@@ -210,6 +210,22 @@ internal static class FocusTasks
             !string.IsNullOrEmpty(uri.Host);
     }
 
+    /// <summary>Validates an explicitly entered URL suitable for a retained workspace tab.</summary>
+    /// <param name="target">Entered address, optionally surrounded by whitespace.</param>
+    /// <param name="uri">Normalized HTTP(S) address without embedded credentials.</param>
+    /// <returns>True for a supported, bounded address.</returns>
+    internal static bool TryWorkspaceWebUri(string target, out Uri? uri)
+    {
+        uri = null;
+        string address = target.Trim();
+        if (address.Length > 65536 || address.Any(char.IsControl) ||
+            !TryWebUri(address, out Uri? candidate) || candidate is null ||
+            !string.IsNullOrEmpty(candidate.UserInfo) || candidate.AbsoluteUri.Length > 65536)
+            return false;
+        uri = candidate;
+        return true;
+    }
+
     /// <summary>
     /// Splits a record while respecting standard quoted fields and legacy embedded path quotes.
     /// </summary>

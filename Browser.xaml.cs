@@ -379,6 +379,9 @@ public partial class Browser : UserControl, IDisposable
         catch (Exception exception) { Status.Text = "Could not change page zoom: " + exception.Message; }
     }
 
+    /// <summary>Opens the current address in an independent tab without cloning page state.</summary>
+    private void DuplicatePage_Click(object sender, RoutedEventArgs e) => owner.DuplicateWorkspacePage(this);
+
     /// <summary>Copies the visible address only on explicit request; no browsing log is retained.</summary>
     private void CopyAddress_Click(object sender, RoutedEventArgs e)
     {

@@ -394,37 +394,7 @@ public partial class Apps : UserControl, IDisposable
     {
         if (disposed || releasingPermanently || restarting || discovery is not null || Window.GetWindow(this) is not MainWindow workspace)
             return;
-        var dialog = new Window { Owner = workspace, Title = "Open web link", Width = 560, Height = 300, MinWidth = 320 };
-        var panel = WorkspaceDialog.Heading("Open web link", "Web", "Copy the hyperlink from your application, then paste it here. The link opens in a temporary workspace browser tab.");
-        var input = new TextBox { Margin = new Thickness(0, 12, 0, 8) };
-        System.Windows.Automation.AutomationProperties.SetName(input, "HTTP or HTTPS hyperlink");
-        panel.Children.Add(input);
-        var message = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        panel.Children.Add(message);
-        var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
-        var open = new Button { Content = "Open in workspace", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 0) };
-        WorkspaceIcons.SetGlyph(open, "Web");
-        var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding };
-        WorkspaceIcons.SetGlyph(cancel, "Close");
-        actions.Children.Add(open);
-        actions.Children.Add(cancel);
-        panel.Children.Add(actions);
-        Uri? address = null;
-        open.Click += (_, _) =>
-        {
-            if (!FocusTasks.TryWebUri(input.Text.Trim(), out address) || address is null)
-            {
-                message.Text = "Enter a valid HTTP or HTTPS website address.";
-                return;
-            }
-            dialog.DialogResult = true;
-        };
-        dialog.Content = new ScrollViewer { Content = WorkspaceDialog.Surface(panel), Margin = new Thickness(WorkspaceDialog.Outer), VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        dialog.Loaded += (_, _) => input.Focus();
-        if (WorkspaceDialog.Show(dialog, workspace) != true || address is null)
-            return;
-        try { workspace.OpenApplicationLink(this, address); }
-        catch (Exception exception) { Status.Text = "Could not open web link: " + exception.Message; }
+        workspace.PromptWorkspaceUrl(this);
     }
 
     /// <summary>Allows explicit selection of a running instance of the exact configured executable.</summary>

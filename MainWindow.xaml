@@ -62,6 +62,7 @@
             <Border Background="{DynamicResource WorkspaceToolbarBrush}" Margin="0,0,0,8" Padding="0,2">
                 <DockPanel LastChildFill="True">
                     <Button x:Name="TabManagerButton" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="List" Content="Tabs" Click="TabManager_Click" Visibility="Collapsed" Padding="8,4" Margin="4,0,8,0" VerticalAlignment="Center" ToolTip="Search, reorder, open or close workspace tools."/>
+                    <Button x:Name="OpenUrlButton" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Web" Content="Open URL…" Click="OpenUrl_Click" Visibility="Collapsed" Padding="8,4" Margin="4,0,0,0" VerticalAlignment="Center" ToolTip="Open a website in a new workspace tab from any active task view."/>
                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
                         <Button x:Name="ConfigurationTab" Style="{StaticResource WorkspaceTabButton}"
                                 Click="SwitchUser_Click" AutomationProperties.Name="Configuration"
@@ -231,7 +232,19 @@
                             </StackPanel>
                         </DockPanel>
                         <TextBlock x:Name="NotebookTask" TextWrapping="Wrap" Margin="0,8,0,4" Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
-                        <TextBlock Text="Work and take notes side by side. Notes are stored locally for this task." TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <TextBlock Text="Markdown notes are stored locally for this task." TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <WrapPanel Margin="0,0,0,6">
+                            <CheckBox x:Name="NotebookPreviewMode" Content="Live preview" Click="NotebookMode_Click" Margin="0,0,8,4" ToolTip="Show formatted Markdown alongside the editable source."/>
+                            <Button Content="B" Tag="bold" FontWeight="Bold" Click="NotebookFormat_Click" ToolTip="Bold selection" AutomationProperties.Name="Bold"/>
+                            <Button Content="I" Tag="italic" FontStyle="Italic" Click="NotebookFormat_Click" ToolTip="Italic selection" AutomationProperties.Name="Italic"/>
+                            <Button Content="H" Tag="heading" Click="NotebookFormat_Click" ToolTip="Heading" AutomationProperties.Name="Heading"/>
+                            <Button Content="•" Tag="list" Click="NotebookFormat_Click" ToolTip="Bullet list" AutomationProperties.Name="Bullet list"/>
+                            <Button Content="☐" Tag="task" Click="NotebookFormat_Click" ToolTip="Checklist item" AutomationProperties.Name="Checklist item"/>
+                            <Button Content="Code" Tag="code" Click="NotebookFormat_Click" ToolTip="Inline code"/>
+                            <Button Content="Link" Tag="link" Click="NotebookFormat_Click" ToolTip="Markdown link"/>
+                            <Button Content="Table" Tag="table" Click="NotebookFormat_Click" ToolTip="Insert a Markdown table"/>
+                            <Button Content="Align" Tag="align" Click="NotebookFormat_Click" ToolTip="Cycle the alignment marker on a selected table separator cell"/>
+                        </WrapPanel>
                     </StackPanel>
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                         <TextBlock x:Name="NotebookStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,6"/>
@@ -241,9 +254,20 @@
                             <Button local:WorkspaceIcons.Glyph="Add" Content="Quick capture…" Click="QuickCapture_Click" Padding="8,5" Margin="0,0,0,4"/>
                         </WrapPanel>
                     </StackPanel>
-                    <TextBox x:Name="NotebookText" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="100000"
-                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Top"
-                             TextChanged="NotebookText_Changed" AutomationProperties.Name="Task notebook" Padding="8"/>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition x:Name="NotebookPreviewRow" Height="0"/>
+                        </Grid.RowDefinitions>
+                        <TextBox x:Name="NotebookText" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="100000"
+                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Top"
+                                 TextChanged="NotebookText_Changed" AutomationProperties.Name="Task notebook Markdown source" Padding="8"/>
+                        <GridSplitter x:Name="NotebookPreviewSplitter" Grid.Row="1" Height="6" HorizontalAlignment="Stretch" ResizeDirection="Rows"
+                                      ResizeBehavior="PreviousAndNext" Visibility="Collapsed" Background="{DynamicResource WorkspaceSeparatorBrush}" AutomationProperties.Name="Resize Markdown preview"/>
+                        <FlowDocumentScrollViewer x:Name="NotebookPreview" Grid.Row="2" Visibility="Collapsed" IsToolBarVisible="False"
+                                                  VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Formatted notebook preview"/>
+                    </Grid>
                 </DockPanel>
             </Border>
         </Grid>

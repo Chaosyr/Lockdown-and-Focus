@@ -187,3 +187,9 @@ Each task now retains its toolbar order, open resource descriptors, temporary br
 The resource strip supports left/right touchpad gestures delivered as Windows horizontal wheel messages, horizontal tilt wheels, ordinary/Shift+mouse wheel over the strip and horizontal touch panning. Small wheel movements scroll proportionally. Fixed navigation and the Tabs manager stay stationary; scrolling does not change the selected tool or tab order. Driver-specific gestures must be delivered to the workspace; use the scrollbar or Shift+wheel if necessary.
 
 Website tabs display the current page's actual favicon from WebView2 when available. Previously observed origin icons are cached locally (up to 128 icons); unvisited pages use the configured icon or globe until opened. Drag the separator to the right of a resource tab to resize it between 96 and 640 DIP; double-click the separator to return to automatic sizing (up to 260 DIP). Widths are retained with task tab order. Drag the tab itself to reorder.
+
+### Universal URL and Markdown notebook
+
+**Open URL…** is fixed beside Tabs during an active task. Enter an absolute HTTP(S) address or use Paste explicitly. The existing application link action opens the same dialog. The browser Page menu can duplicate the current page address, not its forms or history. Temporary tabs use the normal retention and release behavior.
+
+Notebook **Live preview** displays formatted Markdown below the editable source. Use the formatting buttons on a selection, or insert starter text. Table inserts three columns with plain `---` separators; select an individual separator and use Align to cycle `---`, `:---`, `:---:`, `---:` and back. Default and left align left; centered and right markers align each column accordingly. Links remain inert, and no images or HTML execute. The preview is a common Markdown subset, not a complete CommonMark implementation or WYSIWYG editor. Copy and local retention preserve the raw source.

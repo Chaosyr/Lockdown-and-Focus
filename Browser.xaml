@@ -25,6 +25,7 @@
                         <MenuItem local:WorkspaceIcons.Glyph="Refresh" x:Name="ZoomResetItem" Header="Reset zoom" Click="ZoomReset_Click" IsEnabled="False"/>
                         <Separator/>
                         <MenuItem local:WorkspaceIcons.Glyph="Copy" Header="Copy page address" Click="CopyAddress_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Add" Header="Duplicate page in new tab" Click="DuplicatePage_Click"/>
                     </MenuItem>
                 </Menu>
 
