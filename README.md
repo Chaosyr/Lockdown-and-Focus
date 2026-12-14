@@ -6,7 +6,7 @@ A Windows personal focus workspace for studying, reading and working with a cura
 
 This revision restores the **fullscreen focus workspace and typed exit verification** as the normal workflow. It is not a tamper-resistant examination browser or Windows kiosk: Windows shortcuts, accessibility features and Task Manager remain available. An independent Emergency exit button and Ctrl+Shift+F12 when the WPF workspace has focus remain available. No global keyboard hooks or automatic startup are installed.
 
-Compatible desktop application windows are embedded in a dedicated WPF native host only after an explicit launch. The host checks process identity, does not acquire existing apps by name, and restores original parent, style and placement when switching tabs or closing normally. Single-instance launchers, elevated apps, separate-process windows, DPI differences and modern app architectures may prevent embedding. Save work before using experimental hosting; process crashes cannot guarantee native window restoration.
+Compatible desktop application windows are embedded in a dedicated WPF native host only after an explicit launch. The host checks process identity, does not acquire existing apps by name, and attempts to restore original parent, style and placement when switching tabs or closing normally. Single-instance launchers, elevated apps, separate-process windows, DPI differences and modern app architectures may prevent embedding. Save work before using experimental hosting; process crashes cannot guarantee native window restoration.
 
 ## Getting started
 

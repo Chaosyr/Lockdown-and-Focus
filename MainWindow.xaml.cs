@@ -212,8 +212,19 @@ public partial class MainWindow : Window
     {
         ShowView(null);
         foreach (var entry in tabs.Values)
-            if (entry.View is IDisposable disposable)
+        {
+            if (entry.View is not IDisposable disposable)
+                continue;
+            try
+            {
                 disposable.Dispose();
+            }
+            catch (Exception exception)
+            {
+                // Cleanup failures must not veto emergency recovery or prevent other tabs from being released.
+                Debug.WriteLine("Workspace tab cleanup: " + exception.Message);
+            }
+        }
         tabs.Clear();
         WhitelistIcons.Children.Clear();
     }
@@ -255,7 +266,10 @@ public partial class MainWindow : Window
             return;
         ShowView(null);
         if (match.Value.View is IDisposable disposable)
-            disposable.Dispose();
+        {
+            try { disposable.Dispose(); }
+            catch (Exception exception) { Status.Text = "Tab cleanup: " + exception.Message; }
+        }
         tabs.Remove(match.Key);
         // Configured tool buttons can reopen their view; popup buttons belong only to the closed tab.
         if (match.Value.View is Browser browser && browser.IsPopup)

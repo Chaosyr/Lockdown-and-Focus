@@ -187,7 +187,7 @@ public partial class Browser : UserControl, IDisposable
                 style.id = id;
                 style.textContent =
                     'html { background-color: #fff !important; filter: invert(1) hue-rotate(180deg) !important; }' +
-                    'img, video, canvas, picture { filter: invert(1) hue-rotate(180deg) !important; }' +
+                    'img, video, canvas { filter: invert(1) hue-rotate(180deg) !important; }' +
                     'html { min-height: 100%; }';
                 (document.head || document.documentElement).appendChild(style);
             })();
