@@ -338,6 +338,9 @@
                         </WrapPanel>
                     </StackPanel>
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                        <TextBlock x:Name="NotebookCounts" Text="0 words · 0 chars · 0 paragraphs" TextWrapping="Wrap" Margin="0,0,0,3"
+                                   FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
+                                   AutomationProperties.Name="Notebook text statistics"/>
                         <TextBlock x:Name="NotebookStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,6"/>
                         <WrapPanel>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Save" Content="Save now" Click="NotebookSave_Click" Padding="8,5" Margin="0,0,6,4"/>
@@ -353,7 +356,8 @@
                         </Grid.RowDefinitions>
                         <TextBox x:Name="NotebookText" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="100000"
                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Top"
-                                 TextChanged="NotebookText_Changed" AutomationProperties.Name="Task notebook Markdown source" Padding="8"/>
+                                 TextChanged="NotebookText_Changed" SelectionChanged="NotebookSelection_Changed"
+                                 AutomationProperties.Name="Task notebook Markdown source" Padding="8"/>
                         <GridSplitter x:Name="NotebookPreviewSplitter" Grid.Row="1" Height="6" HorizontalAlignment="Stretch" ResizeDirection="Rows"
                                       ResizeBehavior="PreviousAndNext" Visibility="Collapsed" Background="{DynamicResource WorkspaceSeparatorBrush}" AutomationProperties.Name="Resize Markdown preview"/>
                         <FlowDocumentScrollViewer x:Name="NotebookPreview" Grid.Row="2" Visibility="Collapsed" IsToolBarVisible="False" MinZoom="50" MaxZoom="200"

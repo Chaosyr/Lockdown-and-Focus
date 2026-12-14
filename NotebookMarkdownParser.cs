@@ -84,6 +84,25 @@ internal static class NotebookMarkdownParser
         return string.Join("\n", lines);
     }
 
+    /// <summary>Counts parsed paragraphs, including prose inside lists and quotes but excluding headings, code and tables.</summary>
+    /// <param name="source">Notebook Markdown or a source selection.</param>
+    /// <returns>Number of nonempty Markdown paragraph blocks.</returns>
+    internal static int ParagraphCount(string source) => CountParagraphBlocks(Parse(source).Document);
+
+    /// <summary>Counts prose paragraph blocks recursively without counting table-cell content as paragraphs.</summary>
+    private static int CountParagraphBlocks(ContainerBlock container)
+    {
+        int count = 0;
+        foreach (Block block in container)
+        {
+            if (block is ParagraphBlock)
+                count++;
+            else if (block is ContainerBlock nested && block is not Table)
+                count += CountParagraphBlocks(nested);
+        }
+        return count;
+    }
+
     /// <summary>One top-level Markdown heading and its original zero-based source line.</summary>
     internal sealed record OutlineHeading(int Line, int Level, string Text)
     {

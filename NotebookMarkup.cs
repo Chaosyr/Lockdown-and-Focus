@@ -1,8 +1,33 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
 namespace Lockdown_and_Focus;
 
 /// <summary>Pure formatting and pipe-table helpers shared by the notebook editor and renderer.</summary>
 internal static class NotebookMarkup
 {
+    /// <summary>Word tokens with optional internal apostrophes and hyphens; standalone formatting punctuation is ignored.</summary>
+    private static readonly Regex WordPattern = new(@"[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’\-][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*", RegexOptions.NonBacktracking);
+
+    /// <summary>Local source statistics, with a Markdown-aware paragraph count.</summary>
+    internal readonly record struct TextCounts(int Words, int Characters, int NonWhitespaceCharacters, int Paragraphs);
+
+    /// <summary>Counts word tokens, Unicode text elements and parsed prose paragraphs in the source or selection.</summary>
+    /// <param name="source">Complete notebook source or selected text.</param>
+    /// <returns>Source counts (including formatting in character counts), with headings, code and table cells excluded from paragraph counts.</returns>
+    internal static TextCounts CountText(string source)
+    {
+        int characters = 0, nonWhitespace = 0;
+        for (int offset = 0; offset < source.Length;)
+        {
+            characters++;
+            if (!char.IsWhiteSpace(source, offset))
+                nonWhitespace++;
+            offset += StringInfo.GetNextTextElementLength(source.AsSpan(offset));
+        }
+        return new TextCounts(WordPattern.Count(source), characters, nonWhitespace, NotebookMarkdownParser.ParagraphCount(source));
+    }
+
     /// <summary>Formats a selection or inserts a starter example when no text is selected.</summary>
     internal static string Format(string operation, string selection)
     {

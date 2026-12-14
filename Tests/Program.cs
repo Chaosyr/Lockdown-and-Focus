@@ -38,6 +38,18 @@ Check(!(planCheckpoint with { DefinitionOfDone = new string('x', 4001) }).IsVali
 var pinned = new RetainedWorkspaceTab("configured", "Read", "https://example.com", false) { Pinned = true };
 Check(System.Text.Json.JsonSerializer.Deserialize<RetainedWorkspaceTab>(System.Text.Json.JsonSerializer.Serialize(pinned))?.Pinned == true &&
     !(new RetainedWorkspace(Enumerable.Repeat(pinned, 4).ToArray(), -1)).IsValid, "pin round trip and limit");
+var emptyNotebookCounts = NotebookMarkup.CountText("");
+Check(emptyNotebookCounts == new NotebookMarkup.TextCounts(0, 0, 0, 0), "empty notebook statistics");
+var plainNotebookCounts = NotebookMarkup.CountText("Hello world");
+Check(plainNotebookCounts == new NotebookMarkup.TextCounts(2, 11, 10, 1), "plain notebook statistics");
+var unicodeNotebookCounts = NotebookMarkup.CountText("e\u0301 😀");
+Check(unicodeNotebookCounts.Characters == 3 && unicodeNotebookCounts.NonWhitespaceCharacters == 2 && unicodeNotebookCounts.Words == 1,
+    "Unicode notebook character clusters and whitespace");
+Check(NotebookMarkup.CountText("**Well-being** isn't ---").Words == 2, "notebook words exclude standalone Markdown markers");
+Check(NotebookMarkdownParser.ParagraphCount("# Heading\r\n\r\nFirst line\r\nwrapped line\r\n\r\nSecond paragraph\r\n\r\n> Quoted paragraph\r\n\r\n- List item\r\n\r\n| A | B |\r\n| --- | --- |\r\n| x | y |\r\n\r\n~~~\r\ncode\r\n~~~") == 4,
+    "Markdown paragraph statistics exclude headings, tables and code");
+Check(NotebookMarkup.CountText(" \r\n\t").Characters == 3 && NotebookMarkup.CountText(" \r\n\t").NonWhitespaceCharacters == 0,
+    "notebook whitespace and CRLF character clusters");
 var sample = FocusTasks.Parse(FocusTasks.Example);
 Check(sample.Tasks.Count == 2 && sample.Problems.Count == 0, "sample tasks");
 var quoted = FocusTasks.Parse("Study,[Dictionary:https://example.com],\"Read, then write\",");

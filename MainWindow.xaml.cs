@@ -50,6 +50,9 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer notebookSaveTimer = new() { Interval = TimeSpan.FromMilliseconds(750) };
     /// <summary>Guards synchronization of retained notes into the editor.</summary>
     private bool synchronizingNotebook;
+    /// <summary>Source and total statistics cached until the notebook text changes.</summary>
+    private string? notebookCountSource;
+    private NotebookMarkup.TextCounts notebookTotalCounts;
     /// <summary>Preferred sidebar width for this workspace instance, in device-independent pixels.</summary>
     private double notebookWidth = 340;
     /// <summary>Pointer coordinate in the stationary workspace grid at the beginning of a divider drag.</summary>
@@ -1095,6 +1098,7 @@ public partial class MainWindow : Window
                 NotebookText.Text = value;
         }
         finally { synchronizingNotebook = false; }
+        RefreshNotebookCounts();
         RefreshNotebookPreview();
         UpdateNotebookStatus();
     }
@@ -1111,8 +1115,48 @@ public partial class MainWindow : Window
         taskCheckpointPending = true;
         notebookSaveTimer.Stop();
         notebookSaveTimer.Start();
+        RefreshNotebookCounts();
         RefreshNotebookPreview();
         UpdateNotebookStatus();
+    }
+
+    /// <summary>Updates selected-text statistics without saving notes or recreating the preview.</summary>
+    private void NotebookSelection_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!synchronizingNotebook && !closing && activeTask is not null)
+            RefreshNotebookCounts();
+    }
+
+    /// <summary>Displays live total or selected/total counts, independently of checkpoint storage.</summary>
+    private void RefreshNotebookCounts()
+    {
+        if (NotebookCounts is null || NotebookText is null)
+            return;
+        try
+        {
+            string source = NotebookText.Text;
+            if (!string.Equals(notebookCountSource, source, StringComparison.Ordinal))
+            {
+                notebookTotalCounts = NotebookMarkup.CountText(source);
+                notebookCountSource = source;
+            }
+            var total = notebookTotalCounts;
+            string tooltip = $"Whole note: {total.Words:N0} words · {total.Characters:N0} characters ({total.NonWhitespaceCharacters:N0} excluding whitespace) · {total.Paragraphs:N0} paragraphs.";
+            if (NotebookText.SelectionLength > 0)
+            {
+                var selected = NotebookMarkup.CountText(NotebookText.SelectedText);
+                NotebookCounts.Text = $"{selected.Words:N0}/{total.Words:N0} words · {selected.Characters:N0}/{total.Characters:N0} chars · {selected.Paragraphs:N0}/{total.Paragraphs:N0} paragraphs";
+                tooltip += $"\nSelection: {selected.Words:N0} words · {selected.Characters:N0} characters ({selected.NonWhitespaceCharacters:N0} excluding whitespace) · {selected.Paragraphs:N0} paragraphs.";
+            }
+            else
+                NotebookCounts.Text = $"{total.Words:N0} words · {total.Characters:N0} chars · {total.Paragraphs:N0} paragraphs";
+            NotebookCounts.ToolTip = tooltip + "\nCounts use raw Markdown source. Characters include formatting and whitespace, with combined Unicode characters counted as one. Paragraphs are parsed prose blocks (including lists and quotes, excluding headings, code and tables). Selection is parsed independently.";
+        }
+        catch (Exception exception)
+        {
+            NotebookCounts.Text = "Text counts unavailable.";
+            NotebookCounts.ToolTip = exception.Message;
+        }
     }
 
     /// <summary>Shows or hides notebook search without changing the selected resource.</summary>
@@ -2584,6 +2628,8 @@ public partial class MainWindow : Window
             NotebookPreview.Document = new System.Windows.Documents.FlowDocument();
         }
         finally { synchronizingNotebook = false; }
+        notebookCountSource = null;
+        RefreshNotebookCounts();
         // Restore every external window while its WPF host still exists, before unloading any view.
         foreach (var application in tabs.Values.Select(entry => entry.View).OfType<Apps>().Distinct())
         {
