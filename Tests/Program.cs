@@ -408,3 +408,10 @@ try
     Check(!new RetainedWorkspace(savedTabs.Tabs, 1).IsValid, "closed tab cannot be resume target");
 }
 finally { if (Directory.Exists(retainedWorkspaceRoot)) Directory.Delete(retainedWorkspaceRoot, true); }
+
+// Native wheel messages preserve signed partial detents and virtual-screen coordinates.
+Check(ToolbarScrollMath.HighWord(0xffe20000L) == -30 && ToolbarScrollMath.HighWord(0x001e0000L) == 30, "signed horizontal wheel delta");
+Check(ToolbarScrollMath.LowWord(0x0032ff9cL) == -100 && ToolbarScrollMath.HighWord(0x0032ff9cL) == 50, "signed screen coordinates");
+Check(ToolbarScrollMath.Distance(30) == 12 && ToolbarScrollMath.Distance(-120) == -48, "partial wheel distance and direction");
+Check(ToolbarScrollMath.Offset(10, -48, 200) == 0 && ToolbarScrollMath.Offset(190, 48, 200) == 200, "horizontal scroll bounded at edges");
+Check(ToolbarScrollMath.Offset(50, ToolbarScrollMath.Distance(15), 200) == 56 && ToolbarScrollMath.Offset(0, 48, 0) == 0, "fractional delta and nonoverflow behavior");

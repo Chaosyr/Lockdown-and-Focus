@@ -84,7 +84,8 @@
                                 Background="{DynamicResource WorkspaceSeparatorBrush}" Visibility="{Binding Visibility, ElementName=WhitelistIcons}"/>
                     </StackPanel>
                     <ScrollViewer x:Name="TaskToolbarScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
-                                  HorizontalContentAlignment="Center" Margin="0,0,8,0" AutomationProperties.Name="Task resources">
+                                  HorizontalContentAlignment="Center" Margin="0,0,8,0" PanningMode="HorizontalOnly" CanContentScroll="False"
+                                  AutomationProperties.Name="Task resources" ToolTip="Scroll sideways with a touchpad, horizontal wheel, or Shift+mouse wheel." >
                         <Grid MinWidth="{Binding ViewportWidth, ElementName=TaskToolbarScroll}">
                             <StackPanel x:Name="WhitelistIcons" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                         </Grid>

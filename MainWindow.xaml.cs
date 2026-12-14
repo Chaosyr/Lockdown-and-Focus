@@ -22,6 +22,8 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, (UserControl View, Button Button)> tabs = new(StringComparer.Ordinal);
     /// <summary>Session-local order of configured and temporary tool buttons.</summary>
     private readonly ToolbarTabOrder toolbarOrder;
+    /// <summary>Local horizontal wheel and touchpad support for the resource strip.</summary>
+    private readonly ToolbarHorizontalScroll toolbarScroll;
     /// <summary>Authoritative retained descriptors, keyed by the existing toolbar button.</summary>
     private readonly Dictionary<Button, RetainedWorkspaceTab> retainedTabs = new();
     /// <summary>Last selected resource, including a lazily restored entry.</summary>
@@ -118,6 +120,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         toolbarOrder = new ToolbarTabOrder(WhitelistIcons, TaskToolbarScroll, () => { refreshLandingResources?.Invoke(); SaveRetainedTabs(); });
+        toolbarScroll = new ToolbarHorizontalScroll(this, TaskToolbarScroll);
         notebookSaveTimer.Tick += (_, _) =>
         {
             notebookSaveTimer.Stop();
@@ -163,6 +166,7 @@ public partial class MainWindow : Window
             closing = true;
             timer.Stop();
             notebookSaveTimer.Stop();
+            toolbarScroll.Dispose();
             SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
             keyboardHook.Dispose();
             Application.Current.SessionEnding -= OnSessionEnding;
