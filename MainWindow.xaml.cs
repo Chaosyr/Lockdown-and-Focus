@@ -125,8 +125,24 @@ public partial class MainWindow : Window
     private void RefreshSessionIndicators()
     {
         TimeSpan elapsed = session.Elapsed;
-        SessionTime.Text = session.IsRunning ? $"Elapsed: {(long)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}" : "No active session";
-        SessionTime.ToolTip = session.IsRunning ? $"Non-break elapsed: {elapsed - breaks.TotalAt(elapsed):g}. Break time: {breaks.TotalAt(elapsed):g}. Not verified activity." : null;
+        TimeSpan breakTime = breaks.TotalAt(elapsed);
+        bool onBreak = breaks.Started is not null;
+        SessionTime.Text = !session.IsRunning ? "No active session" : onBreak
+            ? $"Break {ClockText(elapsed - breaks.Started.GetValueOrDefault())}"
+            : $"Interval {ClockText(breaks.IntervalAt(elapsed))}";
+        SessionTime.ToolTip = session.IsRunning
+            ? $"Session elapsed: {ClockText(elapsed)}\nNon-break elapsed: {ClockText(elapsed - breakTime)}\nRecorded breaks: {ClockText(breakTime)}\nCurrent working interval: {ClockText(breaks.IntervalAt(elapsed))}\nThese are elapsed durations, not verified activity." : null;
+        SessionState.Visibility = activeTask is null ? Visibility.Collapsed : Visibility.Visible;
+        string state = onBreak ? "On break" : "Session active";
+        if (!FocusRestrictionsEnabled)
+            state += " · Restrictions released";
+        if (SessionState.Text != state)
+            SessionState.Text = state;
+        SessionState.ToolTip = onBreak ? "Your working interval is paused. Resume whenever you are ready." :
+            "Your task is active. Optional restrictions, if not released, apply according to the existing session settings.";
+        EditNextActionButton.Visibility = workspacePreferences.ShowNextAction && activeTask is not null ? Visibility.Visible : Visibility.Collapsed;
+        EditNextActionButton.Content = string.IsNullOrWhiteSpace(progress.NextAction) ? "Set next action…" : "Edit next action…";
+        RefocusButton.Visibility = activeTask is null ? Visibility.Collapsed : Visibility.Visible;
         string next = progress.NextAction;
         if (string.IsNullOrWhiteSpace(next))
             next = companion.Steps.FirstOrDefault(step => !step.Completed)?.Text ?? "";
@@ -143,6 +159,8 @@ public partial class MainWindow : Window
         QuickDecrementButton.IsEnabled = progress.Completed > 0;
         RefreshProgressStrip();
         RefreshHistoryIndicator();
+        HistoryButton.Visibility = compactView && activeTask is not null && MainContentFrame.Content is UserControl currentView &&
+            tabs.Values.Any(entry => ReferenceEquals(entry.View, currentView)) && historyError is null ? Visibility.Collapsed : Visibility.Visible;
         ProgressButton.IsEnabled = activeTask is not null;
         BreakButton.IsEnabled = activeTask is not null;
         BreakButton.Content = breaks.Ends is TimeSpan end ? (end > session.Elapsed ? $"Resume ({(int)Math.Ceiling((end - session.Elapsed).TotalMinutes)} min)" : "Resume (break elapsed)") :
@@ -155,6 +173,93 @@ public partial class MainWindow : Window
             (string.IsNullOrWhiteSpace(progress.NextAction) ? "Progress, checklist, parking lot and break preferences." : "Next: " + progress.NextAction) +
             (companion.Steps.Length > 0 ? $"\nChecklist: {companion.CompletedSteps}/{companion.Steps.Length}" : "") +
             (progress.Target > 0 ? $"\nProgress: {progress.Completed}/{progress.Target} {progress.Unit}" : "");
+    }
+
+    /// <summary>Formats elapsed time without wrapping hours after a day.</summary>
+    /// <param name="duration">Nonnegative elapsed duration.</param>
+    /// <returns>Hours, minutes and seconds.</returns>
+    private static string ClockText(TimeSpan duration) =>
+        FocusHistoryTotals.FormatDuration((long)Math.Max(0, duration.TotalSeconds));
+
+    /// <summary>Shows a voluntary starting point without automatically opening any configured resource.</summary>
+    private void ShowSessionLanding()
+    {
+        if (activeTask is null)
+            return;
+        var panel = new StackPanel { MaxWidth = 680, Margin = new Thickness(16), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        panel.Children.Add(new TextBlock { Text = "Ready to focus", FontSize = 28, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(new TextBlock { Text = "Choose the resource you need, or set one concrete action to get started. Planning is optional.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 16) });
+        var actions = new WrapPanel();
+        var objective = new Button { Content = "Set next action…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        objective.Click += EditNextAction_Click;
+        actions.Children.Add(objective);
+        var plan = new Button { Content = "Focus tools…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        plan.Click += Progress_Click;
+        actions.Children.Add(plan);
+        panel.Children.Add(actions);
+        if (WhitelistIcons.Children.OfType<Button>().Any())
+        {
+            panel.Children.Add(new TextBlock { Text = "Open a task resource", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 8) });
+            var resources = new WrapPanel();
+            foreach (Button tool in WhitelistIcons.Children.OfType<Button>())
+            {
+                string name = System.Windows.Automation.AutomationProperties.GetName(tool);
+                var shortcut = new Button { Content = name, ToolTip = tool.ToolTip, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+                shortcut.Click += (_, _) => tool.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, tool));
+                resources.Children.Add(shortcut);
+            }
+            panel.Children.Add(resources);
+        }
+        else
+            panel.Children.Add(new TextBlock { Text = "No tools are needed. You can work directly on your task.", TextWrapping = TextWrapping.Wrap });
+        ShowView(new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+    }
+
+    /// <summary>Edits only the immediate objective, preserving goals, reminders and checklist state.</summary>
+    private void EditNextAction_Click(object sender, RoutedEventArgs e)
+    {
+        if (activeTask is null)
+            return;
+        var dialog = new Window { Title = "Next action", Width = 480, MinWidth = 320,
+            SizeToContent = SizeToContent.Height, MaxHeight = SystemParameters.WorkArea.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
+        var panel = new StackPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+        panel.Children.Add(new TextBlock { Text = "What is the next concrete thing you want to do? Leave blank to use the next unchecked checklist step.", TextWrapping = TextWrapping.Wrap });
+        var input = new TextBox { Text = progress.NextAction, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true,
+            MinHeight = 64, MaxHeight = 160, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 8, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(input, "Immediate objective");
+        panel.Children.Add(input);
+        var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
+        var save = new Button { Content = "Apply", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 0) };
+        save.Click += (_, _) => dialog.DialogResult = true;
+        actions.Children.Add(save);
+        actions.Children.Add(new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding });
+        panel.Children.Add(actions);
+        dialog.Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        dialog.Loaded += (_, _) => { input.Focus(); input.SelectAll(); };
+        if (WorkspaceDialog.Show(dialog, this) != true)
+            return;
+        progress = progress with { NextAction = input.Text.Trim() };
+        SaveHistoryCheckpoint();
+        RefreshSessionIndicators();
+    }
+
+    /// <summary>Offers a brief reorientation without restarting the task, changing restrictions or forcing a break to end.</summary>
+    private void Refocus_Click(object sender, RoutedEventArgs e)
+    {
+        if (activeTask is null)
+            return;
+        string next = string.IsNullOrWhiteSpace(progress.NextAction)
+            ? companion.Steps.FirstOrDefault(step => !step.Completed)?.Text ?? "Choose one small action."
+            : progress.NextAction;
+        string message = Personalize(activeTask.TaskName) + "\n\nNext: " + next +
+            (breaks.Started is not null ? "\n\nYour voluntary break remains active until you resume." : "");
+        if (!FocusDialog.Confirm(this, message, "Return to your task"))
+            return;
+        if (lastTool is not null && tabs.Values.Any(entry => ReferenceEquals(entry.View, lastTool)))
+            ShowView(lastTool);
+        else
+            ShowSessionLanding();
     }
 
     /// <summary>Displays recorded goal and checklist progress independently of actual activity.</summary>
@@ -187,6 +292,7 @@ public partial class MainWindow : Window
         FitInstructionText(compact);
         ToolbarHelper.Visibility = !compact && workspacePreferences.ShowHelper ? Visibility.Visible : Visibility.Collapsed;
         MainContentFrame.Margin = new Thickness(compact ? Math.Min(4, workspacePreferences.ContentMargin) : workspacePreferences.ContentMargin);
+        HistoryButton.Visibility = compact && historyError is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     /// <summary>Fits the personalized instructions to the actual layout width using WPF text metrics.</summary>
@@ -653,12 +759,11 @@ public partial class MainWindow : Window
         InstructionsTitle.Text = "Your Task: " + Personalize(task.TaskName);
         InstructionsTextBlock.Text = Personalize(task.Instructions);
         ApplyCompactLayout();
-        ShowView(new TextBlock
-        {
-            Text = task.Tools.Count == 0 ? "No tools are needed. Your task is ready." : "Choose a tool from the workspace bar.",
-            TextWrapping = TextWrapping.Wrap, FontSize = 20, HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center
-        });
+        if (lastTool is not null && tabs.Values.Any(entry => ReferenceEquals(entry.View, lastTool)))
+            ShowView(lastTool);
+        else
+            ShowSessionLanding();
+        RefreshSessionIndicators();
         Status.Text = keyboardProblem is null ? "Focus session active. Both typed exit prompts and Windows recovery remain available." :
             "Focus session active, but keyboard filtering failed: " + keyboardProblem;
         if (historyProblem is not null)
@@ -756,6 +861,7 @@ public partial class MainWindow : Window
             if (entry.View is Browser browser)
                 browser.ApplyFocusRestrictions();
         Status.Text = "Optional keyboard and browser restrictions disabled for this session. Both typed exit prompts and Windows recovery remain available.";
+        RefreshSessionIndicators();
     }
 
     /// <summary>Opens a configured tool, retaining an existing browser view when possible.</summary>
