@@ -1,0 +1,272 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Threading;
+
+namespace Lockdown_and_Focus;
+
+/// <summary>
+/// Experimental interactive presentation through a region opening in our own workspace.
+/// The selected application remains a normal independent top-level window.
+/// </summary>
+/// <remarks>Never forwards input, changes foreign styles or ownership, or continually enforces foreground or stacking.</remarks>
+internal sealed class VirtualWindowPresentation : IDisposable
+{
+    private const uint NoActivate = 0x0010;
+    private const uint NoZOrder = 0x0004;
+    private const uint NoOwnerZOrder = 0x0200;
+    private const int Topmost = 0x00000008;
+    private readonly Window workspace;
+    private readonly FrameworkElement area;
+    private readonly IntPtr workspaceHandle;
+    private readonly IntPtr target;
+    private readonly int processId;
+    private readonly Action<string> stopped;
+    private readonly DispatcherTimer timer;
+    private readonly Bounds original;
+    private Bounds aligned;
+    private Bounds workspaceBounds;
+    private bool moved;
+    private bool regionOpen;
+    private bool disposed;
+
+    /// <summary>Aligns one explicitly selected independent window with the workspace presentation area.</summary>
+    /// <param name="workspace">Own WPF workspace.</param>
+    /// <param name="area">Rectangular presentation area inside the workspace.</param>
+    /// <param name="target">Verified independent native window.</param>
+    /// <param name="processId">Expected target process identifier.</param>
+    /// <param name="stopped">UI notification after alignment stops.</param>
+    internal VirtualWindowPresentation(Window workspace, FrameworkElement area, IntPtr target, int processId, Action<string> stopped)
+    {
+        this.workspace = workspace;
+        this.area = area;
+        this.target = target;
+        this.processId = processId;
+        this.stopped = stopped;
+        workspaceHandle = new WindowInteropHelper(workspace).Handle;
+        timer = new DispatcherTimer(DispatcherPriority.Normal, workspace.Dispatcher) { Interval = TimeSpan.FromMilliseconds(150) };
+        timer.Tick += CheckAlignment;
+
+        if (workspaceHandle == IntPtr.Zero || GetWindowThreadProcessId(workspaceHandle, out uint owner) == 0 ||
+            owner != (uint)Environment.ProcessId || !IsNormalTarget() ||
+            GetForegroundWindow() != workspaceHandle)
+            throw new InvalidOperationException("Start alignment from the workspace with a normal, restored application window.");
+
+        if (!CompatibleDpi() || IsTopmost(workspaceHandle) || IsTopmost(target))
+            throw new NotSupportedException("Virtual embedding requires matching DPI awareness and non-topmost windows.");
+
+        IntPtr existing = CreateRectRgn(0, 0, 0, 0);
+        if (existing == IntPtr.Zero)
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        try
+        {
+            // A preexisting region could be owned by another presentation or window customization.
+            if (GetWindowRgn(workspaceHandle, existing) != 0)
+                throw new NotSupportedException("The workspace already has a custom window region.");
+        }
+        finally { DeleteObject(existing); }
+
+        original = ReadBounds(target);
+        try
+        {
+            Align(initial: true);
+            timer.Start();
+            workspace.Closing += WorkspaceClosing;
+        }
+        catch
+        {
+            try { Dispose(); }
+            catch (Exception exception) { System.Diagnostics.Debug.WriteLine("Virtual alignment recovery: " + exception.Message); }
+            throw;
+        }
+    }
+
+    /// <summary>Checks the exact window identity and normal, usable top-level state.</summary>
+    private bool IsNormalTarget() => RunningApplications.IsCandidate(target, processId) &&
+        IsWindowEnabled(target) && !IsIconic(target) && !IsZoomed(target) && !IsTopmost(target);
+
+    /// <summary>Checks DPI awareness without changing either process's awareness.</summary>
+    private bool CompatibleDpi() => AreDpiAwarenessContextsEqual(GetWindowDpiAwarenessContext(workspaceHandle),
+        GetWindowDpiAwarenessContext(target)) && GetDpiForWindow(workspaceHandle) == GetDpiForWindow(target);
+
+    /// <summary>Measures the requested area in screen pixels and validates it is safely inside the workspace.</summary>
+    private (Bounds Area, Bounds Workspace) Measure()
+    {
+        if (!area.IsLoaded || !area.IsVisible || workspace.WindowState == WindowState.Minimized ||
+            area.ActualWidth <= 0 || area.ActualHeight <= 0)
+            throw new InvalidOperationException("The presentation area is unavailable.");
+        var first = area.PointToScreen(new Point(0, 0));
+        var last = area.PointToScreen(new Point(area.ActualWidth, area.ActualHeight));
+        var requested = new Bounds((int)Math.Ceiling(first.X), (int)Math.Ceiling(first.Y),
+            (int)Math.Floor(last.X), (int)Math.Floor(last.Y));
+        Bounds outer = ReadBounds(workspaceHandle);
+        // Keep the task toolbar, footer, window perimeter and recovery controls outside the opening.
+        if (requested.Width < 240 || requested.Height < 160 || requested.Left < outer.Left ||
+            requested.Right > outer.Right || requested.Top <= outer.Top + 24 ||
+            requested.Bottom >= outer.Bottom - 24)
+            throw new InvalidOperationException("The workspace has insufficient safe space for virtual embedding.");
+        return (requested, outer);
+    }
+
+    /// <summary>Moves the target once, then creates an opening only after its actual geometry is verified.</summary>
+    /// <param name="initial">Whether to make the initial ordinary stacking adjustment.</param>
+    private void Align(bool initial)
+    {
+        CloseRegion();
+        var measured = Measure();
+        if (!IsNormalTarget() || !CompatibleDpi())
+            throw new InvalidOperationException("The selected window is no longer compatible with alignment.");
+
+        Bounds previous = ReadBounds(target);
+        uint flags = NoActivate | NoOwnerZOrder | (initial ? 0u : NoZOrder);
+        if (!SetWindowPos(target, initial ? workspaceHandle : IntPtr.Zero, measured.Area.Left, measured.Area.Top,
+            measured.Area.Width, measured.Area.Height, flags))
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+
+        // Store the actual result, including an app-imposed minimum size, for safe rollback.
+        aligned = ReadBounds(target);
+        moved = moved || aligned != previous;
+        if (aligned != measured.Area || !IsNormalTarget() || !CompatibleDpi())
+            throw new InvalidOperationException("The application did not accept the exact requested bounds.");
+        workspaceBounds = measured.Workspace;
+        OpenRegion(measured.Area, measured.Workspace);
+    }
+
+    /// <summary>Subtracts the verified presentation rectangle from the workspace's own window region.</summary>
+    private void OpenRegion(Bounds opening, Bounds outer)
+    {
+        IntPtr whole = CreateRectRgn(0, 0, outer.Width, outer.Height);
+        IntPtr hole = CreateRectRgn(opening.Left - outer.Left, opening.Top - outer.Top,
+            opening.Right - outer.Left, opening.Bottom - outer.Top);
+        try
+        {
+            if (whole == IntPtr.Zero || hole == IntPtr.Zero || CombineRgn(whole, whole, hole, 4) == 0)
+                throw new InvalidOperationException("Could not construct the workspace opening.");
+            if (SetWindowRgn(workspaceHandle, whole, true) == 0)
+                throw new Win32Exception(Marshal.GetLastPInvokeError());
+            // Windows owns the region after success; never delete that handle ourselves.
+            whole = IntPtr.Zero;
+            regionOpen = true;
+        }
+        finally
+        {
+            if (whole != IntPtr.Zero) DeleteObject(whole);
+            if (hole != IntPtr.Zero) DeleteObject(hole);
+        }
+    }
+
+    /// <summary>Removes our region before changing geometry, showing dialogs or leaving the tab.</summary>
+    private void CloseRegion()
+    {
+        if (!regionOpen)
+            return;
+        if (IsWindow(workspaceHandle) && SetWindowRgn(workspaceHandle, IntPtr.Zero, true) == 0)
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        regionOpen = false;
+    }
+
+    /// <summary>Realigns on workspace geometry changes only when the user has not moved the target.</summary>
+    private void CheckAlignment(object? sender, EventArgs args)
+    {
+        if (disposed)
+            return;
+        try
+        {
+            if (!IsNormalTarget() || !CompatibleDpi() || !area.IsVisible || ReadBounds(target) != aligned)
+            {
+                Stop("Alignment ended because the application moved or changed state. Restore it normally, then choose Realign window.");
+                return;
+            }
+            IntPtr foreground = GetForegroundWindow();
+            if (foreground != workspaceHandle && foreground != target)
+            {
+                Stop("Alignment ended for another active window or dialog. Choose Realign window when ready.");
+                return;
+            }
+            var measured = Measure();
+            if (measured.Area != aligned || measured.Workspace != workspaceBounds)
+                Align(initial: false);
+        }
+        catch (Exception exception)
+        {
+            Stop("Virtual alignment unavailable: " + exception.Message);
+        }
+    }
+
+    /// <summary>Stops observation and reports the reason; the view owns retryable cleanup.</summary>
+    private void Stop(string message)
+    {
+        timer.Stop();
+        stopped(message);
+    }
+
+    /// <summary>Closes the aperture during ordinary workspace shutdown, independently of view disposal.</summary>
+    private void WorkspaceClosing(object? sender, CancelEventArgs args)
+    {
+        if (!disposed)
+            Stop("Virtual embedding released for workspace exit.");
+    }
+
+    /// <summary>Closes the aperture and restores original bounds only when the target still matches our last assigned geometry.</summary>
+    public void Dispose()
+    {
+        if (disposed)
+            return;
+        timer.Stop();
+        CloseRegion();
+        workspace.Closing -= WorkspaceClosing;
+        timer.Tick -= CheckAlignment;
+
+        // Do not override user moves, minimization, maximization, or a replacement window.
+        if (moved && IsNormalTarget() && ReadBounds(target) == aligned &&
+            !SetWindowPos(target, IntPtr.Zero, original.Left, original.Top, original.Width, original.Height,
+                NoActivate | NoOwnerZOrder | NoZOrder))
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+
+        disposed = true;
+    }
+
+    /// <summary>Reads current native screen bounds with an explicit failure check.</summary>
+    private static Bounds ReadBounds(IntPtr window)
+    {
+        if (!GetWindowRect(window, out Bounds bounds))
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        return bounds;
+    }
+
+    /// <summary>Detects topmost windows without modifying their stacking band.</summary>
+    private static bool IsTopmost(IntPtr window) => (GetWindowLong(window, -20) & Topmost) != 0;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Bounds : IEquatable<Bounds>
+    {
+        internal int Left, Top, Right, Bottom;
+        internal Bounds(int left, int top, int right, int bottom) { Left = left; Top = top; Right = right; Bottom = bottom; }
+        internal int Width => Right - Left;
+        internal int Height => Bottom - Top;
+        public bool Equals(Bounds other) => Left == other.Left && Top == other.Top && Right == other.Right && Bottom == other.Bottom;
+        public override bool Equals(object? obj) => obj is Bounds other && Equals(other);
+        public override int GetHashCode() => HashCode.Combine(Left, Top, Right, Bottom);
+        public static bool operator ==(Bounds first, Bounds second) => first.Equals(second);
+        public static bool operator !=(Bounds first, Bounds second) => !first.Equals(second);
+    }
+
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool GetWindowRect(IntPtr window, out Bounds bounds);
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+    [DllImport("user32.dll", SetLastError = true)] private static extern int SetWindowRgn(IntPtr window, IntPtr region, bool redraw);
+    [DllImport("user32.dll")] private static extern int GetWindowRgn(IntPtr window, IntPtr region);
+    [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr window);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong(IntPtr window, int index);
+    [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr window);
+    [DllImport("user32.dll")] private static extern IntPtr GetWindowDpiAwarenessContext(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool AreDpiAwarenessContextsEqual(IntPtr first, IntPtr second);
+    [DllImport("gdi32.dll", SetLastError = true)] private static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
+    [DllImport("gdi32.dll")] private static extern int CombineRgn(IntPtr destination, IntPtr first, IntPtr second, int mode);
+    [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr handle);
+}

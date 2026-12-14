@@ -216,3 +216,14 @@ try
     Check(presentationStore.LoadApplicationPresentation(appA) == ApplicationPresentationMode.DesktopCompatibility, "desktop preference round trip");
 }
 finally { if (Directory.Exists(presentationRoot)) Directory.Delete(presentationRoot, true); }
+
+string virtualPreferenceRoot = Path.Combine(Path.GetTempPath(), "laf-virtual-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var store = new FocusLocalStore(virtualPreferenceRoot);
+    string executable = Path.Combine(virtualPreferenceRoot, "application.exe");
+    store.SaveApplicationPresentation(executable, ApplicationPresentationMode.VirtualEmbedding);
+    Check(store.LoadApplicationPresentation(executable) == ApplicationPresentationMode.VirtualEmbedding, "virtual presentation preference round trip");
+    Check((int)ApplicationPresentationMode.NativeEmbedding == 0 && (int)ApplicationPresentationMode.GraphicsCapture == 1 && (int)ApplicationPresentationMode.DesktopCompatibility == 2, "legacy presentation preference values");
+}
+finally { if (Directory.Exists(virtualPreferenceRoot)) Directory.Delete(virtualPreferenceRoot, true); }

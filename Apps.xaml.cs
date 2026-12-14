@@ -23,6 +23,8 @@ public partial class Apps : UserControl, IDisposable
     private ApplicationPresentationMode mode;
     /// <summary>Current read-only capture, when explicitly started.</summary>
     private GraphicsPreview? preview;
+    /// <summary>Current explicitly started independent-window alignment.</summary>
+    private VirtualWindowPresentation? virtualView;
     /// <summary>Guards programmatic selector changes.</summary>
     private bool changingMode;
     /// <summary>Cancellation of the graceful close wait, never of the external process.</summary>
@@ -88,7 +90,8 @@ public partial class Apps : UserControl, IDisposable
         manuallyReleased = mode != ApplicationPresentationMode.NativeEmbedding;
         healthTimer.Start();
         if (manuallyReleased)
-            ShowPlaceholder(mode == ApplicationPresentationMode.GraphicsCapture ? "Preview stopped. Choose Start preview to capture the selected window again." : "Use the application normally on the desktop.");
+            ShowPlaceholder(mode == ApplicationPresentationMode.GraphicsCapture ? "Preview stopped. Choose Launch / start preview to capture again." :
+                mode == ApplicationPresentationMode.VirtualEmbedding ? "Virtual embedding stopped. Choose Realign window to resume." : "Use the application normally on the desktop.");
         if (IsLoaded && !disposed && process is not null && discovery is null)
             Dispatcher.BeginInvoke(new Action(() => _ = AttachAsync()), DispatcherPriority.Loaded);
     }
@@ -99,6 +102,7 @@ public partial class Apps : UserControl, IDisposable
         LaunchButton.Content = mode switch
         {
             ApplicationPresentationMode.GraphicsCapture => "Launch / start preview",
+            ApplicationPresentationMode.VirtualEmbedding => "Launch / align window",
             ApplicationPresentationMode.DesktopCompatibility => "Launch on desktop",
             _ => "Launch and embed"
         };
@@ -106,16 +110,22 @@ public partial class Apps : UserControl, IDisposable
         {
             ApplicationPresentationMode.GraphicsCapture => "Read-only live preview. Interact with the real application through Windows. Capture stops when you leave this tab.",
             ApplicationPresentationMode.DesktopCompatibility => "The application remains independent. No window parenting, capture or input forwarding.",
+            ApplicationPresentationMode.VirtualEmbedding => "Experimental: real input through a workspace opening. Use a normal, restored desktop window. Realign after moving or minimizing it. Workspace layout changes realign automatically while the target stays in place.",
             _ => "Interact with a compatible native window inside the workspace. Release restores its desktop window."
         };
-        RefreshButton.Content = mode == ApplicationPresentationMode.GraphicsCapture ? "Restart preview" : "Refresh presentation";
+        RefreshButton.Content = mode switch
+        {
+            ApplicationPresentationMode.GraphicsCapture => "Restart preview",
+            ApplicationPresentationMode.VirtualEmbedding => "Realign window",
+            _ => "Refresh presentation"
+        };
         DetachButton.Content = mode == ApplicationPresentationMode.GraphicsCapture ? "Stop preview" : "Release to desktop";
     }
 
     /// <summary>Releases the current backend before changing the selected presentation strategy.</summary>
     private void ModeChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (changingMode || ModeBox.SelectedIndex < 0 || ModeBox.SelectedIndex > 2)
+        if (changingMode || ModeBox.SelectedIndex < 0 || !Enum.IsDefined((ApplicationPresentationMode)ModeBox.SelectedIndex))
             return;
         var requested = (ApplicationPresentationMode)ModeBox.SelectedIndex;
         if (requested == mode)
@@ -168,6 +178,16 @@ public partial class Apps : UserControl, IDisposable
         PreviewImage.Visibility = Visibility.Collapsed;
     }
 
+    /// <summary>Closes the workspace opening before restoring the independent application.</summary>
+    private void StopVirtual()
+    {
+        if (virtualView is null)
+            return;
+        // Retain the instance if clearing the region fails, allowing a release retry.
+        virtualView.Dispose();
+        virtualView = null;
+    }
+
     /// <summary>Updates the selection controls during bounded discovery or graceful close.</summary>
     /// <param name="busy">Whether a presentation operation is pending.</param>
     private void SetModeBusy(bool busy)
@@ -202,6 +222,7 @@ public partial class Apps : UserControl, IDisposable
                 "Launch application"))
                 return;
             StopPreview();
+            StopVirtual();
             host.Detach();
             process?.Dispose();
             process = null;
@@ -265,7 +286,7 @@ public partial class Apps : UserControl, IDisposable
                 selected.Dispose();
                 throw new InvalidOperationException("The selected process changed or is no longer accessible.");
             }
-            try { host.Detach(); StopPreview(); }
+            try { host.Detach(); StopPreview(); StopVirtual(); }
             catch { selected.Dispose(); throw; }
             process?.Dispose();
             process = selected;
@@ -283,7 +304,7 @@ public partial class Apps : UserControl, IDisposable
     /// <summary>Waits for a selected process window without blocking the dispatcher.</summary>
     private async Task AttachAsync()
     {
-        if (disposed || releasingPermanently || !selected || manuallyReleased || !IsLoaded || discovery is not null || process is null || host.IsAttached || preview is not null || restarting)
+        if (disposed || releasingPermanently || !selected || manuallyReleased || !IsLoaded || discovery is not null || process is null || host.IsAttached || preview is not null || virtualView is not null || restarting)
             return;
         if (JetBrainsInstallations.IsLauncher(path) && preferredWindow == IntPtr.Zero)
         {
@@ -373,6 +394,37 @@ public partial class Apps : UserControl, IDisposable
                             DetachButton.IsEnabled = true;
                             Status.Text = "Graphics capture starting. Preview only; interact with the real window through Windows.";
                             break;
+                        case ApplicationPresentationMode.VirtualEmbedding:
+                            ShowPlaceholder("Aligning independent application…");
+                            await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
+                            source.Token.ThrowIfCancellationRequested();
+                            if (!selected || !IsLoaded || releasingPermanently)
+                                return;
+                            if (Window.GetWindow(this) is not { } workspace ||
+                                !RunningApplications.Matches(launched, path, processStarted))
+                                throw new InvalidOperationException("The workspace or selected process is no longer available.");
+                            PresentationPlaceholder.Visibility = Visibility.Hidden;
+                            virtualView = new VirtualWindowPresentation(workspace, PresentationArea, handle, launched.Id,
+                                message =>
+                                {
+                                    // A spontaneous stop closes the region before showing any placeholder.
+                                    try
+                                    {
+                                        StopVirtual();
+                                        manuallyReleased = true;
+                                        DetachButton.IsEnabled = false;
+                                        ShowPlaceholder(message);
+                                    }
+                                    catch (Exception exception)
+                                    {
+                                        message += " Release retry needed: " + exception.Message;
+                                        DetachButton.IsEnabled = true;
+                                    }
+                                    Status.Text = message;
+                                });
+                            DetachButton.IsEnabled = true;
+                            Status.Text = "Virtual embedding active. Real input; use Realign window or Release to desktop as needed.";
+                            break;
                         case ApplicationPresentationMode.DesktopCompatibility:
                             ShowPlaceholder("Application available on the desktop. Use the Windows taskbar or its ordinary window controls.");
                             Status.Text = "Desktop compatibility active. The application window has not been modified.";
@@ -400,9 +452,9 @@ public partial class Apps : UserControl, IDisposable
             {
                 LaunchButton.IsEnabled = File.Exists(path);
                 AttachButton.IsEnabled = LaunchButton.IsEnabled;
-                DetachButton.IsEnabled = host.IsAttached || preview is not null;
+                DetachButton.IsEnabled = host.IsAttached || preview is not null || virtualView is not null;
                 SetModeBusy(false);
-                if (!host.IsAttached && preview is null && mode != ApplicationPresentationMode.DesktopCompatibility)
+                if (!host.IsAttached && preview is null && virtualView is null && mode != ApplicationPresentationMode.DesktopCompatibility)
                     ShowPlaceholder(Status.Text);
                 RefreshButton.IsEnabled = true;
                 RestartButton.IsEnabled = true;
@@ -424,6 +476,7 @@ public partial class Apps : UserControl, IDisposable
         StopPreview();
         try
         {
+            StopVirtual();
             IntPtr behind = keepBehind && !releasingPermanently && Window.GetWindow(this) is { } workspace
                 ? new WindowInteropHelper(workspace).Handle : IntPtr.Zero;
             host.Detach(behind);
@@ -464,7 +517,7 @@ public partial class Apps : UserControl, IDisposable
         {
             int id = process is not null && RunningApplications.Matches(process, path, processStarted) ? process.Id : 0;
             IntPtr workspace = Window.GetWindow(this) is { } owner ? new WindowInteropHelper(owner).Handle : IntPtr.Zero;
-            Clipboard.SetText(host.DescribeLifecycle(preferredWindow, id, workspace));
+            Clipboard.SetText("Presentation: " + mode + Environment.NewLine + host.DescribeLifecycle(preferredWindow, id, workspace));
             Status.Text = "Window diagnostics copied. No window titles, paths or input contents are included.";
         }
         catch (Exception exception)
@@ -478,6 +531,17 @@ public partial class Apps : UserControl, IDisposable
     {
         if (disposed || !selected || restarting || discovery is not null)
             return;
+        if (virtualView is not null && (process is null || !RunningApplications.Matches(process, path, processStarted)))
+        {
+            try
+            {
+                StopVirtual();
+                manuallyReleased = true;
+                DetachButton.IsEnabled = false;
+                ShowPlaceholder("The selected process is no longer available.");
+            }
+            catch (Exception exception) { Status.Text = "Release retry needed: " + exception.Message; }
+        }
         if (preview is not null && (process is null || !RunningApplications.Matches(process, path, processStarted)))
         {
             StopPreview();

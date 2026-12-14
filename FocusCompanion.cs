@@ -312,7 +312,9 @@ internal enum ApplicationPresentationMode
     /// <summary>Displays a read-only live capture of the selected independent window.</summary>
     GraphicsCapture,
     /// <summary>Leaves the application as an ordinary independent desktop window.</summary>
-    DesktopCompatibility
+    DesktopCompatibility,
+    /// <summary>Aligns an independent desktop window with a workspace opening.</summary>
+    VirtualEmbedding
 }
 
 /// <summary>Stores explicitly saved task defaults, checklists, handoffs, appearance and opted-in session summaries locally.</summary>

@@ -13,6 +13,7 @@
                             <ComboBoxItem Content="Native embedding"/>
                             <ComboBoxItem Content="Graphics capture (preview)"/>
                             <ComboBoxItem Content="Desktop compatibility"/>
+                            <ComboBoxItem Content="Virtual embedding (experimental)"/>
                         </ComboBox>
                         <Button x:Name="SaveModeButton" Content="Remember for this executable" Click="SaveMode_Click" Padding="12,6" Margin="0,0,8,4"/>
                     </WrapPanel>
@@ -31,7 +32,7 @@
             <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,0,0,8"/>
         </StackPanel>
         <Border BorderThickness="1" BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}">
-            <Grid>
+            <Grid x:Name="PresentationArea">
                 <ContentControl x:Name="HostSlot" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed"/>
                 <Image x:Name="PreviewImage" Stretch="Uniform" Visibility="Collapsed" IsHitTestVisible="False"
                        AutomationProperties.Name="Read-only application preview"/>
