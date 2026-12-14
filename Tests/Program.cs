@@ -100,3 +100,13 @@ finally
 var structured = new FocusTask("Study, today", new[] { new FocusTool("Web", "https://example.com/a;b", true) }, "Read, then write", "");
 var roundTrip = FocusTasks.Parse(FocusTasks.Serialize(new[] { structured }));
 Check(roundTrip.Problems.Count == 0 && roundTrip.Tasks.Single().TaskName == structured.TaskName && roundTrip.Tasks.Single().Tools.Single().Target == structured.Tools[0].Target, "structured editor CSV round trip");
+
+try
+{
+    FocusTasks.Serialize(new[] { new FocusTask("Task Type", Array.Empty<FocusTool>(), "Read", "") });
+    throw new InvalidOperationException("Reserved task name was accepted.");
+}
+catch (FormatException)
+{
+    Console.WriteLine("PASS: reserved task name rejected");
+}

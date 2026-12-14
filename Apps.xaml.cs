@@ -188,7 +188,12 @@ public partial class Apps : UserControl, IDisposable
                 if (!RunningApplications.Matches(launched, path, processStarted))
                     break;
                 IntPtr handle = preferredWindow;
-                if (!RunningApplications.IsCandidate(handle, launched.Id))
+                if (handle != IntPtr.Zero && !RunningApplications.IsCandidate(handle, launched.Id))
+                {
+                    Status.Text = "The selected window is no longer available. Choose another exact window using Embed running application.";
+                    return;
+                }
+                if (handle == IntPtr.Zero)
                 {
                     var windows = RunningApplications.Windows(launched.Id);
                     if (windows.Count > 1)
@@ -254,6 +259,11 @@ public partial class Apps : UserControl, IDisposable
         catch (Exception exception)
         {
             Status.Text = "Window restoration needs attention: " + exception.Message;
+            if (!disposed && IsLoaded)
+            {
+                selected = true;
+                healthTimer.Start();
+            }
             return false;
         }
     }
@@ -299,6 +309,7 @@ public partial class Apps : UserControl, IDisposable
         healthTimer.Start();
         if (process is null || process.HasExited)
         {
+            preferredWindow = IntPtr.Zero;
             Status.Text = "No live selected process. Launch or select a running application.";
             return;
         }
@@ -338,6 +349,7 @@ public partial class Apps : UserControl, IDisposable
                 Status.Text = "Normal close was not accepted. Close the application yourself or select a window.";
                 return;
             }
+            Status.Text = "Waiting for normal application closure. Use the application’s own save dialogs if needed.";
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             await target.WaitForExitAsync(timeout.Token);
             if (!disposed && selected)

@@ -41,3 +41,5 @@ Run the application on Windows with the .NET 10 SDK and WebView2 Runtime. No che
 - Word, PowerPoint and Notion: select exact document/window from multiple windows in one process; test open/save dialogs, new documents, DPI scaling, closing/recreating a window, refresh embedding, normal close cancellation and graceful relaunch. Do not claim native compatibility until these are tested on Windows. Check web alternatives and login flows separately.
 
 - Verify workspace presentation preferences, reset, persistence, invalid settings fallback, zero content margin and unchanged active-session state. Verify normal close addresses only the selected native window, not another document in the same process.
+
+- Close a previously selected document while another document in the same process remains open: refresh must request explicit window selection instead of silently embedding the other document. Check a cancelled save dialog does not force termination or create another instance.
