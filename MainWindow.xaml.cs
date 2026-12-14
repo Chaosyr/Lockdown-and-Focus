@@ -32,6 +32,8 @@ public partial class MainWindow : Window
     private FocusBreakClock breaks = new();
     /// <summary>Local opt-in history and reusable checklist storage.</summary>
     private readonly FocusLocalStore focusStore = new();
+    /// <summary>Current local appearance preferences.</summary>
+    private WorkspacePreferences workspacePreferences = WorkspacePreferences.Default;
     /// <summary>Identity of the current focus session.</summary>
     private Guid focusSessionId;
     /// <summary>Wall-clock start for history summaries.</summary>
@@ -89,6 +91,9 @@ public partial class MainWindow : Window
         ReloadTasks();
         ShowSelector();
         RefreshStartupButton();
+        try { workspacePreferences = focusStore.LoadWorkspacePreferences(); }
+        catch (Exception exception) { Status.Text = "Could not load workspace settings: " + exception.Message; }
+        ApplyWorkspacePreferences();
     }
 
     /// <summary>Updates the elapsed clock and optional progress reminder without interrupting work.</summary>
@@ -101,7 +106,7 @@ public partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(next))
             next = companion.Steps.FirstOrDefault(step => !step.Completed)?.Text ?? "";
         NextActionText.Text = "Next: " + next;
-        NextActionText.Visibility = activeTask is not null && !string.IsNullOrWhiteSpace(next) ? Visibility.Visible : Visibility.Collapsed;
+        NextActionText.Visibility = workspacePreferences.ShowNextAction && activeTask is not null && !string.IsNullOrWhiteSpace(next) ? Visibility.Visible : Visibility.Collapsed;
         QuickProgressButton.Visibility = activeTask is not null && progress.Target > 0 ? Visibility.Visible : Visibility.Collapsed;
         QuickProgressButton.IsEnabled = progress.Completed < 1000000;
         ProgressButton.IsEnabled = activeTask is not null;
@@ -116,6 +121,31 @@ public partial class MainWindow : Window
             (string.IsNullOrWhiteSpace(progress.NextAction) ? "Progress, checklist, parking lot and break preferences." : "Next: " + progress.NextAction) +
             (companion.Steps.Length > 0 ? $"\nChecklist: {companion.CompletedSteps}/{companion.Steps.Length}" : "") +
             (progress.Target > 0 ? $"\nProgress: {progress.Completed}/{progress.Target} {progress.Unit}" : "");
+    }
+
+    /// <summary>Applies presentation choices without recreating any task views.</summary>
+    private void ApplyWorkspacePreferences()
+    {
+        InstructionsTitle.FontSize = workspacePreferences.HeadingSize;
+        InstructionsTextBlock.FontSize = workspacePreferences.HeadingSize;
+        MainContentFrame.Margin = new Thickness(workspacePreferences.ContentMargin);
+        ToolbarHelper.Visibility = workspacePreferences.ShowHelper ? Visibility.Visible : Visibility.Collapsed;
+        SessionTime.Visibility = workspacePreferences.ShowClock ? Visibility.Visible : Visibility.Collapsed;
+        RefreshSessionIndicators();
+    }
+
+    /// <summary>Edits and saves local presentation preferences.</summary>
+    private void WorkspaceSettings_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new WorkspacePreferencesWindow(workspacePreferences) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            focusStore.SaveWorkspacePreferences(dialog.Result);
+            workspacePreferences = dialog.Result;
+            ApplyWorkspacePreferences();
+        }
+        catch (Exception exception) { Status.Text = "Could not save workspace settings: " + exception.Message; }
     }
 
     /// <summary>Records a self-reported unit without opening the focus editor.</summary>

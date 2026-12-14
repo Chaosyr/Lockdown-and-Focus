@@ -103,8 +103,11 @@ internal static class FocusTasks
             return "\"" + value.Replace("\"", "\"\"") + "\"";
         }
         var output = new StringBuilder("Task Type,Tools,Task To Do,Browser Icon Path\n");
-        foreach (var task in tasks)
+        var expected = tasks.ToArray();
+        foreach (var task in expected)
         {
+            if (task.TaskName.Trim().Equals("Task Type", StringComparison.OrdinalIgnoreCase))
+                throw new FormatException("Task Type is reserved for the CSV header.");
             var tools = task.Tools.Select(tool =>
             {
                 if (tool.Name.Contains(':') || tool.Name.Contains(';') || tool.Name.Contains('"') || tool.Target.Contains('"'))
@@ -118,6 +121,10 @@ internal static class FocusTasks
         var parsed = Parse(csv);
         if (parsed.Problems.Count != 0)
             throw new FormatException(string.Join(Environment.NewLine, parsed.Problems));
+        if (parsed.Tasks.Count != expected.Length || parsed.Tasks.Where((task, index) =>
+            task.TaskName != expected[index].TaskName || task.Instructions != expected[index].Instructions ||
+            task.BrowserIcon != expected[index].BrowserIcon || !task.Tools.SequenceEqual(expected[index].Tools)).Any())
+            throw new FormatException("These fields cannot round-trip through the legacy CSV format. Check leading/trailing spaces and tool separators.");
         return csv;
     }
 

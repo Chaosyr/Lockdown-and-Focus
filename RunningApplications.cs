@@ -91,6 +91,13 @@ internal static class RunningApplications
         (GetWindowLong(handle, -20) & 0x80) == 0 &&
         GetWindowThreadProcessId(handle, out uint owner) != 0 && owner == (uint)id;
 
+    /// <summary>Requests normal closure of a specific verified top-level window.</summary>
+    /// <param name="handle">Selected window.</param>
+    /// <param name="id">Expected process identifier.</param>
+    /// <returns>True if Windows accepted the close message.</returns>
+    internal static bool RequestClose(IntPtr handle, int id) => IsCandidate(handle, id) && PostMessage(handle, 0x0010, IntPtr.Zero, IntPtr.Zero);
+
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool PostMessage(IntPtr handle, uint message, IntPtr wParam, IntPtr lParam);
     private delegate bool EnumWindowCallback(IntPtr window, IntPtr parameter);
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowCallback callback, IntPtr parameter);
     [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr window);

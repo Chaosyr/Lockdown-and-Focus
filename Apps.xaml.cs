@@ -265,6 +265,7 @@ public partial class Apps : UserControl, IDisposable
         // The tab is still selected; an explicit Launch action may embed it again.
         manuallyReleased = true;
         selected = true;
+        healthTimer.Start();
     }
 
     /// <summary>Clears a stale native handle without ending the task or acquiring another process.</summary>
@@ -332,7 +333,7 @@ public partial class Apps : UserControl, IDisposable
         try
         {
             Process target = process;
-            if (!RunningApplications.Matches(target, path, processStarted) || !target.CloseMainWindow())
+            if (!RunningApplications.Matches(target, path, processStarted) || !RunningApplications.RequestClose(preferredWindow, target.Id))
             {
                 Status.Text = "Normal close was not accepted. Close the application yourself or select a window.";
                 return;

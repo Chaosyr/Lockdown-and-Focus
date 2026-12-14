@@ -75,6 +75,10 @@ try
     Check(store.Read().Records.Length == 1, "one summary per session");
     File.WriteAllText(Path.Combine(historyDir, "session-invalid.json"), "{");
     Check(store.Read().Skipped == 1, "invalid history isolated");
+    var appearance = new WorkspacePreferences(28, 0, false, true, false);
+    store.SaveWorkspacePreferences(appearance);
+    Check(store.LoadWorkspacePreferences() == appearance, "workspace settings round trip");
+    Check(!new WorkspacePreferences(100, -1, true, true, true).IsValid, "invalid appearance rejected");
     var preset = new FocusPreset("pages", 10, 25, 45, 5);
     store.SavePreset("Read", preset);
     Check(store.LoadPreset("read") == preset && preset.CreateProgress().Completed == 0, "task defaults round trip without completion");

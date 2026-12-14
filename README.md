@@ -169,3 +169,7 @@ Edit tasks opens a structured form for valid CSV, with task creation/removal, in
 ### Desktop application recovery
 
 The running-window picker lists individual visible windows, not just one per process. This is intended to improve Word, PowerPoint and Notion compatibility; these applications still require Windows qualification. Refresh embedding reattaches without restarting the task. Close and relaunch requests normal closure and waits up to 30 seconds for process exit; it never force-kills the process, and may require manual closure for multi-document or background applications. If a single-instance launcher hands off to another process, explicitly choose the resulting window. Web alternatives are available in the task editor.
+
+### Workspace preferences
+
+Configuration > Workspace settings adjusts task text size (18–48 DIPs), content inset (0–32 DIPs), next-action visibility, helper text and elapsed clock. Restore defaults is available. Settings are saved locally without changing task definitions, active progress, restrictions or recovery. Graceful relaunch requests closure of the exact selected window; if the application process continues hosting other documents, it will not be terminated or automatically duplicated.

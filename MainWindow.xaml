@@ -56,7 +56,7 @@
         <StackPanel DockPanel.Dock="Top" Background="{DynamicResource WorkspaceHeaderBrush}" TextElement.Foreground="{DynamicResource WorkspaceTextBrush}">
             <TextBlock x:Name="InstructionsTitle" Text="Choose a task" FontSize="32" FontWeight="Normal"
                        HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
-            <TextBlock Text="Below are tabs you may switch to." Margin="0,4,0,4" FontSize="16" TextAlignment="Center"/>
+            <TextBlock x:Name="ToolbarHelper" Text="Below are tabs you may switch to." Margin="0,4,0,4" FontSize="16" TextAlignment="Center"/>
             <Border Background="{DynamicResource WorkspaceToolbarBrush}" Margin="0,0,0,8" Padding="0,2">
                 <ScrollViewer x:Name="TaskToolbarScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
                               HorizontalContentAlignment="Center" Margin="10,0" AutomationProperties.Name="Task toolbar">
@@ -82,6 +82,7 @@
             <WrapPanel x:Name="ConfigurationActions" HorizontalAlignment="Center" Margin="0,0,0,8">
                 <Button x:Name="ReleaseRestrictionsButton" Content="Disable focus restrictions…" Click="ReleaseRestrictions_Click" Padding="12,6" Margin="0,0,6,4" IsEnabled="False" ToolTip="Release optional keyboard and browser restrictions until a new focus session. Windows recovery remains available."/>
                 <Button x:Name="StartupButton" Content="Startup preference…" Click="Startup_Click" Padding="12,6" Margin="0,0,6,4" ToolTip="Optional launch at Windows sign-in. Change before or after a focus session. Windows startup controls remain available."/>
+                <Button Content="Workspace settings…" Click="WorkspaceSettings_Click" Padding="12,6" Margin="0,0,6,4"/>
                 <Button Content="Session history…" Click="History_Click" Padding="12,6" Margin="0,0,6,4"/>
                 <Button Content="Edit tasks" Click="EditTasks_Click" Padding="12,6" Margin="0,0,6,4"/>
                 <Button Content="Reload tasks" Click="ReloadTasks_Click" Padding="12,6" Margin="0,0,6,4"/>

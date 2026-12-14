@@ -107,7 +107,22 @@ internal sealed record FocusPreset(string Unit, int Target, int CheckInMinutes, 
 /// <param name="Saved">Time the note was saved.</param>
 internal sealed record FocusHandoff(string Text, DateTimeOffset Saved);
 
-/// <summary>Stores explicitly saved task defaults, checklists, handoffs and opted-in session summaries locally.</summary>
+/// <summary>Locally saved presentation settings, independent of session restrictions.</summary>
+/// <param name="HeadingSize">Task title and instruction size in DIPs.</param>
+/// <param name="ContentMargin">Inset around embedded content in DIPs.</param>
+/// <param name="ShowNextAction">Whether to display the next action in the header.</param>
+/// <param name="ShowHelper">Whether to display the toolbar helper line.</param>
+/// <param name="ShowClock">Whether to display elapsed session time.</param>
+internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, bool ShowNextAction, bool ShowHelper, bool ShowClock)
+{
+    /// <summary>Existing workspace appearance.</summary>
+    internal static WorkspacePreferences Default { get; } = new(32, 16, true, true, true);
+
+    /// <summary>Checks persisted presentation ranges.</summary>
+    internal bool IsValid => HeadingSize is >= 18 and <= 48 && ContentMargin is >= 0 and <= 32;
+}
+
+/// <summary>Stores explicitly saved task defaults, checklists, handoffs, appearance and opted-in session summaries locally.</summary>
 internal sealed class FocusLocalStore
 {
     /// <summary>Directory dedicated to focus tools.</summary>
@@ -117,6 +132,24 @@ internal sealed class FocusLocalStore
     /// <param name="directory">Optional isolated storage directory.</param>
     internal FocusLocalStore(string? directory = null) => DirectoryPath = directory ??
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LockdownAndFocus", "Focus");
+
+    /// <summary>Loads local appearance settings or the original defaults.</summary>
+    /// <returns>Validated appearance settings.</returns>
+    internal WorkspacePreferences LoadWorkspacePreferences()
+    {
+        string path = Path.Combine(DirectoryPath, "workspace.json");
+        if (!File.Exists(path)) return WorkspacePreferences.Default;
+        var value = JsonSerializer.Deserialize<WorkspacePreferences>(File.ReadAllText(path));
+        return value is { IsValid: true } ? value : throw new FormatException("Invalid workspace settings.");
+    }
+
+    /// <summary>Saves validated local appearance settings.</summary>
+    /// <param name="value">Chosen presentation settings.</param>
+    internal void SaveWorkspacePreferences(WorkspacePreferences value)
+    {
+        if (!value.IsValid) throw new ArgumentException("Invalid workspace settings.", nameof(value));
+        Write(Path.Combine(DirectoryPath, "workspace.json"), value);
+    }
 
     /// <summary>Atomically writes a summary, with one file per session ID.</summary>
     /// <param name="record">Opted-in session summary.</param>
