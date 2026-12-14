@@ -12,7 +12,6 @@
     <ItemGroup>
         <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
         <Compile Remove="Tests/**/*.cs" />
-        <Compile Remove="WindowHostingHelper.cs;ConfirmExit.xaml.cs" />
-        <Page Remove="ConfirmExit.xaml" />
+        <Compile Remove="WindowHostingHelper.cs" />
     </ItemGroup>
 </Project>

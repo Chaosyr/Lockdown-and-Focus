@@ -1,47 +1,55 @@
-using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 
 namespace Lockdown_and_Focus;
 
+/// <summary>
+/// Confirms an ordinary exit or session end using an explicit typed statement, with independent emergency recovery.
+/// </summary>
 public partial class ConfirmExit : UserControl
 {
-    private Action _onCancel;
-    public ConfirmExit(string PromptText, Action onCancel)
+    private readonly Action confirm;
+    private readonly Action cancel;
+    private readonly Action emergency;
+
+    /// <summary>Creates a typed confirmation view.</summary>
+    /// <param name="prompt">Exact statement displayed to the operator.</param>
+    /// <param name="onConfirm">Ordinary confirmed action.</param>
+    /// <param name="onCancel">Return to the active workspace.</param>
+    /// <param name="onEmergency">Independent immediate exit.</param>
+    public ConfirmExit(string prompt, Action onConfirm, Action onCancel, Action onEmergency)
     {
+        confirm = onConfirm;
+        cancel = onCancel;
+        emergency = onEmergency;
         InitializeComponent();
-        Prompt.Text = PromptText;
-        _onCancel = onCancel;
+        Prompt.Text = prompt;
+        Loaded += (_, _) => PromptInput.Focus();
     }
 
-    public void Cancel(object sender, RoutedEventArgs e) => _onCancel?.Invoke();
-    
-    private void PromptInput_KeyDown(object sender, KeyEventArgs e)
+    /// <summary>Only enables normal confirmation when the statement matches.</summary>
+    private void PromptChanged(object sender, TextChangedEventArgs e)
     {
-        if (e.Key == Key.Enter)
-        {
-            Confirm_Click(this, new RoutedEventArgs());
-        }
+        if (ConfirmButton is null || Prompt is null || Status is null)
+            return;
+        ConfirmButton.IsEnabled = Matches();
+        Status.Text = ConfirmButton.IsEnabled ? "Statement matches." : "Enter the complete statement to enable confirmation.";
     }
 
+    /// <summary>Checks the typed statement without requiring matching capitalization.</summary>
+    /// <returns>True when the complete text matches.</returns>
+    private bool Matches() => string.Equals(PromptInput.Text.Trim(), Prompt.Text.Trim(), StringComparison.OrdinalIgnoreCase);
 
-    public void Confirm_Click(object sender, RoutedEventArgs e)
+    /// <summary>Confirms only a matching statement.</summary>
+    private void Confirm_Click(object sender, RoutedEventArgs e)
     {
-        // Null check for safety
-        if (PromptInput == null || Prompt == null) return;
-
-        string input = PromptInput.Text?.Trim() ?? string.Empty;
-        string target = Prompt.Text?.Trim() ?? string.Empty;
-
-        if (string.Equals(input, target, StringComparison.OrdinalIgnoreCase))
-        {
-            Application.Current.Shutdown();
-        }
-        else
-        {
-            PromptInput.Background = System.Windows.Media.Brushes.Red;
-            PromptInput.BorderBrush = System.Windows.Media.Brushes.Red;
-        }
+        if (Matches())
+            confirm();
     }
+
+    /// <summary>Cancels the prompt.</summary>
+    private void Cancel_Click(object sender, RoutedEventArgs e) => cancel();
+
+    /// <summary>Invokes independent emergency recovery.</summary>
+    private void Emergency_Click(object sender, RoutedEventArgs e) => emergency();
 }

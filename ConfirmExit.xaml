@@ -1,45 +1,18 @@
 <UserControl x:Class="Lockdown_and_Focus.ConfirmExit"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             mc:Ignorable="d"
-             d:DesignHeight="1080" d:DesignWidth="1920"
-             Focusable="True"
-             FocusManager.IsFocusScope="True">
-    <Grid>
-        <StackPanel>
-        <TextBlock Text="Please enter the following to approve escape;"
-                   Margin="8"
-                   FontSize="16"
-                   TextAlignment="Center"
-                   Foreground="#ffffff"/>
-        
-        <TextBlock x:Name="Prompt" 
-                   Margin="8"
-                   FontSize="16"
-                   TextAlignment="Center"
-                   Foreground="#ffffff"></TextBlock>
-        
-        <TextBox x:Name="PromptInput" 
-                 KeyDown="PromptInput_KeyDown"
-                 Margin="20" 
-                 Height="40" 
-                 FontSize="18"></TextBox>
-        
-        <Button Content="I Affirm I wish to Exit" 
-                Click="Confirm_Click" 
-                Margin="20" 
-                Padding="10"
-                Background="#505050" 
-                Foreground="#ffffff"/>
-        
-        <Button Content="Cancel" 
-                Click="Cancel" 
-                Margin="20" 
-                Padding="10"
-                Background="#505050" 
-                Foreground="#ffffff"/>
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20">
+            <TextBlock Text="Type the following statement to confirm." FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            <TextBlock x:Name="Prompt" TextWrapping="Wrap" Margin="0,12" FontSize="16"/>
+            <TextBox x:Name="PromptInput" TextWrapping="Wrap" AcceptsReturn="False" MinHeight="64" Padding="8"
+                     AutomationProperties.Name="Exit verification statement" TextChanged="PromptChanged"/>
+            <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,8"/>
+            <WrapPanel>
+                <Button x:Name="ConfirmButton" Content="Confirm" Click="Confirm_Click" IsDefault="True" IsEnabled="False" Padding="12,8" Margin="0,0,8,0"/>
+                <Button Content="Cancel" Click="Cancel_Click" IsCancel="True" Padding="12,8" Margin="0,0,8,0"/>
+                <Button Content="Emergency exit" Click="Emergency_Click" Padding="12,8"/>
+            </WrapPanel>
         </StackPanel>
-    </Grid>
+    </ScrollViewer>
 </UserControl>

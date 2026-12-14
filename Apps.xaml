@@ -1,13 +1,18 @@
 <UserControl x:Class="Lockdown_and_Focus.Apps"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <ScrollViewer>
-        <StackPanel MaxWidth="640" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center">
-            <TextBlock x:Name="Title" FontSize="26" FontWeight="SemiBold" TextWrapping="Wrap"/>
-            <TextBlock Text="This desktop tool opens in its own normal window. Your focus workspace remains available." TextWrapping="Wrap" Margin="0,12"/>
-            <TextBlock x:Name="Target" TextWrapping="Wrap" Margin="0,8"/>
-            <Button x:Name="LaunchButton" Content="Launch application" Click="Launch_Click" Padding="12" Margin="0,8"/>
-            <TextBlock x:Name="Status" TextWrapping="Wrap"/>
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock x:Name="Title" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            <TextBlock x:Name="Target" TextWrapping="Wrap" Margin="0,4"/>
+            <WrapPanel Margin="0,4,0,8">
+                <Button x:Name="LaunchButton" Content="Launch and embed" Click="Launch_Click" Padding="12,6" Margin="0,0,6,0"/>
+                <Button x:Name="DetachButton" Content="Release to desktop" Click="Detach_Click" Padding="12,6" Margin="0,0,6,0" IsEnabled="False"/>
+            </WrapPanel>
+            <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,0,0,8"/>
         </StackPanel>
-    </ScrollViewer>
+        <Border BorderThickness="1" BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}">
+            <ContentControl x:Name="HostSlot" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+        </Border>
+    </DockPanel>
 </UserControl>

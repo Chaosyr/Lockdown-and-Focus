@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.Diagnostics;
+using System.Windows.Input;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -8,7 +10,7 @@ using Microsoft.Web.WebView2.Core;
 namespace Lockdown_and_Focus;
 
 /// <summary>
-/// Hosts a voluntary task workspace with reusable browser tabs and explicit desktop application launchers.
+/// Hosts a fullscreen focus workspace with reusable browser and native application tabs.
 /// </summary>
 public partial class MainWindow : Window
 {
@@ -28,17 +30,32 @@ public partial class MainWindow : Window
     private string activeName = "";
     /// <summary>Whether shutdown has started.</summary>
     private bool closing;
+    /// <summary>Whether normal exit has been confirmed or emergency recovery requested.</summary>
+    private bool allowClose;
+    /// <summary>Prevents duplicate exit prompts during a close request.</summary>
+    private bool exitPending;
 
     /// <summary>Initializes the recoverable workspace without global hooks or automatic app launches.</summary>
     public MainWindow()
     {
         InitializeComponent();
+        Closing += OnClosing;
+        Application.Current.SessionEnding += OnSessionEnding;
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.F12 && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
+            {
+                e.Handled = true;
+                EmergencyExit();
+            }
+        };
         timer.Tick += (_, _) => SessionTime.Text = session.IsRunning ? $"Elapsed: {session.Elapsed:hh\\:mm\\:ss}" : "No active session";
         timer.Start();
         Closed += (_, _) =>
         {
             closing = true;
             timer.Stop();
+            Application.Current.SessionEnding -= OnSessionEnding;
             ClearTabs();
         };
         ReloadTasks();
@@ -71,7 +88,7 @@ public partial class MainWindow : Window
     {
         var selector = new Choose_A_Task(tasks, activeTask, activeName);
         selector.OnTaskConfirmed += StartSession;
-        MainContentFrame.Content = selector;
+        ShowView(selector);
     }
 
     /// <summary>Starts a selected task only after explicit confirmation.</summary>
@@ -80,7 +97,7 @@ public partial class MainWindow : Window
     private void StartSession(FocusTask task, string name)
     {
         if (activeTask is not null && activeTask != task &&
-            MessageBox.Show(this, "Switch tasks and close the current embedded browser tabs? External applications will remain open.",
+            MessageBox.Show(this, "Switch tasks and close the current workspace tabs? Hosted desktop applications will be restored to their own windows.",
                 "Switch focus task", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
         if (activeTask != task)
@@ -99,13 +116,13 @@ public partial class MainWindow : Window
         activeName = name;
         InstructionsTitle.Text = "Your task: " + Personalize(task.TaskName);
         InstructionsTextBlock.Text = Personalize(task.Instructions);
-        MainContentFrame.Content = new TextBlock
+        ShowView(new TextBlock
         {
             Text = task.Tools.Count == 0 ? "No tools are needed. Your task is ready." : "Choose a tool from the workspace bar.",
             TextWrapping = TextWrapping.Wrap, FontSize = 20, HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center
-        };
-        Status.Text = "Focus session active. Windows shortcuts and normal exit remain available.";
+        });
+        Status.Text = "Focus session active. Exit uses typed confirmation; emergency exit and Windows recovery remain available.";
     }
 
     /// <summary>Expands the original display-name placeholder.</summary>
@@ -125,7 +142,18 @@ public partial class MainWindow : Window
             entry = (view, button);
             tabs.Add(key, entry);
         }
-        MainContentFrame.Content = entry.View;
+        ShowView(entry.View);
+    }
+
+    /// <summary>Switches the visible view, restoring a hosted application before removing its native host.</summary>
+    /// <param name="view">Next workspace view, or null.</param>
+    private void ShowView(object? view)
+    {
+        if (ReferenceEquals(MainContentFrame.Content, view))
+            return;
+        if (MainContentFrame.Content is Apps application)
+            application.Deactivate();
+        MainContentFrame.Content = view;
     }
 
     /// <summary>Creates a new embedded view for a browser-requested window without losing its opener context.</summary>
@@ -146,10 +174,10 @@ public partial class MainWindow : Window
         var popup = new Browser(this, null, "New tab");
         string key = Guid.NewGuid().ToString("N");
         var button = new Button { Content = "New tab", Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 6, 0) };
-        button.Click += (_, _) => MainContentFrame.Content = popup;
+        button.Click += (_, _) => ShowView(popup);
         tabs.Add(key, (popup, button));
         WhitelistIcons.Children.Add(button);
-        MainContentFrame.Content = popup;
+        ShowView(popup);
         try
         {
             await popup.Ready.WaitAsync(TimeSpan.FromSeconds(30));
@@ -167,7 +195,7 @@ public partial class MainWindow : Window
             if (tabs.Remove(key))
             {
                 if (ReferenceEquals(MainContentFrame.Content, popup))
-                    MainContentFrame.Content = null;
+                    ShowView(null);
                 WhitelistIcons.Children.Remove(button);
                 popup.Dispose();
             }
@@ -182,7 +210,7 @@ public partial class MainWindow : Window
     /// <summary>Closes cached views, including WebView2 resources, without terminating other programs.</summary>
     private void ClearTabs()
     {
-        MainContentFrame.Content = null;
+        ShowView(null);
         foreach (var entry in tabs.Values)
             if (entry.View is IDisposable disposable)
                 disposable.Dispose();
@@ -225,7 +253,7 @@ public partial class MainWindow : Window
         var match = tabs.FirstOrDefault(pair => ReferenceEquals(pair.Value.View, MainContentFrame.Content));
         if (match.Key is null)
             return;
-        MainContentFrame.Content = null;
+        ShowView(null);
         if (match.Value.View is IDisposable disposable)
             disposable.Dispose();
         tabs.Remove(match.Key);
@@ -235,28 +263,109 @@ public partial class MainWindow : Window
         ShowSelector();
     }
 
-    /// <summary>Ends a focus session without requiring a completion claim.</summary>
+    /// <summary>Ends the current task through the same typed verification workflow.</summary>
     private void EndSession_Click(object sender, RoutedEventArgs e)
     {
-        if (activeTask is null)
-            return;
-        var result = MessageBox.Show(this, $"End '{activeTask.TaskName}' after {session.Elapsed:hh\\:mm\\:ss}?\n\nYou may end a session even if the task is unfinished.",
-            "End focus session", MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (result != MessageBoxResult.Yes)
+        if (activeTask is null || !ConfirmExitPrompt(false))
             return;
         session.Reset();
         activeTask = null;
         ClearTabs();
         InstructionsTitle.Text = "Choose a task";
         InstructionsTextBlock.Text = "Select a task to begin.";
-        Status.Text = "Session ended. External applications remain available.";
+        Status.Text = "Session ended. Hosted applications were released.";
         ShowSelector();
     }
 
-    /// <summary>Maximizes or restores the workspace using normal Windows window controls.</summary>
-    private void FocusView_Click(object sender, RoutedEventArgs e) =>
-        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    /// <summary>Routes ordinary close requests through the typed verification screen.</summary>
+    /// <param name="sender">Window being closed.</param>
+    /// <param name="e">Cancelable close request.</param>
+    private void OnClosing(object? sender, CancelEventArgs e)
+    {
+        if (allowClose)
+            return;
+        e.Cancel = true;
+        if (exitPending)
+            return;
+        exitPending = true;
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            exitPending = false;
+            RequestExit();
+        }), DispatcherPriority.Normal);
+    }
 
-    /// <summary>Closes the workspace normally, regardless of task status.</summary>
-    private void Exit_Click(object sender, RoutedEventArgs e) => Close();
+    /// <summary>Never prevents Windows logoff or shutdown.</summary>
+    /// <param name="sender">Current application.</param>
+    /// <param name="e">Operating system session-ending event.</param>
+    private void OnSessionEnding(object sender, SessionEndingCancelEventArgs e) => allowClose = true;
+
+    /// <summary>Displays the typed normal exit or session-end confirmation.</summary>
+    /// <param name="exit">Whether the requested action closes the workspace.</param>
+    /// <returns>True only when the operator explicitly confirms the displayed statement.</returns>
+    private bool ConfirmExitPrompt(bool exit)
+    {
+        string name = string.IsNullOrWhiteSpace(activeName) ? "Someone" : activeName;
+        string task = activeTask?.TaskName ?? "General Session";
+        string action = exit ? "exit" : "end this session";
+        string prompt = $"I, {name}, confirm that I have worked on the given task; {task}, as well as I am able, and confirm that I am ready to {action}.";
+        var dialog = new Window
+        {
+            Owner = this,
+            Title = exit ? "Exit verification" : "End session verification",
+            Width = 680,
+            MinWidth = 360,
+            SizeToContent = SizeToContent.Height,
+            MaxHeight = SystemParameters.WorkArea.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ShowInTaskbar = false
+        };
+        bool emergency = false;
+        dialog.Content = new ConfirmExit(prompt, () => dialog.DialogResult = true,
+            () => dialog.DialogResult = false, () =>
+            {
+                emergency = true;
+                dialog.DialogResult = false;
+            });
+        bool confirmed = dialog.ShowDialog() == true;
+        if (emergency)
+        {
+            EmergencyExit();
+            return false;
+        }
+        return confirmed;
+    }
+
+    /// <summary>Executes a normal exit only after the typed confirmation.</summary>
+    private void RequestExit()
+    {
+        if (closing || exitPending)
+            return;
+        exitPending = true;
+        try
+        {
+            if (ConfirmExitPrompt(true))
+            {
+                allowClose = true;
+                Close();
+            }
+        }
+        finally
+        {
+            exitPending = false;
+        }
+    }
+
+    /// <summary>Independent recovery path that never depends on a task or typed statement.</summary>
+    private void EmergencyExit()
+    {
+        allowClose = true;
+        Close();
+    }
+
+    /// <summary>Opens the ordinary exit verification.</summary>
+    private void Exit_Click(object sender, RoutedEventArgs e) => RequestExit();
+
+    /// <summary>Immediately releases the workspace for emergency recovery.</summary>
+    private void EmergencyExit_Click(object sender, RoutedEventArgs e) => EmergencyExit();
 }

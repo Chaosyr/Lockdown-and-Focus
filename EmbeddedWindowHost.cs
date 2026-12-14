@@ -1,0 +1,221 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+
+namespace Lockdown_and_Focus;
+
+/// <summary>
+/// Owns a native child HWND and temporarily embeds a compatible top-level window from one explicitly launched process.
+/// </summary>
+/// <remarks>Restores the original style and placement on ordinary detach. Forced process termination and incompatible applications cannot be guaranteed recoverable.</remarks>
+internal sealed class EmbeddedWindowHost : HwndHost
+{
+    private const int StyleIndex = -16;
+    private const int Child = 0x40000000;
+    private const int Popup = unchecked((int)0x80000000);
+    private const int Caption = 0x00C00000;
+    private const int ThickFrame = 0x00040000;
+    private const int Visible = 0x10000000;
+    private const int ClipChildren = 0x02000000;
+    private const uint FrameChanged = 0x0020;
+    private const uint NoActivate = 0x0010;
+    private const uint NoZOrder = 0x0004;
+    private const uint NoMove = 0x0002;
+    private const uint NoSize = 0x0001;
+
+    /// <summary>Native WPF hosting surface.</summary>
+    private IntPtr container;
+    /// <summary>Currently embedded window.</summary>
+    private IntPtr child;
+    /// <summary>Verified process owner of the embedded window.</summary>
+    private int processId;
+    /// <summary>Original top-level window style.</summary>
+    private int originalStyle;
+    /// <summary>Original top-level window placement.</summary>
+    private Placement originalPlacement;
+    /// <summary>Whether the native surface has been created.</summary>
+    internal bool IsReady => container != IntPtr.Zero;
+    /// <summary>Whether an embedded window is currently tracked.</summary>
+    internal bool IsAttached => child != IntPtr.Zero;
+
+    /// <summary>Creates a dedicated child window for WPF layout and clipping.</summary>
+    /// <param name="hwndParent">WPF's native parent.</param>
+    /// <returns>Handle of the dedicated hosting surface.</returns>
+    protected override HandleRef BuildWindowCore(HandleRef hwndParent)
+    {
+        container = CreateWindowEx(0, "STATIC", "", Child | Visible | ClipChildren,
+            0, 0, 1, 1, hwndParent.Handle, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+        if (container == IntPtr.Zero)
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        return new HandleRef(this, container);
+    }
+
+    /// <summary>Attaches an unowned top-level window only after checking its actual process identity.</summary>
+    /// <param name="handle">Candidate process main window.</param>
+    /// <param name="ownerId">Expected directly launched process ID.</param>
+    internal void Attach(IntPtr handle, int ownerId)
+    {
+        if (!IsReady || IsAttached || !IsWindow(handle) || GetParent(handle) != IntPtr.Zero ||
+            GetWindowThreadProcessId(handle, out uint actualId) == 0 || actualId != (uint)ownerId)
+            throw new InvalidOperationException("The window is not a compatible unowned window of the launched process.");
+        Marshal.SetLastPInvokeError(0);
+        int style = GetWindowLong(handle, StyleIndex);
+        int error = Marshal.GetLastPInvokeError();
+        if (style == 0 && error != 0)
+            throw new Win32Exception(error);
+        if ((style & Child) != 0)
+            throw new InvalidOperationException("The selected window is already hosted.");
+        var placement = new Placement { Length = Marshal.SizeOf<Placement>() };
+        if (!GetWindowPlacement(handle, ref placement))
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        child = handle;
+        processId = ownerId;
+        originalStyle = style;
+        originalPlacement = placement;
+        try
+        {
+            // Restore the original window on any partial failure; do not hide or take over another process.
+            ChangeStyle(child, (style | Child) & ~(Popup | Caption | ThickFrame));
+            ChangeParent(child, container);
+            if (!SetWindowPos(child, IntPtr.Zero, 0, 0, 0, 0, FrameChanged | NoActivate | NoZOrder | NoMove | NoSize))
+                throw new Win32Exception(Marshal.GetLastPInvokeError());
+            ResizeChild();
+        }
+        catch
+        {
+            Detach();
+            throw;
+        }
+    }
+
+    /// <summary>Restores the original desktop parent, style and placement while the owning process still matches.</summary>
+    internal void Detach()
+    {
+        if (child == IntPtr.Zero)
+            return;
+        if (!IsWindow(child) || GetWindowThreadProcessId(child, out uint owner) == 0 || owner != (uint)processId)
+        {
+            child = IntPtr.Zero;
+            return;
+        }
+        IntPtr parent = GetParent(child);
+        if (parent == container || parent == IntPtr.Zero)
+        {
+            if (parent == container)
+                ChangeParent(child, IntPtr.Zero);
+            ChangeStyle(child, originalStyle);
+            if (!SetWindowPos(child, IntPtr.Zero, 0, 0, 0, 0, FrameChanged | NoActivate | NoZOrder | NoMove | NoSize))
+                throw new Win32Exception(Marshal.GetLastPInvokeError());
+            if (!SetWindowPlacement(child, ref originalPlacement))
+                throw new Win32Exception(Marshal.GetLastPInvokeError());
+        }
+        child = IntPtr.Zero;
+    }
+
+    /// <summary>Resizes the embedded window using native client pixel dimensions.</summary>
+    private void ResizeChild()
+    {
+        if (child != IntPtr.Zero && IsWindow(child) && GetParent(child) == container &&
+            GetWindowThreadProcessId(child, out uint owner) != 0 && owner == (uint)processId &&
+            GetClientRect(container, out Rectangle bounds))
+            SetWindowPos(child, IntPtr.Zero, 0, 0, Math.Max(1, bounds.Right - bounds.Left),
+                Math.Max(1, bounds.Bottom - bounds.Top), NoActivate | NoZOrder);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnWindowPositionChanged(Rect rcBoundingBox)
+    {
+        base.OnWindowPositionChanged(rcBoundingBox);
+        ResizeChild();
+    }
+
+    /// <summary>Restores the external window before destroying only the owned host surface.</summary>
+    /// <param name="hwnd">Owned surface handle.</param>
+    protected override void DestroyWindowCore(HandleRef hwnd)
+    {
+        try
+        {
+            Detach();
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Debug.WriteLine("Native window restoration: " + exception.Message);
+            // Do not deliberately destroy a container that still owns a foreign window.
+            if (child != IntPtr.Zero && IsWindow(child) && GetParent(child) == hwnd.Handle)
+                return;
+        }
+        DestroyWindow(hwnd.Handle);
+        container = IntPtr.Zero;
+    }
+
+    /// <summary>Sets a window style and checks ambiguous zero return values.</summary>
+    /// <param name="handle">Verified target window.</param>
+    /// <param name="style">Requested style flags.</param>
+    private static void ChangeStyle(IntPtr handle, int style)
+    {
+        Marshal.SetLastPInvokeError(0);
+        int previous = SetWindowLong(handle, StyleIndex, style);
+        int error = Marshal.GetLastPInvokeError();
+        if (previous == 0 && error != 0)
+            throw new Win32Exception(error);
+    }
+
+    /// <summary>Changes the parent, distinguishing a null previous parent from failure.</summary>
+    /// <param name="handle">Verified target window.</param>
+    /// <param name="parent">New native parent, or zero for desktop.</param>
+    private static void ChangeParent(IntPtr handle, IntPtr parent)
+    {
+        Marshal.SetLastPInvokeError(0);
+        IntPtr previous = SetParent(handle, parent);
+        int error = Marshal.GetLastPInvokeError();
+        if (previous == IntPtr.Zero && error != 0)
+            throw new Win32Exception(error);
+        if (GetParent(handle) != parent)
+            throw new InvalidOperationException("Windows did not accept the requested parent.");
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Point { internal int X, Y; }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Rectangle { internal int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Placement
+    {
+        internal int Length, Flags, ShowCommand;
+        internal Point Minimum, Maximum;
+        internal Rectangle Normal;
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr CreateWindowEx(int exStyle, string className, string name, int style, int x, int y,
+        int width, int height, IntPtr parent, IntPtr menu, IntPtr instance, IntPtr parameter);
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DestroyWindow(IntPtr handle);
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindow(IntPtr handle);
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetParent(IntPtr handle);
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr handle, out uint processId);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
+    private static extern int GetWindowLong(IntPtr handle, int index);
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongW", SetLastError = true)]
+    private static extern int SetWindowLong(IntPtr handle, int index, int value);
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern IntPtr SetParent(IntPtr handle, IntPtr parent);
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetWindowPlacement(IntPtr handle, ref Placement placement);
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPlacement(IntPtr handle, ref Placement placement);
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetClientRect(IntPtr handle, out Rectangle rectangle);
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPos(IntPtr handle, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
+}

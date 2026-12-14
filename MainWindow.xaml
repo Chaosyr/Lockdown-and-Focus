@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Lockdown and Focus" Width="1200" Height="800" MinWidth="640" MinHeight="420"
-        WindowStartupLocation="CenterScreen"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="NoResize" WindowState="Maximized"
         Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
         Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}">
     <DockPanel LastChildFill="True" Margin="16">
@@ -10,7 +10,8 @@
             <DockPanel LastChildFill="True" Margin="0,0,0,10">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <Button Content="End session" Click="EndSession_Click" Margin="4" Padding="12,6"/>
-                    <Button Content="Exit" Click="Exit_Click" Margin="4" Padding="12,6"/>
+                    <Button Content="Exit…" Click="Exit_Click" Margin="4" Padding="12,6" ToolTip="Open the typed exit confirmation."/>
+                    <Button Content="Emergency exit" Click="EmergencyExit_Click" Margin="4" Padding="12,6" ToolTip="Exit immediately if the normal confirmation or hosting fails."/>
                 </StackPanel>
                 <StackPanel>
                     <TextBlock Text="LOCKDOWN AND FOCUS / PERSONAL WORKSPACE" FontSize="12" FontWeight="SemiBold"/>
@@ -20,7 +21,6 @@
             </DockPanel>
             <TextBlock x:Name="InstructionsTextBlock" Text="Select a task to begin." TextWrapping="Wrap" FontSize="16" Margin="0,0,0,12"/>
             <WrapPanel Margin="0,0,0,8">
-                <Button Content="Toggle maximized focus" Click="FocusView_Click" Padding="12,6" Margin="0,0,6,4" ToolTip="Maximize or restore the normal window; all desktop shortcuts remain available."/>
                 <Button Content="Choose task" Click="SwitchUser_Click" Padding="12,6" Margin="0,0,6,4"/>
                 <Button Content="Edit tasks" Click="EditTasks_Click" Padding="12,6" Margin="0,0,6,4"/>
                 <Button Content="Reload tasks" Click="ReloadTasks_Click" Padding="12,6" Margin="0,0,6,4"/>

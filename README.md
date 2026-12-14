@@ -4,9 +4,9 @@ A Windows personal focus workspace for studying, reading and working with a cura
 
 ## Workability revision
 
-This revision is a **voluntary focus workspace**, not a tamper-resistant examination browser or Windows kiosk. Normal window controls, Windows shortcuts, accessibility features and Task Manager remain available. It does not install global keyboard hooks, modify other applications' windows, auto-launch configured programs, or require task completion to exit.
+This revision restores the **fullscreen focus workspace and typed exit verification** as the normal workflow. It is not a tamper-resistant examination browser or Windows kiosk: Windows shortcuts, accessibility features and Task Manager remain available. An independent Emergency exit button and Ctrl+Shift+F12 when the WPF workspace has focus remain available. No global keyboard hooks or automatic startup are installed.
 
-The original implementation could trap an operator or leave external windows hidden after failures. The old native hosting and restrictive exit code is excluded from this build; use managed Windows kiosk facilities for authorized device-management requirements instead.
+Compatible desktop application windows are embedded in a dedicated WPF native host only after an explicit launch. The host checks process identity, does not acquire existing apps by name, and restores original parent, style and placement when switching tabs or closing normally. Single-instance launchers, elevated apps, separate-process windows, DPI differences and modern app architectures may prevent embedding. Save work before using experimental hosting; process crashes cannot guarantee native window restoration.
 
 ## Getting started
 
@@ -14,9 +14,9 @@ The original implementation could trap an operator or leave external windows hid
 2. Open the solution in Rider or Visual Studio, or run `dotnet build "Lockdown and Focus.csproj"`.
 3. Start the application. If no configuration exists, two sample tasks appear automatically.
 4. Choose **Edit tasks** to edit, validate and save your task configuration. Select a task and optionally enter a display name.
-5. Open a configured website in an embedded tab or explicitly launch a configured desktop application in its own normal window.
+5. Open a configured website in an embedded tab or explicitly launch and embed a compatible configured desktop application.
 
-You can maximize or restore the normal workspace window, close a browser tab, switch tasks, end a session or exit without making a completion claim. External applications remain under the operator's control. The elapsed session clock is informational only.
+Close requests and End session use the typed statement. The emergency route is independent of the task and prompt. Switching tabs releases a hosted desktop application to its original window and revisiting its tab attempts re-embedding. The elapsed session clock is informational only.
 
 ## Task configuration
 
