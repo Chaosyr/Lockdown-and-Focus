@@ -165,3 +165,7 @@ For an explicit Word or PowerPoint launch, the workspace now registers all verif
 **Open web link…** in Application controls lets you paste a copied HTTP(S) hyperlink into a temporary embedded browser tab. Closing the link tab returns to the previous tool when available. Ordinary hyperlink clicks inside native applications still use their own Windows browser integration; this does not change your default browser.
 
 Excel workbook windows use the same bounded startup discovery as Word and PowerPoint. **Add open windows…** lets you review and select multiple additional existing documents in one operation; they appear as inactive tabs. The active document caption updates after Save As. Close and relaunch targets the selected window and only launches again if its process has exited; if sibling documents remain, use the selection controls. Background/script-created browser popups open inactive, while a user-triggered popup from the selected browser opens as the current tab.
+
+### Rearrange the toolbar
+
+Drag a tool tab left or right and drop it at the insertion line. Keyboard users can focus a tool tab and press **Ctrl+Shift+Left/Right**. Configured resources, browser popups and additional application windows can be mixed; Configuration, Task home and Focus desk remain fixed. The Task home resource list follows the session order. Reordering never switches or recreates the current tool. Same-task navigation retains the order; a new session restores configured order. For permanent changes, reorder tools in Edit tasks and save the task configuration.

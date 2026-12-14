@@ -20,6 +20,10 @@ public partial class MainWindow : Window
     private readonly string configPath = Path.Combine(AppContext.BaseDirectory, "Configuration", "Contexts.csv");
     /// <summary>Active task tabs and their retained views.</summary>
     private readonly Dictionary<string, (UserControl View, Button Button)> tabs = new(StringComparer.Ordinal);
+    /// <summary>Session-local order of configured and temporary tool buttons.</summary>
+    private readonly ToolbarTabOrder toolbarOrder;
+    /// <summary>Refreshes only the overview's resource shortcuts when the toolbar changes.</summary>
+    private Action? refreshLandingResources;
     /// <summary>Valid tasks from the last configuration load.</summary>
     private List<FocusTask> tasks = new();
     /// <summary>Elapsed time for the current voluntary focus session.</summary>
@@ -95,6 +99,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        toolbarOrder = new ToolbarTabOrder(WhitelistIcons, TaskToolbarScroll, () => refreshLandingResources?.Invoke());
         SessionHomeTab.Content = BuiltInTab("Home", "Task home");
         FocusDeskTab.Content = BuiltInTab("Desk", "Focus desk");
         InstructionsTextBlock.SizeChanged += (_, e) =>
@@ -377,27 +382,34 @@ public partial class MainWindow : Window
         };
         refreshLanding();
         var resourceCard = WorkspaceDashboard.Section(secondary, "Task resources");
-        if (WhitelistIcons.Children.OfType<Button>().Any())
+        var resourceList = new StackPanel();
+        resourceCard.Children.Add(resourceList);
+        refreshLandingResources = () =>
         {
-            var resources = new StackPanel();
-            foreach (Button tool in WhitelistIcons.Children.OfType<Button>())
+            resourceList.Children.Clear();
+            if (WhitelistIcons.Children.OfType<Button>().Any())
             {
-                string name = System.Windows.Automation.AutomationProperties.GetName(tool);
-                var shortcut = new Button { Content = name, ToolTip = tool.ToolTip, FontSize = 18, HorizontalContentAlignment = HorizontalAlignment.Left,
-                    Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 0, 0, 8) };
-                var resource = new StackPanel { Orientation = Orientation.Horizontal };
-                var source = (tool.Content as StackPanel)?.Children.OfType<Image>().FirstOrDefault()?.Source;
-                string target = tool.ToolTip as string ?? "";
-                resource.Children.Add(WorkspaceIcons.Resource(source, FocusTasks.TryWebUri(target, out _) || target == "about:blank"));
-                resource.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
-                shortcut.Content = resource;
-                shortcut.Click += (_, _) => tool.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, tool));
-                resources.Children.Add(shortcut);
+                var resources = new StackPanel();
+                foreach (Button tool in WhitelistIcons.Children.OfType<Button>())
+                {
+                    string name = System.Windows.Automation.AutomationProperties.GetName(tool);
+                    var shortcut = new Button { Content = name, ToolTip = tool.ToolTip, FontSize = 18, HorizontalContentAlignment = HorizontalAlignment.Left,
+                        Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 0, 0, 8) };
+                    var resource = new StackPanel { Orientation = Orientation.Horizontal };
+                    var source = (tool.Content as StackPanel)?.Children.OfType<Image>().FirstOrDefault()?.Source;
+                    string target = tool.ToolTip as string ?? "";
+                    resource.Children.Add(WorkspaceIcons.Resource(source, FocusTasks.TryWebUri(target, out _) || target == "about:blank"));
+                    resource.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
+                    shortcut.Content = resource;
+                    shortcut.Click += (_, _) => tool.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, tool));
+                    resources.Children.Add(shortcut);
+                }
+                resourceList.Children.Add(resources);
             }
-            resourceCard.Children.Add(resources);
-        }
-        else
-            resourceCard.Children.Add(new TextBlock { Text = "No tools are needed. You can work directly on your task.", TextWrapping = TextWrapping.Wrap });
+            else
+                resourceList.Children.Add(new TextBlock { Text = "No tools are needed. You can work directly on your task.", TextWrapping = TextWrapping.Wrap });
+        };
+        refreshLandingResources();
         sessionLanding = WorkspaceDashboard.Create(primary, secondary);
         ShowView(sessionLanding);
     }
@@ -1293,6 +1305,8 @@ public partial class MainWindow : Window
         separator.SetResourceReference(Border.BackgroundProperty, "WorkspaceSeparatorBrush");
         WhitelistIcons.Children.Add(button);
         WhitelistIcons.Children.Add(separator);
+        toolbarOrder.Attach(button);
+        refreshLandingResources?.Invoke();
     }
 
     /// <summary>Removes a temporary tab and only its associated separator.</summary>
@@ -1305,6 +1319,7 @@ public partial class MainWindow : Window
         if (index + 1 < WhitelistIcons.Children.Count && WhitelistIcons.Children[index + 1] is Border)
             WhitelistIcons.Children.RemoveAt(index + 1);
         WhitelistIcons.Children.RemoveAt(index);
+        refreshLandingResources?.Invoke();
     }
 
     /// <summary>Updates the toolbar selection and configuration-only actions for the visible view.</summary>
@@ -1658,6 +1673,7 @@ public partial class MainWindow : Window
         lastTool = null;
         sessionLanding = null;
         refreshLanding = null;
+        refreshLandingResources = null;
         focusDesk = null;
         refreshDesk = null;
         sprint.Clear();

@@ -388,3 +388,8 @@ Check(RunningApplications.OfficeFrameClass("notepad.exe") is null && RunningAppl
 
 Check(RunningApplications.OfficeFrameClass("excel.exe") == "XLMAIN", "Excel workbook frame class");
 Check(RunningApplications.OfficeFrameClass("ONENOTE.EXE") is null && RunningApplications.OfficeFrameClass("soffice.exe") is null, "unqualified applications do not acquire Office startup policy");
+
+// Toolbar drag uses the same remove-then-insert arithmetic as checklist rows.
+Check(FocusCompanion.TryDropDestination(0, 3, true, 4, out int toolbarLast) && toolbarLast == 3, "toolbar first to last");
+Check(FocusCompanion.TryDropDestination(3, 0, false, 4, out int toolbarFirst) && toolbarFirst == 0, "toolbar last to first");
+Check(!FocusCompanion.TryDropDestination(1, 2, false, 4, out _) && !FocusCompanion.TryDropDestination(1, 0, true, 4, out _), "toolbar adjacent insertion no-op");
