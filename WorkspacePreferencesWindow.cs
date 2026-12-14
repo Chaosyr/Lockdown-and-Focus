@@ -103,7 +103,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         var textColor = ColorField("Text", current.TextColor);
         var accent = ColorField("Accent", current.Accent);
         var separator = ColorField("Separators", current.Separator);
-        var themes = new ComboBox { ItemsSource = new[] { "Neutral charcoal", "Midnight blue", "Forest", "Plum", "Warm charcoal" }, Margin = new Thickness(0, 8, 0, 4) };
+        var themes = new ComboBox { ItemsSource = WorkspacePreferences.Palettes.Select(palette => palette.Name).ToArray(), Margin = new Thickness(0, 8, 0, 4) };
         colors.Children.Add(new Label { Content = "Apply palette preset", Target = themes });
         colors.Children.Add(themes);
 
@@ -207,15 +207,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         }
         themes.SelectionChanged += (_, _) =>
         {
-            var value = themes.SelectedIndex switch
-            {
-                1 => WorkspacePreferences.Default with { Background = "#151D2B", Toolbar = "#202C40", Selection = "#344760", Accent = "#A8D5FF" },
-                2 => WorkspacePreferences.Default with { Background = "#17241E", Toolbar = "#25352C", Selection = "#374B3D", Accent = "#BDEAC9" },
-                3 => WorkspacePreferences.Default with { Background = "#241A2B", Toolbar = "#33263D", Selection = "#483553", Accent = "#EACBFF" },
-                4 => WorkspacePreferences.Default with { Background = "#403838", Toolbar = "#353030", Selection = "#514747" },
-                _ => WorkspacePreferences.Default
-            };
-            SetColors(value);
+            if (themes.SelectedIndex < 0)
+                return;
+            SetColors(WorkspacePreferences.Palettes[themes.SelectedIndex].Colors);
             UpdatePreview();
         };
         autoFit.Checked += (_, _) => { minimumInstruction.IsEnabled = true; UpdatePreview(); };

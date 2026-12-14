@@ -60,6 +60,10 @@ public partial class MainWindow : Window
     private DateTimeOffset? historySaved;
     /// <summary>Most recent history storage failure.</summary>
     private string? historyError;
+    /// <summary>Most recent retained task storage diagnostic, independent of optional history.</summary>
+    private string? taskCheckpointError;
+    /// <summary>Whether accepted task content still needs to be written.</summary>
+    private bool taskCheckpointPending;
     /// <summary>Process creation identity used for interrupted-session detection.</summary>
     private readonly long historyOwnerStarted = CurrentProcessStarted();
     /// <summary>Wall-clock start for history summaries.</summary>
@@ -169,7 +173,7 @@ public partial class MainWindow : Window
         QuickStepButton.ToolTip = nextStep >= 0 ? companion.Steps[nextStep].Text : null;
         UndoStepButton.Visibility = workspacePreferences.ShowNextAction && activeTask is not null && undoStepIndex >= 0 ? Visibility.Visible : Visibility.Collapsed;
         ParkThoughtButton.Visibility = workspacePreferences.ShowQuickCapture && activeTask is not null ? Visibility.Visible : Visibility.Collapsed;
-        ParkThoughtButton.ToolTip = string.IsNullOrWhiteSpace(companion.Parked) ? "Capture a thought in memory for this session." : "Capture another thought. The parking lot already contains notes; review them in Task home or Focus Tools.";
+        ParkThoughtButton.ToolTip = string.IsNullOrWhiteSpace(companion.Parked) ? "Capture a thought locally for this task, including future sessions." : "Capture another thought. The parking lot already contains notes; review them in Task home or Focus Tools.";
         QuickProgressButton.Visibility = activeTask is not null && progress.Target > 0 ? Visibility.Visible : Visibility.Collapsed;
         QuickProgressButton.IsEnabled = progress.Completed < 1000000;
         QuickProgressButton.ToolTip = string.IsNullOrWhiteSpace(progress.Unit) ? "Record one completed unit." : "Record one completed unit of: " + progress.Unit;
@@ -196,7 +200,8 @@ public partial class MainWindow : Window
         ProgressButton.ToolTip = activeTask is null ? "Start a task to record optional progress." :
             (string.IsNullOrWhiteSpace(progress.NextAction) ? "Progress, checklist, parking lot and break preferences." : "Next: " + progress.NextAction) +
             (companion.Steps.Length > 0 ? $"\nChecklist: {companion.CompletedSteps}/{companion.Steps.Length}" : "") +
-            (progress.Target > 0 ? $"\nProgress: {progress.Completed}/{progress.Target} {progress.Unit}" : "");
+            (progress.Target > 0 ? $"\nProgress: {progress.Completed}/{progress.Target} {progress.Unit}" : "") +
+            (taskCheckpointError is null ? "" : "\n" + taskCheckpointError);
     }
 
     /// <summary>Removes duplicate dashboard controls while keeping the regular tool and configuration chrome.</summary>
@@ -636,6 +641,7 @@ public partial class MainWindow : Window
         if (WorkspaceDialog.Show(dialog, this) != true)
             return;
         progress = progress with { NextAction = input.Text.Trim() };
+        SaveTaskCheckpoint();
         SaveHistoryCheckpoint();
         RefreshSessionIndicators();
     }
@@ -803,6 +809,7 @@ public partial class MainWindow : Window
             return;
         var previous = progress;
         progress = progress with { Completed = count };
+        SaveTaskCheckpoint();
         nextCheckIn = progress.CheckInAfterEdit(previous, nextCheckIn, breaks.Started ?? session.Elapsed);
         SaveHistoryCheckpoint();
         RefreshSessionIndicators();
@@ -816,6 +823,7 @@ public partial class MainWindow : Window
             return;
         companion = companion.SetStep(index, true);
         undoStepIndex = index;
+        SaveTaskCheckpoint();
         SaveHistoryCheckpoint();
         RefreshSessionIndicators();
     }
@@ -827,6 +835,7 @@ public partial class MainWindow : Window
             return;
         companion = companion.SetStep(undoStepIndex, false);
         undoStepIndex = -1;
+        SaveTaskCheckpoint();
         SaveHistoryCheckpoint();
         RefreshSessionIndicators();
     }
@@ -840,7 +849,7 @@ public partial class MainWindow : Window
             SizeToContent = SizeToContent.Height, MaxHeight = SystemParameters.WorkArea.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
         var panel = WorkspaceDialog.Heading("Park a thought", "Note");
-        panel.Children.Add(new TextBlock { Text = "Capture it here and return to your task. The note stays in memory for this session.", TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(new TextBlock { Text = "Capture it here and return to your task. The note is saved locally for this task, including future sessions. Clear it in Focus Tools > Parking lot.", TextWrapping = TextWrapping.Wrap });
         var note = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 80, MaxHeight = 200, MaxLength = 4000,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 8, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetName(note, "Thought to park");
@@ -860,6 +869,7 @@ public partial class MainWindow : Window
             try
             {
                 companion = companion.Park(note.Text);
+                SaveTaskCheckpoint();
                 dialog.DialogResult = true;
             }
             catch (ArgumentException exception) { status.Text = exception.Message; }
@@ -893,8 +903,11 @@ public partial class MainWindow : Window
         progress = dialog.Result;
         bool wasRecording = companion.RecordHistory;
         bool intervalChanged = companion.WorkMinutes != dialog.CompanionResult.WorkMinutes;
+        bool contentChanged = previous != progress || !companion.Steps.SequenceEqual(dialog.CompanionResult.Steps) || companion.Parked != dialog.CompanionResult.Parked;
         companion = dialog.CompanionResult;
         undoStepIndex = -1;
+        if (contentChanged || taskCheckpointPending)
+            SaveTaskCheckpoint();
         if (intervalChanged && breaks.Started is null)
             breaks.Schedule(session.Elapsed, companion.WorkMinutes);
         nextCheckIn = progress.CheckInAfterEdit(previous, nextCheckIn, breaks.Started ?? session.Elapsed, due);
@@ -903,6 +916,27 @@ public partial class MainWindow : Window
         else if (wasRecording)
             StopHistoryRecording();
         RefreshSessionIndicators();
+    }
+
+    /// <summary>Retains accepted task content without making successful storage an exit condition or enabling history.</summary>
+    private void SaveTaskCheckpoint()
+    {
+        if (activeTask is null)
+            return;
+        taskCheckpointPending = true;
+        try
+        {
+            focusStore.SaveTaskCheckpoint(activeTask.TaskName, new FocusTaskCheckpoint(progress, companion.Steps, companion.Parked));
+            taskCheckpointPending = false;
+            if (taskCheckpointError is not null)
+                Status.Text = "Task checkpoint saved locally.";
+            taskCheckpointError = null;
+        }
+        catch (Exception exception)
+        {
+            taskCheckpointError = "Could not save task checkpoint: " + exception.Message;
+            Status.Text = taskCheckpointError;
+        }
     }
 
     /// <summary>Starts or ends a voluntary break without altering the active view or exit rules.</summary>
@@ -1106,7 +1140,12 @@ public partial class MainWindow : Window
         string? historyProblem = null;
         if (activeTask != task)
         {
+            if (taskCheckpointPending)
+                SaveTaskCheckpoint();
+            string? previousTaskProblem = taskCheckpointError;
             historyProblem = RecordFocusSession("Switched task");
+            if (previousTaskProblem is not null)
+                historyProblem = (historyProblem is null ? "" : historyProblem + " ") + previousTaskProblem;
             keyboardHook.Stop();
             ClearTabs();
             activeTask = task;
@@ -1123,18 +1162,30 @@ public partial class MainWindow : Window
             focusSessionId = Guid.NewGuid();
             focusSessionStarted = DateTimeOffset.Now;
             focusExitOutcome = "Exited";
-            try { companion = companion with { Steps = focusStore.LoadTemplate(task.TaskName) }; }
-            catch (Exception exception) { historyProblem = "Could not load checklist: " + exception.Message; }
+            taskCheckpointError = null;
+            taskCheckpointPending = false;
+            FocusTaskCheckpoint? retained = null;
+            try { retained = focusStore.LoadTaskCheckpoint(task.TaskName); }
+            catch (Exception exception) { taskCheckpointError = "Could not load task checkpoint: " + exception.Message; }
+            if (retained is null)
+            {
+                try { companion = companion with { Steps = focusStore.LoadTemplate(task.TaskName) }; }
+                catch (Exception exception) { taskCheckpointError = (taskCheckpointError is null ? "" : taskCheckpointError + " ") + "Could not load checklist template: " + exception.Message; }
+            }
+            else
+            {
+                progress = retained.Progress;
+                companion = companion with { Steps = retained.Steps, Parked = retained.Parked };
+            }
             nextCheckIn = null;
             try
             {
                 if (focusStore.LoadPreset(task.TaskName) is { } preset)
                 {
-                    progress = preset.CreateProgress();
+                    if (retained is null)
+                        progress = preset.CreateProgress();
                     companion = companion with { WorkMinutes = preset.WorkMinutes, BreakMinutes = preset.BreakMinutes };
                     breaks.Schedule(session.Elapsed, preset.WorkMinutes);
-                    if (preset.CheckInMinutes > 0)
-                        nextCheckIn = session.Elapsed + TimeSpan.FromMinutes(preset.CheckInMinutes);
                 }
                 if (focusStore.LoadHandoff(task.TaskName) is { } handoff)
                     progress = progress with { NextAction = handoff.Text };
@@ -1143,6 +1194,7 @@ public partial class MainWindow : Window
             {
                 historyProblem = (historyProblem is null ? "" : historyProblem + " ") + "Could not load task preferences: " + exception.Message;
             }
+            nextCheckIn = progress.CheckInAfterEdit(FocusProgress.Empty, null, session.Elapsed);
             SaveHistoryCheckpoint();
             RefreshSessionIndicators();
             FocusRestrictionsEnabled = true;
@@ -1183,6 +1235,8 @@ public partial class MainWindow : Window
             Status.Text += " " + historyProblem;
         if (selectionProblem is not null)
             Status.Text += " " + selectionProblem;
+        if (taskCheckpointError is not null)
+            Status.Text += " " + taskCheckpointError;
     }
 
     /// <summary>Expands the original display-name placeholder.</summary>
@@ -1568,6 +1622,9 @@ public partial class MainWindow : Window
     {
         if (activeTask is null || !ConfirmExitPrompt(false))
             return;
+        if (taskCheckpointPending)
+            SaveTaskCheckpoint();
+        string? taskProblem = taskCheckpointError;
         string? historyProblem = RecordFocusSession("Ended session");
         keyboardHook.Stop();
         session.Reset();
@@ -1575,6 +1632,8 @@ public partial class MainWindow : Window
         sprint.Clear();
         progress = FocusProgress.Empty;
         companion = FocusCompanion.Empty;
+        taskCheckpointError = null;
+        taskCheckpointPending = false;
         undoStepIndex = -1;
         breaks = new FocusBreakClock();
         focusSessionId = Guid.Empty;
@@ -1588,7 +1647,8 @@ public partial class MainWindow : Window
         InstructionsTitle.Text = "Choose a task";
         InstructionsTextBlock.Text = "Select a task to begin.";
         ApplyCompactLayout();
-        Status.Text = "Session ended. Hosted applications were released." + (historyProblem is null ? "" : " " + historyProblem);
+        Status.Text = "Session ended. Hosted applications were released." + (historyProblem is null ? "" : " " + historyProblem) +
+            (taskProblem is null ? "" : " " + taskProblem);
         ShowSelector();
     }
 
@@ -1601,6 +1661,8 @@ public partial class MainWindow : Window
         {
             closing = true;
             keyboardHook.Stop();
+            if (taskCheckpointPending)
+                SaveTaskCheckpoint();
             RecordFocusSession(focusExitOutcome);
             ClearTabs();
             return;

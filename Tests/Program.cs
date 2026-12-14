@@ -332,3 +332,30 @@ Check(sprintClock.IsElapsed(afterBreak) && sprintClock.Remaining(afterBreak) == 
 Check(sprintClock.TryStart(afterBreak, 15), "elapsed sprint can be replaced");
 sprintClock.Clear();
 Check(sprintClock.Deadline is null && !sprintClock.IsElapsed(afterBreak), "clear sprint independently");
+
+
+// Task content is independent of history, reusable defaults, and session duration.
+string checkpointRoot = Path.Combine(Path.GetTempPath(), "laf-checkpoint-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var checkpointStore = new FocusLocalStore(checkpointRoot);
+    Check(checkpointStore.LoadTaskCheckpoint("Read") is null && !Directory.Exists(checkpointRoot), "absent checkpoint is read only");
+    checkpointStore.SaveTemplate("Read", new[] { new FocusStep("Chapter 1", true) });
+    var checkpoint = new FocusTaskCheckpoint(new FocusProgress("pages", 25, 12, "Read", 25),
+        new[] { new FocusStep("Chapter 2", true), new FocusStep("Chapter 1", false), new FocusStep("Chapter 2", false) }, "Remember a quote");
+    checkpointStore.SaveTaskCheckpoint("Read", checkpoint);
+    var restored = new FocusLocalStore(checkpointRoot).LoadTaskCheckpoint("read");
+    Check(restored is not null && restored.Progress == checkpoint.Progress && restored.Steps.SequenceEqual(checkpoint.Steps) && restored.Parked == checkpoint.Parked, "checkpoint round trip preserves counts, order, duplicate marks and notes");
+    Check(checkpointStore.LoadTaskCheckpoint("Study") is null, "checkpoints isolated by task");
+    Check(checkpointStore.ReadAll().Records.Length == 0, "checkpoint save does not enable history");
+    checkpointStore.ClearHistory();
+    Check(checkpointStore.LoadTaskCheckpoint("Read") is not null && !checkpointStore.LoadTemplate("Read")[0].Completed, "history deletion and templates independent");
+    checkpointStore.SaveTaskCheckpoint("Read", new FocusTaskCheckpoint(FocusProgress.Empty, Array.Empty<FocusStep>(), ""));
+    var cleared = checkpointStore.LoadTaskCheckpoint("Read");
+    Check(cleared is not null && cleared.Progress == FocusProgress.Empty && cleared.Steps.Length == 0 && cleared.Parked == "", "explicit empty checkpoint overrides defaults");
+    Check(!(checkpoint with { Steps = new[] { new FocusStep("", false) } }).IsValid && !(checkpoint with { Parked = new string('x', 100001) }).IsValid, "invalid checkpoint rejected");
+}
+finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
+Check(WorkspacePreferences.Palettes.Count == 15 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
+Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");

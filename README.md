@@ -78,7 +78,7 @@ Use **Focus tools…** in the footer to set an optional unit (such as lessons or
 
 ### Checklists, parking lot, breaks and history
 
-- **Checklist:** Add one step per line, mark steps complete, or explicitly save a reusable checklist for the task. Templates load unchecked for new sessions.
+- **Checklist:** Add one step per line, mark steps complete, or explicitly save a reusable checklist for the task. Templates load unchecked when no retained task checkpoint exists, or when explicitly loaded in the editor.
 - **Parking lot:** Capture unrelated thoughts without switching tasks. Copy or export them explicitly before ending the session if you want to keep them.
 - **Breaks:** Start or resume a break from the footer whenever you choose. Optional suggestions occur after 25, 45 or 60 minutes, with a suggested 5, 10 or 15 minute duration. No forced waiting or restriction changes.
 - **History:** Opt in for each session under Breaks & history. Review or delete saved summaries under Configuration > Session history. They are stored under `%LOCALAPPDATA%\LockdownAndFocus\Focus` and contain the task name, timing, optional goal units, self-reported counts and exit reason. Notes and display names are not stored. Unexpected termination may prevent a final summary.
@@ -86,7 +86,7 @@ Use **Focus tools…** in the footer to set an optional unit (such as lessons or
 
 ### Reusable defaults and resume notes
 
-Use **Breaks & history** to explicitly save goal units, targets and reminder intervals for a particular task, or remove those defaults. Each new session starts with zero completed units and history off. A separate **Resume note** tab saves a user-authored next action for the next session, with independent deletion. The header displays the next action or first unchecked checklist step, and the footer +1 button records progress without opening a dialog. The clock tooltip separates recorded break time from non-break elapsed time; neither proves active work. Check-in deadlines are shifted by voluntary break duration.
+Use **Breaks & history** to explicitly save goal units, targets and reminder intervals for a particular task, or remove those defaults. New tasks start with zero completed units; existing tasks resume their retained checkpoint. History remains independently opt-in. A separate **Resume note** tab saves a user-authored next action for the next session, with independent deletion. The header displays the next action or first unchecked checklist step, and the footer +1 button records progress without opening a dialog. The clock tooltip separates recorded break time from non-break elapsed time; neither proves active work. Check-in deadlines are shifted by voluntary break duration.
 
 ### Ordinary exit review
 
@@ -184,7 +184,7 @@ The interactive task manager offers a searchable catalogue of coding, Office, no
 
 ### Quick focus actions
 
-Park thought captures a note without unloading the current tool. Complete next step and Undo update the checklist independently of numerical progress. Configuration offers Resume last tool while the last selected view is cached. Notes remain in memory unless explicitly copied or exported.
+Park thought captures a note without unloading the current tool. Complete next step and Undo update the checklist independently of numerical progress. Configuration offers Resume last tool while the last selected view is cached. Accepted parked thoughts are retained locally per task; copying and exporting remain explicit.
 
 ### Expanded workspace customization
 
@@ -208,7 +208,7 @@ Application-owned dialogs use consistent 16-DIP outer margins, 8-DIP control spa
 
 ### Checklist order and progress corrections
 
-Use the up/down arrows in Focus Tools > Checklist to reorder steps without changing completion marks. Save checkpoint applies the new order to the session; Save reusable checklist stores the order for future sessions without completion marks. The first incomplete step follows the new order unless an explicit next action is set. Quick −1 and +1 controls are available in the footer for numerical goals and in the Progress editor; counts remain within 0–1,000,000. Footer corrections update opted-in history immediately and resume configured check-ins when a previously completed goal becomes incomplete.
+Use the up/down arrows in Focus Tools > Checklist to reorder steps without changing completion marks. Save checkpoint retains the order and completion marks for the task; Save reusable checklist stores descriptions only. The first incomplete step follows the new order unless an explicit next action is set. Quick −1 and +1 controls are available in the footer for numerical goals and in the Progress editor; counts remain within 0–1,000,000. Footer corrections update opted-in history immediately and resume configured check-ins when a previously completed goal becomes incomplete.
 
 Releasing an embedded application during an active workspace attempts a one-time ordinary Z-order adjustment behind Lockdown and Focus after restoring its original parent, style and placement. This does not hide the application or force topmost status. Final exit and graceful close/relaunch do not request the adjustment; native save dialogs and normal desktop access remain available. Windows may reject the stacking request, and existing topmost windows retain their status.
 
@@ -292,3 +292,8 @@ Configuration uses responsive selection and task-preview panels with the same br
 ### Consistent submenus and dialogs
 
 App-owned settings, Focus Tools, history, structured/CSV editors, executable and application pickers, quick capture and exit/confirmation views share plain palette-aware sections, labeled local Windows icons, readable wrapping and consistent action bands. Workspace settings shows its existing live preview alongside the editor on wide dialogs, stacking on narrow ones. Focus Tools has stable dialog bounds, a task heading and scrollable icon-labeled tabs. Dialog palettes reflect the accepted workspace theme at opening, including high contrast; native Fluent controls retain their templates. Existing edit, save, cancel, deletion, discovery, exit and recovery semantics are unchanged.
+
+
+### Retained task checkpoints and expanded palettes
+
+Accepted goal units, target, completed count, next action, check-in interval, ordered checklist ticks and parked thoughts persist locally per configured task name across sessions and restarts. Quick completion, Undo, count changes, next-action edits and quick capture save immediately. Focus Tools retains draft changes on Save checkpoint; Cancel discards them. Reset count, Reset all ticks, Clear parking lot and Load reusable template operate on the draft. An empty saved checklist stays empty rather than reloading a template. Reusable defaults and resume notes remain separate; an explicitly saved resume note still supplies the next action at session start. Clocks, sprint, break state and history consent do not carry over. History entries show cumulative task progress at the time of the session, not units necessarily completed in that session. Retained content is stored in local task-checkpoint JSON, independent of history; deleting history does not delete it. Storage failures are reported without blocking recovery. Theme now offers 15 named palettes, including ten additional dark options; selecting a preset changes only its six colors and retains other preferences.

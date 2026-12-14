@@ -1,7 +1,7 @@
 namespace Lockdown_and_Focus;
 
 /// <summary>
-/// Optional self-reported goal, progress and reminder for one focus session.
+/// Optional self-reported goal, progress and reminder preference for a configured task.
 /// </summary>
 /// <param name="Unit">What the operator counts, such as pages or lessons.</param>
 /// <param name="Target">Desired number of units; zero means no numerical goal.</param>

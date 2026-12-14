@@ -14,7 +14,7 @@ internal enum FocusToolsPage
 }
 
 /// <summary>
-/// Edits a private in-memory session checkpoint without changing the task configuration or exit rules.
+/// Edits a private draft of the retained task checkpoint without changing task configuration or exit rules.
 /// </summary>
 internal sealed class FocusProgressWindow : Window
 {
@@ -47,7 +47,7 @@ internal sealed class FocusProgressWindow : Window
         var panel = new StackPanel();
         root.Children.Add(WorkspaceDialog.Band(WorkspaceDialog.Heading("Focus tools", "Focus", task), Dock.Top));
         panel.Children.Add(WorkspaceDialog.Heading("Recorded goal & next action", "Tasks"));
-        panel.Children.Add(new TextBlock { Text = "Optional checkpoint. Record what you have achieved and what you will do next. You can take breaks or leave regardless of progress.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 12) });
+        panel.Children.Add(new TextBlock { Text = "Optional checkpoint. Saved progress and checklist ticks carry over to your next session of this task. You can take breaks or leave regardless of progress.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 12) });
         TextBox Field(string label, string value)
         {
             var input = new TextBox { Text = value, Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap), Padding = new Thickness(8, 6, 8, 6) };
@@ -73,6 +73,10 @@ internal sealed class FocusProgressWindow : Window
         increment.Click += (_, _) => Adjust(1);
         countActions.Children.Add(decrement);
         countActions.Children.Add(increment);
+        var resetCount = new Button { Content = "Reset count", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(8, 0, 0, 0) };
+        WorkspaceIcons.SetGlyph(resetCount, "Undo");
+        resetCount.Click += (_, _) => completed.Text = "0";
+        countActions.Children.Add(resetCount);
         panel.Children.Add(countActions);
         var bar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 8, Margin = new Thickness(0, 4, 0, 4) };
         WorkspaceDashboard.Accent(bar);
@@ -108,7 +112,7 @@ internal sealed class FocusProgressWindow : Window
         tabs.Items.Add(WorkspaceDialog.Page("Progress", "Tasks", panel));
         var checklist = new StackPanel();
         checklist.Children.Add(WorkspaceDialog.Heading("Checklist steps", "Check"));
-        checklist.Children.Add(new TextBlock { Text = "Break this task into manageable steps. Drag a grip above or below another step, use the arrows, or save a reusable checklist.", TextWrapping = TextWrapping.Wrap });
+        checklist.Children.Add(new TextBlock { Text = "Steps, order and ticks are retained for this task when you save the checkpoint. Drag a grip above or below another step, or use the arrows.", TextWrapping = TextWrapping.Wrap });
         var steps = new StackPanel { Margin = new Thickness(0, 8, 0, 8) };
         checklist.Children.Add(steps);
         var orderingButtons = new Dictionary<DockPanel, (Button Up, Button Down)>();
@@ -184,12 +188,46 @@ internal sealed class FocusProgressWindow : Window
             entry.Clear();
         };
         checklist.Children.Add(add);
+        var reset = new Button { Content = "Reset all ticks", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 0, 4) };
+        WorkspaceIcons.SetGlyph(reset, "Undo");
+        reset.Click += (_, _) =>
+        {
+            foreach (var row in steps.Children.OfType<DockPanel>())
+                row.Children.OfType<CheckBox>().Single().IsChecked = false;
+        };
+        checklist.Children.Add(reset);
+        checklist.Children.Add(new TextBlock { Text = "Reset clears the draft's ticks, not its steps. Save checkpoint to retain the reset; Cancel discards it.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
+        checklist.Children.Add(WorkspaceDialog.Heading("Reusable checklist template", "List"));
+        checklist.Children.Add(new TextBlock { Text = "Templates store step descriptions only. Load one to replace the draft with an unchecked copy, then save the checkpoint.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) });
         var templateStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var loadTemplate = new Button { Content = "Load reusable template…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 0, 4) };
+        WorkspaceIcons.SetGlyph(loadTemplate, "Refresh");
+        loadTemplate.Click += (_, _) =>
+        {
+            try
+            {
+                var saved = store.LoadTemplate(task);
+                if (saved.Length == 0)
+                {
+                    templateStatus.Text = "No nonempty reusable template is saved for this task.";
+                    return;
+                }
+                if (!FocusDialog.Confirm(this, "Replace the draft checklist with the saved template, with every step unchecked? Save checkpoint to retain this replacement.", "Load checklist template"))
+                    return;
+                steps.Children.Clear();
+                orderingButtons.Clear();
+                foreach (var step in saved)
+                    AddStep(step);
+                templateStatus.Text = "Template loaded into the draft. Save checkpoint to retain it.";
+            }
+            catch (Exception exception) { templateStatus.Text = "Could not load template: " + exception.Message; }
+        };
+        checklist.Children.Add(loadTemplate);
         var template = new Button { Content = "Save reusable checklist for this task", Margin = new Thickness(0, 4, 0, 8) };
         WorkspaceIcons.SetGlyph(template, "Save");
         template.Click += (_, _) =>
         {
-            if (!FocusDialog.Confirm(this, "Replace the saved checklist with these steps for future sessions? An empty list clears the template.", "Save checklist template"))
+            if (!FocusDialog.Confirm(this, "Replace the reusable template with these step descriptions? This does not change the retained checklist. An empty list clears the template.", "Save checklist template"))
                 return;
             try { store.SaveTemplate(task, ReadSteps()); templateStatus.Text = "Template saved; completion marks are not stored."; }
             catch (Exception exception) { templateStatus.Text = "Could not save template: " + exception.Message; }
@@ -200,9 +238,17 @@ internal sealed class FocusProgressWindow : Window
 
         var parking = new StackPanel();
         parking.Children.Add(WorkspaceDialog.Heading("Parked thoughts", "Note"));
-        parking.Children.Add(new TextBlock { Text = "Park unrelated ideas here instead of switching tasks. Notes stay in memory for this session unless you explicitly copy or export them.", TextWrapping = TextWrapping.Wrap });
+        parking.Children.Add(new TextBlock { Text = "Park unrelated ideas here instead of switching tasks. Saved notes remain on this device for this task across sessions, independently of history. Clear them here and save the checkpoint to erase the retained text.", TextWrapping = TextWrapping.Wrap });
         var notes = new TextBox { Text = companion.Parked, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 160, MaxHeight = 300, MaxLength = 100000, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 8, 0, 8) };
         parking.Children.Add(notes);
+        var clearNotes = new Button { Content = "Clear parking lot…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
+        WorkspaceIcons.SetGlyph(clearNotes, "Close");
+        clearNotes.Click += (_, _) =>
+        {
+            if (FocusDialog.Confirm(this, "Clear the parking lot draft? Save checkpoint to retain the empty parking lot, or Cancel to keep the existing notes.", "Clear parking lot"))
+                notes.Clear();
+        };
+        parking.Children.Add(clearNotes);
         var noteStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
         var copy = new Button { Content = "Copy parked thoughts", Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
         WorkspaceIcons.SetGlyph(copy, "Copy");
@@ -240,7 +286,7 @@ internal sealed class FocusProgressWindow : Window
         options.Children.Add(WorkspaceDialog.Heading("Local history & reusable defaults", "History"));
         var history = new CheckBox { Content = new TextBlock { Text = "Record this session locally (autosave)", TextWrapping = TextWrapping.Wrap }, IsChecked = companion.RecordHistory, Margin = new Thickness(0, 16, 0, 8) };
         options.Children.Add(history);
-        options.Children.Add(new TextBlock { Text = "Save checkpoint applies this choice immediately. Records are updated every 30 seconds and when progress changes. Disabling recording removes the current checkpoint. No display names, notes, URLs or keyboard activity are stored. Use History in the footer to review your records.", TextWrapping = TextWrapping.Wrap });
+        options.Children.Add(new TextBlock { Text = "Save checkpoint applies this choice immediately. Records are updated every 30 seconds and when progress changes. Disabling recording removes the current checkpoint. No display names, notes, URLs or keyboard activity are stored in session history. Task checkpoints are stored separately. Use History in the footer to review your records.", TextWrapping = TextWrapping.Wrap });
         var presetStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
         var savePreset = new Button { Content = "Save goal and reminder defaults for this task", Margin = new Thickness(0, 12, 0, 4) };
         WorkspaceIcons.SetGlyph(savePreset, "Save");

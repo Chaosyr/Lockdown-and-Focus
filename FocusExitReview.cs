@@ -74,7 +74,7 @@ internal sealed class FocusExitReview : UserControl
                 catch (Exception exception) { status.Text = exception.Message; }
             };
             panel.Children.Add(copy);
-            panel.Children.Add(new TextBlock { Text = "Parked thoughts will otherwise be lost at session end.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+            panel.Children.Add(new TextBlock { Text = "Parked thoughts are retained locally for this task when saved. Clear them in Focus Tools if you no longer need them.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
         }
         panel.Children.Add(status);
 

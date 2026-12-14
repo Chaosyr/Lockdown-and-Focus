@@ -10,9 +10,9 @@ namespace Lockdown_and_Focus;
 /// <param name="Completed">Whether the operator marked it complete.</param>
 internal sealed record FocusStep(string Text, bool Completed);
 
-/// <summary>Optional session-local focus tools.</summary>
+/// <summary>Optional focus tools for the current session, including retained task content.</summary>
 /// <param name="Steps">Current task checklist.</param>
-/// <param name="Parked">Thoughts retained in memory unless explicitly copied or exported.</param>
+/// <param name="Parked">Locally retained thoughts for the configured task.</param>
 /// <param name="WorkMinutes">Break reminder interval; zero disables reminders.</param>
 /// <param name="BreakMinutes">Suggested break duration.</param>
 /// <param name="RecordHistory">Whether the operator wants a local session summary.</param>
@@ -308,6 +308,27 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
     /// <summary>Existing workspace appearance.</summary>
     internal static WorkspacePreferences Default { get; } = new(32, 16, true, true, true);
 
+    /// <summary>Named palette presets; all retain the original settings defaults outside their six colors.</summary>
+    internal static IReadOnlyList<(string Name, WorkspacePreferences Colors)> Palettes { get; } =
+        Array.AsReadOnly(new (string Name, WorkspacePreferences Colors)[]
+        {
+            ("Neutral charcoal", Default with { Background = "#202020", Toolbar = "#2A2A2A", Selection = "#3A3A3A", TextColor = "#FFFFFF", Accent = "#ADD8E6", Separator = "#626262" }),
+            ("Midnight blue", Default with { Background = "#151D2B", Toolbar = "#202C40", Selection = "#344760", TextColor = "#FFFFFF", Accent = "#A8D5FF", Separator = "#626262" }),
+            ("Forest", Default with { Background = "#17241E", Toolbar = "#25352C", Selection = "#374B3D", TextColor = "#FFFFFF", Accent = "#BDEAC9", Separator = "#626262" }),
+            ("Plum", Default with { Background = "#241A2B", Toolbar = "#33263D", Selection = "#483553", TextColor = "#FFFFFF", Accent = "#EACBFF", Separator = "#626262" }),
+            ("Warm charcoal", Default with { Background = "#403838", Toolbar = "#353030", Selection = "#514747", TextColor = "#FFFFFF", Accent = "#ADD8E6", Separator = "#626262" }),
+            ("Obsidian", Default with { Background = "#111214", Toolbar = "#1B1D20", Selection = "#30343A", TextColor = "#F0F1F3", Accent = "#BFC8D8", Separator = "#545961" }),
+            ("Slate", Default with { Background = "#202830", Toolbar = "#2A343E", Selection = "#3D4B58", TextColor = "#F1F5F9", Accent = "#C0D7EF", Separator = "#687A89" }),
+            ("Deep ocean", Default with { Background = "#10232B", Toolbar = "#19323B", Selection = "#274550", TextColor = "#EDF8FA", Accent = "#A7E3EA", Separator = "#537A86" }),
+            ("Teal dusk", Default with { Background = "#142522", Toolbar = "#203630", Selection = "#324D43", TextColor = "#EDF7F1", Accent = "#A7E6CF", Separator = "#55786A" }),
+            ("Moss", Default with { Background = "#25291D", Toolbar = "#333A28", Selection = "#454F35", TextColor = "#F5F7E8", Accent = "#DBE6A7", Separator = "#687652" }),
+            ("Sepia", Default with { Background = "#29221B", Toolbar = "#382E24", Selection = "#4B3D2D", TextColor = "#F7EFDF", Accent = "#EBCB96", Separator = "#826D53" }),
+            ("Ember", Default with { Background = "#2B1D1B", Toolbar = "#392724", Selection = "#503530", TextColor = "#FFF0E9", Accent = "#FFC4A5", Separator = "#956D60" }),
+            ("Burgundy", Default with { Background = "#2B1B25", Toolbar = "#392633", Selection = "#503747", TextColor = "#FCECF4", Accent = "#F4BDD4", Separator = "#865C75" }),
+            ("Lavender dusk", Default with { Background = "#232238", Toolbar = "#302F47", Selection = "#45425E", TextColor = "#F4F0FF", Accent = "#D6CBFF", Separator = "#787397" }),
+            ("Graphite gold", Default with { Background = "#232220", Toolbar = "#302E2A", Selection = "#45423B", TextColor = "#F5F2E9", Accent = "#F0D58A", Separator = "#7D7359" }),
+        });
+
     /// <summary>Separate instruction size, or null to inherit the original heading size.</summary>
     public int? InstructionSize { get; init; }
     /// <summary>Reduce long instructions to fit the available width when possible.</summary>
@@ -429,7 +450,21 @@ internal enum ApplicationPresentationMode
     VirtualEmbedding
 }
 
-/// <summary>Stores explicitly saved task defaults, checklists, handoffs, appearance and opted-in session summaries locally.</summary>
+/// <summary>Current task content, independent of session history, clocks, breaks and reusable defaults.</summary>
+/// <param name="Progress">Self-reported goal, count, objective and reminder preference.</param>
+/// <param name="Steps">Ordered checklist including completion marks.</param>
+/// <param name="Parked">Locally retained parking lot text.</param>
+internal sealed record FocusTaskCheckpoint(FocusProgress Progress, FocusStep[] Steps, string Parked)
+{
+    /// <summary>Validates persisted content without a WPF dependency.</summary>
+    internal bool IsValid => Progress is not null && Progress.Unit is not null && Progress.NextAction is not null &&
+        Progress.Target is >= 0 and <= 1000000 && Progress.Completed is >= 0 and <= 1000000 &&
+        Progress.CheckInMinutes is 0 or 15 or 25 or 45 or 60 &&
+        Steps is not null && Steps.Length <= 200 && Steps.All(step => step is not null && !string.IsNullOrWhiteSpace(step.Text)) &&
+        Parked is not null && Parked.Length <= 100000;
+}
+
+/// <summary>Stores retained task content, explicitly saved defaults, handoffs, appearance and opted-in session summaries locally.</summary>
 internal sealed class FocusLocalStore
 {
     /// <summary>Directory dedicated to focus tools.</summary>
@@ -545,13 +580,35 @@ internal sealed class FocusLocalStore
         return (records.OrderByDescending(record => record.Ended).ToArray(), skipped);
     }
 
-    /// <summary>Deletes only session summaries; saved checklist templates are unaffected.</summary>
+    /// <summary>Deletes only session summaries; retained task checkpoints and templates are unaffected.</summary>
     internal void ClearHistory()
     {
         if (!Directory.Exists(DirectoryPath))
             return;
         foreach (string path in Directory.EnumerateFiles(DirectoryPath, "session-*.json"))
             File.Delete(path);
+    }
+
+    /// <summary>Loads accepted task content, or null when only legacy defaults and templates exist.</summary>
+    /// <param name="task">Configured task name.</param>
+    /// <returns>Retained task checkpoint or null.</returns>
+    internal FocusTaskCheckpoint? LoadTaskCheckpoint(string task)
+    {
+        string path = TaskPath(task, "task-checkpoint");
+        if (!File.Exists(path))
+            return null;
+        var checkpoint = JsonSerializer.Deserialize<FocusTaskCheckpoint>(File.ReadAllText(path));
+        return checkpoint is { IsValid: true } ? checkpoint : throw new FormatException("Invalid retained task checkpoint.");
+    }
+
+    /// <summary>Atomically retains an accepted checkpoint without enabling session history.</summary>
+    /// <param name="task">Configured task name.</param>
+    /// <param name="checkpoint">Accepted task content.</param>
+    internal void SaveTaskCheckpoint(string task, FocusTaskCheckpoint checkpoint)
+    {
+        if (!checkpoint.IsValid)
+            throw new ArgumentException("Invalid retained task checkpoint.", nameof(checkpoint));
+        Write(TaskPath(task, "task-checkpoint"), checkpoint);
     }
 
     /// <summary>Loads a previously saved checklist with all steps unchecked.</summary>
