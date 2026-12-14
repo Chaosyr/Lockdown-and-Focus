@@ -308,6 +308,22 @@ public partial class Apps : UserControl, IDisposable
         healthTimer.Start();
     }
 
+    /// <summary>Copies local window diagnostics without activating or changing the selected application.</summary>
+    private void CopyDiagnostics_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            int id = process is not null && RunningApplications.Matches(process, path, processStarted) ? process.Id : 0;
+            IntPtr workspace = Window.GetWindow(this) is { } owner ? new WindowInteropHelper(owner).Handle : IntPtr.Zero;
+            Clipboard.SetText(host.DescribeLifecycle(preferredWindow, id, workspace));
+            Status.Text = "Window diagnostics copied. No window titles, paths or input contents are included.";
+        }
+        catch (Exception exception)
+        {
+            Status.Text = "Could not copy diagnostics: " + exception.Message;
+        }
+    }
+
     /// <summary>Clears a stale native handle without ending the task or acquiring another process.</summary>
     private void CheckHost()
     {

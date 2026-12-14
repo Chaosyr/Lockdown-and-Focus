@@ -50,6 +50,10 @@ internal sealed class EmbeddedWindowHost : HwndHost
     private Rectangle originalBounds;
     /// <summary>Whether the original screen rectangle was captured.</summary>
     private bool hasOriginalBounds;
+    /// <summary>Last attachment lifecycle snapshots, retained in memory only.</summary>
+    private string beforeEmbedding = "No attachment recorded.";
+    private string afterEmbedding = "No attachment recorded.";
+    private string afterRelease = "No release recorded.";
     /// <summary>Whether the native surface has been created.</summary>
     internal bool IsReady => container != IntPtr.Zero;
     /// <summary>Whether an embedded window is currently tracked.</summary>
@@ -92,6 +96,9 @@ internal sealed class EmbeddedWindowHost : HwndHost
         originallyVisible = IsWindowVisible(handle);
         originalPlacement = placement;
         hasOriginalBounds = GetWindowRect(handle, out originalBounds);
+        beforeEmbedding = NativeWindowDiagnostics.Snapshot(handle, ownerId, container);
+        afterEmbedding = "Attachment not yet completed.";
+        afterRelease = "No release recorded for this attachment.";
         try
         {
             // Give the shell a visibility transition before changing top-level eligibility.
@@ -104,6 +111,7 @@ internal sealed class EmbeddedWindowHost : HwndHost
                 throw new Win32Exception(Marshal.GetLastPInvokeError());
             ResizeChild();
             RestoreVisibility(child);
+            afterEmbedding = NativeWindowDiagnostics.Snapshot(child, processId, container);
         }
         catch
         {
@@ -184,7 +192,7 @@ internal sealed class EmbeddedWindowHost : HwndHost
                 if (workspaceWasForeground && GetAncestor(GetForegroundWindow(), 2) == restoring)
                     _ = SetForegroundWindow(behind);
                 PlaceBehindWorkspace(restoring, behind);
-                System.Diagnostics.Debug.WriteLine($"Desktop restoration: HWND=0x{restoring.ToInt64():X}, parent=0x{GetParent(restoring).ToInt64():X}, style=0x{ReadStyle(restoring, StyleIndex):X8}, exstyle=0x{ReadStyle(restoring, ExtendedStyleIndex):X8}, visible={IsWindowVisible(restoring)}, enabled={IsWindowEnabled(restoring)}");
+                System.Diagnostics.Debug.WriteLine("Desktop restoration: " + NativeWindowDiagnostics.Snapshot(restoring, processId, behind));
             }
             finally
             {
@@ -197,10 +205,27 @@ internal sealed class EmbeddedWindowHost : HwndHost
                         Show | NoActivate | NoZOrder | NoMove | NoSize))
                         System.Diagnostics.Debug.WriteLine("Window visibility recovery failed: " + Marshal.GetLastPInvokeError());
                 }
+                afterRelease = NativeWindowDiagnostics.Snapshot(restoring, processId, behind);
             }
+        }
+        else
+        {
+            afterRelease = NativeWindowDiagnostics.Snapshot(child, processId, behind);
+            throw new InvalidOperationException("Unexpected parent or owner; the window was not modified.");
         }
         child = IntPtr.Zero;
     }
+
+    /// <summary>Describes the last hosting lifecycle and current selected window without modifying either.</summary>
+    /// <param name="selected">Selected window or zero.</param>
+    /// <param name="selectedProcess">Verified process identifier or zero.</param>
+    /// <param name="workspace">Current workspace handle.</param>
+    /// <returns>Diagnostic text, excluding titles and executable paths.</returns>
+    internal string DescribeLifecycle(IntPtr selected, int selectedProcess, IntPtr workspace) =>
+        "Before embedding: " + beforeEmbedding + Environment.NewLine +
+        "After embedding: " + afterEmbedding + Environment.NewLine +
+        "After release: " + afterRelease + Environment.NewLine +
+        "Current: " + NativeWindowDiagnostics.Snapshot(selected, selectedProcess, workspace);
 
     /// <summary>Returns an originally visible window to the screen without activating it.</summary>
     /// <param name="window">Verified window currently being restored or embedded.</param>
