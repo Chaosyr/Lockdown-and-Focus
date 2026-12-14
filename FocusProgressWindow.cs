@@ -102,7 +102,7 @@ internal sealed class FocusProgressWindow : Window
         panel.Children.Add(reminders);
         tabs.Items.Add(new TabItem { Header = "Progress", Content = Scroll(panel) });
         var checklist = new StackPanel { Margin = new Thickness(12) };
-        checklist.Children.Add(new TextBlock { Text = "Break this task into manageable steps. Use the arrows to reorder them, or save a reusable checklist.", TextWrapping = TextWrapping.Wrap });
+        checklist.Children.Add(new TextBlock { Text = "Break this task into manageable steps. Drag a grip above or below another step, use the arrows, or save a reusable checklist.", TextWrapping = TextWrapping.Wrap });
         var steps = new StackPanel { Margin = new Thickness(0, 8, 0, 8) };
         checklist.Children.Add(steps);
         var orderingButtons = new Dictionary<DockPanel, (Button Up, Button Down)>();
@@ -158,6 +158,7 @@ internal sealed class FocusProgressWindow : Window
             row.Children.Add(check);
             orderingButtons.Add(row, (up, down));
             steps.Children.Add(row);
+            EditorRowDrag.Attach(steps, row, "Drag to reorder: " + step.Text, UpdateOrdering);
             UpdateOrdering();
         }
         FocusStep[] ReadSteps() => steps.Children.OfType<DockPanel>().Select(row => row.Children.OfType<CheckBox>().Single())

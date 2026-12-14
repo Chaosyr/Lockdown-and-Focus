@@ -45,6 +45,25 @@ internal sealed record FocusCompanion(FocusStep[] Steps, string Parked, int Work
         return true;
     }
 
+    /// <summary>Converts a drop before or after an existing row to its final index after removing the source.</summary>
+    /// <param name="source">Original row index.</param>
+    /// <param name="target">Row under the pointer.</param>
+    /// <param name="after">Whether the pointer is in the lower half of the target row.</param>
+    /// <param name="count">Number of rows before moving.</param>
+    /// <param name="destination">Final index, if the move changes the order.</param>
+    /// <returns>True for a valid, nontrivial move.</returns>
+    internal static bool TryDropDestination(int source, int target, bool after, int count, out int destination)
+    {
+        destination = source;
+        if (source < 0 || target < 0 || source >= count || target >= count || source == target)
+            return false;
+        int insertion = target + (after ? 1 : 0);
+        if (source < insertion)
+            insertion--;
+        destination = insertion;
+        return destination != source && destination >= 0 && destination < count;
+    }
+
     /// <summary>Returns a checkpoint with one changed completion mark.</summary>
     /// <param name="index">Existing step index.</param>
     /// <param name="completed">New completion state.</param>

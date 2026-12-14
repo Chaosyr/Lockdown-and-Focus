@@ -266,3 +266,6 @@ Virtual presentation persistence: ordinary activation of Lockdown and Focus may 
 ### Reading and study checkpoint refinements
 
 Task home now includes a live optional checkpoint with next action, separate numerical goal and checklist indicators, remaining units, quick −1/+1/+5 progress, checklist completion and undo, voluntary break state and direct access to the relevant Focus Tools sections. This is self-reported progress, not a completion requirement. The configured-task filter is tucked into an optional expander with match count and Clear; it searches local task names, not the internet, and never switches tasks. Unrelated Focus Tools edits preserve the check-in deadline; saving a due footer check-in, changing the interval or reopening a completed goal reschedules it. Editing during a break uses the frozen break-start time so the later resume adjustment is applied only once.
+
+
+Checklist and configured tool rows now support dedicated drag grips: drop in the upper or lower half of another row to insert before or after it. Arrow buttons remain available; task manager task order can also be changed with arrows. Reordering preserves existing check marks and unsaved field values; the respective checkpoint/configuration save applies the draft order, and Cancel discards it. Active task tool configuration remains unchanged until a new session.

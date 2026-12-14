@@ -306,3 +306,12 @@ Check((reminderProgress with { CheckInMinutes = 45 }).CheckInAfterEdit(reminderP
 Check((reminderProgress with { Completed = 25 }).CheckInAfterEdit(reminderProgress, reminderDeadline, TimeSpan.FromMinutes(10)) is null, "goal completion clears check-in");
 Check(reminderProgress.CheckInAfterEdit(reminderProgress with { Completed = 25 }, null, TimeSpan.FromMinutes(10)) == TimeSpan.FromMinutes(35), "reopened goal schedules reminder");
 Check((reminderProgress with { CheckInMinutes = 0 }).CheckInAfterEdit(reminderProgress, reminderDeadline, TimeSpan.FromMinutes(10)) is null, "disabled reminder clears deadline");
+
+
+// Drop insertion semantics retain order and reject no-op or cross-list indices.
+Check(FocusCompanion.TryDropDestination(0, 2, true, 4, out int dropLast) && dropLast == 2, "drag downward after target");
+Check(FocusCompanion.TryDropDestination(3, 0, false, 4, out int dropFirst) && dropFirst == 0, "drag upward before target");
+Check(FocusCompanion.TryDropDestination(3, 0, true, 4, out int dropAfterFirst) && dropAfterFirst == 1, "drag upward after target");
+Check(!FocusCompanion.TryDropDestination(0, 1, false, 4, out _), "adjacent drop before target is no-op");
+Check(!FocusCompanion.TryDropDestination(1, 1, true, 4, out _), "self drop rejected");
+Check(!FocusCompanion.TryDropDestination(-1, 2, true, 4, out _), "foreign row rejected");

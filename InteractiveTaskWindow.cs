@@ -43,7 +43,7 @@ internal sealed class InteractiveTaskWindow : Window
         itemText.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("TaskName"));
         itemText.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
         list.ItemTemplate = new DataTemplate { VisualTree = itemText };
-        var listHeading = new TextBlock { Text = "Your tasks", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) };
+        var listHeading = new TextBlock { Text = "Your tasks (↑ / ↓ to reorder)", TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) };
         DockPanel.SetDock(listHeading, Dock.Top);
         side.Children.Add(listHeading);
         var sideActions = new WrapPanel();
@@ -77,9 +77,12 @@ internal sealed class InteractiveTaskWindow : Window
             if (picker.ShowDialog(this) == true) icon.Text = picker.FileName;
         }));
         fields.Children.Add(new TextBlock { Text = "Associated websites and applications", FontSize = 20, Margin = new Thickness(0, 12, 0, 4) });
+        fields.Children.Add(new TextBlock { Text = "Drag tool grips or use the arrows to change their toolbar order. Save tasks to apply the order to future sessions.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
         var toolList = new StackPanel();
         fields.Children.Add(toolList);
         var rows = new List<(TextBox Name, TextBox Target, DockPanel Row)>();
+        // The visual order is the authoritative draft order; existing fields and their unsaved text are retained.
+        void SyncToolOrder() => rows.Sort((first, second) => toolList.Children.IndexOf(first.Row).CompareTo(toolList.Children.IndexOf(second.Row)));
         void AddTool(string label, string target)
         {
             var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
@@ -103,6 +106,23 @@ internal sealed class InteractiveTaskWindow : Window
                 }
             });
             var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
+            void MoveTool(int direction)
+            {
+                int index = toolList.Children.IndexOf(row);
+                if (!FocusCompanion.TryStepDestination(index, direction, toolList.Children.Count, out int destination))
+                    return;
+                toolList.Children.RemoveAt(index);
+                toolList.Children.Insert(destination, row);
+                SyncToolOrder();
+            }
+            var up = Action("↑", () => MoveTool(-1));
+            var down = Action("↓", () => MoveTool(1));
+            up.ToolTip = "Move tool up";
+            down.ToolTip = "Move tool down";
+            System.Windows.Automation.AutomationProperties.SetName(up, "Move tool up");
+            System.Windows.Automation.AutomationProperties.SetName(down, "Move tool down");
+            buttons.Children.Add(up);
+            buttons.Children.Add(down);
             buttons.Children.Add(browse);
             buttons.Children.Add(remove);
             DockPanel.SetDock(buttons, Dock.Bottom);
@@ -116,6 +136,7 @@ internal sealed class InteractiveTaskWindow : Window
             row.Children.Add(pair);
             toolList.Children.Add(row);
             rows.Add((toolName, address, row));
+            EditorRowDrag.Attach(toolList, row, "Drag to reorder tool", SyncToolOrder);
         }
         void AddExecutable(string label, string executable)
         {
@@ -206,6 +227,18 @@ internal sealed class InteractiveTaskWindow : Window
             Capture();
             Refresh(index);
         };
+        void MoveTask(int destination)
+        {
+            if (selected < 0 || destination < 0 || destination >= tasks.Count || destination == selected)
+                return;
+            Capture();
+            var task = tasks[selected];
+            tasks.RemoveAt(selected);
+            tasks.Insert(destination, task);
+            Refresh(destination);
+        }
+        sideActions.Children.Add(Action("↑", () => MoveTask(selected - 1)));
+        sideActions.Children.Add(Action("↓", () => MoveTask(selected + 1)));
         sideActions.Children.Add(Action("New", () =>
         {
             Capture();
