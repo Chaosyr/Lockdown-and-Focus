@@ -86,7 +86,28 @@ internal sealed record FocusSessionRecord(Guid Id, string Task, DateTimeOffset S
     long ElapsedSeconds, long BreakSeconds, int BreakCount, string Unit, int Target, int Completed,
     int Steps, int CompletedSteps, string Outcome);
 
-/// <summary>Stores explicitly saved checklist templates and opted-in session summaries locally.</summary>
+/// <summary>Explicitly saved task defaults, excluding completed work and history consent.</summary>
+/// <param name="Unit">Default goal unit.</param>
+/// <param name="Target">Default numerical goal.</param>
+/// <param name="CheckInMinutes">Optional check-in interval.</param>
+/// <param name="WorkMinutes">Optional break suggestion interval.</param>
+/// <param name="BreakMinutes">Suggested break duration.</param>
+internal sealed record FocusPreset(string Unit, int Target, int CheckInMinutes, int WorkMinutes, int BreakMinutes)
+{
+    /// <summary>Whether the persisted values are supported.</summary>
+    internal bool IsValid => Unit is not null && Unit.Length <= 256 && Target is >= 0 and <= 1000000 &&
+        CheckInMinutes is (0 or 15 or 25 or 45 or 60) && WorkMinutes is (0 or 25 or 45 or 60) && BreakMinutes is (5 or 10 or 15);
+
+    /// <summary>Creates fresh progress without inheriting completion counts.</summary>
+    internal FocusProgress CreateProgress() => new(Unit, Target, 0, "", CheckInMinutes);
+}
+
+/// <summary>A deliberately saved next-action note for a future session.</summary>
+/// <param name="Text">User-authored resume note.</param>
+/// <param name="Saved">Time the note was saved.</param>
+internal sealed record FocusHandoff(string Text, DateTimeOffset Saved);
+
+/// <summary>Stores explicitly saved task defaults, checklists, handoffs and opted-in session summaries locally.</summary>
 internal sealed class FocusLocalStore
 {
     /// <summary>Directory dedicated to focus tools.</summary>
@@ -154,10 +175,69 @@ internal sealed class FocusLocalStore
     internal void SaveTemplate(string task, IEnumerable<FocusStep> steps) =>
         Write(TemplatePath(task), steps.Select(step => step.Text).ToArray());
 
+    /// <summary>Loads validated task defaults, or null when absent.</summary>
+    /// <param name="task">Task name.</param>
+    /// <returns>Saved defaults.</returns>
+    internal FocusPreset? LoadPreset(string task)
+    {
+        string path = TaskPath(task, "preset");
+        if (!File.Exists(path))
+            return null;
+        var value = JsonSerializer.Deserialize<FocusPreset>(File.ReadAllText(path));
+        return value is { IsValid: true } ? value : throw new FormatException("Invalid task preset.");
+    }
+
+    /// <summary>Explicitly saves reusable defaults without progress or history consent.</summary>
+    /// <param name="task">Task name.</param>
+    /// <param name="preset">Validated defaults.</param>
+    internal void SavePreset(string task, FocusPreset preset)
+    {
+        if (!preset.IsValid)
+            throw new ArgumentException("Invalid task preset.", nameof(preset));
+        Write(TaskPath(task, "preset"), preset);
+    }
+
+    /// <summary>Removes the saved defaults for a task.</summary>
+    /// <param name="task">Task name.</param>
+    internal void DeletePreset(string task) => File.Delete(TaskPath(task, "preset"));
+
+    /// <summary>Reads a deliberately saved resume note.</summary>
+    /// <param name="task">Task name.</param>
+    /// <returns>Saved note or null.</returns>
+    internal FocusHandoff? LoadHandoff(string task)
+    {
+        string path = TaskPath(task, "handoff");
+        if (!File.Exists(path))
+            return null;
+        var value = JsonSerializer.Deserialize<FocusHandoff>(File.ReadAllText(path));
+        return value is not null && !string.IsNullOrWhiteSpace(value.Text) && value.Text.Length <= 4000 ?
+            value : throw new FormatException("Invalid resume note.");
+    }
+
+    /// <summary>Stores a deliberately authored resume note, never the parking lot.</summary>
+    /// <param name="task">Task name.</param>
+    /// <param name="text">Resume note.</param>
+    internal void SaveHandoff(string task, string text)
+    {
+        if (string.IsNullOrWhiteSpace(text) || text.Length > 4000)
+            throw new ArgumentException("Enter a resume note of 1 to 4000 characters.", nameof(text));
+        Write(TaskPath(task, "handoff"), new FocusHandoff(text.Trim(), DateTimeOffset.Now));
+    }
+
+    /// <summary>Deletes the saved resume note.</summary>
+    /// <param name="task">Task name.</param>
+    internal void DeleteHandoff(string task) => File.Delete(TaskPath(task, "handoff"));
+
     /// <summary>Computes a safe, stable filename from the task name.</summary>
     /// <param name="task">Task name.</param>
     /// <returns>Checklist path.</returns>
-    private string TemplatePath(string task) => Path.Combine(DirectoryPath, "checklist-" +
+    private string TemplatePath(string task) => TaskPath(task, "checklist");
+
+    /// <summary>Derives an isolated filename without embedding the task name.</summary>
+    /// <param name="task">Task name.</param>
+    /// <param name="kind">Internal record category.</param>
+    /// <returns>Local record path.</returns>
+    private string TaskPath(string task, string kind) => Path.Combine(DirectoryPath, kind + "-" +
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(task.Trim().ToUpperInvariant()))) + ".json");
 
     /// <summary>Writes JSON using a temporary file in the destination directory.</summary>

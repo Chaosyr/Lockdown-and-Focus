@@ -84,6 +84,10 @@ Use **Focus tools…** in the footer to set an optional unit (such as lessons or
 - **History:** Opt in for each session under Breaks & history. Review or delete saved summaries under Configuration > Session history. They are stored under `%LOCALAPPDATA%\LockdownAndFocus\Focus` and contain the task name, timing, optional goal units, self-reported counts and exit reason. Notes and display names are not stored. Unexpected termination may prevent a final summary.
 - The progress tab includes a live progress bar and quick +1 control. Reloading task configuration or changing the display name does not reset a session of the same task; updated task definitions take effect the next time that task starts a new session. All changes in the dialog are applied with Save checkpoint; explicit template saves and note exports take effect immediately.
 
+### Reusable defaults and resume notes
+
+Use **Breaks & history** to explicitly save goal units, targets and reminder intervals for a particular task, or remove those defaults. Each new session starts with zero completed units and history off. A separate **Resume note** tab saves a user-authored next action for the next session, with independent deletion. The header displays the next action or first unchecked checklist step, and the footer +1 button records progress without opening a dialog. The clock tooltip separates recorded break time from non-break elapsed time; neither proves active work. Check-in deadlines are shifted by voluntary break duration.
+
 ## Browser appearance
 
 Every embedded browser tab starts with native dark preference and Chromium forced dark rendering enabled, including popup tabs. If the local runtime does not support the Chromium command, a visual-only stylesheet darkens light pages and attempts to preserve media colors. Use **Force dark** to disable the forced transformation for a tab if a site renders poorly; native site dark preferences remain. Windows high contrast takes priority at initialization. This is best-effort rendering, not a guarantee that every protected document, PDF, cross-origin frame, image or custom-drawn page will appear dark.

@@ -94,7 +94,16 @@ public partial class MainWindow : Window
     /// <summary>Updates the elapsed clock and optional progress reminder without interrupting work.</summary>
     private void RefreshSessionIndicators()
     {
-        SessionTime.Text = session.IsRunning ? $"Elapsed: {(long)session.Elapsed.TotalHours:00}:{session.Elapsed.Minutes:00}:{session.Elapsed.Seconds:00}" : "No active session";
+        TimeSpan elapsed = session.Elapsed;
+        SessionTime.Text = session.IsRunning ? $"Elapsed: {(long)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}" : "No active session";
+        SessionTime.ToolTip = session.IsRunning ? $"Non-break elapsed: {elapsed - breaks.TotalAt(elapsed):g}. Break time: {breaks.TotalAt(elapsed):g}. Not verified activity." : null;
+        string next = progress.NextAction;
+        if (string.IsNullOrWhiteSpace(next))
+            next = companion.Steps.FirstOrDefault(step => !step.Completed)?.Text ?? "";
+        NextActionText.Text = "Next: " + next;
+        NextActionText.Visibility = activeTask is not null && !string.IsNullOrWhiteSpace(next) ? Visibility.Visible : Visibility.Collapsed;
+        QuickProgressButton.Visibility = activeTask is not null && progress.Target > 0 ? Visibility.Visible : Visibility.Collapsed;
+        QuickProgressButton.IsEnabled = progress.Completed < 1000000;
         ProgressButton.IsEnabled = activeTask is not null;
         BreakButton.IsEnabled = activeTask is not null;
         BreakButton.Content = breaks.Ends is TimeSpan end ? (end > session.Elapsed ? $"Resume ({(int)Math.Ceiling((end - session.Elapsed).TotalMinutes)} min)" : "Resume (break elapsed)") :
@@ -107,6 +116,17 @@ public partial class MainWindow : Window
             (string.IsNullOrWhiteSpace(progress.NextAction) ? "Progress, checklist, parking lot and break preferences." : "Next: " + progress.NextAction) +
             (companion.Steps.Length > 0 ? $"\nChecklist: {companion.CompletedSteps}/{companion.Steps.Length}" : "") +
             (progress.Target > 0 ? $"\nProgress: {progress.Completed}/{progress.Target} {progress.Unit}" : "");
+    }
+
+    /// <summary>Records a self-reported unit without opening the focus editor.</summary>
+    private void QuickProgress_Click(object sender, RoutedEventArgs e)
+    {
+        if (activeTask is null || progress.Target <= 0 || progress.Completed >= 1000000)
+            return;
+        progress = progress with { Completed = progress.Completed + 1 };
+        if (progress.IsComplete)
+            nextCheckIn = null;
+        RefreshSessionIndicators();
     }
 
     /// <summary>Edits the current session's optional goal and check-in preference.</summary>
@@ -133,7 +153,12 @@ public partial class MainWindow : Window
         if (activeTask is null)
             return;
         if (breaks.Started is not null)
+        {
+            TimeSpan pause = session.Elapsed - breaks.Started.Value;
+            if (nextCheckIn is TimeSpan deadline)
+                nextCheckIn = deadline + pause;
             breaks.Resume(session.Elapsed, companion.WorkMinutes);
+        }
         else
             breaks.Start(session.Elapsed, companion.BreakMinutes);
         RefreshSessionIndicators();
@@ -251,6 +276,23 @@ public partial class MainWindow : Window
             try { companion = companion with { Steps = focusStore.LoadTemplate(task.TaskName) }; }
             catch (Exception exception) { historyProblem = "Could not load checklist: " + exception.Message; }
             nextCheckIn = null;
+            try
+            {
+                if (focusStore.LoadPreset(task.TaskName) is { } preset)
+                {
+                    progress = preset.CreateProgress();
+                    companion = companion with { WorkMinutes = preset.WorkMinutes, BreakMinutes = preset.BreakMinutes };
+                    breaks.Schedule(session.Elapsed, preset.WorkMinutes);
+                    if (preset.CheckInMinutes > 0)
+                        nextCheckIn = session.Elapsed + TimeSpan.FromMinutes(preset.CheckInMinutes);
+                }
+                if (focusStore.LoadHandoff(task.TaskName) is { } handoff)
+                    progress = progress with { NextAction = handoff.Text };
+            }
+            catch (Exception exception)
+            {
+                historyProblem = (historyProblem is null ? "" : historyProblem + " ") + "Could not load task preferences: " + exception.Message;
+            }
             RefreshSessionIndicators();
             FocusRestrictionsEnabled = true;
             ReleaseRestrictionsButton.IsEnabled = true;

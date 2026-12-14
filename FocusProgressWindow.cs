@@ -53,9 +53,7 @@ internal sealed class FocusProgressWindow : Window
         var barLabel = new TextBlock { Margin = new Thickness(0, 0, 0, 8), TextWrapping = TextWrapping.Wrap };
         void UpdateGoalDisplay()
         {
-            bool valid = int.TryParse(target.Text, out int goal) && goal > 0 && int.TryParse(completed.Text, out int count) && count >= 0;
-            // Parse again to keep definite assignment independent of short-circuit evaluation.
-            if (valid && int.TryParse(completed.Text, out int done))
+            if (int.TryParse(target.Text, out int goal) && goal > 0 && int.TryParse(completed.Text, out int done) && done >= 0)
             {
                 bar.Value = Math.Clamp(100.0 * done / goal, 0, 100);
                 barLabel.Text = $"{done}/{goal} {unit.Text.Trim()} · {bar.Value:0}%";
@@ -158,7 +156,59 @@ internal sealed class FocusProgressWindow : Window
         var history = new CheckBox { Content = new TextBlock { Text = "Save a local summary when this session ends", TextWrapping = TextWrapping.Wrap }, IsChecked = companion.RecordHistory, Margin = new Thickness(0, 16, 0, 8) };
         options.Children.Add(history);
         options.Children.Add(new TextBlock { Text = "Off by default. History contains task name, times, counts and exit reason, not display names, notes, URLs or keyboard activity. Manage it in Configuration > Session history.", TextWrapping = TextWrapping.Wrap });
+        var presetStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
+        var savePreset = new Button { Content = "Save goal and reminder defaults for this task", Margin = new Thickness(0, 12, 0, 4) };
+        savePreset.Click += (_, _) =>
+        {
+            if (!int.TryParse(target.Text, out int goal))
+            {
+                presetStatus.Text = "Enter a valid target in Progress.";
+                return;
+            }
+            var preset = new FocusPreset(unit.Text.Trim(), goal,
+                reminders.SelectedIndex >= 0 ? intervals[reminders.SelectedIndex] : 0,
+                work.SelectedIndex >= 0 ? workIntervals[work.SelectedIndex] : 0,
+                length.SelectedIndex >= 0 ? breakIntervals[length.SelectedIndex] : 5);
+            try { store.SavePreset(task, preset); presetStatus.Text = "Defaults saved. Progress counts and history consent are not reused."; }
+            catch (Exception exception) { presetStatus.Text = "Could not save defaults: " + exception.Message; }
+        };
+        options.Children.Add(savePreset);
+        var clearPreset = new Button { Content = "Remove saved task defaults", Margin = new Thickness(0, 0, 0, 4) };
+        clearPreset.Click += (_, _) =>
+        {
+            try { store.DeletePreset(task); presetStatus.Text = "Defaults removed."; }
+            catch (Exception exception) { presetStatus.Text = exception.Message; }
+        };
+        options.Children.Add(clearPreset);
+        options.Children.Add(presetStatus);
         tabs.Items.Add(new TabItem { Header = "Breaks & history", Content = Scroll(options) });
+
+        var handoffPanel = new StackPanel { Margin = new Thickness(12) };
+        handoffPanel.Children.Add(new TextBlock { Text = "Save an explicit note for the next time you start this task. This is separate from private parked thoughts.", TextWrapping = TextWrapping.Wrap });
+        var handoffText = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MaxLength = 4000, MinHeight = 90, Margin = new Thickness(0, 8, 0, 8) };
+        var handoffStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        try { handoffText.Text = store.LoadHandoff(task)?.Text ?? ""; }
+        catch (Exception exception) { handoffStatus.Text = exception.Message; }
+        handoffPanel.Children.Add(handoffText);
+        var useNext = new Button { Content = "Use current next action", Margin = new Thickness(0, 0, 0, 4) };
+        useNext.Click += (_, _) => handoffText.Text = next.Text;
+        handoffPanel.Children.Add(useNext);
+        var saveHandoff = new Button { Content = "Save resume note locally", Margin = new Thickness(0, 0, 0, 4) };
+        saveHandoff.Click += (_, _) =>
+        {
+            try { store.SaveHandoff(task, handoffText.Text); handoffStatus.Text = "Saved for the next session."; }
+            catch (Exception exception) { handoffStatus.Text = exception.Message; }
+        };
+        handoffPanel.Children.Add(saveHandoff);
+        var deleteHandoff = new Button { Content = "Delete saved resume note" };
+        deleteHandoff.Click += (_, _) =>
+        {
+            try { store.DeleteHandoff(task); handoffText.Clear(); handoffStatus.Text = "Resume note deleted."; }
+            catch (Exception exception) { handoffStatus.Text = exception.Message; }
+        };
+        handoffPanel.Children.Add(deleteHandoff);
+        handoffPanel.Children.Add(handoffStatus);
+        tabs.Items.Add(new TabItem { Header = "Resume note", Content = Scroll(handoffPanel) });
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         var save = new Button { Content = "Save checkpoint", IsDefault = true, Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 8, 0) };

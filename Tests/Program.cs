@@ -75,7 +75,16 @@ try
     Check(store.Read().Records.Length == 1, "one summary per session");
     File.WriteAllText(Path.Combine(historyDir, "session-invalid.json"), "{");
     Check(store.Read().Skipped == 1, "invalid history isolated");
+    var preset = new FocusPreset("pages", 10, 25, 45, 5);
+    store.SavePreset("Read", preset);
+    Check(store.LoadPreset("read") == preset && preset.CreateProgress().Completed == 0, "task defaults round trip without completion");
+    store.SaveHandoff("Read", "Start chapter two");
+    Check(store.LoadHandoff("read")?.Text == "Start chapter two", "explicit resume note round trip");
     store.ClearHistory();
+    Check(store.LoadPreset("Read") == preset && store.LoadHandoff("Read") is not null, "history removal leaves explicit task preferences");
+    store.DeletePreset("Read");
+    store.DeleteHandoff("Read");
+    Check(store.LoadPreset("Read") is null && store.LoadHandoff("Read") is null, "independent preference deletion");
     Check(store.Read().Records.Length == 0 && store.LoadTemplate("Read").Length == 1, "history deletion preserves templates");
 }
 finally
