@@ -30,7 +30,11 @@ internal static class RunningApplications
                     DateTime started = candidate.StartTime;
                     if (Matches(candidate, path, started))
                         foreach (var window in Windows(candidate.Id))
-                            items.Add(new Entry(candidate.Id, started, $"{window.Title} (PID {candidate.Id})", window.Handle));
+                        {
+                            var entry = new Entry(candidate.Id, started, $"{window.Title} (PID {candidate.Id})", window.Handle);
+                            if (IsDocumentCandidate(entry, path))
+                                items.Add(entry);
+                        }
                 }
                 catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
                 {
@@ -88,6 +92,7 @@ internal static class RunningApplications
     {
         "WINWORD.EXE" => "OpusApp",
         "POWERPNT.EXE" => "PPTFrameClass",
+        "EXCEL.EXE" => "XLMAIN",
         _ => null
     };
 
@@ -118,11 +123,9 @@ internal static class RunningApplications
             return result;
         foreach (var window in Windows(process.Id))
         {
-            var name = new StringBuilder(64);
-            if (IsCandidate(window.Handle, process.Id) && IsWindowEnabled(window.Handle) &&
-                GetClassName(window.Handle, name, name.Capacity) > 0 &&
-                name.ToString().Equals(frame, StringComparison.Ordinal))
-                result.Add(new Entry(process.Id, started, $"{window.Title} (PID {process.Id})", window.Handle));
+            var entry = new Entry(process.Id, started, $"{window.Title} (PID {process.Id})", window.Handle);
+            if (IsDocumentCandidate(entry, path))
+                result.Add(entry);
         }
         return result;
     }
@@ -134,6 +137,37 @@ internal static class RunningApplications
     {
         IntPtr foreground = GetForegroundWindow();
         return documents.FirstOrDefault(document => document.Handle == foreground) ?? documents[0];
+    }
+
+    /// <summary>Validates a document candidate, including the known editor frame class for Office applications.</summary>
+    /// <param name="entry">Selected window identity.</param>
+    /// <param name="path">Configured executable.</param>
+    /// <returns>True for an independent enabled document window, not a known dialog or slideshow.</returns>
+    internal static bool IsDocumentCandidate(Entry entry, string path)
+    {
+        if (!IsCandidate(entry.Handle, entry.Id) || !IsWindowEnabled(entry.Handle))
+            return false;
+        string? frame = OfficeFrameClass(path);
+        if (frame is null)
+            return true;
+        var name = new StringBuilder(64);
+        return GetClassName(entry.Handle, name, name.Capacity) > 0 &&
+            name.ToString().Equals(frame, StringComparison.Ordinal);
+    }
+
+    /// <summary>Checks whether the exact process still owns a window, including hosted or temporarily hidden windows.</summary>
+    internal static bool WindowExists(IntPtr handle, int id) => SameProcess(handle, id);
+
+    /// <summary>Reads a bounded document caption without inspecting document contents.</summary>
+    internal static string? DocumentCaption(IntPtr handle, int id)
+    {
+        if (!SameProcess(handle, id))
+            return null;
+        int length = Math.Min(GetWindowTextLength(handle), 4096);
+        if (length <= 0)
+            return null;
+        var title = new StringBuilder(length + 1);
+        return GetWindowText(handle, title, title.Capacity) > 0 ? title.ToString() : null;
     }
 
     /// <summary>Validates a candidate native window before attempting attachment.</summary>

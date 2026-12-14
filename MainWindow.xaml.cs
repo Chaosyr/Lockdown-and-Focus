@@ -1373,6 +1373,24 @@ public partial class MainWindow : Window
         ShowView(entry.View);
     }
 
+    /// <summary>Checks whether an exact document identity is already represented by a session tab.</summary>
+    internal bool HasTrackedApplication(RunningApplications.Entry entry) =>
+        tabs.Values.Select(tab => tab.View).OfType<Apps>().Any(app => app.TracksWindow(entry));
+
+    /// <summary>Refreshes a native document tooltip and its temporary tab label after a caption change.</summary>
+    internal void UpdateApplicationCaption(Apps application, string name, bool additional)
+    {
+        var entry = tabs.Values.FirstOrDefault(tab => ReferenceEquals(tab.View, application));
+        if (entry.Button is null)
+            return;
+        entry.Button.ToolTip = name;
+        if (additional && entry.Button.Content is StackPanel panel && panel.Children.OfType<TextBlock>().LastOrDefault() is { } label)
+        {
+            label.Text = name;
+            System.Windows.Automation.AutomationProperties.SetName(entry.Button, name);
+        }
+    }
+
     /// <summary>Returns to an existing tab for the same verified document instead of acquiring it twice.</summary>
     internal bool ShowTrackedApplication(RunningApplications.Entry entry, Apps? except = null)
     {
@@ -1393,7 +1411,7 @@ public partial class MainWindow : Window
     {
         if (closing || activeTask is null || !ReferenceEquals(MainContentFrame.Content, source))
             throw new InvalidOperationException("The source application tab is no longer selected.");
-        if (activate ? ShowTrackedApplication(entry) : tabs.Values.Select(tab => tab.View).OfType<Apps>().Any(app => app.TracksWindow(entry)))
+        if (activate ? ShowTrackedApplication(entry) : HasTrackedApplication(entry))
             return;
         if (tabs.Count >= 32)
             throw new InvalidOperationException("The session tab limit was reached. Close an unused tab first.");
@@ -1515,10 +1533,11 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Creates a new embedded view for a browser-requested window without losing its opener context.</summary>
+    /// <param name="opener">Browser that requested the new window.</param>
     /// <param name="request">WebView2 popup request.</param>
-    internal async Task OpenPopup(CoreWebView2NewWindowRequestedEventArgs request)
+    internal async Task OpenPopup(Browser opener, CoreWebView2NewWindowRequestedEventArgs request)
     {
-        if (closing || activeTask is null)
+        if (closing || activeTask is null || !tabs.Values.Any(tab => ReferenceEquals(tab.View, opener)))
         {
             request.Handled = true;
             return;
@@ -1535,12 +1554,21 @@ public partial class MainWindow : Window
         button.Click += (_, _) => ShowView(popup);
         tabs.Add(key, (popup, button));
         AddToolTab(button);
-        ShowView(popup);
+        // Script-created/background popups retain opener context but do not interrupt another tool.
+        if (request.IsUserInitiated && ReferenceEquals(MainContentFrame.Content, opener))
+            ShowView(popup);
+        else
+            UpdateToolbarSelection(MainContentFrame.Content);
         try
         {
             await popup.Ready.WaitAsync(TimeSpan.FromSeconds(30));
             if (closing || !tabs.ContainsKey(key))
                 return;
+            if (!tabs.Values.Any(tab => ReferenceEquals(tab.View, opener)))
+            {
+                ClosePopup(key);
+                return;
+            }
             request.NewWindow = popup.Browse.CoreWebView2;
             popup.Browse.CoreWebView2.WindowCloseRequested += (_, _) => Dispatcher.BeginInvoke(new Action(() => ClosePopup(key)));
             popup.Browse.CoreWebView2.DocumentTitleChanged += (_, _) =>

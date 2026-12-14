@@ -90,6 +90,7 @@ public partial class Apps : UserControl, IDisposable
         LaunchButton.IsEnabled = File.Exists(path);
         AttachButton.IsEnabled = LaunchButton.IsEnabled;
         OtherWindowsButton.IsEnabled = LaunchButton.IsEnabled;
+        AllWindowsButton.IsEnabled = LaunchButton.IsEnabled;
         Status.Text = LaunchButton.IsEnabled ? (JetBrainsInstallations.IsLauncher(path) ?
             "Launch the IDE, open a project, then select its project window using Select application window." :
             "Launch the configured application to embed its compatible main window.") :
@@ -264,6 +265,7 @@ public partial class Apps : UserControl, IDisposable
         ModeBox.IsEnabled = !busy;
         SaveModeButton.IsEnabled = !busy;
         OtherWindowsButton.IsEnabled = !busy && File.Exists(path);
+        AllWindowsButton.IsEnabled = !busy && File.Exists(path);
         if (busy)
             OwnedDialogButton.IsEnabled = false;
     }
@@ -372,6 +374,66 @@ public partial class Apps : UserControl, IDisposable
     /// <summary>Opens a distinct document or application instance without replacing this tab.</summary>
     private async void OtherWindows_Click(object sender, RoutedEventArgs e) => await SelectWindowAsync(true);
 
+    /// <summary>Offers explicit bulk registration of matching windows, including windows that appeared after startup.</summary>
+    private void AllWindows_Click(object sender, RoutedEventArgs e)
+    {
+        if (disposed || releasingPermanently || restarting || discovery is not null ||
+            Window.GetWindow(this) is not MainWindow workspace)
+            return;
+        try
+        {
+            var candidates = RunningApplications.Find(path).Where(entry => !workspace.HasTrackedApplication(entry)).ToList();
+            if (candidates.Count == 0)
+            {
+                Status.Text = "No additional independent document windows were found.";
+                return;
+            }
+            var dialog = new Window { Owner = workspace, Title = "Add open windows", Width = 620, Height = 440, MinWidth = 320 };
+            var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+            root.Children.Add(WorkspaceDialog.Band(WorkspaceDialog.Heading("Add open windows", "App",
+                "Choose the documents to add as inactive session tabs. No windows are launched, moved or embedded until selected."), Dock.Top));
+            var choices = new ListBox { ItemsSource = candidates, SelectionMode = SelectionMode.Extended };
+            WorkspaceDialog.WrapList(choices, "Label");
+            System.Windows.Automation.AutomationProperties.SetName(choices, "Document windows to add");
+            choices.SelectAll();
+            var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
+            var add = new Button { Content = "Add selected", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 0) };
+            WorkspaceIcons.SetGlyph(add, "Add");
+            var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding };
+            WorkspaceIcons.SetGlyph(cancel, "Close");
+            actions.Children.Add(add);
+            actions.Children.Add(cancel);
+            add.IsEnabled = choices.SelectedItems.Count > 0;
+            choices.SelectionChanged += (_, _) => add.IsEnabled = choices.SelectedItems.Count > 0;
+            add.Click += (_, _) => dialog.DialogResult = true;
+            root.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
+            root.Children.Add(WorkspaceDialog.Surface(choices, 4));
+            dialog.Content = root;
+            if (WorkspaceDialog.Show(dialog, workspace) != true)
+                return;
+            int added = 0, skipped = 0;
+            string? lastError = null;
+            foreach (var entry in choices.SelectedItems.Cast<RunningApplications.Entry>().ToArray())
+            {
+                if (workspace.HasTrackedApplication(entry))
+                    continue;
+                try
+                {
+                    workspace.OpenAdditionalApplication(this, path, resourceTitle, entry, activate: false);
+                    added++;
+                }
+                catch (Exception exception)
+                {
+                    skipped++;
+                    lastError = exception.Message;
+                }
+            }
+            Status.Text = $"{added} window(s) added as separate tabs." +
+                (skipped == 0 ? "" : $" {skipped} left on the desktop: {lastError}");
+        }
+        catch (Exception exception) { Status.Text = "Could not add open windows: " + exception.Message; }
+    }
+
     /// <summary>Shows the existing exact-executable picker for replacement or a separate session tab.</summary>
     /// <param name="additional">Whether to open a new tab rather than replace this tab.</param>
     private async Task SelectWindowAsync(bool additional)
@@ -427,7 +489,7 @@ public partial class Apps : UserControl, IDisposable
             if (additional)
                 throw new InvalidOperationException("The workspace is no longer available.");
             Process selected = Process.GetProcessById(chosen.Id);
-            if (!RunningApplications.Matches(selected, path, chosen.StartTime) || !RunningApplications.IsCandidate(chosen.Handle, chosen.Id))
+            if (!RunningApplications.Matches(selected, path, chosen.StartTime) || !RunningApplications.IsDocumentCandidate(chosen, path))
             {
                 selected.Dispose();
                 throw new InvalidOperationException("The selected process changed or is no longer accessible.");
@@ -460,7 +522,7 @@ public partial class Apps : UserControl, IDisposable
         if (process is not null || disposed || releasingPermanently)
             throw new InvalidOperationException("This tab already owns a selection.");
         var candidate = Process.GetProcessById(entry.Id);
-        if (!RunningApplications.Matches(candidate, path, entry.StartTime) || !RunningApplications.IsCandidate(entry.Handle, entry.Id))
+        if (!RunningApplications.Matches(candidate, path, entry.StartTime) || !RunningApplications.IsDocumentCandidate(entry, path))
         {
             candidate.Dispose();
             throw new InvalidOperationException("The selected document is no longer available.");
@@ -470,6 +532,23 @@ public partial class Apps : UserControl, IDisposable
         processStarted = entry.StartTime;
         preferredWindow = entry.Handle;
         IsAdditionalWindow = true;
+    }
+
+    /// <summary>Updates document labels after a rename or Save As without changing the selected window identity.</summary>
+    private void RefreshDocumentCaption()
+    {
+        if (process is null || preferredWindow == IntPtr.Zero || !RunningApplications.Matches(process, path, processStarted))
+            return;
+        if (RunningApplications.OfficeFrameClass(path) is null && !IsAdditionalWindow)
+            return;
+        string? caption = RunningApplications.DocumentCaption(preferredWindow, process.Id);
+        if (string.IsNullOrWhiteSpace(caption))
+            return;
+        string name = resourceTitle + " · " + caption;
+        if (Title.Text != name)
+            Title.Text = name;
+        if (Window.GetWindow(this) is MainWindow workspace)
+            workspace.UpdateApplicationCaption(this, name, IsAdditionalWindow);
     }
 
     /// <summary>Checks whether the selected document has a visible, independently usable native dialog.</summary>
@@ -859,6 +938,7 @@ public partial class Apps : UserControl, IDisposable
                 RegisterOfficeDocuments(RunningApplications.LaunchedOfficeDocuments(process, path, processStarted));
         }
         OwnedDialogButton.IsEnabled = FindOwnedDialog() != IntPtr.Zero;
+        RefreshDocumentCaption();
         if (virtualView is not null && (process is null || !RunningApplications.Matches(process, path, processStarted)))
         {
             try
@@ -923,7 +1003,7 @@ public partial class Apps : UserControl, IDisposable
             Launch_Click(sender, e);
             return;
         }
-        if (!FocusDialog.Confirm(Window.GetWindow(this), "Release this application and request normal closure? Save any unsaved work in the application's own dialogs. If it stays open, relaunch is cancelled.", "Close and relaunch"))
+        if (!FocusDialog.Confirm(Window.GetWindow(this), "Release the selected window and request normal closure? Save any unsaved work in the application's own dialogs. Relaunch occurs only if the process exits; other documents are not closed automatically.", "Close and relaunch"))
             return;
         if (!Deactivate(keepBehind: false))
         {
@@ -952,7 +1032,21 @@ public partial class Apps : UserControl, IDisposable
             Status.Text = "Waiting for normal application closure. Use the application’s own save dialogs if needed.";
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             restartCancellation = timeout;
-            await target.WaitForExitAsync(timeout.Token);
+            IntPtr closingWindow = preferredWindow;
+            while (RunningApplications.Matches(target, path, processStarted) && RunningApplications.WindowExists(closingWindow, target.Id))
+                await Task.Delay(150, timeout.Token);
+            // Let the last document finish ordinary process shutdown, but do not wait for sibling documents.
+            if (!target.HasExited)
+                await Task.Delay(500, timeout.Token);
+            timeout.Token.ThrowIfCancellationRequested();
+            if (!target.HasExited)
+            {
+                StopOfficeDiscovery();
+                officeLaunch = false;
+                Status.Text = "Selected window closed or became unavailable. The application process remains open; select another document or use its desktop controls. No additional instance was launched.";
+                ShowPlaceholder(Status.Text);
+                return;
+            }
             if (!disposed && !releasingPermanently && selected)
             {
                 restarting = false;

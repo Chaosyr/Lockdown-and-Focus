@@ -385,3 +385,6 @@ Check(FocusHistoryTotals.FormatDuration(59.999m) == "0:00:59", "fractional secon
 Check(RunningApplications.OfficeFrameClass("WINWORD.EXE") == "OpusApp", "Word startup frame class");
 Check(RunningApplications.OfficeFrameClass("powerpnt.exe") == "PPTFrameClass", "PowerPoint startup frame class");
 Check(RunningApplications.OfficeFrameClass("notepad.exe") is null && RunningApplications.OfficeFrameClass("word.exe") is null, "unrelated executables retain ordinary discovery");
+
+Check(RunningApplications.OfficeFrameClass("excel.exe") == "XLMAIN", "Excel workbook frame class");
+Check(RunningApplications.OfficeFrameClass("ONENOTE.EXE") is null && RunningApplications.OfficeFrameClass("soffice.exe") is null, "unqualified applications do not acquire Office startup policy");

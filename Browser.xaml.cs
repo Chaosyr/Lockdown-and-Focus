@@ -115,7 +115,7 @@ public partial class Browser : UserControl, IDisposable
             var deferral = args.GetDeferral();
             try
             {
-                await owner.OpenPopup(args);
+                await owner.OpenPopup(this, args);
             }
             catch (Exception exception)
             {

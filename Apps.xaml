@@ -36,6 +36,8 @@
                 <Button local:WorkspaceIcons.Glyph="Search" x:Name="AttachButton" Content="Select application window…" Click="Attach_Click" Padding="12,6" Margin="0,0,6,0"/>
                 <Button local:WorkspaceIcons.Glyph="Add" x:Name="OtherWindowsButton" Content="Open another window…" Click="OtherWindows_Click" Padding="12,6" Margin="0,0,6,0"
                         ToolTip="Choose another document or running instance of this executable in a separate session tab."/>
+                <Button local:WorkspaceIcons.Glyph="Add" x:Name="AllWindowsButton" Content="Add open windows…" Click="AllWindows_Click" Padding="12,6" Margin="0,0,6,0"
+                        ToolTip="Review and add the remaining independent document windows of this exact executable without switching tabs."/>
                 <Button local:WorkspaceIcons.Glyph="App" x:Name="OwnedDialogButton" Content="Show application dialog" Click="OwnedDialog_Click" Padding="12,6" Margin="0,0,6,0" IsEnabled="False"
                         ToolTip="Bring a detected native dialog belonging to the selected document forward, if Windows permits."/>
                 <Button local:WorkspaceIcons.Glyph="Web" Content="Open web link…" Click="OpenWebLink_Click" Padding="12,6" Margin="0,0,6,0"
