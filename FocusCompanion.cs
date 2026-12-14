@@ -169,6 +169,8 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
     public bool StartCompact { get; init; }
     /// <summary>Whether future sessions filter additional foreground distraction shortcuts.</summary>
     public bool ExtendedShortcuts { get; init; }
+    /// <summary>Whether future sessions mask standalone Windows-key Start menu activation.</summary>
+    public bool MaskWindowsKey { get; init; }
     /// <summary>Workspace background.</summary>
     public string Background { get; init; } = "#202020";
     /// <summary>Toolbar surface.</summary>

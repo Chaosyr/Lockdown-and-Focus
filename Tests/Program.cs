@@ -156,3 +156,8 @@ Check(!FocusShortcutRules.Suppress(0x53, false, false, false, true), "extended s
 Check(FocusShortcutRules.Suppress(0x53, false, false, false, true, true) && FocusShortcutRules.Suppress(0x57, false, false, false, true, true), "optional search and widgets filtering");
 Check(!FocusShortcutRules.Suppress(0x5B, false, false, false, false, true) && !FocusShortcutRules.Suppress(0x55, false, false, false, true, true) && !FocusShortcutRules.Suppress(0x4C, false, false, false, true, true) && !FocusShortcutRules.Suppress(0x1B, false, true, true, false, true), "extended filter preserves recovery and accessibility");
 Check(WorkspacePreferences.Default.ShowProgressStrip && !WorkspacePreferences.Default.StartCompact && !WorkspacePreferences.Default.ExtendedShortcuts, "new preferences preserve legacy defaults");
+
+Check(!WorkspacePreferences.Default.MaskWindowsKey, "standalone Windows masking opt-in");
+Check(FocusShortcutRules.CanMaskStart(0x5B, false, false, false) && FocusShortcutRules.CanMaskStart(0x5C, false, false, false), "both Windows keys eligible");
+Check(!FocusShortcutRules.CanMaskStart(0x5B, true, false, false) && !FocusShortcutRules.CanMaskStart(0x5B, false, true, false) && !FocusShortcutRules.CanMaskStart(0x5C, false, false, true), "injected, repeated and modified presses excluded");
+Check(!FocusShortcutRules.Suppress(0x5B, false, false, false, false, true), "physical Windows modifier remains unsuppressed");

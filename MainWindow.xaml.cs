@@ -465,7 +465,7 @@ public partial class MainWindow : Window
             ReleaseRestrictionsButton.Content = "Disable focus restrictions…";
             try
             {
-                keyboardHook.Start(new WindowInteropHelper(this).Handle, workspacePreferences.ExtendedShortcuts);
+                keyboardHook.Start(new WindowInteropHelper(this).Handle, workspacePreferences.ExtendedShortcuts, workspacePreferences.MaskWindowsKey);
             }
             catch (Exception exception)
             {

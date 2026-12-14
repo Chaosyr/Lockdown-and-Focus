@@ -5,6 +5,15 @@ namespace Lockdown_and_Focus;
 /// </summary>
 internal static class FocusShortcutRules
 {
+    /// <summary>Determines whether a fresh physical Windows-key press is eligible for Start-menu masking.</summary>
+    /// <param name="key">Virtual key.</param>
+    /// <param name="injected">Whether Windows marked the event as injected.</param>
+    /// <param name="alreadyDown">Whether either Windows key is already pressed.</param>
+    /// <param name="otherModifier">Whether Ctrl, Alt or Shift is pressed.</param>
+    /// <returns>True for a fresh unmodified physical Windows-key press only.</returns>
+    internal static bool CanMaskStart(uint key, bool injected, bool alreadyDown, bool otherModifier) =>
+        (key is 0x5B or 0x5C) && !injected && !alreadyDown && !otherModifier;
+
     /// <summary>
     /// Checks a shortcut without suppressing ordinary input, accessibility or recovery controls.
     /// </summary>

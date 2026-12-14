@@ -65,3 +65,5 @@ On December 14, 2026 the owner reported that emergency exit and exit via Configu
 
 - Verify compact/full toggles on browser and native views without losing tool or task state, default compact preference, Configuration layout restoration, collapsible application controls and visible error status, progress strip with no goal, goal only, checklist only and both, and high contrast.
 - Verify extended shortcut profile is off by default and saved changes only apply on starting a new session. Test Win+S/W/G/0–9 with and without the profile, standalone Windows and recovery/accessibility combinations, outside-workspace pass-through and the one-way release. Test actual keyboard behavior on Windows before claiming support.
+
+- Verify standalone Windows-key masking independently of the extended profile, off by default. Test left/right Windows taps, rapid taps, repeats, Win+L, Win+U, Ctrl+Shift+Esc, release of restrictions, foreground changes, elevated applications and injection failure. Verify no stuck modifier or unexpected typing, including x86/x64/ARM64. The mask is best-effort; never treat successful source tests as proof of shell behavior.

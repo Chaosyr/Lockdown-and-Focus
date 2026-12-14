@@ -16,6 +16,8 @@ internal sealed class FocusKeyboardHook : IDisposable
     private bool enabled;
     /// <summary>Whether the active session selected the expanded distraction filter.</summary>
     private bool extended;
+    /// <summary>Whether to mask the Start-menu action without suppressing the Windows modifier.</summary>
+    private bool maskWindowsKey;
     private readonly HashSet<uint> suppressed = new();
 
     /// <summary>Retains the callback without installing a hook.</summary>
@@ -24,7 +26,8 @@ internal sealed class FocusKeyboardHook : IDisposable
     /// <summary>Installs the filter for an explicitly started session.</summary>
     /// <param name="window">Existing workspace HWND.</param>
     /// <param name="extended">Whether to include additional distraction shortcuts.</param>
-    internal void Start(IntPtr window, bool extended = false)
+    /// <param name="maskWindowsKey">Whether to attempt masking standalone Windows-key activation.</param>
+    internal void Start(IntPtr window, bool extended = false, bool maskWindowsKey = false)
     {
         Stop();
         if (window == IntPtr.Zero)
@@ -37,6 +40,7 @@ internal sealed class FocusKeyboardHook : IDisposable
                 throw new Win32Exception(Marshal.GetLastPInvokeError());
         }
         this.extended = extended;
+        this.maskWindowsKey = maskWindowsKey;
         enabled = true;
     }
 
@@ -44,6 +48,7 @@ internal sealed class FocusKeyboardHook : IDisposable
     internal void Stop()
     {
         enabled = false;
+        maskWindowsKey = false;
         workspace = IntPtr.Zero;
         suppressed.Clear();
         if (registration == IntPtr.Zero)
@@ -77,6 +82,9 @@ internal sealed class FocusKeyboardHook : IDisposable
                     else if (message == (IntPtr)0x0100 || message == (IntPtr)0x0104)
                     {
                         uint flags = unchecked((uint)Marshal.ReadInt32(data, 8));
+                        if (maskWindowsKey && FocusShortcutRules.CanMaskStart(key, (flags & 0x10) != 0,
+                            Down(0x5B) || Down(0x5C), Down(0x11) || Down(0x12) || Down(0x10)))
+                            MaskStartMenu();
                         if (FocusShortcutRules.Suppress(key, (flags & 0x20) != 0 || Down(0x12),
                             Down(0x11), Down(0x10), Down(0x5B) || Down(0x5C), extended))
                         {
@@ -95,6 +103,58 @@ internal sealed class FocusKeyboardHook : IDisposable
         }
         return CallNextHookEx(registration, code, message, data);
     }
+
+    /// <summary>Attempts to mask the shell action using a dummy key pair, leaving the real modifier down/up events intact.</summary>
+    /// <remarks>Best-effort only: Windows may reject injected input. The reserved dummy key approach is also used by PowerToys; no physical key event is swallowed by this method.</remarks>
+    private static void MaskStartMenu()
+    {
+        var events = new Input[]
+        {
+            new() { Type = 1, Data = new InputData { Keyboard = new KeyboardInput { VirtualKey = 0xFF } } },
+            new() { Type = 1, Data = new InputData { Keyboard = new KeyboardInput { VirtualKey = 0xFF, Flags = 2 } } }
+        };
+        // Never retry or suppress the physical modifier if injection fails.
+        _ = SendInput((uint)events.Length, events, Marshal.SizeOf<Input>());
+    }
+
+    // Include the largest native union member to preserve INPUT layout on x86, x64 and ARM64.
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Input
+    {
+        internal uint Type;
+        internal InputData Data;
+    }
+
+    [StructLayout(LayoutKind.Explicit)]
+    private struct InputData
+    {
+        [FieldOffset(0)] internal KeyboardInput Keyboard;
+        [FieldOffset(0)] internal MouseInput Mouse;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct KeyboardInput
+    {
+        internal ushort VirtualKey;
+        internal ushort ScanCode;
+        internal uint Flags;
+        internal uint Time;
+        internal UIntPtr ExtraInfo;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MouseInput
+    {
+        internal int X;
+        internal int Y;
+        internal uint MouseData;
+        internal uint Flags;
+        internal uint Time;
+        internal UIntPtr ExtraInfo;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint SendInput(uint count, [In] Input[] inputs, int size);
 
     /// <summary>Reads a modifier's current pressed state.</summary>
     /// <param name="key">Modifier virtual key.</param>
