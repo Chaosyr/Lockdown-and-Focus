@@ -63,6 +63,12 @@ public partial class Apps : UserControl, IDisposable
     private bool selected;
     /// <summary>Whether the operator explicitly released the window while keeping this tab selected.</summary>
     private bool manuallyReleased;
+    /// <summary>Whether this direct Office launch requires frame-specific discovery rather than generic window selection.</summary>
+    private bool officeLaunch;
+    /// <summary>Monotonic startup discovery deadline, zero when stopped.</summary>
+    private long officeLaunchDeadline;
+    /// <summary>Startup document HWNDs already accounted for, including subsequently closed tabs.</summary>
+    private readonly HashSet<IntPtr> officeLaunchSeen = new();
 
     /// <summary>Creates an embedded desktop application view.</summary>
     /// <param name="path">Configured executable path.</param>
@@ -283,7 +289,9 @@ public partial class Apps : UserControl, IDisposable
             if (!Path.IsPathFullyQualified(path) || !File.Exists(path) ||
                 !Path.GetExtension(path).Equals(".exe", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Choose an existing absolute executable path.");
+            bool office = RunningApplications.OfficeFrameClass(path) is not null;
             if (!FocusDialog.Confirm(Window.GetWindow(this), "Launch this application using the selected presentation mode?\n\n" + path +
+                (office ? "\n\nNew document windows in the directly launched Office process will be added as separate session tabs." : "") +
                 "\n\nUnsupported windows remain on the desktop. Save your work before closing the host.",
                 "Launch application"))
                 return;
@@ -293,6 +301,9 @@ public partial class Apps : UserControl, IDisposable
             process?.Dispose();
             process = null;
             preferredWindow = IntPtr.Zero;
+            StopOfficeDiscovery();
+            officeLaunch = office;
+            var priorProcesses = office ? RunningApplications.ExistingProcessIds(path) : null;
             process = Process.Start(new ProcessStartInfo(path)
             {
                 UseShellExecute = false,
@@ -301,6 +312,9 @@ public partial class Apps : UserControl, IDisposable
             if (process is null)
                 throw new InvalidOperationException("The application did not return a process.");
             processStarted = process.StartTime;
+            if (office && priorProcesses is not null && !priorProcesses.Contains(process.Id) &&
+                RunningApplications.Matches(process, path, processStarted))
+                officeLaunchDeadline = Environment.TickCount64 + 15000;
             if (JetBrainsInstallations.IsLauncher(path))
             {
                 Status.Text = "IDE launch requested. Wait for the project to open, then use Select application window. Splash screens and launcher handoffs are not attached automatically.";
@@ -383,6 +397,8 @@ public partial class Apps : UserControl, IDisposable
             try { host.Detach(); StopPreview(); StopVirtual(); }
             catch { selected.Dispose(); throw; }
             process?.Dispose();
+            StopOfficeDiscovery();
+            officeLaunch = false;
             process = selected;
             processStarted = chosen.StartTime;
             preferredWindow = chosen.Handle;
@@ -442,6 +458,64 @@ public partial class Apps : UserControl, IDisposable
             Status.Text = "Windows did not bring the dialog forward. Use normal desktop switching or Release to desktop.";
     }
 
+    /// <summary>Stops startup discovery without modifying foreign windows.</summary>
+    private void StopOfficeDiscovery()
+    {
+        officeLaunchDeadline = 0;
+        officeLaunchSeen.Clear();
+    }
+
+    /// <summary>Waits for the initial Office document set to settle, within the bounded startup deadline.</summary>
+    /// <param name="launched">Directly launched process.</param>
+    /// <param name="cancellation">Cancellation tied to the selected view.</param>
+    /// <returns>Verified document candidates, or an empty list.</returns>
+    private async Task<List<RunningApplications.Entry>> CollectOfficeDocumentsAsync(Process launched, CancellationToken cancellation)
+    {
+        var previous = new HashSet<IntPtr>();
+        long changed = Environment.TickCount64;
+        var documents = new List<RunningApplications.Entry>();
+        while (officeLaunchDeadline != 0 && selected && !disposed && !releasingPermanently)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            if (!RunningApplications.Matches(launched, path, processStarted))
+                return new List<RunningApplications.Entry>();
+            documents = RunningApplications.LaunchedOfficeDocuments(launched, path, processStarted);
+            var handles = documents.Select(document => document.Handle).ToHashSet();
+            long now = Environment.TickCount64;
+            if (!previous.SetEquals(handles))
+            {
+                previous = handles;
+                changed = now;
+            }
+            if ((documents.Count > 0 && now - changed >= 2000) || now >= officeLaunchDeadline)
+                break;
+            await Task.Delay(150, cancellation);
+        }
+        cancellation.ThrowIfCancellationRequested();
+        return documents;
+    }
+
+    /// <summary>Registers verified startup documents as inactive tabs without moving or activating them.</summary>
+    /// <param name="documents">Verified editor windows belonging to the direct launch.</param>
+    private void RegisterOfficeDocuments(IEnumerable<RunningApplications.Entry> documents)
+    {
+        if (disposed || releasingPermanently || !selected || Window.GetWindow(this) is not MainWindow workspace)
+            return;
+        foreach (var document in documents)
+        {
+            if (document.Handle == preferredWindow || !officeLaunchSeen.Add(document.Handle))
+                continue;
+            try
+            {
+                workspace.OpenAdditionalApplication(this, path, resourceTitle, document, activate: false);
+            }
+            catch (Exception exception)
+            {
+                Status.Text = "Additional Office document remains on the desktop: " + exception.Message;
+            }
+        }
+    }
+
     /// <summary>Waits for a selected process window without blocking the dispatcher.</summary>
     private async Task AttachAsync()
     {
@@ -473,6 +547,22 @@ public partial class Apps : UserControl, IDisposable
                 host.Detach();
                 Status.Text = "The application has closed. Launch it again to embed a new instance.";
                 return;
+            }
+            if (officeLaunch && preferredWindow == IntPtr.Zero)
+            {
+                Status.Text = "Discovering Office startup documents…";
+                var documents = await CollectOfficeDocumentsAsync(launched, source.Token);
+                if (documents.Count == 0)
+                {
+                    StopOfficeDiscovery();
+                    Status.Text = "No verified startup document frame was found. If Office reused another process, select its document manually.";
+                    return;
+                }
+                var primary = RunningApplications.PrimaryOfficeDocument(documents);
+                preferredWindow = primary.Handle;
+                officeLaunchSeen.Add(primary.Handle);
+                Title.Text = resourceTitle + " · " + primary.Label;
+                RegisterOfficeDocuments(documents);
             }
             for (int attempt = 0; attempt < 100; attempt++)
             {
@@ -652,6 +742,7 @@ public partial class Apps : UserControl, IDisposable
     internal bool Deactivate(bool keepBehind = true)
     {
         selected = false;
+        StopOfficeDiscovery();
         OwnedDialogButton.IsEnabled = false;
         healthTimer.Stop();
         discovery?.Cancel();
@@ -722,6 +813,13 @@ public partial class Apps : UserControl, IDisposable
     {
         if (disposed || !selected || restarting || discovery is not null)
             return;
+        if (officeLaunchDeadline != 0)
+        {
+            if (Environment.TickCount64 >= officeLaunchDeadline || process is null || !RunningApplications.Matches(process, path, processStarted))
+                StopOfficeDiscovery();
+            else if (preferredWindow != IntPtr.Zero)
+                RegisterOfficeDocuments(RunningApplications.LaunchedOfficeDocuments(process, path, processStarted));
+        }
         OwnedDialogButton.IsEnabled = FindOwnedDialog() != IntPtr.Zero;
         if (virtualView is not null && (process is null || !RunningApplications.Matches(process, path, processStarted)))
         {

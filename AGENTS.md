@@ -55,3 +55,5 @@ Lockdown and Focus is a Windows WPF/.NET 10 personal focus workspace and volunta
 - Theme selection uses a local searchable, category-filtered gallery with literal color samples and a recognized draft selection. Preserve custom hex editing, explicit Save/Cancel, native control/high-contrast behavior, and existing persisted color values without a separate theme-name schema. Filtering must not apply a preset; palette-only reset/revert must not alter other preferences.
 
 - Preserve the supplied Researcher collection's original RGB values using the documented six-role mapping; do not modify the Researcher project or its source palette JSON to change the workspace themes.
+
+- Owner-authorized Office multi-document startup discovery is bounded to the exact newly launched Word/PowerPoint process and known editor frame classes. Register sibling tabs without activation or native mutation; exclude previous processes, dialogs and unrecognized windows, respect the shared limit, cancel on release/navigation and retain explicit presentation consent. Do not generalize to automatic acquisition of unrelated windows.

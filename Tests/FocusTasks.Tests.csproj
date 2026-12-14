@@ -13,5 +13,6 @@
     <Compile Include="../FocusCompanion.cs" Link="FocusCompanion.cs" />
     <Compile Include="../FocusExitPrompts.cs" Link="FocusExitPrompts.cs" />
     <Compile Include="../FocusShortcutRules.cs" Link="FocusShortcutRules.cs" />
+    <Compile Include="../RunningApplications.cs" Link="RunningApplications.cs" />
   </ItemGroup>
 </Project>

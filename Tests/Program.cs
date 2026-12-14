@@ -380,3 +380,8 @@ Check(FocusHistoryTotals.FormatDuration(TimeSpan.Zero) == "0:00:00", "zero elaps
 Check(FocusHistoryTotals.FormatDuration(TimeSpan.FromTicks(-1)) == "0:00:00", "negative elapsed duration clamped");
 Check(FocusHistoryTotals.FormatDuration(TimeSpan.FromHours(25) + TimeSpan.FromMinutes(1) + TimeSpan.FromSeconds(1.999)) == "25:01:01", "live duration does not wrap or round up");
 Check(FocusHistoryTotals.FormatDuration(59.999m) == "0:00:59", "fractional seconds cannot round into invalid clock seconds");
+
+// Office startup class selection is independent of native enumeration and never matches unrelated executables.
+Check(RunningApplications.OfficeFrameClass("WINWORD.EXE") == "OpusApp", "Word startup frame class");
+Check(RunningApplications.OfficeFrameClass("powerpnt.exe") == "PPTFrameClass", "PowerPoint startup frame class");
+Check(RunningApplications.OfficeFrameClass("notepad.exe") is null && RunningApplications.OfficeFrameClass("word.exe") is null, "unrelated executables retain ordinary discovery");

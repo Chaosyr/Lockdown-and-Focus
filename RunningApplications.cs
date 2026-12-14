@@ -81,6 +81,61 @@ internal static class RunningApplications
         return results;
     }
 
+    /// <summary>Returns the known editor frame class for a supported multi-document Office executable.</summary>
+    /// <param name="path">Configured executable path.</param>
+    /// <returns>Expected editor frame class, or null for ordinary application discovery.</returns>
+    internal static string? OfficeFrameClass(string path) => Path.GetFileName(path).ToUpperInvariant() switch
+    {
+        "WINWORD.EXE" => "OpusApp",
+        "POWERPNT.EXE" => "PPTFrameClass",
+        _ => null
+    };
+
+    /// <summary>Snapshots existing process IDs, including processes without visible windows, before an explicit launch.</summary>
+    /// <param name="path">Configured executable path.</param>
+    /// <returns>Existing process IDs, conservatively excluded from automatic startup discovery.</returns>
+    internal static HashSet<int> ExistingProcessIds(string path)
+    {
+        var result = new HashSet<int>();
+        foreach (Process candidate in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(path)))
+        {
+            using (candidate)
+                result.Add(candidate.Id);
+        }
+        return result;
+    }
+
+    /// <summary>Collects independent enabled editor frames from the directly launched, verified Office process.</summary>
+    /// <param name="process">Directly launched process.</param>
+    /// <param name="path">Exact configured executable.</param>
+    /// <param name="started">Expected process creation time.</param>
+    /// <returns>Verified document candidates, excluding known dialog, splash and slideshow classes.</returns>
+    internal static List<Entry> LaunchedOfficeDocuments(Process process, string path, DateTime started)
+    {
+        var result = new List<Entry>();
+        string? frame = OfficeFrameClass(path);
+        if (frame is null || !Matches(process, path, started))
+            return result;
+        foreach (var window in Windows(process.Id))
+        {
+            var name = new StringBuilder(64);
+            if (IsCandidate(window.Handle, process.Id) && IsWindowEnabled(window.Handle) &&
+                GetClassName(window.Handle, name, name.Capacity) > 0 &&
+                name.ToString().Equals(frame, StringComparison.Ordinal))
+                result.Add(new Entry(process.Id, started, $"{window.Title} (PID {process.Id})", window.Handle));
+        }
+        return result;
+    }
+
+    /// <summary>Chooses the foreground document among verified candidates, otherwise the first enumerated document.</summary>
+    /// <param name="documents">Nonempty list of verified documents.</param>
+    /// <returns>Primary startup document.</returns>
+    internal static Entry PrimaryOfficeDocument(IReadOnlyList<Entry> documents)
+    {
+        IntPtr foreground = GetForegroundWindow();
+        return documents.FirstOrDefault(document => document.Handle == foreground) ?? documents[0];
+    }
+
     /// <summary>Validates a candidate native window before attempting attachment.</summary>
     /// <param name="handle">Specific window handle.</param>
     /// <param name="id">Expected process identifier.</param>

@@ -1383,12 +1383,17 @@ public partial class MainWindow : Window
         return true;
     }
 
-    /// <summary>Creates a session-local tool for an explicitly selected additional document or instance.</summary>
-    internal void OpenAdditionalApplication(Apps source, string path, string title, RunningApplications.Entry entry)
+    /// <summary>Creates a session-local tool for an explicitly selected or verified direct-launch document.</summary>
+    /// <param name="source">Selected application tab.</param>
+    /// <param name="path">Exact configured executable path.</param>
+    /// <param name="title">Original resource label.</param>
+    /// <param name="entry">Verified document identity.</param>
+    /// <param name="activate">Whether to switch to the tab immediately; startup siblings remain inactive.</param>
+    internal void OpenAdditionalApplication(Apps source, string path, string title, RunningApplications.Entry entry, bool activate = true)
     {
         if (closing || activeTask is null || !ReferenceEquals(MainContentFrame.Content, source))
             throw new InvalidOperationException("The source application tab is no longer selected.");
-        if (ShowTrackedApplication(entry))
+        if (activate ? ShowTrackedApplication(entry) : tabs.Values.Select(tab => tab.View).OfType<Apps>().Any(app => app.TracksWindow(entry)))
             return;
         if (tabs.Count >= 32)
             throw new InvalidOperationException("The session tab limit was reached. Close an unused tab first.");
@@ -1405,9 +1410,14 @@ public partial class MainWindow : Window
             button.Click += (_, _) => ShowView(application);
             tabs.Add(key, (application, button));
             AddToolTab(button);
-            ShowView(application);
-            if (!ReferenceEquals(MainContentFrame.Content, application))
-                throw new InvalidOperationException("Could not release the original presentation before switching.");
+            if (activate)
+            {
+                ShowView(application);
+                if (!ReferenceEquals(MainContentFrame.Content, application))
+                    throw new InvalidOperationException("Could not release the original presentation before switching.");
+            }
+            else
+                UpdateToolbarSelection(MainContentFrame.Content);
         }
         catch
         {
