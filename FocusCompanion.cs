@@ -145,8 +145,76 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
     /// <summary>Existing workspace appearance.</summary>
     internal static WorkspacePreferences Default { get; } = new(32, 16, true, true, true);
 
-    /// <summary>Checks persisted presentation ranges.</summary>
-    internal bool IsValid => HeadingSize is >= 18 and <= 48 && ContentMargin is >= 0 and <= 32;
+    /// <summary>Separate instruction size, or null to inherit the original heading size.</summary>
+    public int? InstructionSize { get; init; }
+    /// <summary>Toolbar label size.</summary>
+    public int ToolbarTextSize { get; init; } = 14;
+    /// <summary>Toolbar icon size.</summary>
+    public int IconSize { get; init; } = 28;
+    /// <summary>Horizontal spacing within tabs.</summary>
+    public int TabSpacing { get; init; } = 8;
+    /// <summary>Vertical padding within tabs.</summary>
+    public int TabVerticalSpacing { get; init; } = 3;
+    /// <summary>Helper and next-action text size.</summary>
+    public int DetailSize { get; init; } = 14;
+    /// <summary>Footer control text size.</summary>
+    public int FooterSize { get; init; } = 14;
+    /// <summary>Whether to show application icons alongside their labels.</summary>
+    public bool ShowIcons { get; init; } = true;
+    /// <summary>Whether to show the quick thought-capture button.</summary>
+    public bool ShowQuickCapture { get; init; } = true;
+    /// <summary>Workspace background.</summary>
+    public string Background { get; init; } = "#202020";
+    /// <summary>Toolbar surface.</summary>
+    public string Toolbar { get; init; } = "#2A2A2A";
+    /// <summary>Selected and hovered tab surface.</summary>
+    public string Selection { get; init; } = "#3A3A3A";
+    /// <summary>Ordinary workspace text.</summary>
+    public string TextColor { get; init; } = "#FFFFFF";
+    /// <summary>Configuration, next-action and selection accent.</summary>
+    public string Accent { get; init; } = "#ADD8E6";
+    /// <summary>Toolbar separators.</summary>
+    public string Separator { get; init; } = "#626262";
+
+    /// <summary>Validates an opaque RGB color, without a WPF dependency.</summary>
+    /// <param name="value">Hex color string.</param>
+    /// <returns>True for #RRGGBB.</returns>
+    internal static bool IsColor(string? value) => value is { Length: 7 } && value[0] == '#' && value.Skip(1).All(Uri.IsHexDigit);
+
+    /// <summary>Computes WCAG relative luminance of an already validated RGB color.</summary>
+    /// <param name="value">Opaque RGB color.</param>
+    /// <returns>Relative luminance.</returns>
+    private static double Luminance(string value)
+    {
+        static double Linear(int channel)
+        {
+            double normalized = channel / 255.0;
+            return normalized <= 0.04045 ? normalized / 12.92 : Math.Pow((normalized + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * Linear(Convert.ToInt32(value.Substring(1, 2), 16)) +
+            0.7152 * Linear(Convert.ToInt32(value.Substring(3, 2), 16)) +
+            0.0722 * Linear(Convert.ToInt32(value.Substring(5, 2), 16));
+    }
+
+    /// <summary>Checks normal-sized text contrast on the workspace surfaces.</summary>
+    /// <param name="foreground">Text color.</param>
+    /// <param name="background">Surface color.</param>
+    /// <returns>True for at least 4.5:1 contrast.</returns>
+    internal static bool HasContrast(string foreground, string background)
+    {
+        if (!IsColor(foreground) || !IsColor(background))
+            return false;
+        double first = Luminance(foreground), second = Luminance(background);
+        return (Math.Max(first, second) + 0.05) / (Math.Min(first, second) + 0.05) >= 4.5;
+    }
+
+    /// <summary>Checks all persisted sizing, color and text-contrast requirements.</summary>
+    internal bool IsValid => HeadingSize is >= 18 and <= 48 && ContentMargin is >= 0 and <= 32 &&
+        (InstructionSize is null or (>= 16 and <= 48)) && ToolbarTextSize is >= 10 and <= 24 &&
+        IconSize is >= 16 and <= 48 && TabSpacing is >= 2 and <= 24 && TabVerticalSpacing is >= 2 and <= 12 &&
+        DetailSize is >= 10 and <= 24 && FooterSize is >= 10 and <= 24 &&
+        IsColor(Separator) && new[] { Background, Toolbar, Selection }.All(surface =>
+            HasContrast(TextColor, surface) && HasContrast(Accent, surface));
 }
 
 /// <summary>Stores explicitly saved task defaults, checklists, handoffs, appearance and opted-in session summaries locally.</summary>

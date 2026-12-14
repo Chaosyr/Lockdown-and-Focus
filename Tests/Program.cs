@@ -146,3 +146,8 @@ var advanced = quick.SetStep(quick.NextStepIndex, true);
 Check(quick.CompletedSteps == 0 && advanced.NextStepIndex == 1, "quick step preserves old checkpoint");
 Check(advanced.SetStep(0, false).NextStepIndex == 0, "undo checklist step");
 Check(quick.Park("one").Park("two").Parked == "one" + Environment.NewLine + "two" && quick.Parked == "", "quick parking appends");
+
+Check(WorkspacePreferences.Default.IsValid && !WorkspacePreferences.IsColor("#123") && WorkspacePreferences.IsColor("#aAbBcc"), "theme color validation");
+Check(! (WorkspacePreferences.Default with { TextColor = "#202020" }).IsValid, "unreadable theme rejected");
+Check(! (WorkspacePreferences.Default with { IconSize = 100 }).IsValid, "icon size bounds");
+Check((WorkspacePreferences.Default with { Background = "#151D2B", Toolbar = "#202C40", Selection = "#344760", Accent = "#A8D5FF" }).IsValid, "midnight palette contrast");

@@ -52,3 +52,5 @@ Run the application on Windows with the .NET 10 SDK and WebView2 Runtime. No che
 - Verify catalogue search, discovery of selected executable, generic fallback, cancellation and extended JetBrains project selection. Try additional Office, coding, research and reading apps; record actual executable and runtime behavior rather than assuming catalogue presence means compatible embedding. While one document is embedded, select another matching window; cancellation preserves the current window and successful selection restores the previous window first.
 
 - Check quick thought capture, cancel, capacity errors, step completion/undo, full checklist editing, task reset, and Resume last tool after Configuration, including closed and detached native views.
+
+- Check theme presets, custom RGB values, invalid color and low contrast rejection, legacy settings JSON, saved custom values, reset and cancellation. Verify existing and newly created tab sizes/icons update, including long tab lists, high contrast, narrow displays and large font settings. Confirm emergency exit remains visible and no task resets occur.

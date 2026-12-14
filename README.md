@@ -185,3 +185,7 @@ The interactive task manager offers a searchable catalogue of coding, Office, no
 ### Quick focus actions
 
 Park thought captures a note without unloading the current tool. Complete next step and Undo update the checklist independently of numerical progress. Configuration offers Resume last tool while the last selected view is cached. Notes remain in memory unless explicitly copied or exported.
+
+### Expanded workspace customization
+
+Theme settings provide six editable RGB colors, five palette presets, a sample preview and readable text-contrast validation. Sizing includes separate title/instruction sizes, toolbar text, icons, horizontal/vertical tab padding, detail/footer text and content margins. Visibility settings include toolbar icons and quick capture alongside the previous options. Older saved settings load with defaults for new fields. Changes affect the workspace shell, not external apps, web pages or Fluent Dark dialogs. High contrast overrides custom brushes. Restore defaults returns to the neutral charcoal baseline.

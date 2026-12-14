@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Lockdown and Focus" Width="1200" Height="800" MinWidth="640" MinHeight="420"
         WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="NoResize" WindowState="Maximized"
-        FontSize="14">
+        FontSize="14" Background="{DynamicResource WorkspaceHeaderBrush}">
     <Window.Resources>
         <SolidColorBrush x:Key="WorkspaceHeaderBrush" Color="#202020"/>
         <SolidColorBrush x:Key="WorkspaceToolbarBrush" Color="#2A2A2A"/>
@@ -15,16 +15,16 @@
         <Style x:Key="WorkspaceTabButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="8,3"/>
+            <Setter Property="Padding" Value="{DynamicResource WorkspaceTabPadding}"/>
             <Setter Property="Margin" Value="0"/>
-            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontSize" Value="{DynamicResource WorkspaceTabFontSize}"/>
             <Setter Property="Foreground" Value="{DynamicResource WorkspaceTextBrush}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Grid MinHeight="36">
+                        <Grid MinHeight="{DynamicResource WorkspaceTabHeight}">
                             <Border x:Name="TabSurface" Background="{TemplateBinding Background}" CornerRadius="3"
                                     Padding="{TemplateBinding Padding}" BorderThickness="1" BorderBrush="Transparent">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
@@ -95,7 +95,7 @@
                 <Button Content="Exit…" Click="Exit_Click" Padding="12,6" Margin="0,0,6,4" ToolTip="Open the typed exit confirmation."/>
             </WrapPanel>
         </StackPanel>
-        <DockPanel DockPanel.Dock="Bottom" Margin="16,10,16,16">
+        <DockPanel x:Name="WorkspaceFooter" DockPanel.Dock="Bottom" Margin="16,10,16,16" TextElement.Foreground="{DynamicResource WorkspaceTextBrush}">
             <Button DockPanel.Dock="Right" Content="Emergency exit…" Click="EmergencyExit_Click" Margin="8,0,0,0"
                     Padding="12,6" ToolTip="Open a task-independent typed emergency exit prompt. Windows recovery remains available."/>
             <Button x:Name="CloseTabButton" DockPanel.Dock="Right" Content="Close current tab" Click="CloseTab_Click"

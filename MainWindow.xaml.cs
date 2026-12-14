@@ -115,7 +115,7 @@ public partial class MainWindow : Window
         QuickStepButton.Visibility = workspacePreferences.ShowNextAction && activeTask is not null && nextStep >= 0 ? Visibility.Visible : Visibility.Collapsed;
         QuickStepButton.ToolTip = nextStep >= 0 ? companion.Steps[nextStep].Text : null;
         UndoStepButton.Visibility = workspacePreferences.ShowNextAction && activeTask is not null && undoStepIndex >= 0 ? Visibility.Visible : Visibility.Collapsed;
-        ParkThoughtButton.Visibility = activeTask is not null ? Visibility.Visible : Visibility.Collapsed;
+        ParkThoughtButton.Visibility = workspacePreferences.ShowQuickCapture && activeTask is not null ? Visibility.Visible : Visibility.Collapsed;
         QuickProgressButton.Visibility = activeTask is not null && progress.Target > 0 ? Visibility.Visible : Visibility.Collapsed;
         QuickProgressButton.IsEnabled = progress.Completed < 1000000;
         ProgressButton.IsEnabled = activeTask is not null;
@@ -136,7 +136,20 @@ public partial class MainWindow : Window
     private void ApplyWorkspacePreferences()
     {
         InstructionsTitle.FontSize = workspacePreferences.HeadingSize;
-        InstructionsTextBlock.FontSize = workspacePreferences.HeadingSize;
+        InstructionsTextBlock.FontSize = workspacePreferences.InstructionSize ?? workspacePreferences.HeadingSize;
+        ToolbarHelper.FontSize = workspacePreferences.DetailSize;
+        NextActionText.FontSize = workspacePreferences.DetailSize;
+        Resources["WorkspaceTabFontSize"] = (double)workspacePreferences.ToolbarTextSize;
+        Resources["WorkspaceTabPadding"] = new Thickness(workspacePreferences.TabSpacing, workspacePreferences.TabVerticalSpacing, workspacePreferences.TabSpacing, workspacePreferences.TabVerticalSpacing);
+        Resources["WorkspaceTabHeight"] = (double)Math.Max(30, workspacePreferences.IconSize + 2 * workspacePreferences.TabVerticalSpacing + 2);
+        Resources["WorkspaceIconSize"] = (double)workspacePreferences.IconSize;
+        Resources["WorkspaceIconVisibility"] = workspacePreferences.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var child in WorkspaceFooter.Children)
+        {
+            if (child is Control control) control.FontSize = workspacePreferences.FooterSize;
+            else if (child is TextBlock text) text.FontSize = workspacePreferences.FooterSize;
+        }
+        RefreshWorkspacePalette();
         MainContentFrame.Margin = new Thickness(workspacePreferences.ContentMargin);
         ToolbarHelper.Visibility = workspacePreferences.ShowHelper ? Visibility.Visible : Visibility.Collapsed;
         SessionTime.Visibility = workspacePreferences.ShowClock ? Visibility.Visible : Visibility.Collapsed;
@@ -308,13 +321,14 @@ public partial class MainWindow : Window
     private void RefreshWorkspacePalette()
     {
         bool highContrast = SystemParameters.HighContrast;
-        Resources["WorkspaceHeaderBrush"] = highContrast ? SystemColors.WindowBrush : new SolidColorBrush(Color.FromRgb(32, 32, 32));
-        Resources["WorkspaceToolbarBrush"] = highContrast ? SystemColors.WindowBrush : new SolidColorBrush(Color.FromRgb(42, 42, 42));
-        Resources["WorkspaceTextBrush"] = highContrast ? SystemColors.WindowTextBrush : Brushes.White;
-        Resources["WorkspaceConfigurationBrush"] = highContrast ? SystemColors.WindowTextBrush : Brushes.LightBlue;
-        Resources["WorkspaceSeparatorBrush"] = highContrast ? SystemColors.WindowTextBrush : new SolidColorBrush(Color.FromRgb(98, 98, 98));
-        Resources["WorkspaceSelectionBrush"] = highContrast ? SystemColors.WindowBrush : new SolidColorBrush(Color.FromRgb(58, 58, 58));
-        Resources["WorkspaceUnderlineBrush"] = highContrast ? SystemColors.WindowTextBrush : Brushes.LightBlue;
+        SolidColorBrush Brush(string color) => new((Color)ColorConverter.ConvertFromString(color));
+        Resources["WorkspaceHeaderBrush"] = highContrast ? SystemColors.WindowBrush : Brush(workspacePreferences.Background);
+        Resources["WorkspaceToolbarBrush"] = highContrast ? SystemColors.WindowBrush : Brush(workspacePreferences.Toolbar);
+        Resources["WorkspaceTextBrush"] = highContrast ? SystemColors.WindowTextBrush : Brush(workspacePreferences.TextColor);
+        Resources["WorkspaceConfigurationBrush"] = highContrast ? SystemColors.WindowTextBrush : Brush(workspacePreferences.Accent);
+        Resources["WorkspaceSeparatorBrush"] = highContrast ? SystemColors.WindowTextBrush : Brush(workspacePreferences.Separator);
+        Resources["WorkspaceSelectionBrush"] = highContrast ? SystemColors.WindowBrush : Brush(workspacePreferences.Selection);
+        Resources["WorkspaceUnderlineBrush"] = highContrast ? SystemColors.WindowTextBrush : Brush(workspacePreferences.Accent);
     }
 
     /// <summary>Loads configuration, retaining valid rows and showing errors.</summary>
@@ -445,7 +459,13 @@ public partial class MainWindow : Window
     {
         var panel = new StackPanel { Orientation = Orientation.Horizontal };
         if (ToolIcons.Read(iconPath) is { } icon)
-            panel.Children.Add(new Image { Source = icon, Width = 28, Height = 28, Margin = new Thickness(5, 0, 5, 0) });
+        {
+            var image = new Image { Source = icon, Margin = new Thickness(5, 0, 5, 0) };
+            image.SetResourceReference(FrameworkElement.WidthProperty, "WorkspaceIconSize");
+            image.SetResourceReference(FrameworkElement.HeightProperty, "WorkspaceIconSize");
+            image.SetResourceReference(UIElement.VisibilityProperty, "WorkspaceIconVisibility");
+            panel.Children.Add(image);
+        }
         panel.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
         var button = new Button { Content = panel, Style = (Style)FindResource("WorkspaceTabButton"), ToolTip = target };
         System.Windows.Automation.AutomationProperties.SetName(button, name);
