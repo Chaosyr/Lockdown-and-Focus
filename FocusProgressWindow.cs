@@ -49,6 +49,29 @@ internal sealed class FocusProgressWindow : Window
         var increment = new Button { Content = "+1 completed", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
         increment.Click += (_, _) => { if (int.TryParse(completed.Text, out int value) && value is >= 0 and < 1000000) completed.Text = (value + 1).ToString(); };
         panel.Children.Add(increment);
+        var bar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 8, Margin = new Thickness(0, 4, 0, 4) };
+        var barLabel = new TextBlock { Margin = new Thickness(0, 0, 0, 8), TextWrapping = TextWrapping.Wrap };
+        void UpdateGoalDisplay()
+        {
+            bool valid = int.TryParse(target.Text, out int goal) && goal > 0 && int.TryParse(completed.Text, out int count) && count >= 0;
+            // Parse again to keep definite assignment independent of short-circuit evaluation.
+            if (valid && int.TryParse(completed.Text, out int done))
+            {
+                bar.Value = Math.Clamp(100.0 * done / goal, 0, 100);
+                barLabel.Text = $"{done}/{goal} {unit.Text.Trim()} · {bar.Value:0}%";
+            }
+            else
+            {
+                bar.Value = 0;
+                barLabel.Text = "No measurable goal set.";
+            }
+        }
+        target.TextChanged += (_, _) => UpdateGoalDisplay();
+        completed.TextChanged += (_, _) => UpdateGoalDisplay();
+        unit.TextChanged += (_, _) => UpdateGoalDisplay();
+        panel.Children.Add(bar);
+        panel.Children.Add(barLabel);
+        UpdateGoalDisplay();
         var next = Field("Next action / if distracted, I will…", current.NextAction);
         var intervals = new[] { 0, 15, 25, 45, 60 };
         var reminders = new ComboBox { ItemsSource = intervals.Select(value => value == 0 ? "Off" : value + " minutes").ToArray(), SelectedIndex = Array.IndexOf(intervals, current.CheckInMinutes), Margin = new Thickness(0, 0, 0, 8) };
@@ -145,6 +168,7 @@ internal sealed class FocusProgressWindow : Window
             int interval = reminders.SelectedIndex >= 0 ? intervals[reminders.SelectedIndex] : 0;
             if (!FocusProgress.TryCreate(unit.Text, target.Text, completed.Text, next.Text, interval, out FocusProgress result))
             {
+                tabs.SelectedIndex = 0;
                 status.Text = "Enter whole numbers between 0 and 1,000,000 for target and completed.";
                 return;
             }

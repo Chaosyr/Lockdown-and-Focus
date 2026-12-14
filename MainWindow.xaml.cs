@@ -99,12 +99,14 @@ public partial class MainWindow : Window
         BreakButton.IsEnabled = activeTask is not null;
         BreakButton.Content = breaks.Ends is TimeSpan end ? (end > session.Elapsed ? $"Resume ({(int)Math.Ceiling((end - session.Elapsed).TotalMinutes)} min)" : "Resume (break elapsed)") :
             breaks.Due is TimeSpan breakDue && session.Elapsed >= breakDue ? "Break suggested…" : "Take a break";
-        bool due = nextCheckIn is TimeSpan deadline && session.Elapsed >= deadline && !progress.IsComplete;
+        bool due = breaks.Started is null && nextCheckIn is TimeSpan deadline && session.Elapsed >= deadline && !progress.IsComplete;
         ProgressButton.Content = activeTask is null ? "Focus tools…" : due ? "Check-in due…" :
             progress.Target > 0 ? $"Progress {progress.Completed}/{progress.Target}" :
             companion.Steps.Length > 0 ? $"Checklist {companion.CompletedSteps}/{companion.Steps.Length}" : "Focus tools…";
         ProgressButton.ToolTip = activeTask is null ? "Start a task to record optional progress." :
-            string.IsNullOrWhiteSpace(progress.NextAction) ? "Record progress or plan the next action." : "Next: " + progress.NextAction;
+            (string.IsNullOrWhiteSpace(progress.NextAction) ? "Progress, checklist, parking lot and break preferences." : "Next: " + progress.NextAction) +
+            (companion.Steps.Length > 0 ? $"\nChecklist: {companion.CompletedSteps}/{companion.Steps.Length}" : "") +
+            (progress.Target > 0 ? $"\nProgress: {progress.Completed}/{progress.Target} {progress.Unit}" : "");
     }
 
     /// <summary>Edits the current session's optional goal and check-in preference.</summary>
@@ -152,7 +154,7 @@ public partial class MainWindow : Window
             TimeSpan elapsed = session.Elapsed;
             focusStore.Save(new FocusSessionRecord(focusSessionId, activeTask.TaskName, focusSessionStarted,
                 DateTimeOffset.Now, (long)elapsed.TotalSeconds, (long)breaks.TotalAt(elapsed).TotalSeconds,
-                breaks.Count, progress.Target, progress.Completed, companion.Steps.Length, companion.CompletedSteps, outcome));
+                breaks.Count, progress.Unit, progress.Target, progress.Completed, companion.Steps.Length, companion.CompletedSteps, outcome));
             return null;
         }
         catch (Exception exception)
@@ -222,6 +224,10 @@ public partial class MainWindow : Window
     /// <param name="name">Operator display name.</param>
     private void StartSession(FocusTask task, string name)
     {
+        // Reloading configuration or changing the name must not restart the same logical session.
+        // Updated tools and instructions for this task are applied on the next new session.
+        if (activeTask is not null && string.Equals(activeTask.TaskName, task.TaskName, StringComparison.OrdinalIgnoreCase))
+            task = activeTask;
         if (activeTask is not null && activeTask != task &&
             !FocusDialog.Confirm(this, "Switch tasks and close the current workspace tabs? Hosted desktop applications will be restored to their own windows.",
                 "Switch focus task"))

@@ -69,7 +69,7 @@ try
     Check(!Directory.Exists(historyDir), "store constructor is read only");
     store.SaveTemplate("Read", new[] { new FocusStep("Chapter 1", true) });
     Check(store.LoadTemplate("read").Single() == new FocusStep("Chapter 1", false), "reusable template resets checks");
-    var record = new FocusSessionRecord(Guid.NewGuid(), "Read", DateTimeOffset.Now, DateTimeOffset.Now, 60, 5, 1, 3, 1, 2, 1, "Ended session");
+    var record = new FocusSessionRecord(Guid.NewGuid(), "Read", DateTimeOffset.Now, DateTimeOffset.Now, 60, 5, 1, "pages", 3, 1, 2, 1, "Ended session");
     store.Save(record);
     store.Save(record);
     Check(store.Read().Records.Length == 1, "one summary per session");

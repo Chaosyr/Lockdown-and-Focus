@@ -42,7 +42,7 @@ internal sealed class FocusHistoryWindow : Window
                 list.ItemsSource = records.Select(record =>
                     $"{record.Task} · {record.Ended.ToLocalTime():g}\n" +
                     $"Elapsed {TimeSpan.FromSeconds(record.ElapsedSeconds):g} · Breaks {record.BreakCount} ({TimeSpan.FromSeconds(record.BreakSeconds):g})\n" +
-                    $"Progress {record.Completed}/{record.Target} · Checklist {record.CompletedSteps}/{record.Steps} · {record.Outcome}").ToArray();
+                     $"Progress {record.Completed}/{record.Target} {record.Unit} · Checklist {record.CompletedSteps}/{record.Steps} · {record.Outcome}").ToArray();
                 status.Text = $"{records.Length} recent summaries. {skipped} unreadable files skipped. History stays on this device.";
             }
             catch (Exception exception)

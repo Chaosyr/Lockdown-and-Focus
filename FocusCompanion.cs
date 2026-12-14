@@ -83,7 +83,7 @@ internal sealed class FocusBreakClock
 
 /// <summary>Opted-in session summary, without display names, notes, browsing or keyboard activity.</summary>
 internal sealed record FocusSessionRecord(Guid Id, string Task, DateTimeOffset Started, DateTimeOffset Ended,
-    long ElapsedSeconds, long BreakSeconds, int BreakCount, int Target, int Completed,
+    long ElapsedSeconds, long BreakSeconds, int BreakCount, string Unit, int Target, int Completed,
     int Steps, int CompletedSteps, string Outcome);
 
 /// <summary>Stores explicitly saved checklist templates and opted-in session summaries locally.</summary>

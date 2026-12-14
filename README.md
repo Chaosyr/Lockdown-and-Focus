@@ -81,8 +81,8 @@ Use **Focus tools…** in the footer to set an optional unit (such as lessons or
 - **Checklist:** Add one step per line, mark steps complete, or explicitly save a reusable checklist for the task. Templates load unchecked for new sessions.
 - **Parking lot:** Capture unrelated thoughts without switching tasks. Copy or export them explicitly before ending the session if you want to keep them.
 - **Breaks:** Start or resume a break from the footer whenever you choose. Optional suggestions occur after 25, 45 or 60 minutes, with a suggested 5, 10 or 15 minute duration. No forced waiting or restriction changes.
-- **History:** Opt in for each session under Breaks & history. Review or delete saved summaries under Configuration > Session history. They are stored under `%LOCALAPPDATA%\LockdownAndFocus\Focus` and contain the task name, timing, self-reported counts and exit reason. Notes and display names are not stored. Unexpected termination may prevent a final summary.
-- The progress tab includes a quick +1 control. All changes in the dialog are applied with Save checkpoint; explicit template saves and note exports take effect immediately.
+- **History:** Opt in for each session under Breaks & history. Review or delete saved summaries under Configuration > Session history. They are stored under `%LOCALAPPDATA%\LockdownAndFocus\Focus` and contain the task name, timing, optional goal units, self-reported counts and exit reason. Notes and display names are not stored. Unexpected termination may prevent a final summary.
+- The progress tab includes a live progress bar and quick +1 control. Reloading task configuration or changing the display name does not reset a session of the same task; updated task definitions take effect the next time that task starts a new session. All changes in the dialog are applied with Save checkpoint; explicit template saves and note exports take effect immediately.
 
 ## Browser appearance
 

@@ -29,3 +29,5 @@ Run the application on Windows with the .NET 10 SDK and WebView2 Runtime. No che
 - Open, cancel and reopen ordinary exit and session-end verification; check the statement varies between attempts, remains fixed while typing, includes the task and correct action, and handles punctuation/braces in task names. Verify the emergency prompt remains predictable and recovery is unchanged.
 
 - Verify focus-tool tabs, +1, checklist add/remove/check, template save/reload (unchecked), note copy/export, cancellation, break suggestion/resume and history opt-in, history deletion, task switches and storage failure. Ensure no notes or display names appear in history; forced termination may lose the current summary. Verify all exit and recovery behavior is unchanged.
+
+- Re-select the active task after reloading configuration; progress, checklist, parked thoughts, history preference and break state remain unchanged. Verify the progress bar handles zero, invalid and exceeded goals, and check-in reminders are not displayed during voluntary breaks.
