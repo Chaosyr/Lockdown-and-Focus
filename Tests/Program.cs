@@ -36,6 +36,13 @@ Check(planCheckpoint.IsValid && !planJson.Contains("Intention") &&
     System.Text.Json.JsonSerializer.Deserialize<FocusTaskCheckpoint>(planJson)?.DefinitionOfDone == "Finish chapter", "definition persists but intention stays session-local");
 Check(!(planCheckpoint with { DefinitionOfDone = new string('x', 4001) }).IsValid, "definition length bound");
 var pinned = new RetainedWorkspaceTab("configured", "Read", "https://example.com", false) { Pinned = true };
+var hiddenTab = pinned with { Hidden = true, Open = true, Width = 240, Group = "Research" };
+var hiddenRoundTrip = System.Text.Json.JsonSerializer.Deserialize<RetainedWorkspaceTab>(System.Text.Json.JsonSerializer.Serialize(hiddenTab));
+Check(hiddenRoundTrip == hiddenTab && hiddenRoundTrip!.IsValid && (hiddenRoundTrip with { Hidden = false }) == (hiddenTab with { Hidden = false }),
+    "hidden tab preserves pin, group, width, identity and open state");
+Check(new RetainedWorkspace(new[] { hiddenTab }, 0).IsValid, "hidden open tab remains a valid resume target");
+Check(System.Text.Json.JsonSerializer.Deserialize<RetainedWorkspaceTab>("""{"Kind":"configured","Name":"Old","Target":"https://example.com","Open":false}""") is { Hidden: false },
+    "legacy tab descriptor defaults to visible");
 Check(System.Text.Json.JsonSerializer.Deserialize<RetainedWorkspaceTab>(System.Text.Json.JsonSerializer.Serialize(pinned))?.Pinned == true &&
     !(new RetainedWorkspace(Enumerable.Repeat(pinned, 4).ToArray(), -1)).IsValid, "pin round trip and limit");
 var emptyNotebookCounts = NotebookMarkup.CountText("");
@@ -681,7 +688,7 @@ try
         "explicit clear removes journal and keeps current content");
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
-Check(WorkspacePreferences.Palettes.Count == 112 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+Check(WorkspacePreferences.Palettes.Count == 114 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
 
@@ -727,7 +734,7 @@ var retainedWorkspaceRoot = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToSt
 try
 {
     var workspaceStore = new FocusLocalStore(retainedWorkspaceRoot);
-    var savedTabs = new RetainedWorkspace(new[] { new RetainedWorkspaceTab("web", "Citation", "https://example.com/", true, "https://example.com/source"), new RetainedWorkspaceTab("configured", "FLVS", "https://example.org/", false) }, 0);
+    var savedTabs = new RetainedWorkspace(new[] { new RetainedWorkspaceTab("web", "Citation", "https://example.com/", true, "https://example.com/source"), new RetainedWorkspaceTab("configured", "FLVS", "https://example.org/", false) { Hidden = true } }, 0);
     workspaceStore.SaveRetainedWorkspace("Study", savedTabs);
     var loadedTabs = workspaceStore.LoadRetainedWorkspace(" study ");
     Check(loadedTabs is not null && loadedTabs.LastIndex == 0 && loadedTabs.Tabs.SequenceEqual(savedTabs.Tabs), "retained tab order and addresses round trip");

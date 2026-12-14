@@ -66,7 +66,7 @@ internal sealed class ToolbarTabOrder
                 Math.Abs(current.Y - origin.Y) < SystemParameters.MinimumVerticalDragDistance)
                 return;
             start = null;
-            if (active is not null || Buttons().Length < 2 || !panel.Children.Contains(button))
+            if (active is not null || VisibleButtons().Length < 2 || !panel.Children.Contains(button))
                 return;
             // Cancel the native button press before starting the drag, so a drop is not a Click.
             args.Handled = true;
@@ -96,10 +96,10 @@ internal sealed class ToolbarTabOrder
                 args.Key is not (Key.Left or Key.Right))
                 return;
             args.Handled = true;
-            Button[] buttons = Buttons();
-            int source = Array.IndexOf(buttons, button);
-            if (FocusCompanion.TryStepDestination(source, args.Key == Key.Left ? -1 : 1, buttons.Length, out int destination) &&
-                Move(button, destination))
+            Button[] visible = VisibleButtons();
+            int source = Array.IndexOf(visible, button);
+            if (FocusCompanion.TryStepDestination(source, args.Key == Key.Left ? -1 : 1, visible.Length, out int destination) &&
+                Move(button, Array.IndexOf(Buttons(), visible[destination])))
             {
                 button.Focus();
                 button.BringIntoView();
@@ -109,6 +109,9 @@ internal sealed class ToolbarTabOrder
 
     /// <summary>Returns only resource buttons, not their visual separators.</summary>
     private Button[] Buttons() => panel.Children.OfType<Button>().ToArray();
+
+    /// <summary>Returns the resource buttons that occupy actual toolbar space.</summary>
+    private Button[] VisibleButtons() => Buttons().Where(button => button.Visibility == Visibility.Visible).ToArray();
 
     /// <summary>Converts a pointer location into an insertion index and marker coordinate.</summary>
     /// <param name="args">Current local drag event.</param>
@@ -123,26 +126,27 @@ internal sealed class ToolbarTabOrder
             args.Data.GetData(Format, false) is not string supplied || supplied != token)
             return false;
         Button[] buttons = Buttons();
+        Button[] visible = VisibleButtons();
         int source = Array.IndexOf(buttons, active);
-        if (source < 0 || buttons.Length < 2)
+        if (source < 0 || visible.Length < 2 || !visible.Contains(active))
             return false;
         double x = args.GetPosition(panel).X;
-        int target = buttons.Length - 1;
-        for (int index = 0; index < buttons.Length - 1; index++)
+        int target = visible.Length - 1;
+        for (int index = 0; index < visible.Length - 1; index++)
         {
-            double right = buttons[index].TranslatePoint(new Point(buttons[index].ActualWidth, 0), panel).X;
-            double next = buttons[index + 1].TranslatePoint(new Point(0, 0), panel).X;
+            double right = visible[index].TranslatePoint(new Point(visible[index].ActualWidth, 0), panel).X;
+            double next = visible[index + 1].TranslatePoint(new Point(0, 0), panel).X;
             if (x <= (right + next) / 2)
             {
                 target = index;
                 break;
             }
         }
-        Button other = buttons[target];
+        Button other = visible[target];
         double left = other.TranslatePoint(new Point(0, 0), panel).X;
         bool after = x >= left + other.ActualWidth / 2;
         position = after ? left + other.ActualWidth : left;
-        return FocusCompanion.TryDropDestination(source, target, after, buttons.Length, out destination);
+        return FocusCompanion.TryDropDestination(source, Array.IndexOf(buttons, other), after, buttons.Length, out destination);
     }
 
     /// <summary>Shows the prospective insertion position and permits horizontal edge scrolling during a local drag.</summary>

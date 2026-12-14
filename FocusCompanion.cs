@@ -444,6 +444,8 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Researcher S06", "Researcher", Default with { Background = "#192E30", Toolbar = "#102124", Selection = "#294344", TextColor = "#F3F8EF", Accent = "#99E7C1", Separator = "#34584E", Typography = new WorkspaceTypography("Lato", "Raleway", "Fira Mono", "Lato", "Fira Code") }),
             ("Researcher S07", "Researcher", Default with { Background = "#252A31", Toolbar = "#171B20", Selection = "#363B43", TextColor = "#FFF5E3", Accent = "#F2CB85", Separator = "#4B5053", Typography = new WorkspaceTypography("Aptos", "Franklin Gothic Medium", "Consolas", "Aptos", "Consolas") }),
             ("Researcher S08", "Researcher", Default with { Background = "#2F2736", Toolbar = "#201B26", Selection = "#46364B", TextColor = "#FFF2F7", Accent = "#F1B2D2", Separator = "#5B4157", Typography = new WorkspaceTypography("Candara", "Fraunces", "Source Code Pro", "Literata", "Source Code Pro") }),
+            ("Harbor parchment", "Cool", Default with { Background = "#1D2C35", Toolbar = "#2C414C", Selection = "#405664", TextColor = "#F2F5EC", Accent = "#FFD4A6", Separator = "#70848D", Typography = new WorkspaceTypography("Aptos", "Libre Baskerville", "Cascadia Mono", "Georgia", "Cascadia Code") }),
+            ("Heather coal", "Violet & rose", Default with { Background = "#211E2C", Toolbar = "#302A3D", Selection = "#443A54", TextColor = "#F7F1FF", Accent = "#DDBFF5", Separator = "#827391", Typography = new WorkspaceTypography("Segoe UI", "Alegreya Sans", "JetBrains Mono", "Alegreya", "JetBrains Mono") }),
             ("Glacier vellum", "Cool", Default with { Background = "#172630", Toolbar = "#213947", Selection = "#344C5C", TextColor = "#EFF9FF", Accent = "#AEDCEC", Separator = "#64818D", Typography = new WorkspaceTypography("Aptos", "Optima", "Victor Mono", "Optima", "Victor Mono") }),
             ("Mulberry brass", "Violet & rose", Default with { Background = "#261A27", Toolbar = "#39283B", Selection = "#4A364A", TextColor = "#FFF3FA", Accent = "#FFD59D", Separator = "#8A6D82", Typography = new WorkspaceTypography("Tahoma", "Cormorant", "Cascadia Mono", "Georgia", "Cascadia Code") }),
             ("Blue hour ink", "Cool", Default with { Background = "#111C29", Toolbar = "#1C2B3C", Selection = "#31465D", TextColor = "#EDF5FF", Accent = "#A9D9FF", Separator = "#5D7892", Typography = new WorkspaceTypography("Atkinson Hyperlegible", "Exo 2", "Cascadia Mono", "Atkinson Hyperlegible", "Cascadia Code") }),
@@ -677,6 +679,8 @@ internal sealed record RetainedWorkspaceTab(string Kind, string Name, string Tar
 {
     /// <summary>Whether to show a fixed resource shortcut.</summary>
     public bool Pinned { get; init; }
+    /// <summary>Presentation-only toolbar visibility; older descriptors default to visible.</summary>
+    public bool Hidden { get; init; }
     /// <summary>Optional user-defined resource group; independent of tab order and pin state.</summary>
     public string Group { get; init; } = "";
     /// <summary>Maximum fixed shortcuts, to protect workspace navigation space.</summary>

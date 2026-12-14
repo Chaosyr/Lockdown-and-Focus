@@ -489,6 +489,8 @@ public partial class MainWindow : Window
                     var shortcut = new Button { Content = name, ToolTip = tool.ToolTip, FontSize = 18, HorizontalContentAlignment = HorizontalAlignment.Left,
                         Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 0, 0, 8) };
                     var resource = new StackPanel { Orientation = Orientation.Horizontal };
+                    if (retainedTabs.TryGetValue(tool, out var savedTool) && savedTool.Hidden)
+                        name += " (hidden tab)";
                     var source = (tool.Content as Grid)?.Children.OfType<Image>().FirstOrDefault()?.Source;
                     string target = tool.ToolTip as string ?? "";
                     resource.Children.Add(WorkspaceIcons.Resource(source, FocusTasks.TryWebUri(target, out _) || target == "about:blank"));
@@ -2012,6 +2014,7 @@ public partial class MainWindow : Window
             ApplyTabWidth(button, descriptor.Width);
         WhitelistIcons.Children.Add(button);
         WhitelistIcons.Children.Add(separator);
+        ApplyToolVisibility(button);
         toolbarOrder.Attach(button);
         RefreshTabManagerButton();
         SaveRetainedTabs();
@@ -2038,11 +2041,57 @@ public partial class MainWindow : Window
     /// <summary>Updates the fixed tab manager shortcut without changing toolbar selection or scroll offset.</summary>
     private void RefreshTabManagerButton()
     {
-        int count = WhitelistIcons.Children.OfType<Button>().Count();
-        TabManagerButton.Content = $"Tabs ({count})";
+        var buttons = WhitelistIcons.Children.OfType<Button>().ToArray();
+        int count = buttons.Length;
+        int hidden = buttons.Count(button => retainedTabs.TryGetValue(button, out var item) && item.Hidden);
+        var current = tabs.Values.FirstOrDefault(entry => ReferenceEquals(entry.View, MainContentFrame.Content)).Button;
+        bool activeHidden = current is not null && retainedTabs.TryGetValue(current, out var active) && active.Hidden;
+        WhitelistIcons.Visibility = count > hidden ? Visibility.Visible : Visibility.Collapsed;
+        TabManagerButton.Content = hidden == 0 ? $"Tabs ({count})" : $"Tabs ({count - hidden}/{count})";
+        string description = $"Manage tabs: {count - hidden} shown, {hidden} hidden. Restore hidden tabs here.";
+        if (activeHidden)
+            description += " Current tool is hidden from the toolbar: " + System.Windows.Automation.AutomationProperties.GetName(current!) + ".";
+        TabManagerButton.ToolTip = description;
+        System.Windows.Automation.AutomationProperties.SetName(TabManagerButton, description);
         TabManagerButton.Visibility = activeTask is not null && count > 0 ? Visibility.Visible : Visibility.Collapsed;
         OpenUrlButton.Visibility = activeTask is not null ? Visibility.Visible : Visibility.Collapsed;
         RefreshPinnedResources();
+    }
+
+    /// <summary>Collapses the resource button and its own resize separator without removing either control.</summary>
+    private void ApplyToolVisibility(Button button)
+    {
+        int index = WhitelistIcons.Children.IndexOf(button);
+        if (index < 0)
+            return;
+        bool hidden = retainedTabs.TryGetValue(button, out var item) && item.Hidden;
+        var visibility = hidden ? Visibility.Collapsed : Visibility.Visible;
+        button.Visibility = visibility;
+        if (index + 1 < WhitelistIcons.Children.Count && WhitelistIcons.Children[index + 1] is Border separator)
+            separator.Visibility = visibility;
+    }
+
+    /// <summary>Changes toolbar visibility only; never opens, closes, moves or releases a tool.</summary>
+    /// <param name="buttons">Exact resource identities explicitly selected in the manager.</param>
+    /// <param name="hidden">True to hide; false to show.</param>
+    private void SetResourceVisibility(Button[] buttons, bool hidden)
+    {
+        if (closing || activeTask is null)
+            return;
+        bool changed = false;
+        foreach (Button button in buttons)
+        {
+            if (!WhitelistIcons.Children.Contains(button) || !retainedTabs.TryGetValue(button, out var item) || item.Hidden == hidden)
+                continue;
+            retainedTabs[button] = item with { Hidden = hidden };
+            ApplyToolVisibility(button);
+            changed = true;
+        }
+        if (!changed)
+            return;
+        RefreshTabManagerButton();
+        refreshLandingResources?.Invoke();
+        SaveRetainedTabs();
     }
 
     /// <summary>Toggles a retained resource shortcut without moving or opening its original tab.</summary>
@@ -2064,7 +2113,7 @@ public partial class MainWindow : Window
         if (PinnedResourceStrip is null || PinnedResourceMenu is null)
             return;
         var pinned = WhitelistIcons.Children.OfType<Button>()
-            .Where(button => retainedTabs.TryGetValue(button, out var item) && item.Pinned).ToArray();
+            .Where(button => retainedTabs.TryGetValue(button, out var item) && item.Pinned && !item.Hidden).ToArray();
         if (!pinned.SequenceEqual(pinnedShortcuts.Keys))
         {
             PinnedResourceStrip.Children.Clear();
@@ -2117,7 +2166,7 @@ public partial class MainWindow : Window
     /// <summary>Routes a pinned shortcut through the existing release-aware navigation path.</summary>
     private void ActivatePinnedResource(Button original)
     {
-        if (!closing && activeTask is not null && retainedTabs.TryGetValue(original, out var item) && item.Pinned &&
+        if (!closing && activeTask is not null && retainedTabs.TryGetValue(original, out var item) && item.Pinned && !item.Hidden &&
             WhitelistIcons.Children.Contains(original))
             original.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, original));
     }
@@ -2144,7 +2193,7 @@ public partial class MainWindow : Window
             if (view is null && descriptor?.Address is { } address)
                 detail = address;
             return new WorkspaceTabManager.Entry(button, name, kind, detail, view is not null || descriptor?.Open == true,
-                view is not null && ReferenceEquals(view, MainContentFrame.Content), view is null && descriptor?.Open == true, descriptor?.Pinned == true, descriptor?.Group ?? "");
+                view is not null && ReferenceEquals(view, MainContentFrame.Content), view is null && descriptor?.Open == true, descriptor?.Pinned == true, descriptor?.Group ?? "", descriptor?.Hidden == true);
         }).ToArray();
     }
 
@@ -2154,7 +2203,7 @@ public partial class MainWindow : Window
         if (closing || activeTask is null)
             return;
         Guid sessionId = focusSessionId;
-        var manager = new WorkspaceTabManager(TabEntries, toolbarOrder.Move, ToggleResourcePin, AssignResourceGroup);
+        var manager = new WorkspaceTabManager(TabEntries, toolbarOrder.Move, ToggleResourcePin, AssignResourceGroup, SetResourceVisibility);
         if (WorkspaceDialog.Show(manager, this) != true || closing || activeTask is null || focusSessionId != sessionId)
             return;
         if (manager.OpenButton is { } open && WhitelistIcons.Children.Contains(open))
@@ -2191,7 +2240,6 @@ public partial class MainWindow : Window
         FocusDeskTab.Visibility = activeTask is null ? Visibility.Collapsed : Visibility.Visible;
         FocusDeskTab.Tag = view is not null && ReferenceEquals(view, focusDesk) ? "Selected" : null;
         PreviousToolButton.Visibility = activeTask is not null && PreviousTool() is not null ? Visibility.Visible : Visibility.Collapsed;
-        WhitelistIcons.Visibility = WhitelistIcons.Children.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         RefreshTabManagerButton();
         ConfigurationActions.Visibility = configuring ? Visibility.Visible : Visibility.Collapsed;
         EndSessionMenu.IsEnabled = activeTask is not null;
@@ -2208,7 +2256,8 @@ public partial class MainWindow : Window
             entry.Button.Tag = "Selected";
             CloseTabButton.IsEnabled = true;
             CloseTabButton.Visibility = Visibility.Visible;
-            entry.Button.BringIntoView();
+            if (entry.Button.Visibility == Visibility.Visible)
+                entry.Button.BringIntoView();
             break;
         }
         RefreshPinnedResources();

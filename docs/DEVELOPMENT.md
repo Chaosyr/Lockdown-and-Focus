@@ -39,7 +39,7 @@ Focus data lives under `%LOCALAPPDATA%\LockdownAndFocus\Focus`. The local store 
 | `last-task.json` | Last explicitly started task name; not a session-resume instruction. |
 | `task-checkpoint-<hash>.json` | Accepted goals, checklist, independent parking text, notebook pages, bookmarks and revision head. |
 | `task-notebook-revisions-<hash>/` | Immutable linked revision batches; no automatic history eviction. |
-| `task-workspace-<hash>.json` | Ordered retained tab descriptors and last-used index, not native HWNDs or browser forms. |
+| `task-workspace-<hash>.json` | Ordered retained tab descriptors (including optional Hidden presentation flag) and last-used index, not native HWNDs or browser forms. |
 | `notebook-layout.json` | Sidebar geometry, orientation and split proportions. |
 | `notebook-dictionary.json` | Explicit personal English vocabulary. |
 | `theme-favorites.json`, `task-palette-<hash>.json` | Local favorites and task-specific colors/optional typography. |
@@ -85,7 +85,7 @@ The existing `Build.bat [Release|Debug]` publishes `win-x64`, `win-arm64` and `w
 
 ## Contribution workflow
 
-Task manager uses separate Details and Work tools pages and reflows its existing task list without replacing draft controls. Tool addition uses explicit website confirmation or the existing executable picker/file browser, with manual entry still available. The task editor maps filtered rows back to draft indices and captures edits before filtering; reordering is disabled while filtered. Tab and executable pickers preserve only visible identities. Validation is read-only; final Save uses the original CSV serializer and atomic replacement. Keep app-owned form action bands outside the scrolling body; keep native file dialogs and exit/recovery callbacks unchanged.
+Task manager uses separate Details and Work tools pages and reflows its existing task list without replacing draft controls. Tool addition uses explicit website confirmation or the existing executable picker/file browser, with manual entry still available. The task editor maps filtered rows back to draft indices and captures edits before filtering; reordering is disabled while filtered. Tab and executable pickers preserve only filtered result identities. Toolbar hiding collapses the existing resource button/separator pair while retaining the descriptor, view, order, pin and width; pinned shortcuts are suppressed until shown. All-resource manager moves operate on full order; pointer and keyboard toolbar reordering use visible neighbors mapped back to full indices. Validation is read-only; final Save uses the original CSV serializer and atomic replacement. Keep app-owned form action bands outside the scrolling body; keep native file dialogs and exit/recovery callbacks unchanged.
 
 Read AGENTS.md before implementation. Preserve original configuration semantics, attributions, license, recovery and packaging. Use file-scoped namespaces, four spaces, Allman braces for nontrivial blocks, meaningful XML documentation and the author's existing C# conventions. Keep plain responsive WPF surfaces, local icon fallback and native/high-contrast behavior. Do not add decorative generated imagery or alter reference repositories.
 
