@@ -4,7 +4,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel MaxWidth="640" Margin="20" HorizontalAlignment="Center">
             <TextBlock Text="Choose your focus task" FontSize="28" FontWeight="SemiBold" TextWrapping="Wrap"/>
-            <TextBlock Text="Keep the resources you need in one fullscreen workspace. Normal exit uses a typed statement. Emergency exit and Windows recovery are always available."
+            <TextBlock Text="Keep the resources you need in one fullscreen workspace. Normal exit uses a typed statement. Emergency exit uses a separate typed statement; Windows recovery remains available."
                        TextWrapping="Wrap" Margin="0,8,0,20"/>
             <Label Content="Display name (optional)" Target="{Binding ElementName=TextEntry}"/>
             <TextBox x:Name="TextEntry" FontSize="16" Padding="8" Margin="0,0,0,12"/>

@@ -10,20 +10,21 @@ public partial class ConfirmExit : UserControl
 {
     private readonly Action confirm;
     private readonly Action cancel;
-    private readonly Action emergency;
+    private readonly Action? emergency;
 
     /// <summary>Creates a typed confirmation view.</summary>
     /// <param name="prompt">Exact statement displayed to the operator.</param>
     /// <param name="onConfirm">Ordinary confirmed action.</param>
     /// <param name="onCancel">Return to the active workspace.</param>
-    /// <param name="onEmergency">Independent immediate exit.</param>
-    public ConfirmExit(string prompt, Action onConfirm, Action onCancel, Action onEmergency)
+    /// <param name="onEmergency">Opens the separate emergency verification, or null to omit the action.</param>
+    public ConfirmExit(string prompt, Action onConfirm, Action onCancel, Action? onEmergency)
     {
         confirm = onConfirm;
         cancel = onCancel;
         emergency = onEmergency;
         InitializeComponent();
         Prompt.Text = prompt;
+        EmergencyButton.Visibility = emergency is null ? Visibility.Collapsed : Visibility.Visible;
         Loaded += (_, _) => PromptInput.Focus();
     }
 
@@ -51,5 +52,5 @@ public partial class ConfirmExit : UserControl
     private void Cancel_Click(object sender, RoutedEventArgs e) => cancel();
 
     /// <summary>Invokes independent emergency recovery.</summary>
-    private void Emergency_Click(object sender, RoutedEventArgs e) => emergency();
+    private void Emergency_Click(object sender, RoutedEventArgs e) => emergency?.Invoke();
 }

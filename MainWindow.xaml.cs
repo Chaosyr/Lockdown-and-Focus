@@ -431,16 +431,43 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Independent recovery path that never depends on a task or typed statement.</summary>
+    /// <summary>Opens a task-independent typed emergency exit confirmation.</summary>
+    /// <remarks>Windows Task Manager and operating-system session termination remain independent recovery paths.</remarks>
     private void EmergencyExit()
     {
-        allowClose = true;
-        Close();
+        if (closing)
+            return;
+        bool previousPending = exitPending;
+        exitPending = true;
+        try
+        {
+            var dialog = new Window
+            {
+                Owner = this,
+                Title = "Emergency exit verification",
+                Width = 600,
+                MinWidth = 360,
+                SizeToContent = SizeToContent.Height,
+                MaxHeight = SystemParameters.WorkArea.Height,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                ShowInTaskbar = false
+            };
+            dialog.Content = new ConfirmExit("I confirm that I need to exit Lockdown and Focus.",
+                () => dialog.DialogResult = true, () => dialog.DialogResult = false, null);
+            if (dialog.ShowDialog() != true)
+                return;
+            allowClose = true;
+            Close();
+        }
+        finally
+        {
+            exitPending = previousPending;
+        }
     }
 
     /// <summary>Opens the ordinary exit verification.</summary>
     private void Exit_Click(object sender, RoutedEventArgs e) => RequestExit();
 
-    /// <summary>Immediately releases the workspace for emergency recovery.</summary>
+    /// <summary>Opens the separate typed emergency exit prompt.</summary>
     private void EmergencyExit_Click(object sender, RoutedEventArgs e) => EmergencyExit();
 }

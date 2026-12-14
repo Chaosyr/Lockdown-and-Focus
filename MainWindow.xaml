@@ -11,7 +11,7 @@
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <Button Content="End session" Click="EndSession_Click" Margin="4" Padding="12,6"/>
                     <Button Content="Exit…" Click="Exit_Click" Margin="4" Padding="12,6" ToolTip="Open the typed exit confirmation."/>
-                    <Button Content="Emergency exit" Click="EmergencyExit_Click" Margin="4" Padding="12,6" ToolTip="Exit immediately if the normal confirmation or hosting fails."/>
+                    <Button Content="Emergency exit…" Click="EmergencyExit_Click" Margin="4" Padding="12,6" ToolTip="Open a task-independent typed emergency exit prompt. Windows recovery remains available."/>
                 </StackPanel>
                 <StackPanel>
                     <TextBlock Text="LOCKDOWN AND FOCUS / PERSONAL WORKSPACE" FontSize="12" FontWeight="SemiBold"/>
