@@ -1020,7 +1020,8 @@ public partial class MainWindow : Window
             NotebookPanel.Visibility = Visibility.Visible;
             NotebookSplitter.Visibility = Visibility.Visible;
             ResizeNotebook(notebookWidth);
-            NotebookText.Focus();
+            ApplyNotebookPaneLayout();
+            RestoreNotebookSelection();
         }
         RefreshSessionIndicators();
     }
@@ -1217,7 +1218,7 @@ public partial class MainWindow : Window
         if (NotebookOutlinePanel.Visibility == Visibility.Visible)
         {
             NotebookOutlinePanel.Visibility = Visibility.Collapsed;
-            ActiveNotebookSource.Focus();
+            RestoreNotebookSelection();
             return;
         }
         NotebookSearchPanel.Visibility = Visibility.Collapsed;
@@ -1254,9 +1255,8 @@ public partial class MainWindow : Window
                 offset++;
         }
         NotebookOutlinePanel.Visibility = Visibility.Collapsed;
-        ActiveNotebookSource.Focus();
         ActiveNotebookSource.Select(offset, 0);
-        ActiveNotebookSource.ScrollToLine(ActiveNotebookSource.GetLineIndexFromCharacterIndex(offset));
+        RestoreNotebookSelection();
     }
 
     /// <summary>Handles search-local Enter, Shift+Enter and Escape.</summary>
@@ -1297,10 +1297,9 @@ public partial class MainWindow : Window
             NotebookSearchStatus.Text = "No matching text.";
             return;
         }
-        ActiveNotebookSource.Focus();
         ActiveNotebookSource.Select(match, query.Length);
-        ActiveNotebookSource.ScrollToLine(ActiveNotebookSource.GetLineIndexFromCharacterIndex(match));
         NotebookSearchStatus.Text = $"Match at line {ActiveNotebookSource.GetLineIndexFromCharacterIndex(match) + 1}.";
+        RestoreNotebookSelection();
     }
 
     /// <summary>Applies native WPF spelling assistance to the source editor only.</summary>

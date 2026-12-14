@@ -40,12 +40,17 @@ public partial class MainWindow
         NotebookText.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, args) =>
         {
             if (args.VerticalChange != 0)
-                SyncNotebookScroll(NotebookText, NotebookPreview);
+                SyncNotebookScroll(NotebookText, NotebookRichMode.IsChecked == true ? NotebookRichPrimary : NotebookPreview);
         }));
         NotebookPreview.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, args) =>
         {
-            if (args.VerticalChange != 0)
+            if (args.VerticalChange != 0 && NotebookPreview.IsVisible)
                 SyncNotebookScroll(NotebookPreview, NotebookText);
+        }));
+        NotebookRichPrimary.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, args) =>
+        {
+            if (args.VerticalChange != 0 && NotebookRichPrimary.IsVisible && NotebookText.IsVisible)
+                SyncNotebookScroll(NotebookRichPrimary, NotebookText);
         }));
     }
 
@@ -85,7 +90,7 @@ public partial class MainWindow
         if (synchronizingNotebook || closing || activeTask is null || NotebookPageList.SelectedItem is not NotebookPage page || page.Id == notebookPageId)
             return;
         notebookPageId = page.Id;
-        SetNotebookTarget(false, false);
+        SetNotebookTarget(false, NotebookRichMode.IsChecked == true && NotebookPreviewMode.IsChecked != true);
         NotebookSearchPanel.Visibility = NotebookOutlinePanel.Visibility = Visibility.Collapsed;
         NotebookOutlineList.ItemsSource = null;
         SynchronizeNotebook();

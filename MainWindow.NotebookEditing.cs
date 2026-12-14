@@ -110,6 +110,12 @@ public partial class MainWindow
         secondNotebookTarget = formattedNotebookTarget = false;
         formattedStates.Clear();
         NotebookRichMode.IsChecked = false;
+        NotebookPreviewMode.IsChecked = false;
+        NotebookEditorRow.Height = new GridLength(1, GridUnitType.Star);
+        NotebookPreviewRow.Height = new GridLength(0);
+        NotebookPreview.Visibility = NotebookPreviewSplitter.Visibility = Visibility.Collapsed;
+        NotebookSecondPanel.Visibility = Visibility.Collapsed;
+        ApplyFormattedLayout(false);
         NotebookRichPrimary.Document = new FlowDocument();
         NotebookRichSecond.Document = new FlowDocument();
         foreach (var probe in spellingProbes.Values) probe.Clear();
@@ -123,14 +129,19 @@ public partial class MainWindow
         bool next = second && splitNotebook;
         bool changed = next != secondNotebookTarget;
         secondNotebookTarget = next;
-        formattedNotebookTarget = formatted && NotebookRichMode.IsChecked == true;
+        formattedNotebookTarget = NotebookRichMode.IsChecked == true &&
+            (formatted || (next ? !NotebookSecondText.IsVisible : !NotebookText.IsVisible));
         if (changed && NotebookSearchPanel is not null)
         {
             NotebookSearchPanel.Visibility = NotebookOutlinePanel.Visibility = Visibility.Collapsed;
             NotebookOutlineList.ItemsSource = null;
         }
         if (activeTask is not null && !closing && !synchronizingNotebook)
+        {
+            NotebookActivePaneLabel.Text = splitNotebook ? "Tools: " + ActiveNotebookPage().Title +
+                (secondNotebookTarget ? " (lower pane)" : " (upper pane)") : "";
             QueueNotebookAnalysis();
+        }
     }
 
     private void NotebookRichMode_Click(object sender, RoutedEventArgs e)

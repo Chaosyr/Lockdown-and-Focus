@@ -116,7 +116,7 @@ public partial class MainWindow
             NotebookSecondList.SelectedItem is not NotebookPage page)
             return;
         secondNotebookPageId = page.Id;
-        SetNotebookTarget(true, false);
+        SetNotebookTarget(true, NotebookRichMode.IsChecked == true);
         RefreshSecondaryNotebook();
         RefreshFormattedEditors();
         RefreshNotebookCounts();

@@ -330,7 +330,7 @@
                         </StackPanel>
                         <WrapPanel Margin="0,0,0,6">
                             <CheckBox FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookPreviewMode" Content="Live preview" Click="NotebookMode_Click" Margin="0,0,8,4" ToolTip="Show formatted Markdown alongside the editable source."/>
-                            <CheckBox x:Name="NotebookRichMode" Content="Edit formatted" Click="NotebookRichMode_Click" Margin="0,0,8,4"
+                            <CheckBox x:Name="NotebookRichMode" IsChecked="False" Content="Edit formatted" Click="NotebookRichMode_Click" Margin="0,0,8,4"
                                       FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Type directly in rendered prose and table cells; source remains authoritative."/>
                             <CheckBox x:Name="NotebookSyncToggle" Content="Sync scroll" Click="NotebookSync_Click" Margin="0,0,8,4"
                                       FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Approximately synchronize vertical scrolling by relative position."/>
@@ -373,7 +373,7 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition x:Name="NotebookPreviewRow" Height="0"/>
                         </Grid.RowDefinitions>
-                        <TextBox x:Name="NotebookText" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" AcceptsReturn="True" TextWrapping="Wrap"
+                        <TextBox x:Name="NotebookText" UndoLimit="-1" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" AcceptsReturn="True" TextWrapping="Wrap"
                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Top"
                                  TextChanged="NotebookText_Changed" SelectionChanged="NotebookSelection_Changed"
                                  AutomationProperties.Name="Task notebook Markdown source" Padding="8"/>
@@ -392,7 +392,7 @@
                                           FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" AutomationProperties.Name="Second notebook page"/>
                             </DockPanel>
                             <Grid>
-                                <TextBox x:Name="NotebookSecondText" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                <TextBox x:Name="NotebookSecondText" UndoLimit="-1" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                                          FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Padding="8"
                                          TextChanged="NotebookSecondText_Changed" SelectionChanged="NotebookSelection_Changed" AutomationProperties.Name="Second notebook Markdown source"/>
                                 <RichTextBox x:Name="NotebookRichSecond" Visibility="Collapsed" IsReadOnly="True" IsReadOnlyCaretVisible="True"
