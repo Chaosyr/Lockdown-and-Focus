@@ -190,6 +190,15 @@ Check(AmbientPresets.Recordings.All(recording => recording.License is ("Public d
     !string.IsNullOrWhiteSpace(recording.Author) && recording.FullCredit.Contains(recording.LicenseUrl) &&
     recording.FullCredit.Contains(recording.SourceUrl) && recording.FullCredit.Contains(AmbientPresets.CreditsUrl)),
     "commercially permitted pinned catalogue with complete credits");
+Check(AmbientMix.BuiltIns.Count == 7 && AmbientMix.BuiltIns.All(mix => mix.IsValid), "seven valid factory soundscapes");
+Check(AmbientMix.BuiltIns.Any(mix => mix.Ids.Contains(AmbientMix.VinylId)) && AmbientMix.VinylSource.StartsWith("https://bigsoundbank.com/"), "account-free vinyl source and factory mix");
+Check(Math.Abs(AmbientMix.Gain(.7, .4, false, false, false, false) - .28) < .00001 &&
+    AmbientMix.Gain(.7, .4, true, false, false, false) == 0 && AmbientMix.Gain(.7, .4, false, true, false, false) == 0 &&
+    AmbientMix.Gain(.7, .4, false, false, true, false) == 0 && AmbientMix.Gain(.7, .4, false, false, true, true) > 0, "independent master mute, channel mute and solo");
+var mixExample = AmbientMix.BuiltIns[0];
+var mixRoundTrip = System.Text.Json.JsonSerializer.Deserialize<AmbientMix>(System.Text.Json.JsonSerializer.Serialize(mixExample));
+Check(mixRoundTrip is { IsValid: true } && mixRoundTrip.Ids.SequenceEqual(mixExample.Ids) && mixRoundTrip.Levels.SequenceEqual(mixExample.Levels) &&
+    !(mixExample with { Ids = new[] { "file:///private", "", "" } }).IsValid, "mix serialization and rejection of arbitrary paths");
 var sample = FocusTasks.Parse(FocusTasks.Example);
 Check(sample.Tasks.Count == 2 && sample.Problems.Count == 0, "sample tasks");
 var quoted = FocusTasks.Parse("Study,[Dictionary:https://example.com],\"Read, then write\",");
@@ -692,7 +701,7 @@ try
         "explicit clear removes journal and keeps current content");
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
-Check(WorkspacePreferences.Palettes.Count == 216 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+Check(WorkspacePreferences.Palettes.Count == 222 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
 
@@ -706,8 +715,8 @@ Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() 
 
 Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Researcher") == 21, "complete Researcher collection");
 var lightPalettes = WorkspacePreferences.Palettes.Where(palette => palette.Colors.UsesLightControls).ToArray();
-Check(lightPalettes.Length == 102 && lightPalettes.GroupBy(palette => palette.Category).Count() == 6 &&
-    lightPalettes.GroupBy(palette => palette.Category).All(group => group.Count() == 17), "six expanded light collections");
+Check(lightPalettes.Length == 108 && lightPalettes.GroupBy(palette => palette.Category).Count() == 6 &&
+    lightPalettes.GroupBy(palette => palette.Category).All(group => group.Count() == 18), "six expanded light collections");
 Check(!WorkspacePreferences.Default.UsesLightControls && lightPalettes.All(palette => palette.Colors.IsValid), "default stays dark; light palette contrast");
 var customLight = WorkspacePreferences.Default with { Background = "#FFFFFF", Toolbar = "#F2F2F2", Selection = "#DDDDDD", TextColor = "#202020", Accent = "#234567" };
 Check(customLight.IsValid && customLight.UsesLightControls && customLight.PaletteName() is null &&

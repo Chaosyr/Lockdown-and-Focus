@@ -239,10 +239,22 @@
                         </WrapPanel>
                     </StackPanel>
                 </Border>
+                <Border x:Name="MediaStrip" Visibility="Collapsed" Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}" BorderThickness="1" Padding="8,4" Margin="0,0,0,6">
+                    <WrapPanel VerticalAlignment="Center">
+                        <ComboBox x:Name="MediaSessions" MinWidth="140" MaxWidth="220" Margin="0,0,6,4" DisplayMemberPath="SourceAppUserModelId" AutomationProperties.Name="Windows media player session" SelectionChanged="MediaSelection_Changed"/>
+                        <TextBlock x:Name="MediaTrack" MaxWidth="320" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                        <Button x:Name="MediaPrevious" Content="Previous" Click="MediaPrevious_Click" Margin="0,0,4,4" IsEnabled="False"/>
+                        <Button x:Name="MediaPlayPause" Content="Play / pause" Click="MediaPlayPause_Click" Margin="0,0,4,4" IsEnabled="False"/>
+                        <Button x:Name="MediaNext" Content="Next" Click="MediaNext_Click" Margin="0,0,4,4" IsEnabled="False"/>
+                        <Button Content="Refresh players" Click="MediaRefresh_Click" Margin="0,0,4,4"/>
+                        <Button Content="Hide" Click="MediaHide_Click" Margin="0,0,4,4"/>
+                    </WrapPanel>
+                </Border>
                 <WrapPanel x:Name="FooterActions" HorizontalAlignment="Right">
             <Button local:WorkspaceIcons.Glyph="Focus" x:Name="RefocusButton" Content="Refocus…" Click="Refocus_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Review your next action and return to work without restarting the session."/>
             <Button local:WorkspaceIcons.Glyph="Expand" x:Name="RestoreFullscreenButton" Content="Restore fullscreen" Click="RestoreFullscreen_Click"
                     Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Explicitly maximize the workspace without restarting the task or changing restrictions."/>
+            <Button x:Name="AudioConsoleButton" Content="Audio…" Click="AudioConsole_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4"/>
             <Button local:WorkspaceIcons.Glyph="Appearance" x:Name="ComfortButton" Content="Visual comfort…" Click="Comfort_Click" Padding="8,6" Margin="4,0,4,4"/>
             <Button local:WorkspaceIcons.Glyph="Expand" x:Name="CompactButton" Content="Compact view" Click="Compact_Click" Padding="8,6" Margin="4,0,4,4" ToolTip="Toggle compact presentation across Configuration, Task home and all tools without changing the session."/>
             <Button local:WorkspaceIcons.Glyph="Play" x:Name="QuickSprintButton" Content="2 min sprint" Click="QuickSprint_Click" Visibility="Collapsed"

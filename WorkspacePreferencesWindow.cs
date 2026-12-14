@@ -323,13 +323,17 @@ internal sealed class WorkspacePreferencesWindow : Window
             progressFill.Background = Brush(value.Accent);
             goalSurface.Visibility = value.ShowProgressStrip ? Visibility.Visible : Visibility.Collapsed;
             bool isCompact = compactNow.IsChecked == true;
-            previewTitle.FontSize = (isCompact ? Math.Min(22, value.HeadingSize) : value.HeadingSize) * 0.65;
-            sample.FontSize = value.FitInstructionSize(isCompact, _ => true) * 0.65;
-            previewHelper.FontSize = value.DetailSize * 0.65;
+            previewTitle.FontSize = Math.Max(18, (isCompact ? Math.Min(22, value.HeadingSize) : value.HeadingSize) * 0.65);
+            previewTitle.FontWeight = FontWeights.SemiBold;
+            sample.FontSize = Math.Max(14, value.FitInstructionSize(isCompact, _ => true) * 0.65);
+            previewHelper.FontSize = Math.Max(13, value.DetailSize * 0.65);
+            previewProse.FontSize = previewSource.FontSize = previewCode.FontSize = Math.Max(14, value.NotebookFontSize);
+            previewProse.FontWeight = previewSource.FontWeight = previewCode.FontWeight = FontWeights.Normal;
+            previewGoal.FontSize = Math.Max(13, value.DetailSize);
             previewHelper.Visibility = !isCompact && value.ShowHelper ? Visibility.Visible : Visibility.Collapsed;
-            config.FontSize = active.FontSize = value.ToolbarTextSize;
+            config.FontSize = active.FontSize = Math.Max(13, value.ToolbarTextSize);
             activeSurface.Padding = new Thickness(value.TabSpacing, value.TabVerticalSpacing, value.TabSpacing, value.TabVerticalSpacing);
-            detail.FontSize = value.DetailSize;
+            detail.FontSize = Math.Max(13, value.DetailSize);
             detail.Visibility = value.ShowNextAction ? Visibility.Visible : Visibility.Collapsed;
         }
         void SetColors(WorkspacePreferences value)

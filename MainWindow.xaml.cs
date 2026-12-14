@@ -222,6 +222,7 @@ public partial class MainWindow : Window
         EditNextActionButton.Visibility = workspacePreferences.ShowNextAction && activeTask is not null ? Visibility.Visible : Visibility.Collapsed;
         EditNextActionButton.Content = string.IsNullOrWhiteSpace(progress.NextAction) ? "Set next action…" : "Edit next action…";
         RefocusButton.Visibility = activeTask is null ? Visibility.Collapsed : Visibility.Visible;
+        AudioConsoleButton.Visibility = activeTask is null ? Visibility.Collapsed : Visibility.Visible;
         string next = progress.NextAction;
         if (string.IsNullOrWhiteSpace(next))
             next = companion.Steps.FirstOrDefault(step => !step.Completed)?.Text ?? "";
@@ -619,6 +620,8 @@ public partial class MainWindow : Window
         Add(navigation, "Task home", ShowSessionLanding);
         Add(navigation, "Task theme…", ShowTaskPalette);
         Add(navigation, "Session timeline…", ShowSessionTimeline);
+        Add(navigation, "Soundscape mixer…", ShowAmbientMixer);
+        Add(navigation, "Media controls", ToggleMediaStrip);
         refreshDesk = () =>
         {
             TimeSpan elapsed = session.Elapsed;

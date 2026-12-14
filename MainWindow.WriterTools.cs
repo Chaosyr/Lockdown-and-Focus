@@ -17,6 +17,13 @@ public partial class MainWindow
     private string scratchpad = "";
     private readonly MediaPlayer?[] ambientPlayers = new MediaPlayer?[3];
     private readonly string[] ambientNames = new string[3];
+    private readonly string[] ambientIds = new string[3];
+    private readonly double[] ambientLevels = { .25, .25, .25 };
+    private readonly bool[] ambientMuted = new bool[3];
+    private readonly bool[] ambientSolo = new bool[3];
+    private readonly bool[] ambientPaused = new bool[3];
+    private double ambientMaster = .7;
+    private bool ambientMasterMuted;
 
     /// <summary>Coalesces expensive Markdown analysis without limiting accepted source length.</summary>
     private void QueueNotebookAnalysis()
@@ -43,7 +50,14 @@ public partial class MainWindow
         }
         finally { synchronizingSecondNotebook = false; }
         for (int i = 0; i < ambientPlayers.Length; i++)
+        {
             StopAmbient(i);
+            ambientMuted[i] = ambientSolo[i] = false;
+            ambientLevels[i] = .25;
+        }
+        ambientMaster = .7;
+        ambientMasterMuted = false;
+        HideMediaStrip();
     }
 
     /// <summary>Switches between source/preview and two independently editable Markdown pages.</summary>
@@ -455,130 +469,337 @@ public partial class MainWindow
         catch (Exception exception) { System.Diagnostics.Debug.WriteLine(exception.Message); }
         ambientPlayers[channel] = null;
         ambientNames[channel] = "";
+        ambientIds[channel] = "";
+        ambientPaused[channel] = false;
+        RefreshAudioButton();
     }
 
-    /// <summary>Offers three independently looping local audio tracks with volume and stop controls.</summary>
+    /// <summary>Applies independent master and channel controls without replacing audio.</summary>
+    private void RefreshAmbientGain()
+    {
+        bool solo = ambientSolo.Any(value => value);
+        for (int i = 0; i < ambientPlayers.Length; i++)
+            if (ambientPlayers[i] is { } player)
+                player.Volume = AmbientMix.Gain(ambientMaster, ambientLevels[i], ambientMasterMuted, ambientMuted[i], solo, ambientSolo[i]);
+        RefreshAudioButton();
+    }
+
+    /// <summary>Reports current ambience without storing listening history.</summary>
+    private void RefreshAudioButton()
+    {
+        if (AudioConsoleButton is null) return;
+        int count = ambientPlayers.Where((player, index) => player is not null && !ambientPaused[index]).Count();
+        AudioConsoleButton.Content = count == 0 ? "Audio…" : $"Audio ({count})…";
+        AudioConsoleButton.ToolTip = ambientMasterMuted ? "Ambience muted" : "Soundscape mixer and Windows media controls";
+    }
+
+    private void AudioConsole_Click(object sender, RoutedEventArgs e)
+    {
+        if (closing || activeTask is null) return;
+        var menu = new ContextMenu { PlacementTarget = AudioConsoleButton };
+        void Add(string title, Action action)
+        {
+            var item = new MenuItem { Header = title };
+            item.Click += (_, _) => { if (!closing && activeTask is not null) action(); };
+            menu.Items.Add(item);
+        }
+        Add("Soundscape mixer…", ShowAmbientMixer);
+        Add(MediaStrip.Visibility == Visibility.Visible ? "Hide media controls" : "Show media controls", ToggleMediaStrip);
+        Add(ambientMasterMuted ? "Unmute ambience" : "Mute ambience", () => { ambientMasterMuted = !ambientMasterMuted; RefreshAmbientGain(); });
+        Add("Stop ambience", () => { for (int i = 0; i < ambientPlayers.Length; i++) StopAmbient(i); });
+        menu.IsOpen = true;
+    }
+
+    /// <summary>Configures three channels with reusable presets and explicitly acquired recordings.</summary>
     private void ShowAmbientMixer()
     {
-        if (closing || activeTask is null)
-            return;
-        var dialog = WriterDialog("Ambient audio mixer", "Choose a real field recording or your own audio. Recordings permit commercial use; first use needs an explicit download, then playback is offline. Tracks loop independently and stop when the session ends.", out var panel, 620);
+        if (closing || activeTask is null) return;
+        var dialog = WriterDialog("Soundscape mixer", "Layer recorded ambience or local audio. Choose a soundscape, adjust the faders and play. No audio starts automatically.", out var panel, 760);
         Guid captured = focusSessionId;
-        bool mixerClosed = false;
-        dialog.Closed += (_, _) => mixerClosed = true;
+        bool closed = false;
+        bool Current() => !closed && !closing && activeTask is not null && captured == focusSessionId;
+        dialog.Closed += (_, _) => closed = true;
+        string directory = Path.Combine(focusStore.DirectoryPath, "ambient-cache");
+        string vinylPath = Path.Combine(directory, "vinyl-bigsoundbank-2547.mp3");
+        var choices = new[] { ("", "Silence"), (AmbientMix.VinylId, "Vinyl crackle (import)") }
+            .Concat(AmbientPresets.Recordings.Select(recording => (recording.Id, recording.Name))).ToArray();
+        var selected = new ComboBox[3];
+        var faders = new Slider[3];
+        var load = new Func<bool, Task>[3];
+        var stops = new Action[3];
+        var updates = new Action[3];
+        var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var mixPanel = new StackPanel();
+        mixPanel.Children.Add(WorkspaceDialog.Heading("Soundscapes", "Appearance"));
+        var mixes = new ComboBox { DisplayMemberPath = "Name" };
+        AmbientMix[] custom = Array.Empty<AmbientMix>();
+        bool canSave = true;
+        try { custom = focusStore.LoadAmbientMixes(); }
+        catch (Exception exception) { status.Text = exception.Message; canSave = false; }
+        void RefreshMixes() => mixes.ItemsSource = AmbientMix.BuiltIns.Concat(custom).ToArray();
+        RefreshMixes();
+        mixPanel.Children.Add(mixes);
+        var name = new TextBox { MaxLength = 80 };
+        mixPanel.Children.Add(new Label { Content = "Custom mix name", Target = name });
+        mixPanel.Children.Add(name);
+        var mixActions = new WrapPanel();
+        mixPanel.Children.Add(mixActions);
+        mixPanel.Children.Add(status);
+        panel.Children.Add(WorkspaceDialog.Surface(mixPanel, 8));
+        var masterPanel = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+        var masterLabel = new TextBlock { FontWeight = FontWeights.SemiBold };
+        var master = new Slider { Minimum = 0, Maximum = 100, Value = ambientMaster * 100, TickFrequency = 1, IsSnapToTickEnabled = true };
+        System.Windows.Automation.AutomationProperties.SetName(master, "Master ambience volume");
+        var masterMute = new CheckBox { Content = "Mute ambience", IsChecked = ambientMasterMuted };
+        masterPanel.Children.Add(masterLabel); masterPanel.Children.Add(master); masterPanel.Children.Add(masterMute);
+        panel.Children.Add(WorkspaceDialog.Surface(masterPanel, 8));
+        void MasterChanged()
+        {
+            masterLabel.Text = "Master ambience · " + (int)master.Value + "%";
+            ambientMaster = master.Value / 100;
+            ambientMasterMuted = masterMute.IsChecked == true;
+            RefreshAmbientGain();
+        }
+        master.ValueChanged += (_, _) => MasterChanged();
+        masterMute.Checked += (_, _) => MasterChanged(); masterMute.Unchecked += (_, _) => MasterChanged();
+        MasterChanged();
         for (int i = 0; i < ambientPlayers.Length; i++)
         {
             int channel = i;
-            var row = new StackPanel { Margin = new Thickness(0, 8, 0, 8) };
-            var label = new TextBlock { Text = $"Track {i + 1}: " + (ambientPlayers[i] is null ? "Not loaded" : ambientNames[i]), TextWrapping = TextWrapping.Wrap };
+            var row = new StackPanel();
+            row.Children.Add(new TextBlock { Text = $"Channel {i + 1}", FontWeight = FontWeights.SemiBold });
+            var label = new TextBlock { TextWrapping = TextWrapping.Wrap };
             row.Children.Add(label);
-            var volume = new Slider { Minimum = 0, Maximum = 1, Value = ambientPlayers[i]?.Volume ?? 0.25, TickFrequency = .1 };
-            System.Windows.Automation.AutomationProperties.SetName(volume, $"Track {i + 1} volume");
-            volume.ValueChanged += (_, _) => { if (ambientPlayers[channel] is { } player) player.Volume = volume.Value; };
-            row.Children.Add(volume);
-            var controls = new WrapPanel();
-            int generation = 0;
-            CancellationTokenSource? acquisition = null;
-            dialog.Closed += (_, _) => acquisition?.Cancel();
-            void PlayTrack(string path, string name)
+            var presets = new ComboBox { ItemsSource = choices.Select(choice => choice.Item2).ToArray(), Margin = new Thickness(0, 4, 0, 4) };
+            string initial = ambientPlayers[channel] is not null ? ambientIds[channel] : channel switch { 1 => "stream", 2 => "fireplace", _ => "rain" };
+            presets.SelectedIndex = Math.Max(0, Array.FindIndex(choices, choice => choice.Item1 == initial));
+            selected[channel] = presets;
+            System.Windows.Automation.AutomationProperties.SetName(presets, $"Channel {channel + 1} sound");
+            row.Children.Add(presets);
+            var volumeLabel = new TextBlock();
+            var volume = new Slider { Minimum = 0, Maximum = 100, Value = ambientLevels[channel] * 100, TickFrequency = 1, IsSnapToTickEnabled = true };
+            faders[channel] = volume;
+            System.Windows.Automation.AutomationProperties.SetName(volume, $"Channel {channel + 1} volume");
+            row.Children.Add(volumeLabel); row.Children.Add(volume);
+            var actions = new WrapPanel();
+            var mute = new CheckBox { Content = "Mute", IsChecked = ambientMuted[channel], Margin = new Thickness(0, 4, 10, 4) };
+            var solo = new CheckBox { Content = "Solo", IsChecked = ambientSolo[channel], Margin = new Thickness(0, 4, 10, 4) };
+            actions.Children.Add(mute); actions.Children.Add(solo);
+            void UpdateFader()
             {
-                if (mixerClosed || closing || activeTask is null || captured != focusSessionId) return;
+                volumeLabel.Text = "Level · " + (int)volume.Value + "%";
+                ambientLevels[channel] = volume.Value / 100;
+                ambientMuted[channel] = mute.IsChecked == true;
+                ambientSolo[channel] = solo.IsChecked == true;
+                RefreshAmbientGain();
+            }
+            volume.ValueChanged += (_, _) => UpdateFader();
+            mute.Checked += (_, _) => UpdateFader(); mute.Unchecked += (_, _) => UpdateFader();
+            solo.Checked += (_, _) => UpdateFader(); solo.Unchecked += (_, _) => UpdateFader();
+            UpdateFader();
+            var credit = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
+            int generation = 0;
+            CancellationTokenSource? pending = null;
+            dialog.Closed += (_, _) => pending?.Cancel();
+            string Id() => presets.SelectedIndex >= 0 ? choices[presets.SelectedIndex].Item1 : "";
+            AmbientRecording? Recording() => AmbientPresets.Recordings.FirstOrDefault(recording => recording.Id == Id());
+            var play = new Button { Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 6, 4) };
+            var pause = new Button { Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 6, 4) };
+            var extras = new WrapPanel();
+            var source = WriterAction(extras, "Copy vinyl source link", () =>
+            {
+                try { Clipboard.SetText(AmbientMix.VinylSource); label.Text = "Source copied. Download the original MP3 without an account, then import it."; }
+                catch (Exception exception) { label.Text = exception.Message; }
+            });
+            var import = WriterAction(extras, "Import vinyl MP3…", () =>
+            {
+                var file = new Microsoft.Win32.OpenFileDialog { Filter = "MP3 recording (*.mp3)|*.mp3" };
+                if (file.ShowDialog(dialog) != true || !Current()) return;
+                if (!FocusDialog.Confirm(dialog, "Import the CC0 BigSoundBank Vinyl Disc recording (2547) from the listed account-free source? Use Load local track for other audio.", "Import vinyl")) return;
+                string temporary = vinylPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                try
+                {
+                    Directory.CreateDirectory(directory);
+                    File.Copy(file.FileName, temporary);
+                    File.Move(temporary, vinylPath, true);
+                    File.WriteAllText(vinylPath + ".txt", AmbientMix.VinylCredit + Environment.NewLine + AmbientMix.VinylSource + Environment.NewLine + "User-supplied file; identity not independently verified.");
+                    foreach (var update in updates) update?.Invoke();
+                }
+                catch (Exception exception) { label.Text = exception.Message; }
+                finally { try { File.Delete(temporary); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+            });
+            void Update()
+            {
+                label.Text = ambientPlayers[channel] is null ? "Not playing" : (ambientPaused[channel] ? "Paused: " : "Playing: ") + ambientNames[channel];
+                pause.Content = ambientPaused[channel] ? "Resume" : "Pause";
+                pause.IsEnabled = ambientPlayers[channel] is not null;
+                var recording = Recording();
+                bool vinyl = Id() == AmbientMix.VinylId;
+                credit.Text = vinyl ? AmbientMix.VinylCredit + (File.Exists(vinylPath) ? " · Imported" : " · Import the source MP3 once") :
+                    recording is null ? "Silent channel" : recording.Author + (string.IsNullOrEmpty(recording.Editor) ? "" : " · Edited by " + recording.Editor) + " · " + recording.License;
+                credit.ToolTip = vinyl ? AmbientMix.VinylSource : recording?.FullCredit;
+                source.Visibility = import.Visibility = vinyl ? Visibility.Visible : Visibility.Collapsed;
+                play.Content = Id() == "" ? "Silence" : vinyl ? "Play vinyl" : recording is not null && AmbientRecordingCache.IsCached(directory, recording) ? "Play cached" : "Download and play";
+                play.IsEnabled = pending is null && (!vinyl || File.Exists(vinylPath));
+                presets.IsEnabled = pending is null;
+                RefreshAudioButton();
+            }
+            updates[channel] = Update;
+            void StopChannel()
+            {
+                generation++;
+                pending?.Cancel();
+                StopAmbient(channel);
+                Update();
+            }
+            stops[channel] = StopChannel;
+            void PlayTrack(string path, string trackName, string id)
+            {
+                if (!Current()) return;
                 try
                 {
                     StopAmbient(channel);
-                    var player = new MediaPlayer { Volume = volume.Value };
+                    var player = new MediaPlayer();
                     ambientPlayers[channel] = player;
-                    ambientNames[channel] = name;
+                    ambientNames[channel] = trackName;
+                    ambientIds[channel] = id;
                     player.MediaEnded += (_, _) =>
                     {
-                        if (ReferenceEquals(ambientPlayers[channel], player)) { player.Position = TimeSpan.Zero; player.Play(); }
+                        if (ReferenceEquals(ambientPlayers[channel], player) && !ambientPaused[channel]) { player.Position = TimeSpan.Zero; player.Play(); }
                     };
                     player.MediaFailed += (_, args) =>
                     {
-                        if (ReferenceEquals(ambientPlayers[channel], player))
-                        {
-                            StopAmbient(channel);
-                            label.Text = "Could not play track: " + args.ErrorException.Message;
-                            Status.Text = label.Text;
-                        }
+                        if (!ReferenceEquals(ambientPlayers[channel], player)) return;
+                        StopAmbient(channel);
+                        if (Current()) { Update(); label.Text = "Could not play: " + args.ErrorException.Message; }
+                        Status.Text = "Ambient playback failed: " + args.ErrorException.Message;
                     };
                     player.Open(new Uri(Path.GetFullPath(path)));
+                    RefreshAmbientGain();
                     player.Play();
-                    label.Text = $"Track {channel + 1}: {ambientNames[channel]}";
+                    Update();
                 }
-                catch (Exception exception) { StopAmbient(channel); label.Text = "Could not open audio: " + exception.Message; }
+                catch (Exception exception) { StopAmbient(channel); Update(); label.Text = exception.Message; }
             }
-            string directory = Path.Combine(focusStore.DirectoryPath, "ambient-cache");
-            var presets = new ComboBox { ItemsSource = AmbientPresets.Recordings, DisplayMemberPath = "Name", SelectedIndex = channel switch { 1 => 5, 2 => 2, _ => 0 }, MinWidth = 170, Margin = new Thickness(0, 4, 6, 4) };
-            System.Windows.Automation.AutomationProperties.SetName(presets, $"Track {channel + 1} ambient preset");
-            controls.Children.Add(presets);
-            var credit = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
-            row.Children.Add(credit);
-            var play = new Button { Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 6, 4) };
-            void RefreshRecording()
+            async Task PlaySelected(bool consent)
             {
-                if (presets.SelectedItem is not AmbientRecording recording) return;
-                credit.Text = recording.Author + (string.IsNullOrEmpty(recording.Editor) ? "" : " · Edited by " + recording.Editor) +
-                    " · " + recording.License + " · Commercial use permitted";
-                credit.ToolTip = recording.FullCredit;
-                play.Content = AmbientRecordingCache.IsCached(directory, recording) ? "Play recording" : "Download and play";
-            }
-            presets.SelectionChanged += (_, _) => RefreshRecording();
-            RefreshRecording();
-            play.Click += async (_, _) =>
-            {
-                if (presets.SelectedItem is not AmbientRecording recording) return;
-                if (!AmbientRecordingCache.IsCached(directory, recording) &&
-                    !FocusDialog.Confirm(dialog, "Download this version-pinned recording from Blanket's public GitHub audio collection?\n" + recording.FullCredit,
-                        "Download real recording"))
+                if (!Current() || pending is not null) return;
+                string id = Id();
+                if (id == "") { StopChannel(); return; }
+                if (id == AmbientMix.VinylId)
+                {
+                    if (File.Exists(vinylPath)) PlayTrack(vinylPath, "Vinyl crackle", id);
+                    else label.Text = "Import the vinyl recording first.";
                     return;
+                }
+                var recording = Recording();
+                if (recording is null) return;
+                if (!consent && !AmbientRecordingCache.IsCached(directory, recording) &&
+                    !FocusDialog.Confirm(dialog, "Download this recording?\n" + recording.FullCredit, "Download real recording")) return;
                 int request = ++generation;
-                acquisition?.Cancel();
                 using var cancellation = new CancellationTokenSource();
-                acquisition = cancellation;
-                play.IsEnabled = presets.IsEnabled = false;
+                pending = cancellation;
+                Update();
                 label.Text = "Preparing " + recording.Name + "…";
+                string? error = null;
                 try
                 {
                     string path = await AmbientRecordingCache.GetOrDownloadAsync(directory, recording, cancellation.Token);
-                    if (request == generation && !mixerClosed && captured == focusSessionId)
-                        PlayTrack(path, recording.Name);
+                    if (request == generation && Current()) PlayTrack(path, recording.Name, id);
                 }
                 catch (OperationCanceledException) { }
-                catch (Exception exception)
-                {
-                    if (request == generation && !mixerClosed) label.Text = "Could not acquire recording: " + exception.Message;
-                }
+                catch (Exception exception) { error = exception.Message; }
                 finally
                 {
-                    if (ReferenceEquals(acquisition, cancellation)) acquisition = null;
-                    if (!mixerClosed) { play.IsEnabled = presets.IsEnabled = true; RefreshRecording(); }
+                    if (ReferenceEquals(pending, cancellation)) pending = null;
+                    if (Current()) { Update(); if (request == generation && error is not null) label.Text = "Could not acquire recording: " + error; }
                 }
-            };
-            controls.Children.Add(play);
-            WriterAction(controls, "Copy recording credits", () =>
+            }
+            load[channel] = PlaySelected;
+            presets.SelectionChanged += (_, _) => Update();
+            play.Click += async (_, _) => await PlaySelected(false);
+            pause.Click += (_, _) =>
             {
-                if (presets.SelectedItem is AmbientRecording recording)
-                    try { Clipboard.SetText(recording.FullCredit); }
-                    catch (Exception exception) { label.Text = exception.Message; }
+                if (ambientPlayers[channel] is not { } player) return;
+                try { if (ambientPaused[channel]) player.Play(); else player.Pause(); ambientPaused[channel] = !ambientPaused[channel]; Update(); }
+                catch (Exception exception) { label.Text = exception.Message; }
+            };
+            actions.Children.Add(play); actions.Children.Add(pause);
+            WriterAction(actions, "Stop", StopChannel);
+            row.Children.Add(actions); row.Children.Add(credit);
+            WriterAction(extras, "Copy recording credits", () =>
+            {
+                try { Clipboard.SetText(Id() == AmbientMix.VinylId ? AmbientMix.VinylCredit + Environment.NewLine + AmbientMix.VinylSource : Recording()?.FullCredit ?? "No selected recording."); }
+                catch (Exception exception) { label.Text = exception.Message; }
             });
-            WriterAction(controls, "Load local track…", () =>
+            WriterAction(extras, "Load local track…", () =>
             {
                 var file = new Microsoft.Win32.OpenFileDialog { Filter = "Audio files (*.wav;*.mp3;*.wma;*.m4a)|*.wav;*.mp3;*.wma;*.m4a" };
-                if (file.ShowDialog(dialog) != true || closing || activeTask is null) return;
+                if (file.ShowDialog(dialog) != true || !Current()) return;
                 generation++;
-                acquisition?.Cancel();
-                PlayTrack(file.FileName, Path.GetFileName(file.FileName));
+                pending?.Cancel();
+                PlayTrack(file.FileName, Path.GetFileName(file.FileName), "");
             });
-            WriterAction(controls, "Stop", () => { generation++; acquisition?.Cancel(); StopAmbient(channel); label.Text = $"Track {channel + 1}: Not loaded"; });
-            row.Children.Add(controls);
+            row.Children.Add(extras);
+            Update();
             var track = WorkspaceDialog.Surface(row, 8);
-            track.Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap);
+            track.Margin = new Thickness(0, 8, 0, 0);
             panel.Children.Add(track);
         }
-        var actions = WriterActions(dialog);
-        WriterAction(actions, "Stop all", () => { for (int i = 0; i < ambientPlayers.Length; i++) StopAmbient(i); dialog.DialogResult = true; });
-        WorkspacePicker.Action(actions, "Done", "Check", () => dialog.DialogResult = false).IsCancel = true;
+        WriterAction(mixActions, "Load preset", () =>
+        {
+            if (mixes.SelectedItem is not AmbientMix mix || !mix.IsValid || selected.Any(field => !field.IsEnabled)) return;
+            master.Value = mix.Master;
+            for (int i = 0; i < selected.Length; i++)
+            {
+                selected[i].SelectedIndex = Array.FindIndex(choices, choice => choice.Item1 == mix.Ids[i]);
+                faders[i].Value = mix.Levels[i];
+            }
+            status.Text = "Preset loaded. Existing tracks stay open; fader changes apply live. Play mix to change recordings.";
+        });
+        var save = WriterAction(mixActions, "Save custom mix", () =>
+        {
+            if (selected.Any(field => field.SelectedIndex < 0)) return;
+            var mix = new AmbientMix(name.Text.Trim(), selected.Select(field => choices[field.SelectedIndex].Item1).ToArray(),
+                faders.Select(field => (int)field.Value).ToArray(), (int)master.Value);
+            if (!mix.IsValid || AmbientMix.BuiltIns.Any(item => string.Equals(item.Name, mix.Name, StringComparison.OrdinalIgnoreCase)))
+            { status.Text = "Choose a unique custom mix name."; return; }
+            if (custom.Any(item => string.Equals(item.Name, mix.Name, StringComparison.OrdinalIgnoreCase)) &&
+                !FocusDialog.Confirm(dialog, "Replace this saved mix?", "Save soundscape")) return;
+            try
+            {
+                var updated = custom.Where(item => !string.Equals(item.Name, mix.Name, StringComparison.OrdinalIgnoreCase)).Append(mix).ToArray();
+                focusStore.SaveAmbientMixes(updated); custom = updated; RefreshMixes(); mixes.SelectedItem = mix;
+                status.Text = "Saved curated selections and faders, not private local audio paths.";
+            }
+            catch (Exception exception) { status.Text = exception.Message; }
+        });
+        var delete = WriterAction(mixActions, "Delete custom mix", () =>
+        {
+            if (mixes.SelectedItem is not AmbientMix mix || !custom.Contains(mix) ||
+                !FocusDialog.Confirm(dialog, "Delete this saved mix?", "Delete soundscape")) return;
+            try { var updated = custom.Where(item => item != mix).ToArray(); focusStore.SaveAmbientMixes(updated); custom = updated; RefreshMixes(); }
+            catch (Exception exception) { status.Text = exception.Message; }
+        });
+        save.IsEnabled = delete.IsEnabled = canSave;
+        var footer = WriterActions(dialog);
+        var playMix = new Button { Content = "Play mix", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 6, 4) };
+        footer.Children.Add(playMix);
+        playMix.Click += async (_, _) =>
+        {
+            if (!Current() || selected.Any(field => !field.IsEnabled || field.SelectedIndex < 0)) return;
+            string[] ids = selected.Select(field => choices[field.SelectedIndex].Item1).ToArray();
+            if (ids.Contains(AmbientMix.VinylId) && !File.Exists(vinylPath))
+            { status.Text = "Import vinyl first, or choose another sound."; return; }
+            var missing = AmbientPresets.Recordings.Where(recording => ids.Contains(recording.Id) && !AmbientRecordingCache.IsCached(directory, recording)).ToArray();
+            if (missing.Length > 0 && !FocusDialog.Confirm(dialog, "Download these recordings?\n" + string.Join("\n\n", missing.Select(recording => recording.FullCredit)), "Play soundscape")) return;
+            playMix.IsEnabled = false;
+            try { await Task.WhenAll(load.Select(action => action(true))); }
+            finally { if (Current()) playMix.IsEnabled = true; }
+        };
+        WriterAction(footer, "Stop all", () => { foreach (var stop in stops) stop(); });
+        WorkspacePicker.Action(footer, "Done", "Check", () => dialog.DialogResult = false).IsCancel = true;
         WorkspaceDialog.Show(dialog, this);
+        RefreshAudioButton();
     }
 }

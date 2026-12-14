@@ -191,18 +191,18 @@ internal sealed class WorkspacePalettePicker : StackPanel
         var sample = new StackPanel { Background = Brush(palette.Background) };
         var toolbar = new Border { Background = Brush(palette.Toolbar), Padding = new Thickness(4), Child = new TextBlock
         {
-            Text = "Task home", FontFamily = WorkspaceFonts.Resolve(palette.Typography.Interface), FontSize = 11, Foreground = Brush(palette.Accent), Background = Brush(palette.Selection), Padding = new Thickness(3, 1, 3, 1)
+            Text = "Task home", FontFamily = WorkspaceFonts.Resolve(palette.Typography.Interface), FontSize = 13, TextWrapping = TextWrapping.Wrap, Foreground = Brush(palette.Accent), Background = Brush(palette.Selection), Padding = new Thickness(3, 1, 3, 1)
         } };
         sample.Children.Add(toolbar);
-        sample.Children.Add(new TextBlock { Text = "Focus session", FontFamily = WorkspaceFonts.Resolve(palette.Typography.Heading), FontSize = 14, Foreground = Brush(palette.TextColor), Margin = new Thickness(5, 4, 5, 0) });
-        sample.Children.Add(new TextBlock { Text = "A page of notes", FontFamily = WorkspaceFonts.Resolve(palette.Typography.Prose), FontSize = 12, Foreground = Brush(palette.TextColor), Margin = new Thickness(5, 0, 5, 0) });
-        sample.Children.Add(new TextBlock { Text = "var note = 1;", FontFamily = WorkspaceFonts.Resolve(palette.Typography.Code, "Consolas"), FontSize = 11, Foreground = Brush(palette.Accent), Margin = new Thickness(5, 0, 5, 4) });
+        sample.Children.Add(new TextBlock { Text = "Focus session", FontFamily = WorkspaceFonts.Resolve(palette.Typography.Heading), FontSize = 16, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Foreground = Brush(palette.TextColor), Margin = new Thickness(5, 4, 5, 0) });
+        sample.Children.Add(new TextBlock { Text = "A page of notes", FontFamily = WorkspaceFonts.Resolve(palette.Typography.Prose), FontSize = 14, TextWrapping = TextWrapping.Wrap, Foreground = Brush(palette.TextColor), Margin = new Thickness(5, 0, 5, 0) });
+        sample.Children.Add(new TextBlock { Text = "var note = 1;", FontFamily = WorkspaceFonts.Resolve(palette.Typography.Code, "Consolas"), FontSize = 13, TextWrapping = TextWrapping.Wrap, Foreground = Brush(palette.Accent), Margin = new Thickness(5, 0, 5, 4) });
         body.Children.Add(new TextBlock { Text = palette.Typography.Heading + " / " + palette.Typography.Prose,
-            FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) });
+            FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) });
         string[] missing = new[] { palette.Typography.Interface, palette.Typography.Heading, palette.Typography.Source,
             palette.Typography.Prose, palette.Typography.Code }.Distinct().Where(family => !WorkspaceFonts.IsInstalled(family)).ToArray();
         if (missing.Length > 0)
-            body.Children.Add(new TextBlock { Text = "Local font fallback", FontSize = 10, TextWrapping = TextWrapping.Wrap,
+            body.Children.Add(new TextBlock { Text = "Local font fallback", FontSize = 12, TextWrapping = TextWrapping.Wrap,
                 ToolTip = "Not installed: " + string.Join(", ", missing) });
         body.Children.Add(new Border { Child = sample, BorderBrush = Brush(palette.Separator), BorderThickness = new Thickness(1) });
         var swatches = new UniformGrid { Rows = 1, Columns = 6, Height = 15, Margin = new Thickness(0, 5, 0, 0) };
@@ -212,7 +212,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
             swatches.Children.Add(new Border { Background = Brush(color), ToolTip = role + ": " + color });
         }
         body.Children.Add(swatches);
-        var button = new Button { Content = body, Width = 160, Padding = new Thickness(8), Margin = new Thickness(0, 0, 6, 6),
+        var button = new Button { Content = body, Width = 190, Padding = new Thickness(8), Margin = new Thickness(0, 0, 6, 6),
             HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Top };
         System.Windows.Automation.AutomationProperties.SetName(button, name);
         return button;

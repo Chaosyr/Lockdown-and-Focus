@@ -25,10 +25,12 @@ internal static class NotebookMarkdown
         {
             PagePadding = new Thickness(8),
             FontSize = 14,
+            FontWeight = FontWeights.Normal,
             FontFamily = WorkspaceFonts.Resolve(fonts.Prose),
             TextAlignment = TextAlignment.Left
         };
         document.SetResourceReference(TextElement.ForegroundProperty, "WorkspaceTextBrush");
+        document.SetResourceReference(FlowDocument.BackgroundProperty, "WorkspaceHeaderBrush");
         foreach (Md.Block block in parsed.Document)
             AddBlock(document.Blocks, block, parsed.Source, fonts);
         if (document.Blocks.Count == 0)
@@ -212,7 +214,7 @@ internal static class NotebookMarkdown
             if (allowSubtext && startOfLine && inline is Mi.LiteralInline literal &&
                 literal.Content.ToString().StartsWith("-# ", StringComparison.Ordinal))
             {
-                small = new Span { FontSize = 11 };
+                small = new Span { FontSize = 12 };
                 small.Inlines.Add(new Run(literal.Content.ToString()[3..]) { Tag = new NotebookRenderedSpan(literal.Span.Start + 3, literal.Span.End + 1) });
                 target.Add(small);
             }

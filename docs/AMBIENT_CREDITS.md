@@ -18,6 +18,10 @@ The active catalogue uses actual recorded ambience distributed by [Blanket at a 
 
 Keep the full credits and respective license with redistributed recordings. Older Wikimedia cache entries remain untouched and retain their separate credit sidecars. Original credits for those previous presets are preserved below.
 
+## Optional vinyl recording (account-free import)
+
+[Vinyl Disc, sound 2547](https://bigsoundbank.com/vinyl-disc-s2547.html), Joseph Sardin / BigSoundBank, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The source explicitly permits commercial redistribution and download without an account. Import the MP3 in the mixer; the original file is user-supplied and its identity is not verified by the pinned Blanket asset mechanism. It is an 18-second turntable/crunch recording, not a guaranteed seamless loop.
+
 ## Previous Wikimedia catalogue (inactive)
 
 | Recording | Author | License | Source |

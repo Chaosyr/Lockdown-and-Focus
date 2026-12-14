@@ -511,7 +511,18 @@ public partial class MainWindow
         Add("Session timeline…", ShowSessionTimeline);
         Add("Session scratchpad…", ShowScratchpad);
         Add("Custom focus interval…", ShowCustomSprint, breaks.Started is null);
-        Add("Ambient audio mixer…", ShowAmbientMixer);
+        Add("Soundscape mixer…", ShowAmbientMixer);
+        Add("Show / hide media controls", ToggleMediaStrip);
+        menu.Items.Add(new Separator());
+        foreach (int minutes in new[] { 5, 15, 25, 45, 60 })
+        {
+            int duration = minutes;
+            Add($"Start {duration}-minute focus interval", () =>
+            {
+                if (breaks.Started is null && sprint.TryStart(session.Elapsed - breaks.TotalAt(session.Elapsed), duration))
+                    RefreshSessionIndicators();
+            }, breaks.Started is null && sprint.Deadline is null);
+        }
         Add("Spoken focus reminders…", ShowReminderSpeech);
         Add("Workspace layout…", ShowLayoutProfiles);
         Add("Resource groups…", ShowResourceGroups);

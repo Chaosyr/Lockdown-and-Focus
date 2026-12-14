@@ -33,3 +33,28 @@ internal static class AmbientPresets
         new AmbientRecording("city", "City street ambience", "city.ogg", "gezortenplotz", "Porrumentzio", "CC BY 3.0", "https://creativecommons.org/licenses/by/3.0/", "https://freesound.org/people/gezortenplotz/sounds/44796/", "e73d1bf8f4a315d11c198ef1c1bf75512899ac77", 359659),
     });
 }
+
+/// <summary>Reusable three-channel recorded soundscape; never starts playback by itself.</summary>
+internal sealed record AmbientMix(string Name, string[] Ids, int[] Levels, int Master)
+{
+    internal const string VinylId = "vinyl";
+    internal const string VinylSource = "https://bigsoundbank.com/vinyl-disc-s2547.html";
+    internal const string VinylCredit = "Vinyl Disc (2547) — Joseph Sardin / BigSoundBank; CC0 1.0; https://creativecommons.org/publicdomain/zero/1.0/";
+    internal bool IsValid => !string.IsNullOrWhiteSpace(Name) && Name.Length <= 80 && Master is >= 0 and <= 100 &&
+        Ids is { Length: 3 } && Levels is { Length: 3 } && Levels.All(level => level is >= 0 and <= 100) &&
+        Ids.All(id => id == "" || id == VinylId || AmbientPresets.Recordings.Any(recording => recording.Id == id));
+    internal static IReadOnlyList<AmbientMix> BuiltIns { get; } = Array.AsReadOnly(new[]
+    {
+        new AmbientMix("Rainy reading room", new[] { "rain", "fireplace", "" }, new[] { 40, 18, 0 }, 70),
+        new AmbientMix("Vinyl study", new[] { VinylId, "rain", "" }, new[] { 20, 25, 0 }, 65),
+        new AmbientMix("Forest desk", new[] { "stream", "birds", "wind" }, new[] { 35, 18, 10 }, 70),
+        new AmbientMix("Coastal quiet", new[] { "waves", "wind", "" }, new[] { 35, 12, 0 }, 65),
+        new AmbientMix("Late-night café", new[] { "coffee-shop", "rain", VinylId }, new[] { 22, 30, 10 }, 65),
+        new AmbientMix("Night train", new[] { "train", "summer-night", "" }, new[] { 25, 12, 0 }, 65),
+        new AmbientMix("Quiet room", new[] { "", "", "" }, new[] { 0, 0, 0 }, 70)
+    });
+
+    /// <summary>Master and channel gain; mute and solo do not overwrite faders.</summary>
+    internal static double Gain(double master, double level, bool muted, bool channelMuted, bool anySolo, bool solo) =>
+        muted || channelMuted || (anySolo && !solo) ? 0 : Math.Clamp(master, 0, 1) * Math.Clamp(level, 0, 1);
+}
