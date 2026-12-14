@@ -73,15 +73,10 @@ public partial class MainWindow
             if (enumerate)
             {
                 var previous = MediaSessions.SelectedItem as GlobalSystemMediaTransportControlsSession;
-                string? id = previous?.SourceAppUserModelId;
                 var sessions = mediaManager.GetSessions().ToArray();
                 MediaSessions.ItemsSource = sessions;
-                // Never silently substitute a different player when a prior selection disappears.
-                var same = sessions.Where(item => item.SourceAppUserModelId == id).ToArray();
-                if (previous is not null)
-                    MediaSessions.SelectedItem = same.Length == 1 ? same[0] : sessions.FirstOrDefault(item => Equals(item, previous));
-                else if (sessions.Length == 1)
-                    MediaSessions.SelectedItem = sessions[0];
+                // Require explicit selection; even a sole replacement player is not the selected session.
+                MediaSessions.SelectedItem = previous is null ? null : sessions.FirstOrDefault(item => Equals(item, previous));
             }
             var selected = MediaSessions.SelectedItem as GlobalSystemMediaTransportControlsSession;
             if (selected is null)
@@ -89,6 +84,13 @@ public partial class MainWindow
                 DisableMediaCommands();
                 MediaTrack.Text = MediaSessions.Items.Count == 0 ? "No compatible media sessions. Start a player and refresh." : "Choose a player.";
                 MediaTrack.ToolTip = MediaTrack.Text;
+                return;
+            }
+            if (!mediaManager.GetSessions().Any(item => Equals(item, selected)))
+            {
+                DisableMediaCommands();
+                MediaSessions.SelectedItem = null;
+                MediaTrack.Text = "Selected player disconnected. Refresh players and choose one.";
                 return;
             }
             var properties = await selected.TryGetMediaPropertiesAsync();
@@ -131,6 +133,11 @@ public partial class MainWindow
         DisableMediaCommands();
         try
         {
+            if (mediaManager is null || !mediaManager.GetSessions().Any(item => Equals(item, selected)))
+            {
+                if (MediaVisible(epoch)) MediaTrack.Text = "Player disconnected. Refresh and select again.";
+                return;
+            }
             bool accepted;
             if (action == "previous") accepted = await selected.TrySkipPreviousAsync();
             else if (action == "next") accepted = await selected.TrySkipNextAsync();
@@ -154,8 +161,9 @@ public partial class MainWindow
 
     private async void MediaSelection_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (MediaStrip.Visibility != Visibility.Visible) return;
+        if (MediaStrip is null || MediaStrip.Visibility != Visibility.Visible) return;
         DisableMediaCommands();
+        if (MediaSessions.SelectedItem is not null) MediaTrack.Text = "Reading selected player…";
         await RefreshMediaAsync(false);
     }
 

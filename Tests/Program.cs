@@ -446,6 +446,19 @@ Check((WorkspacePreferences.Default with { NotebookFontSize = 10 }).IsValid &&
     (WorkspacePreferences.Default with { NotebookFontSize = 24 }).IsValid &&
     !(WorkspacePreferences.Default with { NotebookFontSize = 9 }).IsValid &&
     !(WorkspacePreferences.Default with { NotebookFontSize = 25 }).IsValid, "notebook font size bounds");
+var tinyNotebook = WorkspacePreferences.Default with { NotebookFontSize = 10, PlainNotebookPreview = true };
+Check(tinyNotebook.NotebookChromeSize == 13 && tinyNotebook.NotebookRenderSize == 14 &&
+    (tinyNotebook with { NotebookFontSize = 24 }).NotebookChromeSize == 16 &&
+    (tinyNotebook with { NotebookFontSize = 24 }).NotebookRenderSize == 24, "independent notebook chrome and rendered size");
+var plainFonts = tinyNotebook.NotebookRenderTypography(writerTypography);
+Check(plainFonts.Heading == "Segoe UI" && plainFonts.Prose == "Segoe UI" && plainFonts.Code == "Consolas" &&
+    plainFonts.Source == writerTypography.Source && plainFonts.Interface == writerTypography.Interface &&
+    WorkspacePreferences.Default.NotebookRenderTypography(writerTypography) == writerTypography, "plain notebook preview preserves unrelated typography");
+Check(System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>(System.Text.Json.JsonSerializer.Serialize(tinyNotebook)) == tinyNotebook &&
+    !WorkspacePreferences.Default.PlainNotebookPreview, "plain preview persists and remains opt-in");
+Check(WorkspacePreferences.ThemePageFor(-1) == 0 && WorkspacePreferences.ThemePageFor(0) == 0 &&
+    WorkspacePreferences.ThemePageFor(23) == 0 && WorkspacePreferences.ThemePageFor(24) == 1 &&
+    WorkspacePreferences.ThemePageFor(227) == 9, "bounded theme gallery page boundaries");
 Check((WorkspacePreferences.Default with { Background = "#151D2B", Toolbar = "#202C40", Selection = "#344760", Accent = "#A8D5FF" }).IsValid, "midnight palette contrast");
 
 Check(!FocusShortcutRules.Suppress(0x53, false, false, false, true), "extended search filtering off by default");
@@ -701,7 +714,7 @@ try
         "explicit clear removes journal and keeps current content");
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
-Check(WorkspacePreferences.Palettes.Count == 222 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
+Check(WorkspacePreferences.Palettes.Count == 228 && WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
 
@@ -715,8 +728,8 @@ Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() 
 
 Check(WorkspacePreferences.Palettes.Count(palette => palette.Category == "Researcher") == 21, "complete Researcher collection");
 var lightPalettes = WorkspacePreferences.Palettes.Where(palette => palette.Colors.UsesLightControls).ToArray();
-Check(lightPalettes.Length == 108 && lightPalettes.GroupBy(palette => palette.Category).Count() == 6 &&
-    lightPalettes.GroupBy(palette => palette.Category).All(group => group.Count() == 18), "six expanded light collections");
+Check(lightPalettes.Length == 114 && lightPalettes.GroupBy(palette => palette.Category).Count() == 6 &&
+    lightPalettes.GroupBy(palette => palette.Category).All(group => group.Count() == 19), "six expanded light collections");
 Check(!WorkspacePreferences.Default.UsesLightControls && lightPalettes.All(palette => palette.Colors.IsValid), "default stays dark; light palette contrast");
 var customLight = WorkspacePreferences.Default with { Background = "#FFFFFF", Toolbar = "#F2F2F2", Selection = "#DDDDDD", TextColor = "#202020", Accent = "#234567" };
 Check(customLight.IsValid && customLight.UsesLightControls && customLight.PaletteName() is null &&

@@ -32,8 +32,8 @@ internal sealed class WorkspaceTabManager : Window
         Title = "Manage tabs";
         Width = 1000;
         Height = 680;
-        MinWidth = 340;
-        MinHeight = 300;
+        MinWidth = 380;
+        MinHeight = 420;
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var header = WorkspaceDialog.Heading("Manage tabs", "List",
             "Organize your toolbar without closing tools. Visibility, order, groups and pins apply immediately and are retained for this task.");
@@ -64,6 +64,10 @@ internal sealed class WorkspaceTabManager : Window
         header.Children.Add(filters);
         var count = new TextBlock { TextWrapping = TextWrapping.Wrap };
         header.Children.Add(count);
+        var clearFilters = new Button { Content = "Clear filters", Padding = new Thickness(8, 3, 8, 3),
+            HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
+        clearFilters.Click += (_, _) => { search.Clear(); filter.SelectedIndex = 0; visibilityFilter.SelectedIndex = 0; };
+        header.Children.Add(clearFilters);
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         WorkspacePicker.Describe(list, "Name", "Summary");
         System.Windows.Automation.AutomationProperties.SetName(list, "Workspace tabs in toolbar order");
@@ -96,8 +100,10 @@ internal sealed class WorkspaceTabManager : Window
         footer.Children.Add(new ScrollViewer { Content = selectionHint, MaxHeight = 64, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         footer.Children.Add(new TextBlock { Text = "Toolbar visibility · does not close views", FontWeight = FontWeights.SemiBold });
         footer.Children.Add(visibilityActions);
-        footer.Children.Add(new TextBlock { Text = "Organize selected resources", FontWeight = FontWeights.SemiBold });
-        footer.Children.Add(organization);
+        var advanced = new Expander { Header = "More organization actions", IsExpanded = false,
+            Content = new ScrollViewer { Content = organization, MaxHeight = 96, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled } };
+        footer.Children.Add(advanced);
         footer.Children.Add(lifecycle);
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         root.Children.Add(WorkspaceDialog.Surface(list, 4));

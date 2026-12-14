@@ -18,6 +18,7 @@ public partial class MainWindow
     private readonly MediaPlayer?[] ambientPlayers = new MediaPlayer?[3];
     private readonly string[] ambientNames = new string[3];
     private readonly string[] ambientIds = new string[3];
+    private readonly string[] ambientSelections = { "rain", "stream", "fireplace" };
     private readonly double[] ambientLevels = { .25, .25, .25 };
     private readonly bool[] ambientMuted = new bool[3];
     private readonly bool[] ambientSolo = new bool[3];
@@ -54,6 +55,7 @@ public partial class MainWindow
             StopAmbient(i);
             ambientMuted[i] = ambientSolo[i] = false;
             ambientLevels[i] = .25;
+            ambientSelections[i] = i switch { 1 => "stream", 2 => "fireplace", _ => "rain" };
         }
         ambientMaster = .7;
         ambientMasterMuted = false;
@@ -489,8 +491,10 @@ public partial class MainWindow
     {
         if (AudioConsoleButton is null) return;
         int count = ambientPlayers.Where((player, index) => player is not null && !ambientPaused[index]).Count();
-        AudioConsoleButton.Content = count == 0 ? "Audio…" : $"Audio ({count})…";
-        AudioConsoleButton.ToolTip = ambientMasterMuted ? "Ambience muted" : "Soundscape mixer and Windows media controls";
+        int loaded = ambientPlayers.Count(player => player is not null);
+        AudioConsoleButton.Content = ambientMasterMuted && loaded > 0 ? "Audio · muted…" :
+            count > 0 ? $"Audio ({count})…" : loaded > 0 ? "Audio · paused…" : "Audio…";
+        AudioConsoleButton.ToolTip = $"Soundscape mixer and Windows media controls · {count} playing / {loaded} loaded";
     }
 
     private void AudioConsole_Click(object sender, RoutedEventArgs e)
@@ -506,15 +510,36 @@ public partial class MainWindow
         Add("Soundscape mixer…", ShowAmbientMixer);
         Add(MediaStrip.Visibility == Visibility.Visible ? "Hide media controls" : "Show media controls", ToggleMediaStrip);
         Add(ambientMasterMuted ? "Unmute ambience" : "Mute ambience", () => { ambientMasterMuted = !ambientMasterMuted; RefreshAmbientGain(); });
-        Add("Stop ambience", () => { for (int i = 0; i < ambientPlayers.Length; i++) StopAmbient(i); });
+        if (ambientPlayers.Any(player => player is not null))
+        {
+            Add("Pause ambience", () => SetAmbientPaused(true));
+            Add("Resume ambience", () => SetAmbientPaused(false));
+            Add("Stop ambience", () => { for (int i = 0; i < ambientPlayers.Length; i++) StopAmbient(i); });
+        }
         menu.IsOpen = true;
+    }
+
+    /// <summary>Pauses or resumes only already loaded ambient players. Never starts a download or external player.</summary>
+    private void SetAmbientPaused(bool paused)
+    {
+        for (int i = 0; i < ambientPlayers.Length; i++)
+        {
+            if (ambientPlayers[i] is not { } player || ambientPaused[i] == paused) continue;
+            try
+            {
+                if (paused) player.Pause(); else player.Play();
+                ambientPaused[i] = paused;
+            }
+            catch (Exception exception) { Status.Text = "Could not change ambience playback: " + exception.Message; }
+        }
+        RefreshAudioButton();
     }
 
     /// <summary>Configures three channels with reusable presets and explicitly acquired recordings.</summary>
     private void ShowAmbientMixer()
     {
         if (closing || activeTask is null) return;
-        var dialog = WriterDialog("Soundscape mixer", "Layer recorded ambience or local audio. Choose a soundscape, adjust the faders and play. No audio starts automatically.", out var panel, 760);
+        var dialog = WriterDialog("Soundscape mixer", "Layer recorded ambience or local audio. Choose a soundscape, adjust the faders and play. No audio starts automatically.", out var panel, 820);
         Guid captured = focusSessionId;
         bool closed = false;
         bool Current() => !closed && !closing && activeTask is not null && captured == focusSessionId;
@@ -540,10 +565,15 @@ public partial class MainWindow
         RefreshMixes();
         mixPanel.Children.Add(mixes);
         var name = new TextBox { MaxLength = 80 };
-        mixPanel.Children.Add(new Label { Content = "Custom mix name", Target = name });
-        mixPanel.Children.Add(name);
         var mixActions = new WrapPanel();
         mixPanel.Children.Add(mixActions);
+        var customPanel = new StackPanel();
+        customPanel.Children.Add(new Label { Content = "Custom mix name", Target = name });
+        customPanel.Children.Add(name);
+        var customActions = new WrapPanel();
+        customPanel.Children.Add(customActions);
+        mixPanel.Children.Add(new Expander { Header = "Save or manage custom mixes", Content = customPanel, IsExpanded = false,
+            Margin = new Thickness(0, 4, 0, 4) });
         mixPanel.Children.Add(status);
         panel.Children.Add(WorkspaceDialog.Surface(mixPanel, 8));
         var masterPanel = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
@@ -571,7 +601,7 @@ public partial class MainWindow
             var label = new TextBlock { TextWrapping = TextWrapping.Wrap };
             row.Children.Add(label);
             var presets = new ComboBox { ItemsSource = choices.Select(choice => choice.Item2).ToArray(), Margin = new Thickness(0, 4, 0, 4) };
-            string initial = ambientPlayers[channel] is not null ? ambientIds[channel] : channel switch { 1 => "stream", 2 => "fireplace", _ => "rain" };
+            string initial = ambientSelections[channel];
             presets.SelectedIndex = Math.Max(0, Array.FindIndex(choices, choice => choice.Item1 == initial));
             selected[channel] = presets;
             System.Windows.Automation.AutomationProperties.SetName(presets, $"Channel {channel + 1} sound");
@@ -631,6 +661,8 @@ public partial class MainWindow
             void Update()
             {
                 label.Text = ambientPlayers[channel] is null ? "Not playing" : (ambientPaused[channel] ? "Paused: " : "Playing: ") + ambientNames[channel];
+                if (ambientPlayers[channel] is not null && ambientIds[channel] != Id())
+                    label.Text += " · Different sound selected";
                 pause.Content = ambientPaused[channel] ? "Resume" : "Pause";
                 pause.IsEnabled = ambientPlayers[channel] is not null;
                 var recording = Recording();
@@ -716,7 +748,7 @@ public partial class MainWindow
                 }
             }
             load[channel] = PlaySelected;
-            presets.SelectionChanged += (_, _) => Update();
+            presets.SelectionChanged += (_, _) => { ambientSelections[channel] = Id(); Update(); };
             play.Click += async (_, _) => await PlaySelected(false);
             pause.Click += (_, _) =>
             {
@@ -748,7 +780,11 @@ public partial class MainWindow
         }
         WriterAction(mixActions, "Load preset", () =>
         {
-            if (mixes.SelectedItem is not AmbientMix mix || !mix.IsValid || selected.Any(field => !field.IsEnabled)) return;
+            if (mixes.SelectedItem is not AmbientMix mix || !mix.IsValid || selected.Any(field => !field.IsEnabled))
+            {
+                status.Text = "Choose a soundscape and finish or cancel pending downloads.";
+                return;
+            }
             master.Value = mix.Master;
             for (int i = 0; i < selected.Length; i++)
             {
@@ -757,7 +793,7 @@ public partial class MainWindow
             }
             status.Text = "Preset loaded. Existing tracks stay open; fader changes apply live. Play mix to change recordings.";
         });
-        var save = WriterAction(mixActions, "Save custom mix", () =>
+        var save = WriterAction(customActions, "Save custom mix", () =>
         {
             if (selected.Any(field => field.SelectedIndex < 0)) return;
             var mix = new AmbientMix(name.Text.Trim(), selected.Select(field => choices[field.SelectedIndex].Item1).ToArray(),
@@ -774,14 +810,25 @@ public partial class MainWindow
             }
             catch (Exception exception) { status.Text = exception.Message; }
         });
-        var delete = WriterAction(mixActions, "Delete custom mix", () =>
+        var delete = WriterAction(customActions, "Delete custom mix", () =>
         {
             if (mixes.SelectedItem is not AmbientMix mix || !custom.Contains(mix) ||
                 !FocusDialog.Confirm(dialog, "Delete this saved mix?", "Delete soundscape")) return;
             try { var updated = custom.Where(item => item != mix).ToArray(); focusStore.SaveAmbientMixes(updated); custom = updated; RefreshMixes(); }
             catch (Exception exception) { status.Text = exception.Message; }
         });
-        save.IsEnabled = delete.IsEnabled = canSave;
+        save.IsEnabled = canSave;
+        delete.IsEnabled = false;
+        mixes.SelectionChanged += (_, _) =>
+        {
+            if (mixes.SelectedItem is AmbientMix mix)
+            {
+                name.Text = custom.Contains(mix) ? mix.Name : "";
+                delete.IsEnabled = canSave && custom.Contains(mix);
+            }
+            else delete.IsEnabled = false;
+        };
+        if (mixes.Items.Count > 0) mixes.SelectedIndex = 0;
         var footer = WriterActions(dialog);
         var playMix = new Button { Content = "Play mix", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 6, 4) };
         footer.Children.Add(playMix);
@@ -797,6 +844,8 @@ public partial class MainWindow
             try { await Task.WhenAll(load.Select(action => action(true))); }
             finally { if (Current()) playMix.IsEnabled = true; }
         };
+        WriterAction(footer, "Pause all", () => { SetAmbientPaused(true); foreach (var update in updates) update(); });
+        WriterAction(footer, "Resume all", () => { SetAmbientPaused(false); foreach (var update in updates) update(); });
         WriterAction(footer, "Stop all", () => { foreach (var stop in stops) stop(); });
         WorkspacePicker.Action(footer, "Done", "Check", () => dialog.DialogResult = false).IsCancel = true;
         WorkspaceDialog.Show(dialog, this);

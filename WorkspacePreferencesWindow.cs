@@ -207,6 +207,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         var notebookSpelling = new CheckBox { Content = "Check notebook spelling", IsChecked = current.NotebookSpellCheck, Margin = new Thickness(0, 8, 0, 4),
             ToolTip = "Use the native local spelling checker in the Markdown source editor." };
         sizes.Children.Add(notebookSpelling);
+        var plainPreview = new CheckBox { Content = "Plain fonts for rendered notebook notes", IsChecked = current.PlainNotebookPreview,
+            Margin = new Thickness(0, 4, 0, 8), ToolTip = "Use Segoe UI and Consolas in preview and formatted editing without changing source or theme fonts." };
+        sizes.Children.Add(plainPreview);
         var margin = AddSlider("Application content margin", 0, 32, current.ContentMargin);
         CheckBox Toggle(string label, bool value)
         {
@@ -268,6 +271,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             MinimumInstructionSize = (int)minimumInstruction.Value, ToolbarTextSize = (int)toolbarText.Value, IconSize = (int)icon.Value,
             TabSpacing = (int)spacing.Value, TabVerticalSpacing = (int)vertical.Value, DetailSize = (int)details.Value, FooterSize = (int)footerSize.Value,
             NotebookFontSize = (int)notebookSize.Value, NotebookSpellCheck = notebookSpelling.IsChecked == true,
+            PlainNotebookPreview = plainPreview.IsChecked == true,
             ShowIcons = icons.IsChecked == true, ShowQuickCapture = capture.IsChecked == true,
             ShowProgressStrip = strip.IsChecked == true, StartCompact = compact.IsChecked == true, ExtendedShortcuts = shortcuts.IsChecked == true, MaskWindowsKey = windowsKey.IsChecked == true, RecordHistoryByDefault = historyDefault.IsChecked == true,
             Background = background.Text, Toolbar = toolbar.Text, Selection = selection.Text, TextColor = textColor.Text, Accent = accent.Text, Separator = separator.Text,
@@ -449,6 +453,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             icon.Value = value.IconSize; spacing.Value = value.TabSpacing; vertical.Value = value.TabVerticalSpacing;
             details.Value = value.DetailSize; footerSize.Value = value.FooterSize; notebookSize.Value = value.NotebookFontSize; margin.Value = value.ContentMargin;
             notebookSpelling.IsChecked = value.NotebookSpellCheck;
+            plainPreview.IsChecked = value.PlainNotebookPreview;
             next.IsChecked = value.ShowNextAction; helper.IsChecked = value.ShowHelper; clock.IsChecked = value.ShowClock;
             icons.IsChecked = value.ShowIcons; capture.IsChecked = value.ShowQuickCapture;
             strip.IsChecked = value.ShowProgressStrip; compactNow.IsChecked = value.StartCompact; compact.IsChecked = value.StartCompact; shortcuts.IsChecked = value.ExtendedShortcuts; windowsKey.IsChecked = value.MaskWindowsKey; historyDefault.IsChecked = value.RecordHistoryByDefault;

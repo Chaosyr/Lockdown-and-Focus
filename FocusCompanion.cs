@@ -481,6 +481,7 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Oat silk", "Light neutral", Default with { Background = "#FAF7F1", Toolbar = "#EDE8DC", Selection = "#DED5C1", TextColor = "#332D25", Accent = "#5E4926", Separator = "#8A7E66", Typography = new WorkspaceTypography("Jost", "Marcellus", "Iosevka", "Marcellus", "Iosevka") }),
             ("Rice paper", "Light neutral", Default with { Background = "#FCFAF2", Toolbar = "#F2EDE0", Selection = "#E1D8C4", TextColor = "#2E2D25", Accent = "#4D4428", Separator = "#887F69", Typography = new WorkspaceTypography("Aptos", "Marcellus", "Commit Mono", "Lora", "Commit Mono") }),
             ("Porcelain desk", "Light neutral", Default with { Background = "#FCFAF8", Toolbar = "#EFEAE4", Selection = "#E1D8CE", TextColor = "#2B2B29", Accent = "#514333", Separator = "#827970", Typography = new WorkspaceTypography("Aptos", "Figtree", "Cascadia Mono", "Lora", "Cascadia Code") }),
+            ("Chalk and linen", "Light neutral", Default with { Background = "#FBF9F4", Toolbar = "#F0EBE2", Selection = "#E3DACE", TextColor = "#2D2C29", Accent = "#50432F", Separator = "#82786A", Typography = new WorkspaceTypography("Aptos", "Lora", "Cascadia Mono", "Lora", "Cascadia Code") }),
             ("Cerulean coast", "Light cool", Default with { Background = "#F0F8FF", Toolbar = "#E1EEF8", Selection = "#C5DDF0", TextColor = "#20354A", Accent = "#174C80", Separator = "#6888A1", Typography = new WorkspaceTypography("Lato", "Montserrat", "Roboto Mono", "Lato", "Roboto Mono") }),
             ("Arctic morning", "Light cool", Default with { Background = "#F4FCFF", Toolbar = "#E2F4F8", Selection = "#C7E8ED", TextColor = "#18383F", Accent = "#145566", Separator = "#6B9098", Typography = new WorkspaceTypography("Calibri", "Exo 2", "Ubuntu Mono", "Calibri", "Ubuntu Mono") }),
             ("Rainwashed slate", "Light cool", Default with { Background = "#EDF3F8", Toolbar = "#DFE8F1", Selection = "#C5D3E1", TextColor = "#25354A", Accent = "#304F78", Separator = "#708399", Typography = new WorkspaceTypography("Roboto", "Roboto Slab", "Roboto Mono", "Roboto", "Roboto Mono") }),
@@ -499,6 +500,7 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Electric denim", "Light cool", Default with { Background = "#F2F6FF", Toolbar = "#E0EAFF", Selection = "#C5D6F5", TextColor = "#20304B", Accent = "#1D4092", Separator = "#6E85B3", Typography = new WorkspaceTypography("Montserrat", "Rajdhani", "Source Code Pro", "Montserrat", "Source Code Pro") }),
             ("Harbor daylight", "Light cool", Default with { Background = "#F3F9FC", Toolbar = "#E3EDF4", Selection = "#C8DCE8", TextColor = "#223744", Accent = "#204C66", Separator = "#778F9B", Typography = new WorkspaceTypography("Inter", "Saira", "Geist Mono", "Inter", "Geist Mono") }),
             ("Winter estuary", "Light cool", Default with { Background = "#F1F9FD", Toolbar = "#E0ECF5", Selection = "#C8DDEB", TextColor = "#253342", Accent = "#274E70", Separator = "#71889A", Typography = new WorkspaceTypography("Inter", "Manrope", "Geist Mono", "Inter", "Geist Mono") }),
+            ("Glacial stationery", "Light cool", Default with { Background = "#F2F8FC", Toolbar = "#E1ECF4", Selection = "#CBDDEB", TextColor = "#243543", Accent = "#254D6A", Separator = "#748A99", Typography = new WorkspaceTypography("Inter", "Source Sans 3", "Geist Mono", "Inter", "Geist Mono") }),
             ("Sage conservatory", "Light nature", Default with { Background = "#F3F7EB", Toolbar = "#E5EDDA", Selection = "#D1E0C3", TextColor = "#273624", Accent = "#365B2A", Separator = "#788C68", Typography = new WorkspaceTypography("Trebuchet MS", "Merriweather", "IBM Plex Mono", "Merriweather", "IBM Plex Mono") }),
             ("Fern folio", "Light nature", Default with { Background = "#F1FAF1", Toolbar = "#E0F0DF", Selection = "#C7E3CA", TextColor = "#203A28", Accent = "#285E35", Separator = "#6B9270", Typography = new WorkspaceTypography("Alegreya Sans", "Alegreya", "Fira Mono", "Alegreya", "Fira Code") }),
             ("Olive grove", "Light nature", Default with { Background = "#F7F7E8", Toolbar = "#EBEBCF", Selection = "#DDDFB5", TextColor = "#303821", Accent = "#4C571D", Separator = "#858C57", Typography = new WorkspaceTypography("Gill Sans MT", "Cardo", "Consolas", "Book Antiqua", "Consolas") }),
@@ -517,6 +519,7 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Birch morning", "Light nature", Default with { Background = "#F3F7F0", Toolbar = "#E5ECE2", Selection = "#D0DDD0", TextColor = "#2A352E", Accent = "#395647", Separator = "#7D9185", Typography = new WorkspaceTypography("Figtree", "Literata", "JetBrains Mono", "Literata", "JetBrains Mono") }),
             ("Watercress", "Light nature", Default with { Background = "#F2F8EF", Toolbar = "#E2EDDB", Selection = "#CCDFC5", TextColor = "#26372B", Accent = "#285333", Separator = "#728D72", Typography = new WorkspaceTypography("Karla", "Bree Serif", "Fira Code", "Karla", "Fira Code") }),
             ("Orchard vellum", "Light nature", Default with { Background = "#F8FAEF", Toolbar = "#E9EED7", Selection = "#D5E0BF", TextColor = "#303824", Accent = "#3A522C", Separator = "#7A8769", Typography = new WorkspaceTypography("Karla", "Fraunces", "IBM Plex Mono", "Literata", "IBM Plex Mono") }),
+            ("Willow paper", "Light nature", Default with { Background = "#F6F9EF", Toolbar = "#E6EDDA", Selection = "#D4DFC5", TextColor = "#303925", Accent = "#39532E", Separator = "#78866A", Typography = new WorkspaceTypography("Karla", "Bree Serif", "IBM Plex Mono", "Literata", "IBM Plex Mono") }),
             ("Honey parchment", "Light warm", Default with { Background = "#FFF9E9", Toolbar = "#F8EDCB", Selection = "#EEDDB0", TextColor = "#3C301A", Accent = "#744A13", Separator = "#9D865A", Typography = new WorkspaceTypography("Georgia", "Libre Baskerville", "Courier New", "Georgia", "Courier Prime") }),
             ("Apricot cream", "Light warm", Default with { Background = "#FFF5EC", Toolbar = "#FBE6D6", Selection = "#F1D1BA", TextColor = "#402B22", Accent = "#7C3D23", Separator = "#A4816F", Typography = new WorkspaceTypography("Aptos", "Fraunces", "Fira Mono", "Literata", "Fira Code") }),
             ("Terracotta plaster", "Light warm", Default with { Background = "#FAF0EA", Toolbar = "#F2E0D7", Selection = "#E6CABB", TextColor = "#412D27", Accent = "#78402E", Separator = "#9D7A6C", Typography = new WorkspaceTypography("Corbel", "Rockwell", "Consolas", "Charter", "Consolas") }),
@@ -535,6 +538,7 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Pumpkin latte", "Light warm", Default with { Background = "#FAF1E8", Toolbar = "#F1DDC9", Selection = "#E5C4A4", TextColor = "#36291F", Accent = "#753B18", Separator = "#9C7859", Typography = new WorkspaceTypography("DM Sans", "Archivo", "JetBrains Mono", "DM Sans", "JetBrains Mono") }),
             ("Amber ceramics", "Light warm", Default with { Background = "#FFF8ED", Toolbar = "#F4E5CC", Selection = "#E6D0A9", TextColor = "#392F22", Accent = "#634617", Separator = "#927D59", Typography = new WorkspaceTypography("Cabin", "Fraunces", "Monaspace Argon", "Literata", "Monaspace Argon") }),
             ("Biscuit parchment", "Light warm", Default with { Background = "#FFF8EB", Toolbar = "#F4E6CB", Selection = "#E7D2AD", TextColor = "#392D21", Accent = "#654319", Separator = "#927B59", Typography = new WorkspaceTypography("Cabin", "Marcellus", "Courier Prime", "Lora", "Courier Prime") }),
+            ("Honeyed folio", "Light warm", Default with { Background = "#FFF8EA", Toolbar = "#F4E6CE", Selection = "#E7D3B0", TextColor = "#392F23", Accent = "#624319", Separator = "#927B58", Typography = new WorkspaceTypography("Cabin", "Fraunces", "Courier Prime", "Lora", "Courier Prime") }),
             ("Lavender letter", "Light violet & rose", Default with { Background = "#F8F4FF", Toolbar = "#EFE6FB", Selection = "#DED0F1", TextColor = "#352B47", Accent = "#654187", Separator = "#8E7CA7", Typography = new WorkspaceTypography("Nunito Sans", "Cormorant Garamond", "Fira Mono", "Garamond", "Fira Code") }),
             ("Rosewater", "Light violet & rose", Default with { Background = "#FFF3F7", Toolbar = "#FAE1EB", Selection = "#EFC9DA", TextColor = "#442A37", Accent = "#862F59", Separator = "#A0798D", Typography = new WorkspaceTypography("Corbel", "Playfair Display", "Cascadia Mono", "Georgia", "Cascadia Code") }),
             ("Lilac porcelain", "Light violet & rose", Default with { Background = "#F7F4FC", Toolbar = "#EDE6F7", Selection = "#DDD0EC", TextColor = "#302842", Accent = "#5D407E", Separator = "#897DA1", Typography = new WorkspaceTypography("Aptos", "Cardo", "JetBrains Mono", "Cardo", "JetBrains Mono") }),
@@ -553,6 +557,7 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Hyacinth daylight", "Light violet & rose", Default with { Background = "#F2F4FC", Toolbar = "#E4E7F5", Selection = "#CFD4EC", TextColor = "#303449", Accent = "#47447C", Separator = "#7C81A3", Typography = new WorkspaceTypography("Lexend", "Aptos Display", "Space Mono", "Lexend", "Space Mono") }),
             ("Heather glass", "Light violet & rose", Default with { Background = "#F8F3FC", Toolbar = "#ECE2F4", Selection = "#DCCCE9", TextColor = "#35293E", Accent = "#583878", Separator = "#8B7A9C", Typography = new WorkspaceTypography("Nunito", "Spectral", "Iosevka", "Spectral", "Iosevka") }),
             ("Lilac ink", "Light violet & rose", Default with { Background = "#F9F5FC", Toolbar = "#ECE5F5", Selection = "#DBD0E9", TextColor = "#332940", Accent = "#563776", Separator = "#8A7C9E", Typography = new WorkspaceTypography("Nunito", "Spectral", "Victor Mono", "Spectral", "Victor Mono") }),
+            ("Rosewater ink", "Light violet & rose", Default with { Background = "#FCF4F8", Toolbar = "#F0E1EA", Selection = "#E1CDD9", TextColor = "#392B35", Accent = "#69364F", Separator = "#947C8C", Typography = new WorkspaceTypography("Nunito", "Spectral", "Victor Mono", "Spectral", "Victor Mono") }),
             ("Ivory manuscript", "Light study", Default with { Background = "#FFFCEF", Toolbar = "#F5EED8", Selection = "#E6DBC0", TextColor = "#342E23", Accent = "#684A22", Separator = "#8C8063", Typography = new WorkspaceTypography("Aptos", "Garamond", "Courier Prime", "Garamond", "Courier Prime") }),
             ("Oxford reading room", "Light study", Default with { Background = "#F5F3EA", Toolbar = "#E8E5D8", Selection = "#D6D3C4", TextColor = "#2D302C", Accent = "#304F58", Separator = "#7B8583", Typography = new WorkspaceTypography("Gill Sans MT", "Caslon", "Consolas", "Georgia", "Consolas") }),
             ("Botanical journal", "Light study", Default with { Background = "#F9F7ED", Toolbar = "#ECEFDC", Selection = "#D8E3C7", TextColor = "#30392C", Accent = "#3F5D37", Separator = "#7D8D72", Typography = new WorkspaceTypography("Source Sans 3", "Fraunces", "Source Code Pro", "Literata", "Source Code Pro") }),
@@ -571,6 +576,7 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Naturalist's folio", "Light study", Default with { Background = "#FAF7E9", Toolbar = "#EFEAD2", Selection = "#DBDDC0", TextColor = "#343829", Accent = "#46512D", Separator = "#81896B", Typography = new WorkspaceTypography("Merriweather Sans", "Cochin", "Source Code Pro", "Merriweather", "Source Code Pro") }),
             ("Field journal cream", "Light study", Default with { Background = "#FAF8EE", Toolbar = "#ECE9D9", Selection = "#DAD7C3", TextColor = "#303428", Accent = "#46512D", Separator = "#81836B", Typography = new WorkspaceTypography("Source Sans 3", "EB Garamond", "Courier Prime", "EB Garamond", "Courier Prime") }),
             ("Typesetter's cream", "Light study", Default with { Background = "#FAF7EE", Toolbar = "#EDE8D9", Selection = "#DCD4BD", TextColor = "#332E26", Accent = "#51462B", Separator = "#847A64", Typography = new WorkspaceTypography("Source Sans 3", "EB Garamond", "Commit Mono", "EB Garamond", "Commit Mono") }),
+            ("Library card cream", "Light study", Default with { Background = "#F9F7EF", Toolbar = "#EDE8DA", Selection = "#DCD5C1", TextColor = "#322E26", Accent = "#51462C", Separator = "#847B65", Typography = new WorkspaceTypography("Source Sans 3", "EB Garamond", "Commit Mono", "EB Garamond", "Commit Mono") }),
         });
 
     /// <summary>Compares the six palette colors without considering unrelated workspace preferences or hex casing.</summary>
@@ -622,6 +628,26 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
     internal const int MaximumNotebookFontSize = 24;
     /// <summary>Independent base size for notebook controls, Markdown source and scaled preview.</summary>
     public int NotebookFontSize { get; init; } = 14;
+
+    /// <summary>Use plain, readable fonts in rendered notes without changing theme or source fonts.</summary>
+    public bool PlainNotebookPreview { get; init; }
+
+    /// <summary>Notebook controls stay readable independently of the chosen source text size.</summary>
+    internal int NotebookChromeSize => Math.Clamp(NotebookFontSize, 13, 16);
+
+    /// <summary>Rendered prose retains a readable minimum even when source text is smaller.</summary>
+    internal int NotebookRenderSize => Math.Max(14, NotebookFontSize);
+
+    /// <summary>Resolves the optional notebook-only reading font roles.</summary>
+    internal WorkspaceTypography NotebookRenderTypography(WorkspaceTypography effective) => PlainNotebookPreview
+        ? effective with { Heading = "Segoe UI", Prose = "Segoe UI", Code = "Consolas" }
+        : effective;
+
+    /// <summary>Number of theme cards instantiated per gallery page.</summary>
+    internal const int ThemePageSize = 24;
+
+    /// <summary>Returns the zero-based gallery page for an item, with empty results on page zero.</summary>
+    internal static int ThemePageFor(int index) => Math.Max(0, index) / ThemePageSize;
     /// <summary>Whether native local spelling assistance is enabled in the notebook editor.</summary>
     public bool NotebookSpellCheck { get; init; } = true;
     /// <summary>Whether to show application icons alongside their labels.</summary>

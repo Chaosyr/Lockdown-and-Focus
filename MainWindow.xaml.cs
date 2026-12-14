@@ -1379,9 +1379,12 @@ public partial class MainWindow : Window
     private void ApplyNotebookFontSize()
     {
         int size = workspacePreferences.NotebookFontSize;
-        System.Windows.Documents.TextElement.SetFontSize(NotebookPanel, size);
-        NotebookHeading.FontSize = Math.Round(20.0 * size / WorkspacePreferences.Default.NotebookFontSize, 1);
-        NotebookPreview.Zoom = 100.0 * size / WorkspacePreferences.Default.NotebookFontSize;
+        System.Windows.Documents.TextElement.SetFontSize(NotebookPanel, workspacePreferences.NotebookChromeSize);
+        NotebookText.FontSize = NotebookSecondText.FontSize = size;
+        NotebookHeading.FontSize = Math.Max(18, workspacePreferences.NotebookChromeSize + 6);
+        NotebookPreview.Zoom = 100.0 * workspacePreferences.NotebookRenderSize / WorkspacePreferences.Default.NotebookFontSize;
+        NotebookPlainPreview.IsChecked = workspacePreferences.PlainNotebookPreview;
+        RefreshNotebookPreview();
         RefreshFormattedEditors();
         NotebookFontResetButton.Content = $"{size} DIP";
         NotebookSmallerButton.IsEnabled = size > WorkspacePreferences.MinimumNotebookFontSize;
@@ -1412,6 +1415,24 @@ public partial class MainWindow : Window
             ApplyNotebookFontSize();
         }
         catch (Exception exception) { Status.Text = "Could not save notebook font size: " + exception.Message; }
+    }
+
+    /// <summary>Persists a notebook-only reading-font preference without replacing notes or theme fonts.</summary>
+    private void NotebookPlainPreview_Click(object sender, RoutedEventArgs e)
+    {
+        if (closing) return;
+        var updated = workspacePreferences with { PlainNotebookPreview = NotebookPlainPreview.IsChecked == true };
+        try
+        {
+            focusStore.SaveWorkspacePreferences(updated);
+            workspacePreferences = updated;
+            ApplyNotebookFontSize();
+        }
+        catch (Exception exception)
+        {
+            NotebookPlainPreview.IsChecked = workspacePreferences.PlainNotebookPreview;
+            Status.Text = "Could not save preview preference: " + exception.Message;
+        }
     }
 
     /// <summary>Shows the editable Markdown and its local formatted preview together.</summary>
@@ -1453,7 +1474,7 @@ public partial class MainWindow : Window
         try
         {
             string source = NotebookText.Text;
-            var typography = EffectiveTypography;
+            var typography = workspacePreferences.NotebookRenderTypography(EffectiveTypography);
             if (previewSource == source && previewTypography == typography)
                 return;
             NotebookPreview.Document = NotebookMarkdown.Render(source, typography);

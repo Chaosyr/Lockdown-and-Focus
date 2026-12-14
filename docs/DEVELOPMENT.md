@@ -97,3 +97,7 @@ Use review branches and pull requests for substantive changes; keep related chan
 
 Run both build configurations, the standalone regression executable, packaging and the manual Windows matrix in TESTING.md before claiming qualification. Test the actual desktop backend and architecture being advertised. HTML/CSS/SVG previews illustrate layout and are not WPF runtime evidence. A successful build does not certify native window restoration or recovery; report these separately.
 
+
+### Focus workflow refinements
+
+The theme gallery filters the complete palette data but realizes at most 24 WPF cards per page. Draft identity is independent of page controls; LocateCurrent resolves the catalogue index before focusing the realized card. NotebookChromeSize and NotebookRenderSize separate control layout from source font sizing; PlainNotebookPreview projects only heading/prose/code roles and does not modify accepted typography or Markdown. Mixer draft selections are session-local and reset at teardown, while custom mixes continue to use the validated atomic store. External media control requests verify that the explicitly selected Windows session still exists and do not fall back to another app. The tab manager's secondary organization controls are collapsible without changing any retained resource state.

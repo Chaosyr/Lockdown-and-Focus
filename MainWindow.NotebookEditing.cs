@@ -191,8 +191,8 @@ public partial class MainWindow
             {
                 if (pair.Rich == NotebookRichSecond && !splitNotebook) continue;
                 string source = pair.Source.Text;
-                double size = workspacePreferences.NotebookFontSize;
-                var typography = EffectiveTypography;
+                double size = workspacePreferences.NotebookRenderSize;
+                var typography = workspacePreferences.NotebookRenderTypography(EffectiveTypography);
                 if (formattedStates.TryGetValue(pair.Rich, out var prior) && prior.Source == source && prior.Typography == typography && pair.Rich.Document.FontSize == size)
                     continue;
                 var document = NotebookMarkdown.Render(source, typography);

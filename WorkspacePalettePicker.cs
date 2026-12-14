@@ -11,8 +11,14 @@ internal sealed class WorkspacePalettePicker : StackPanel
     /// <summary>Raised only when the operator explicitly chooses a palette.</summary>
     internal event Action<WorkspacePreferences>? PaletteChosen;
 
-    /// <summary>All existing gallery cards, kept intact while filtering.</summary>
-    private readonly List<(string Name, string Category, bool Light, Button Button, TextBlock Marker)> cards = new();
+    /// <summary>Only the currently displayed page of cards is realized as WPF controls.</summary>
+    private readonly List<(string Name, string Category, Button Button, TextBlock Marker)> cards = new();
+    private readonly WrapPanel gallery = new();
+    private readonly Button previousPage = new() { Content = "Previous page", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+    private readonly Button nextPage = new() { Content = "Next page", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+    private readonly TextBlock pageLabel = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 4) };
+    private (string Name, string Category, WorkspacePreferences Colors)[] filtered = Array.Empty<(string, string, WorkspacePreferences)>();
+    private int page;
 
     /// <summary>Local name or category search field.</summary>
     private readonly TextBox search = new();
@@ -83,14 +89,15 @@ internal sealed class WorkspacePalettePicker : StackPanel
         results.Margin = new Thickness(0, 0, 0, 8);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(results, System.Windows.Automation.AutomationLiveSetting.Polite);
         Children.Add(results);
-        var gallery = new WrapPanel();
-        foreach (var palette in WorkspacePreferences.Palettes)
-        {
-            var card = CreateCard(palette.Name, palette.Category, palette.Colors, out TextBlock marker);
-            card.Click += (sender, args) => PaletteChosen?.Invoke(palette.Colors);
-            cards.Add((palette.Name, palette.Category, palette.Colors.UsesLightControls, card, marker));
-            gallery.Children.Add(card);
-        }
+        var paging = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+        WorkspaceIcons.SetGlyph(previousPage, "Back");
+        WorkspaceIcons.SetGlyph(nextPage, "Forward");
+        paging.Children.Add(previousPage);
+        paging.Children.Add(pageLabel);
+        paging.Children.Add(nextPage);
+        previousPage.Click += (_, _) => { page--; RenderPage(); };
+        nextPage.Click += (_, _) => { page++; RenderPage(); };
+        Children.Add(paging);
         Children.Add(gallery);
         search.TextChanged += (sender, args) => Filter();
         categories.SelectionChanged += (sender, args) => Filter();
@@ -113,9 +120,15 @@ internal sealed class WorkspacePalettePicker : StackPanel
             value.Typography != WorkspacePreferences.Palettes.Single(palette => palette.Name == name).Colors.Typography);
         current.Text = "Current draft: " + (name ?? "Custom colors") + (value.UsesLightControls ? " · Light controls" : " · Dark controls") +
             (!value.UseThemeTypography ? " · Theme fonts off" : customFonts ? " · Custom typography" : "");
+        UpdateMarkers();
+    }
+
+    /// <summary>Refreshes only realized cards without changing the draft or page.</summary>
+    private void UpdateMarkers()
+    {
         foreach (var card in cards)
         {
-            bool selected = string.Equals(name, card.Name, StringComparison.Ordinal);
+            bool selected = string.Equals(currentName, card.Name, StringComparison.Ordinal);
             card.Marker.Text = (selected ? "Selected" : card.Category) + (favorites.Contains(card.Name) ? " · Favorite" : "");
             card.Marker.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
             System.Windows.Automation.AutomationProperties.SetHelpText(card.Button, selected ? "Selected draft palette" : card.Category + " palette");
@@ -127,15 +140,19 @@ internal sealed class WorkspacePalettePicker : StackPanel
     {
         if (currentName is null)
             return;
-        var card = cards.FirstOrDefault(item => item.Name == currentName);
-        if (card.Button is null)
-            return;
         search.Clear();
         categories.SelectedIndex = 0;
         appearance.SelectedIndex = 0;
         favoritesOnly.IsChecked = false;
-        card.Button.BringIntoView();
-        card.Button.Focus();
+        Filter();
+        int index = Array.FindIndex(filtered, item => item.Name == currentName);
+        if (index < 0) return;
+        page = WorkspacePreferences.ThemePageFor(index);
+        RenderPage();
+        var card = cards.FirstOrDefault(item => item.Name == currentName);
+        if (card.Button is null) return;
+        Dispatcher.BeginInvoke(new Action(() => { card.Button.BringIntoView(); card.Button.Focus(); }),
+            System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     /// <summary>Changes only the independent local favorites list.</summary>
@@ -158,22 +175,39 @@ internal sealed class WorkspacePalettePicker : StackPanel
         catch (Exception exception) { current.ToolTip = "Could not save favorites: " + exception.Message; }
     }
 
-    /// <summary>Filters the existing cards without applying any palette or modifying the draft.</summary>
+    /// <summary>Filters catalogue data, not hundreds of live controls. The accepted draft is unchanged.</summary>
     private void Filter()
     {
         string? category = categories.SelectedIndex > 0 ? categories.SelectedItem as string : null;
-        int count = 0;
-        foreach (var card in cards)
+        filtered = WorkspacePreferences.Palettes.Where(palette =>
+            WorkspacePreferences.PaletteVisible(palette.Name, palette.Category, category, search.Text) &&
+            (appearance.SelectedIndex == 0 || (appearance.SelectedIndex == 1 && palette.Colors.UsesLightControls) ||
+                (appearance.SelectedIndex == 2 && !palette.Colors.UsesLightControls)) &&
+            (favoritesOnly.IsChecked != true || favorites.Contains(palette.Name))).ToArray();
+        page = 0;
+        RenderPage();
+    }
+
+    /// <summary>Realizes one bounded page, preserving selection by palette identity rather than control identity.</summary>
+    private void RenderPage()
+    {
+        int lastPage = WorkspacePreferences.ThemePageFor(filtered.Length - 1);
+        page = Math.Clamp(page, 0, lastPage);
+        gallery.Children.Clear();
+        cards.Clear();
+        foreach (var palette in filtered.Skip(page * WorkspacePreferences.ThemePageSize).Take(WorkspacePreferences.ThemePageSize))
         {
-            bool visible = WorkspacePreferences.PaletteVisible(card.Name, card.Category, category, search.Text) &&
-                (appearance.SelectedIndex == 0 || (appearance.SelectedIndex == 1 && card.Light) || (appearance.SelectedIndex == 2 && !card.Light)) &&
-                (favoritesOnly.IsChecked != true || favorites.Contains(card.Name));
-            card.Button.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-            if (visible)
-                count++;
+            var card = CreateCard(palette.Name, palette.Category, palette.Colors, out TextBlock marker);
+            card.Click += (_, _) => PaletteChosen?.Invoke(palette.Colors);
+            cards.Add((palette.Name, palette.Category, card, marker));
+            gallery.Children.Add(card);
         }
-        results.Text = count == 0 ? "No matching themes. Change the search or category." :
-            $"{count} of {cards.Count} themes";
+        previousPage.IsEnabled = page > 0;
+        nextPage.IsEnabled = page < lastPage;
+        pageLabel.Text = filtered.Length == 0 ? "No pages" : $"Page {page + 1} of {lastPage + 1}";
+        results.Text = filtered.Length == 0 ? "No matching themes. Change the search or category." :
+            $"{filtered.Length} of {WorkspacePreferences.Palettes.Count} themes · Showing {page * WorkspacePreferences.ThemePageSize + 1}–{Math.Min(filtered.Length, (page + 1) * WorkspacePreferences.ThemePageSize)}";
+        UpdateMarkers();
     }
 
     /// <summary>Creates a native keyboard-operable button with six literal color swatches and a sample toolbar.</summary>

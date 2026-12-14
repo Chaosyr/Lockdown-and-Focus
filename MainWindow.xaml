@@ -375,6 +375,11 @@
                                       Content="Spelling" Click="NotebookSpellCheck_Click" Margin="0,0,8,4"
                                       AutomationProperties.Name="Check notebook spelling"
                                       ToolTip="Check prose across available English dialects. Right-click for suggestions or Add to personal dictionary."/>
+                            <CheckBox x:Name="NotebookPlainPreview" Content="Plain preview fonts" Click="NotebookPlainPreview_Click" Margin="0,0,8,4"
+                                      FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Use Segoe UI and Consolas for rendered notes only; retain your theme and source font."/>
+                        </WrapPanel>
+                        <Expander Header="Formatting &amp; spelling tools" IsExpanded="False" Margin="0,0,0,6" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}">
+                        <WrapPanel Margin="0,4,0,0">
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Review spelling…" Click="NotebookSpellingReview_Click" ToolTip="Check the active page's prose and apply local spelling suggestions."/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="B" Tag="bold" FontWeight="Bold" Click="NotebookFormat_Click" ToolTip="Bold selection" AutomationProperties.Name="Bold"/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="I" Tag="italic" FontStyle="Italic" Click="NotebookFormat_Click" ToolTip="Italic selection" AutomationProperties.Name="Italic"/>
@@ -389,6 +394,7 @@
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Table" Tag="table" Click="NotebookFormat_Click" ToolTip="Insert a Markdown table"/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Align" Tag="align" Click="NotebookFormat_Click" ToolTip="Cycle the alignment marker on a selected table separator cell"/>
                         </WrapPanel>
+                        </Expander>
                     </StackPanel>
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                         <TextBlock x:Name="NotebookActivePaneLabel" TextWrapping="Wrap" Margin="0,0,0,3" Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
@@ -415,7 +421,7 @@
                             <ColumnDefinition x:Name="NotebookPaneDividerColumn" Width="0"/>
                             <ColumnDefinition x:Name="NotebookPreviewColumn" Width="0"/>
                         </Grid.ColumnDefinitions>
-                        <TextBox x:Name="NotebookText" UndoLimit="-1" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" AcceptsReturn="True" TextWrapping="Wrap"
+                        <TextBox x:Name="NotebookText" UndoLimit="-1" FontSize="14" AcceptsReturn="True" TextWrapping="Wrap"
                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Top"
                                  TextChanged="NotebookText_Changed" SelectionChanged="NotebookSelection_Changed"
                                  AutomationProperties.Name="Task notebook Markdown source" Padding="8"/>
@@ -435,7 +441,7 @@
                             </DockPanel>
                             <Grid>
                                 <TextBox x:Name="NotebookSecondText" UndoLimit="-1" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                                         FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Padding="8"
+                                         FontSize="14" Padding="8"
                                          TextChanged="NotebookSecondText_Changed" SelectionChanged="NotebookSelection_Changed" AutomationProperties.Name="Second notebook Markdown source"/>
                                 <RichTextBox x:Name="NotebookRichSecond" Visibility="Collapsed" IsReadOnly="True" IsReadOnlyCaretVisible="True"
                                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"

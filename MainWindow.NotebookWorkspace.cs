@@ -405,7 +405,7 @@ public partial class MainWindow
         if (activeTask is null || closing)
             return;
         Guid captured = focusSessionId;
-        var dialog = new Window { Title = "Task theme", Width = 700, Height = 640, MinWidth = 340, MinHeight = 300 };
+        var dialog = new Window { Title = "Task theme", Width = 880, Height = 720, MinWidth = 380, MinHeight = 380 };
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         root.Children.Add(WorkspaceDialog.Band(WorkspaceDialog.Heading("Task theme", "Appearance",
             "Choose colors and typography for this task only, or return to the global workspace theme. Sizes and other appearance settings remain shared."), Dock.Top));
@@ -435,7 +435,11 @@ public partial class MainWindow
         fontActions.Children.Add(inheritFonts);
         fontActions.Children.Add(applyFonts);
         rolePanel.Children.Add(fontActions);
-        root.Children.Add(WorkspaceDialog.Band(rolePanel, Dock.Top));
+        var galleryBody = new StackPanel();
+        var fontExpander = new Expander { Header = "Task font roles", Content = WorkspaceDialog.Surface(rolePanel, 8),
+            IsExpanded = false, Margin = new Thickness(0, 0, 0, 8) };
+        galleryBody.Children.Add(fontExpander);
+        galleryBody.Children.Add(picker);
         void RefreshDraft()
         {
             if (draft is not null)
@@ -462,14 +466,21 @@ public partial class MainWindow
         };
         var actions = new WrapPanel();
         var global = new Button { Content = "Use global theme", Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
-        global.Click += (_, _) => { draft = null; candidateFonts = workspacePreferences.Typography; picker.Synchronize(workspacePreferences); };
+        global.Click += (_, _) =>
+        {
+            draft = null;
+            candidateFonts = workspacePreferences.Typography;
+            foreach (var role in allRoles) role.IsChecked = true;
+            picker.Synchronize(workspacePreferences);
+        };
         var save = new Button { Content = "Save", IsDefault = true, Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
         save.Click += (_, _) => dialog.DialogResult = true;
         actions.Children.Add(global);
         actions.Children.Add(save);
         actions.Children.Add(new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding });
         root.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
-        root.Children.Add(new ScrollViewer { Content = picker, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        root.Children.Add(new ScrollViewer { Content = galleryBody, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
         dialog.Content = root;
         if (WorkspaceDialog.Show(dialog, this) != true || activeTask is null || closing || captured != focusSessionId)
             return;
@@ -497,23 +508,25 @@ public partial class MainWindow
         if (activeTask is null || closing)
             return;
         var menu = new ContextMenu { PlacementTarget = MoreFocusButton };
+        MenuItem? section = null;
+        void Group(string title)
+        {
+            section = new MenuItem { Header = title };
+            menu.Items.Add(section);
+        }
         void Add(string title, Action action, bool enabled = true)
         {
             var item = new MenuItem { Header = title, IsEnabled = enabled };
             item.Click += (_, _) => { if (!closing && activeTask is not null) action(); };
-            menu.Items.Add(item);
+            if (section is null) menu.Items.Add(item);
+            else section.Items.Add(item);
         }
         Add("Previous tool", () => PreviousTool_Click(this, new RoutedEventArgs()), PreviousTool() is not null);
         Add("Park distraction…", () => ParkDistraction_Click(this, new RoutedEventArgs()), workspacePreferences.ShowQuickCapture);
         Add("Correct progress (−1)", () => AdjustQuickProgress(-1), progress.Target > 0 && progress.Completed > 0);
         menu.Items.Add(new Separator());
-        Add("Reopen closed page", ReopenClosedWebsite, closedWebsites.Count > 0);
-        Add("Session timeline…", ShowSessionTimeline);
-        Add("Session scratchpad…", ShowScratchpad);
+        Group("Focus interval");
         Add("Custom focus interval…", ShowCustomSprint, breaks.Started is null);
-        Add("Soundscape mixer…", ShowAmbientMixer);
-        Add("Show / hide media controls", ToggleMediaStrip);
-        menu.Items.Add(new Separator());
         foreach (int minutes in new[] { 5, 15, 25, 45, 60 })
         {
             int duration = minutes;
@@ -523,7 +536,15 @@ public partial class MainWindow
                     RefreshSessionIndicators();
             }, breaks.Started is null && sprint.Deadline is null);
         }
+        Group("Sound & reminders");
+        Add("Soundscape mixer…", ShowAmbientMixer);
+        Add("Show / hide media controls", ToggleMediaStrip);
         Add("Spoken focus reminders…", ShowReminderSpeech);
+        Group("Notes & session");
+        Add("Session timeline…", ShowSessionTimeline);
+        Add("Session scratchpad…", ShowScratchpad);
+        Group("Workspace");
+        Add("Reopen closed page", ReopenClosedWebsite, closedWebsites.Count > 0);
         Add("Workspace layout…", ShowLayoutProfiles);
         Add("Resource groups…", ShowResourceGroups);
         Add("Task theme…", ShowTaskPalette);
