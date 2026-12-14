@@ -298,6 +298,11 @@ public partial class MainWindow : Window
     {
         if (activeTask is null)
             return;
+        if (sessionLanding is not null)
+        {
+            ShowView(sessionLanding);
+            return;
+        }
         var primary = new StackPanel();
         var secondary = new StackPanel();
         var panel = WorkspaceDashboard.Section(primary, "Ready to focus", "Choose one useful next action. Planning is optional.");
@@ -429,10 +434,11 @@ public partial class MainWindow : Window
         notesCard.Children.Add(notesActions);
 
         var refreshSessionDetails = BuildDashboardSessionDetails(secondary, true);
-        BuildDashboardPlanning(primary);
+        var refreshPlanning = BuildDashboardPlanning(primary);
         refreshLanding = () =>
         {
             refreshSessionDetails();
+            refreshPlanning();
             int index = companion.NextStepIndex;
             string step = index >= 0 ? companion.Steps[index].Text : "";
             string next = string.IsNullOrWhiteSpace(progress.NextAction) ? step : progress.NextAction;
@@ -476,7 +482,7 @@ public partial class MainWindow : Window
         var resourceSearch = new TextBox { Margin = new Thickness(0, 0, 0, 8), Padding = new Thickness(8, 6, 8, 6) };
         System.Windows.Automation.AutomationProperties.SetName(resourceSearch, "Search task resources");
         resourceCard.Children.Add(resourceSearch);
-        var resourceFilter = new ComboBox { ItemsSource = new[] { "All resources", "Loaded", "Retained", "Not open", "Pinned", "Hidden", "Current" },
+        var resourceFilter = new ComboBox { ItemsSource = new[] { "All resources", "Loaded", "Retained", "Not open", "Pinned", "Hidden", "Last used" },
             SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetName(resourceFilter, "Filter task resources by state");
         resourceCard.Children.Add(resourceFilter);
@@ -489,6 +495,9 @@ public partial class MainWindow : Window
         var extraFilters = new StackPanel();
         extraFilters.Children.Add(visibilityFilter);
         extraFilters.Children.Add(kindFilter);
+        var resourceSort = new ComboBox { ItemsSource = new[] { "Toolbar order", "Name A–Z", "Pinned first" }, SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(resourceSort, "Resource display order");
+        extraFilters.Children.Add(resourceSort);
         var filterExpander = new Expander { Header = "More resource filters", Content = extraFilters, Margin = new Thickness(0, 0, 0, 8) };
         resourceCard.Children.Add(filterExpander);
         var resourceActions = new WrapPanel();
@@ -502,12 +511,12 @@ public partial class MainWindow : Window
             {
                 var entry = row.Entry;
                 bool visible = FocusDashboardTools.Matches(resourceFilter.SelectedIndex, visibilityFilter.SelectedIndex,
-                    kindFilter.SelectedIndex, entry.IsOpen, entry.IsRetained, entry.IsPinned, entry.IsHidden, entry.IsCurrent, entry.Kind) &&
+                    kindFilter.SelectedIndex, entry.IsOpen, entry.IsRetained, entry.IsPinned, entry.IsHidden, ReferenceEquals(entry.Button, DashboardResumeTarget()), entry.Kind) &&
                     FocusCompanion.ResourceSearchMatches(entry.Label, resourceSearch.Text);
                 row.Shortcut.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
                 if (visible) shown++;
             }
-            int additionalFilters = (visibilityFilter.SelectedIndex > 0 ? 1 : 0) + (kindFilter.SelectedIndex > 0 ? 1 : 0);
+            int additionalFilters = (visibilityFilter.SelectedIndex > 0 ? 1 : 0) + (kindFilter.SelectedIndex > 0 ? 1 : 0) + (resourceSort.SelectedIndex > 0 ? 1 : 0);
             filterExpander.Header = additionalFilters > 0 ? $"More resource filters ({additionalFilters} active)" : "More resource filters";
             resourceCount.Text = resourceRows.Count == 0 ? "No configured resources. You can work directly on this task." :
                 shown == 0 ? "No matching resources. Clear filters or change the search." :
@@ -519,6 +528,7 @@ public partial class MainWindow : Window
             resourceFilter.SelectedIndex = 0;
             visibilityFilter.SelectedIndex = 0;
             kindFilter.SelectedIndex = 0;
+            resourceSort.SelectedIndex = 0;
             resourceSearch.Focus();
         });
         var manage = WorkspacePicker.Action(resourceActions, "Manage tabs…", "List", () => TabManager_Click(this, new RoutedEventArgs()));
@@ -530,6 +540,7 @@ public partial class MainWindow : Window
         resourceFilter.SelectionChanged += (_, _) => FilterResources();
         visibilityFilter.SelectionChanged += (_, _) => FilterResources();
         kindFilter.SelectionChanged += (_, _) => FilterResources();
+        resourceSort.SelectionChanged += (_, _) => refreshLandingResources?.Invoke();
         resourceSearch.PreviewKeyDown += (_, args) =>
         {
             if (args.Key == Key.Escape && resourceSearch.Text.Length > 0)
@@ -570,7 +581,14 @@ public partial class MainWindow : Window
         {
             resourceList.Children.Clear();
             resourceRows.Clear();
-            foreach (var entry in TabEntries())
+            var entries = TabEntries();
+            IEnumerable<WorkspaceTabManager.Entry> ordered = resourceSort.SelectedIndex switch
+            {
+                1 => entries.OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase),
+                2 => entries.OrderByDescending(entry => entry.IsPinned),
+                _ => entries
+            };
+            foreach (var entry in ordered)
             {
                 var tool = entry.Button;
                 var shortcut = new Button { ToolTip = entry.Detail, HorizontalContentAlignment = HorizontalAlignment.Stretch,
@@ -717,11 +735,12 @@ public partial class MainWindow : Window
         Add(navigation, "Session timeline…", ShowSessionTimeline);
         Add(navigation, "Soundscape mixer…", ShowAmbientMixer);
         Add(navigation, "Media controls", ToggleMediaStrip);
-        BuildDashboardPlanning(secondary);
+        var refreshPlanning = BuildDashboardPlanning(secondary);
         var refreshSessionDetails = BuildDashboardSessionDetails(secondary, false);
         refreshDesk = () =>
         {
             refreshSessionDetails();
+            refreshPlanning();
             TimeSpan elapsed = session.Elapsed;
             TimeSpan nonBreak = elapsed - breaks.TotalAt(elapsed);
             bool onBreak = breaks.Started is not null;
@@ -2784,6 +2803,8 @@ public partial class MainWindow : Window
         if (view is Apps nextApplication)
             nextApplication.ActivateView();
         UpdateToolbarSelection(view);
+        if (sessionLanding is not null && ReferenceEquals(view, sessionLanding))
+            refreshLandingResources?.Invoke();
         ApplyCompactLayout();
         RefreshSessionIndicators();
         // The host handles initial desktop stacking. Do not queue foreground activation:

@@ -69,6 +69,12 @@ Test these first using disposable work and a harmless app.
 
 ## 5. Interface, themes and accessibility
 
+- [ ] Find actions on wide/narrow windows: filter by name, category and availability, cancel, select exact hidden/retained resources, reject stale actions and verify no launch on search. Check keyboard selection, Enter and recovery.
+- [ ] Return to cached Task home after switching resources; check filters, sort, Last used, updated task instructions, reflow and new-session reset. Sorting must not reorder the toolbar.
+- [ ] Focus queue: mark done/reopen, duplicate with unchecked status, edit completed blocks without clearing marks, select next unfinished, reject completed block start, dashboard remaining minutes and explicit action only.
+- [ ] History: search task/outcome, filter checkpoints, navigate past 200 records, clamp pages when filtered, retain selected ID on refresh, distinguish matching/all totals, report read failure, verify delete confirmation applies to all.
+- [ ] Preview all sixteen added light, dark and twilight palettes, test font fallback, actual contrast and high contrast.
+
 - [ ] Dashboard quick sprint: start on Task home, switch to Focus desk, take/resume a break, return home, dismiss/cancel, test custom duration and session change. Verify one shared clock, disabled start during running/break, no automatic launch and no exit/restriction effects. Toggle Show clock; elapsed summary hides, explicit home sprint remains available. Verify mixer/media shortcuts and existing keyboard recovery.
 - [ ] Combine resource state, toolbar visibility, type and text; check current, retained, hidden pinned, empty results, active filter count, Clear filters, Up/Down/Home/End, Escape in search and explicit activation. Verify no toolbar changes from filters.
 - [ ] Focus planning on both dashboards: add/update/remove/reorder blocks, reject blank and invalid durations, save/cancel, reopen within the session, explicitly use a block or start its sprint, reject start on break or while running, retain the selected block after use, and clear queue on task switch. Verify pace calculations, invalid input and no automatic measurement. Apply/cancel reset checkpoints with blank/nonblank fields and existing notes; no loss of existing notebook/parking content or restriction changes. Preview the eight additional palettes in dark/light/twilight and high contrast; confirm font fallback and legibility.

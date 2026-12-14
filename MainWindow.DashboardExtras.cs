@@ -76,15 +76,28 @@ public partial class MainWindow
     }
 
     /// <summary>Adds the same voluntary planning shortcuts to both dashboards.</summary>
-    private void BuildDashboardPlanning(Panel column)
+    private Action BuildDashboardPlanning(Panel column)
     {
         var section = WorkspaceDashboard.Section(column, "Focus planning", "Plan a few small actions, estimate your pace or leave yourself a checkpoint.");
         var actions = new WrapPanel();
         section.Children.Add(actions);
+        var overview = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        section.Children.Insert(section.Children.Count - 1, overview);
         WorkspacePicker.Action(actions, "Focus block queue…", "Tasks", ShowFocusBlocks);
+        var next = WorkspacePicker.Action(actions, "Use next planned action", "Play", UseNextPlannedAction);
+        WorkspacePicker.Action(actions, "Find actions…", "Search", ShowCommandCenter);
         WorkspacePicker.Action(actions, "Pace calculator…", "Info", ShowFocusPace);
         WorkspacePicker.Action(actions, "Reset & checkpoint…", "Refresh", ShowFocusCheckpoint);
         WorkspacePicker.Action(actions, "Session scratchpad…", "Note", ShowScratchpad);
         WorkspacePicker.Action(actions, "Workspace layouts…", "Appearance", ShowLayoutProfiles);
+        return () =>
+        {
+            var pending = focusBlocks.FirstOrDefault(block => !block.Completed);
+            string text = focusBlocks.Length == 0 ? "No planned blocks." :
+                $"{focusBlocks.Count(block => block.Completed)}/{focusBlocks.Length} blocks marked complete · {focusBlocks.Where(block => !block.Completed).Sum(block => (long)block.Minutes)} min planned remaining" +
+                (pending is null ? "" : "\nNext planned: " + pending.Title);
+            if (overview.Text != text) overview.Text = text;
+            next.IsEnabled = pending is not null;
+        };
     }
 }

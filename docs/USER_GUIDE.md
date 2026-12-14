@@ -46,6 +46,10 @@ Use the generic executable picker to search running processes, PATH, Windows App
 
 ## 2. Navigate the workspace
 
+**Find actions…** on the footer (or More on narrow windows) searches built-in commands and exact task resources by category and availability. Select a result and run it explicitly; filtering never launches anything. Task home preserves search, filters and sort within a session, and Last used refers to the surviving resume target rather than the dashboard itself. Name and pinned-first sorting affect only the resource list, not toolbar order.
+
+The focus queue supports explicit completion/reopening, duplication, selecting the next unfinished block and using the next action directly from either dashboard. Remaining minutes are planned estimates, not measured activity. Completed blocks must be reopened before starting them. History offers task/outcome search, checkpoint/finalized filters, 50-record pages and separate matching/all-record totals. Deleting history still deletes all records, not only the filtered page.
+
 | View | Purpose |
 | --- | --- |
 | Configuration | Select tasks and manage application, appearance and session settings. |

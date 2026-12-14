@@ -758,8 +758,15 @@ try
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
 var baselinePalettes = WorkspacePreferences.Palettes.Take(300).ToArray();
-var addedPalettes = WorkspacePreferences.Palettes.Skip(300).ToArray();
-Check(WorkspacePreferences.Palettes.Count == 308 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
+var addedPalettes = WorkspacePreferences.Palettes.Skip(300).Take(8).ToArray();
+var newPalettes = WorkspacePreferences.Palettes.Skip(308).ToArray();
+Check(newPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Winter archive", "Citrus paper", "Sea salt studio", "Orchard paper", "Amethyst stationery", "Cotton drafting board", "Black tea terminal", "Boreal ink", "Ultraviolet laboratory", "Cobalt console", "Cinnamon embers", "Soft lead dusk", "Aegean haze", "Fern ceramic", "Copper vellum", "Wisteria slate" }) &&
+    newPalettes.All(palette => palette.Colors.IsValid), "sixteen additional contrast-qualified palettes");
+Check(FocusDashboardTools.ClampPage(99, 101, 50) == 2 && FocusDashboardTools.ClampPage(3, 0, 50) == 0 &&
+    FocusDashboardTools.ClampPage(-1, 25, 50) == 0, "history pagination boundaries");
+Check(new FocusBlock("Read", 25) is { Completed: false } && (new FocusBlock("Read", 25) with { Completed = true }).Label.Contains("Done"),
+    "focus blocks require explicit completion");
+Check(WorkspacePreferences.Palettes.Count == 324 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
     WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");

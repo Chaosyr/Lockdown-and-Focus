@@ -8,6 +8,17 @@ public partial class MainWindow
     /// <summary>Explicitly accepted work blocks, discarded when the task session ends.</summary>
     private FocusBlock[] focusBlocks = Array.Empty<FocusBlock>();
 
+    /// <summary>Uses the first unfinished block without starting a sprint or marking it complete.</summary>
+    private void UseNextPlannedAction()
+    {
+        if (closing || activeTask is null || focusBlocks.FirstOrDefault(block => !block.Completed) is not { } block)
+            return;
+        progress = progress with { NextAction = block.Title };
+        SaveTaskCheckpoint();
+        SaveHistoryCheckpoint();
+        RefreshSessionIndicators();
+    }
+
     /// <summary>Edits a session-local queue. Selecting a row never starts a timer or alters the task.</summary>
     private void ShowFocusBlocks()
     {
@@ -16,7 +27,8 @@ public partial class MainWindow
         Guid captured = focusSessionId;
         var draft = focusBlocks.ToList();
         var dialog = WriterDialog("Focus block queue", "Plan actions and time budgets for this session. Save the queue, use an action, or explicitly start a sprint. Nothing starts automatically.", out var panel, 680);
-        var list = new ListBox { DisplayMemberPath = nameof(FocusBlock.Label), MinHeight = 110, MaxHeight = 260 };
+        var list = new ListBox { MinHeight = 110, MaxHeight = 260 };
+        WorkspacePicker.Describe(list, nameof(FocusBlock.Title), nameof(FocusBlock.Label));
         System.Windows.Automation.AutomationProperties.SetName(list, "Planned focus blocks");
         panel.Children.Add(list);
         var title = PlanningInput(panel, "Action", "", true);
@@ -29,7 +41,7 @@ public partial class MainWindow
         {
             list.ItemsSource = draft.ToArray();
             list.SelectedIndex = index >= 0 && index < draft.Count ? index : -1;
-            status.Text = $"{draft.Count} planned blocks · {draft.Sum(block => (long)block.Minutes)} minutes in total";
+            status.Text = $"{draft.Count(block => block.Completed)}/{draft.Count} marked complete · {draft.Where(block => !block.Completed).Sum(block => (long)block.Minutes)} planned minutes remaining";
         }
         bool ReadBlock(out FocusBlock block)
         {
@@ -57,7 +69,7 @@ public partial class MainWindow
             int index = list.SelectedIndex;
             if (index < 0 || !ReadBlock(out var block))
                 return;
-            draft[index] = block;
+            draft[index] = block with { Completed = draft[index].Completed };
             Refresh(index);
         });
         WorkspacePicker.Action(edits, "Remove selected", "Close", () =>
@@ -67,6 +79,30 @@ public partial class MainWindow
                 return;
             draft.RemoveAt(index);
             Refresh(Math.Min(index, draft.Count - 1));
+        });
+        WorkspacePicker.Action(edits, "Duplicate selected", "Copy", () =>
+        {
+            int index = list.SelectedIndex;
+            if (index < 0) return;
+            draft.Insert(index + 1, draft[index] with { Completed = false });
+            Refresh(index + 1);
+        });
+        WorkspacePicker.Action(edits, "Mark done / reopen", "Check", () =>
+        {
+            int index = list.SelectedIndex;
+            if (index < 0) return;
+            draft[index] = draft[index] with { Completed = !draft[index].Completed };
+            Refresh(index);
+        });
+        WorkspacePicker.Action(edits, "Next unfinished", "Forward", () =>
+        {
+            int index = draft.FindIndex(block => !block.Completed);
+            if (index >= 0)
+            {
+                list.SelectedIndex = index;
+                list.ScrollIntoView(draft[index]);
+            }
+            else status.Text = "No unfinished blocks.";
         });
         void Move(int direction)
         {
@@ -86,6 +122,11 @@ public partial class MainWindow
             if (list.SelectedItem is not FocusBlock block)
             {
                 status.Text = "Select a planned block first.";
+                return;
+            }
+            if (block.Completed)
+            {
+                status.Text = "Reopen the completed block before using it.";
                 return;
             }
             if (startTimer && (breaks.Started is not null || sprint.IsRunning(session.Elapsed - breaks.TotalAt(session.Elapsed))))

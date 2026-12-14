@@ -36,6 +36,15 @@ internal static class FocusDashboardTools
         return stateMatches && visibilityMatches && kindMatches;
     }
 
+    /// <summary>Matches recorded task and outcome without inspecting notebook text or activity.</summary>
+    internal static bool HistoryMatches(FocusSessionRecord record, string query, int state) =>
+        (state switch { 1 => record.Outcome == FocusSessionRecord.InProgress, 2 => record.Outcome != FocusSessionRecord.InProgress, _ => true }) &&
+        FocusCompanion.ResourceSearchMatches(record.Task + " " + record.Outcome, query);
+
+    /// <summary>Clamps a zero-based results page, including empty results.</summary>
+    internal static int ClampPage(int page, int count, int size) =>
+        Math.Clamp(page, 0, Math.Max(0, (Math.Max(0, count) - 1) / Math.Max(1, size)));
+
     /// <summary>Validates a manually planned block without creating a timer or measuring activity.</summary>
     internal static bool TryBlock(string title, string minutes, out FocusBlock block)
     {
@@ -66,5 +75,8 @@ internal static class FocusDashboardTools
 internal sealed record FocusBlock(string Title, int Minutes)
 {
     /// <summary>Readable display label for the local queue.</summary>
-    public string Label => $"{Minutes} min · {Title}";
+    public string Label => $"{(Completed ? "Done" : "Planned")} · {Minutes} min";
+
+    /// <summary>Explicitly marked completion, never inferred from the timer.</summary>
+    public bool Completed { get; init; }
 }

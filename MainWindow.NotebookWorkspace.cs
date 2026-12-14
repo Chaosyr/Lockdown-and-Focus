@@ -505,6 +505,7 @@ public partial class MainWindow
         ParkDistractionButton.Visibility = active && workspacePreferences.ShowQuickCapture && !dashboard && !narrow ? Visibility.Visible : Visibility.Collapsed;
         QuickDecrementButton.Visibility = active && progress.Target > 0 && !dashboard && !narrow ? Visibility.Visible : Visibility.Collapsed;
         MoreFocusButton.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
+        CommandCenterButton.Visibility = active && !narrow ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>Exposes secondary actions and session utilities without hiding emergency exit or changing restrictions.</summary>
@@ -526,6 +527,7 @@ public partial class MainWindow
             if (section is null) menu.Items.Add(item);
             else section.Items.Add(item);
         }
+        Add("Find actions…", ShowCommandCenter);
         Add("Previous tool", () => PreviousTool_Click(this, new RoutedEventArgs()), PreviousTool() is not null);
         Add("Park distraction…", () => ParkDistraction_Click(this, new RoutedEventArgs()), workspacePreferences.ShowQuickCapture);
         Add("Correct progress (−1)", () => AdjustQuickProgress(-1), progress.Target > 0 && progress.Completed > 0);
@@ -541,6 +543,10 @@ public partial class MainWindow
                     RefreshSessionIndicators();
             }, breaks.Started is null && sprint.Deadline is null);
         }
+        Group("Planning");
+        Add("Focus block queue…", ShowFocusBlocks);
+        Add("Pace calculator…", ShowFocusPace);
+        Add("Reset & checkpoint…", ShowFocusCheckpoint);
         Group("Sound & reminders");
         Add("Soundscape mixer…", ShowAmbientMixer);
         Add("Show / hide media controls", ToggleMediaStrip);

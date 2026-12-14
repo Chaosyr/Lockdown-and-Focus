@@ -7,6 +7,8 @@ namespace Lockdown_and_Focus;
 /// <summary>Reviews and deletes explicitly saved local session summaries.</summary>
 internal sealed class FocusHistoryWindow : Window
 {
+    /// <summary>Stable history identity and displayed text for selection-preserving refreshes.</summary>
+    private sealed record HistoryRow(Guid Id, string Title, string Detail);
     /// <summary>Creates a history viewer without creating new records.</summary>
     /// <param name="store">Local history store.</param>
     /// <param name="current">Current opted-in session, even if a write failed.</param>
@@ -29,6 +31,12 @@ internal sealed class FocusHistoryWindow : Window
             Margin = new Thickness(0, 8, 0, 0) };
         header.Children.Add(totals);
         header.Children.Add(status);
+        var list = new ListBox();
+        WorkspacePicker.Describe(list, nameof(HistoryRow.Title), nameof(HistoryRow.Detail));
+        var search = WorkspacePicker.Search(header, "Filter by task or outcome", list);
+        var state = new ComboBox { ItemsSource = new[] { "All records", "In-progress checkpoints", "Finalized records" }, SelectedIndex = 0 };
+        System.Windows.Automation.AutomationProperties.SetName(state, "History state");
+        header.Children.Add(state);
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         var footer = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
         var clear = new Button { Content = "Delete history…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4) };
@@ -37,47 +45,75 @@ internal sealed class FocusHistoryWindow : Window
         WorkspaceIcons.SetGlyph(close, "Close");
         var refresh = new Button { Content = "Refresh", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4) };
         WorkspaceIcons.SetGlyph(refresh, "Refresh");
+        int page = 0;
+        const int pageSize = 50;
+        var previous = WorkspacePicker.Action(footer, "Previous page", "Back", () => { page--; Render(); });
+        var next = WorkspacePicker.Action(footer, "Next page", "Forward", () => { page++; Render(); });
         footer.Children.Add(refresh);
         footer.Children.Add(clear);
         footer.Children.Add(close);
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
-        var list = new ListBox { HorizontalContentAlignment = HorizontalAlignment.Stretch };
-        WorkspaceDialog.WrapList(list);
         root.Children.Add(WorkspaceDialog.Surface(list, 4));
 
+        FocusSessionRecord[] merged = Array.Empty<FocusSessionRecord>();
+        Guid? liveId = null;
+        int skipped = 0, savedCount = 0;
+        string? readError = null;
+        void Render()
+        {
+            var selected = (list.SelectedItem as HistoryRow)?.Id;
+            var filtered = merged.Where(record => FocusDashboardTools.HistoryMatches(record, search.Text, state.SelectedIndex)).ToArray();
+            page = FocusDashboardTools.ClampPage(page, filtered.Length, pageSize);
+            var visible = filtered.Skip(page * pageSize).Take(pageSize).ToArray();
+            var total = FocusHistoryTotals.Calculate(filtered);
+            var all = FocusHistoryTotals.Calculate(merged);
+            totals.Text = $"Matching elapsed: {FocusHistoryTotals.FormatDuration(total.ElapsedSeconds)} · Non-break: {FocusHistoryTotals.FormatDuration(total.NonBreakSeconds)} · Breaks: {FocusHistoryTotals.FormatDuration(total.BreakSeconds)}" +
+                $"\nAll recorded elapsed: {FocusHistoryTotals.FormatDuration(all.ElapsedSeconds)}";
+            var rows = visible.Select(record => new HistoryRow(record.Id,
+                $"{record.Task} · Started {record.Started.ToLocalTime():g}",
+                $"{(record.Id == liveId ? "Current" : record.Outcome == FocusSessionRecord.InProgress ? "Last checkpoint" : "Ended")} {record.Ended.ToLocalTime():g}\n" +
+                $"Elapsed {FocusHistoryTotals.FormatDuration(record.ElapsedSeconds)} · Breaks {record.BreakCount} ({FocusHistoryTotals.FormatDuration(record.BreakSeconds)})\n" +
+                $"Progress {record.Completed}/{record.Target} {record.Unit} · Checklist {record.CompletedSteps}/{record.Steps} · {record.DisplayOutcome(record.Id == liveId ? true : record.Outcome == FocusSessionRecord.InProgress ? record.OwnerAlive() : null)}")).ToArray();
+            if (list.ItemsSource is not HistoryRow[] existing || !existing.SequenceEqual(rows))
+            {
+                list.ItemsSource = rows;
+                list.SelectedItem = rows.FirstOrDefault(row => row.Id == selected);
+            }
+            previous.IsEnabled = page > 0;
+            next.IsEnabled = (long)(page + 1) * pageSize < filtered.Length;
+            int first = filtered.Length == 0 ? 0 : page * pageSize + 1;
+            status.Text = $"{savedCount} saved sessions · {first}–{page * pageSize + visible.Length} of {filtered.Length} matching ({merged.Length} total) · {skipped} unreadable files skipped." +
+                "\nTotals exclude unrecorded time. Delete history applies to all records." +
+                (liveId is null ? "" : "\nCurrent opted-in session included once.") +
+                (readError is null ? "" : "\n" + readError) +
+                (error() is { } problem ? "\n" + problem : "") +
+                (merged.Length == 0 ? "\nNo recorded sessions yet. Enable recording in Focus tools." : "");
+        }
         void Refresh()
         {
             try
             {
-                var (records, skipped) = store.ReadAll();
+                var (records, unreadable) = store.ReadAll();
                 var live = current();
-                var merged = FocusHistoryTotals.Merge(records, live);
-                var visible = merged.Take(200).ToArray();
-                var total = FocusHistoryTotals.Calculate(merged);
-                totals.Text = $"Recorded elapsed: {FocusHistoryTotals.FormatDuration(total.ElapsedSeconds)} · Non-break: {FocusHistoryTotals.FormatDuration(total.NonBreakSeconds)} · Breaks: {FocusHistoryTotals.FormatDuration(total.BreakSeconds)}";
-                list.ItemsSource = visible.Select(record =>
-                    $"{record.Task} · Started {record.Started.ToLocalTime():g}\n" +
-                    $"{(record.Id == live?.Id ? "Current" : record.Outcome == FocusSessionRecord.InProgress ? "Last checkpoint" : "Ended")} {record.Ended.ToLocalTime():g}\n" +
-                    $"Elapsed {FocusHistoryTotals.FormatDuration(record.ElapsedSeconds)} · Breaks {record.BreakCount} ({FocusHistoryTotals.FormatDuration(record.BreakSeconds)})\n" +
-                    $"Progress {record.Completed}/{record.Target} {record.Unit} · Checklist {record.CompletedSteps}/{record.Steps} · {record.DisplayOutcome(record.Id == live?.Id ? true : record.Outcome == FocusSessionRecord.InProgress ? record.OwnerAlive() : null)}").ToArray();
-                int savedCount = records.Select(record => record.Id).Distinct().Count();
-                status.Text = $"{savedCount} saved sessions; {visible.Length} of {merged.Length} recorded sessions shown. {skipped} unreadable files skipped. History stays on this device." +
-                    "\nTotals include all readable recorded sessions, not time between sessions or unrecorded activity." +
-                    (live is null ? "" : "\nCurrent session included once; saved checkpoints are updated every 30 seconds.") +
-                    (error() is { } problem ? "\n" + problem : "") +
-                    (visible.Length == 0 ? "\nNo recorded sessions yet. Enable recording under Focus tools > Breaks & history." : "");
+                liveId = live?.Id;
+                merged = FocusHistoryTotals.Merge(records, live);
+                skipped = unreadable;
+                savedCount = records.Select(record => record.Id).Distinct().Count();
+                readError = null;
             }
             catch (Exception exception)
             {
-                totals.Text = "Recorded totals unavailable.";
-                status.Text = "Could not read history: " + exception.Message;
+                readError = "Could not refresh history; showing last readable snapshot: " + exception.Message;
             }
+            Render();
         }
+        search.TextChanged += (_, _) => { page = 0; Render(); };
+        state.SelectionChanged += (_, _) => { page = 0; Render(); };
         clear.Click += (_, _) =>
         {
             if (!FocusDialog.Confirm(this, "Delete all stored session summaries and stop recording the current session? Reusable checklists will remain. Future-session recording preference is unchanged.", "Delete local history"))
                 return;
-            try { stopRecording(); store.ClearHistory(); Refresh(); }
+            try { stopRecording(); store.ClearHistory(); page = 0; Refresh(); }
             catch (Exception exception) { status.Text = "Could not delete history: " + exception.Message; }
         };
         refresh.Click += (_, _) => Refresh();

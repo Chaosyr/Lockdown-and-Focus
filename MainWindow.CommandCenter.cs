@@ -1,0 +1,145 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+
+namespace Lockdown_and_Focus;
+
+public partial class MainWindow
+{
+    /// <summary>Searchable local action with a live guard and explicit invocation.</summary>
+    private sealed record WorkspaceCommand(string Name, string Category, string Detail, Action Invoke, Func<bool> Available)
+    {
+        /// <summary>Visible category, description and current availability.</summary>
+        public string Summary => Category + " · " + Detail + (Available() ? "" : " · Currently unavailable");
+    }
+
+    /// <summary>Opens the workspace command center from its visible action.</summary>
+    private void CommandCenter_Click(object sender, RoutedEventArgs e) => ShowCommandCenter();
+
+    /// <summary>Searches existing commands and exact tab identities without running them until accepted.</summary>
+    private void ShowCommandCenter()
+    {
+        if (closing || activeTask is null)
+            return;
+        Guid captured = focusSessionId;
+        var commands = new List<WorkspaceCommand>();
+        bool CanStart() => breaks.Started is null && !sprint.IsRunning(session.Elapsed - breaks.TotalAt(session.Elapsed));
+        void Add(string name, string category, string detail, Action invoke, Func<bool>? available = null) =>
+            commands.Add(new WorkspaceCommand(name, category, detail, invoke, available ?? (() => true)));
+        Add("Task home", "Navigate", "Overview and resources", ShowSessionLanding);
+        Add("Focus desk", "Navigate", "Quiet timer and progress", () => FocusDesk_Click(this, new RoutedEventArgs()));
+        Add("Resume last tool", "Navigate", "Return to last resource", ResumeDashboardTool, () => DashboardResumeTarget() is not null);
+        Add("Previous tool", "Navigate", "Previously viewed alternative", () => PreviousTool_Click(this, new RoutedEventArgs()), () => PreviousTool() is not null);
+        Add("Manage tabs", "Navigate", "Search, hide, pin and reorder", () => ShowTabManager());
+        Add("Open URL", "Navigate", "Enter a website address", PromptWorkspaceUrl);
+        Add("Resource groups", "Navigate", "Browse grouped tools", ShowResourceGroups);
+        Add("Reopen closed page", "Navigate", "Restore temporary website", ReopenClosedWebsite, () => closedWebsites.Count > 0);
+        Add("Set next action", "Plan", "Edit immediate objective", () => EditNextAction_Click(this, new RoutedEventArgs()));
+        Add("Focus block queue", "Plan", "Plan, order and mark blocks", ShowFocusBlocks);
+        Add("Pace calculator", "Plan", "Estimate units per hour", ShowFocusPace);
+        Add("Reset and checkpoint", "Plan", "Reorient, park distractions and append note", ShowFocusCheckpoint);
+        Add("Intention and stopping point", "Plan", "Define satisfactory stopping point", () => OpenFocusTools(FocusToolsPage.Intention));
+        Add("Numerical goal", "Progress", "Edit recorded units and target", () => OpenFocusTools(FocusToolsPage.Progress));
+        Add("Checklist", "Progress", "Edit and check steps", () => OpenFocusTools(FocusToolsPage.Checklist));
+        Add("Complete next checklist step", "Progress", "Explicitly record one step", () => QuickStep_Click(this, new RoutedEventArgs()), () => companion.NextStepIndex >= 0);
+        Add("Undo checklist step", "Progress", "Correct last quick completion", () => UndoStep_Click(this, new RoutedEventArgs()), () => undoStepIndex >= 0);
+        Add("Take or resume break", "Timers", "Toggle voluntary break", () => Break_Click(this, new RoutedEventArgs()));
+        Add("Custom focus interval", "Timers", "Start a voluntary sprint", ShowCustomSprint, CanStart);
+        foreach (int duration in new[] { 5, 10, 15, 25, 45, 60 })
+            Add($"Start {duration} minute sprint", "Timers", "Pause during recorded breaks", () =>
+            {
+                if (CanStart() && sprint.TryStart(session.Elapsed - breaks.TotalAt(session.Elapsed), duration))
+                {
+                    RecordTimeline($"Optional {duration} minute sprint started");
+                    RefreshSessionIndicators();
+                }
+            }, CanStart);
+        Add("Cancel or dismiss sprint", "Timers", "Clear optional interval", () => { sprint.Clear(); RefreshSessionIndicators(); }, () => sprint.Deadline is not null);
+        Add("Break and check-in settings", "Timers", "Edit reminders", () => OpenFocusTools(FocusToolsPage.BreaksAndHistory));
+        Add("Notebook sidebar", "Notes", "Show or hide work notes", () => ParkThought_Click(this, new RoutedEventArgs()));
+        Add("Add notebook note", "Notes", "Append to active page", () => CaptureThought(false));
+        Add("Park distraction", "Notes", "Capture a later item", () => CaptureThought(true));
+        Add("Parking lot", "Notes", "Review distractions", () => OpenFocusTools(FocusToolsPage.ParkingLot));
+        Add("Session scratchpad", "Notes", "Temporary session text", ShowScratchpad);
+        Add("Resume note", "Notes", "Prepare future-session handoff", () => OpenFocusTools(FocusToolsPage.ResumeNote));
+        Add("Session timeline", "Review", "Explicit session events", ShowSessionTimeline);
+        Add("Local history", "Review", "Opted-in session records", () => History_Click(this, new RoutedEventArgs()));
+        Add("Soundscape mixer", "Audio", "Mix local ambience", ShowAmbientMixer);
+        Add("Media controls", "Audio", "Show or hide playback controls", ToggleMediaStrip);
+        Add("Spoken reminders", "Audio", "Configure optional speech", ShowReminderSpeech);
+        Add("Workspace layout", "Appearance", "Reading, writing, research and coding layouts", ShowLayoutProfiles);
+        Add("Task theme", "Appearance", "Choose task-only palette", ShowTaskPalette);
+        Add("Global theme", "Appearance", "Choose global appearance", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Theme));
+        Add("Visual comfort", "Appearance", "Adjust optional reading tint", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Comfort));
+        Add("Sizing and spacing", "Appearance", "Adjust dimensions", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Sizing));
+        Add("Visibility settings", "Appearance", "Choose optional workspace elements", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Visibility));
+        Add("Toggle compact view", "Appearance", "Change workspace density", () => Compact_Click(this, new RoutedEventArgs()));
+        foreach (var entry in TabEntries())
+        {
+            var exact = entry.Button;
+            Add(entry.Name, "Resources", entry.Summary + "\n" + entry.Detail,
+                () => exact.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, exact)), () => WhitelistIcons.Children.Contains(exact));
+        }
+
+        var dialog = new Window { Title = "Find workspace actions", Width = 760, Height = 620, MinWidth = 360, MinHeight = 320 };
+        var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+        var header = WorkspaceDialog.Heading("Find workspace actions", "Search", "Search actions and resources, then explicitly run a selected result.");
+        var results = new ListBox();
+        WorkspacePicker.Describe(results, nameof(WorkspaceCommand.Name), nameof(WorkspaceCommand.Summary));
+        var search = WorkspacePicker.Search(header, "Search actions and resources", results);
+        var category = new ComboBox { ItemsSource = new[] { "All categories" }.Concat(commands.Select(item => item.Category).Distinct()).ToArray(),
+            SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6) };
+        System.Windows.Automation.AutomationProperties.SetName(category, "Action category");
+        header.Children.Add(category);
+        var available = new CheckBox { Content = "Show available actions only", IsChecked = true, Margin = new Thickness(0, 0, 0, 6) };
+        header.Children.Add(available);
+        var count = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        header.Children.Add(count);
+        root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
+        var footer = WorkspaceDialog.Actions();
+        WorkspaceCommand? chosen = null;
+        void Accept()
+        {
+            if (results.SelectedItem is not WorkspaceCommand command || !command.Available())
+                return;
+            chosen = command;
+            dialog.DialogResult = true;
+        }
+        var run = WorkspacePicker.Action(footer, "Run selected", "Play", Accept);
+        WorkspacePicker.Action(footer, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
+        root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
+        root.Children.Add(WorkspaceDialog.Surface(results, 4));
+        void UpdateRun() => run.IsEnabled = results.SelectedItem is WorkspaceCommand selected && selected.Available();
+        void Refresh()
+        {
+            var previous = results.SelectedItem as WorkspaceCommand;
+            string? group = category.SelectedIndex > 0 ? category.SelectedItem as string : null;
+            var matches = commands.Where(command => (group is null || command.Category == group) &&
+                (available.IsChecked != true || command.Available()) &&
+                FocusCompanion.ResourceSearchMatches(command.Name + " " + command.Summary, search.Text)).ToArray();
+            results.ItemsSource = matches;
+            results.SelectedItem = previous is not null && matches.Contains(previous) ? previous : null;
+            count.Text = matches.Length == 0 ? "No matching actions. Change the search or category." : $"{matches.Length} of {commands.Count} actions";
+            UpdateRun();
+        }
+        search.TextChanged += (_, _) => Refresh();
+        category.SelectionChanged += (_, _) => Refresh();
+        available.Checked += (_, _) => Refresh();
+        available.Unchecked += (_, _) => Refresh();
+        results.SelectionChanged += (_, _) => UpdateRun();
+        results.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key != Key.Enter) return;
+            Accept();
+            args.Handled = true;
+        };
+        dialog.Content = root;
+        dialog.Loaded += (_, _) => search.Focus();
+        Refresh();
+        if (WorkspaceDialog.Show(dialog, this) == true && !closing && activeTask is not null && captured == focusSessionId && chosen is not null)
+        {
+            if (chosen.Available()) chosen.Invoke();
+            else Status.Text = "That action is no longer available. Open Find actions to refresh.";
+        }
+    }
+}
