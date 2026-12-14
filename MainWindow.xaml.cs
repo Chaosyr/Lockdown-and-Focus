@@ -144,7 +144,9 @@ public partial class MainWindow : Window
         Resources["WorkspaceTabHeight"] = (double)Math.Max(30, workspacePreferences.IconSize + 2 * workspacePreferences.TabVerticalSpacing + 2);
         Resources["WorkspaceIconSize"] = (double)workspacePreferences.IconSize;
         Resources["WorkspaceIconVisibility"] = workspacePreferences.ShowIcons ? Visibility.Visible : Visibility.Collapsed;
-        foreach (var child in WorkspaceFooter.Children)
+        FooterEmergency.FontSize = workspacePreferences.FooterSize;
+        Status.FontSize = workspacePreferences.FooterSize;
+        foreach (var child in FooterActions.Children)
         {
             if (child is Control control) control.FontSize = workspacePreferences.FooterSize;
             else if (child is TextBlock text) text.FontSize = workspacePreferences.FooterSize;
@@ -321,7 +323,8 @@ public partial class MainWindow : Window
     private void RefreshWorkspacePalette()
     {
         bool highContrast = SystemParameters.HighContrast;
-        SolidColorBrush Brush(string color) => new((Color)ColorConverter.ConvertFromString(color));
+        SolidColorBrush Brush(string color) => new(Color.FromRgb(Convert.ToByte(color.Substring(1, 2), 16),
+            Convert.ToByte(color.Substring(3, 2), 16), Convert.ToByte(color.Substring(5, 2), 16)));
         Resources["WorkspaceHeaderBrush"] = highContrast ? SystemColors.WindowBrush : Brush(workspacePreferences.Background);
         Resources["WorkspaceToolbarBrush"] = highContrast ? SystemColors.WindowBrush : Brush(workspacePreferences.Toolbar);
         Resources["WorkspaceTextBrush"] = highContrast ? SystemColors.WindowTextBrush : Brush(workspacePreferences.TextColor);

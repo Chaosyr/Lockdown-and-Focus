@@ -96,16 +96,20 @@
             </WrapPanel>
         </StackPanel>
         <DockPanel x:Name="WorkspaceFooter" DockPanel.Dock="Bottom" Margin="16,10,16,16" TextElement.Foreground="{DynamicResource WorkspaceTextBrush}">
-            <Button DockPanel.Dock="Right" Content="Emergency exit…" Click="EmergencyExit_Click" Margin="8,0,0,0"
+            <Button x:Name="FooterEmergency" DockPanel.Dock="Right" VerticalAlignment="Top" Content="Emergency exit…" Click="EmergencyExit_Click" Margin="8,0,0,0"
                     Padding="12,6" ToolTip="Open a task-independent typed emergency exit prompt. Windows recovery remains available."/>
-            <Button x:Name="CloseTabButton" DockPanel.Dock="Right" Content="Close current tab" Click="CloseTab_Click"
-                    Padding="12,6" Margin="8,0,0,0" IsEnabled="False"/>
-            <Button x:Name="BreakButton" DockPanel.Dock="Right" Content="Take a break" Click="Break_Click" Padding="12,6" Margin="8,0,0,0" IsEnabled="False" ToolTip="Start or end a voluntary break."/>
-            <Button x:Name="ParkThoughtButton" DockPanel.Dock="Right" Content="Park thought…" Click="ParkThought_Click" Padding="8,6" Margin="8,0,0,0" Visibility="Collapsed"/>
-            <Button x:Name="ProgressButton" DockPanel.Dock="Right" Content="Focus tools…" Click="Progress_Click" Padding="12,6" Margin="8,0,0,0" IsEnabled="False" ToolTip="Progress, checklist, parked thoughts, breaks and history preferences."/>
-            <Button x:Name="QuickProgressButton" DockPanel.Dock="Right" Content="+1" Click="QuickProgress_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,0,0" ToolTip="Record one completed unit without opening a dialog."/>
-            <TextBlock x:Name="SessionTime" DockPanel.Dock="Right" Text="No active session" VerticalAlignment="Center" Margin="8,0"/>
-            <TextBlock x:Name="Status" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+            <StackPanel>
+                <WrapPanel x:Name="FooterActions" HorizontalAlignment="Right">
+            <Button x:Name="CloseTabButton" Content="Close current tab" Click="CloseTab_Click"
+                    Padding="12,6" Margin="4,0,4,4" IsEnabled="False"/>
+            <Button x:Name="BreakButton" Content="Take a break" Click="Break_Click" Padding="12,6" Margin="4,0,4,4" IsEnabled="False" ToolTip="Start or end a voluntary break."/>
+            <Button x:Name="ParkThoughtButton" Content="Park thought…" Click="ParkThought_Click" Padding="8,6" Margin="4,0,4,4" Visibility="Collapsed"/>
+            <Button x:Name="ProgressButton" Content="Focus tools…" Click="Progress_Click" Padding="12,6" Margin="4,0,4,4" IsEnabled="False" ToolTip="Progress, checklist, parked thoughts, breaks and history preferences."/>
+            <Button x:Name="QuickProgressButton" Content="+1" Click="QuickProgress_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Record one completed unit without opening a dialog."/>
+            <TextBlock x:Name="SessionTime" Text="No active session" VerticalAlignment="Center" Margin="8,0"/>
+                </WrapPanel>
+                <TextBlock x:Name="Status" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+            </StackPanel>
         </DockPanel>
         <ContentControl x:Name="MainContentFrame" Margin="16" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
     </DockPanel>

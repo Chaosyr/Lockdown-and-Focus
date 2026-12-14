@@ -206,7 +206,8 @@ internal sealed class WorkspacePreferencesWindow : Window
     /// <summary>Creates a brush from an already validated RGB color.</summary>
     /// <param name="value">Opaque hex color.</param>
     /// <returns>Sample brush.</returns>
-    private static SolidColorBrush Brush(string value) => new((Color)ColorConverter.ConvertFromString(value));
+    private static SolidColorBrush Brush(string value) => new(Color.FromRgb(Convert.ToByte(value.Substring(1, 2), 16),
+        Convert.ToByte(value.Substring(3, 2), 16), Convert.ToByte(value.Substring(5, 2), 16)));
 
     /// <summary>Allows settings to scroll on small displays.</summary>
     /// <param name="content">Settings group.</param>

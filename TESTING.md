@@ -54,3 +54,5 @@ Run the application on Windows with the .NET 10 SDK and WebView2 Runtime. No che
 - Check quick thought capture, cancel, capacity errors, step completion/undo, full checklist editing, task reset, and Resume last tool after Configuration, including closed and detached native views.
 
 - Check theme presets, custom RGB values, invalid color and low contrast rejection, legacy settings JSON, saved custom values, reset and cancellation. Verify existing and newly created tab sizes/icons update, including long tab lists, high contrast, narrow displays and large font settings. Confirm emergency exit remains visible and no task resets occur.
+
+- At the smallest supported window width and largest footer font size, verify footer actions wrap and the separately docked emergency exit stays accessible. Verify custom color parsing and high-contrast override.
