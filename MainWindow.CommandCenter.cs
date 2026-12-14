@@ -33,7 +33,8 @@ public partial class MainWindow
         Add("Manage tabs", "Navigate", "Search, hide, pin and reorder", () => ShowTabManager());
         Add("Open URL", "Navigate", "Enter a website address", PromptWorkspaceUrl);
         Add("Resource groups", "Navigate", "Browse grouped tools", ShowResourceGroups);
-        Add("Reopen closed page", "Navigate", "Restore temporary website", ReopenClosedWebsite, () => closedWebsites.Count > 0);
+        Add("Reopen closed page", "Navigate", "Restore most recent temporary website", ReopenClosedWebsite, () => closedWebsites.Count > 0);
+        Add("Recently closed websites", "Navigate", "Choose a session-local closed website", ShowRecentlyClosed, () => closedWebsites.Count > 0);
         Add("Set next action", "Plan", "Edit immediate objective", () => EditNextAction_Click(this, new RoutedEventArgs()));
         Add("Focus block queue", "Plan", "Plan, order and mark blocks", ShowFocusBlocks);
         Add("Pace calculator", "Plan", "Estimate units per hour", ShowFocusPace);
@@ -57,6 +58,7 @@ public partial class MainWindow
         Add("Cancel or dismiss sprint", "Timers", "Clear optional interval", () => { sprint.Clear(); RefreshSessionIndicators(); }, () => sprint.Deadline is not null);
         Add("Break and check-in settings", "Timers", "Edit reminders", () => OpenFocusTools(FocusToolsPage.BreaksAndHistory));
         Add("Notebook sidebar", "Notes", "Show or hide work notes", () => ParkThought_Click(this, new RoutedEventArgs()));
+        Add("Find notebook pages", "Notes", "Search page titles or literal Markdown content", ShowNotebookPageFinder);
         Add("Add notebook note", "Notes", "Append to active page", () => CaptureThought(false));
         Add("Park distraction", "Notes", "Capture a later item", () => CaptureThought(true));
         Add("Parking lot", "Notes", "Review distractions", () => OpenFocusTools(FocusToolsPage.ParkingLot));
@@ -116,7 +118,8 @@ public partial class MainWindow
             string? group = category.SelectedIndex > 0 ? category.SelectedItem as string : null;
             var matches = commands.Where(command => (group is null || command.Category == group) &&
                 (available.IsChecked != true || command.Available()) &&
-                FocusCompanion.ResourceSearchMatches(command.Name + " " + command.Summary, search.Text)).ToArray();
+                FocusDashboardTools.CommandRank(command.Name, command.Summary, search.Text) != int.MaxValue)
+                .OrderBy(command => FocusDashboardTools.CommandRank(command.Name, command.Summary, search.Text)).ToArray();
             results.ItemsSource = matches;
             results.SelectedItem = previous is not null && matches.Contains(previous) ? previous : null;
             count.Text = matches.Length == 0 ? "No matching actions. Change the search or category." : $"{matches.Length} of {commands.Count} actions";
@@ -127,6 +130,12 @@ public partial class MainWindow
         available.Checked += (_, _) => Refresh();
         available.Unchecked += (_, _) => Refresh();
         results.SelectionChanged += (_, _) => UpdateRun();
+        results.MouseDoubleClick += (_, _) =>
+        {
+            if (results.SelectedItem is WorkspaceCommand && results.InputHitTest(Mouse.GetPosition(results)) is DependencyObject hit &&
+                ItemsControl.ContainerFromElement(results, hit) is ListBoxItem)
+                Accept();
+        };
         results.PreviewKeyDown += (_, args) =>
         {
             if (args.Key != Key.Enter) return;

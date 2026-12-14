@@ -114,6 +114,7 @@ public partial class MainWindow
             item.Click += (_, _) => action();
             menu.Items.Add(item);
         }
+        Add("Find notebook pages…", ShowNotebookPageFinder);
         Add("New page…", () => EditNotebookPageName(false));
         Add("Rename active page…", () => EditNotebookPageName(true), ActiveNotebookPageId != Guid.Empty);
         Add("Delete active page…", DeleteNotebookPage, ActiveNotebookPageId != Guid.Empty);
@@ -383,19 +384,47 @@ public partial class MainWindow
     {
         if (activeTask is null || closing)
             return;
-        var dialog = new Window { Title = "Session timeline", Width = 560, Height = 430, MinWidth = 320, MinHeight = 260 };
+        var dialog = new Window { Title = "Session timeline", Width = 680, Height = 520, MinWidth = 320, MinHeight = 300 };
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
-        root.Children.Add(WorkspaceDialog.Band(WorkspaceDialog.Heading("Session timeline", "History",
-            "Recent explicit progress and break events in this session, not observed activity. Cleared when the session ends."), Dock.Top));
-        var done = new Button { Content = "Done", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding };
-        var actions = WorkspaceDialog.Actions();
-        WorkspaceIcons.SetGlyph(done, "Check");
-        actions.Children.Add(done);
-        root.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
-        var list = new ListBox { ItemsSource = sessionTimeline.ToArray() };
+        var header = WorkspaceDialog.Heading("Session timeline", "History",
+            "Recent explicit progress and break events in this session, not observed activity. Cleared when the session ends.");
+        var list = new ListBox { SelectionMode = SelectionMode.Extended };
         WorkspaceDialog.WrapList(list);
+        var search = WorkspacePicker.Search(header, "Search events", list);
+        var newest = new CheckBox { Content = "Newest first", Margin = new Thickness(0, 0, 0, 8) };
+        header.Children.Add(newest);
+        var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        header.Children.Add(status);
+        root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
+        var actions = WorkspaceDialog.Actions();
+        void CopyEvents(IEnumerable<string> events)
+        {
+            string text = string.Join(Environment.NewLine, events);
+            if (text.Length == 0) return;
+            try { Clipboard.SetText(text); status.Text = "Copied explicit timeline events."; }
+            catch (Exception exception) { status.Text = "Could not copy events: " + exception.Message; }
+        }
+        var copySelected = WorkspacePicker.Action(actions, "Copy selected", "Copy", () => CopyEvents(list.Items.Cast<string>().Where(item => list.SelectedItems.Contains(item))));
+        var copyShown = WorkspacePicker.Action(actions, "Copy shown", "Copy", () => CopyEvents(list.Items.Cast<string>()));
+        WorkspacePicker.Action(actions, "Done", "Check", () => dialog.DialogResult = false).IsCancel = true;
+        root.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
         root.Children.Add(WorkspaceDialog.Surface(list, 4));
+        void Refresh()
+        {
+            IEnumerable<string> events = sessionTimeline.Where(item => FocusCompanion.ResourceSearchMatches(item, search.Text));
+            if (newest.IsChecked == true) events = events.Reverse();
+            var visible = events.ToArray();
+            list.ItemsSource = visible;
+            status.Text = visible.Length == 0 ? "No matching explicit events." : $"{visible.Length} of {sessionTimeline.Count} events";
+            copyShown.IsEnabled = visible.Length > 0;
+            copySelected.IsEnabled = false;
+        }
+        list.SelectionChanged += (_, _) => copySelected.IsEnabled = list.SelectedItems.Count > 0;
+        search.TextChanged += (_, _) => Refresh();
+        newest.Checked += (_, _) => Refresh();
+        newest.Unchecked += (_, _) => Refresh();
         dialog.Content = root;
+        Refresh();
         WorkspaceDialog.Show(dialog, this);
     }
 
@@ -527,7 +556,8 @@ public partial class MainWindow
             if (section is null) menu.Items.Add(item);
             else section.Items.Add(item);
         }
-        Add("Find actions…", ShowCommandCenter);
+        Add("Find actions… (Ctrl+Shift+F2)", ShowCommandCenter);
+        Add("Find notebook pages…", ShowNotebookPageFinder);
         Add("Previous tool", () => PreviousTool_Click(this, new RoutedEventArgs()), PreviousTool() is not null);
         Add("Park distraction…", () => ParkDistraction_Click(this, new RoutedEventArgs()), workspacePreferences.ShowQuickCapture);
         Add("Correct progress (−1)", () => AdjustQuickProgress(-1), progress.Target > 0 && progress.Completed > 0);
@@ -556,6 +586,7 @@ public partial class MainWindow
         Add("Session scratchpad…", ShowScratchpad);
         Group("Workspace");
         Add("Reopen closed page", ReopenClosedWebsite, closedWebsites.Count > 0);
+        Add("Recently closed websites…", ShowRecentlyClosed, closedWebsites.Count > 0);
         Add("Workspace layout…", ShowLayoutProfiles);
         Add("Resource groups…", ShowResourceGroups);
         Add("Task theme…", ShowTaskPalette);

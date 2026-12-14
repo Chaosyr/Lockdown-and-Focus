@@ -69,6 +69,11 @@ Test these first using disposable work and a harmless app.
 
 ## 5. Interface, themes and accessibility
 
+- [ ] Theme tax: each new twelve-preset batch contains 3 Light, 3 Dark, 3 Twilight dawn and 3 Twilight dusk, with valid text/accent contrast, unique identities and optional local font roles. Check all new cards and saved theme compatibility.
+- [ ] Command ranking: exact names, prefixes, words and descriptions; Ctrl+Shift+F2 only while the workspace receives WPF input, no emergency shortcut changes; Escape clears nonempty shared searches, Enter/double click require a selected result.
+- [ ] Find notebook pages with duplicate titles, long manuscripts, empty query, literal source with mixed case, missing match, split panes and closed sidebar. Verify exact identity, first match, selection revalidation and no source edits. Search titles live; content scan only on explicit Search.
+- [ ] Recently closed chooser: identical names/addresses, filtering, cancellation, failed navigation, changed snapshot, successful exact reopen. Timeline search, sorting, selected/visible copy, empty result and clipboard failure.
+
 - [ ] Find actions on wide/narrow windows: filter by name, category and availability, cancel, select exact hidden/retained resources, reject stale actions and verify no launch on search. Check keyboard selection, Enter and recovery.
 - [ ] Return to cached Task home after switching resources; check filters, sort, Last used, exact group (including a removed group), keyboard focus preservation, updated task instructions, reflow and new-session reset. Sorting must not reorder the toolbar.
 - [ ] Focus queue: mark done/reopen, duplicate with unchecked status, edit completed blocks without clearing marks, select next unfinished, reject completed block start, dashboard remaining minutes and explicit action only.
@@ -119,7 +124,7 @@ Test these first using disposable work and a harmless app.
 - [ ] Task home, Focus desk and Configuration at 1920×1080, 640 DIP and either side of 920-DIP breakpoint; reflow preserves controls/state. Long objectives/instructions, empty/many resources, wrapping, scrolling, no clipping. Check dashboard duplicate controls return on ordinary tool views.
 - [ ] Compact/Full across startup, Configuration, dashboards and tools; current toggle versus saved new-session default; Save/Cancel/reset; no session or embedding reset. Long status/next-action tooltip; footer at largest font and narrow width retains emergency access. Goal-only/checklist-only/both/empty progress strip.
 - [ ] All settings and Focus Tools tabs via direct entry points; responsive live preview above/below 840 DIP, resize without draft loss, high DPI, small work area, focus, Escape, Save/Cancel, validation. Shared dialog surfaces and native pickers/confirmations remain accessible.
-- [ ] All 324 palette tiles across bounded 24-card pages, twenty categories, mixed-case search, category+query, zero results, Clear filters, keyboard navigation. Hidden selected tile still retains draft. Existing preset recognized by six RGB values, custom edits recognized, invalid/low contrast rejected, reset colors only/revert preserve typography/behavior, full reset, restart persistence.
+- [ ] All 336 palette tiles across bounded 24-card pages, twenty categories, mixed-case search, category+query, zero results, Clear filters, keyboard navigation. Hidden selected tile still retains draft. Existing preset recognized by six RGB values, custom edits recognized, invalid/low contrast rejected, reset colors only/revert preserve typography/behavior, full reset, restart persistence.
 - [ ] Researcher 21 entries (S01–S19, Mega Project and Appendices); exact six-role mapping; no changes to original source colours.
 - [ ] Windows high contrast, palette inheritance, text/icon contrast, native Fluent controls, custom sizes and adaptive instructions: short text at configured size, long text fits to minimum then wraps, auto-fit off, minimum above compact cap, DPI changes. Code-rendered previews are not WPF runtime evidence.
 

@@ -88,6 +88,7 @@ public partial class MainWindow
         WorkspacePicker.Action(actions, "Focus block queue…", "Tasks", ShowFocusBlocks);
         var next = WorkspacePicker.Action(actions, "Use next planned action", "Play", UseNextPlannedAction);
         WorkspacePicker.Action(actions, "Find actions…", "Search", ShowCommandCenter);
+        WorkspacePicker.Action(actions, "Find notebook pages…", "Search", ShowNotebookPageFinder);
         WorkspacePicker.Action(actions, "Pace calculator…", "Info", ShowFocusPace);
         WorkspacePicker.Action(actions, "Reset & checkpoint…", "Refresh", ShowFocusCheckpoint);
         WorkspacePicker.Action(actions, "Session scratchpad…", "Note", ShowScratchpad);

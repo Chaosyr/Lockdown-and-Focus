@@ -49,8 +49,19 @@ internal static class WorkspacePicker
         panel.Children.Add(row);
         search.PreviewKeyDown += (_, args) =>
         {
+            if (args.Key == Key.Escape && search.Text.Length > 0)
+            {
+                search.Clear();
+                args.Handled = true;
+                return;
+            }
             if (args.Key != Key.Enter && args.Key != Key.Down) return;
-            if (results.Items.Count > 0) results.Focus();
+            if (results.Items.Count > 0)
+            {
+                results.Focus();
+                if (results.SelectedIndex >= 0)
+                    results.ScrollIntoView(results.SelectedItem);
+            }
             args.Handled = true;
         };
         return search;

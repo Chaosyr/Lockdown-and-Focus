@@ -36,6 +36,30 @@ internal static class FocusDashboardTools
         return stateMatches && visibilityMatches && kindMatches;
     }
 
+    /// <summary>Ranks a matching command by exact name, prefix, name words, then supporting details.</summary>
+    internal static int CommandRank(string name, string detail, string query)
+    {
+        string term = query.Trim();
+        if (term.Length == 0) return 0;
+        if (string.Equals(name, term, StringComparison.OrdinalIgnoreCase)) return 0;
+        if (name.StartsWith(term, StringComparison.OrdinalIgnoreCase)) return 1;
+        if (FocusCompanion.ResourceSearchMatches(name, term)) return 2;
+        return FocusCompanion.ResourceSearchMatches(name + " " + detail, term) ? 3 : int.MaxValue;
+    }
+
+    /// <summary>Finds the first literal occurrence in a page, without editing or normalizing its source.</summary>
+    internal static int PageMatch(string text, string query, bool matchCase) =>
+        query.Length == 0 ? -1 : text.IndexOf(query, matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Returns a bounded display-only excerpt around a verified source match.</summary>
+    internal static string MatchExcerpt(string text, int offset, int length)
+    {
+        if (offset < 0 || offset >= text.Length || length <= 0) return "";
+        int first = Math.Max(0, offset - 45);
+        int end = (int)Math.Min(text.Length, Math.Min((long)offset + length + 45, (long)first + 180));
+        return (first > 0 ? "…" : "") + text[first..end].Replace('\r', ' ').Replace('\n', ' ') + (end < text.Length ? "…" : "");
+    }
+
     /// <summary>Matches the exact group identity, including the ungrouped empty identity.</summary>
     internal static bool GroupMatches(string? selected, string actual) =>
         selected is null || string.Equals(selected, actual, StringComparison.Ordinal);

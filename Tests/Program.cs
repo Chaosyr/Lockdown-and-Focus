@@ -759,9 +759,18 @@ try
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
 var baselinePalettes = WorkspacePreferences.Palettes.Take(300).ToArray();
 var addedPalettes = WorkspacePreferences.Palettes.Skip(300).Take(8).ToArray();
-var newPalettes = WorkspacePreferences.Palettes.Skip(308).ToArray();
+var newPalettes = WorkspacePreferences.Palettes.Skip(308).Take(16).ToArray();
 Check(newPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Winter archive", "Citrus paper", "Sea salt studio", "Orchard paper", "Amethyst stationery", "Cotton drafting board", "Black tea terminal", "Boreal ink", "Ultraviolet laboratory", "Cobalt console", "Cinnamon embers", "Soft lead dusk", "Aegean haze", "Fern ceramic", "Copper vellum", "Wisteria slate" }) &&
     newPalettes.All(palette => palette.Colors.IsValid), "sixteen additional contrast-qualified palettes");
+Check(FocusDashboardTools.CommandRank("Focus desk", "Navigate", "focus desk") == 0 &&
+    FocusDashboardTools.CommandRank("Focus desk", "Navigate", "focus") == 1 &&
+    FocusDashboardTools.CommandRank("Desk focus", "Navigate", "focus desk") == 2 &&
+    FocusDashboardTools.CommandRank("Desk", "Focus", "focus") == 3 &&
+    FocusDashboardTools.CommandRank("Desk", "Navigate", "unknown") == int.MaxValue, "command relevance ordering");
+Check(FocusDashboardTools.PageMatch("First FOCUS", "focus", false) == 6 &&
+    FocusDashboardTools.PageMatch("First FOCUS", "focus", true) == -1 &&
+    FocusDashboardTools.PageMatch("text", "", false) == -1 &&
+    FocusDashboardTools.MatchExcerpt("a\r\nb", 3, 1) == "a  b", "literal notebook search and display excerpt");
 Check(FocusDashboardTools.GroupMatches(null, "Work") && FocusDashboardTools.GroupMatches("", "") &&
     !FocusDashboardTools.GroupMatches("", "Work") && !FocusDashboardTools.GroupMatches("Work", "work"),
     "dashboard exact group matching");
@@ -769,7 +778,15 @@ Check(FocusDashboardTools.ClampPage(99, 101, 50) == 2 && FocusDashboardTools.Cla
     FocusDashboardTools.ClampPage(-1, 25, 50) == 0, "history pagination boundaries");
 Check(new FocusBlock("Read", 25) is { Completed: false } && (new FocusBlock("Read", 25) with { Completed = true }).Label.Contains("Done"),
     "focus blocks require explicit completion");
-Check(WorkspacePreferences.Palettes.Count == 324 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
+var taxedPalettes = WorkspacePreferences.Palettes.Skip(324).ToArray();
+Check(taxedPalettes.Length >= 12 && taxedPalettes.Length % 12 == 0, "theme tax requires complete twelve-preset batches");
+foreach (var batch in taxedPalettes.Chunk(12))
+    Check(batch.Count(item => item.Colors.PaletteAppearance == "Light") == 3 &&
+        batch.Count(item => item.Colors.PaletteAppearance == "Dark") == 3 &&
+        batch.Count(item => item.Colors.PaletteAppearance == "Twilight" && item.Colors.UsesLightControls) == 3 &&
+        batch.Count(item => item.Colors.PaletteAppearance == "Twilight" && !item.Colors.UsesLightControls) == 3 &&
+        batch.All(item => item.Colors.IsValid), "balanced contrast-qualified theme tax batch");
+Check(WorkspacePreferences.Palettes.Count >= 336 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
     WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");

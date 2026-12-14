@@ -169,6 +169,12 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 EmergencyExit();
             }
+            else if (!closing && activeTask is not null && e.Key == Key.F2 &&
+                Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
+            {
+                e.Handled = true;
+                if (!e.IsRepeat) ShowCommandCenter();
+            }
         };
         timer.Tick += (_, _) =>
         {
