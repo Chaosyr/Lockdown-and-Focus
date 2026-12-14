@@ -1374,8 +1374,8 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Checks whether an exact document identity is already represented by a session tab.</summary>
-    internal bool HasTrackedApplication(RunningApplications.Entry entry) =>
-        tabs.Values.Select(tab => tab.View).OfType<Apps>().Any(app => app.TracksWindow(entry));
+    internal bool HasTrackedApplication(RunningApplications.Entry entry, Apps? except = null) =>
+        tabs.Values.Select(tab => tab.View).OfType<Apps>().Any(app => !ReferenceEquals(app, except) && app.TracksWindow(entry));
 
     /// <summary>Refreshes a native document tooltip and its temporary tab label after a caption change.</summary>
     internal void UpdateApplicationCaption(Apps application, string name, bool additional)

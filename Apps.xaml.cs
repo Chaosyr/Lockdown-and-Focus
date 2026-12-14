@@ -708,9 +708,18 @@ public partial class Apps : UserControl, IDisposable
                 }
                 if (handle != IntPtr.Zero && (mode != ApplicationPresentationMode.NativeEmbedding || host.IsReady))
                 {
-                    // All modes share exact executable, process creation and individual HWND validation.
-                    if (!RunningApplications.IsCandidate(handle, launched.Id))
-                        continue;
+                    // Revalidate the exact frame at the point of presentation, not just when selected.
+                    var entry = new RunningApplications.Entry(launched.Id, processStarted, resourceTitle, handle);
+                    if (!RunningApplications.IsDocumentCandidate(entry, path))
+                    {
+                        Status.Text = "The selected window is not an enabled independent document. Finish any native dialog or select a compatible window, then retry.";
+                        return;
+                    }
+                    if (Window.GetWindow(this) is MainWindow owner && owner.HasTrackedApplication(entry, this))
+                    {
+                        Status.Text = "This document already belongs to another workspace tab. Select that tab instead.";
+                        return;
+                    }
                     preferredWindow = handle;
                     switch (mode)
                     {
