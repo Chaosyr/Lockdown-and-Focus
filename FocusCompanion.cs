@@ -541,13 +541,22 @@ internal sealed record FocusTaskCheckpoint(FocusProgress Progress, FocusStep[] S
 /// <param name="Target">Configured target or temporary URL/executable.</param>
 /// <param name="Open">Whether the entry represented an opened view.</param>
 /// <param name="Address">Last restorable browser address, if present.</param>
-internal sealed record RetainedWorkspaceTab(string Kind, string Name, string Target, bool Open, string? Address = null)
+/// <param name="Width">Optional explicit toolbar width in device-independent pixels.</param>
+internal sealed record RetainedWorkspaceTab(string Kind, string Name, string Target, bool Open, string? Address = null, double? Width = null)
 {
+    /// <summary>Minimum explicit tab width.</summary>
+    internal const double MinimumWidth = 96;
+    /// <summary>Maximum explicit tab width.</summary>
+    internal const double MaximumWidth = 640;
+    /// <summary>Maximum automatic tab width.</summary>
+    internal const double AutomaticMaximumWidth = 260;
+
     /// <summary>Whether the entry belongs to the current task configuration rather than a temporary tab.</summary>
     internal bool Configured => Kind == "configured";
     /// <summary>Validates supported targets and bounded local text without creating a view.</summary>
     internal bool IsValid => !string.IsNullOrWhiteSpace(Name) && Name.Length <= 8192 &&
         !string.IsNullOrWhiteSpace(Target) && Target.Length <= 65536 &&
+        (Width is null || Width.Value >= MinimumWidth && Width.Value <= MaximumWidth) &&
         (Kind switch
         {
             "configured" => RestorableAddress(Target) || IsExecutable(Target),

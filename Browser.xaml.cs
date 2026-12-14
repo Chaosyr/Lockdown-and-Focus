@@ -23,6 +23,10 @@ public partial class Browser : UserControl, IDisposable
     internal string RetainedAddress => Address.Text;
     /// <summary>Whether this view has been disposed.</summary>
     private bool disposed;
+    /// <summary>Generation guarding asynchronous favicon reads against later navigation.</summary>
+    private int faviconRevision;
+    /// <summary>Origin of the currently displayed icon.</summary>
+    private string? faviconOrigin;
     /// <summary>Whether the current engine has accepted Chromium auto-dark emulation.</summary>
     private bool? nativeDarkSupported;
     /// <summary>Whether forced dark rendering is enabled for this tab.</summary>
@@ -106,15 +110,24 @@ public partial class Browser : UserControl, IDisposable
                 Status.Text = "Unsupported navigation protocol. Use a normal HTTP(S) website.";
             }
         };
-        core.SourceChanged += (_, _) => Address.Text = core.Source;
+        core.SourceChanged += (_, _) =>
+        {
+            Address.Text = core.Source;
+            RefreshRetainedIcon();
+        };
+        core.FaviconChanged += (_, _) => _ = RefreshFaviconAsync();
         core.HistoryChanged += (_, _) => UpdateNavigation();
         core.DocumentTitleChanged += (_, _) => Title.Text = core.DocumentTitle;
         core.NavigationCompleted += async (_, args) =>
         {
             Status.Text = args.IsSuccess ? "" : "Navigation failed: " + args.WebErrorStatus;
             UpdateNavigation();
-            if (args.IsSuccess && nativeDarkSupported == false)
-                await ApplyFallbackDark();
+            if (args.IsSuccess)
+            {
+                _ = RefreshFaviconAsync();
+                if (nativeDarkSupported == false)
+                    await ApplyFallbackDark();
+            }
         };
         core.NewWindowRequested += async (_, args) =>
         {
@@ -155,6 +168,48 @@ public partial class Browser : UserControl, IDisposable
             Browse.Source = new Uri(startAddress);
         else if (startAddress is not null && FocusTasks.TryWebUri(startAddress, out Uri? uri))
             Browse.Source = uri!;
+    }
+
+    /// <summary>Refreshes the local cached icon immediately when the page origin changes.</summary>
+    private void RefreshRetainedIcon()
+    {
+        if (disposed)
+            return;
+        string? origin = WebsiteIconCache.Origin(RetainedAddress);
+        if (origin == faviconOrigin)
+            return;
+        faviconOrigin = origin;
+        faviconRevision++;
+        owner.UpdateWebsiteIcon(this, WebsiteIconCache.Read(RetainedAddress));
+    }
+
+    /// <summary>Reads the favicon downloaded by WebView2 without a separate network request.</summary>
+    private async Task RefreshFaviconAsync()
+    {
+        int revision = ++faviconRevision;
+        try
+        {
+            if (disposed || Browse.CoreWebView2 is not { } core)
+                return;
+            string address = core.Source;
+            string? origin = WebsiteIconCache.Origin(address);
+            if (origin is null || string.IsNullOrEmpty(core.FaviconUri))
+                return;
+            string favicon = core.FaviconUri;
+            using Stream stream = await core.GetFaviconAsync(CoreWebView2FaviconImageFormat.Png);
+            if (disposed || revision != faviconRevision || core.Source != address || core.FaviconUri != favicon)
+                return;
+            var image = WebsiteIconCache.Store(address, stream);
+            if (image is not null)
+            {
+                faviconOrigin = origin;
+                owner.UpdateWebsiteIcon(this, image);
+            }
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine("Website icon unavailable: " + exception.Message);
+        }
     }
 
     /// <summary>

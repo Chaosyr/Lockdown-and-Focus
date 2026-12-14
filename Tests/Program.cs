@@ -415,3 +415,9 @@ Check(ToolbarScrollMath.LowWord(0x0032ff9cL) == -100 && ToolbarScrollMath.HighWo
 Check(ToolbarScrollMath.Distance(30) == 12 && ToolbarScrollMath.Distance(-120) == -48, "partial wheel distance and direction");
 Check(ToolbarScrollMath.Offset(10, -48, 200) == 0 && ToolbarScrollMath.Offset(190, 48, 200) == 200, "horizontal scroll bounded at edges");
 Check(ToolbarScrollMath.Offset(50, ToolbarScrollMath.Distance(15), 200) == 56 && ToolbarScrollMath.Offset(0, 48, 0) == 0, "fractional delta and nonoverflow behavior");
+
+var tabSizing = new RetainedWorkspaceTab("web", "Citation", "https://example.com/", true);
+Check(tabSizing.IsValid && tabSizing.Width is null, "automatic tab width default");
+Check((tabSizing with { Width = 96 }).IsValid && (tabSizing with { Width = 640 }).IsValid, "valid tab width bounds");
+Check(!(tabSizing with { Width = 95 }).IsValid && !(tabSizing with { Width = 641 }).IsValid && !(tabSizing with { Width = double.NaN }).IsValid, "invalid widths rejected");
+Check(System.Text.Json.JsonSerializer.Deserialize<RetainedWorkspaceTab>(System.Text.Json.JsonSerializer.Serialize(tabSizing with { Width = 312 }))?.Width == 312, "explicit width round trip");

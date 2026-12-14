@@ -179,3 +179,8 @@ Historical details and exact earlier investigation requests remain available in 
 ### Retained resume action compilation correction (December 14, 2026)
 
 Owner supplied a Rider Release build log using SDK 11.0.100-rc.3 targeting .NET 10: CS0136 in MainWindow.xaml.cs line 299, one error and zero warnings. The retained-tab pattern variable conflicted with the existing live resume button local. Renamed it to savedResumeTarget, checked that the saved entry remains open when clicked, and show the retained resume action only when there is no live last tool to avoid duplicate resume buttons. NETSDK1057 is an informational preview-SDK message. Rebuild and verify both lazy and live resume paths; independent compilation has not been executed here.
+
+### Website icons and tab widths (Windows verification pending)
+
+- [ ] Open configured sites and popups with distinct favicons; navigate between origins, change favicon dynamically, close during retrieval, test fallback, malformed/oversized icon and cache failure. Restart and verify previously observed origin icons on lazy retained tabs. No independent network requests. Verify icon size/visibility and Task home shortcuts.
+- [ ] Drag a tab's right separator to resize (96–640 DIP), check title ellipsis, cancellation, double-click automatic sizing (max 260 DIP), reorder, overflow scroll, retention across restart and older descriptors without width. No navigation or reload. Pure descriptor regression cases added; Windows build/runtime pending.

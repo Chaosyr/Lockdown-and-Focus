@@ -440,7 +440,7 @@ public partial class MainWindow : Window
                     var shortcut = new Button { Content = name, ToolTip = tool.ToolTip, FontSize = 18, HorizontalContentAlignment = HorizontalAlignment.Left,
                         Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 0, 0, 8) };
                     var resource = new StackPanel { Orientation = Orientation.Horizontal };
-                    var source = (tool.Content as StackPanel)?.Children.OfType<Image>().FirstOrDefault()?.Source;
+                    var source = (tool.Content as Grid)?.Children.OfType<Image>().FirstOrDefault()?.Source;
                     string target = tool.ToolTip as string ?? "";
                     resource.Children.Add(WorkspaceIcons.Resource(source, FocusTasks.TryWebUri(target, out _) || target == "about:blank"));
                     resource.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
@@ -1439,12 +1439,40 @@ public partial class MainWindow : Window
     /// <returns>Keyboard-accessible toolbar button.</returns>
     private Button CreateToolButton(string name, string? iconPath, string target)
     {
-        var panel = new StackPanel { Orientation = Orientation.Horizontal };
-        panel.Children.Add(WorkspaceIcons.Resource(ToolIcons.Read(iconPath), FocusTasks.TryWebUri(target, out _) || target == "about:blank"));
-        panel.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
-        var button = new Button { Content = panel, Style = (Style)FindResource("WorkspaceTabButton"), ToolTip = target };
+        bool website = FocusTasks.TryWebUri(target, out _) || target == "about:blank";
+        var panel = new Grid();
+        panel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        panel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        panel.Children.Add(WorkspaceIcons.Resource(website ? WebsiteIconCache.Read(target) ?? ToolIcons.Read(iconPath) : ToolIcons.Read(iconPath), website));
+        var label = new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        Grid.SetColumn(label, 1);
+        panel.Children.Add(label);
+        var button = new Button { Content = panel, Style = (Style)FindResource("WorkspaceTabButton"), ToolTip = target,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch, MaxWidth = RetainedWorkspaceTab.AutomaticMaximumWidth };
         System.Windows.Automation.AutomationProperties.SetName(button, name);
         return button;
+    }
+
+    /// <summary>Updates the existing browser button with the page favicon or configured fallback.</summary>
+    internal void UpdateWebsiteIcon(Browser browser, ImageSource? image)
+    {
+        if (closing || activeTask is null)
+            return;
+        var entry = tabs.Values.FirstOrDefault(item => ReferenceEquals(item.View, browser));
+        if (entry.Button?.Content is not Grid panel || panel.Children.Count != 2)
+            return;
+        panel.Children.RemoveAt(0);
+        panel.Children.Insert(0, WorkspaceIcons.Resource(image ?? ToolIcons.Read(activeTask.BrowserIcon), true));
+        refreshLandingResources?.Invoke();
+    }
+
+    /// <summary>Applies an explicit bounded width or restores automatic title sizing.</summary>
+    private static void ApplyTabWidth(Button button, double? width)
+    {
+        button.MaxWidth = width.HasValue ? RetainedWorkspaceTab.MaximumWidth : RetainedWorkspaceTab.AutomaticMaximumWidth;
+        button.Width = width.HasValue
+            ? Math.Clamp(width.Value, RetainedWorkspaceTab.MinimumWidth, RetainedWorkspaceTab.MaximumWidth)
+            : double.NaN;
     }
 
     /// <summary>Creates a labeled built-in tool using the same icon preferences as configured tools.</summary>
@@ -1460,8 +1488,50 @@ public partial class MainWindow : Window
     /// <param name="button">Tool or temporary browser tab.</param>
     private void AddToolTab(Button button)
     {
-        var separator = new Border { Width = 1, Height = 16, Margin = new Thickness(5, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center };
-        separator.SetResourceReference(Border.BackgroundProperty, "WorkspaceSeparatorBrush");
+        var separator = new Border { Width = 11, VerticalAlignment = VerticalAlignment.Stretch };
+        var grip = new System.Windows.Controls.Primitives.Thumb
+        {
+            Cursor = Cursors.SizeWE, Focusable = false,
+            ToolTip = "Drag to resize the tab on the left. Double-click to fit its title."
+        };
+        var surface = new FrameworkElementFactory(typeof(Grid));
+        surface.SetValue(Panel.BackgroundProperty, Brushes.Transparent);
+        var line = new FrameworkElementFactory(typeof(Border));
+        line.SetValue(FrameworkElement.WidthProperty, 1.0);
+        line.SetValue(FrameworkElement.HeightProperty, 16.0);
+        line.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+        line.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+        line.SetResourceReference(Border.BackgroundProperty, "WorkspaceSeparatorBrush");
+        surface.AppendChild(line);
+        grip.Template = new ControlTemplate(typeof(System.Windows.Controls.Primitives.Thumb)) { VisualTree = surface };
+        separator.Child = grip;
+        double? previousWidth = null;
+        grip.DragStarted += (_, _) =>
+        {
+            previousWidth = double.IsNaN(button.Width) ? null : button.Width;
+            ApplyTabWidth(button, button.ActualWidth);
+        };
+        grip.DragDelta += (_, args) =>
+        {
+            if (WhitelistIcons.Children.Contains(button))
+                ApplyTabWidth(button, button.Width + args.HorizontalChange);
+        };
+        grip.DragCompleted += (_, args) =>
+        {
+            if (args.Canceled)
+                ApplyTabWidth(button, previousWidth);
+            SaveRetainedTabs();
+        };
+        grip.PreviewMouseLeftButtonDown += (_, args) =>
+        {
+            if (args.ClickCount != 2)
+                return;
+            args.Handled = true;
+            ApplyTabWidth(button, null);
+            SaveRetainedTabs();
+        };
+        if (retainedTabs.TryGetValue(button, out var descriptor))
+            ApplyTabWidth(button, descriptor.Width);
         WhitelistIcons.Children.Add(button);
         WhitelistIcons.Children.Add(separator);
         toolbarOrder.Attach(button);
@@ -1661,7 +1731,7 @@ public partial class MainWindow : Window
                     if (!string.IsNullOrWhiteSpace(name) && name.Length <= 8192)
                         descriptor = descriptor with { Name = name };
                 }
-                retainedTabs[button] = descriptor;
+                retainedTabs[button] = descriptor with { Width = double.IsNaN(button.Width) ? null : button.Width };
             }
             int last = Array.IndexOf(buttons, retainedResumeButton);
             if (last >= 0 && !retainedTabs[buttons[last]].Open)
@@ -1685,8 +1755,11 @@ public partial class MainWindow : Window
     private Button AddRetainedTool(FocusTool tool, RetainedWorkspaceTab descriptor)
     {
         var button = CreateToolButton(descriptor.Name, tool.IsWebsite ? activeTask?.BrowserIcon : tool.Target, tool.Target);
-        if (!descriptor.Configured)
-            button.MaxWidth = 260;
+        if (tool.IsWebsite && descriptor.Address is { } address && button.Content is Grid iconPanel && WebsiteIconCache.Read(address) is { } cached)
+        {
+            iconPanel.Children.RemoveAt(0);
+            iconPanel.Children.Insert(0, WorkspaceIcons.Resource(cached, true));
+        }
         string key = Guid.NewGuid().ToString("N");
         retainedTabs.Add(button, descriptor);
         button.Click += (_, _) => OpenTool(key, tool, button);
@@ -1748,7 +1821,7 @@ public partial class MainWindow : Window
         if (entry.Button is null)
             return;
         entry.Button.ToolTip = name;
-        if (additional && entry.Button.Content is StackPanel panel && panel.Children.OfType<TextBlock>().LastOrDefault() is { } label)
+        if (additional && entry.Button.Content is Grid panel && panel.Children.OfType<TextBlock>().LastOrDefault() is { } label)
         {
             label.Text = name;
             System.Windows.Automation.AutomationProperties.SetName(entry.Button, name);
@@ -1787,7 +1860,7 @@ public partial class MainWindow : Window
         {
             application.InitializeAdditionalWindow(entry, title);
             button = CreateToolButton(name, path, path);
-            button.MaxWidth = 260;
+
             button.ToolTip = name;
             button.Click += (_, _) => ShowView(application);
             tabs.Add(key, (application, button));
@@ -1858,7 +1931,7 @@ public partial class MainWindow : Window
         var popup = new Browser(this, address.AbsoluteUri, address.Host, temporary: true);
         string key = Guid.NewGuid().ToString("N");
         var button = CreateToolButton(address.Host, activeTask.BrowserIcon, address.AbsoluteUri);
-        button.MaxWidth = 240;
+
         button.Click += (_, _) => ShowView(popup);
         tabs.Add(key, (popup, button));
         retainedTabs[button] = new RetainedWorkspaceTab("web", address.Host, address.AbsoluteUri, true, address.AbsoluteUri);
@@ -1885,7 +1958,7 @@ public partial class MainWindow : Window
             void UpdateTitle()
             {
                 string title = string.IsNullOrWhiteSpace(core.DocumentTitle) ? "Web link" : core.DocumentTitle;
-                if (button.Content is StackPanel panel && panel.Children.OfType<TextBlock>().LastOrDefault() is { } label)
+                if (button.Content is Grid panel && panel.Children.OfType<TextBlock>().LastOrDefault() is { } label)
                     label.Text = title;
                 System.Windows.Automation.AutomationProperties.SetName(button, title);
             }
@@ -1944,10 +2017,10 @@ public partial class MainWindow : Window
                 string title = popup.Browse.CoreWebView2.DocumentTitle;
                 if (string.IsNullOrWhiteSpace(title))
                     title = "New tab";
-                if (button.Content is StackPanel panel && panel.Children.OfType<TextBlock>().LastOrDefault() is { } label)
+                if (button.Content is Grid panel && panel.Children.OfType<TextBlock>().LastOrDefault() is { } label)
                     label.Text = title;
                 System.Windows.Automation.AutomationProperties.SetName(button, title);
-                button.MaxWidth = 240;
+
             };
         }
         catch (Exception exception)

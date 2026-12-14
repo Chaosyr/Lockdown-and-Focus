@@ -22,13 +22,14 @@
             <Setter Property="Foreground" Value="{DynamicResource WorkspaceTextBrush}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Grid MinHeight="{DynamicResource WorkspaceTabHeight}">
                             <Border x:Name="TabSurface" Background="{TemplateBinding Background}" CornerRadius="3"
                                     Padding="{TemplateBinding Padding}" BorderThickness="1" BorderBrush="Transparent">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" RecognizesAccessKey="True"/>
                             </Border>
                             <Border x:Name="TabUnderline" Height="2" VerticalAlignment="Bottom" Margin="8,0"
                                     Background="{DynamicResource WorkspaceUnderlineBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
