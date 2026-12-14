@@ -89,7 +89,6 @@ internal sealed class WorkspacePreferencesWindow : Window
         tabs.Items.Add(WorkspaceDialog.Page("Sizing & spacing", "Expand", sizes));
         tabs.Items.Add(WorkspaceDialog.Page("Visibility", "Info", visibility));
         var picker = new WorkspacePalettePicker();
-        colors.Children.Add(picker);
         var custom = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
         custom.Children.Add(new TextBlock { Text = "Customize all six workspace colors using #RRGGBB. Windows high contrast takes priority; native Fluent controls and hosted content retain their own appearance.",
             TextWrapping = TextWrapping.Wrap });
@@ -126,7 +125,8 @@ internal sealed class WorkspacePreferencesWindow : Window
         customActions.Children.Add(defaultColors);
         custom.Children.Add(customActions);
         colors.Children.Add(new Expander { Header = "Custom colors", Content = custom, IsExpanded = current.PaletteName() is null,
-            Margin = new Thickness(0, 12, 0, 0) });
+            Margin = new Thickness(0, 0, 0, 12) });
+        colors.Children.Add(picker);
 
         var sliders = new List<Slider>();
         Slider AddSlider(string label, int minimum, int maximum, int value)

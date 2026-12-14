@@ -38,7 +38,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
         categories.SelectedIndex = 0;
         categories.MinWidth = 116;
         categories.Margin = new Thickness(8, 0, 0, 0);
-        categories.ToolTip = "Filter palettes by color family.";
+        categories.ToolTip = "Filter palettes by color family or Researcher collection.";
         System.Windows.Automation.AutomationProperties.SetName(categories, "Theme category");
         DockPanel.SetDock(categories, Dock.Right);
         filters.Children.Add(categories);
@@ -47,6 +47,10 @@ internal sealed class WorkspacePalettePicker : StackPanel
         filters.Children.Add(search);
         Children.Add(new TextBlock { Text = "Search themes / category", Margin = new Thickness(0, 0, 0, 4) });
         Children.Add(filters);
+        var clear = new Button { Content = "Clear filters", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
+        WorkspaceIcons.SetGlyph(clear, "Refresh");
+        clear.Click += (sender, args) => { search.Clear(); categories.SelectedIndex = 0; };
+        Children.Add(clear);
         results.Margin = new Thickness(0, 0, 0, 8);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(results, System.Windows.Automation.AutomationLiveSetting.Polite);
         Children.Add(results);
