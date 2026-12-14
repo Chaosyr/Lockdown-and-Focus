@@ -41,6 +41,8 @@ internal sealed class VirtualWindowPresentation : IDisposable
     private bool regionOpen;
     /// <summary>Whether an unrelated foreground window temporarily suspended the aperture without moving the target.</summary>
     private bool suspended;
+    /// <summary>One pending presentation adjustment following ordinary activation of our own workspace.</summary>
+    private bool workspacePresentationPending;
     private bool disposed;
 
     /// <summary>Aligns one explicitly selected independent window with the workspace presentation area.</summary>
@@ -138,21 +140,37 @@ internal sealed class VirtualWindowPresentation : IDisposable
         workspaceBounds = measured.Workspace;
         OpenRegion(measured.Area, measured.Workspace);
         VerifyOpening(measured.Area, measured.Workspace);
-        // A maximized WPF surface can compose over an otherwise valid region opening.
-        // Place the already verified normal window above our workspace once, without activation,
-        // topmost, ownership or parent changes. No ongoing Z-order enforcement is performed.
-        IntPtr foreground = GetForegroundWindow();
-        if (foreground == workspaceHandle)
-        {
-            if (!SetWindowPos(target, IntPtr.Zero, 0, 0, 0, 0, NoMove | NoSize | NoActivate | NoOwnerZOrder))
-                throw new Win32Exception(Marshal.GetLastPInvokeError());
-            trace("One-time ordinary Z-order presentation requested; no activation.");
-        }
+        PresentAboveWorkspace("Initial alignment");
         VerifyStarting(cancellation);
         VerifyPosition(measured.Area);
         VerifyHitTarget(measured.Area);
         trace("Workspace opening and input target verified; rendered pixels are not inspected.");
+        workspace.Activated += WorkspaceActivated;
         timer.Start();
+    }
+
+    /// <summary>Queues one nonactivating presentation adjustment when the user returns to the workspace.</summary>
+    private void WorkspaceActivated(object? sender, EventArgs args)
+    {
+        if (!disposed && timer.IsEnabled)
+            workspacePresentationPending = true;
+    }
+
+    /// <summary>Keeps a verified aligned target visually above the active workspace without giving it keyboard focus.</summary>
+    /// <param name="reason">Explicit alignment or ordinary workspace activation that caused this single adjustment.</param>
+    /// <remarks>Never called repeatedly to enforce stacking; no activation, size, position, topmost, parent or ownership change.</remarks>
+    private void PresentAboveWorkspace(string reason)
+    {
+        if (GetForegroundWindow() != workspaceHandle)
+            return;
+        if (!regionOpen || !IsNormalTarget() || !CompatibleDpi() || IsTopmost(workspaceHandle) ||
+            ReadBounds(target) != aligned)
+            throw new InvalidOperationException("The selected application is no longer safely aligned.");
+        // Raising the exact normal target once can prevent the maximized WPF surface from
+        // obscuring the aperture when our toolbar takes focus. The foreground remains the workspace.
+        if (!SetWindowPos(target, IntPtr.Zero, 0, 0, 0, 0, NoMove | NoSize | NoActivate | NoOwnerZOrder))
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        trace($"{reason}: one nonactivating ordinary Z-order adjustment; foreground=0x{GetForegroundWindow().ToInt64():X}.");
     }
 
     /// <summary>Checks that the same explicit start is still current after yielding to the dispatcher.</summary>
@@ -263,6 +281,11 @@ internal sealed class VirtualWindowPresentation : IDisposable
         workspaceBounds = measured.Workspace;
         OpenRegion(measured.Area, measured.Workspace);
         VerifyOpening(measured.Area, measured.Workspace);
+        if (workspacePresentationPending)
+        {
+            workspacePresentationPending = false;
+            PresentAboveWorkspace("Workspace activation with layout change");
+        }
         VerifyHitTarget(measured.Area);
         trace("Layout realignment succeeded.");
     }
@@ -348,6 +371,8 @@ internal sealed class VirtualWindowPresentation : IDisposable
                 return;
             }
             IntPtr foreground = GetForegroundWindow();
+            if (foreground != workspaceHandle)
+                workspacePresentationPending = false;
             if (foreground != workspaceHandle && foreground != target)
             {
                 if (!suspended)
@@ -375,14 +400,25 @@ internal sealed class VirtualWindowPresentation : IDisposable
                 }
                 OpenRegion(measured.Area, measured.Workspace);
                 VerifyOpening(measured.Area, measured.Workspace);
-                // Do not demand a synchronous hit test on foreground return: shell overlays may
-                // still be disappearing. No stacking adjustment or focus request is made here.
                 suspended = false;
-                trace("Opening resumed at unchanged verified geometry; no window positioning requested.");
+                // Only returning to the workspace itself permits a single nonactivating
+                // stacking adjustment. Returning to the target needs no adjustment at all.
+                workspacePresentationPending = false;
+                if (foreground == workspaceHandle)
+                    PresentAboveWorkspace("Workspace return after suspension");
+                trace("Opening resumed at unchanged verified geometry; no size, move or focus request.");
                 return;
             }
             if (measured.Area != aligned || measured.Workspace != workspaceBounds)
                 Align();
+            else if (workspacePresentationPending)
+            {
+                workspacePresentationPending = false;
+                VerifyOpening(measured.Area, measured.Workspace);
+                PresentAboveWorkspace("Workspace activation");
+                // Input targeting is observable, but the compositor's pixels are not.
+                VerifyHitTarget(measured.Area);
+            }
         }
         catch (Exception exception)
         {
@@ -415,6 +451,8 @@ internal sealed class VirtualWindowPresentation : IDisposable
         Trace("Before release");
         CloseRegion();
         workspace.Closing -= WorkspaceClosing;
+        workspace.Activated -= WorkspaceActivated;
+        workspacePresentationPending = false;
         timer.Tick -= CheckAlignment;
 
         // Do not override user moves, minimization, maximization, or a replacement window.

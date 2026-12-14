@@ -498,7 +498,7 @@ public partial class Apps : UserControl, IDisposable
                                 throw;
                             }
                             DetachButton.IsEnabled = true;
-                            Status.Text = "Virtual embedding active. Click the application to interact. Expand controls for settings.";
+                            Status.Text = "Virtual embedding active. Click either surface to interact; expand controls for settings.";
                             break;
                         case ApplicationPresentationMode.DesktopCompatibility:
                             ShowPlaceholder("Application available on the desktop. Use the Windows taskbar or its ordinary window controls.");
