@@ -45,6 +45,7 @@ internal static class NotebookMarkdown
         {
             case Md.HeadingBlock heading:
                 var title = NewParagraph();
+                title.Tag = new NotebookHeadingAnchor(heading.Line);
                 title.FontSize = Math.Max(15, 26 - heading.Level * 2);
                 title.FontWeight = FontWeights.SemiBold;
                 title.FontFamily = WorkspaceFonts.Resolve(fonts.Heading);
@@ -309,3 +310,6 @@ internal static class NotebookMarkdown
         return source[start..Math.Min(source.Length, end + 1)];
     }
 }
+
+/// <summary>Read-only navigation identity for a rendered Markdown heading.</summary>
+internal sealed record NotebookHeadingAnchor(int Line);

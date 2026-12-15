@@ -211,6 +211,7 @@
                             </StackPanel>
                         </MenuItem.Header>
                         <MenuItem local:WorkspaceIcons.Glyph="Settings" Header="Quick settings…" Click="QuickSettingsMenu_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Edit" Header="Keybindings…" Click="Keybindings_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Calendar" Header="Calendar…" Click="LocalClock_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Bell" Header="Notifications" Click="Notification_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Emoji" Header="Emoji and more…" Click="EmojiPicker_Click"/>
@@ -401,7 +402,7 @@
                         <WrapPanel Margin="0,0,0,4">
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Search" Content="Find…" Click="NotebookFind_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Find text in the editable Markdown source."/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" Content="Outline…" Click="NotebookOutline_Click"
-                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Jump to a Markdown heading in the source."/>
+                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Search and jump to headings in source or formatted mode."/>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="Source:" VerticalAlignment="Center" Margin="4,0,4,4"/>
                             <Button local:WorkspaceIcons.Glyph="Minus" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookSmallerButton" Content="A−" Tag="smaller" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease notebook text size" AutomationProperties.Name="Decrease notebook text size"/>
@@ -416,8 +417,11 @@
                             </StackPanel>
                         </WrapPanel>
                         <StackPanel x:Name="NotebookOutlinePanel" Visibility="Collapsed" Margin="0,0,0,6">
-                            <ComboBox x:Name="NotebookOutlineList" MaxDropDownHeight="240" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
-                                      DisplayMemberPath="Label" AutomationProperties.Name="Markdown headings"/>
+                            <TextBox x:Name="NotebookOutlineSearch" TextChanged="NotebookOutlineSearch_Changed" PreviewKeyDown="NotebookOutline_KeyDown"
+                                     AutomationProperties.Name="Search notebook headings" ToolTip="Search heading text, H1–H6 or line number." Margin="0,0,0,4"/>
+                            <ListBox x:Name="NotebookOutlineList" MaxHeight="148" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
+                                     DisplayMemberPath="Label" AutomationProperties.Name="Markdown headings" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                     VirtualizingPanel.ScrollUnit="Pixel" PreviewKeyDown="NotebookOutline_KeyDown" MouseDoubleClick="NotebookOutline_DoubleClick"/>
                             <WrapPanel Margin="0,4,0,0">
                                 <Button local:WorkspaceIcons.Glyph="Forward" Content="Jump" Click="NotebookOutlineJump_Click" Padding="6,2" Margin="0,0,4,4" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"/>
                                 <Button local:WorkspaceIcons.Glyph="Close" Content="Close" Click="NotebookOutline_Click" Padding="6,2" Margin="0,0,4,4" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"/>

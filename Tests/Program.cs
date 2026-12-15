@@ -77,7 +77,15 @@ Check(NotebookMarkup.AppendDraft("first  ", "  second  ") == "first  " + Environ
     NotebookMarkup.DistractionMarkdown("first\n\n- second  ") == "- [ ] Later:" + Environment.NewLine + Environment.NewLine +
         "  first" + Environment.NewLine + "  " + Environment.NewLine + "  - second  ", "Markdown capture retains meaningful whitespace and multiline structure");
 var outline = NotebookMarkdownParser.Outline("# First\r\n\r\n\x60\x60\x60\r\n# Not heading\r\n\x60\x60\x60\r\n\r\nSecond\r\n------");
-Check(outline.Length == 2 && outline[0].Line == 0 && outline[1].Line == 6 && outline[1].Level == 2, "outline includes setext and excludes fenced code");
+Check(outline.Length == 2 && outline[0].Line == 0 && outline[1].Line == 6 && outline[1].Level == 2 &&
+    outline[0].Text == "First" && outline[1].Text == "Second", "outline includes setext, readable labels and excludes fenced code");
+var richOutline = NotebookMarkdownParser.Outline("# **Chapter** [Five](https://example.org) \x60Code\x60 &amp; text\r\n## Second\r\n> # Quoted");
+Check(richOutline.Length == 2 && richOutline[0].Text == "Chapter Five Code & text" &&
+    NotebookMarkdownParser.FilterOutline(richOutline, "chapter five").Length == 1 &&
+    NotebookMarkdownParser.FilterOutline(richOutline, "h2 second").Length == 1 &&
+    NotebookMarkdownParser.FilterOutline(richOutline, "missing").Length == 0 &&
+    NotebookMarkdownParser.OutlineLineOffset("a\r\nb\rc\n", 2) == 5 &&
+    NotebookMarkdownParser.OutlineLineOffset("a\r\nb\rc\n", 3) == 7, "outline readable inline labels, filtering and original line offsets");
 var intent = FocusCompanion.Empty with { Intention = "Read", DefinitionOfDone = "Finish chapter" };
 Check(FocusCompanion.NeedsSeriesPlan(null) && !FocusCompanion.NeedsSeriesPlan("Finish") &&
     FocusCompanion.ValidSessionPlan("Read", "Finish") && !FocusCompanion.ValidSessionPlan(" ", "Finish") &&
@@ -950,7 +958,7 @@ Check(balancingTax.Count(item => item.Colors.PalettePhase == "Light") == 3 &&
     balancingTax.Count(item => item.Colors.PalettePhase == "Twilight dawn") == 3 &&
     balancingTax.Count(item => item.Colors.PalettePhase == "Twilight dusk") == 3 &&
     balancingTax.All(item => item.Colors.IsValid), "one-time balancing theme tax");
-Check(WorkspacePreferences.Palettes.Count >= 1080 && WorkspacePreferences.Palettes.Count % 4 == 0 &&
+Check(WorkspacePreferences.Palettes.Count >= 1092 && WorkspacePreferences.Palettes.Count % 4 == 0 &&
     new[] { "Light", "Dark", "Twilight dawn", "Twilight dusk" }.All(phase => WorkspacePreferences.Palettes.Count(item => item.Colors.PalettePhase == phase) == WorkspacePreferences.Palettes.Count / 4), "equal counts across all four theme phases");
 foreach (var batch in new[] { initialTax }.Concat(taxedPalettes.Chunk(12)))
     Check(batch.Count(item => item.Colors.PaletteAppearance == "Light") == 3 &&
@@ -963,7 +971,7 @@ Check(WorkspacePreferences.Palettes.All(item => item.Colors.MatchesAppearance(nu
     item.Colors.MinimumTextContrast >= 4.5), "gallery appearance filters and contrast values");
 Check(!(WorkspacePreferences.Default with { Accent = "invalid" }).MatchesAppearance("Twilight dawn") &&
     (WorkspacePreferences.Default with { Accent = "invalid" }).MinimumTextContrast == 0, "invalid contrast draft diagnostic");
-Check(WorkspacePreferences.Palettes.Count >= 1080 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
+Check(WorkspacePreferences.Palettes.Count >= 1092 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
     WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");

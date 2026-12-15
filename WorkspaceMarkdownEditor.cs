@@ -218,10 +218,13 @@ internal sealed class WorkspaceMarkdownEditor : DockPanel
         { if (args.VerticalChange != 0) { spellingDelay.Stop(); spellingDelay.Start(); } }));
         Source.PreviewKeyDown += (_, args) =>
         {
-            if (Keyboard.Modifiers == ModifierKeys.Control && args.Key is (Key.B or Key.I or Key.U))
-            { Format(args.Key == Key.B ? "bold" : args.Key == Key.I ? "italic" : "underline"); args.Handled = true; }
-            else if (Keyboard.Modifiers == ModifierKeys.Control && args.Key == Key.F)
-            { OpenFind(); args.Handled = true; }
+            if (args.Handled || WorkspaceKeybindings.Match(preferences.Keybindings, "Editor", args) is not { } action || action == "outline" ||
+                (action == "characters" && insertCharacter is null)) return;
+            args.Handled = true;
+            if (args.IsRepeat) return;
+            if (action == "find") OpenFind();
+            else if (action == "characters") insertCharacter?.Invoke(Source);
+            else Format(action);
         };
         showPreview.Checked += (_, _) => { Reflow(); Render(); };
         showPreview.Unchecked += (_, _) => { Reflow(); Render(); Source.Focus(); };

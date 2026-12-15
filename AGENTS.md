@@ -141,3 +141,5 @@ Lockdown and Focus is a Windows WPF/.NET 10 personal focus workspace and volunta
 - Editor character insertion uses the shared local picker and validates original source, selection and task/page identity before editing. Keep global copy behavior separate, retain keyboard navigation and visible feedback, and never inject keys into other applications.
 
 - Maintain editor affordance parity in Edit formatted, including contextual formatting, cached spelling underlines and correction menus, dictionary actions and keyboard access. Keep the read-only WPF projection and verified source mapping; do not enable unrestricted rich-document mutation or rewrite Markdown from the projection.
+
+- Outline labels must reflect parsed visible heading text, not parser object names; navigation must preserve the current source/formatted mode and validate the active page snapshot. Local keybindings must be rebindable, conflict-checked, resettable and explicitly saved, with native editing/recovery and foreign input unchanged.

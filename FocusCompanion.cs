@@ -352,6 +352,9 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
     /// <summary>Existing workspace appearance.</summary>
     internal static WorkspacePreferences Default { get; } = new(32, 16, true, true, true);
 
+    /// <summary>Optional local shortcut overrides; absent entries use defaults and empty values disable commands.</summary>
+    public Dictionary<string, string> Keybindings { get; init; } = new(StringComparer.Ordinal);
+
     /// <summary>Five font-family roles included with theme colors; sizing and behavior remain independent.</summary>
     public WorkspaceTypography Typography { get; init; } = WorkspaceTypography.Default;
 
@@ -1451,6 +1454,18 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Plum cedar leather dusk", "Twilight violet & rose", Default with { Background = "#684555", Toolbar = "#593B48", Selection = "#4A303B", TextColor = "#FFF4FA", Accent = "#FFDEE9", Separator = "#9C7586", Typography = new WorkspaceTypography("Optima", "Fraunces", "IBM Plex Mono", "Georgia", "IBM Plex Mono") }),
             ("Deep rain fjord dusk", "Twilight cool", Default with { Background = "#365B6E", Toolbar = "#2D4D5F", Selection = "#253F4D", TextColor = "#F3FAFF", Accent = "#C8EDFF", Separator = "#759CAD", Typography = new WorkspaceTypography("Public Sans", "Barlow", "Source Code Pro", "Public Sans", "Source Code Pro") }),
             ("Olive ochre bookcloth dusk", "Twilight nature", Default with { Background = "#5B6135", Toolbar = "#4D532D", Selection = "#414626", TextColor = "#FAFFE8", Accent = "#E9F5AF", Separator = "#91976A", Typography = new WorkspaceTypography("Tahoma", "Bookman Old Style", "Commit Mono", "Alegreya", "Commit Mono") }),
+            ("Lemon silk bookplate", "Light warm", Default with { Background = "#FFF8D5", Toolbar = "#F9EBC0", Selection = "#EEDCA7", TextColor = "#382E18", Accent = "#60440C", Separator = "#B29A65", Typography = new WorkspaceTypography("Aptos", "Georgia", "Consolas", "Cambria", "Consolas") }),
+            ("Polar teal drafting glass", "Light cool", Default with { Background = "#E9FAFF", Toolbar = "#D4EFF6", Selection = "#C0E2EB", TextColor = "#1B3541", Accent = "#245164", Separator = "#88ADB7", Typography = new WorkspaceTypography("Verdana", "Bahnschrift", "Cascadia Mono", "Verdana", "Cascadia Mono") }),
+            ("Rose porcelain manuscript", "Light violet & rose", Default with { Background = "#FFF3F7", Toolbar = "#F9E2EC", Selection = "#F0D1E1", TextColor = "#432738", Accent = "#71314E", Separator = "#BA8DA2", Typography = new WorkspaceTypography("Corbel", "Marcellus", "Courier New", "Constantia", "Courier New") }),
+            ("Abyssal sapphire bookcloth", "Near black", Default with { Background = "#10132A", Toolbar = "#0A0D20", Selection = "#252844", TextColor = "#F4F2FF", Accent = "#CFD0FF", Separator = "#696B91", Typography = new WorkspaceTypography("Bahnschrift", "Cinzel", "Cascadia Code", "Aptos", "Cascadia Code") }),
+            ("Night cedar enamel", "Nature", Default with { Background = "#0C2217", Toolbar = "#07180F", Selection = "#1C3527", TextColor = "#E8FFF0", Accent = "#B0F3C9", Separator = "#537D61", Typography = new WorkspaceTypography("Candara", "Garamond", "Iosevka", "Georgia", "Iosevka") }),
+            ("Charred amber timber", "Warm", Default with { Background = "#291C0B", Toolbar = "#1B1207", Selection = "#3C2C17", TextColor = "#FFF7E4", Accent = "#FFE1A4", Separator = "#8F7955", Typography = new WorkspaceTypography("Trebuchet MS", "Rockwell", "Courier Prime", "Book Antiqua", "Courier Prime") }),
+            ("Amber paper loom dawn", "Twilight warm", Default with { Background = "#D9BA8B", Toolbar = "#E8CFA4", Selection = "#F4E2BF", TextColor = "#402E17", Accent = "#5A3F1A", Separator = "#AE9164", Typography = new WorkspaceTypography("Gill Sans MT", "Bree Serif", "Fira Code", "Lora", "Fira Code") }),
+            ("Iris silver bookcloth dawn", "Twilight violet & rose", Default with { Background = "#BEAAD5", Toolbar = "#D1C0E3", Selection = "#E4D4F0", TextColor = "#352743", Accent = "#4B3465", Separator = "#9780AD", Typography = new WorkspaceTypography("Quicksand", "Cormorant Garamond", "Victor Mono", "Literata", "Victor Mono") }),
+            ("Jasper fern canvas dawn", "Twilight nature", Default with { Background = "#A5C2AA", Toolbar = "#B9D3BE", Selection = "#CEE3D0", TextColor = "#24382B", Accent = "#2C4737", Separator = "#839F8A", Typography = new WorkspaceTypography("Century Gothic", "Roboto Slab", "Geist Mono", "Palatino Linotype", "Geist Mono") }),
+            ("Mulberry cedar tapestry dusk", "Twilight violet & rose", Default with { Background = "#694656", Toolbar = "#5A3C49", Selection = "#4B313C", TextColor = "#FFF4FA", Accent = "#FFDEE9", Separator = "#9D7687", Typography = new WorkspaceTypography("Optima", "Fraunces", "IBM Plex Mono", "Georgia", "IBM Plex Mono") }),
+            ("Deep harbor rain dusk", "Twilight cool", Default with { Background = "#375C6F", Toolbar = "#2E4E60", Selection = "#26404E", TextColor = "#F3FAFF", Accent = "#C8EDFF", Separator = "#769DAE", Typography = new WorkspaceTypography("Public Sans", "Barlow", "Source Code Pro", "Public Sans", "Source Code Pro") }),
+            ("Olive ochre canvas dusk", "Twilight nature", Default with { Background = "#5C6236", Toolbar = "#4E542E", Selection = "#424727", TextColor = "#FAFFE8", Accent = "#E9F5AF", Separator = "#92986B", Typography = new WorkspaceTypography("Tahoma", "Bookman Old Style", "Commit Mono", "Alegreya", "Commit Mono") }),
         });
 
     /// <summary>Compares the six palette colors without considering unrelated workspace preferences or hex casing.</summary>

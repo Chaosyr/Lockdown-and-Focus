@@ -156,14 +156,72 @@ internal static class NotebookMarkdownParser
     /// <summary>One top-level Markdown heading and its original zero-based source line.</summary>
     internal sealed record OutlineHeading(int Line, int Level, string Text)
     {
-        public string Label => new string(' ', (Level - 1) * 2) + Text;
+        public string Label => new string(' ', (Level - 1) * 2) + "H" + Level + "  " + Text + "  ·  line " + (Line + 1);
     }
 
     /// <summary>Builds a source-line outline using the actual Markdown parser, excluding fenced code and quoted headings.</summary>
-    internal static OutlineHeading[] Outline(string source) =>
-        Parse(source).Document.OfType<HeadingBlock>()
-            .Select(heading => new OutlineHeading(heading.Line, heading.Level, heading.Inline?.ToString() ?? heading.Lines.ToString()))
+    internal static OutlineHeading[] Outline(string source)
+    {
+        var parsed = Parse(source);
+        return parsed.Document.OfType<HeadingBlock>()
+            .Select(heading => new OutlineHeading(heading.Line, heading.Level, HeadingText(heading, parsed.Source)))
             .ToArray();
+    }
+
+    /// <summary>Extracts readable inline content instead of Markdig container type names.</summary>
+    private static string HeadingText(HeadingBlock heading, string source)
+    {
+        var text = new System.Text.StringBuilder();
+        void Append(Markdig.Syntax.Inlines.Inline inline)
+        {
+            switch (inline)
+            {
+                case Markdig.Syntax.Inlines.LiteralInline literal:
+                    text.Append(literal.Content.ToString()); break;
+                case Markdig.Syntax.Inlines.CodeInline code:
+                    text.Append(code.Content); break;
+                case Markdig.Syntax.Inlines.HtmlEntityInline entity:
+                    text.Append(entity.Transcoded.ToString()); break;
+                case Markdig.Syntax.Inlines.LineBreakInline:
+                    text.Append(' '); break;
+                case Markdig.Syntax.Inlines.AutolinkInline auto:
+                    text.Append(auto.Url); break;
+                case Markdig.Syntax.Inlines.ContainerInline container:
+                    foreach (var child in container) Append(child);
+                    break;
+                default:
+                    int start = inline.Span.Start, end = inline.Span.End;
+                    if (start >= 0 && end >= start && end < source.Length)
+                        text.Append(source, start, end - start + 1);
+                    break;
+            }
+        }
+        if (heading.Inline is not null) Append(heading.Inline);
+        string label = System.Text.RegularExpressions.Regex.Replace(text.ToString(), @"\s+", " ").Trim();
+        return label.Length == 0 ? "(Untitled heading)" : label;
+    }
+
+    /// <summary>Filters cached headings by label without re-parsing the document.</summary>
+    internal static OutlineHeading[] FilterOutline(IEnumerable<OutlineHeading> headings, string query)
+    {
+        string[] terms = query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        return headings.Where(heading => terms.All(term => heading.Label.Contains(term, StringComparison.OrdinalIgnoreCase))).ToArray();
+    }
+
+    /// <summary>Maps a logical line to the original source, retaining CRLF and lone CR offsets.</summary>
+    internal static int OutlineLineOffset(string source, int line)
+    {
+        if (line <= 0) return 0;
+        int offset = 0;
+        while (line > 0 && offset < source.Length)
+        {
+            while (offset < source.Length && source[offset] is not ('\r' or '\n')) offset++;
+            if (offset < source.Length && source[offset] == '\r') offset++;
+            if (offset < source.Length && source[offset] == '\n') offset++;
+            line--;
+        }
+        return offset;
+    }
 
     /// <summary>Resolves emphasis according to the notebook's Discord-compatible delimiter policy.</summary>
     /// <param name="delimiter">Parsed emphasis character.</param>

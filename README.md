@@ -17,7 +17,7 @@ Lockdown and Focus is a voluntary commitment device: it gives you a reason to pa
 | Desktop applications | Launch or select compatible windows and choose among four presentation modes. |
 | Task checkpoints | Retain goals, checklist ticks, next actions, definitions of done and independent parked thoughts across sessions. |
 | Writer's notebook | Multiple uncapped Markdown pages, opt-in formatted editing, split views, counts, local mixed-English spelling, bookmarks, find/replace, incremental autosaves, unlimited retained revisions and portable backups. |
-| Appearance | Browse 1080 themes (270 dark, 270 light, 270 twilight dawn, 270 twilight dusk) in sortable 24-card pages, including 21 Researcher palettes, with optional five-role typography, personal overrides, task palettes, favorites and theme exchange; optional workspace reading tint and blue-light reduction. |
+| Appearance | Browse 1092 themes (273 dark, 273 light, 273 twilight dawn, 273 twilight dusk) in sortable 24-card pages, including 21 Researcher palettes, with optional five-role typography, personal overrides, task palettes, favorites and theme exchange; optional workspace reading tint and blue-light reduction. |
 | Session tools | Voluntary breaks, contextual exit reflection, distraction parking, scratchpad, eleven account-free recorded downloads, a CC0 vinyl import, seven factory soundscapes, saved mixes, channel/master controls, session-local mixer drafts, Windows media-session controls, custom local audio, optional Windows TTS reminders and opt-in session history. |
 | Workspace | Searchable tab manager with independent view and visibility filters, bulk hide/show, retained tab order, widths, groups, pinned resources and restorable addresses; explicit URL entry, reopening and layout profiles. |
 
@@ -71,6 +71,7 @@ The built-in filter is enabled by default and works without downloading an exten
 - **Emergency exit…** is available independently of the active task. When the WPF workspace has focus, Ctrl+Shift+F12 opens its separate typed prompt. Windows Task Manager, accessibility, secure sign-in and independent recovery remain available; use them if the application freezes.
 - The optional foreground-scoped keyboard and browser restrictions can be released from **Configuration → Focus → Disable focus restrictions…**. This is a one-way change for the current session; it does not remove ordinary typed verification.
 - Native and virtual embedding are compatibility-dependent. Windows may reject geometry or restoration requests, and abrupt termination cannot guarantee restoration. Release the application to desktop or use Desktop compatibility if hosting fails.
+- **Configuration → Application → Keybindings…** captures, resets and unbinds local workspace and Markdown shortcuts; recovery and native editing remain fixed.
 - Windows Search discovery is available from **Configuration → Application → Windows Search & Start menu…**. Add/update creates a current-user Start menu shortcut to the running executable; Remove deletes only that shortcut. Windows controls indexing, and the shortcut does not enable launch at sign-in.
 - Startup registration is optional and off by default. It opens the task selector at sign-in, not an active session. Windows startup settings can remove the registration independently.
 

@@ -93,6 +93,7 @@ public partial class MainWindow
         Add("Global theme", "Appearance", "Choose global appearance", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Theme), aliases: "colors colours palette dark light");
         Add("Theme typography", "Appearance", "Choose optional interface and notebook fonts", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Typography), aliases: "font family typeface override");
         Add("Notebook settings", "Notes", "Adjust note sizing, spelling and rendered fonts", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Notebook), aliases: "markdown source preview zoom");
+        Add("Keybindings", "Help", "Rebind workspace and Markdown editor shortcuts", ShowKeybindings, aliases: "keyboard shortcuts hotkeys");
         Add("Keyboard filter status", "Help", "Compare active restrictions and future-session preferences", ShowKeyboardFilterStatus, aliases: "Windows key Start menu shortcut diagnostics");
         Add("Visual comfort", "Appearance", "Adjust optional reading tint", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Comfort));
         Add("Sizing and spacing", "Appearance", "Adjust dimensions", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Sizing));

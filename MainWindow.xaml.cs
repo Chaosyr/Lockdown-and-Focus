@@ -193,12 +193,8 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 EmergencyExit();
             }
-            else if (!closing && activeTask is not null && e.Key == Key.F2 &&
-                Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
-            {
-                e.Handled = true;
-                if (!e.IsRepeat) ShowCommandCenter();
-            }
+            else if (!closing && activeTask is not null && !e.Handled)
+                HandleWorkspaceKeybinding(e);
         };
         timer.Tick += (_, _) =>
         {
@@ -1620,53 +1616,116 @@ public partial class MainWindow : Window
         NotebookSearchInput.SelectAll();
     }
 
-    /// <summary>Opens an inline heading navigator without leaving the current application.</summary>
+    private NotebookMarkdownParser.OutlineHeading[] outlineHeadings = Array.Empty<NotebookMarkdownParser.OutlineHeading>();
+    private string outlineSource = "";
+    private Guid outlinePage, outlineSession;
+
+    /// <summary>Opens a searchable, bounded heading navigator for the current notebook pane.</summary>
     private void NotebookOutline_Click(object sender, RoutedEventArgs e)
     {
-        if (closing || activeTask is null)
-            return;
+        if (closing || activeTask is null) return;
         if (NotebookOutlinePanel.Visibility == Visibility.Visible)
         {
             NotebookOutlinePanel.Visibility = Visibility.Collapsed;
-            RestoreNotebookSelection();
+            if (formattedNotebookTarget && ActiveNotebookRich.IsVisible) ActiveNotebookRich.Focus();
+            else ActiveNotebookSource.Focus();
             return;
         }
         NotebookSearchPanel.Visibility = Visibility.Collapsed;
         NotebookOutlinePanel.Visibility = Visibility.Visible;
         try
         {
-            var headings = NotebookMarkdownParser.Outline(ActiveNotebookSource.Text);
-            NotebookOutlineList.ItemsSource = headings;
-            NotebookOutlineList.SelectedIndex = headings.Length > 0 ? 0 : -1;
-            NotebookOutlineStatus.Text = headings.Length == 0 ? "No top-level headings yet." : $"{headings.Length} heading(s)";
-            NotebookOutlineList.Focus();
+            outlineSource = ActiveNotebookSource.Text;
+            outlinePage = ActiveNotebookPageId;
+            outlineSession = focusSessionId;
+            outlineHeadings = NotebookMarkdownParser.Outline(outlineSource);
+            NotebookOutlineSearch.Clear();
+            FilterNotebookOutline();
+            int caret = ActiveNotebookSource.SelectionStart;
+            var current = outlineHeadings.LastOrDefault(heading => NotebookMarkdownParser.OutlineLineOffset(outlineSource, heading.Line) <= caret);
+            if (current is not null) { NotebookOutlineList.SelectedItem = current; NotebookOutlineList.ScrollIntoView(current); }
+            NotebookOutlineSearch.Focus();
         }
         catch (Exception exception)
         {
+            outlineHeadings = Array.Empty<NotebookMarkdownParser.OutlineHeading>();
             NotebookOutlineList.ItemsSource = null;
             NotebookOutlineStatus.Text = "Outline unavailable: " + exception.Message;
         }
     }
 
-    /// <summary>Jumps to the selected heading's logical source line.</summary>
+    /// <summary>Filters the existing heading snapshot while retaining the selected heading when possible.</summary>
+    private void FilterNotebookOutline()
+    {
+        var previous = NotebookOutlineList.SelectedItem;
+        var matches = NotebookMarkdownParser.FilterOutline(outlineHeadings, NotebookOutlineSearch.Text);
+        NotebookOutlineList.ItemsSource = matches;
+        NotebookOutlineList.SelectedItem = previous is NotebookMarkdownParser.OutlineHeading item && matches.Contains(item) ? item : matches.FirstOrDefault();
+        NotebookOutlineStatus.Text = outlineHeadings.Length == 0 ? "No headings yet. Add a Markdown heading such as # Chapter." :
+            $"{matches.Length} of {outlineHeadings.Length} headings · Enter or double-click to jump";
+    }
+
+    private void NotebookOutlineSearch_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (NotebookOutlineList is not null && NotebookOutlinePanel.Visibility == Visibility.Visible) FilterNotebookOutline();
+    }
+
+    private void NotebookOutline_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers != ModifierKeys.None) return;
+        if (e.Key == Key.Escape) { NotebookOutline_Click(sender, e); e.Handled = true; }
+        else if (e.Key == Key.Down && sender == NotebookOutlineSearch && NotebookOutlineList.Items.Count > 0)
+        {
+            NotebookOutlineList.Focus();
+            if (NotebookOutlineList.SelectedIndex < 0) NotebookOutlineList.SelectedIndex = 0;
+            NotebookOutlineList.ScrollIntoView(NotebookOutlineList.SelectedItem);
+            if (NotebookOutlineList.ItemContainerGenerator.ContainerFromItem(NotebookOutlineList.SelectedItem) is ListBoxItem row) row.Focus();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter) { NotebookOutlineJump_Click(sender, e); e.Handled = true; }
+    }
+
+    private void NotebookOutline_DoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject hit && ItemsControl.ContainerFromElement(NotebookOutlineList, hit) is ListBoxItem)
+            NotebookOutlineJump_Click(sender, e);
+    }
+
+    /// <summary>Jumps without changing editing mode or accepting a stale page snapshot.</summary>
     private void NotebookOutlineJump_Click(object sender, RoutedEventArgs e)
     {
         if (closing || activeTask is null || NotebookOutlineList.SelectedItem is not NotebookMarkdownParser.OutlineHeading heading)
             return;
-        string source = ActiveNotebookSource.Text;
-        int offset = 0;
-        for (int line = 0; line < heading.Line && offset < source.Length; line++)
-        {
-            while (offset < source.Length && source[offset] != '\r' && source[offset] != '\n')
-                offset++;
-            if (offset < source.Length && source[offset] == '\r')
-                offset++;
-            if (offset < source.Length && source[offset] == '\n')
-                offset++;
-        }
+        if (outlineSession != focusSessionId || outlinePage != ActiveNotebookPageId || outlineSource != ActiveNotebookSource.Text)
+        { NotebookOutlinePanel.Visibility = Visibility.Collapsed; Status.Text = "Outline changed. Reopen it for the current page."; return; }
+        int offset = NotebookMarkdownParser.OutlineLineOffset(outlineSource, heading.Line);
         NotebookOutlinePanel.Visibility = Visibility.Collapsed;
+        if (formattedNotebookTarget && ActiveNotebookRich.IsVisible)
+        {
+            RefreshFormattedEditors();
+            var rich = ActiveNotebookRich;
+            var paragraph = rich.Document.Blocks.OfType<System.Windows.Documents.Paragraph>()
+                .FirstOrDefault(block => block.Tag is NotebookHeadingAnchor anchor && anchor.Line == heading.Line);
+            if (paragraph is not null)
+            {
+                var pointer = paragraph.ContentStart.GetInsertionPosition(System.Windows.Documents.LogicalDirection.Forward);
+                rich.Selection.Select(pointer, pointer);
+                rich.Focus();
+                paragraph.BringIntoView();
+                if (TryFormattedRange(rich, out int mapped, out _)) ActiveNotebookSource.Select(mapped, 0);
+                return;
+            }
+            Status.Text = "Rendered heading unavailable; the outline did not change your editing mode.";
+            return;
+        }
         ActiveNotebookSource.Select(offset, 0);
         RestoreNotebookSelection();
+        if (NotebookPreview.IsVisible)
+        {
+            RefreshNotebookPreview();
+            NotebookPreview.Document?.Blocks.OfType<System.Windows.Documents.Paragraph>()
+                .FirstOrDefault(block => block.Tag is NotebookHeadingAnchor anchor && anchor.Line == heading.Line)?.BringIntoView();
+        }
     }
 
     /// <summary>Handles search-local Enter, Shift+Enter and Escape.</summary>

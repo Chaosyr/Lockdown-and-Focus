@@ -78,10 +78,14 @@ public partial class MainWindow
             foreach (TextBoxBase editor in new TextBoxBase[] { item.Source, item.Rich })
                 editor.PreviewKeyDown += (_, args) =>
                 {
-                    if (Keyboard.Modifiers != ModifierKeys.Control || args.Key is not (Key.B or Key.I or Key.U)) return;
+                    if (args.Handled || WorkspaceKeybindings.Match(workspacePreferences.Keybindings, "Editor", args) is not { } action) return;
                     SetNotebookTarget(item.Second, editor == item.Rich);
-                    ApplyNotebookFormat(args.Key == Key.B ? "bold" : args.Key == Key.I ? "italic" : "underline");
                     args.Handled = true;
+                    if (args.IsRepeat) return;
+                    if (action == "find") NotebookFind_Click(this, new RoutedEventArgs());
+                    else if (action == "outline") NotebookOutline_Click(this, new RoutedEventArgs());
+                    else if (action == "characters") InsertNotebookCharacter(item.Second, editor == item.Rich);
+                    else ApplyNotebookFormat(action);
                 };
             item.Source.GotKeyboardFocus += (_, _) => SetNotebookTarget(item.Second, false);
             item.Source.PreviewKeyDown += (_, args) => MoveNotebookBoundary(item.Source, args);
