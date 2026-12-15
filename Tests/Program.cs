@@ -788,6 +788,12 @@ Check(groupedResources.Length == 3 && groupedResources.Single(item => item.Name 
     groupedResources.Single(item => item.Name == "sources").Count == 1 &&
     FocusDashboardTools.SimilarGroup(new[] { "Sources" }, " sources ") == "Sources" &&
     FocusDashboardTools.SimilarGroup(new[] { "Sources" }, "Other") is null, "exact resource group identities and near-duplicate hints");
+var stableSections = FocusDashboardTools.GroupResources(new[] { (Name: "A", Group: "Sources"), (Name: "B", Group: ""),
+    (Name: "C", Group: "Sources"), (Name: "D", Group: "sources"), (Name: "E", Group: " ") }, item => item.Group).ToArray();
+Check(stableSections.Select(section => section.Key).SequenceEqual(new[] { "Sources", "", "sources" }) &&
+    stableSections[0].Select(item => item.Name).SequenceEqual(new[] { "A", "C" }) &&
+    stableSections[1].Select(item => item.Name).SequenceEqual(new[] { "B", "E" }) &&
+    FocusDashboardTools.GroupMatches("", " "), "stable dashboard sections and exact group identity");
 Check(FocusDashboardTools.GroupMatches(null, "Work") && FocusDashboardTools.GroupMatches("", "") &&
     !FocusDashboardTools.GroupMatches("", "Work") && !FocusDashboardTools.GroupMatches("Work", "work"),
     "dashboard exact group matching");
@@ -819,7 +825,7 @@ Check(WorkspacePreferences.Palettes.All(item => item.Colors.MatchesAppearance(nu
     item.Colors.MinimumTextContrast >= 4.5), "gallery appearance filters and contrast values");
 Check(!(WorkspacePreferences.Default with { Accent = "invalid" }).MatchesAppearance("Twilight dawn") &&
     (WorkspacePreferences.Default with { Accent = "invalid" }).MinimumTextContrast == 0, "invalid contrast draft diagnostic");
-Check(WorkspacePreferences.Palettes.Count >= 398 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
+Check(WorkspacePreferences.Palettes.Count >= 410 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
     WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");

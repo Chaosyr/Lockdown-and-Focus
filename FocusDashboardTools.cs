@@ -72,9 +72,16 @@ internal static class FocusDashboardTools
     internal static string? SimilarGroup(IEnumerable<string> groups, string name) =>
         groups.FirstOrDefault(group => string.Equals(group, name.Trim(), StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Normalizes absent group labels without altering any nonempty exact identity.</summary>
+    internal static string ResourceGroupKey(string group) => string.IsNullOrWhiteSpace(group) ? "" : group;
+
+    /// <summary>Creates stable sections in first-occurrence order, retaining the supplied order inside each section.</summary>
+    internal static IEnumerable<IGrouping<string, T>> GroupResources<T>(IEnumerable<T> resources, Func<T, string> group) =>
+        resources.GroupBy(resource => ResourceGroupKey(group(resource)), StringComparer.Ordinal);
+
     /// <summary>Matches the exact group identity, including the ungrouped empty identity.</summary>
     internal static bool GroupMatches(string? selected, string actual) =>
-        selected is null || string.Equals(selected, actual, StringComparison.Ordinal);
+        selected is null || string.Equals(selected, ResourceGroupKey(actual), StringComparison.Ordinal);
 
     /// <summary>Matches recorded task and outcome without inspecting notebook text or activity.</summary>
     internal static bool HistoryMatches(FocusSessionRecord record, string query, int state) =>
