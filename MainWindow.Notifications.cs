@@ -10,6 +10,7 @@ public partial class MainWindow
 {
     private readonly WorkspaceNotificationInbox notificationInbox = new();
     private bool readingWindowsNotifications;
+    private WorkspaceNotification[] displayedNotifications = Array.Empty<WorkspaceNotification>();
 
     /// <summary>Creates explicitly invoked controls; neither receiving nor reading a notification activates a window.</summary>
     private void InitializeNotifications()
@@ -107,13 +108,17 @@ public partial class MainWindow
         NotificationButton.Content = notificationInbox.Unread > 0 ? $"Notifications ({notificationInbox.Unread})" : "Notifications";
         var all = notificationInbox.Snapshot();
         bool? source = NotificationSource.SelectedIndex switch { 1 => false, 2 => true, _ => null };
-        var entries = notificationInbox.Filter(NotificationSearch.Text, source);
+        var entries = WorkspaceNotificationInbox.Filter(all, NotificationSearch.Text, source);
         NotificationSummary.Text = all.Length == 0 ? "No notifications in this inbox." :
             $"{entries.Length} of {all.Length} retained · {notificationInbox.Unread} new workspace reminders" +
             (entries.Length == 0 ? " · No matching notifications" : "");
-        var selected = NotificationList.SelectedItem as WorkspaceNotification;
-        NotificationList.ItemsSource = entries;
-        if (selected is not null && entries.Contains(selected)) NotificationList.SelectedItem = selected;
+        if (!displayedNotifications.SequenceEqual(entries))
+        {
+            var selected = NotificationList.SelectedItem as WorkspaceNotification;
+            displayedNotifications = entries;
+            NotificationList.ItemsSource = entries;
+            if (selected is not null && entries.Contains(selected)) NotificationList.SelectedItem = selected;
+        }
     }
 
     private void CopyNotification()

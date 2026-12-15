@@ -12,11 +12,11 @@ internal sealed class FocusExitPuzzle : UserControl
     internal FocusExitPuzzle(FocusExitPuzzleSpec puzzle, Action verify, Action resume, Action emergency)
     {
         var body = new StackPanel();
-        body.Children.Add(new TextBlock { Text = puzzle.Category, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
+        body.Children.Add(new TextBlock { Text = string.IsNullOrEmpty(puzzle.Group) ? puzzle.Category : puzzle.Group + " · " + puzzle.Category, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
         var question = new TextBlock { Text = puzzle.Question, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold };
         var answer = new TextBox { MinHeight = 32, Margin = new Thickness(0, 4, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetName(answer, "Puzzle answer");
-        var choices = new ListBox { ItemsSource = puzzle.Choices, Margin = new Thickness(0, 4, 0, 8), MinHeight = 80 };
+        var choices = new ListBox { ItemsSource = puzzle.Choices, Margin = new Thickness(0, 4, 0, 8), MinHeight = 80, MaxHeight = 320 };
         WorkspaceDialog.WrapList(choices);
         System.Windows.Automation.AutomationProperties.SetName(choices, "Puzzle answer choices");
         void FocusAnswer()
@@ -109,7 +109,9 @@ internal sealed class FocusExitPuzzle : UserControl
             args.Handled = true;
             Check();
         };
-        Content = WorkspaceDialog.Form(WorkspaceDialog.Heading("Optional brain teaser", "Note", "Try a puzzle, reveal the solution, or continue immediately."), body, footer);
+        var layout = WorkspaceDialog.Form(WorkspaceDialog.Heading("Optional brain teaser", "Note", "Try a puzzle, reveal the solution, or continue immediately."), body, footer);
+        WorkspacePicker.EnableActionArrows(layout);
+        Content = layout;
         Loaded += (_, _) =>
         {
             if (!finished && !hintRevealed)

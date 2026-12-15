@@ -408,11 +408,12 @@ var generatedPuzzles = Enumerable.Range(0, 300).Select(seed => FocusExitPuzzleSp
 Check(generatedPuzzles.Select(puzzle => puzzle.Question).Distinct().Count() > 60 &&
     generatedPuzzles.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
         puzzle.Hint.Length > 0), "generated session puzzles and answer verification");
-Check(FocusExitPuzzleSpec.Families.Count == 35 && FocusExitPuzzleSpec.Families.Distinct().Count() == 35, "thirty-five distinct puzzle families");
+Check(FocusExitPuzzleSpec.Families.Count >= 37 && FocusExitPuzzleSpec.Families.Distinct().Count() == FocusExitPuzzleSpec.Families.Count &&
+    FocusExitPuzzleSpec.TaxIsBalanced(), "distinct puzzle families and least-populated category tax batches");
 for (int family = 0; family < FocusExitPuzzleSpec.Families.Count; family++)
 {
     var variants = Enumerable.Range(0, 64).Select(seed => FocusExitPuzzleSpec.Generate(new Random(seed), family)).ToArray();
-    Check(variants.All(puzzle => puzzle.Category == FocusExitPuzzleSpec.Families[family] &&
+    Check(variants.All(puzzle => puzzle.Category == FocusExitPuzzleSpec.Families[family] && puzzle.Group == FocusExitPuzzleSpec.FamilyGroups[family] &&
         puzzle.IsNumeric == (family < 15) && puzzle.Matches(puzzle.Answer) && !puzzle.Matches("") &&
         !puzzle.Matches("not an accepted answer") && puzzle.Hint.Length > 0 && puzzle.Explanation.Length > 0 &&
         (!puzzle.IsChoice || (puzzle.Choices.Distinct().Count() == puzzle.Choices.Count && puzzle.Choices.Count(puzzle.Matches) == 1))) &&
@@ -422,6 +423,17 @@ for (int family = 0; family < FocusExitPuzzleSpec.Families.Count; family++)
 Check(FocusProgress.TryCreate("units", "2147483647", "1000001", "", 0, out var largeGoal) &&
     largeGoal.Target == int.MaxValue && largeGoal.Completed == 1000001 &&
     !FocusProgress.TryCreate("units", "2147483648", "1", "", 0, out _), "progress uses actual integer range");
+Check(FocusExitPuzzleSpec.Groups.Sum(group => group.Count()) == FocusExitPuzzleSpec.Families.Count &&
+    FocusExitPuzzleSpec.Groups.Count >= 6, "category catalogue covers every family");
+var variationRandom = new Random(1729);
+foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36 }))
+{
+    var variants = Enumerable.Range(0, 512).Select(_ => FocusExitPuzzleSpec.Generate(variationRandom, family)).ToArray();
+    Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
+}
+var categoryRandom = new Random(8021);
+var categorySamples = Enumerable.Range(0, 6000).Select(_ => FocusExitPuzzleSpec.Generate(categoryRandom).Group).GroupBy(group => group).ToArray();
+Check(categorySamples.Length == FocusExitPuzzleSpec.Groups.Count && categorySamples.All(group => Math.Abs(group.Count() - 6000.0 / categorySamples.Length) < 250), "category-first random distribution");
 var textPuzzle = new FocusExitPuzzleSpec("Riddle", "keyboard", "Hint", "Explanation") { Alternatives = new[] { "a keyboard", "computer keyboard" } };
 Check(textPuzzle.Matches("  COMPUTER   Keyboard ") && textPuzzle.Matches("a keyboard") && !textPuzzle.Matches("key") &&
     !textPuzzle.IsValidSubmission(" ") && textPuzzle.IsValidSubmission("keyboard"), "written answers allow case, whitespace and explicit aliases only");

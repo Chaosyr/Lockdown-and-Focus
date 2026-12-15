@@ -9,10 +9,13 @@ namespace Lockdown_and_Focus;
 internal static class WorkspacePicker
 {
     /// <summary>Shows a readable primary and secondary value without replacing the original selection identity.</summary>
-    internal static void Describe(ListBox list, string primary, string secondary)
+    internal static void Describe(ListBox list, string primary, string secondary, string? fullDetail = null)
     {
         list.HorizontalContentAlignment = HorizontalAlignment.Stretch;
         VirtualizingPanel.SetScrollUnit(list, ScrollUnit.Pixel);
+        VirtualizingPanel.SetIsVirtualizing(list, true);
+        VirtualizingPanel.SetVirtualizationMode(list, VirtualizationMode.Recycling);
+        ScrollViewer.SetCanContentScroll(list, true);
         ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
         var stack = new FrameworkElementFactory(typeof(StackPanel));
         stack.SetValue(FrameworkElement.MarginProperty, new Thickness(5, 7, 5, 7));
@@ -27,6 +30,8 @@ internal static class WorkspacePicker
         detail.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
         detail.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 3, 0, 0));
         stack.AppendChild(detail);
+        if (fullDetail is not null)
+            stack.SetBinding(FrameworkElement.ToolTipProperty, new Binding(fullDetail));
         list.ItemTemplate = new DataTemplate { VisualTree = stack };
     }
 
@@ -101,6 +106,8 @@ internal static class WorkspacePicker
         if (results.SelectedIndex < 0) results.SelectedIndex = 0;
         var selected = results.SelectedItem;
         if (selected is null) return false;
+        if (results.ItemContainerGenerator.ContainerFromItem(selected) is ListBoxItem realized && realized.IsVisible)
+            return realized.Focus();
         results.ScrollIntoView(selected);
         results.UpdateLayout();
         return results.ItemContainerGenerator.ContainerFromItem(selected) is ListBoxItem container ? container.Focus() : results.Focus();

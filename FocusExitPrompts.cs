@@ -136,11 +136,52 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
         "Growing differences", "Algebra", "Sum and difference", "Token grouping", "Percentages",
         "Geometric sequence", "Alternating pattern", "Clock arithmetic", "Binary decoding", "Digit reasoning",
         "Grid navigation", "Set overlap", "Ordering logic", "Remainders", "Counting possibilities",
-        "Anagrams", "Reverse words", "Caesar ciphers", "Acrostics", "Hidden words", "Symbol patterns", "Riddles", "Synonyms", "Antonyms", "Word analogies", "Odd one out", "Compound words", "Word ladders", "Spelling", "Deductive ordering", "Logical conclusions", "Truth and lies", "Spatial orientation", "Reading comprehension", "Semantic connections"
+        "Anagrams", "Reverse words", "Caesar ciphers", "Acrostics", "Hidden words", "Symbol patterns", "Riddles", "Synonyms", "Antonyms", "Word analogies", "Odd one out", "Compound words", "Word ladders", "Spelling", "Deductive ordering", "Logical conclusions", "Truth and lies", "Spatial orientation", "Reading comprehension", "Semantic connections", "Atbash cipher", "Mirror directions"
     });
 
-    /// <summary>Generates a parameterized puzzle from a uniformly selected family.</summary>
-    internal static FocusExitPuzzleSpec Generate(Random random) => Generate(random, random.Next(Families.Count));
+    /// <summary>Original family count before the recurring two-family tax.</summary>
+    internal const int TaxBaseline = 35;
+
+    /// <summary>Broad category membership in stable family order. New categories may be introduced.</summary>
+    internal static IReadOnlyList<string> FamilyGroups { get; } = Array.AsReadOnly(new[]
+    {
+        "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical",
+        "Wordplay", "Wordplay", "Ciphers", "Wordplay", "Wordplay", "Patterns & spatial", "Wordplay", "Vocabulary", "Vocabulary", "Vocabulary", "Vocabulary", "Wordplay", "Wordplay",
+        "Vocabulary", "Deduction & comprehension", "Deduction & comprehension", "Deduction & comprehension", "Patterns & spatial", "Deduction & comprehension", "Wordplay", "Ciphers", "Patterns & spatial"
+    });
+
+    /// <summary>Broad category, independent of the existing family label.</summary>
+    internal string Group { get; init; } = "";
+
+    /// <summary>Category catalogue derived from family membership rather than fixed selection weights.</summary>
+    internal static IReadOnlyList<IGrouping<string, int>> Groups { get; } =
+        Array.AsReadOnly(Enumerable.Range(0, FamilyGroups.Count).GroupBy(index => FamilyGroups[index], StringComparer.Ordinal).ToArray());
+
+    /// <summary>Selects a broad category uniformly, then a family uniformly within it.</summary>
+    internal static FocusExitPuzzleSpec Generate(Random random)
+    {
+        var group = Groups[random.Next(Groups.Count)];
+        return Generate(random, group.ElementAt(random.Next(group.Count())));
+    }
+
+    /// <summary>Checks each tax addition against the least represented existing category.
+    /// New categories are eligible on first introduction; reclassification requires a documented baseline.</summary>
+    internal static bool TaxIsBalanced()
+    {
+        if (FamilyGroups.Count != Families.Count || Families.Count < TaxBaseline || (Families.Count - TaxBaseline) % 2 != 0)
+            return false;
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (int index = 0; index < FamilyGroups.Count; index++)
+        {
+            string group = FamilyGroups[index];
+            if (string.IsNullOrWhiteSpace(group)) return false;
+            int count = counts.GetValueOrDefault(group);
+            if (index >= TaxBaseline && counts.ContainsKey(group) && count != counts.Values.Min())
+                return false;
+            counts[group] = count + 1;
+        }
+        return true;
+    }
 
     /// <summary>Generates a specified family for deterministic family-by-family regression tests.</summary>
     /// <param name="random">Random source for puzzle parameters.</param>
@@ -150,7 +191,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
     {
         if (family < 0 || family >= Families.Count)
             throw new ArgumentOutOfRangeException(nameof(family));
-        return GenerateCore(random, family) with { Category = Families[family] };
+        return GenerateCore(random, family) with { Category = Families[family], Group = FamilyGroups[family] };
     }
 
     /// <summary>Constructs a question and its answer from the same parameters.</summary>
@@ -158,7 +199,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
     {
         if (family >= 15)
             return GenerateNonNumeric(random, family);
-        int a = random.Next(6, 25), b = random.Next(3, 12), c = random.Next(2, 10);
+        int a = random.Next(6, 36), b = random.Next(3, 17), c = random.Next(2, 10);
         switch (family)
         {
             case 0:
@@ -240,8 +281,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
     /// <summary>Builds language, deduction and symbol puzzles without requiring numerical answers.</summary>
     private static FocusExitPuzzleSpec GenerateNonNumeric(Random random, int family)
     {
-        string[] words = { "LANTERN", "ORCHID", "CASTLE", "COMPASS", "BISCUIT", "JOURNAL", "VELVET", "FALCON", "ANCHOR", "PENCIL", "MARBLE", "THUNDER" };
-        string[] clues = { "a portable light", "a flowering plant", "a fortified building", "a navigation instrument", "a baked snack", "a book for personal notes", "a soft fabric", "a bird of prey", "holds a ship in place", "a writing instrument", "a polished stone or small glass ball", "sound heard during a storm" };
+        string[] words = { "LANTERN", "ORCHID", "CASTLE", "COMPASS", "BISCUIT", "JOURNAL", "VELVET", "FALCON", "ANCHOR", "PENCIL", "MARBLE", "THUNDER", "TELESCOPE", "SEAHORSE", "QUARTZ", "MONARCH", "PARCHMENT", "HARMONICA", "WATERFALL", "SUNDIAL", "BLUEBERRY", "PELICAN", "CROCHET", "MOSAIC", "OBSIDIAN", "FIREFLY", "GARGOYLE", "RAINBOW", "SAPPHIRE", "TURTLE", "CELLO", "WHISPER" };
+        string[] clues = { "a portable light", "a flowering plant", "a fortified building", "a navigation instrument", "a baked snack", "a book for personal notes", "a soft fabric", "a bird of prey", "holds a ship in place", "a writing instrument", "a polished stone or small glass ball", "sound heard during a storm", "an instrument for viewing distant objects", "a marine fish with a horse-shaped head", "a common crystalline mineral", "a sovereign or a butterfly", "a traditional writing material", "a small free-reed mouth instrument", "water flowing over a steep drop", "a timepiece using a shadow", "a small blue edible berry", "a bird with a large throat pouch", "making fabric with a hooked needle", "a picture made from small pieces", "dark volcanic glass", "an insect that produces light", "a carved architectural water spout", "a coloured arc in the sky", "a precious variety of corundum", "a reptile with a shell", "a large bowed string instrument", "very quiet speech" };
         switch (family)
         {
             case 15:
@@ -259,7 +300,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     "Start with the final letter.", $"Reversing the letters gives {reversed}.");
             case 17:
                 string plain = words[random.Next(words.Length)];
-                int shift = random.Next(1, 6);
+                int shift = random.Next(1, 26);
                 string cipher = new(plain.Select(letter => (char)('A' + (letter - 'A' + shift) % 26)).ToArray());
                 return new($"Decode {cipher}. Each letter was shifted {shift} places forward through the alphabet, wrapping Z to A.",
                     plain, $"Move each letter {shift} places backwards.", $"Undo the Caesar shift to obtain {plain}.");
@@ -399,6 +440,28 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("Which word links 'rain ___' and '___ tie'?", "bow", "Think of an arc and clothing.", "Rainbow and bow tie share bow.") { Choices = new[] { "bow", "coat", "drop", "cloud" } },
                     new("Which word links 'moon ___' and '___ house'?", "light", "Think of illumination.", "Moonlight and lighthouse share light.") { Choices = new[] { "light", "rock", "beam", "night" } },
                 }));
+            case 35:
+                string original = words[random.Next(words.Length)];
+                string encoded = new(original.Select(letter => (char)('Z' - (letter - 'A'))).ToArray());
+                return new($"Decode {encoded} using the reversed alphabet: A↔Z, B↔Y, C↔X, and so on.",
+                    original, "Replace each letter with its opposite in the alphabet.", $"Atbash is its own inverse; the decoded word is {original}.");
+            case 36:
+                string[] directions = { "left", "right", "up", "down" };
+                string[] trail = Enumerable.Range(0, random.Next(3, 7)).Select(_ => directions[random.Next(directions.Length)]).ToArray();
+                string[] reflected = trail.Select(direction => direction == "left" ? "right" : direction == "right" ? "left" : direction).ToArray();
+                string solution = string.Join(", ", reflected);
+                var options = new List<string> { solution };
+                int position = random.Next(reflected.Length);
+                foreach (string direction in directions.Where(direction => direction != reflected[position]))
+                {
+                    string[] wrong = (string[])reflected.Clone();
+                    wrong[position] = direction;
+                    options.Add(string.Join(", ", wrong));
+                }
+                return WithShuffledChoices(random, new FocusExitPuzzleSpec(
+                    "Reflect each direction in a vertical mirror, without changing their order: " + string.Join(", ", trail),
+                    solution, "Left and right swap; up and down stay the same.", "The mirrored directions are " + solution + ".")
+                    { Choices = options.AsReadOnly() });
             default:
                 throw new ArgumentOutOfRangeException(nameof(family));
         }

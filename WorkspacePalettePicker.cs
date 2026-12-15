@@ -14,6 +14,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
     /// <summary>Only the currently displayed page of cards is realized as WPF controls.</summary>
     private readonly List<(string Name, string Category, Button Button, TextBlock Marker)> cards = new();
     private readonly WrapPanel gallery = new();
+    private readonly CheckBox detailedCards = new() { Content = "Detailed workspace cards", IsChecked = true, Margin = new Thickness(0, 0, 0, 8) };
     private readonly Button previousPage = new() { Content = "Previous page", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
     private readonly Button nextPage = new() { Content = "Next page", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
     private readonly TextBlock pageLabel = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 4) };
@@ -96,12 +97,16 @@ internal sealed class WorkspacePalettePicker : StackPanel
         surprise.ToolTip = "Preview another matching theme; Save is still required to apply it.";
         surprise.Click += (_, _) => PreviewRandomMatch();
         filterActions.Children.Add(surprise);
+        WorkspaceIcons.SetGlyph(favorite, "Pin");
         favorite.Click += (_, _) => ToggleFavorite();
         filterActions.Children.Add(favorite);
         favoritesOnly.Checked += (_, _) => Filter();
         favoritesOnly.Unchecked += (_, _) => Filter();
         filterActions.Children.Add(favoritesOnly);
         Children.Add(filterActions);
+        Children.Add(detailedCards);
+        detailedCards.Checked += (_, _) => RenderPage();
+        detailedCards.Unchecked += (_, _) => RenderPage();
         results.Margin = new Thickness(0, 0, 0, 8);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(results, System.Windows.Automation.AutomationLiveSetting.Polite);
         Children.Add(results);
@@ -290,7 +295,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
         cards.Clear();
         foreach (var palette in filtered.Skip(page * WorkspacePreferences.ThemePageSize).Take(WorkspacePreferences.ThemePageSize))
         {
-            var card = CreateCard(palette.Name, palette.Category, palette.Colors, out TextBlock marker);
+            var card = CreateCard(palette.Name, palette.Category, palette.Colors, detailedCards.IsChecked == true, out TextBlock marker);
             card.Click += (_, _) => PaletteChosen?.Invoke(palette.Colors);
             var menu = new ContextMenu();
             menu.Items.Add(new MenuItem { Header = "Theme actions", IsEnabled = false });
@@ -332,7 +337,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
     /// <param name="palette">Validated preset colors.</param>
     /// <param name="marker">Current selection or category label.</param>
     /// <returns>Selectable palette card.</returns>
-    private static Button CreateCard(string name, string category, WorkspacePreferences palette, out TextBlock marker)
+    private static Button CreateCard(string name, string category, WorkspacePreferences palette, bool detailed, out TextBlock marker)
     {
         var body = new StackPanel();
         body.Children.Add(new TextBlock { Text = name, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
@@ -344,7 +349,30 @@ internal sealed class WorkspacePalettePicker : StackPanel
             Text = "Task home", FontFamily = WorkspaceFonts.Resolve(palette.Typography.Interface), FontSize = 13, TextWrapping = TextWrapping.Wrap, Foreground = Brush(palette.Accent), Background = Brush(palette.Selection), Padding = new Thickness(3, 1, 3, 1)
         } };
         sample.Children.Add(toolbar);
+        if (detailed)
+        {
+            var tabs = new WrapPanel { Background = Brush(palette.Toolbar), Margin = new Thickness(0, 0, 0, 3) };
+            foreach (string label in new[] { "Overview", "Notebook", "Sources" })
+                tabs.Children.Add(new Border { Background = Brush(label == "Notebook" ? palette.Selection : palette.Toolbar),
+                    BorderBrush = Brush(label == "Notebook" ? palette.Accent : palette.Separator), BorderThickness = new Thickness(0, 0, 0, 1),
+                    Padding = new Thickness(4, 2, 4, 2), Child = new TextBlock { Text = label, FontSize = 11,
+                        FontFamily = WorkspaceFonts.Resolve(palette.Typography.Interface), Foreground = Brush(palette.TextColor) } });
+            sample.Children.Add(tabs);
+        }
         sample.Children.Add(new TextBlock { Text = "Focus session", FontFamily = WorkspaceFonts.Resolve(palette.Typography.Heading), FontSize = 16, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Foreground = Brush(palette.TextColor), Margin = new Thickness(5, 4, 5, 0) });
+        if (detailed)
+        {
+            var progress = new Grid { Height = 5, Background = Brush(palette.Selection), Margin = new Thickness(5, 3, 5, 5) };
+            progress.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+            progress.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
+            progress.Children.Add(new Border { Background = Brush(palette.Accent) });
+            sample.Children.Add(progress);
+            sample.Children.Add(new Border { Background = Brush(palette.Selection), Margin = new Thickness(5, 0, 5, 4), Padding = new Thickness(5, 3, 5, 3),
+                Child = new TextBlock { Text = "✓ Read sources   ·   Next: Draft", TextWrapping = TextWrapping.Wrap, FontSize = 11,
+                    FontFamily = WorkspaceFonts.Resolve(palette.Typography.Interface), Foreground = Brush(palette.TextColor) } });
+            sample.Children.Add(new TextBlock { Text = "**Markdown source**", FontSize = 12, TextWrapping = TextWrapping.Wrap,
+                FontFamily = WorkspaceFonts.Resolve(palette.Typography.Source, "Consolas"), Foreground = Brush(palette.TextColor), Margin = new Thickness(5, 0, 5, 3) });
+        }
         sample.Children.Add(new TextBlock { Text = "A page of notes", FontFamily = WorkspaceFonts.Resolve(palette.Typography.Prose), FontSize = 14, TextWrapping = TextWrapping.Wrap, Foreground = Brush(palette.TextColor), Margin = new Thickness(5, 0, 5, 0) });
         sample.Children.Add(new TextBlock { Text = "var note = 1;", FontFamily = WorkspaceFonts.Resolve(palette.Typography.Code, "Consolas"), FontSize = 13, TextWrapping = TextWrapping.Wrap, Foreground = Brush(palette.Accent), Margin = new Thickness(5, 0, 5, 4) });
         body.Children.Add(new TextBlock { Text = palette.Typography.Heading + " / " + palette.Typography.Prose,
@@ -354,7 +382,10 @@ internal sealed class WorkspacePalettePicker : StackPanel
         if (missing.Length > 0)
             body.Children.Add(new TextBlock { Text = "Local font fallback", FontSize = 12, TextWrapping = TextWrapping.Wrap,
                 ToolTip = "Not installed: " + string.Join(", ", missing) });
-        body.Children.Add(new Border { Child = sample, BorderBrush = Brush(palette.Separator), BorderThickness = new Thickness(1) });
+        body.Children.Add(new Border { Child = sample, BorderBrush = Brush(palette.Separator), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3) });
+        if (detailed)
+            body.Children.Add(new TextBlock { Text = $"UI: {palette.Typography.Interface} · Source: {palette.Typography.Source}\nCode: {palette.Typography.Code}",
+                FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
         var swatches = new UniformGrid { Rows = 1, Columns = 6, Height = 15, Margin = new Thickness(0, 5, 0, 0) };
         foreach (var (role, color) in new[] { ("Background", palette.Background), ("Toolbar", palette.Toolbar), ("Selection", palette.Selection),
             ("Text", palette.TextColor), ("Accent", palette.Accent), ("Separator", palette.Separator) })
@@ -363,9 +394,10 @@ internal sealed class WorkspacePalettePicker : StackPanel
         }
         body.Children.Add(swatches);
         body.Children.Add(new TextBlock { Text = $"{palette.MinimumTextContrast:0.00}:1 min. text contrast", FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
-        var button = new Button { Content = body, Width = 190, Padding = new Thickness(8), Margin = new Thickness(0, 0, 6, 6),
+        var button = new Button { Content = body, Width = detailed ? 238 : 190, Padding = new Thickness(8), Margin = new Thickness(0, 0, 6, 6),
             HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Top };
         System.Windows.Automation.AutomationProperties.SetName(button, name);
+        button.ToolTip = "Preview " + name + " · Save in workspace settings to apply.";
         return button;
     }
 

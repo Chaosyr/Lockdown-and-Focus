@@ -66,19 +66,39 @@ internal sealed class WorkspacePreferencesWindow : Window
         goalPanel.Children.Add(previewGoal);
         goalPanel.Children.Add(previewProgress);
         var goalSurface = new Border { Child = goalPanel, BorderThickness = new Thickness(1), Margin = new Thickness(8, 0, 8, 8) };
-        preview.Children.Add(previewTitle);
-        preview.Children.Add(previewHelper);
-        preview.Children.Add(previewBar);
-        preview.Children.Add(sample);
-        preview.Children.Add(detail);
-        preview.Children.Add(goalSurface);
-        preview.Children.Add(previewProse);
-        preview.Children.Add(previewSource);
-        preview.Children.Add(previewCode);
+        var workspaceSample = new StackPanel();
+        var notebookSample = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+        var previewFooter = new TextBlock { TextWrapping = TextWrapping.Wrap, Padding = new Thickness(8, 4, 8, 4) };
+        var notebookHeading = new TextBlock { Text = "Notebook · Source & rendered", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(6, 4, 6, 4) };
+        preview.Children.Add(workspaceSample);
+        preview.Children.Add(notebookSample);
+        workspaceSample.Children.Add(previewTitle);
+        workspaceSample.Children.Add(previewHelper);
+        workspaceSample.Children.Add(previewBar);
+        workspaceSample.Children.Add(sample);
+        workspaceSample.Children.Add(detail);
+        workspaceSample.Children.Add(goalSurface);
+        workspaceSample.Children.Add(previewFooter);
+        notebookSample.Children.Add(notebookHeading);
+        var sourceSurface = new Border { Child = previewSource, BorderThickness = new Thickness(1), Margin = new Thickness(6, 0, 6, 4) };
+        var renderedPanel = new StackPanel();
+        renderedPanel.Children.Add(previewProse);
+        renderedPanel.Children.Add(previewCode);
+        var renderedSurface = new Border { Child = renderedPanel, BorderThickness = new Thickness(1), Margin = new Thickness(6, 0, 6, 6) };
+        notebookSample.Children.Add(sourceSurface);
+        notebookSample.Children.Add(renderedSurface);
         var previewPanel = WorkspaceDialog.Heading("Live preview", "Appearance", "Unsaved changes are shown here.");
         var contrastSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(contrastSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
         previewPanel.Children.Add(contrastSummary);
+        var previewMode = new ComboBox { ItemsSource = new[] { "Workspace and notebook", "Workspace only", "Notebook only" }, SelectedIndex = 0, Margin = new Thickness(0, 8, 0, 0) };
+        previewPanel.Children.Add(new Label { Content = "Preview area", Target = previewMode });
+        previewPanel.Children.Add(previewMode);
+        previewMode.SelectionChanged += (_, _) =>
+        {
+            workspaceSample.Visibility = previewMode.SelectedIndex == 2 ? Visibility.Collapsed : Visibility.Visible;
+            notebookSample.Visibility = previewMode.SelectedIndex == 1 ? Visibility.Collapsed : Visibility.Visible;
+        };
         previewPanel.Children.Add(preview);
         preview.Margin = new Thickness(0, 12, 0, 0);
         var settingsHeading = WorkspaceDialog.Heading("Workspace settings", "Settings", "Adjust the appearance and behavior of your focus workspace.");
@@ -332,20 +352,32 @@ internal sealed class WorkspacePreferencesWindow : Window
             ComfortMode = comfortMode.SelectedItem as string ?? "Off", ComfortStrength = (int)comfortStrength.Value, ComfortTint = tint.Text
         };
         bool applyingColors = false;
+        var previewDelay = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(80) };
+        void QueuePreview()
+        {
+            if (applyingColors) return;
+            previewDelay.Stop();
+            previewDelay.Start();
+        }
+        previewDelay.Tick += (_, _) => { previewDelay.Stop(); UpdatePreview(); };
+        Closed += (_, _) => previewDelay.Stop();
         void UpdatePreview()
         {
             if (applyingColors)
                 return;
+            previewDelay.Stop();
             var value = Read();
             picker.Synchronize(value);
-            contrastSummary.Text = value.MinimumTextContrast > 0 ?
-                $"{value.PalettePhase} · minimum base contrast {value.MinimumTextContrast:0.00}:1 (required 4.5:1)" :
+            double minimumContrast = value.MinimumTextContrast;
+            contrastSummary.Text = minimumContrast > 0 ?
+                $"{value.PalettePhase} · minimum base contrast {minimumContrast:0.00}:1 (required 4.5:1)" :
                 "Contrast unavailable until all text and surface colors are valid.";
             comfortLabel.Text = "Strength: " + (int)comfortStrength.Value + "%";
             tint.IsEnabled = tintChoices.IsEnabled = value.ComfortMode == "Reading tint";
             comfortStrength.IsEnabled = value.ComfortMode != "Off";
-            save.IsEnabled = value.IsValid;
-            if (!value.IsValid)
+            bool valid = value.IsValid;
+            save.IsEnabled = valid;
+            if (!valid)
             {
                 status.Text = "Cannot save draft. Use valid #RRGGBB colors with at least 4.5:1 contrast for text and accent on each surface, and valid local font-family names.";
                 return;
@@ -374,6 +406,22 @@ internal sealed class WorkspacePreferencesWindow : Window
             previewCode.FontFamily = WorkspaceFonts.Resolve(typography.Code, "Consolas");
             previewProse.Foreground = previewSource.Foreground = previewCode.Foreground = Brush(value.TextColor);
             preview.Background = Brush(value.Background);
+            previewFooter.Background = sourceSurface.Background = Brush(value.Toolbar);
+            renderedSurface.Background = Brush(value.Background);
+            sourceSurface.BorderBrush = renderedSurface.BorderBrush = Brush(value.Separator);
+            previewFooter.Foreground = notebookHeading.Foreground = Brush(value.TextColor);
+            notebookHeading.FontFamily = WorkspaceFonts.Resolve(typography.Heading);
+            previewFooter.FontSize = value.FooterSize;
+            var footerItems = new List<string>();
+            if (value.ShowQuickCapture) footerItems.Add("Park a thought");
+            if (value.ShowClock) footerItems.Add("Session 00:24");
+            if (value.ShowLocalClock) footerItems.Add(value.LocalClock24Hour ? "14:30" : "2:30 PM");
+            if (value.ShowSystemStatus) footerItems.Add("Wi-Fi · 85%");
+            if (value.ShowEmojiPicker) footerItems.Add("Emoji");
+            previewFooter.Text = string.Join(" · ", footerItems);
+            previewFooter.Visibility = footerItems.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            config.Text = value.ShowIcons ? "⚙ Configuration" : "Configuration";
+            active.Text = value.ShowIcons ? "▣ Work tool" : "Work tool";
             previewTitle.Foreground = previewHelper.Foreground = sample.Foreground = active.Foreground = Brush(value.TextColor);
             config.Foreground = detail.Foreground = Brush(value.Accent);
             previewBar.Background = Brush(value.Toolbar);
@@ -491,10 +539,10 @@ internal sealed class WorkspacePreferencesWindow : Window
         autoFit.Unchecked += (_, _) => { minimumInstruction.IsEnabled = false; UpdatePreview(); };
         minimumInstruction.IsEnabled = autoFit.IsChecked == true;
         comfortMode.SelectionChanged += (_, _) => UpdatePreview();
-        comfortStrength.ValueChanged += (_, _) => UpdatePreview();
-        tint.TextChanged += (_, _) => UpdatePreview();
-        foreach (var field in colorFields) field.TextChanged += (_, _) => UpdatePreview();
-        foreach (var slider in sliders) slider.ValueChanged += (_, _) => UpdatePreview();
+        comfortStrength.ValueChanged += (_, _) => QueuePreview();
+        tint.TextChanged += (_, _) => QueuePreview();
+        foreach (var field in colorFields) field.TextChanged += (_, _) => QueuePreview();
+        foreach (var slider in sliders) slider.ValueChanged += (_, _) => QueuePreview();
         plainPreview.Checked += (_, _) => UpdatePreview();
         plainPreview.Unchecked += (_, _) => UpdatePreview();
         foreach (var check in new[] { next, helper, clock, localClock, followWindowsClock, local24, localSeconds, localDate, systemStatus, emojiPicker, compactStatus, icons, capture, strip, compactNow })
@@ -545,6 +593,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         actions.Children.Add(cancel);
         Content = root;
         tabs.SelectedIndex = (int)page;
+        WorkspacePicker.EnableActionArrows(root);
         UpdatePreview();
     }
 
