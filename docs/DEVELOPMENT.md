@@ -141,3 +141,6 @@ WorkspacePicker centralizes result focus and optional explicit search submission
 WorkspaceDialog.Form identifies content-fitting forms; Show uses SizeToContent.Height with the work-area ceiling and outer workspace bounds. Long non-form dialogs retain explicit sizing. This commit adds twelve themes (494 total).
 
 Improve notebook and toolbar keyboard UX; add twelve themes. 518 palettes.
+
+
+WorkspacePreferencesWindow appends Typography and Notebook section identifiers without changing the original enum indices. The same controls and Read/Save draft remain authoritative across sections. Direct menu and command routes select the appropriate page; no persistence schema or native hosting changes are needed. Validation status is pinned and the Save action reflects draft validity. The theme catalogue is now 924 entries (231 per appearance phase).

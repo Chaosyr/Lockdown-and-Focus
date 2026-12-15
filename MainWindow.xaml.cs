@@ -1312,6 +1312,7 @@ public partial class MainWindow : Window
         }
         menu.Items.Add(new Separator());
         var settings = new MenuItem { Header = "Adjust strength and color…" };
+        WorkspaceIcons.SetGlyph(settings, "Settings");
         settings.Click += (_, _) => OpenWorkspaceSettings(WorkspaceSettingsPage.Comfort);
         menu.Items.Add(settings);
         menu.IsOpen = true;
@@ -1319,6 +1320,12 @@ public partial class MainWindow : Window
 
     /// <summary>Opens the sizing section of workspace settings.</summary>
     private void WorkspaceSizing_Click(object sender, RoutedEventArgs e) => OpenWorkspaceSettings(WorkspaceSettingsPage.Sizing);
+
+    /// <summary>Opens the independent typography section of workspace settings.</summary>
+    private void WorkspaceTypography_Click(object sender, RoutedEventArgs e) => OpenWorkspaceSettings(WorkspaceSettingsPage.Typography);
+
+    /// <summary>Opens the independent notebook section of workspace settings.</summary>
+    private void WorkspaceNotebook_Click(object sender, RoutedEventArgs e) => OpenWorkspaceSettings(WorkspaceSettingsPage.Notebook);
 
     /// <summary>Opens the visibility section of workspace settings.</summary>
     private void WorkspaceVisibility_Click(object sender, RoutedEventArgs e) => OpenWorkspaceSettings(WorkspaceSettingsPage.Visibility);

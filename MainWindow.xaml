@@ -175,6 +175,8 @@
                         <MenuItem local:WorkspaceIcons.Glyph="Appearance" Header="Theme…" Click="WorkspaceSettings_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Appearance" Header="Visual comfort…" Click="WorkspaceComfort_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Expand" Header="Sizing and spacing…" Click="WorkspaceSizing_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Edit" Header="Typography…" Click="WorkspaceTypography_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Note" Header="Notebook settings…" Click="WorkspaceNotebook_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Info" Header="Visibility…" Click="WorkspaceVisibility_Click"/>
                     </MenuItem>
                     <MenuItem Padding="6,3" AutomationProperties.Name="Focus">

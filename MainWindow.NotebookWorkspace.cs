@@ -651,6 +651,8 @@ public partial class MainWindow
         Group("Workspace appearance", "Appearance");
         Add("Workspace layout…", ShowLayoutProfiles);
         Add("Task theme…", ShowTaskPalette);
+        Add("Typography…", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Typography));
+        Add("Notebook settings…", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Notebook));
         Add("Visibility settings…", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Visibility));
         Group("Desktop utilities", "Settings");
         Add("Quick settings…", ShowQuickSettings);

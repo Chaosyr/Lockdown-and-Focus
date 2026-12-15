@@ -37,11 +37,13 @@ internal sealed class TaskConfigurationWindow : Window
         var validation = WorkspaceDialog.Heading("Validation", "Check");
         validation.Children.Add(status);
         layout.Children.Add(WorkspaceDialog.Band(validation, Dock.Bottom));
+        System.Windows.Automation.AutomationProperties.SetName(status, "CSV validation results");
         var editor = new TextBox
         {
             Text = text, AcceptsReturn = true, AcceptsTab = true, FontFamily = new FontFamily("Consolas"),
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto
         };
+        System.Windows.Automation.AutomationProperties.SetName(editor, "Task CSV source");
         layout.Children.Add(WorkspaceDialog.Surface(editor, 4));
         void Validate(bool save)
         {
@@ -62,6 +64,7 @@ internal sealed class TaskConfigurationWindow : Window
             button.Click += (_, _) => action();
             return button;
         }
+        editor.TextChanged += (_, _) => status.Text = "Draft changed. Validate or save to check the current text.";
         actions.Children.Add(Action("Validate", () => Validate(false)));
         actions.Children.Add(Action("Save tasks", () => Validate(true)));
         var cancel = Action("Cancel", () => DialogResult = false);
@@ -69,5 +72,6 @@ internal sealed class TaskConfigurationWindow : Window
         actions.Children.Add(cancel);
         Content = layout;
         Validate(false);
+        Loaded += (_, _) => editor.Focus();
     }
 }

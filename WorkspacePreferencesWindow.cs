@@ -11,7 +11,9 @@ internal enum WorkspaceSettingsPage
     Sizing,
     Visibility,
     Behavior,
-    Comfort
+    Comfort,
+    Typography,
+    Notebook
 }
 
 /// <summary>Edits local workspace appearance without recreating tool views or modifying restrictions.</summary>
@@ -86,11 +88,14 @@ internal sealed class WorkspacePreferencesWindow : Window
 
         var footer = new StackPanel();
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
         footer.Children.Add(status);
+        var save = new Button { Content = "Save", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         footer.Children.Add(actions);
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         var tabs = new TabControl();
+        System.Windows.Automation.AutomationProperties.SetName(tabs, "Workspace settings sections");
         root.Children.Add(WorkspaceDialog.EditorWithPreview(tabs, WorkspaceDialog.Surface(previewPanel), showPreview));
         var colors = new StackPanel();
         colors.Children.Add(WorkspaceDialog.Heading("Workspace palette", "Appearance"));
@@ -138,12 +143,16 @@ internal sealed class WorkspacePreferencesWindow : Window
         customActions.Children.Add(defaultColors);
         var importTheme = new Button { Content = "Import palette…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         var exportTheme = new Button { Content = "Export palette…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
-        customActions.Children.Add(importTheme);
-        customActions.Children.Add(exportTheme);
+        WorkspaceIcons.SetGlyph(importTheme, "Add");
+        WorkspaceIcons.SetGlyph(exportTheme, "Save");
         custom.Children.Add(customActions);
+        var paletteExchange = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+        paletteExchange.Children.Add(importTheme);
+        paletteExchange.Children.Add(exportTheme);
+        colors.Children.Add(paletteExchange);
         colors.Children.Add(new Expander { Header = "Custom colors", Content = custom, IsExpanded = current.PaletteName() is null,
             Margin = new Thickness(0, 0, 0, 12) });
-        var typographyPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+        var typographyPanel = WorkspaceDialog.Heading("Theme typography and optional overrides", "Edit");
         typographyPanel.Children.Add(new TextBlock { Text = "Theme fonts are optional. Each personal override follows the theme unless you choose a family. Personal overrides remain active when changing themes, including task themes.", TextWrapping = TextWrapping.Wrap });
         WorkspaceTypography themeTypography = current.Typography;
         var useThemeFonts = new CheckBox { Content = "Use theme typography", IsChecked = current.UseThemeTypography, Margin = new Thickness(0, 8, 0, 4) };
@@ -174,24 +183,27 @@ internal sealed class WorkspacePreferencesWindow : Window
         var keepFonts = new Button { Content = "Keep current fonts", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         var resetFonts = new Button { Content = "Clear personal overrides", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         var adoptPresetFonts = new Button { Content = "Use matching preset fonts", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+        WorkspaceIcons.SetGlyph(keepFonts, "Pin");
+        WorkspaceIcons.SetGlyph(resetFonts, "Undo");
+        WorkspaceIcons.SetGlyph(adoptPresetFonts, "Appearance");
         fontActions.Children.Add(keepFonts);
         fontActions.Children.Add(resetFonts);
         fontActions.Children.Add(adoptPresetFonts);
         typographyPanel.Children.Add(fontActions);
         var exportFonts = new CheckBox { Content = "Include effective typography when exporting a theme", IsChecked = true, Margin = new Thickness(0, 8, 0, 4) };
-        typographyPanel.Children.Add(exportFonts);
-        colors.Children.Add(new Expander { Header = "Theme typography and optional overrides", Content = typographyPanel, IsExpanded = true, Margin = new Thickness(0, 0, 0, 8) });
+        colors.Children.Add(exportFonts);
         colors.Children.Add(picker);
+        var notebook = WorkspaceDialog.Heading("Notebook preferences", "Note", "Adjust source and rendered notes independently of the surrounding workspace.");
 
         var sliders = new List<Slider>();
-        Slider AddSlider(string label, int minimum, int maximum, int value)
+        Slider AddSlider(string label, int minimum, int maximum, int value, StackPanel? section = null)
         {
             var text = new TextBlock { Text = label + ": " + value, Margin = new Thickness(0, 8, 0, 4) };
             var slider = new Slider { Minimum = minimum, Maximum = maximum, Value = value, TickFrequency = 1, IsSnapToTickEnabled = true };
             slider.ValueChanged += (_, _) => text.Text = label + ": " + (int)slider.Value;
             System.Windows.Automation.AutomationProperties.SetName(slider, label);
-            sizes.Children.Add(text);
-            sizes.Children.Add(slider);
+            (section ?? sizes).Children.Add(text);
+            (section ?? sizes).Children.Add(slider);
             sliders.Add(slider);
             return slider;
         }
@@ -211,14 +223,14 @@ internal sealed class WorkspacePreferencesWindow : Window
         var vertical = AddSlider("Vertical tab padding", 2, 12, current.TabVerticalSpacing);
         var details = AddSlider("Helper / next action size", 10, 24, current.DetailSize);
         var footerSize = AddSlider("Footer text size", 10, 24, current.FooterSize);
-        var notebookSize = AddSlider("Notebook source text size (DIP)", WorkspacePreferences.MinimumNotebookFontSize, WorkspacePreferences.MaximumNotebookFontSize, current.NotebookFontSize);
-        var notebookZoom = AddSlider("Notebook rendered zoom (%)", WorkspacePreferences.MinimumNotebookPreviewZoom, WorkspacePreferences.MaximumNotebookPreviewZoom, current.NotebookPreviewZoom);
+        var notebookSize = AddSlider("Notebook source text size (DIP)", WorkspacePreferences.MinimumNotebookFontSize, WorkspacePreferences.MaximumNotebookFontSize, current.NotebookFontSize, notebook);
+        var notebookZoom = AddSlider("Notebook rendered zoom (%)", WorkspacePreferences.MinimumNotebookPreviewZoom, WorkspacePreferences.MaximumNotebookPreviewZoom, current.NotebookPreviewZoom, notebook);
         var notebookSpelling = new CheckBox { Content = "Check notebook spelling", IsChecked = current.NotebookSpellCheck, Margin = new Thickness(0, 8, 0, 4),
             ToolTip = "Use the native local spelling checker in the Markdown source editor." };
-        sizes.Children.Add(notebookSpelling);
+        notebook.Children.Add(notebookSpelling);
         var plainPreview = new CheckBox { Content = "Plain fonts for rendered notebook notes", IsChecked = current.PlainNotebookPreview,
             Margin = new Thickness(0, 4, 0, 8), ToolTip = "Use Segoe UI and Consolas in preview and formatted editing without changing source or theme fonts." };
-        sizes.Children.Add(plainPreview);
+        notebook.Children.Add(plainPreview);
         var margin = AddSlider("Application content margin", 0, 32, current.ContentMargin);
         CheckBox Toggle(string label, bool value)
         {
@@ -247,6 +259,10 @@ internal sealed class WorkspacePreferencesWindow : Window
         followWindowsClock.Checked += (_, _) => UpdateClockControls();
         followWindowsClock.Unchecked += (_, _) => UpdateClockControls();
         UpdateClockControls();
+        void UpdateSystemStatusControls() => compactStatus.IsEnabled = systemStatus.IsChecked == true;
+        systemStatus.Checked += (_, _) => UpdateSystemStatusControls();
+        systemStatus.Unchecked += (_, _) => UpdateSystemStatusControls();
+        UpdateSystemStatusControls();
         var icons = Toggle("Show application icons", current.ShowIcons);
         var capture = Toggle("Show quick thought capture", current.ShowQuickCapture);
         var strip = Toggle("Show recorded progress strip", current.ShowProgressStrip);
@@ -259,6 +275,8 @@ internal sealed class WorkspacePreferencesWindow : Window
         tabs.Items.Add(WorkspaceDialog.Page("Session behavior", "Focus", behavior));
         var comfort = WorkspaceDialog.Heading("Visual comfort", "Appearance", "Adjust workspace colors independently of your theme. Blue light reduction warms the palette; reading tint blends a chosen hue. This is not a system-wide screen filter and does not recolor websites or embedded applications.");
         tabs.Items.Add(WorkspaceDialog.Page("Visual comfort", "Appearance", comfort));
+        tabs.Items.Add(WorkspaceDialog.Page("Typography", "Edit", typographyPanel));
+        tabs.Items.Add(WorkspaceDialog.Page("Notebook", "Note", notebook));
         var comfortMode = new ComboBox { ItemsSource = new[] { "Off", "Reading tint", "Blue light reduction" }, SelectedItem = current.ComfortMode, Margin = new Thickness(0, 0, 0, 8) };
         comfort.Children.Add(new Label { Content = "Mode", Target = comfortMode });
         comfort.Children.Add(comfortMode);
@@ -325,9 +343,10 @@ internal sealed class WorkspacePreferencesWindow : Window
             comfortLabel.Text = "Strength: " + (int)comfortStrength.Value + "%";
             tint.IsEnabled = tintChoices.IsEnabled = value.ComfortMode == "Reading tint";
             comfortStrength.IsEnabled = value.ComfortMode != "Off";
+            save.IsEnabled = value.IsValid;
             if (!value.IsValid)
             {
-                status.Text = "Use valid #RRGGBB colors with at least 4.5:1 contrast for text and accent on each surface, and valid local font-family names.";
+                status.Text = "Cannot save draft. Use valid #RRGGBB colors with at least 4.5:1 contrast for text and accent on each surface, and valid local font-family names.";
                 return;
             }
             status.Text = SystemParameters.HighContrast ? "High contrast is active; the actual workspace uses system colors." :
@@ -483,7 +502,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             check.Checked += (_, _) => UpdatePreview();
             check.Unchecked += (_, _) => UpdatePreview();
         }
-        var reset = new Button { Content = "Restore defaults", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+        var reset = new Button { Content = "Restore all defaults (draft)", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         WorkspaceIcons.SetGlyph(reset, "Undo");
         reset.Click += (_, _) =>
         {
@@ -510,7 +529,6 @@ internal sealed class WorkspacePreferencesWindow : Window
             strip.IsChecked = value.ShowProgressStrip; compactNow.IsChecked = value.StartCompact; compact.IsChecked = value.StartCompact; shortcuts.IsChecked = value.ExtendedShortcuts; windowsKey.IsChecked = value.MaskWindowsKey; legacyLocal.IsChecked = value.LegacyLocalKeys; historyDefault.IsChecked = value.RecordHistoryByDefault;
             UpdatePreview();
         };
-        var save = new Button { Content = "Save", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         WorkspaceIcons.SetGlyph(save, "Save");
         save.Click += (_, _) =>
         {
