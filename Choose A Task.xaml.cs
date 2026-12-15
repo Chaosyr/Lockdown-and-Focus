@@ -14,6 +14,7 @@ public partial class Choose_A_Task : UserControl
     private readonly List<FocusTask> allTasks;
     private readonly string? activeTaskName;
     private bool updating;
+    private bool showNarrowPreview;
 
     /// <summary>Initializes the selector using its last accepted task and display name.</summary>
     public Choose_A_Task(List<FocusTask> tasks, FocusTask? current, string name, string? activeTaskName = null)
@@ -22,7 +23,8 @@ public partial class Choose_A_Task : UserControl
         this.activeTaskName = activeTaskName;
         updating = true;
         InitializeComponent();
-        WorkspaceDashboard.ConfigureColumns(ConfigurationScroll, ConfigurationGrid, ConfigurationDetails);
+        ConfigurationGrid.SizeChanged += (_, _) => Reflow();
+        Loaded += (_, _) => Reflow();
         TextEntry.Text = FocusTasks.ResolveDisplayName(name);
         TaskList.ItemsSource = allTasks;
         TaskList.SelectedItem = FocusTasks.PreferredTask(tasks, current?.TaskName);
@@ -52,6 +54,29 @@ public partial class Choose_A_Task : UserControl
                 args.Handled = true;
             }
         };
+    }
+
+    /// <summary>Allocates the available space without measuring the list at its full content height.</summary>
+    private void Reflow()
+    {
+        bool wide = FocusDashboardTools.SideBySide(ConfigurationGrid.ActualWidth);
+        PreviewToggle.Visibility = wide ? Visibility.Collapsed : Visibility.Visible;
+        ConfigurationGrid.ColumnDefinitions[0].Width = new GridLength(wide ? 1.5 : 1, GridUnitType.Star);
+        ConfigurationGrid.ColumnDefinitions[1].Width = wide ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        Grid.SetColumn(ConfigurationDetails, wide ? 1 : 0);
+        ConfigurationDetails.Margin = wide ? new Thickness(8, 0, 0, 0) : new Thickness(0);
+        TaskPane.Visibility = wide || !showNarrowPreview ? Visibility.Visible : Visibility.Collapsed;
+        ConfigurationDetails.Visibility = wide || showNarrowPreview ? Visibility.Visible : Visibility.Collapsed;
+        PreviewToggle.Content = showNarrowPreview ? "Show tasks" : "Show task preview";
+    }
+
+    /// <summary>Switches the visible pane without changing the selected task or its draft.</summary>
+    private void PreviewToggle_Click(object sender, RoutedEventArgs e)
+    {
+        showNarrowPreview = !showNarrowPreview;
+        Reflow();
+        if (!showNarrowPreview) TaskSearch.Focus();
+        else PreviewScroll.Focus();
     }
 
     /// <summary>Preserves a visible selection but never substitutes a different task after filtering.</summary>
@@ -135,6 +160,8 @@ public partial class Choose_A_Task : UserControl
         if (updating || Preview is null || TaskList is null || TextEntry is null || ConfirmHint is null) return;
         var task = TaskList.SelectedItem as FocusTask;
         bool sameTask = task is not null && string.Equals(task.TaskName, activeTaskName, StringComparison.OrdinalIgnoreCase);
+        int activeFilters = (SearchDetails.IsChecked == true ? 1 : 0) + (ToolFilter.SelectedIndex > 0 ? 1 : 0) + (TaskSort.SelectedIndex > 0 ? 1 : 0);
+        TaskFilters.Header = activeFilters == 0 ? "Filters and sorting" : $"Filters and sorting ({activeFilters} active)";
         FilterCount.Text = TaskList.Items.Count == 0
             ? (allTasks.Count == 0 ? "No configured tasks. Use Edit tasks to create one." : "No matching tasks. Clear or change your search.")
             : $"{TaskList.Items.Count} of {allTasks.Count} configured tasks";
@@ -153,7 +180,10 @@ public partial class Choose_A_Task : UserControl
             $"{websites} web tools · {task.Tools.Count - websites} desktop tools" + (sameTask ? " · Current session" : "");
         Preview.Text = task is null ? "No instructions to preview." : FocusTasks.Personalize(task.Instructions, TextEntry.Text);
         if (!ReferenceEquals(PreviewTools.ItemsSource, task?.Tools))
+        {
             PreviewTools.ItemsSource = task?.Tools;
+            PreviewScroll.ScrollToTop();
+        }
         NoTools.Visibility = task is not null && task.Tools.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 

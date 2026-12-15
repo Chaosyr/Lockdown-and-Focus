@@ -3,6 +3,9 @@ namespace Lockdown_and_Focus;
 /// <summary>Pure dashboard helpers for local resource filtering and voluntary work planning.</summary>
 internal static class FocusDashboardTools
 {
+    /// <summary>Uses two panes only when the unscaled content viewport can accommodate both.</summary>
+    internal static bool SideBySide(double width) => double.IsFinite(width) && width >= 920;
+
     /// <summary>Matches independent resource state, toolbar visibility and resource-kind choices.</summary>
     /// <param name="state">All, loaded, retained, not open, pinned, hidden or current.</param>
     /// <param name="visibility">All, shown or hidden.</param>

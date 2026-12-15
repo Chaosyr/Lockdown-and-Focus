@@ -100,7 +100,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         var colors = new StackPanel();
         colors.Children.Add(WorkspaceDialog.Heading("Workspace palette", "Appearance"));
         var sizes = new StackPanel();
-        sizes.Children.Add(WorkspaceDialog.Heading("Typography & spacing", "Expand"));
+        sizes.Children.Add(WorkspaceDialog.Heading("Interface sizing and spacing", "Expand"));
         var visibility = new StackPanel();
         visibility.Children.Add(WorkspaceDialog.Heading("Visible workspace elements", "Info"));
         tabs.Items.Add(WorkspaceDialog.Page("Theme", "Appearance", colors));

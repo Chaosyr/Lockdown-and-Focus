@@ -927,7 +927,7 @@ Check(balancingTax.Count(item => item.Colors.PalettePhase == "Light") == 3 &&
     balancingTax.Count(item => item.Colors.PalettePhase == "Twilight dawn") == 3 &&
     balancingTax.Count(item => item.Colors.PalettePhase == "Twilight dusk") == 3 &&
     balancingTax.All(item => item.Colors.IsValid), "one-time balancing theme tax");
-Check(WorkspacePreferences.Palettes.Count >= 984 && WorkspacePreferences.Palettes.Count % 4 == 0 &&
+Check(WorkspacePreferences.Palettes.Count >= 996 && WorkspacePreferences.Palettes.Count % 4 == 0 &&
     new[] { "Light", "Dark", "Twilight dawn", "Twilight dusk" }.All(phase => WorkspacePreferences.Palettes.Count(item => item.Colors.PalettePhase == phase) == WorkspacePreferences.Palettes.Count / 4), "equal counts across all four theme phases");
 foreach (var batch in new[] { initialTax }.Concat(taxedPalettes.Chunk(12)))
     Check(batch.Count(item => item.Colors.PaletteAppearance == "Light") == 3 &&
@@ -940,7 +940,7 @@ Check(WorkspacePreferences.Palettes.All(item => item.Colors.MatchesAppearance(nu
     item.Colors.MinimumTextContrast >= 4.5), "gallery appearance filters and contrast values");
 Check(!(WorkspacePreferences.Default with { Accent = "invalid" }).MatchesAppearance("Twilight dawn") &&
     (WorkspacePreferences.Default with { Accent = "invalid" }).MinimumTextContrast == 0, "invalid contrast draft diagnostic");
-Check(WorkspacePreferences.Palettes.Count >= 984 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
+Check(WorkspacePreferences.Palettes.Count >= 996 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
     WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
@@ -1037,6 +1037,9 @@ finally { if (Directory.Exists(retainedWorkspaceRoot)) Directory.Delete(retained
 Check(ToolbarScrollMath.HighWord(0xffe20000L) == -30 && ToolbarScrollMath.HighWord(0x001e0000L) == 30, "signed horizontal wheel delta");
 Check(ToolbarScrollMath.LowWord(0x0032ff9cL) == -100 && ToolbarScrollMath.HighWord(0x0032ff9cL) == 50, "signed screen coordinates");
 Check(ToolbarScrollMath.Distance(30) == 12 && ToolbarScrollMath.Distance(-120) == -48, "partial wheel distance and direction");
+Check(ToolbarScrollMath.VerticalDistance(30) == -8 && ToolbarScrollMath.VerticalDistance(-120) == 32 && Math.Abs(ToolbarScrollMath.VerticalDistance(1) + 32.0 / 120) < 0.000001, "proportional vertical touchpad deltas");
+Check(ToolbarScrollMath.Offset(4, ToolbarScrollMath.VerticalDistance(30), 100) == 0 && ToolbarScrollMath.Offset(90, ToolbarScrollMath.VerticalDistance(-120), 100) == 100, "vertical scroll bounds");
+Check(!FocusDashboardTools.SideBySide(919) && FocusDashboardTools.SideBySide(920) && !FocusDashboardTools.SideBySide(double.NaN), "selector responsive breakpoint");
 Check(ToolbarScrollMath.Offset(10, -48, 200) == 0 && ToolbarScrollMath.Offset(190, 48, 200) == 200, "horizontal scroll bounded at edges");
 Check(ToolbarScrollMath.Offset(50, ToolbarScrollMath.Distance(15), 200) == 56 && ToolbarScrollMath.Offset(0, 48, 0) == 0, "fractional delta and nonoverflow behavior");
 

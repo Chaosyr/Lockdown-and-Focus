@@ -13,6 +13,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         WorkspaceIcons.RegisterDefaults();
+        WorkspaceVerticalScroll.Register();
         base.OnStartup(e);
     }
     

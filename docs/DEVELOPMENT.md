@@ -159,4 +159,7 @@ Notebook revision display uses a single wrapping template bound to the revision 
 README feature notes are now grouped under contextual actions, desktop utilities and embedded browser settings; the License heading contains only license information. That README checkpoint had 972 themes (243 per phase).
 
 
-Final QOL pass: independent speech preview, pinned mixer/filter/extension feedback, task editor labels and initial focus, emoji picker callback initialization (CS0165), and optional Start menu discovery. No startup, hosting or exit changes. Current catalogue: 984 themes, 246 per phase.
+Final QOL pass: independent speech preview, pinned mixer/filter/extension feedback, task editor labels and initial focus, emoji picker callback initialization (CS0165), and optional Start menu discovery. No startup, hosting or exit changes. That checkpoint contained 984 themes, 246 per phase.
+
+
+The selector now bounds the list and preview independently instead of placing both in an unbounded outer scroll viewer. Narrow mode switches the same controls between panes. WorkspaceVerticalScroll handles local unmodified routed wheel events on pixel-based WPF surfaces; coalesced offsets retain fractional deltas. No global input interception. Current catalogue: 996 themes, 249 per phase.

@@ -12,6 +12,7 @@ internal static class WorkspacePicker
     internal static void Describe(ListBox list, string primary, string secondary)
     {
         list.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        VirtualizingPanel.SetScrollUnit(list, ScrollUnit.Pixel);
         ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
         var stack = new FrameworkElementFactory(typeof(StackPanel));
         stack.SetValue(FrameworkElement.MarginProperty, new Thickness(5, 7, 5, 7));
@@ -32,6 +33,7 @@ internal static class WorkspacePicker
     /// <summary>Creates a labeled search box and clear action using ordinary WPF controls.</summary>
     internal static TextBox Search(Panel panel, string label, ListBox results, Func<bool>? submitQuery = null)
     {
+        VirtualizingPanel.SetScrollUnit(results, ScrollUnit.Pixel);
         var search = new TextBox { Padding = new Thickness(8, 6, 8, 6) };
         System.Windows.Automation.AutomationProperties.SetName(search, label);
         panel.Children.Add(new Label { Content = label, Target = search, Padding = new Thickness(0, 6, 0, 4) });

@@ -17,6 +17,9 @@ internal static class ToolbarScrollMath
     /// <returns>Signed device-independent distance, including partial detents.</returns>
     internal static double Distance(int delta) => delta * (PixelsPerDetent / 120.0);
 
+    /// <summary>Converts vertical wheel deltas to a restrained proportional pixel distance; positive wheel deltas move up.</summary>
+    internal static double VerticalDistance(int delta) => -delta * (32.0 / 120.0);
+
     /// <summary>Clamps a requested horizontal offset to the available scroll range.</summary>
     internal static double Offset(double current, double distance, double maximum) =>
         Math.Clamp(current + distance, 0, Math.Max(0, maximum));
