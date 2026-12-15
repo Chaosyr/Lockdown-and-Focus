@@ -17,7 +17,7 @@ internal sealed class WorkspaceMarkdownEditor : DockPanel
     /// <summary>Creates an editor with optional preview and background spelling on immutable viewport snapshots.</summary>
     internal WorkspaceMarkdownEditor(string text, string name, WorkspacePreferences preferences, WorkspaceTypography typography,
         Func<(HashSet<string> Personal, HashSet<string> Ignored)>? vocabulary = null,
-        Action<string>? accept = null, Action<string>? ignore = null)
+        Action<string>? accept = null, Action<string>? ignore = null, Action<TextBox>? insertCharacter = null)
     {
         Source = new TextBox { Text = text, AcceptsReturn = true, UndoLimit = -1, TextWrapping = TextWrapping.Wrap,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
@@ -43,6 +43,9 @@ internal sealed class WorkspaceMarkdownEditor : DockPanel
         var redo = WorkspacePicker.Action(tools, "Redo", "Redo", () => { if (Source.CanRedo) Source.Redo(); Source.Focus(); });
         var showPreview = new CheckBox { Content = "Preview", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0) };
         tools.Children.Add(showPreview);
+        Button? characters = null;
+        if (insertCharacter is not null)
+            characters = WorkspacePicker.Action(tools, "Emoji & symbols", "Emoji", () => insertCharacter(Source));
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
         WorkspacePicker.Action(tools, "Copy Markdown", "Copy", () => WorkspacePicker.CopyText(Source.Text, message => feedback.Text = message));
         var findPanel = new DockPanel { Visibility = Visibility.Collapsed };
@@ -122,6 +125,7 @@ internal sealed class WorkspaceMarkdownEditor : DockPanel
             Source.Visibility = !visible || wide ? Visibility.Visible : Visibility.Collapsed;
             preview.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
             format.IsEnabled = Source.Visibility == Visibility.Visible;
+            if (characters is not null) characters.IsEnabled = format.IsEnabled;
             UpdateControls();
         }
 
@@ -198,6 +202,8 @@ internal sealed class WorkspaceMarkdownEditor : DockPanel
             }
             menu.Items.Add(new Separator());
             menu.Items.Add(WorkspaceTextEditors.FormattingMenu(Format));
+            if (insertCharacter is not null)
+                WorkspacePicker.MenuAction(menu, "Insert emoji or symbol…", () => insertCharacter(Source), glyph: "Emoji");
         };
         pulse.Tick += (_, _) => CheckSpelling();
         spellingDelay.Tick += (_, _) => CheckSpelling();

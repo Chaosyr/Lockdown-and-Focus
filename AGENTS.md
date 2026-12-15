@@ -137,3 +137,5 @@ Lockdown and Focus is a Windows WPF/.NET 10 personal focus workspace and volunta
 - Include marker-only Markdown lines in editor caret regressions: bare asterisk, asterisk plus one space, asterisk plus two spaces, escaped marker, indented line, and focus/scroll transitions. Presentation fallbacks must never insert invisible padding or modify the canonical source.
 
 - Share Markdown editing affordances between work notes, parked distractions, parking-lot drafts and scratchpads without merging their storage or acceptance lifetimes. Contextual formatting must preserve native selection; spelling menus consume exact-source, local background results, never run synchronous full-document analysis on ordinary menu opening. Keep correction/dictionary actions explicit and cancel stale work on unload or vocabulary changes.
+
+- Editor character insertion uses the shared local picker and validates original source, selection and task/page identity before editing. Keep global copy behavior separate, retain keyboard navigation and visible feedback, and never inject keys into other applications.

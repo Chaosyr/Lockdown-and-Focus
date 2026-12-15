@@ -17,7 +17,7 @@ Lockdown and Focus is a voluntary commitment device: it gives you a reason to pa
 | Desktop applications | Launch or select compatible windows and choose among four presentation modes. |
 | Task checkpoints | Retain goals, checklist ticks, next actions, definitions of done and independent parked thoughts across sessions. |
 | Writer's notebook | Multiple uncapped Markdown pages, opt-in formatted editing, split views, counts, local mixed-English spelling, bookmarks, find/replace, incremental autosaves, unlimited retained revisions and portable backups. |
-| Appearance | Browse 1056 themes (264 dark, 264 light, 264 twilight dawn, 264 twilight dusk) in sortable 24-card pages, including 21 Researcher palettes, with optional five-role typography, personal overrides, task palettes, favorites and theme exchange; optional workspace reading tint and blue-light reduction. |
+| Appearance | Browse 1068 themes (267 dark, 267 light, 267 twilight dawn, 267 twilight dusk) in sortable 24-card pages, including 21 Researcher palettes, with optional five-role typography, personal overrides, task palettes, favorites and theme exchange; optional workspace reading tint and blue-light reduction. |
 | Session tools | Voluntary breaks, contextual exit reflection, distraction parking, scratchpad, eleven account-free recorded downloads, a CC0 vinyl import, seven factory soundscapes, saved mixes, channel/master controls, session-local mixer drafts, Windows media-session controls, custom local audio, optional Windows TTS reminders and opt-in session history. |
 | Workspace | Searchable tab manager with independent view and visibility filters, bulk hide/show, retained tab order, widths, groups, pinned resources and restorable addresses; explicit URL entry, reopening and layout profiles. |
 
@@ -29,7 +29,7 @@ Right-click or use Shift+F10 on workspace resource buttons, supported result row
 
 ### Desktop utilities
 
-The header offers a local clock, with optional Windows regional formatting, 12/24-hour time, seconds and date, plus date/time-zone details and copyable local timestamps. Click the clock for the local calendar, or the read-only system status area for workspace quick settings. **Emoji and more** provides a local character picker with memory-only recents.
+The header offers a local clock, with optional Windows regional formatting, 12/24-hour time, seconds and date, plus date/time-zone details and copyable local timestamps. Click the clock for the local calendar, or the read-only system status area for workspace quick settings. **Emoji and more** provides a local character picker with memory-only recents, compact tiles and direct insertion through notebook and Markdown-draft context menus.
 
 The notification button opens a local drawer for voluntary reminders and optional explicitly requested, read-only Windows notification snapshots, with search and source filtering. Windows Do Not Disturb remains a user-controlled OS setting; Windows access may require a notification-listener-capable package.
 

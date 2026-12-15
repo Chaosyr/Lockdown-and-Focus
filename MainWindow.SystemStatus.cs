@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Data;
+using System.Windows.Media;
 
 namespace Lockdown_and_Focus;
 
@@ -164,9 +166,13 @@ public partial class MainWindow
         public string Label => Value + "   " + Name;
     }
 
-    /// <summary>Local searchable character palette. Copies only on explicit selection; no keyboard injection or external GIF requests.</summary>
-    private void ShowEmojiPicker()
+    /// <summary>Global character picker retains explicit copy-only behavior.</summary>
+    private void ShowEmojiPicker() => ShowEmojiPicker(this, null);
+
+    /// <summary>Opens the same local picker for copying or explicit insertion into an editor.</summary>
+    private void ShowEmojiPicker(Window owner, Func<string, bool>? insert)
     {
+        if (closing) return;
         var entries = new List<CharacterChoice>();
         void Add(string group, string items)
         {
@@ -179,65 +185,126 @@ public partial class MainWindow
         Add("Emoji", "😀:Grinning face|😄:Smile|😂:Tears of joy|🥰:Smiling with hearts|😍:Heart eyes|🙂:Slight smile|🙃:Upside down|😉:Wink|😊:Blush|🤔:Thinking|😅:Sweat smile|😴:Sleep|😭:Crying|😎:Sunglasses|😤:Determined|🥺:Pleading|🤩:Star eyes|😇:Halo|👀:Eyes|✨:Sparkles|💖:Sparkling heart|❤️:Red heart|💜:Purple heart|💙:Blue heart|💚:Green heart|🖤:Black heart|🤍:White heart|👍:Thumbs up|👎:Thumbs down|👏:Clap|🙌:Celebration|🤝:Handshake|🙏:Thanks|💪:Strength|🎉:Party|🎊:Confetti|🔥:Fire|⭐:Star|🌙:Moon|☀️:Sun|🌈:Rainbow|🌿:Herb|🍀:Clover|🌸:Blossom|🐈:Cat|🐦‍⬛:Black bird raven|🦉:Owl|🦊:Fox|🐉:Dragon|📚:Books|📖:Open book|📝:Memo|✏️:Pencil|💻:Laptop|🧠:Brain|💡:Idea|🔍:Search|🎵:Music|🎧:Headphones|☕:Coffee|🍵:Tea|⏰:Clock|✅:Check|❌:Cross|⚠️:Warning|🔖:Bookmark|🗂️:Folders");
         Add("Kaomoji", "(＾▽＾):Happy|(≧▽≦):Excited|(｡♥‿♥｡):Love|(￣▽￣):Grin|(¬‿¬):Smirk|(・_・):Neutral|(；ω；):Sad|(╥﹏╥):Crying|(ง •̀_•́)ง:Determined|¯\\_(ツ)_/¯:Shrug|(づ｡◕‿‿◕｡)づ:Hug|(•̀ᴗ•́)و:Victory|ฅ^•ﻌ•^ฅ:Cat|ʕ•ᴥ•ʔ:Bear|<3:Heart");
         Add("Symbols", "©:Copyright|®:Registered|™:Trademark|§:Section|¶:Paragraph|†:Dagger|‡:Double dagger|°:Degree|±:Plus minus|×:Multiply|÷:Divide|≠:Not equal|≤:Less or equal|≥:Greater or equal|≈:Approximately|∞:Infinity|√:Square root|π:Pi|µ:Micro|→:Right arrow|←:Left arrow|↑:Up arrow|↓:Down arrow|↔:Both directions|•:Bullet|…:Ellipsis|–:En dash|—:Em dash|✓:Check|✗:Cross|★:Star|☆:Outline star|♥:Heart|♠:Spade|♦:Diamond|♣:Club|♩:Music|€:Euro|£:Pound|¥:Yen|¢:Cent|«:Left quote|»:Right quote|“:Opening quote|”:Closing quote");
-        var dialog = new Window { Title = "Emoji and more", Width = 620, Height = 560, MinWidth = 320, MinHeight = 300 };
+        var dialog = new Window { Title = "Emoji and more", Width = 560, Height = 460, MinWidth = 320, MinHeight = 300 };
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
-        var header = WorkspaceDialog.Heading("Emoji and more", "Note", "Search characters or choose a category. Copy explicitly, then paste into your editor or website.");
-        var list = new ListBox { DisplayMemberPath = nameof(CharacterChoice.Label), FontFamily = new System.Windows.Media.FontFamily("Segoe UI Emoji, Segoe UI"), FontSize = 18 };
+        var header = WorkspaceDialog.Heading("Emoji and more", "Emoji", insert is null ?
+            "Choose a character to copy. No clipboard history is read." :
+            "Choose a character to insert at the original editor selection, or copy explicitly.");
+        var list = new ListBox { HorizontalContentAlignment = HorizontalAlignment.Stretch };
+        System.Windows.Automation.AutomationProperties.SetName(list, "Characters");
+        ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
+        list.ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(WrapPanel)));
+        var tile = new FrameworkElementFactory(typeof(StackPanel));
+        tile.SetValue(FrameworkElement.WidthProperty, 76.0);
+        tile.SetValue(FrameworkElement.MarginProperty, new Thickness(2));
+        tile.SetBinding(FrameworkElement.ToolTipProperty, new Binding(nameof(CharacterChoice.Label)));
+        tile.SetBinding(System.Windows.Automation.AutomationProperties.NameProperty, new Binding(nameof(CharacterChoice.Label)));
+        var glyph = new FrameworkElementFactory(typeof(TextBlock));
+        glyph.SetBinding(TextBlock.TextProperty, new Binding(nameof(CharacterChoice.Value)));
+        glyph.SetValue(TextBlock.FontFamilyProperty, new FontFamily("Segoe UI Emoji, Segoe UI Symbol, Segoe UI"));
+        glyph.SetValue(TextBlock.FontSizeProperty, 23.0);
+        glyph.SetValue(TextBlock.TextAlignmentProperty, TextAlignment.Center);
+        glyph.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
+        tile.AppendChild(glyph);
+        var name = new FrameworkElementFactory(typeof(TextBlock));
+        name.SetBinding(TextBlock.TextProperty, new Binding(nameof(CharacterChoice.Name)));
+        name.SetValue(TextBlock.FontSizeProperty, 10.0);
+        name.SetValue(TextBlock.TextAlignmentProperty, TextAlignment.Center);
+        name.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
+        tile.AppendChild(name);
+        list.ItemTemplate = new DataTemplate { VisualTree = tile };
         var search = WorkspacePicker.Search(header, "Search by name or character", list);
-        var groups = new ComboBox { ItemsSource = new[] { "All", "Recent", "Emoji", "Kaomoji", "Symbols" }, SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6) };
-        header.Children.Add(new Label { Content = "Category", Target = groups });
-        header.Children.Add(groups);
-        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        header.Children.Add(feedback);
+        var categories = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
+        header.Children.Add(categories);
+        string group = "All";
+        var count = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        header.Children.Add(count);
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
+        var footer = new StackPanel();
+        var selection = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
+        footer.Children.Add(selection);
+        footer.Children.Add(feedback);
         var actions = WorkspaceDialog.Actions();
-        // Wire the refresh callback only after both action buttons have been constructed.
+        footer.Children.Add(actions);
         Action refreshResults = () => { };
+        string? accepted = null;
+        void Remember(CharacterChoice selected)
+        {
+            recentCharacters.Remove(selected.Value);
+            recentCharacters.Insert(0, selected.Value);
+            if (recentCharacters.Count > 24) recentCharacters.RemoveAt(recentCharacters.Count - 1);
+        }
         void Copy()
         {
-            if (list.SelectedItem is CharacterChoice selected)
-                WorkspacePicker.CopyText(selected.Value, message =>
-                {
-                    feedback.Text = message == "Copied." ? "Copied " + selected.Value : message;
-                    if (message != "Copied.") return;
-                    recentCharacters.Remove(selected.Value);
-                    recentCharacters.Insert(0, selected.Value);
-                    if (recentCharacters.Count > 24) recentCharacters.RemoveAt(recentCharacters.Count - 1);
-                    refreshResults();
-                    feedback.Text = "Copied " + selected.Value;
-                });
+            if (list.SelectedItem is not CharacterChoice selected) return;
+            WorkspacePicker.CopyText(selected.Value, message =>
+            {
+                if (message == "Copied.") { Remember(selected); refreshResults(); }
+                feedback.Text = message == "Copied." ? "Copied " + selected.Value : message;
+            });
         }
-        var copy = WorkspacePicker.Action(actions, "Copy selected", "Copy", Copy);
-        var clearRecent = WorkspacePicker.Action(actions, "Clear recent", "Undo", () => { recentCharacters.Clear(); refreshResults(); });
-        WorkspacePicker.Action(actions, "Close", "Close", () => dialog.DialogResult = true).IsCancel = true;
-        root.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
+        void Choose()
+        {
+            if (list.SelectedItem is not CharacterChoice selected) return;
+            if (insert is null) { Copy(); return; }
+            accepted = selected.Value;
+            dialog.DialogResult = true;
+        }
+        var primary = WorkspacePicker.Action(actions, insert is null ? "Copy selected" : "Insert selected", insert is null ? "Copy" : "Check", Choose);
+        Button? copy = insert is null ? null : WorkspacePicker.Action(actions, "Copy", "Copy", Copy);
+        var clearRecent = WorkspacePicker.Action(actions, "Clear recent", "Undo", () =>
+        {
+            recentCharacters.Clear(); refreshResults(); feedback.Text = "Recent characters cleared.";
+        });
+        WorkspacePicker.Action(actions, "Close", "Close", () => dialog.DialogResult = false).IsCancel = true;
+        root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         root.Children.Add(WorkspaceDialog.Surface(list, 4));
+        void UpdateSelection()
+        {
+            primary.IsEnabled = list.SelectedItem is CharacterChoice;
+            if (copy is not null) copy.IsEnabled = primary.IsEnabled;
+            selection.Text = list.SelectedItem is CharacterChoice item ? item.Label : "Select a character.";
+        }
         void Filter()
         {
             var old = list.SelectedItem as CharacterChoice;
-            bool recent = Equals(groups.SelectedItem, "Recent");
+            bool recent = group == "Recent";
             var source = recent ? recentCharacters.Select(value => entries.First(item => item.Value == value)) : entries.AsEnumerable();
-            var matches = source.Where(item => (recent || groups.SelectedIndex == 0 || Equals(groups.SelectedItem, item.Group)) &&
+            var matches = source.Where(item => (recent || group == "All" || group == item.Group) &&
                 FocusCompanion.ResourceSearchMatches(item.Name + " " + item.Value, search.Text)).ToArray();
             list.ItemsSource = matches;
             list.SelectedItem = old is not null && matches.Contains(old) ? old : null;
-            copy.IsEnabled = list.SelectedItem is CharacterChoice;
             clearRecent.IsEnabled = recentCharacters.Count > 0;
-            feedback.Text = matches.Length == 0 ? recent && recentCharacters.Count == 0 ? "No recent characters. Copy one from another category." : "No matching characters. Change the category or search." : $"{matches.Length} characters";
+            count.Text = matches.Length == 0 ? recent && recentCharacters.Count == 0 ?
+                "No recent characters yet." : "No matches. Try another search or category." : $"{matches.Length} characters";
+            UpdateSelection();
         }
         refreshResults = Filter;
-        search.TextChanged += (_, _) => Filter();
-        groups.SelectionChanged += (_, _) => Filter();
-        list.SelectionChanged += (_, _) => copy.IsEnabled = list.SelectedItem is CharacterChoice;
-        list.PreviewKeyDown += (_, args) => { if (args.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None) { args.Handled = true; Copy(); } };
-        list.MouseDoubleClick += (_, args) =>
+        foreach (string category in new[] { "All", "Recent", "Emoji", "Kaomoji", "Symbols" })
         {
-            if (args.OriginalSource is DependencyObject hit && ItemsControl.ContainerFromElement(list, hit) is ListBoxItem) Copy();
-        };
-        WorkspacePicker.RowMenu(list, menu => WorkspacePicker.MenuButton(menu, copy));
+            var tab = new RadioButton { Content = category, GroupName = "CharacterCategory", IsChecked = category == group,
+                Margin = new Thickness(0, 0, 10, 4), VerticalAlignment = VerticalAlignment.Center };
+            tab.Checked += (_, _) => { group = category; Filter(); };
+            categories.Children.Add(tab);
+        }
+        search.TextChanged += (_, _) => Filter();
+        list.SelectionChanged += (_, _) => UpdateSelection();
+        list.PreviewKeyDown += (_, args) =>
+        { if (args.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None) { args.Handled = true; Choose(); } };
+        list.MouseDoubleClick += (_, args) =>
+        { if (args.OriginalSource is DependencyObject hit && ItemsControl.ContainerFromElement(list, hit) is ListBoxItem) Choose(); };
+        WorkspacePicker.RowMenu(list, menu =>
+        {
+            WorkspacePicker.MenuButton(menu, primary);
+            if (copy is not null) WorkspacePicker.MenuButton(menu, copy);
+        });
         dialog.Content = root;
         dialog.Loaded += (_, _) => search.Focus();
         Filter();
-        WorkspaceDialog.Show(dialog, this);
+        if (WorkspaceDialog.Show(dialog, owner) == true && accepted is not null && !closing && insert?.Invoke(accepted) == true &&
+            entries.FirstOrDefault(item => item.Value == accepted) is { } chosen)
+            Remember(chosen);
     }
 }

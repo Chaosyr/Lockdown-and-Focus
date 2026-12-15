@@ -345,7 +345,25 @@ public partial class MainWindow
 
     /// <summary>Creates an isolated Markdown draft using current notebook typography and local vocabulary.</summary>
     private WorkspaceMarkdownEditor CreateDraftEditor(string text, string name) => new(text, name, workspacePreferences, EffectiveTypography,
-        () => (personalWords, ignoredSessionWords), AddPersonalWord, IgnoreSessionWord);
+        () => (personalWords, ignoredSessionWords), AddPersonalWord, IgnoreSessionWord, InsertDraftCharacter);
+
+    /// <summary>Inserts a selected character into an isolated draft without using the clipboard.</summary>
+    private void InsertDraftCharacter(TextBox source)
+    {
+        if (closing || source.IsReadOnly || Window.GetWindow(source) is not { } owner) return;
+        Guid session = focusSessionId;
+        string expected = source.Text;
+        int start = source.SelectionStart, length = source.SelectionLength;
+        ShowEmojiPicker(owner, value =>
+        {
+            if (closing || session != focusSessionId || !source.IsLoaded || !source.IsVisible || source.Text != expected) return false;
+            source.Select(start, length);
+            source.SelectedText = value;
+            source.Select(start + value.Length, 0);
+            source.Focus();
+            return true;
+        });
+    }
 
     /// <summary>Provides explicitly temporary notes without saving them to task or history files.</summary>
     private void ShowScratchpad()

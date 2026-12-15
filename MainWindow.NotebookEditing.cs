@@ -136,6 +136,8 @@ public partial class MainWindow
                     menu.Items.Add(action);
                 }
                 menu.Items.Add(new Separator());
+                menu.Items.Add(WorkspaceTextEditors.FormattingMenu(operation => { SetNotebookTarget(item.Second, true); ApplyNotebookFormat(operation); }));
+                WorkspacePicker.MenuAction(menu, "Insert emoji or symbol…", () => InsertNotebookCharacter(item.Second, true), glyph: "Emoji");
                 WorkspacePicker.MenuAction(menu, "Find and replace…", ShowNotebookReplace, glyph: "Search");
                 WorkspacePicker.MenuAction(menu, "Copy active page Markdown", CopyActiveNotebookMarkdown, glyph: "Copy");
                 WorkspacePicker.MenuAction(menu, "Duplicate active page…", DuplicateNotebookPage, glyph: "Add");
@@ -329,6 +331,29 @@ public partial class MainWindow
         }
         ActiveNotebookSource.Select(start, length);
         return true;
+    }
+
+    /// <summary>Inserts a chosen local character at a verified range, preserving task and page identity.</summary>
+    private void InsertNotebookCharacter(bool second, bool formatted)
+    {
+        if (closing || activeTask is null) return;
+        SetNotebookTarget(second, formatted);
+        if (!PrepareActiveSourceSelection()) return;
+        var source = ActiveNotebookSource;
+        string expected = source.Text;
+        int start = source.SelectionStart, length = source.SelectionLength;
+        Guid session = focusSessionId, page = ActiveNotebookPageId;
+        ShowEmojiPicker(this, value =>
+        {
+            if (closing || activeTask is null || focusSessionId != session) return false;
+            SetNotebookTarget(second, formatted);
+            if (ActiveNotebookPageId != page || ActiveNotebookSource != source || source.Text != expected) return false;
+            source.Select(start, length);
+            source.SelectedText = value;
+            source.Select(start + value.Length, 0);
+            RestoreNotebookSelection();
+            return true;
+        });
     }
 
     /// <summary>Returns to the active editor, falling back to exact source when a rendered selection is not representable.</summary>
@@ -527,6 +552,7 @@ public partial class MainWindow
         }
         menu.Items.Add(new Separator());
         menu.Items.Add(WorkspaceTextEditors.FormattingMenu(operation => { SetNotebookTarget(second, false); ApplyNotebookFormat(operation); }));
+        WorkspacePicker.MenuAction(menu, "Insert emoji or symbol…", () => InsertNotebookCharacter(second, false), glyph: "Emoji");
         WorkspacePicker.MenuAction(menu, "Find and replace…", ShowNotebookReplace, glyph: "Search");
         WorkspacePicker.MenuAction(menu, "Review spelling…", () => NotebookSpellingReview_Click(this, new RoutedEventArgs()), glyph: "Check");
         WorkspacePicker.MenuAction(menu, "Copy active page Markdown", CopyActiveNotebookMarkdown, glyph: "Copy");
