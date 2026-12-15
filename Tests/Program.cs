@@ -778,15 +778,26 @@ Check(FocusDashboardTools.ClampPage(99, 101, 50) == 2 && FocusDashboardTools.Cla
     FocusDashboardTools.ClampPage(-1, 25, 50) == 0, "history pagination boundaries");
 Check(new FocusBlock("Read", 25) is { Completed: false } && (new FocusBlock("Read", 25) with { Completed = true }).Label.Contains("Done"),
     "focus blocks require explicit completion");
-var taxedPalettes = WorkspacePreferences.Palettes.Skip(324).ToArray();
-Check(taxedPalettes.Length >= 12 && taxedPalettes.Length % 12 == 0, "theme tax requires complete twelve-preset batches");
-foreach (var batch in taxedPalettes.Chunk(12))
+var initialTax = WorkspacePreferences.Palettes.Skip(324).Take(12).ToArray();
+var balancingTax = WorkspacePreferences.Palettes.Skip(336).Take(14).ToArray();
+var taxedPalettes = WorkspacePreferences.Palettes.Skip(350).ToArray();
+Check(initialTax.Length == 12 && balancingTax.Length == 14 && taxedPalettes.Length % 12 == 0, "theme tax includes one authorized balancing batch");
+Check(balancingTax.Count(item => item.Colors.PalettePhase == "Light") == 3 &&
+    balancingTax.Count(item => item.Colors.PalettePhase == "Dark") == 5 &&
+    balancingTax.Count(item => item.Colors.PalettePhase == "Twilight dawn") == 3 &&
+    balancingTax.Count(item => item.Colors.PalettePhase == "Twilight dusk") == 3 &&
+    balancingTax.All(item => item.Colors.IsValid), "one-time balancing theme tax");
+Check(WorkspacePreferences.Palettes.Count(item => item.Colors.PalettePhase == "Light") ==
+    WorkspacePreferences.Palettes.Count(item => item.Colors.PalettePhase == "Dark") &&
+    WorkspacePreferences.Palettes.Count(item => item.Colors.PalettePhase == "Twilight dawn") ==
+    WorkspacePreferences.Palettes.Count(item => item.Colors.PalettePhase == "Twilight dusk"), "equal light/dark and dawn/dusk collections");
+foreach (var batch in new[] { initialTax }.Concat(taxedPalettes.Chunk(12)))
     Check(batch.Count(item => item.Colors.PaletteAppearance == "Light") == 3 &&
         batch.Count(item => item.Colors.PaletteAppearance == "Dark") == 3 &&
         batch.Count(item => item.Colors.PaletteAppearance == "Twilight" && item.Colors.UsesLightControls) == 3 &&
         batch.Count(item => item.Colors.PaletteAppearance == "Twilight" && !item.Colors.UsesLightControls) == 3 &&
         batch.All(item => item.Colors.IsValid), "balanced contrast-qualified theme tax batch");
-Check(WorkspacePreferences.Palettes.Count >= 336 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
+Check(WorkspacePreferences.Palettes.Count >= 350 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
     WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");

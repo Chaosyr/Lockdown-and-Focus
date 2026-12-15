@@ -23,6 +23,8 @@ public partial class Browser : UserControl, IDisposable
     internal string RetainedAddress => Address.Text;
     /// <summary>Whether this view has been disposed.</summary>
     private bool disposed;
+    /// <summary>Most recent accepted navigation for the visible loading indicator.</summary>
+    private ulong? visibleNavigationId;
     /// <summary>Generation guarding asynchronous favicon reads against later navigation.</summary>
     private int faviconRevision;
     /// <summary>Origin of the currently displayed icon.</summary>
@@ -71,7 +73,11 @@ public partial class Browser : UserControl, IDisposable
         catch (Exception exception)
         {
             if (!disposed)
+            {
+                LoadState.Text = "Unavailable";
+                StopButton.IsEnabled = false;
                 Status.Text = "Embedded browser unavailable: " + exception.Message + " Use Open externally or install the Microsoft Edge WebView2 Runtime.";
+            }
         }
     }
 
@@ -111,7 +117,13 @@ public partial class Browser : UserControl, IDisposable
                 Status.Text = "Unsupported navigation protocol. Use a normal HTTP(S) website.";
             }
             else
+            {
+                visibleNavigationId = args.NavigationId;
+                LoadState.Text = "Loading…";
+                StopButton.IsEnabled = true;
+                BrowserFeedback.Text = "";
                 StartAdNavigation(args.Uri, args.NavigationId);
+            }
         };
         core.SourceChanged += (_, _) =>
         {
@@ -124,7 +136,13 @@ public partial class Browser : UserControl, IDisposable
         core.DocumentTitleChanged += (_, _) => Title.Text = core.DocumentTitle;
         core.NavigationCompleted += async (_, args) =>
         {
-            Status.Text = args.IsSuccess ? "" : "Navigation failed: " + args.WebErrorStatus;
+            if (visibleNavigationId == args.NavigationId)
+            {
+                visibleNavigationId = null;
+                StopButton.IsEnabled = false;
+                LoadState.Text = args.IsSuccess ? "Page ready" : args.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled ? "Load stopped" : "Load failed";
+                Status.Text = args.IsSuccess || args.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled ? "" : "Navigation failed: " + args.WebErrorStatus;
+            }
             UpdateNavigation();
             if (args.IsSuccess)
             {
@@ -167,6 +185,10 @@ public partial class Browser : UserControl, IDisposable
         ZoomInItem.IsEnabled = true;
         ZoomOutItem.IsEnabled = true;
         ZoomResetItem.IsEnabled = true;
+        QuickMuteButton.IsEnabled = true;
+        Browse.ZoomFactorChanged += (_, _) => { if (!disposed) RefreshZoomControls(); };
+        LoadState.Text = "Ready";
+        RefreshZoomControls();
         Status.Text = "";
         string? startAddress = resumeUrl ?? initialUrl;
         if (startAddress == "about:blank")
@@ -345,6 +367,18 @@ public partial class Browser : UserControl, IDisposable
     /// <summary>Reloads the current document.</summary>
     private void Reload_Click(object sender, RoutedEventArgs e) => Browse.CoreWebView2?.Reload();
 
+    /// <summary>Requests cancellation of the current load without navigating or closing the browser.</summary>
+    private void StopNavigation_Click(object sender, RoutedEventArgs e)
+    {
+        if (disposed || visibleNavigationId is null || Browse.CoreWebView2 is not { } core) return;
+        try
+        {
+            core.Stop();
+            if (visibleNavigationId is not null) LoadState.Text = "Stopping…";
+        }
+        catch (Exception exception) { BrowserFeedback.Text = "Could not stop loading: " + exception.Message; }
+    }
+
     /// <summary>Returns to the explicitly configured resource, never an inferred or arbitrary URL.</summary>
     private void Home_Click(object sender, RoutedEventArgs e)
     {
@@ -361,6 +395,7 @@ public partial class Browser : UserControl, IDisposable
         {
             core.IsMuted = !core.IsMuted;
             MuteItem.Header = core.IsMuted ? "Unmute this tab" : "Mute this tab";
+            QuickMuteButton.Content = core.IsMuted ? "Unmute tab" : "Mute tab";
         }
         catch (Exception exception) { Status.Text = "Could not change tab audio: " + exception.Message; }
     }
@@ -380,8 +415,18 @@ public partial class Browser : UserControl, IDisposable
     {
         if (disposed || Browse.CoreWebView2 is null)
             return;
-        try { Browse.ZoomFactor = Math.Clamp(Math.Round(factor, 2), 0.5, 2); }
+        try { Browse.ZoomFactor = Math.Clamp(Math.Round(factor, 2), 0.5, 2); RefreshZoomControls(); }
         catch (Exception exception) { Status.Text = "Could not change page zoom: " + exception.Message; }
+    }
+
+    /// <summary>Updates visible zoom bounds and the exact current reset label.</summary>
+    private void RefreshZoomControls()
+    {
+        double factor = Browse.ZoomFactor;
+        ZoomValueButton.Content = $"{factor:P0}";
+        ZoomLessButton.IsEnabled = ZoomOutItem.IsEnabled = factor > 0.5001;
+        ZoomMoreButton.IsEnabled = ZoomInItem.IsEnabled = factor < 1.9999;
+        ZoomValueButton.IsEnabled = ZoomResetItem.IsEnabled = Math.Abs(factor - 1) > .0001;
     }
 
     /// <summary>Opens the current address in an independent tab without cloning page state.</summary>
@@ -392,8 +437,8 @@ public partial class Browser : UserControl, IDisposable
     {
         if (string.IsNullOrWhiteSpace(Address.Text))
             return;
-        try { Clipboard.SetText(Address.Text); }
-        catch (Exception exception) { Status.Text = "Could not copy the address: " + exception.Message; }
+        try { Clipboard.SetText(Address.Text); BrowserFeedback.Text = "URL copied."; }
+        catch (Exception exception) { BrowserFeedback.Text = "Could not copy the address: " + exception.Message; }
     }
 
     /// <summary>Opens the current HTTP(S) page using the default system browser.</summary>

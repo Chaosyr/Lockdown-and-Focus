@@ -923,6 +923,13 @@ public partial class Apps : UserControl, IDisposable
     }
 
     /// <summary>Copies local window diagnostics without activating or changing the selected application.</summary>
+    private void CopyExecutablePath_Click(object sender, RoutedEventArgs e)
+    {
+        try { Clipboard.SetText(path); CopyFeedback.Text = "Executable path copied."; }
+        catch (Exception exception) { CopyFeedback.Text = "Could not copy path: " + exception.Message; }
+    }
+
+    /// <summary>Copies native diagnostics without replacing the original status.</summary>
     private void CopyDiagnostics_Click(object sender, RoutedEventArgs e)
     {
         try
@@ -939,11 +946,12 @@ public partial class Apps : UserControl, IDisposable
                 report += Environment.NewLine + "Virtual alignment trace:" + Environment.NewLine +
                     (virtualDiagnostics.Count == 0 ? "No virtual alignment recorded." : string.Join(Environment.NewLine, virtualDiagnostics));
             Clipboard.SetText(report);
+            CopyFeedback.Text = "Window diagnostics copied.";
             // Keep the original error visible so copying diagnostics does not obscure the failure.
         }
         catch (Exception exception)
         {
-            Status.Text = "Could not copy diagnostics: " + exception.Message;
+            CopyFeedback.Text = "Could not copy diagnostics: " + exception.Message;
         }
     }
 
