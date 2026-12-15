@@ -265,6 +265,16 @@ Check(githubMarkdown.OfType<Markdig.Syntax.HeadingBlock>().Any() &&
     githubMarkdown.OfType<Markdig.Extensions.Tables.Table>().Single().ColumnDefinitions[0].Alignment is null &&
     githubMarkdown.OfType<Markdig.Extensions.Tables.Table>().Single().ColumnDefinitions[1].Alignment == Markdig.Extensions.Tables.TableColumnAlign.Center,
     "GFM structure and explicit/default table alignment");
+var namedLink = NotebookMarkdownParser.Parse("They enforce [GDPR](https://en.wikipedia.org/wiki/General_Data_Protection_Regulation) which applies.").Document
+    .OfType<Markdig.Syntax.ParagraphBlock>().Single().Inline!.OfType<Markdig.Syntax.Inlines.LinkInline>().Single();
+Check(namedLink.Url == "https://en.wikipedia.org/wiki/General_Data_Protection_Regulation" &&
+    namedLink.OfType<Markdig.Syntax.Inlines.LiteralInline>().Single().Content.ToString() == "GDPR",
+    "Markdown named link separates display label from destination");
+var referenceLink = NotebookMarkdownParser.Parse("[Policy][ref]\n\n[ref]: https://example.org/policy").Document
+    .OfType<Markdig.Syntax.ParagraphBlock>().Single().Inline!.OfType<Markdig.Syntax.Inlines.LinkInline>().Single();
+Check(referenceLink.Url == "https://example.org/policy" &&
+    referenceLink.OfType<Markdig.Syntax.Inlines.LiteralInline>().Single().Content.ToString() == "Policy",
+    "Markdown reference link separates display label from destination");
 var discordMarkdown = NotebookMarkdownParser.Parse("__underlined__ and ||hidden|| and **bold**").Document;
 var discordInline = discordMarkdown.OfType<Markdig.Syntax.ParagraphBlock>().Single().Inline;
 Check(discordInline is not null && discordInline.OfType<Markdig.Syntax.Inlines.EmphasisInline>().Any(item => item.DelimiterChar == '_' && item.DelimiterCount == 2) &&
@@ -836,7 +846,7 @@ Check(WorkspacePreferences.Palettes.All(item => item.Colors.MatchesAppearance(nu
     item.Colors.MinimumTextContrast >= 4.5), "gallery appearance filters and contrast values");
 Check(!(WorkspacePreferences.Default with { Accent = "invalid" }).MatchesAppearance("Twilight dawn") &&
     (WorkspacePreferences.Default with { Accent = "invalid" }).MinimumTextContrast == 0, "invalid contrast draft diagnostic");
-Check(WorkspacePreferences.Palettes.Count >= 422 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
+Check(WorkspacePreferences.Palettes.Count >= 434 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
     WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");

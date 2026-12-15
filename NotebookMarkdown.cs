@@ -272,13 +272,15 @@ internal static class NotebookMarkdown
             case Mi.LinkInline link:
                 if (link.IsImage)
                     target.Add(new Run("[Image: "));
+                // A Markdown destination is metadata, not part of the displayed label.
+                // Keep the existing inert Span rather than creating a navigating Hyperlink.
                 var label = new Span { TextDecorations = TextDecorations.Underline };
+                if (!string.IsNullOrEmpty(link.Url))
+                    label.ToolTip = new TextBlock { Text = link.Url, TextWrapping = TextWrapping.Wrap, MaxWidth = 480 };
                 AddChildren(label.Inlines, link, source, fonts);
                 target.Add(label);
                 if (link.IsImage)
                     target.Add(new Run("]"));
-                if (!link.IsAutoLink && !string.IsNullOrEmpty(link.Url))
-                    target.Add(new Run(" (" + link.Url + ")"));
                 break;
             case Mi.AutolinkInline auto:
                 target.Add(new Run(auto.Url) { TextDecorations = TextDecorations.Underline });
