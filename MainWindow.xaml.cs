@@ -139,6 +139,7 @@ public partial class MainWindow : Window
         SizeChanged += (_, e) => { if (e.WidthChanged) { ApplyPinnedLayout(); ApplyResponsiveFooter(); } };
         toolbarScroll = new ToolbarHorizontalScroll(this, TaskToolbarScroll);
         InitializeNotebookWorkspace();
+        WorkspacePicker.EnableActionArrows(NotebookFormattingTools);
         notebookSaveTimer.Tick += (_, _) =>
         {
             notebookSaveTimer.Stop();
@@ -1785,16 +1786,13 @@ public partial class MainWindow : Window
             return;
         if (!PrepareActiveSourceSelection()) return;
         var editor = ActiveNotebookSource;
-        string selected = editor.SelectedText;
-        string replacement = NotebookMarkup.Format(operation, selected);
-        int start = editor.SelectionStart;
-        if (operation == "table" || operation == "heading" || operation == "list" || operation == "task")
+        var edit = NotebookMarkup.Edit(editor.Text, editor.SelectionStart, editor.SelectionLength, operation);
+        if (editor.Text.Substring(edit.Start, edit.Length) != edit.Text)
         {
-            if (start > 0 && editor.Text[start - 1] != '\n')
-                replacement = Environment.NewLine + replacement;
+            editor.Select(edit.Start, edit.Length);
+            editor.SelectedText = edit.Text;
         }
-        editor.SelectedText = replacement;
-        editor.Select(start, replacement.Length);
+        editor.Select(edit.Start + edit.SelectionOffset, edit.SelectionLength);
         RestoreNotebookSelection();
     }
 

@@ -389,22 +389,55 @@
                             <CheckBox x:Name="NotebookPlainPreview" Content="Plain preview fonts" Click="NotebookPlainPreview_Click" Margin="0,0,8,4"
                                       FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Use Segoe UI and Consolas for rendered notes only; retain your theme and source font."/>
                         </WrapPanel>
-                        <Expander Header="Formatting &amp; spelling tools" IsExpanded="False" Margin="0,0,0,6" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}">
-                        <WrapPanel Margin="0,4,0,0">
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Review spelling…" Click="NotebookSpellingReview_Click" ToolTip="Check the active page's prose and apply local spelling suggestions."/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="B" Tag="bold" FontWeight="Bold" Click="NotebookFormat_Click" ToolTip="Bold selection" AutomationProperties.Name="Bold"/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="I" Tag="italic" FontStyle="Italic" Click="NotebookFormat_Click" ToolTip="Italic selection" AutomationProperties.Name="Italic"/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="U" Tag="underline" Click="NotebookFormat_Click" ToolTip="Underline (__text__)" AutomationProperties.Name="Underline"/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="S" Tag="strike" Click="NotebookFormat_Click" ToolTip="Strikethrough" AutomationProperties.Name="Strikethrough"/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Spoiler" Tag="spoiler" Click="NotebookFormat_Click" ToolTip="Discord spoiler"/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H" Tag="heading" Click="NotebookFormat_Click" ToolTip="Heading" AutomationProperties.Name="Heading"/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="•" Tag="list" Click="NotebookFormat_Click" ToolTip="Bullet list" AutomationProperties.Name="Bullet list"/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="☐" Tag="task" Click="NotebookFormat_Click" ToolTip="Checklist item" AutomationProperties.Name="Checklist item"/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Code" Tag="code" Click="NotebookFormat_Click" ToolTip="Inline code"/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Link" Tag="link" Click="NotebookFormat_Click" ToolTip="Markdown link"/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Table" Tag="table" Click="NotebookFormat_Click" ToolTip="Insert a Markdown table"/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Align" Tag="align" Click="NotebookFormat_Click" ToolTip="Cycle the alignment marker on a selected table separator cell"/>
-                        </WrapPanel>
+                        <Expander x:Name="NotebookFormattingTools" Header="Formatting &amp; spelling tools" IsExpanded="False" Margin="0,0,0,6" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}">
+                            <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="0,4,0,0">
+                                <TextBlock Text="Inline formatting" FontWeight="SemiBold" Margin="0,3,0,3"/>
+                                <WrapPanel>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="B" Tag="bold" Click="NotebookFormat_Click" ToolTip="Bold" AutomationProperties.Name="Bold" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="I" Tag="italic" Click="NotebookFormat_Click" ToolTip="Italic" AutomationProperties.Name="Italic" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="U" Tag="underline" Click="NotebookFormat_Click" ToolTip="Underline" AutomationProperties.Name="Underline" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="S" Tag="strike" Click="NotebookFormat_Click" ToolTip="Strikethrough" AutomationProperties.Name="Strikethrough" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Spoiler" Tag="spoiler" Click="NotebookFormat_Click" ToolTip="Discord spoiler" AutomationProperties.Name="Discord spoiler" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Code" Tag="code" Click="NotebookFormat_Click" ToolTip="Inline code" AutomationProperties.Name="Inline code" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Link" Tag="link" Click="NotebookFormat_Click" ToolTip="Insert link template" AutomationProperties.Name="Insert link template" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Image" Tag="image" Click="NotebookFormat_Click" ToolTip="Insert inert image placeholder" AutomationProperties.Name="Insert inert image placeholder" Margin="0,0,3,3" Padding="7,3"/>
+                                </WrapPanel>
+                                <TextBlock Text="Headings &amp; lists" FontWeight="SemiBold" Margin="0,3,0,3"/>
+                                <WrapPanel>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H1" Tag="h1" Click="NotebookFormat_Click" ToolTip="Heading level 1" AutomationProperties.Name="Heading level 1" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H2" Tag="h2" Click="NotebookFormat_Click" ToolTip="Heading level 2" AutomationProperties.Name="Heading level 2" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H3" Tag="h3" Click="NotebookFormat_Click" ToolTip="Heading level 3" AutomationProperties.Name="Heading level 3" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H4" Tag="h4" Click="NotebookFormat_Click" ToolTip="Heading level 4" AutomationProperties.Name="Heading level 4" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H5" Tag="h5" Click="NotebookFormat_Click" ToolTip="Heading level 5" AutomationProperties.Name="Heading level 5" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H6" Tag="h6" Click="NotebookFormat_Click" ToolTip="Heading level 6" AutomationProperties.Name="Heading level 6" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="• Bullets" Tag="list" Click="NotebookFormat_Click" ToolTip="Bullet list" AutomationProperties.Name="Bullet list" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="1. Numbered" Tag="numbered" Click="NotebookFormat_Click" ToolTip="Numbered list" AutomationProperties.Name="Numbered list" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="☐ Task" Tag="task" Click="NotebookFormat_Click" ToolTip="Unchecked task" AutomationProperties.Name="Unchecked task" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="☑ Done" Tag="checked" Click="NotebookFormat_Click" ToolTip="Checked task" AutomationProperties.Name="Checked task" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Indent" Tag="indent" Click="NotebookFormat_Click" ToolTip="Indent selected lines" AutomationProperties.Name="Indent selected lines" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Outdent" Tag="outdent" Click="NotebookFormat_Click" ToolTip="Outdent selected lines" AutomationProperties.Name="Outdent selected lines" Margin="0,0,3,3" Padding="7,3"/>
+                                </WrapPanel>
+                                <TextBlock Text="Blocks &amp; tables" FontWeight="SemiBold" Margin="0,3,0,3"/>
+                                <WrapPanel>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Quote" Tag="quote" Click="NotebookFormat_Click" ToolTip="Block quote" AutomationProperties.Name="Block quote" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Subtext" Tag="subtext" Click="NotebookFormat_Click" ToolTip="Discord subtext" AutomationProperties.Name="Discord subtext" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Rule" Tag="rule" Click="NotebookFormat_Click" ToolTip="Horizontal rule" AutomationProperties.Name="Horizontal rule" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Code block" Tag="codeblock" Click="NotebookFormat_Click" ToolTip="Fenced code block" AutomationProperties.Name="Fenced code block" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Table" Tag="table" Click="NotebookFormat_Click" ToolTip="Insert Markdown table" AutomationProperties.Name="Insert Markdown table" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Align" Tag="align" Click="NotebookFormat_Click" ToolTip="Cycle selected table separator alignment" AutomationProperties.Name="Cycle selected table separator alignment" Margin="0,0,3,3" Padding="7,3"/>
+                                </WrapPanel>
+                                <TextBlock Text="Callouts" FontWeight="SemiBold" Margin="0,3,0,3"/>
+                                <WrapPanel>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Note" Tag="alert-note" Click="NotebookFormat_Click" ToolTip="GitHub note callout" AutomationProperties.Name="GitHub note callout" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Tip" Tag="alert-tip" Click="NotebookFormat_Click" ToolTip="GitHub tip callout" AutomationProperties.Name="GitHub tip callout" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Important" Tag="alert-important" Click="NotebookFormat_Click" ToolTip="GitHub important callout" AutomationProperties.Name="GitHub important callout" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Warning" Tag="alert-warning" Click="NotebookFormat_Click" ToolTip="GitHub warning callout" AutomationProperties.Name="GitHub warning callout" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Caution" Tag="alert-caution" Click="NotebookFormat_Click" ToolTip="GitHub caution callout" AutomationProperties.Name="GitHub caution callout" Margin="0,0,3,3" Padding="7,3"/>
+                                </WrapPanel>
+                                <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Review spelling…" Click="NotebookSpellingReview_Click" HorizontalAlignment="Left" Padding="7,3" Margin="0,3,0,3"/>
+                            </StackPanel>
+                            </ScrollViewer>
                         </Expander>
                     </StackPanel>
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">

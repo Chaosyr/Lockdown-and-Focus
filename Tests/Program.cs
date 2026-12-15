@@ -295,6 +295,18 @@ Check(NotebookMarkdownParser.Emphasis('_', 2) == "underline" && NotebookMarkdown
     NotebookMarkdownParser.Emphasis('_', 1) == "italic" && NotebookMarkdownParser.Emphasis('~', 2) == "strike", "Notebook emphasis policy");
 Check(NotebookMarkdownParser.ExpandDiscordQuote(">>> start\nnext") == "> start\n> next" &&
     NotebookMarkdownParser.ExpandDiscordQuote("\x60\x60\x60\n>>> literal\n\x60\x60\x60") == "\x60\x60\x60\n>>> literal\n\x60\x60\x60", "Discord quote preserves fenced code");
+var numberedEdit = NotebookMarkup.Edit("alpha\r\nbeta\r\ngamma", 0, 11, "numbered");
+Check(numberedEdit.Start == 0 && numberedEdit.Length == 11 && numberedEdit.Text == "1. alpha\r\n2. beta", "numbered formatting applies to complete logical lines");
+var headingEdit = NotebookMarkup.Edit("before\n## Heading\nafter", 12, 0, "h4");
+Check(headingEdit.Start == 7 && headingEdit.Text == "#### Heading", "heading helper replaces existing heading level");
+var checkedEdit = NotebookMarkup.Edit("one\ntwo\nthree", 0, 8, "checked");
+Check(checkedEdit.Length == 7 && checkedEdit.Text == "- [x] one\n- [x] two", "selection ending at next line excludes that line");
+Check(NotebookMarkup.Edit("    one\n\t two", 0, 13, "outdent").Text == "one\n two", "outdent keeps remaining indentation");
+Check(NotebookMarkup.Edit("a", 0, 1, "alert-warning").Text.Contains("> [!WARNING]"), "callout template");
+Check(NotebookMarkup.Edit("a", 0, 1, "image").Text == "![a](https://example.com/image.png)", "inert image template");
+string formattingTicks = new string((char)96, 3);
+Check(NotebookMarkup.Edit(formattingTicks, 0, 3, "codeblock").Text.StartsWith(formattingTicks + (char)96 + "\n"), "fence longer than embedded backticks");
+Check(NotebookMarkup.Edit("a[b]", 0, 4, "link").Text == "[a\\[b\\]](https://example.com)", "literal link label delimiters");
 Check(NotebookMarkup.Format("underline", "text") == "__text__" &&
     NotebookMarkup.Format("spoiler", "text") == "||text||", "Discord formatting toolbar syntax");
 Check(NotebookMarkup.Format("table", "").Contains("| --- | --- | --- |") &&

@@ -133,3 +133,5 @@ Markdown rendering keeps named/reference link destinations as local tooltip meta
 Open URL uses content-driven height instead of a fixed 320-DIP window. Its guidance and validation feedback live in the pinned action band of WorkspaceDialog.Form, separate from the scrolling input body. The shared work-area bounds remain unchanged; other scrolling dialogs are not globally resized. URL acceptance policy is unchanged. This commit adds twelve themes (446 total).
 
 Open URL uses TryEnteredWorkspaceWebUri to infer HTTPS only for recognizable bare hosts, while TryWorkspaceWebUri remains the strict absolute HTTP(S) validator at existing navigation boundaries. The new helper rejects ambiguous addresses, unsupported schemes and credentials and delegates final validation to the strict helper. This commit adds twelve themes (458 total).
+
+NotebookMarkup.Edit computes a localized source edit with an explicit replacement selection. Toolbar commands preserve surrounding text; no extra network behavior. The catalogue adds twelve palettes to 470.
