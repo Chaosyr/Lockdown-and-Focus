@@ -18,13 +18,13 @@
                 <Button local:WorkspaceIcons.Glyph="Close" x:Name="StopButton" Content="Stop" Click="StopNavigation_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False" ToolTip="Stop the current load without closing the tab."/>
                 <CheckBox x:Name="ForceDarkToggle" Content="Force dark" IsChecked="True" IsEnabled="False" Click="ForceDark_Click" VerticalAlignment="Center" Margin="6,0,6,4" ToolTip="Force dark rendering on websites, including those without a native dark theme. Turn off for a site that renders poorly."/>
                 <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Advertising controls">
-                    <MenuItem x:Name="AdMenu" Header="Ads: starting…" IsEnabled="False" SubmenuOpened="AdMenu_Opened">
+                    <MenuItem local:WorkspaceIcons.Glyph="Filter" x:Name="AdMenu" Header="Ads: starting…" IsEnabled="False" SubmenuOpened="AdMenu_Opened">
                         <MenuItem x:Name="AdEnabled" Header="Built-in request blocking" IsCheckable="True" Click="AdEnabled_Click"/>
                         <MenuItem x:Name="AdCosmetic" Header="Hide recognizable ad slots" IsCheckable="True" Click="AdCosmetic_Click"/>
                         <MenuItem x:Name="AdException" Header="Pause built-in blocking on this site" Click="AdException_Click"/>
-                        <MenuItem Header="Manage built-in filters…" Click="AdManage_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Settings" Header="Manage built-in filters…" Click="AdManage_Click"/>
                         <Separator/>
-                        <MenuItem Header="uBlock Origin / Lite…" Click="AdExtension_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="External" Header="uBlock Origin / Lite…" Click="AdExtension_Click"/>
                         <Separator/>
                         <MenuItem x:Name="AdCount" Header="0 built-in requests blocked" IsEnabled="False"/>
                     </MenuItem>
@@ -54,10 +54,10 @@
             </DockPanel>
             <WrapPanel Margin="0,0,0,2">
                 <TextBlock x:Name="LoadState" Text="Starting…" VerticalAlignment="Center" Margin="0,0,12,4" AutomationProperties.LiveSetting="Polite"/>
-                <Button x:Name="ZoomLessButton" Content="−" Click="ZoomOut_Click" IsEnabled="False" Padding="8,2" Margin="0,0,4,4" AutomationProperties.Name="Decrease page zoom"/>
-                <Button x:Name="ZoomValueButton" Content="100%" Click="ZoomReset_Click" IsEnabled="False" Padding="8,2" Margin="0,0,4,4" ToolTip="Reset page zoom to 100%." AutomationProperties.Name="Reset page zoom"/>
-                <Button x:Name="ZoomMoreButton" Content="+" Click="ZoomIn_Click" IsEnabled="False" Padding="8,2" Margin="0,0,8,4" AutomationProperties.Name="Increase page zoom"/>
-                <Button x:Name="QuickMuteButton" Content="Mute tab" Click="Mute_Click" IsEnabled="False" Padding="8,2" Margin="0,0,4,4"/>
+                <Button local:WorkspaceIcons.Glyph="Minus" x:Name="ZoomLessButton" Content="−" Click="ZoomOut_Click" IsEnabled="False" Padding="8,2" Margin="0,0,4,4" AutomationProperties.Name="Decrease page zoom"/>
+                <Button local:WorkspaceIcons.Glyph="Zoom" x:Name="ZoomValueButton" Content="100%" Click="ZoomReset_Click" IsEnabled="False" Padding="8,2" Margin="0,0,4,4" ToolTip="Reset page zoom to 100%." AutomationProperties.Name="Reset page zoom"/>
+                <Button local:WorkspaceIcons.Glyph="Add" x:Name="ZoomMoreButton" Content="+" Click="ZoomIn_Click" IsEnabled="False" Padding="8,2" Margin="0,0,8,4" AutomationProperties.Name="Increase page zoom"/>
+                <Button local:WorkspaceIcons.Glyph="Mute" x:Name="QuickMuteButton" Content="Mute tab" Click="Mute_Click" IsEnabled="False" Padding="8,2" Margin="0,0,4,4"/>
                 <TextBlock x:Name="BrowserFeedback" TextWrapping="Wrap" VerticalAlignment="Center" Margin="4,0,0,4" AutomationProperties.LiveSetting="Polite"/>
             </WrapPanel>
             <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,6" AutomationProperties.LiveSetting="Polite">

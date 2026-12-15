@@ -91,7 +91,8 @@ public partial class MainWindow
         Add("Toggle local clock", "Appearance", "Show or hide the real-world header clock", () => SaveClockPreferences(workspacePreferences with { ShowLocalClock = !workspacePreferences.ShowLocalClock }), aliases: "time date clock");
         Add("System status", "Help", "Battery, network, output audio and keyboard language", ShowSystemStatus, aliases: "tray wifi volume power language");
         Add("Workspace quick settings", "Appearance", "Quick access to system status and local controls", ShowQuickSettings, aliases: "tray control center");
-        Add("Calendar", "Help", "Browse and copy local dates", ShowLocalCalendar, aliases: "date today month");
+        Add("Calendar", "Help", "Browse and copy local dates or start a voluntary sprint", ShowLocalCalendar, aliases: "date today month");
+        Add("Notifications", "Help", "Open or hide the notification drawer", ToggleNotificationDrawer, aliases: "inbox alerts notification center do not disturb");
         Add("Emoji and more", "Notes", "Copy emoji, kaomoji and symbols", ShowEmojiPicker, aliases: "unicode characters emoticons");
         Add("Toggle compact view", "Appearance", "Change workspace density", () => Compact_Click(this, new RoutedEventArgs()));
         foreach (var entry in TabEntries())

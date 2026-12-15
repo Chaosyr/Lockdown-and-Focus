@@ -128,7 +128,7 @@ internal static class WorkspacePicker
     internal static void MenuAction(ContextMenu menu, string label, Action action, bool enabled = true, string? glyph = null)
     {
         var item = new MenuItem { Header = label, IsEnabled = enabled };
-        if (glyph is not null) WorkspaceIcons.SetGlyph(item, glyph);
+        WorkspaceIcons.SetGlyph(item, glyph ?? WorkspaceIcons.ForLabel(label));
         item.Click += (_, _) => action();
         menu.Items.Add(item);
     }
@@ -139,7 +139,7 @@ internal static class WorkspacePicker
         MenuAction(menu, label ?? button.Content?.ToString() ?? "Action", () =>
         {
             if (button.IsEnabled) button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, button));
-        }, button.IsEnabled);
+        }, button.IsEnabled, WorkspaceIcons.GetGlyph(button));
     }
 
     /// <summary>Builds menus from the exact clicked or keyboard-focused list row. Empty space never acts on a stale selection.</summary>

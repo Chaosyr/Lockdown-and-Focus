@@ -10,6 +10,11 @@ namespace Lockdown_and_Focus;
 /// </summary>
 public partial class App : Application
 {
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        WorkspaceIcons.RegisterDefaults();
+        base.OnStartup(e);
+    }
     
     
 }

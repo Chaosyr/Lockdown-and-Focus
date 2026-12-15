@@ -43,6 +43,7 @@ public partial class MainWindow
         // Announce a new reminder once, without stealing keyboard focus, flashing or repeatedly sounding.
         var newlyDue = due & ~shownReminders;
         shownReminders = due;
+        RecordReminderNotifications(newlyDue);
         SpeakFocusReminders(newlyDue);
         if (newlyDue != FocusReminderKind.None && UIElementAutomationPeer.CreatePeerForElement(FocusReminderStrip) is { } peer)
             peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);

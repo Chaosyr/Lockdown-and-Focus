@@ -54,8 +54,100 @@ public static class WorkspaceIcons
         "Zoom" => "\uE71E",
         "List" => "\uE8FD",
         "Info" => "\uE946",
+        "Bell" => "\uE7ED",
+        "Calendar" => "\uE787",
+        "Clock" => "\uE823",
+        "Emoji" => "\uE899",
+        "Network" => "\uE701",
+        "Battery" => "\uE83F",
+        "Pin" => "\uE718",
+        "Hide" => "\uED1A",
+        "Previous" => "\uE892",
+        "Next" => "\uE893",
+        "Pause" => "\uE769",
+        "Mute" => "\uE74F",
+        "Bold" => "\uE8DD",
+        "Italic" => "\uE8DB",
+        "Underline" => "\uE8DC",
+        "Strike" => "\uEDE0",
+        "Link" => "\uE71B",
+        "Image" => "\uE8B9",
+        "Code" => "\uE943",
+        "Heading" => "\uE8D2",
+        "Bullets" => "\uE8FD",
+        "Numbered" => "\uEA1C",
+        "Indent" => "\uE7E1",
+        "Outdent" => "\uE7E0",
+        "Quote" => "\uE8DD",
+        "Table" => "\uE80A",
+        "Align" => "\uE8E3",
+        "Warning" => "\uE7BA",
+        "Delete" => "\uE74D",
+        "Filter" => "\uE71C",
+        "Cut" => "\uE8C6",
+        "Paste" => "\uE77F",
+        "Redo" => "\uE7A6",
         _ => "\uE946"
     };
+
+    /// <summary>Chooses a semantic fallback for plain action labels when no explicit icon is supplied.</summary>
+    internal static string ForLabel(string? label)
+    {
+        string value = (label ?? "").Trim().ToLowerInvariant();
+        if (value.StartsWith("copy")) return "Copy";
+        if (value.StartsWith("cut")) return "Cut";
+        if (value.StartsWith("paste")) return "Paste";
+        if (value.StartsWith("undo")) return "Undo";
+        if (value.StartsWith("redo")) return "Redo";
+        if (value.Contains("notification") || value.Contains("remind")) return "Bell";
+        if (value.Contains("calendar") || value.Contains("date")) return "Calendar";
+        if (value.Contains("clock") || value.Contains("time zone") || value.Contains("snooze")) return "Clock";
+        if (value.Contains("emoji")) return "Emoji";
+        if (value.Contains("delete") || value.Contains("remove") || value.StartsWith("clear")) return "Delete";
+        if (value.Contains("close") || value.Contains("cancel") || value.StartsWith("dismiss")) return "Close";
+        if (value.Contains("exit")) return "Exit";
+        if (value.Contains("save") || value.Contains("export")) return "Save";
+        if (value.Contains("pin")) return "Pin";
+        if (value.StartsWith("hide")) return "Hide";
+        if (value.Contains("search") || value.StartsWith("find")) return "Search";
+        if (value.Contains("theme") || value.Contains("color") || value.Contains("comfort")) return "Appearance";
+        if (value.Contains("volume") || value.Contains("audio") || value.Contains("sound")) return "Volume";
+        if (value.Contains("mute")) return "Mute";
+        if (value.Contains("previous") || value.StartsWith("back")) return "Back";
+        if (value.StartsWith("next") || value.StartsWith("forward")) return "Forward";
+        if (value.Contains("zoom") || value.Contains("size")) return "Zoom";
+        if (value.Contains("refresh") || value.Contains("reload") || value.Contains("reset") || value.Contains("restore")) return "Refresh";
+        if (value.Contains("check") || value.Contains("validate") || value.Contains("complete") || value.Contains("confirm")) return "Check";
+        if (value.Contains("edit") || value.Contains("rename")) return "Edit";
+        if (value.StartsWith("add") || value.StartsWith("new") || value.Contains("create") || value.StartsWith("+")) return "Add";
+        if (value.StartsWith("−") || value.StartsWith("-")) return "Minus";
+        if (value.Contains("break")) return "Break";
+        if (value.Contains("start") || value.Contains("play") || value.Contains("resume") || value.Contains("run") || value.Contains("focus")) return "Play";
+        if (value.Contains("setting") || value.Contains("option") || value.Contains("manage")) return "Settings";
+        if (value.Contains("web") || value.Contains("url") || value.Contains("address")) return "Web";
+        if (value.Contains("note") || value.Contains("page") || value.Contains("markdown")) return "Note";
+        if (value.Contains("history") || value.Contains("recent")) return "History";
+        if (value.Contains("filter")) return "Filter";
+        if (value.Contains("open") || value.Contains("view") || value.Contains("details")) return "Info";
+        return "Menu";
+    }
+
+    /// <summary>Supplies missing icons on ordinary string-content controls without replacing custom resource icons or templates.</summary>
+    internal static void RegisterDefaults()
+    {
+        EventManager.RegisterClassHandler(typeof(Button), FrameworkElement.LoadedEvent, new RoutedEventHandler((sender, _) =>
+        {
+            if (sender is Button button && GetGlyph(button) is null && button.Content is string label &&
+                button.ContentTemplate is null && button.ContentTemplateSelector is null)
+                SetGlyph(button, ForLabel(label));
+        }));
+        EventManager.RegisterClassHandler(typeof(MenuItem), FrameworkElement.LoadedEvent, new RoutedEventHandler((sender, _) =>
+        {
+            if (sender is MenuItem item && GetGlyph(item) is null && item.Header is string label &&
+                item.Icon is null && !item.IsCheckable)
+                SetGlyph(item, ForLabel(label));
+        }));
+    }
 
     /// <summary>Creates a palette-inheriting symbol with no separate keyboard or mouse target.</summary>
     /// <param name="name">Named glyph.</param>

@@ -60,7 +60,7 @@
                                     </ComboBox>
                                 </StackPanel>
                             </WrapPanel>
-                            <Button x:Name="SelectCurrentButton" Content="Select current session task" Click="SelectCurrent_Click"
+                            <Button local:WorkspaceIcons.Glyph="Check" x:Name="SelectCurrentButton" Content="Select current session task" Click="SelectCurrent_Click"
                                     Visibility="Collapsed" HorizontalAlignment="Left" Padding="8,4" Margin="0,0,0,8"/>
                             <TextBlock x:Name="FilterCount" TextWrapping="Wrap" Margin="0,0,0,6" AutomationProperties.LiveSetting="Polite"/>
                             <ListBox x:Name="TaskList" SelectionChanged="SelectionChanged" MaxHeight="420" MinHeight="100"

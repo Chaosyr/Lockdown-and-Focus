@@ -77,12 +77,12 @@ public partial class MainWindow
     /// <summary>Browses local calendar dates without changing Windows time, creating reminders or starting a session.</summary>
     private void ShowLocalCalendar()
     {
-        var dialog = new Window { Title = "Calendar and local time", Width = 460, MinWidth = 320 };
+        var dialog = new Window { Title = "Calendar and local time", Width = 390, MinWidth = 320 };
         var body = new StackPanel();
-        var current = new TextBlock { FontSize = 28, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
+        var current = new TextBlock { FontSize = 20, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
         body.Children.Add(current);
         var calendar = new Calendar { SelectedDate = DateTime.Today, DisplayDate = DateTime.Today,
-            HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 8) };
+            HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 8), LayoutTransform = new System.Windows.Media.ScaleTransform(1.18, 1.18) };
         body.Children.Add(calendar);
         var selected = new TextBlock { TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
@@ -103,6 +103,25 @@ public partial class MainWindow
             RefreshDate();
         }
         calendar.SelectedDatesChanged += (_, _) => RefreshDate();
+        var sprintPanel = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 0) };
+        body.Children.Add(sprintPanel);
+        int duration = 30;
+        int requested = 0;
+        Guid captured = focusSessionId;
+        var durationText = new TextBlock { Text = "30 mins", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0) };
+        var decrease = WorkspacePicker.Action(sprintPanel, "Less", "Minus", () => { duration = Math.Max(5, duration - 5); durationText.Text = duration + " mins"; });
+        sprintPanel.Children.Add(durationText);
+        var increase = WorkspacePicker.Action(sprintPanel, "More", "Add", () => { duration = Math.Min(120, duration + 5); durationText.Text = duration + " mins"; });
+        var start = WorkspacePicker.Action(sprintPanel, "Focus", "Play", () => { requested = duration; dialog.DialogResult = true; });
+        void RefreshSprint()
+        {
+            decrease.IsEnabled = duration > 5;
+            increase.IsEnabled = duration < 120;
+            start.IsEnabled = !closing && activeTask is not null && captured == focusSessionId && breaks.Started is null &&
+                !sprint.IsRunning(session.Elapsed - breaks.TotalAt(session.Elapsed));
+            start.ToolTip = start.IsEnabled ? "Start an optional focus sprint." : "Select an active task, resume your break or finish the current sprint first.";
+            ToolTipService.SetShowOnDisabled(start, true);
+        }
         var actions = WorkspaceDialog.Actions();
         WorkspacePicker.Action(actions, "Today", "Refresh", () => { calendar.DisplayDate = DateTime.Today; calendar.SelectedDate = DateTime.Today; });
         WorkspacePicker.Action(actions, "Copy selected date", "Copy", () => WorkspacePicker.CopyText(
@@ -112,10 +131,14 @@ public partial class MainWindow
         WorkspacePicker.Action(actions, "Close", "Close", () => dialog.DialogResult = true).IsCancel = true;
         dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading("Calendar and local time", "History", "Browse dates without altering the system clock."), body, actions);
         var update = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        update.Tick += (_, _) => RefreshTime();
+        update.Tick += (_, _) => { RefreshTime(); RefreshSprint(); };
         RefreshTime();
+        RefreshSprint();
         update.Start();
         try { WorkspaceDialog.Show(dialog, this); }
         finally { update.Stop(); }
+        if (requested > 0 && !closing && activeTask is not null && captured == focusSessionId && breaks.Started is null &&
+            !sprint.IsRunning(session.Elapsed - breaks.TotalAt(session.Elapsed)) && sprint.TryStart(session.Elapsed - breaks.TotalAt(session.Elapsed), requested))
+            RefreshSessionIndicators();
     }
 }

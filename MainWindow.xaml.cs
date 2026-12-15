@@ -140,6 +140,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         InitializeLocalClock();
         InitializeSystemStatus();
+        InitializeNotifications();
         toolbarOrder = new ToolbarTabOrder(WhitelistIcons, TaskToolbarScroll, () => { RefreshPinnedResources(); refreshLandingResources?.Invoke(); SaveRetainedTabs(); });
         SizeChanged += (_, e) => { if (e.WidthChanged) { ApplyPinnedLayout(); ApplyResponsiveFooter(); } };
         toolbarScroll = new ToolbarHorizontalScroll(this, TaskToolbarScroll);

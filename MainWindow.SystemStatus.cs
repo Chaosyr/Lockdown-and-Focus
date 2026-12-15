@@ -99,7 +99,8 @@ public partial class MainWindow
         body.Children.Add(controls);
         Action? next = null;
         void OpenAfterClose(Action action) { next = action; dialog.DialogResult = true; }
-        WorkspacePicker.Action(controls, "Calendar", "History", () => OpenAfterClose(ShowLocalCalendar));
+        WorkspacePicker.Action(controls, "Calendar", "Calendar", () => OpenAfterClose(ShowLocalCalendar));
+        WorkspacePicker.Action(controls, "Notifications", "Bell", () => OpenAfterClose(ToggleNotificationDrawer));
         WorkspacePicker.Action(controls, "Emoji and more", "Note", () => OpenAfterClose(ShowEmojiPicker));
         WorkspacePicker.Action(controls, "Theme", "Appearance", () => OpenAfterClose(() => OpenWorkspaceSettings(WorkspaceSettingsPage.Theme)));
         WorkspacePicker.Action(controls, "Visual comfort", "Appearance", () => OpenAfterClose(() => OpenWorkspaceSettings(WorkspaceSettingsPage.Comfort)));

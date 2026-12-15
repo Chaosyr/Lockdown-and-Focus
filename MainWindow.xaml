@@ -59,10 +59,12 @@
         <StackPanel DockPanel.Dock="Top" Background="{DynamicResource WorkspaceHeaderBrush}" TextElement.Foreground="{DynamicResource WorkspaceTextBrush}">
             <DockPanel LastChildFill="True" Margin="8,2,8,2">
                 <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Right">
-                    <Button x:Name="EmojiPickerButton" Content="☺" Click="EmojiPicker_Click" Padding="6,3" Margin="4,0" ToolTip="Emoji, kaomoji and symbols" AutomationProperties.Name="Emoji and more"/>
-                    <Button x:Name="SystemStatusButton" Content="System status" Click="SystemStatus_Click" Padding="6,3" Margin="4,0"
+                    <Button local:WorkspaceIcons.Glyph="Bell" x:Name="NotificationButton" Content="Notifications" Click="Notification_Click"
+                            Padding="6,3" Margin="4,0" AutomationProperties.Name="Notifications" ToolTip="Open the notification drawer. Notifications never open it automatically."/>
+                    <Button local:WorkspaceIcons.Glyph="Emoji" x:Name="EmojiPickerButton" Content="Emoji" Click="EmojiPicker_Click" Padding="6,3" Margin="4,0" ToolTip="Emoji, kaomoji and symbols" AutomationProperties.Name="Emoji and more"/>
+                    <Button local:WorkspaceIcons.Glyph="Settings" x:Name="SystemStatusButton" Content="System status" Click="SystemStatus_Click" Padding="6,3" Margin="4,0"
                             AutomationProperties.Name="System status" AutomationProperties.HelpText="Keyboard language, network, audio and battery. Select for details."/>
-                    <Button x:Name="LocalClockButton" Content="Local time" Click="LocalClock_Click"
+                    <Button local:WorkspaceIcons.Glyph="Clock" x:Name="LocalClockButton" Content="Local time" Click="LocalClock_Click"
                             Padding="8,3" Margin="4,0,0,0" VerticalAlignment="Center"
                             AutomationProperties.Name="Local time and date" AutomationProperties.HelpText="Select for calendar and local time; right-click for clock preferences."/>
                 </WrapPanel>
@@ -98,7 +100,7 @@
                     </StackPanel>
                     <StackPanel x:Name="PinnedResourceStrip" DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Top"
                                 Visibility="Collapsed" Margin="0,0,4,0" AutomationProperties.Name="Pinned resource shortcuts"/>
-                    <Button x:Name="PinnedResourceMenu" DockPanel.Dock="Left" Content="Pinned" Visibility="Collapsed" VerticalAlignment="Top"
+                    <Button local:WorkspaceIcons.Glyph="Pin" x:Name="PinnedResourceMenu" DockPanel.Dock="Left" Content="Pinned" Visibility="Collapsed" VerticalAlignment="Top"
                             MinHeight="{DynamicResource WorkspaceTabHeight}" Padding="6,2" Margin="0,0,4,0" Click="PinnedResourceMenu_Click"
                             ToolTip="Open a pinned resource without scrolling the tab strip."/>
                     <ScrollViewer x:Name="TaskToolbarScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
@@ -236,17 +238,17 @@
                         <TextBlock Text="FOCUS REMINDERS" FontWeight="SemiBold" Foreground="{DynamicResource WorkspaceConfigurationBrush}" Margin="0,0,0,3"/>
                         <WrapPanel x:Name="CheckInReminderRow" Visibility="Collapsed" VerticalAlignment="Center">
                             <TextBlock x:Name="CheckInReminderText" Text="Time to check in" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,4" AutomationProperties.LiveSetting="Polite"/>
-                            <Button Content="Check in now" Click="QuickCheckIn_Click" Padding="10,4" Margin="0,0,6,4"/>
-                            <Button Content="Snooze 5 min" Click="SnoozeCheckIn_Click" Padding="10,4" Margin="0,0,6,4"/>
+                            <Button local:WorkspaceIcons.Glyph="Check" Content="Check in now" Click="QuickCheckIn_Click" Padding="10,4" Margin="0,0,6,4"/>
+                            <Button local:WorkspaceIcons.Glyph="Clock" Content="Snooze 5 min" Click="SnoozeCheckIn_Click" Padding="10,4" Margin="0,0,6,4"/>
                         </WrapPanel>
                         <WrapPanel x:Name="BreakReminderRow" Visibility="Collapsed">
                             <TextBlock x:Name="BreakReminderText" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,4" AutomationProperties.LiveSetting="Polite"/>
-                            <Button x:Name="BreakReminderAction" Content="Take a break" Click="Break_Click" Padding="10,4" Margin="0,0,6,4"/>
-                            <Button x:Name="BreakReminderLater" Content="Remind me in 5 min" Click="BreakReminderLater_Click" Padding="10,4" Margin="0,0,6,4"/>
+                            <Button local:WorkspaceIcons.Glyph="Break" x:Name="BreakReminderAction" Content="Take a break" Click="Break_Click" Padding="10,4" Margin="0,0,6,4"/>
+                            <Button local:WorkspaceIcons.Glyph="Bell" x:Name="BreakReminderLater" Content="Remind me in 5 min" Click="BreakReminderLater_Click" Padding="10,4" Margin="0,0,6,4"/>
                         </WrapPanel>
                         <WrapPanel x:Name="SprintReminderRow" Visibility="Collapsed">
                             <TextBlock Text="Focus sprint complete. Nice work!" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,4" AutomationProperties.LiveSetting="Polite"/>
-                            <Button Content="Dismiss sprint" Click="QuickSprint_Click" Padding="10,4" Margin="0,0,6,4"/>
+                            <Button local:WorkspaceIcons.Glyph="Close" Content="Dismiss sprint" Click="QuickSprint_Click" Padding="10,4" Margin="0,0,6,4"/>
                         </WrapPanel>
                     </StackPanel>
                 </Border>
@@ -254,23 +256,23 @@
                     <WrapPanel VerticalAlignment="Center">
                         <ComboBox x:Name="MediaSessions" MinWidth="140" MaxWidth="220" Margin="0,0,6,4" DisplayMemberPath="SourceAppUserModelId" AutomationProperties.Name="Windows media player session" SelectionChanged="MediaSelection_Changed"/>
                         <TextBlock x:Name="MediaTrack" MaxWidth="320" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,4"/>
-                        <Button x:Name="MediaPrevious" Content="Previous" Click="MediaPrevious_Click" Margin="0,0,4,4" IsEnabled="False"/>
-                        <Button x:Name="MediaPlayPause" Content="Play / pause" Click="MediaPlayPause_Click" Margin="0,0,4,4" IsEnabled="False"/>
-                        <Button x:Name="MediaNext" Content="Next" Click="MediaNext_Click" Margin="0,0,4,4" IsEnabled="False"/>
-                        <Button Content="Refresh players" Click="MediaRefresh_Click" Margin="0,0,4,4"/>
-                        <Button Content="Hide" Click="MediaHide_Click" Margin="0,0,4,4"/>
+                        <Button local:WorkspaceIcons.Glyph="Previous" x:Name="MediaPrevious" Content="Previous" Click="MediaPrevious_Click" Margin="0,0,4,4" IsEnabled="False"/>
+                        <Button local:WorkspaceIcons.Glyph="Play" x:Name="MediaPlayPause" Content="Play / pause" Click="MediaPlayPause_Click" Margin="0,0,4,4" IsEnabled="False"/>
+                        <Button local:WorkspaceIcons.Glyph="Next" x:Name="MediaNext" Content="Next" Click="MediaNext_Click" Margin="0,0,4,4" IsEnabled="False"/>
+                        <Button local:WorkspaceIcons.Glyph="Refresh" Content="Refresh players" Click="MediaRefresh_Click" Margin="0,0,4,4"/>
+                        <Button local:WorkspaceIcons.Glyph="Hide" Content="Hide" Click="MediaHide_Click" Margin="0,0,4,4"/>
                     </WrapPanel>
                 </Border>
                 <WrapPanel x:Name="FooterActions" HorizontalAlignment="Right">
             <StackPanel Orientation="Horizontal" Margin="4,0,4,4" VerticalAlignment="Center">
-                <Button x:Name="WorkspaceZoomOutButton" Content="−" Tag="out" Click="WorkspaceZoom_Click" Padding="8,6" ToolTip="Zoom out the Lockdown and Focus interface." AutomationProperties.Name="Decrease workspace zoom"/>
-                <Button x:Name="WorkspaceZoomResetButton" Content="UI 100%" Tag="reset" Click="WorkspaceZoom_Click" Padding="8,6" Margin="2,0" ToolTip="Reset workspace zoom to 100%." AutomationProperties.Name="Reset workspace zoom"/>
-                <Button x:Name="WorkspaceZoomInButton" Content="+" Tag="in" Click="WorkspaceZoom_Click" Padding="8,6" ToolTip="Zoom in the Lockdown and Focus interface." AutomationProperties.Name="Increase workspace zoom"/>
+                <Button local:WorkspaceIcons.Glyph="Minus" x:Name="WorkspaceZoomOutButton" Content="−" Tag="out" Click="WorkspaceZoom_Click" Padding="8,6" ToolTip="Zoom out the Lockdown and Focus interface." AutomationProperties.Name="Decrease workspace zoom"/>
+                <Button local:WorkspaceIcons.Glyph="Zoom" x:Name="WorkspaceZoomResetButton" Content="UI 100%" Tag="reset" Click="WorkspaceZoom_Click" Padding="8,6" Margin="2,0" ToolTip="Reset workspace zoom to 100%." AutomationProperties.Name="Reset workspace zoom"/>
+                <Button local:WorkspaceIcons.Glyph="Add" x:Name="WorkspaceZoomInButton" Content="+" Tag="in" Click="WorkspaceZoom_Click" Padding="8,6" ToolTip="Zoom in the Lockdown and Focus interface." AutomationProperties.Name="Increase workspace zoom"/>
             </StackPanel>
             <Button local:WorkspaceIcons.Glyph="Focus" x:Name="RefocusButton" Content="Refocus…" Click="Refocus_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Review your next action and return to work without restarting the session."/>
             <Button local:WorkspaceIcons.Glyph="Expand" x:Name="RestoreFullscreenButton" Content="Restore fullscreen" Click="RestoreFullscreen_Click"
                     Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Explicitly maximize the workspace without restarting the task or changing restrictions."/>
-            <Button x:Name="AudioConsoleButton" Content="Audio…" Click="AudioConsole_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4"/>
+            <Button local:WorkspaceIcons.Glyph="Volume" x:Name="AudioConsoleButton" Content="Audio…" Click="AudioConsole_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4"/>
             <Button local:WorkspaceIcons.Glyph="Appearance" x:Name="ComfortButton" Content="Visual comfort…" Click="Comfort_Click" Padding="8,6" Margin="4,0,4,4"/>
             <Button local:WorkspaceIcons.Glyph="Expand" x:Name="CompactButton" Content="Compact view" Click="Compact_Click" Padding="8,6" Margin="4,0,4,4" ToolTip="Toggle compact presentation across Configuration, Task home and all tools without changing the session."/>
             <Button local:WorkspaceIcons.Glyph="Play" x:Name="QuickSprintButton" Content="2 min sprint" Click="QuickSprint_Click" Visibility="Collapsed"
@@ -287,8 +289,8 @@
                     Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Save an urge or unrelated task for later."/>
             <Button local:WorkspaceIcons.Glyph="Note" x:Name="ParkThoughtButton" Content="Park thought…" Click="ParkThought_Click" Padding="8,6" Margin="4,0,4,4" Visibility="Collapsed"/>
             <Button local:WorkspaceIcons.Glyph="Tasks" x:Name="ProgressButton" Content="Focus tools…" Click="Progress_Click" Padding="12,6" Margin="4,0,4,4" IsEnabled="False" ToolTip="Progress, checklist, parked thoughts, breaks and history preferences."/>
-            <Button x:Name="QuickDecrementButton" Content="−1" Click="QuickDecrement_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Correct recorded progress by one unit." AutomationProperties.Name="Decrement completed units"/>
-            <Button x:Name="QuickProgressButton" Content="+1" Click="QuickProgress_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Record one completed unit without opening a dialog."/>
+            <Button local:WorkspaceIcons.Glyph="Minus" x:Name="QuickDecrementButton" Content="−1" Click="QuickDecrement_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Correct recorded progress by one unit." AutomationProperties.Name="Decrement completed units"/>
+            <Button local:WorkspaceIcons.Glyph="Add" x:Name="QuickProgressButton" Content="+1" Click="QuickProgress_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Record one completed unit without opening a dialog."/>
             <Button x:Name="CommandCenterButton" local:WorkspaceIcons.Glyph="Search" Content="Find actions…" Click="CommandCenter_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Search workspace commands and task resources."/>
             <Button x:Name="MoreFocusButton" local:WorkspaceIcons.Glyph="Menu" Content="More…" Click="MoreFocus_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Additional focus and workspace actions."/>
             <Button local:WorkspaceIcons.Glyph="History" x:Name="HistoryButton" Content="History…" Click="History_Click" Padding="8,6" Margin="4,0,4,4"/>
@@ -298,6 +300,32 @@
                 <TextBlock x:Name="Status" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
             </StackPanel>
         </DockPanel>
+        <Border x:Name="NotificationDrawer" DockPanel.Dock="Right" Visibility="Collapsed" Width="340" Margin="4"
+                Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}" BorderThickness="1" CornerRadius="4" Padding="12">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Top">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Close" Content="Hide" Click="Notification_Click" Margin="4,0,0,0"/>
+                        <TextBlock Text="Notifications" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock x:Name="NotificationSummary" TextWrapping="Wrap" Margin="0,8,0,4"/>
+                    <TextBlock Text="Windows Do Not Disturb retains most notifications without banners. Windows access is optional and read-only." TextWrapping="Wrap" Margin="0,0,0,6"/>
+                    <WrapPanel x:Name="NotificationActions" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="NotificationFeedback" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                </StackPanel>
+                <ListBox x:Name="NotificationList" AutomationProperties.Name="Notification inbox" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,3,0,7">
+                                <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" Margin="0,3"/>
+                                <TextBlock Text="{Binding TimeLabel}" Opacity="0.8" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
         <Grid x:Name="WorkspaceContent" SizeChanged="NotebookLayout_SizeChanged">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="WorkspaceToolColumn" Width="*"/>
@@ -347,7 +375,7 @@
                         </DockPanel>
                         <TextBlock x:Name="NotebookTask" TextWrapping="Wrap" Margin="0,8,0,4" Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
                         <DockPanel Margin="0,0,0,4">
-                            <Button DockPanel.Dock="Right" Content="Page options…" Click="NotebookPageOptions_Click" Padding="6,2" Margin="4,0,0,0"
+                            <Button local:WorkspaceIcons.Glyph="Settings" DockPanel.Dock="Right" Content="Page options…" Click="NotebookPageOptions_Click" Padding="6,2" Margin="4,0,0,0"
                                     FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"/>
                             <ComboBox x:Name="NotebookPageList" DisplayMemberPath="Title" SelectionChanged="NotebookPage_Changed"
                                       FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" AutomationProperties.Name="Notebook page"/>
@@ -360,20 +388,20 @@
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" Content="Outline…" Click="NotebookOutline_Click"
                                     Padding="6,2" Margin="0,0,4,4" ToolTip="Jump to a Markdown heading in the source."/>
                             <TextBlock Text="Source:" VerticalAlignment="Center" Margin="4,0,4,4"/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookSmallerButton" Content="A−" Tag="smaller" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease notebook text size" AutomationProperties.Name="Decrease notebook text size"/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookFontResetButton" Content="14 DIP" Tag="reset" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Reset Markdown source text size to 14 DIP" AutomationProperties.Name="Reset notebook text size"/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookLargerButton" Content="A+" Tag="larger" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase Markdown source text size" AutomationProperties.Name="Increase notebook source text size"/>
+                            <Button local:WorkspaceIcons.Glyph="Minus" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookSmallerButton" Content="A−" Tag="smaller" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease notebook text size" AutomationProperties.Name="Decrease notebook text size"/>
+                            <Button local:WorkspaceIcons.Glyph="Refresh" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookFontResetButton" Content="14 DIP" Tag="reset" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Reset Markdown source text size to 14 DIP" AutomationProperties.Name="Reset notebook text size"/>
+                            <Button local:WorkspaceIcons.Glyph="Add" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookLargerButton" Content="A+" Tag="larger" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase Markdown source text size" AutomationProperties.Name="Increase notebook source text size"/>
                             <TextBlock Text="Rendered:" VerticalAlignment="Center" Margin="8,0,4,4"/>
-                            <Button x:Name="NotebookZoomOutButton" Content="−" Tag="out" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease preview and formatted editor zoom." AutomationProperties.Name="Decrease rendered notebook zoom"/>
-                            <Button x:Name="NotebookZoomResetButton" Content="100%" Tag="reset" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Reset rendered notebook zoom to 100%." AutomationProperties.Name="Reset rendered notebook zoom"/>
-                            <Button x:Name="NotebookZoomInButton" Content="+" Tag="in" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase preview and formatted editor zoom." AutomationProperties.Name="Increase rendered notebook zoom"/>
+                            <Button local:WorkspaceIcons.Glyph="Minus" x:Name="NotebookZoomOutButton" Content="−" Tag="out" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease preview and formatted editor zoom." AutomationProperties.Name="Decrease rendered notebook zoom"/>
+                            <Button local:WorkspaceIcons.Glyph="Zoom" x:Name="NotebookZoomResetButton" Content="100%" Tag="reset" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Reset rendered notebook zoom to 100%." AutomationProperties.Name="Reset rendered notebook zoom"/>
+                            <Button local:WorkspaceIcons.Glyph="Add" x:Name="NotebookZoomInButton" Content="+" Tag="in" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase preview and formatted editor zoom." AutomationProperties.Name="Increase rendered notebook zoom"/>
                         </WrapPanel>
                         <StackPanel x:Name="NotebookOutlinePanel" Visibility="Collapsed" Margin="0,0,0,6">
                             <ComboBox x:Name="NotebookOutlineList" MaxDropDownHeight="240" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
                                       DisplayMemberPath="Label" AutomationProperties.Name="Markdown headings"/>
                             <WrapPanel Margin="0,4,0,0">
-                                <Button Content="Jump" Click="NotebookOutlineJump_Click" Padding="6,2" Margin="0,0,4,4" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"/>
-                                <Button Content="Close" Click="NotebookOutline_Click" Padding="6,2" Margin="0,0,4,4" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"/>
+                                <Button local:WorkspaceIcons.Glyph="Forward" Content="Jump" Click="NotebookOutlineJump_Click" Padding="6,2" Margin="0,0,4,4" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"/>
+                                <Button local:WorkspaceIcons.Glyph="Close" Content="Close" Click="NotebookOutline_Click" Padding="6,2" Margin="0,0,4,4" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"/>
                             </WrapPanel>
                             <TextBlock x:Name="NotebookOutlineStatus" TextWrapping="Wrap"/>
                         </StackPanel>
@@ -381,9 +409,9 @@
                             <TextBox x:Name="NotebookSearchInput" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
                                      AutomationProperties.Name="Find in notebook" PreviewKeyDown="NotebookSearch_KeyDown"/>
                             <WrapPanel Margin="0,4,0,0">
-                                <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Previous" Click="NotebookFindPrevious_Click" Padding="6,2" Margin="0,0,4,4"/>
-                                <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Next" Click="NotebookFindNext_Click" Padding="6,2" Margin="0,0,4,4"/>
-                                <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Close" Click="NotebookFind_Click" Padding="6,2" Margin="0,0,4,4"/>
+                                <Button local:WorkspaceIcons.Glyph="Back" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Previous" Click="NotebookFindPrevious_Click" Padding="6,2" Margin="0,0,4,4"/>
+                                <Button local:WorkspaceIcons.Glyph="Forward" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Next" Click="NotebookFindNext_Click" Padding="6,2" Margin="0,0,4,4"/>
+                                <Button local:WorkspaceIcons.Glyph="Close" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Close" Click="NotebookFind_Click" Padding="6,2" Margin="0,0,4,4"/>
                             </WrapPanel>
                             <TextBlock x:Name="NotebookSearchStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                         </StackPanel>
@@ -405,48 +433,48 @@
                             <StackPanel Margin="0,4,0,0">
                                 <TextBlock Text="Inline formatting" FontWeight="SemiBold" Margin="0,3,0,3"/>
                                 <WrapPanel>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="B" Tag="bold" Click="NotebookFormat_Click" ToolTip="Bold" AutomationProperties.Name="Bold" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="I" Tag="italic" Click="NotebookFormat_Click" ToolTip="Italic" AutomationProperties.Name="Italic" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="U" Tag="underline" Click="NotebookFormat_Click" ToolTip="Underline" AutomationProperties.Name="Underline" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="S" Tag="strike" Click="NotebookFormat_Click" ToolTip="Strikethrough" AutomationProperties.Name="Strikethrough" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Spoiler" Tag="spoiler" Click="NotebookFormat_Click" ToolTip="Discord spoiler" AutomationProperties.Name="Discord spoiler" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Code" Tag="code" Click="NotebookFormat_Click" ToolTip="Inline code" AutomationProperties.Name="Inline code" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Link" Tag="link" Click="NotebookFormat_Click" ToolTip="Insert link template" AutomationProperties.Name="Insert link template" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Image" Tag="image" Click="NotebookFormat_Click" ToolTip="Insert inert image placeholder" AutomationProperties.Name="Insert inert image placeholder" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Bold" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="B" Tag="bold" Click="NotebookFormat_Click" ToolTip="Bold" AutomationProperties.Name="Bold" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Italic" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="I" Tag="italic" Click="NotebookFormat_Click" ToolTip="Italic" AutomationProperties.Name="Italic" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Underline" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="U" Tag="underline" Click="NotebookFormat_Click" ToolTip="Underline" AutomationProperties.Name="Underline" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Strike" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="S" Tag="strike" Click="NotebookFormat_Click" ToolTip="Strikethrough" AutomationProperties.Name="Strikethrough" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Hide" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Spoiler" Tag="spoiler" Click="NotebookFormat_Click" ToolTip="Discord spoiler" AutomationProperties.Name="Discord spoiler" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Code" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Code" Tag="code" Click="NotebookFormat_Click" ToolTip="Inline code" AutomationProperties.Name="Inline code" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Link" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Link" Tag="link" Click="NotebookFormat_Click" ToolTip="Insert link template" AutomationProperties.Name="Insert link template" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Image" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Image" Tag="image" Click="NotebookFormat_Click" ToolTip="Insert inert image placeholder" AutomationProperties.Name="Insert inert image placeholder" Margin="0,0,3,3" Padding="7,3"/>
                                 </WrapPanel>
                                 <TextBlock Text="Headings &amp; lists" FontWeight="SemiBold" Margin="0,3,0,3"/>
                                 <WrapPanel>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H1" Tag="h1" Click="NotebookFormat_Click" ToolTip="Heading level 1" AutomationProperties.Name="Heading level 1" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H2" Tag="h2" Click="NotebookFormat_Click" ToolTip="Heading level 2" AutomationProperties.Name="Heading level 2" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H3" Tag="h3" Click="NotebookFormat_Click" ToolTip="Heading level 3" AutomationProperties.Name="Heading level 3" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H4" Tag="h4" Click="NotebookFormat_Click" ToolTip="Heading level 4" AutomationProperties.Name="Heading level 4" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H5" Tag="h5" Click="NotebookFormat_Click" ToolTip="Heading level 5" AutomationProperties.Name="Heading level 5" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H6" Tag="h6" Click="NotebookFormat_Click" ToolTip="Heading level 6" AutomationProperties.Name="Heading level 6" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="• Bullets" Tag="list" Click="NotebookFormat_Click" ToolTip="Bullet list" AutomationProperties.Name="Bullet list" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="1. Numbered" Tag="numbered" Click="NotebookFormat_Click" ToolTip="Numbered list" AutomationProperties.Name="Numbered list" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="☐ Task" Tag="task" Click="NotebookFormat_Click" ToolTip="Unchecked task" AutomationProperties.Name="Unchecked task" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="☑ Done" Tag="checked" Click="NotebookFormat_Click" ToolTip="Checked task" AutomationProperties.Name="Checked task" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Indent" Tag="indent" Click="NotebookFormat_Click" ToolTip="Indent selected lines" AutomationProperties.Name="Indent selected lines" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Outdent" Tag="outdent" Click="NotebookFormat_Click" ToolTip="Outdent selected lines" AutomationProperties.Name="Outdent selected lines" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Heading" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H1" Tag="h1" Click="NotebookFormat_Click" ToolTip="Heading level 1" AutomationProperties.Name="Heading level 1" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Heading" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H2" Tag="h2" Click="NotebookFormat_Click" ToolTip="Heading level 2" AutomationProperties.Name="Heading level 2" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Heading" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H3" Tag="h3" Click="NotebookFormat_Click" ToolTip="Heading level 3" AutomationProperties.Name="Heading level 3" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Heading" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H4" Tag="h4" Click="NotebookFormat_Click" ToolTip="Heading level 4" AutomationProperties.Name="Heading level 4" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Heading" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H5" Tag="h5" Click="NotebookFormat_Click" ToolTip="Heading level 5" AutomationProperties.Name="Heading level 5" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Heading" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H6" Tag="h6" Click="NotebookFormat_Click" ToolTip="Heading level 6" AutomationProperties.Name="Heading level 6" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Bullets" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="• Bullets" Tag="list" Click="NotebookFormat_Click" ToolTip="Bullet list" AutomationProperties.Name="Bullet list" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Numbered" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="1. Numbered" Tag="numbered" Click="NotebookFormat_Click" ToolTip="Numbered list" AutomationProperties.Name="Numbered list" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Tasks" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="☐ Task" Tag="task" Click="NotebookFormat_Click" ToolTip="Unchecked task" AutomationProperties.Name="Unchecked task" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Check" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="☑ Done" Tag="checked" Click="NotebookFormat_Click" ToolTip="Checked task" AutomationProperties.Name="Checked task" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Indent" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Indent" Tag="indent" Click="NotebookFormat_Click" ToolTip="Indent selected lines" AutomationProperties.Name="Indent selected lines" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Outdent" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Outdent" Tag="outdent" Click="NotebookFormat_Click" ToolTip="Outdent selected lines" AutomationProperties.Name="Outdent selected lines" Margin="0,0,3,3" Padding="7,3"/>
                                 </WrapPanel>
                                 <TextBlock Text="Blocks &amp; tables" FontWeight="SemiBold" Margin="0,3,0,3"/>
                                 <WrapPanel>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Quote" Tag="quote" Click="NotebookFormat_Click" ToolTip="Block quote" AutomationProperties.Name="Block quote" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Subtext" Tag="subtext" Click="NotebookFormat_Click" ToolTip="Discord subtext" AutomationProperties.Name="Discord subtext" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Rule" Tag="rule" Click="NotebookFormat_Click" ToolTip="Horizontal rule" AutomationProperties.Name="Horizontal rule" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Code block" Tag="codeblock" Click="NotebookFormat_Click" ToolTip="Fenced code block" AutomationProperties.Name="Fenced code block" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Table" Tag="table" Click="NotebookFormat_Click" ToolTip="Insert Markdown table" AutomationProperties.Name="Insert Markdown table" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Align" Tag="align" Click="NotebookFormat_Click" ToolTip="Cycle selected table separator alignment" AutomationProperties.Name="Cycle selected table separator alignment" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Quote" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Quote" Tag="quote" Click="NotebookFormat_Click" ToolTip="Block quote" AutomationProperties.Name="Block quote" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Note" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Subtext" Tag="subtext" Click="NotebookFormat_Click" ToolTip="Discord subtext" AutomationProperties.Name="Discord subtext" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Minus" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Rule" Tag="rule" Click="NotebookFormat_Click" ToolTip="Horizontal rule" AutomationProperties.Name="Horizontal rule" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Code" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Code block" Tag="codeblock" Click="NotebookFormat_Click" ToolTip="Fenced code block" AutomationProperties.Name="Fenced code block" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Table" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Table" Tag="table" Click="NotebookFormat_Click" ToolTip="Insert Markdown table" AutomationProperties.Name="Insert Markdown table" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Align" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Align" Tag="align" Click="NotebookFormat_Click" ToolTip="Cycle selected table separator alignment" AutomationProperties.Name="Cycle selected table separator alignment" Margin="0,0,3,3" Padding="7,3"/>
                                 </WrapPanel>
                                 <TextBlock Text="Callouts" FontWeight="SemiBold" Margin="0,3,0,3"/>
                                 <WrapPanel>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Note" Tag="alert-note" Click="NotebookFormat_Click" ToolTip="GitHub note callout" AutomationProperties.Name="GitHub note callout" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Tip" Tag="alert-tip" Click="NotebookFormat_Click" ToolTip="GitHub tip callout" AutomationProperties.Name="GitHub tip callout" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Important" Tag="alert-important" Click="NotebookFormat_Click" ToolTip="GitHub important callout" AutomationProperties.Name="GitHub important callout" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Warning" Tag="alert-warning" Click="NotebookFormat_Click" ToolTip="GitHub warning callout" AutomationProperties.Name="GitHub warning callout" Margin="0,0,3,3" Padding="7,3"/>
-                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Caution" Tag="alert-caution" Click="NotebookFormat_Click" ToolTip="GitHub caution callout" AutomationProperties.Name="GitHub caution callout" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Note" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Note" Tag="alert-note" Click="NotebookFormat_Click" ToolTip="GitHub note callout" AutomationProperties.Name="GitHub note callout" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Info" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Tip" Tag="alert-tip" Click="NotebookFormat_Click" ToolTip="GitHub tip callout" AutomationProperties.Name="GitHub tip callout" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Info" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Important" Tag="alert-important" Click="NotebookFormat_Click" ToolTip="GitHub important callout" AutomationProperties.Name="GitHub important callout" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Warning" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Warning" Tag="alert-warning" Click="NotebookFormat_Click" ToolTip="GitHub warning callout" AutomationProperties.Name="GitHub warning callout" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Warning" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Caution" Tag="alert-caution" Click="NotebookFormat_Click" ToolTip="GitHub caution callout" AutomationProperties.Name="GitHub caution callout" Margin="0,0,3,3" Padding="7,3"/>
                                 </WrapPanel>
-                                <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Review spelling…" Click="NotebookSpellingReview_Click" HorizontalAlignment="Left" Padding="7,3" Margin="0,3,0,3"/>
+                                <Button local:WorkspaceIcons.Glyph="Check" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Review spelling…" Click="NotebookSpellingReview_Click" HorizontalAlignment="Left" Padding="7,3" Margin="0,3,0,3"/>
                             </StackPanel>
                             </ScrollViewer>
                         </Expander>
@@ -489,7 +517,7 @@
                                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Formatted notebook preview"/>
                         <DockPanel x:Name="NotebookSecondPanel" Grid.Row="2" Visibility="Collapsed">
                             <DockPanel DockPanel.Dock="Top" Margin="0,4">
-                                <Button DockPanel.Dock="Right" Content="Close split" Click="NotebookCloseSplit_Click" Padding="6,2" Margin="4,0,0,0"
+                                <Button local:WorkspaceIcons.Glyph="Close" DockPanel.Dock="Right" Content="Close split" Click="NotebookCloseSplit_Click" Padding="6,2" Margin="4,0,0,0"
                                         FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"/>
                                 <ComboBox x:Name="NotebookSecondList" DisplayMemberPath="Title" SelectionChanged="NotebookSecond_Changed"
                                           FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" AutomationProperties.Name="Second notebook page"/>
