@@ -69,7 +69,7 @@ Test these first using disposable work and a harmless app.
 
 ## 5. Interface, themes and accessibility
 
-- [ ] Open URL at 75/100/125% workspace zoom and narrow widths. Submit a missing scheme, invalid protocol, credentials and empty input; the full wrapped error should be visible above the actions without scrolling at normal work-area sizes. Verify auto-height, focus returned to address, edit clears stale error, empty/unavailable clipboard feedback, arrow navigation between action buttons, Enter and Escape, and unchanged URL validation and navigation lifecycle.
+- [ ] Open URL at 75/100/125% workspace zoom and narrow widths. Submit a bare domain, domain/path and port (HTTPS inferred), explicit HTTP, invalid protocol, credentials and empty input; the full wrapped error should be visible above the actions without scrolling at normal work-area sizes. Verify auto-height, focus returned to address, edit clears stale error, empty/unavailable clipboard feedback, arrow navigation between action buttons, Enter and Escape, and unchanged URL validation and navigation lifecycle.
 
 - [ ] Render `[GDPR](https://en.wikipedia.org/wiki/General_Data_Protection_Regulation)` inside a bullet and `[Policy][ref]` with a reference definition. Verify only the formatted label is visible, destination tooltip wraps, bare/autolinks remain visible, ordinary following prose is preserved, and no navigation or network request occurs. Check nested emphasis, empty labels, image alt placeholders, narrow widths, source-mapped formatted editing and unchanged raw Markdown.
 
@@ -85,7 +85,7 @@ Test these first using disposable work and a harmless app.
 - [ ] Build both configurations with WPF markup compilation; verify Manage tabs and Application catalogue clear/reset filters after controls are initialized, and Find actions → Open URL invokes the ordinary address prompt. Check that clearing filters preserves surviving selection and no nullable warnings occur in these dialogs.
 
 - [ ] Catalogue relevance, executable sorting and Enter on selected verified path, running-window sorts and selection retention, task-editor instruction/tool search and sort without modifying saved order, keyboard return to task search.
-- [ ] Theme phase filters (including combined Twilight), minimum contrast and highest-contrast/newest sort, base/adjusted contrast, invalid color draft and the balanced 446-theme catalogue.
+- [ ] Theme phase filters (including combined Twilight), minimum contrast and highest-contrast/newest sort, base/adjusted contrast, invalid color draft and the balanced 458-theme catalogue.
 
 - [ ] Browser: start/stop/reload, overlapping navigation IDs, blocked protocol, failed startup, failed navigation, zoom boundaries/reset and native zoom changes, mute synchronization, clipboard success/failure. Verify page state, ad rules and recovery are unchanged.
 - [ ] Desktop application: narrow and wide recovery action wrapping, collapsed controls, copy path and diagnostics while an error is visible; no change to native hosting or release.
@@ -146,7 +146,7 @@ Test these first using disposable work and a harmless app.
 - [ ] Task home, Focus desk and Configuration at 1920×1080, 640 DIP and either side of 920-DIP breakpoint; reflow preserves controls/state. Long objectives/instructions, empty/many resources, wrapping, scrolling, no clipping. Check dashboard duplicate controls return on ordinary tool views.
 - [ ] Compact/Full across startup, Configuration, dashboards and tools; current toggle versus saved new-session default; Save/Cancel/reset; no session or embedding reset. Long status/next-action tooltip; footer at largest font and narrow width retains emergency access. Goal-only/checklist-only/both/empty progress strip.
 - [ ] All settings and Focus Tools tabs via direct entry points; responsive live preview above/below 840 DIP, resize without draft loss, high DPI, small work area, focus, Escape, Save/Cancel, validation. Shared dialog surfaces and native pickers/confirmations remain accessible.
-- [ ] All 446 palette tiles across bounded 24-card pages, twenty categories, mixed-case search, category+query, zero results, Clear filters, keyboard navigation. Hidden selected tile still retains draft. Existing preset recognized by six RGB values, custom edits recognized, invalid/low contrast rejected, reset colors only/revert preserve typography/behavior, full reset, restart persistence.
+- [ ] All 458 palette tiles across bounded 24-card pages, twenty categories, mixed-case search, category+query, zero results, Clear filters, keyboard navigation. Hidden selected tile still retains draft. Existing preset recognized by six RGB values, custom edits recognized, invalid/low contrast rejected, reset colors only/revert preserve typography/behavior, full reset, restart persistence.
 - [ ] Researcher 21 entries (S01–S19, Mega Project and Appendices); exact six-role mapping; no changes to original source colours.
 - [ ] Windows high contrast, palette inheritance, text/icon contrast, native Fluent controls, custom sizes and adaptive instructions: short text at configured size, long text fits to minimum then wraps, auto-fit off, minimum above compact cap, DPI changes. Code-rendered previews are not WPF runtime evidence.
 

@@ -3014,14 +3014,14 @@ public partial class MainWindow : Window
         Guid sessionId = focusSessionId;
         object? previous = MainContentFrame.Content;
         var dialog = new Window { Title = "Open URL", Width = 560, MinWidth = 320, SizeToContent = SizeToContent.Height };
-        var heading = WorkspaceDialog.Heading("Open URL", "Web", "Enter or paste an HTTP or HTTPS address to open in a new workspace tab.");
+        var heading = WorkspaceDialog.Heading("Open URL", "Web", "Enter or paste a website address to open in a new workspace tab. HTTPS is used when the scheme is omitted.");
         var panel = new StackPanel();
         var input = new TextBox { Margin = new Thickness(0, 4, 0, 0), MaxLength = 65536 };
         System.Windows.Automation.AutomationProperties.SetName(input, "Website address");
         panel.Children.Add(new Label { Content = "Website address", Target = input, Padding = new Thickness(0, 0, 0, 4) });
         panel.Children.Add(input);
         // Feedback lives in the pinned action band, never inside the scrolling form body.
-        const string guidance = "Include https:// or http://, for example https://google.com.";
+        const string guidance = "Enter google.com or a full HTTP(S) address. Missing schemes default to HTTPS.";
         var message = new TextBlock { Text = guidance, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(message, System.Windows.Automation.AutomationLiveSetting.Polite);
         void Feedback(string text, bool error = false, string? detail = null)
@@ -3059,9 +3059,9 @@ public partial class MainWindow : Window
         Uri? address = null;
         open.Click += (_, _) =>
         {
-            if (!FocusTasks.TryWorkspaceWebUri(input.Text, out address))
+            if (!FocusTasks.TryEnteredWorkspaceWebUri(input.Text, out address))
             {
-                Feedback("Enter a valid HTTP or HTTPS address without embedded credentials (include https:// or http://).", true);
+                Feedback("Enter a valid website address, such as google.com or https://google.com, without embedded credentials.", true);
                 input.Focus();
                 return;
             }

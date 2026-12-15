@@ -246,6 +246,18 @@ Check(!FocusTasks.TryWorkspaceWebUri("https://user:password@example.com/", out _
     !FocusTasks.TryWorkspaceWebUri("example.com", out _) &&
     !FocusTasks.TryWorkspaceWebUri("https://exam\nple.com/", out _), "workspace URL rejects credentials and unsupported input");
 Check(!FocusTasks.TryWorkspaceWebUri("https://example.com/" + new string('a', 65536), out _), "workspace URL rejects excessive input");
+Check(FocusTasks.TryEnteredWorkspaceWebUri("  google.com  ", out var bareDomain) && bareDomain?.AbsoluteUri == "https://google.com/" &&
+    FocusTasks.TryEnteredWorkspaceWebUri("example.com/path?q=1#source", out var barePath) && barePath?.AbsoluteUri == "https://example.com/path?q=1#source" &&
+    FocusTasks.TryEnteredWorkspaceWebUri("http://example.com/", out var explicitHttp) && explicitHttp?.Scheme == "http" &&
+    FocusTasks.TryEnteredWorkspaceWebUri("localhost:8080", out var localHost) && localHost?.Port == 8080 &&
+    FocusTasks.TryEnteredWorkspaceWebUri("127.0.0.1:8443/path", out var ipHost) && ipHost?.Port == 8443 &&
+    FocusTasks.TryEnteredWorkspaceWebUri("[::1]:8443/path", out var ipv6Host) && ipv6Host?.HostNameType == UriHostNameType.IPv6,
+    "entered workspace URLs infer HTTPS only for recognizable hosts");
+Check(new[] { "", "search phrase", "google", "/relative", "//example.com", "C:\\file.txt", "file:///secret.txt",
+    "javascript:alert(1)", "mailto:user@example.com", "ftp://example.com", "https:example.com", "https://user:password@example.com/",
+    "user@example.com", "example.com:bad", "example.com:99999", "example.com:", "example.com/line\nbreak",
+    "example.com/" + new string('a', 65536) }.All(value => !FocusTasks.TryEnteredWorkspaceWebUri(value, out _)),
+    "entered workspace URL rejects ambiguous inputs, unsupported protocols, credentials, and excessive lengths");
 Check(NotebookMarkup.Cells("| A | B\\|C | D |").SequenceEqual(new[] { "A", "B|C", "D" }), "Markdown escaped table pipe");
 Check(new[] { "---", ":---", ":---:", "---:" }.All(NotebookMarkup.IsAlignment) &&
     !NotebookMarkup.IsAlignment("::---") && !NotebookMarkup.IsAlignment("--"), "Markdown table alignment markers");
@@ -846,7 +858,7 @@ Check(WorkspacePreferences.Palettes.All(item => item.Colors.MatchesAppearance(nu
     item.Colors.MinimumTextContrast >= 4.5), "gallery appearance filters and contrast values");
 Check(!(WorkspacePreferences.Default with { Accent = "invalid" }).MatchesAppearance("Twilight dawn") &&
     (WorkspacePreferences.Default with { Accent = "invalid" }).MinimumTextContrast == 0, "invalid contrast draft diagnostic");
-Check(WorkspacePreferences.Palettes.Count >= 446 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
+Check(WorkspacePreferences.Palettes.Count >= 458 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
     WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");

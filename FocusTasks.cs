@@ -282,6 +282,66 @@ internal static class FocusTasks
     }
 
     /// <summary>
+    /// Resolves a user-entered website address, using HTTPS for a bare host and preserving explicit HTTP(S).
+    /// </summary>
+    /// <param name="target">Explicit address entered in the Open URL prompt.</param>
+    /// <param name="uri">Validated absolute web address, when successful.</param>
+    /// <returns>True for an explicit web URL or a recognizable bare host with optional port, path, query and fragment.</returns>
+    /// <remarks>Does not broaden the strict URL validator used for retained tabs and other navigation boundaries.</remarks>
+    internal static bool TryEnteredWorkspaceWebUri(string target, out Uri? uri)
+    {
+        uri = null;
+        string address = target.Trim();
+        if (address.Length == 0 || address.Length > 65536 || address.Any(char.IsControl))
+            return false;
+        if (address.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+            address.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+            return TryWorkspaceWebUri(address, out uri);
+
+        // Only infer a scheme for a recognizable host, not a search phrase, file path or custom protocol.
+        if (address.Any(char.IsWhiteSpace) || address.Contains('\\'))
+            return false;
+        int end = address.IndexOfAny(new[] { '/', '?', '#' });
+        string authority = end < 0 ? address : address[..end];
+        if (authority.Length == 0 || authority.Contains('@') || authority.Contains('%'))
+            return false;
+
+        string host = authority;
+        string? port = null;
+        if (authority.StartsWith("[", StringComparison.Ordinal))
+        {
+            int close = authority.IndexOf(']');
+            if (close < 0) return false;
+            host = authority[..(close + 1)];
+            string suffix = authority[(close + 1)..];
+            if (suffix.Length > 0)
+            {
+                if (!suffix.StartsWith(":", StringComparison.Ordinal)) return false;
+                port = suffix[1..];
+            }
+        }
+        else
+        {
+            int colon = authority.IndexOf(':');
+            if (colon >= 0)
+            {
+                host = authority[..colon];
+                port = authority[(colon + 1)..];
+            }
+        }
+        if (port is not null && (port.Length == 0 || port.Any(character => character is < '0' or > '9')))
+            return false;
+
+        UriHostNameType type = Uri.CheckHostName(host);
+        bool recognizable = type is UriHostNameType.IPv4 or UriHostNameType.IPv6 ||
+            (type == UriHostNameType.Dns && (host.Contains('.') || host.Equals("localhost", StringComparison.OrdinalIgnoreCase)));
+        if (!recognizable || !TryWorkspaceWebUri("https://" + address, out Uri? candidate))
+            return false;
+        uri = candidate;
+        return true;
+    }
+
+    /// <summary>
     /// Splits a record while respecting standard quoted fields and legacy embedded path quotes.
     /// </summary>
     /// <param name="line">Record or nested tool list.</param>
