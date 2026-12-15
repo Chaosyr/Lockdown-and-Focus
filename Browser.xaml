@@ -50,6 +50,8 @@
                 <Button local:WorkspaceIcons.Glyph="Close" x:Name="StopButton" Content="Stop" Click="StopNavigation_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False" ToolTip="Stop the current load without closing the tab."/>
                 <CheckBox x:Name="ForceDarkToggle" Content="Force dark" ContentTemplate="{StaticResource DarkModeLabel}" AutomationProperties.Name="Force dark website rendering" IsChecked="True" IsEnabled="False" Click="ForceDark_Click" VerticalAlignment="Center" Margin="6,0,6,4" ToolTip="Force dark rendering on websites, including those without a native dark theme. Turn off for a site that renders poorly."/>
                 <Button local:WorkspaceIcons.Glyph="Settings" x:Name="DarkOptionsButton" Content="Dark settings…" Click="DarkOptions_Click" IsEnabled="False" Padding="8,4" Margin="0,0,4,4" ToolTip="Adjust website appearance and per-site overrides."/>
+                <Button local:WorkspaceIcons.Glyph="Appearance" x:Name="ReadingOptionsButton" Content="Accessibility…" Click="ReadingOptions_Click" IsEnabled="False" Padding="8,4" Margin="0,0,4,4" ToolTip="Reading fonts, spacing, link visibility and motion."/>
+                <Button local:WorkspaceIcons.Glyph="Settings" x:Name="ProfilesButton" Content="Website profiles…" Click="Profiles_Click" IsEnabled="False" Padding="8,4" Margin="0,0,4,4" ToolTip="Manage explicitly saved website appearance profiles."/>
                 <CheckBox x:Name="AdQuickToggle" Content="Block ads" ContentTemplate="{StaticResource AdMenuLabel}" IsEnabled="False"
                           Click="AdQuickToggle_Click" VerticalAlignment="Center" Margin="6,0,6,4"
                           AutomationProperties.Name="Enable built-in ad blocking across tabs"/>

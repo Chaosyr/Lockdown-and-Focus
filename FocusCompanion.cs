@@ -1247,6 +1247,18 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Ocean slate atlas dusk", "Twilight cool", Default with { Background = "#425D68", Toolbar = "#384F59", Selection = "#2D4149", TextColor = "#F2FBFF", Accent = "#C6EBF9", Separator = "#77939F", Typography = new WorkspaceTypography("IBM Plex Sans", "Roboto Slab", "IBM Plex Mono", "IBM Plex Sans", "IBM Plex Mono") }),
             ("Damson ribbon press dusk", "Twilight violet & rose", Default with { Background = "#69445F", Toolbar = "#593950", Selection = "#4A2F43", TextColor = "#FFF5FE", Accent = "#FBD9F4", Separator = "#99748E", Typography = new WorkspaceTypography("Optima", "Marcellus", "Source Code Pro", "Lora", "Source Code Pro") }),
             ("Bronze olive folio dusk", "Twilight warm", Default with { Background = "#655B3E", Toolbar = "#554C35", Selection = "#46402D", TextColor = "#FFF9E6", Accent = "#F8EEB9", Separator = "#95886B", Typography = new WorkspaceTypography("Verdana", "Century Schoolbook", "JetBrains Mono", "Georgia", "JetBrains Mono") }),
+            ("Night tram console", "Near black", Default with { Background = "#111B24", Toolbar = "#0C141C", Selection = "#243340", TextColor = "#EEF7FF", Accent = "#A9DDF8", Separator = "#54748A", Typography = new WorkspaceTypography("Bahnschrift", "Rajdhani", "Cascadia Code", "Aptos", "Cascadia Code") }),
+            ("Black raspberry typeset", "Violet & rose", Default with { Background = "#231424", Toolbar = "#180F1B", Selection = "#382638", TextColor = "#FFF0FA", Accent = "#F9C5EE", Separator = "#805A78", Typography = new WorkspaceTypography("Candara", "Fraunces", "Victor Mono", "Georgia", "Victor Mono") }),
+            ("Green obsidian folio", "Nature", Default with { Background = "#10231B", Toolbar = "#0D1913", Selection = "#273B2E", TextColor = "#F1FBEA", Accent = "#C4F1AC", Separator = "#567962", Typography = new WorkspaceTypography("Corbel", "Rockwell", "Fira Code", "Book Antiqua", "Fira Code") }),
+            ("Frosted opal journal", "Light cool", Default with { Background = "#F3FAFE", Toolbar = "#E8F1F9", Selection = "#DCEAF4", TextColor = "#20344A", Accent = "#24517B", Separator = "#819DB4", Typography = new WorkspaceTypography("Tahoma", "Bahnschrift", "Consolas", "Tahoma", "Consolas") }),
+            ("Vanilla amber manuscript", "Light warm", Default with { Background = "#FFFAED", Toolbar = "#F8F0DD", Selection = "#F0E5CB", TextColor = "#382B19", Accent = "#64471A", Separator = "#A99776", Typography = new WorkspaceTypography("Gill Sans MT", "Constantia", "Courier Prime", "Constantia", "Courier Prime") }),
+            ("Rose quartz stationery", "Light violet & rose", Default with { Background = "#FFF4F9", Toolbar = "#F8E9F1", Selection = "#EFDFE9", TextColor = "#3B2434", Accent = "#71274F", Separator = "#B48D9F", Typography = new WorkspaceTypography("Jost", "Cormorant Garamond", "Iosevka", "Literata", "Iosevka") }),
+            ("Blue iris porcelain dawn", "Twilight cool", Default with { Background = "#A8BCD4", Toolbar = "#B9CADE", Selection = "#CBD8E8", TextColor = "#26364D", Accent = "#29476B", Separator = "#7D91AC", Typography = new WorkspaceTypography("Public Sans", "Barlow", "Geist Mono", "Public Sans", "Geist Mono") }),
+            ("Green tea manuscript dawn", "Twilight nature", Default with { Background = "#BFC9A5", Toolbar = "#CDD5B7", Selection = "#D9E1C7", TextColor = "#2F381D", Accent = "#41521F", Separator = "#899772", Typography = new WorkspaceTypography("Century Gothic", "Bree Serif", "Commit Mono", "Book Antiqua", "Commit Mono") }),
+            ("Pink clay ledger dawn", "Twilight violet & rose", Default with { Background = "#D4ADBB", Toolbar = "#E0BDCA", Selection = "#E9CFDA", TextColor = "#3D2533", Accent = "#632B49", Separator = "#A57B90", Typography = new WorkspaceTypography("Quicksand", "Fraunces", "Victor Mono", "Garamond", "Victor Mono") }),
+            ("Deep harbour chart dusk", "Twilight cool", Default with { Background = "#435E69", Toolbar = "#394F59", Selection = "#2D4149", TextColor = "#F2FCFF", Accent = "#C6ECF9", Separator = "#77939F", Typography = new WorkspaceTypography("IBM Plex Sans", "Roboto Slab", "IBM Plex Mono", "IBM Plex Sans", "IBM Plex Mono") }),
+            ("Mulberry silk ribbon dusk", "Twilight violet & rose", Default with { Background = "#684660", Toolbar = "#593B51", Selection = "#4A3144", TextColor = "#FFF5FE", Accent = "#FBD9F4", Separator = "#99748E", Typography = new WorkspaceTypography("Optima", "Marcellus", "Source Code Pro", "Lora", "Source Code Pro") }),
+            ("Old bronze folio dusk", "Twilight warm", Default with { Background = "#655C3E", Toolbar = "#554D35", Selection = "#46412D", TextColor = "#FFF9E6", Accent = "#F8EEB9", Separator = "#95886B", Typography = new WorkspaceTypography("Verdana", "Century Schoolbook", "JetBrains Mono", "Georgia", "JetBrains Mono") }),
         });
 
     /// <summary>Compares the six palette colors without considering unrelated workspace preferences or hex casing.</summary>
@@ -1752,6 +1764,28 @@ internal sealed class FocusLocalStore
     {
         if (!value.IsValid) throw new ArgumentException("Invalid browser ad preferences.", nameof(value));
         Write(Path.Combine(DirectoryPath, "browser-ad-block.json"), value);
+    }
+
+    /// <summary>Loads only explicitly saved website appearance and reading profiles.</summary>
+    internal BrowserSiteProfile[] LoadBrowserSiteProfiles()
+    {
+        string path = Path.Combine(DirectoryPath, "browser-site-profiles.json");
+        if (!File.Exists(path)) return Array.Empty<BrowserSiteProfile>();
+        using var stream = File.OpenRead(path);
+        var items = JsonSerializer.Deserialize<BrowserSiteProfile[]>(stream) ?? throw new FormatException("Invalid website profiles.");
+        if (items.Length > 512 || items.Any(item => item is null || !item.IsValid) ||
+            items.Select(item => item.Origin).Distinct(StringComparer.OrdinalIgnoreCase).Count() != items.Length)
+            throw new FormatException("Invalid website profiles.");
+        return items.Select(item => item with { Appearance = item.Appearance.Normalize(), Reading = item.Reading.Normalize() }).ToArray();
+    }
+
+    /// <summary>Atomically saves explicit exact-origin preferences, never visited-page data.</summary>
+    internal void SaveBrowserSiteProfiles(BrowserSiteProfile[] items)
+    {
+        if (items.Length > 512 || items.Any(item => item is null || !item.IsValid) ||
+            items.Select(item => item.Origin).Distinct(StringComparer.OrdinalIgnoreCase).Count() != items.Length)
+            throw new ArgumentException("Invalid website profiles.", nameof(items));
+        Write(Path.Combine(DirectoryPath, "browser-site-profiles.json"), items);
     }
 
     /// <summary>Loads the global personal notebook lexicon, independently of task contents.</summary>

@@ -32,7 +32,7 @@ public partial class Browser : UserControl, IDisposable
     /// <summary>Whether the current engine has accepted Chromium auto-dark emulation.</summary>
     private bool? nativeDarkSupported;
     /// <summary>Whether forced dark rendering is enabled for this tab.</summary>
-    private bool forceDark => EffectiveAppearance.Enabled && !SystemParameters.HighContrast;
+    private bool forceDark => EffectiveAppearance.IsDarkAt(DateTime.Now.Hour) && !SystemParameters.HighContrast;
     /// <summary>Whether a theme change is currently being applied.</summary>
     private bool changingDark;
     /// <summary>Initialization task used by WebView2 popup deferrals.</summary>
@@ -58,6 +58,8 @@ public partial class Browser : UserControl, IDisposable
         if (!SystemParameters.HighContrast)
             Browse.DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, 32, 32, 32);
         Address.Text = resumeUrl ?? url ?? "";
+        LoadWebsiteProfiles();
+        RefreshAppearanceControls();
         AttachAddressMenu();
         Ready = InitializeBrowser();
         // Observe failures for configured tabs as well as popup callers.
@@ -81,6 +83,8 @@ public partial class Browser : UserControl, IDisposable
             menu.Items.Add(new Separator());
             WorkspacePicker.MenuAction(menu, "Duplicate page in new tab", () => DuplicatePage_Click(this, new RoutedEventArgs()), valid, "Add");
             WorkspacePicker.MenuAction(menu, "Open URL…", () => OpenUrl_Click(this, new RoutedEventArgs()), !disposed, "Web");
+            WorkspacePicker.MenuAction(menu, "Reading accessibility…", () => ReadingOptions_Click(this, new RoutedEventArgs()), ReadingOptionsButton.IsEnabled, "Appearance");
+            WorkspacePicker.MenuAction(menu, "Website profiles…", () => Profiles_Click(this, new RoutedEventArgs()), ProfilesButton.IsEnabled, "Settings");
             WorkspacePicker.MenuAction(menu, "Page information…", () => PageInformation_Click(this, new RoutedEventArgs()), !disposed, "Info");
             WorkspacePicker.MenuAction(menu, "Select all", () => Address.SelectAll());
         };
@@ -204,6 +208,8 @@ public partial class Browser : UserControl, IDisposable
             throw new ObjectDisposedException(nameof(Browser));
         ReloadButton.IsEnabled = true;
         ForceDarkToggle.IsEnabled = DarkOptionsButton.IsEnabled = !SystemParameters.HighContrast;
+        ReadingOptionsButton.IsEnabled = ProfilesButton.IsEnabled = true;
+        StartAppearanceTimer();
         HomeButton.IsEnabled = initialUrl is not null && FocusTasks.TryWebUri(initialUrl, out _);
         MuteItem.IsEnabled = true;
         ZoomInItem.IsEnabled = true;
@@ -274,7 +280,10 @@ public partial class Browser : UserControl, IDisposable
         {
             if (disposed || Browse.CoreWebView2 is not { } core) return;
             var appearance = EffectiveAppearance.Normalize();
-            bool enabled = appearance.Enabled && !SystemParameters.HighContrast;
+            var origin = BrowserAppearance.SiteKey(core.Source);
+            var reading = EffectiveReading.Normalize();
+            bool enabled = appearance.IsDarkAt(DateTime.Now.Hour) && !SystemParameters.HighContrast;
+            bool light = !enabled && appearance.LightAdjustments && !SystemParameters.HighContrast;
             bool native = enabled && !appearance.UseCssInversion && nativeDarkSupported != false;
             if (nativeDarkSupported != false)
             {
@@ -292,7 +301,15 @@ public partial class Browser : UserControl, IDisposable
                 }
             }
             if (disposed) return;
-            await ApplyAppearanceStyles(core, enabled, enabled && !native, appearance.Filter());
+            try
+            {
+                await core.CallDevToolsProtocolMethodAsync("Emulation.setEmulatedMedia",
+                    light ? "{\"features\":[{\"name\":\"prefers-color-scheme\",\"value\":\"light\"}]}" : "{\"features\":[]}");
+            }
+            catch (Exception exception) { System.Diagnostics.Debug.WriteLine("Website color preference: " + exception.Message); }
+            if (disposed || origin != BrowserAppearance.SiteKey(core.Source)) return;
+            await ApplyAppearanceStyles(core, enabled, enabled && !native, appearance.Filter(), light, reading.Css(), origin);
+            appliedAppearance = (appearance, reading, enabled, light);
         }
         catch (Exception exception)
         {
@@ -305,7 +322,7 @@ public partial class Browser : UserControl, IDisposable
     private async void ForceDark_Click(object sender, RoutedEventArgs e)
     {
         if (changingDark || disposed || SystemParameters.HighContrast) return;
-        SetEffectiveAppearance(EffectiveAppearance with { Enabled = ForceDarkToggle.IsChecked == true });
+        SetEffectiveAppearance(EffectiveAppearance with { Enabled = ForceDarkToggle.IsChecked == true, UseSchedule = false });
         await RefreshAppearanceAsync();
     }
 
@@ -480,6 +497,7 @@ public partial class Browser : UserControl, IDisposable
         if (disposed)
             return;
         disposed = true;
+        appearanceTimer?.Stop();
         ReleaseAdBlocking();
         Browse.Dispose();
     }

@@ -200,6 +200,16 @@ Check(adImport.Blocked.SequenceEqual(new[] { "ad.example", "ads.example" }) &&
 var adPreferences = BrowserAdPreferences.Default with { CustomDomains = adImport.Blocked, AllowedDomains = adImport.Allowed, Exceptions = new[] { "paused.example" } };
 var adRules = new BrowserAdRules(adPreferences);
 Check(new BrowserAppearance().Filter() == "", "neutral website appearance has no CSS filter");
+var scheduledAppearance = new BrowserAppearance(UseSchedule: true, DarkFrom: 20, LightFrom: 7);
+Check(scheduledAppearance.IsDarkAt(23) && scheduledAppearance.IsDarkAt(6) && !scheduledAppearance.IsDarkAt(7) && !scheduledAppearance.IsDarkAt(19), "overnight website appearance schedule");
+Check(new BrowserAppearance(UseSchedule: true, DarkFrom: 8, LightFrom: 18).IsDarkAt(12) &&
+    !new BrowserAppearance(Enabled: false, UseSchedule: true, DarkFrom: 8, LightFrom: 8).IsDarkAt(12), "daytime and equal-hour schedules");
+Check(new BrowserReadingSettings().Css() == "", "neutral reading settings leave authored CSS alone");
+var readingCss = new BrowserReadingSettings(DocumentFont: "Georgia", TextSize: 150, HighlightLinks: true, ReduceMotion: true).Css();
+Check(readingCss.Contains("Georgia") && readingCss.Contains("150%") && readingCss.Contains("a[href]") && readingCss.Contains("animation-duration"), "independent reading CSS");
+Check(BrowserReadingSettings.SafeFont("x; color:red") == "" && new BrowserReadingSettings(TextSize: 999).Normalize().TextSize == 200, "reading settings validation");
+Check(new BrowserSiteProfile("https://example.org", new(), new()).IsValid &&
+    !new BrowserSiteProfile("https://example.org/private?q=1", new(), new()).IsValid, "site profile stores exact origin only");
 Check(new BrowserAppearance(Brightness: 20, Contrast: 999, Sepia: 25, Grayscale: -1).Filter() ==
     "brightness(50%) contrast(150%) sepia(25%) grayscale(0%)", "website appearance clamps CSS filter values");
 Check(BrowserAppearance.SiteKey("https://example.org/a?b=1") == "https://example.org" &&
@@ -914,7 +924,7 @@ Check(balancingTax.Count(item => item.Colors.PalettePhase == "Light") == 3 &&
     balancingTax.Count(item => item.Colors.PalettePhase == "Twilight dawn") == 3 &&
     balancingTax.Count(item => item.Colors.PalettePhase == "Twilight dusk") == 3 &&
     balancingTax.All(item => item.Colors.IsValid), "one-time balancing theme tax");
-Check(WorkspacePreferences.Palettes.Count >= 876 && WorkspacePreferences.Palettes.Count % 4 == 0 &&
+Check(WorkspacePreferences.Palettes.Count >= 888 && WorkspacePreferences.Palettes.Count % 4 == 0 &&
     new[] { "Light", "Dark", "Twilight dawn", "Twilight dusk" }.All(phase => WorkspacePreferences.Palettes.Count(item => item.Colors.PalettePhase == phase) == WorkspacePreferences.Palettes.Count / 4), "equal counts across all four theme phases");
 foreach (var batch in new[] { initialTax }.Concat(taxedPalettes.Chunk(12)))
     Check(batch.Count(item => item.Colors.PaletteAppearance == "Light") == 3 &&
@@ -927,7 +937,7 @@ Check(WorkspacePreferences.Palettes.All(item => item.Colors.MatchesAppearance(nu
     item.Colors.MinimumTextContrast >= 4.5), "gallery appearance filters and contrast values");
 Check(!(WorkspacePreferences.Default with { Accent = "invalid" }).MatchesAppearance("Twilight dawn") &&
     (WorkspacePreferences.Default with { Accent = "invalid" }).MinimumTextContrast == 0, "invalid contrast draft diagnostic");
-Check(WorkspacePreferences.Palettes.Count >= 876 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
+Check(WorkspacePreferences.Palettes.Count >= 888 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
     WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");

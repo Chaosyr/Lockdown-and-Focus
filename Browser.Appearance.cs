@@ -13,11 +13,12 @@ public partial class Browser
 
     /// <summary>Returns the current exact-origin override, if present, or this tab's baseline.</summary>
     private BrowserAppearance EffectiveAppearance =>
-        BrowserAppearance.SiteKey(Address.Text) is { } site && siteAppearances.TryGetValue(site, out var value) ? value : tabAppearance;
+        BrowserAppearance.SiteKey(Address.Text) is { } site ?
+            siteAppearances.TryGetValue(site, out var value) ? value : FindSavedProfile(site)?.Appearance ?? tabAppearance : tabAppearance;
 
     private void SetEffectiveAppearance(BrowserAppearance value)
     {
-        if (BrowserAppearance.SiteKey(Address.Text) is { } site && siteAppearances.ContainsKey(site))
+        if (BrowserAppearance.SiteKey(Address.Text) is { } site && (siteAppearances.ContainsKey(site) || FindSavedProfile(site) is not null))
             siteAppearances[site] = value.Normalize();
         else tabAppearance = value.Normalize();
     }
@@ -49,14 +50,22 @@ public partial class Browser
     }
 
     /// <summary>Replaces only our own stylesheet. The optional inversion leaves already-dark backgrounds alone and counter-inverts images and video.</summary>
-    private static Task<string> ApplyAppearanceStyles(CoreWebView2 core, bool enabled, bool invert, string filter)
+    private static Task<string> ApplyAppearanceStyles(CoreWebView2 core, bool enabled, bool invert, string filter, bool light, string readingCss, string? origin)
     {
-        string options = JsonSerializer.Serialize(new { enabled, invert, filter });
+        string options = JsonSerializer.Serialize(new { enabled, invert, filter, light, readingCss, origin });
         const string script = """
             (options => {
+                if (options.origin && location.origin !== options.origin) return;
+                document.getElementById('laf-reading-v1')?.remove();
+                if (options.readingCss && document.documentElement) {
+                    const reading = document.createElement('style');
+                    reading.id = 'laf-reading-v1';
+                    reading.textContent = options.readingCss;
+                    (document.head || document.documentElement).appendChild(reading);
+                }
                 document.getElementById('laf-forced-dark-v1')?.remove();
                 document.getElementById('laf-appearance-v2')?.remove();
-                if (!options.enabled || !document.documentElement) return;
+                if ((!options.enabled && !options.light) || !document.documentElement) return;
                 const background = element => {
                     if (!element) return null;
                     const channels = getComputedStyle(element).backgroundColor.match(/[0-9.]+/g)?.map(Number);
@@ -66,11 +75,12 @@ public partial class Browser
                 const rgb = background(document.body) || background(document.documentElement);
                 const invert = options.invert && (!rgb || (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) >= 100);
                 const filters = [invert ? 'invert(1) hue-rotate(180deg)' : '', options.filter].filter(Boolean).join(' ');
-                if (!filters) return;
+                if (!filters && !options.light) return;
                 const style = document.createElement('style');
                 style.id = 'laf-appearance-v2';
                 style.textContent = (invert ? 'html { background-color: #fff !important; min-height: 100%; }' : '') +
-                    'html { filter: ' + filters + ' !important; }' +
+                    (filters ? 'html { filter: ' + filters + ' !important; }' : '') +
+                    (options.light ? 'html { color-scheme: light !important; }' : '') +
                     (invert ? 'img, video, canvas { filter: invert(1) hue-rotate(180deg) !important; }' : '');
                 (document.head || document.documentElement).appendChild(style);
             })
@@ -92,6 +102,19 @@ public partial class Browser
         var engine = new ComboBox { ItemsSource = new[] { "Automatic (Chromium + CSS fallback)", "CSS inversion" }, SelectedIndex = initial.UseCssInversion ? 1 : 0 };
         body.Children.Add(new Label { Content = "Rendering mode", Target = engine });
         body.Children.Add(engine);
+        var light = new CheckBox { Content = "Allow light-mode adjustments and prefer light colors", IsChecked = initial.LightAdjustments, Margin = new Thickness(0, 8, 0, 0) };
+        body.Children.Add(light);
+        var scheduled = new CheckBox { Content = "Switch automatically by local time", IsChecked = initial.UseSchedule, Margin = new Thickness(0, 8, 0, 0) };
+        body.Children.Add(scheduled);
+        ComboBox Hour(string label, int value)
+        {
+            var box = new ComboBox { ItemsSource = Enumerable.Range(0, 24).Select(hour => $"{hour:00}:00").ToArray(), SelectedIndex = value };
+            body.Children.Add(new Label { Content = label, Target = box });
+            body.Children.Add(box);
+            return box;
+        }
+        var darkFrom = Hour("Dark from", initial.DarkFrom);
+        var lightFrom = Hour("Light from", initial.LightFrom);
         Slider Adjustment(string title, int value, int min, int max)
         {
             var line = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
@@ -112,9 +135,9 @@ public partial class Browser
         var sepia = Adjustment("Sepia", initial.Sepia, 0, 100);
         var gray = Adjustment("Grayscale", initial.Grayscale, 0, 100);
         var onlySite = new CheckBox { Content = "Only for this site in this tab", IsEnabled = site is not null,
-            IsChecked = site is not null && siteAppearances.ContainsKey(site), Margin = new Thickness(0, 10, 0, 0) };
+            IsChecked = site is not null && (siteAppearances.ContainsKey(site) || FindSavedProfile(site) is not null), Margin = new Thickness(0, 10, 0, 0) };
         body.Children.Add(onlySite);
-        body.Children.Add(new TextBlock { Text = "Changes are local to this tab until it is closed. Off removes our filters, but the shared browser's native dark preference remains unchanged. Some pages may render differently from Dark Reader.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
+        body.Children.Add(new TextBlock { Text = "Apply changes the tab or its temporary site override. Save current site in Website profiles to retain settings across restarts. Light preference is best-effort; authored colors may remain dark. Equal schedule hours use the manual setting.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
         var actions = WorkspaceDialog.Actions();
         WorkspacePicker.Action(actions, "Reset sliders", "Refresh", () =>
         {
@@ -123,6 +146,7 @@ public partial class Browser
         });
         bool remove = false;
         var inherit = WorkspacePicker.Action(actions, "Use tab default", "Undo", () => { remove = true; dialog.DialogResult = true; });
+        inherit.Content = "Use saved/default";
         inherit.IsEnabled = site is not null && siteAppearances.ContainsKey(site);
         WorkspacePicker.Action(actions, "Apply", "Check", () => dialog.DialogResult = true).IsDefault = true;
         WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
@@ -132,7 +156,8 @@ public partial class Browser
         else
         {
             var draft = new BrowserAppearance(enabled.IsChecked == true, engine.SelectedIndex == 1, (int)brightness.Value,
-                (int)contrast.Value, (int)sepia.Value, (int)gray.Value).Normalize();
+                (int)contrast.Value, (int)sepia.Value, (int)gray.Value, light.IsChecked == true, scheduled.IsChecked == true,
+                darkFrom.SelectedIndex, lightFrom.SelectedIndex).Normalize();
             if (onlySite.IsChecked == true && site is not null) siteAppearances[site] = draft;
             else
             {

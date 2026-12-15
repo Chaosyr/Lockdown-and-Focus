@@ -13,6 +13,7 @@
     <Compile Include="../AmbientPresets.cs" Link="AmbientPresets.cs" />
     <Compile Include="../BrowserAdRules.cs" Link="BrowserAdRules.cs" />
     <Compile Include="../BrowserAppearance.cs" Link="BrowserAppearance.cs" />
+    <Compile Include="../BrowserReadingSettings.cs" Link="BrowserReadingSettings.cs" />
     <Compile Include="../NotebookMarkup.cs" Link="NotebookMarkup.cs" />
     <Compile Include="../NotebookDictionary.cs" Link="NotebookDictionary.cs" />
     <Compile Include="../NotebookWorkspace.cs" Link="NotebookWorkspace.cs" />
