@@ -8,7 +8,7 @@
             <StackPanel>
                 <TextBlock Text="FOCUS WORKSPACE" Foreground="{DynamicResource WorkspaceConfigurationBrush}" FontWeight="SemiBold"/>
                 <TextBlock Text="Choose your focus task" FontFamily="{DynamicResource WorkspaceHeadingFont}" FontSize="28" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,6"/>
-                <TextBlock Text="Select a task to review its objective and tools. Nothing starts until you confirm." TextWrapping="Wrap"/>
+                <TextBlock Text="Select a task to review its objective and tools. Use Down or Enter from search to preview a result, then confirm with Start focus session." TextWrapping="Wrap"/>
                 <TextBlock x:Name="ActiveSessionHint" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,8,0,0" FontWeight="SemiBold"/>
             </StackPanel>
         </Border>
@@ -33,6 +33,8 @@
                     <Border Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}" BorderThickness="1" CornerRadius="4" Padding="16" Margin="0,0,0,12">
                         <StackPanel>
                             <TextBlock Text="Your tasks" FontFamily="{DynamicResource WorkspaceHeadingFont}" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                            <Button local:WorkspaceIcons.Glyph="Edit" Content="Edit or create tasks…" Click="EditTasks_Click"
+                                    HorizontalAlignment="Left" Padding="8,4" Margin="0,0,0,8" ToolTip="Open the interactive task manager. No session starts."/>
                             <Label Content="Search tasks" Target="{Binding ElementName=TaskSearch}" Padding="0,0,0,4"/>
                             <DockPanel Margin="0,0,0,8">
                                 <Button local:WorkspaceIcons.Glyph="Close" x:Name="ShowAllButton" DockPanel.Dock="Right" Content="Reset" Click="ShowAll_Click" Padding="8,4" Margin="6,0,0,0" ToolTip="Clear search, tool-type filter and sorting."/>

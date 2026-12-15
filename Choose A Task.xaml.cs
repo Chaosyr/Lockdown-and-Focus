@@ -9,6 +9,8 @@ public partial class Choose_A_Task : UserControl
 {
     /// <summary>Raised only after explicit confirmation of an existing task.</summary>
     public event Action<FocusTask, string>? OnTaskConfirmed;
+    /// <summary>Opens the existing interactive task editor without starting or replacing a session.</summary>
+    public event Action? OnEditTasksRequested;
     private readonly List<FocusTask> allTasks;
     private readonly string? activeTaskName;
     private bool updating;
@@ -30,7 +32,7 @@ public partial class Choose_A_Task : UserControl
         UpdatePreview();
         TaskList.PreviewKeyDown += (_, args) =>
         {
-            if (args.Key == Key.Up && TaskList.SelectedIndex == 0)
+            if (Keyboard.Modifiers == ModifierKeys.None && args.Key == Key.Up && TaskList.SelectedIndex == 0)
             {
                 TaskSearch.Focus();
                 args.Handled = true;
@@ -70,13 +72,8 @@ public partial class Choose_A_Task : UserControl
             e.Handled = true;
             return;
         }
-        if (e.Key != Key.Enter && e.Key != Key.Down) return;
-        if (TaskList.Items.Count > 0)
-        {
-            if (TaskList.SelectedIndex < 0) TaskList.SelectedIndex = 0;
-            TaskList.ScrollIntoView(TaskList.SelectedItem);
-            TaskList.Focus();
-        }
+        if (Keyboard.Modifiers != ModifierKeys.None || (e.Key != Key.Enter && e.Key != Key.Down)) return;
+        WorkspacePicker.FocusResults(TaskList);
         e.Handled = true;
     }
 
@@ -109,9 +106,11 @@ public partial class Choose_A_Task : UserControl
         if (current is null) return;
         ResetFilters();
         TaskList.SelectedItem = current;
-        TaskList.ScrollIntoView(current);
-        TaskList.Focus();
+        WorkspacePicker.FocusResults(TaskList);
     }
+
+    /// <summary>Routes the direct editor shortcut through the existing workspace task manager.</summary>
+    private void EditTasks_Click(object sender, RoutedEventArgs e) => OnEditTasksRequested?.Invoke();
 
     private void SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdatePreview();
     private void NameChanged(object sender, TextChangedEventArgs e) => UpdatePreview();

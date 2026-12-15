@@ -560,6 +560,9 @@ Check(!WorkspacePreferences.Default.MaskWindowsKey, "standalone Windows masking 
 Check(FocusShortcutRules.CanMaskStart(0x5B, false, false, false) && FocusShortcutRules.CanMaskStart(0x5C, false, false, false), "both Windows keys eligible");
 Check(!FocusShortcutRules.CanMaskStart(0x5B, true, false, false) && !FocusShortcutRules.CanMaskStart(0x5B, false, true, false) && !FocusShortcutRules.CanMaskStart(0x5C, false, false, true), "injected, repeated and modified presses excluded");
 Check(!FocusShortcutRules.Suppress(0x5B, false, false, false, false, true), "physical Windows modifier remains unsuppressed");
+Check(FocusShortcutRules.CanCompleteStartMask(0x5B, true, false) && FocusShortcutRules.CanCompleteStartMask(0x5C, true, false), "deferred Start masking requires either held Windows key");
+Check(!FocusShortcutRules.CanCompleteStartMask(0x5B, false, false) && !FocusShortcutRules.CanCompleteStartMask(0x5C, true, true) &&
+    !FocusShortcutRules.CanCompleteStartMask(0x41, true, false), "released, modified and unrelated keys do not trigger deferred masking");
 
 string configTestRoot = Path.Combine(Path.GetTempPath(), "laf-config-" + Guid.NewGuid().ToString("N"));
 try

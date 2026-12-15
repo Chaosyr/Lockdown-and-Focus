@@ -57,14 +57,14 @@ public partial class MainWindow
             title.Text = selected.Title;
             minutes.Text = selected.Minutes.ToString();
         };
-        WorkspacePicker.Action(edits, "Add block", "Add", () =>
+        var add = WorkspacePicker.Action(edits, "Add block", "Add", () =>
         {
             if (!ReadBlock(out var block))
                 return;
             draft.Add(block);
             Refresh(draft.Count - 1);
         });
-        WorkspacePicker.Action(edits, "Update selected", "Edit", () =>
+        var update = WorkspacePicker.Action(edits, "Update selected", "Edit", () =>
         {
             int index = list.SelectedIndex;
             if (index < 0 || !ReadBlock(out var block))
@@ -72,7 +72,7 @@ public partial class MainWindow
             draft[index] = block with { Completed = draft[index].Completed };
             Refresh(index);
         });
-        WorkspacePicker.Action(edits, "Remove selected", "Close", () =>
+        var remove = WorkspacePicker.Action(edits, "Remove selected", "Close", () =>
         {
             int index = list.SelectedIndex;
             if (index < 0)
@@ -80,21 +80,21 @@ public partial class MainWindow
             draft.RemoveAt(index);
             Refresh(Math.Min(index, draft.Count - 1));
         });
-        WorkspacePicker.Action(edits, "Duplicate selected", "Copy", () =>
+        var duplicate = WorkspacePicker.Action(edits, "Duplicate selected", "Copy", () =>
         {
             int index = list.SelectedIndex;
             if (index < 0) return;
             draft.Insert(index + 1, draft[index] with { Completed = false });
             Refresh(index + 1);
         });
-        WorkspacePicker.Action(edits, "Mark done / reopen", "Check", () =>
+        var toggle = WorkspacePicker.Action(edits, "Mark done / reopen", "Check", () =>
         {
             int index = list.SelectedIndex;
             if (index < 0) return;
             draft[index] = draft[index] with { Completed = !draft[index].Completed };
             Refresh(index);
         });
-        WorkspacePicker.Action(edits, "Next unfinished", "Forward", () =>
+        var next = WorkspacePicker.Action(edits, "Next unfinished", "Forward", () =>
         {
             int index = draft.FindIndex(block => !block.Completed);
             if (index >= 0)
@@ -112,8 +112,8 @@ public partial class MainWindow
             (draft[index], draft[destination]) = (draft[destination], draft[index]);
             Refresh(destination);
         }
-        WorkspacePicker.Action(edits, "Move up", "Back", () => Move(-1));
-        WorkspacePicker.Action(edits, "Move down", "Forward", () => Move(1));
+        var up = WorkspacePicker.Action(edits, "Move up", "Back", () => Move(-1));
+        var down = WorkspacePicker.Action(edits, "Move down", "Forward", () => Move(1));
         var actions = WriterActions(dialog);
         FocusBlock? chosen = null;
         bool start = false;
@@ -139,10 +139,40 @@ public partial class MainWindow
             dialog.DialogResult = true;
         }
         WorkspacePicker.Action(actions, "Save queue", "Save", () => dialog.DialogResult = true);
-        WorkspacePicker.Action(actions, "Use selected action", "Check", () => Accept(false));
-        WorkspacePicker.Action(actions, "Start selected block", "Play", () => Accept(true));
+        var use = WorkspacePicker.Action(actions, "Use selected action", "Check", () => Accept(false));
+        var startBlock = WorkspacePicker.Action(actions, "Start selected block", "Play", () => Accept(true));
         WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
+        void UpdateActions()
+        {
+            bool valid = FocusDashboardTools.TryBlock(title.Text, minutes.Text, out _);
+            int index = list.SelectedIndex;
+            bool selected = index >= 0 && index < draft.Count;
+            bool unfinished = selected && !draft[index].Completed;
+            add.IsEnabled = valid;
+            update.IsEnabled = selected && valid;
+            remove.IsEnabled = duplicate.IsEnabled = toggle.IsEnabled = selected;
+            toggle.Content = selected && draft[index].Completed ? "Reopen selected" : "Mark selected done";
+            next.IsEnabled = draft.Any(block => !block.Completed);
+            up.IsEnabled = selected && index > 0;
+            down.IsEnabled = selected && index < draft.Count - 1;
+            use.IsEnabled = unfinished;
+            startBlock.IsEnabled = unfinished && breaks.Started is null && !sprint.IsRunning(session.Elapsed - breaks.TotalAt(session.Elapsed));
+        }
+        var clear = WorkspacePicker.Action(edits, "New block draft", "Add", () =>
+        {
+            list.SelectedIndex = -1;
+            title.Clear();
+            minutes.Text = "25";
+            title.Focus();
+        });
+        clear.ToolTip = "Clear the editor only; saved queue rows are unchanged.";
+        list.SelectionChanged += (_, _) => UpdateActions();
+        title.TextChanged += (_, _) => UpdateActions();
+        minutes.TextChanged += (_, _) => UpdateActions();
+        // Refresh can leave the list unselected both before and after a mutation.
+        dialog.Activated += (_, _) => UpdateActions();
         Refresh();
+        UpdateActions();
         if (WorkspaceDialog.Show(dialog, this) != true || closing || activeTask is null || captured != focusSessionId)
             return;
         focusBlocks = draft.ToArray();

@@ -261,9 +261,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         behavior.Children.Add(new TextBlock { Text = "Adds Windows Search, Widgets, Game Bar and taskbar-number shortcuts to the existing foreground filter. Accessibility, lock screen, Task Manager and independent Windows recovery remain available. Applies only when the workspace owns the foreground, and only after starting a new session.", TextWrapping = TextWrapping.Wrap });
         visibility.Children.Add(new TextBlock { Text = "Focus Tools and emergency exit remain available. Hiding an indicator does not change session state.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
 
-        var windowsKey = new CheckBox { Content = "Disable standalone Windows key (next session)", IsChecked = current.MaskWindowsKey, Margin = new Thickness(0, 12, 0, 8) };
+        var windowsKey = new CheckBox { Content = "Reduce accidental Start-menu activation (next session)", IsChecked = current.MaskWindowsKey, Margin = new Thickness(0, 12, 0, 8) };
         behavior.Children.Add(windowsKey);
-        behavior.Children.Add(new TextBlock { Text = "Attempts to prevent a tap of either Windows key from opening Start, without swallowing the modifier itself. Windows recovery and accessibility combinations remain available. This is best-effort and depends on Windows input handling.", TextWrapping = TextWrapping.Wrap });
+        behavior.Children.Add(new TextBlock { Text = "Attempts to prevent a tap of either Windows key from opening Start, without swallowing the modifier itself. Windows recovery and accessibility combinations remain available. This is best-effort and depends on Windows input handling. Check Configuration → Focus → Keyboard filter status to compare the active and next-session settings.", TextWrapping = TextWrapping.Wrap });
 
         var historyDefault = new CheckBox { Content = "Record local history by default in future sessions", IsChecked = current.RecordHistoryByDefault, Margin = new Thickness(0, 12, 0, 8) };
         behavior.Children.Add(historyDefault);

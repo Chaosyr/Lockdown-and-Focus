@@ -34,12 +34,12 @@ The interface uses plain Fluent Dark by default, with matching Fluent Light cont
 ### Start a focus session
 
 1. Open Lockdown and Focus. If no task configuration exists, sample tasks are available.
-2. In **Configuration → Tasks → Edit tasks…**, create or edit a task. Add any websites or desktop executable paths you need and save the configuration.
+2. Choose **Edit or create tasks…** on the task selector, or **Configuration → Tasks → Edit tasks…**, to create or edit a task. Add any websites or desktop executable paths you need and save the configuration.
 3. Enter an optional display name, search the task list, choose a configured task, review its instructions and tools and select **Start focus session**.
 4. Use **Task home** to review your objective and resources, or **Focus desk** to work with a timer and progress controls. Open a configured tool from the toolbar or Task home.
 5. Record progress as you go. Quick actions save task content immediately; **Save checkpoint** applies edits made in Focus Tools.
 
-Returning to the same task during an active session preserves the session. Starting a different task opens a new session with that task's retained checkpoint. The last selected task is remembered, but a session never starts automatically on launch.
+Returning to the same task during an active session preserves the session. Starting a different task opens a new session with that task's retained checkpoint. The last selected task is remembered, but a session never starts automatically on launch. During a session, **Find actions…** (Ctrl+Shift+F2 when the WPF workspace has focus) searches common terms such as browser, timer, and colors. **Configuration → Focus → Keyboard filter status…** explains the current registration and next-session preferences.
 
 ### Leaving a session
 

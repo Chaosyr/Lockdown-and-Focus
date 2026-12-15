@@ -2224,6 +2224,7 @@ public partial class MainWindow : Window
         }
         var selector = new Choose_A_Task(tasks, preferred, activeName, activeTask?.TaskName);
         selector.OnTaskConfirmed += StartSession;
+        selector.OnEditTasksRequested += () => EditTasks_Click(this, new RoutedEventArgs());
         ShowView(selector);
     }
 
@@ -2902,6 +2903,32 @@ public partial class MainWindow : Window
             break;
         }
         RefreshPinnedResources();
+    }
+
+    /// <summary>Opens read-only keyboard status without changing the session or restarting the filter.</summary>
+    private void KeyboardFilterStatus_Click(object sender, RoutedEventArgs e) => ShowKeyboardFilterStatus();
+
+    /// <summary>Explains actual registration, current-session restrictions and next-session preferences.</summary>
+    private void ShowKeyboardFilterStatus()
+    {
+        var dialog = new Window { Title = "Keyboard filter status", Width = 620, MinWidth = 320 };
+        var body = new StackPanel();
+        body.Children.Add(new TextBlock
+        {
+            Text = (activeTask is null ? "No active task session." : FocusRestrictionsEnabled ? "Session restrictions enabled." : "Session restrictions released.") +
+                "\n\n" + keyboardHook.Describe() +
+                $"\n\nNext session: extended shortcuts {(workspacePreferences.ExtendedShortcuts ? "on" : "off")}; Start masking {(workspacePreferences.MaskWindowsKey ? "on" : "off")}.",
+            TextWrapping = TextWrapping.Wrap
+        });
+        body.Children.Add(new TextBlock
+        {
+            Text = "The filter only applies when the workspace owns the foreground. External desktop windows, owned dialogs and Windows recovery are not filtered. Standalone Start masking is best effort, not a complete Windows-key disable. Close this dialog and test in the workspace itself.",
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0)
+        });
+        var actions = WorkspaceDialog.Actions();
+        WorkspacePicker.Action(actions, "Close", "Close", () => dialog.DialogResult = true).IsCancel = true;
+        dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading("Keyboard filter status", "Info"), body, actions);
+        WorkspaceDialog.Show(dialog, this);
     }
 
     /// <summary>Releases optional browser restrictions for the remainder of the current session.</summary>

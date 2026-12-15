@@ -68,6 +68,13 @@ internal static class WorkspacePicker
         results.PreviewKeyDown += (_, args) =>
         {
             if (Keyboard.Modifiers != ModifierKeys.None) return;
+            if (args.Key is Key.Home or Key.End && results.Items.Count > 0)
+            {
+                results.SelectedIndex = args.Key == Key.Home ? 0 : results.Items.Count - 1;
+                FocusResults(results);
+                args.Handled = true;
+                return;
+            }
             if (args.Key == Key.Up && args.OriginalSource is DependencyObject source &&
                 ItemsControl.ContainerFromElement(results, source) is ListBoxItem item &&
                 results.ItemContainerGenerator.IndexFromContainer(item) == 0)
@@ -121,6 +128,7 @@ internal static class WorkspacePicker
     internal static Button Action(Panel panel, string label, string icon, Action action)
     {
         var button = new Button { Content = label, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 6, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(button, label);
         WorkspaceIcons.SetGlyph(button, icon);
         button.Click += (_, _) => action();
         panel.Children.Add(button);

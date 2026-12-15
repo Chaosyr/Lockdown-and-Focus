@@ -7,10 +7,13 @@ namespace Lockdown_and_Focus;
 public partial class MainWindow
 {
     /// <summary>Searchable local action with a live guard and explicit invocation.</summary>
-    private sealed record WorkspaceCommand(string Name, string Category, string Detail, Action Invoke, Func<bool> Available)
+    private sealed record WorkspaceCommand(string Name, string Category, string Detail, Action Invoke, Func<bool> Available, string Aliases)
     {
         /// <summary>Visible category, description and current availability.</summary>
         public string Summary => Category + " · " + Detail + (Available() ? "" : " · Currently unavailable");
+
+        /// <summary>Searches supporting terminology without adding visual noise to the result.</summary>
+        public int Rank(string query) => FocusDashboardTools.CommandRank(Name, Category + " " + Detail + " " + Aliases, query);
     }
 
     /// <summary>Opens the workspace command center from its visible action.</summary>
@@ -24,14 +27,14 @@ public partial class MainWindow
         Guid captured = focusSessionId;
         var commands = new List<WorkspaceCommand>();
         bool CanStart() => breaks.Started is null && !sprint.IsRunning(session.Elapsed - breaks.TotalAt(session.Elapsed));
-        void Add(string name, string category, string detail, Action invoke, Func<bool>? available = null) =>
-            commands.Add(new WorkspaceCommand(name, category, detail, invoke, available ?? (() => true)));
-        Add("Task home", "Navigate", "Overview and resources", ShowSessionLanding);
+        void Add(string name, string category, string detail, Action invoke, Func<bool>? available = null, string aliases = "") =>
+            commands.Add(new WorkspaceCommand(name, category, detail, invoke, available ?? (() => true), aliases));
+        Add("Task home", "Navigate", "Overview and resources", ShowSessionLanding, aliases: "dashboard homepage start overview");
         Add("Focus desk", "Navigate", "Quiet timer and progress", () => FocusDesk_Click(this, new RoutedEventArgs()));
         Add("Resume last tool", "Navigate", "Return to last resource", ResumeDashboardTool, () => DashboardResumeTarget() is not null);
         Add("Previous tool", "Navigate", "Previously viewed alternative", () => PreviousTool_Click(this, new RoutedEventArgs()), () => PreviousTool() is not null);
-        Add("Manage tabs", "Navigate", "Search, hide, pin and reorder", () => ShowTabManager());
-        Add("Open URL", "Navigate", "Enter a website address", () => PromptWorkspaceUrl());
+        Add("Manage tabs", "Navigate", "Search, hide, pin and reorder", () => ShowTabManager(), aliases: "organize toolbar windows");
+        Add("Open URL", "Navigate", "Enter a website address", () => PromptWorkspaceUrl(), aliases: "browser web link navigate address");
         Add("Resource groups", "Navigate", "Browse grouped tools", ShowResourceGroups);
         Add("Reopen closed page", "Navigate", "Restore most recent temporary website", ReopenClosedWebsite, () => closedWebsites.Count > 0);
         Add("Recently closed websites", "Navigate", "Choose a session-local closed website", ShowRecentlyClosed, () => closedWebsites.Count > 0);
@@ -45,7 +48,7 @@ public partial class MainWindow
         Add("Complete next checklist step", "Progress", "Explicitly record one step", () => QuickStep_Click(this, new RoutedEventArgs()), () => companion.NextStepIndex >= 0);
         Add("Undo checklist step", "Progress", "Correct last quick completion", () => UndoStep_Click(this, new RoutedEventArgs()), () => undoStepIndex >= 0);
         Add("Take or resume break", "Timers", "Toggle voluntary break", () => Break_Click(this, new RoutedEventArgs()));
-        Add("Custom focus interval", "Timers", "Start a voluntary sprint", ShowCustomSprint, CanStart);
+        Add("Custom focus interval", "Timers", "Start a voluntary sprint", ShowCustomSprint, CanStart, "pomodoro countdown timer");
         foreach (int duration in new[] { 5, 10, 15, 25, 45, 60 })
             Add($"Start {duration} minute sprint", "Timers", "Pause during recorded breaks", () =>
             {
@@ -59,7 +62,7 @@ public partial class MainWindow
         Add("Break and check-in settings", "Timers", "Edit reminders", () => OpenFocusTools(FocusToolsPage.BreaksAndHistory));
         if (NotebookAvailable(MainContentFrame.Content))
             Add("Notebook sidebar", "Notes", "Show or hide work notes", () => ParkThought_Click(this, new RoutedEventArgs()));
-        Add("Find notebook pages", "Notes", "Search page titles or literal Markdown content", ShowNotebookPageFinder);
+        Add("Find notebook pages", "Notes", "Search page titles or literal Markdown content", ShowNotebookPageFinder, aliases: "find text document notes search");
         Add("Add notebook note", "Notes", "Append to active page", () => CaptureThought(false));
         Add("Park distraction", "Notes", "Capture a later item", () => CaptureThought(true));
         Add("Parking lot", "Notes", "Review distractions", () => OpenFocusTools(FocusToolsPage.ParkingLot));
@@ -67,12 +70,13 @@ public partial class MainWindow
         Add("Resume note", "Notes", "Prepare future-session handoff", () => OpenFocusTools(FocusToolsPage.ResumeNote));
         Add("Session timeline", "Review", "Explicit session events", ShowSessionTimeline);
         Add("Local history", "Review", "Opted-in session records", () => History_Click(this, new RoutedEventArgs()));
-        Add("Soundscape mixer", "Audio", "Mix local ambience", ShowAmbientMixer);
+        Add("Soundscape mixer", "Audio", "Mix local ambience", ShowAmbientMixer, aliases: "volume background music noise audio");
         Add("Media controls", "Audio", "Show or hide playback controls", ToggleMediaStrip);
         Add("Spoken reminders", "Audio", "Configure optional speech", ShowReminderSpeech);
         Add("Workspace layout", "Appearance", "Reading, writing, research and coding layouts", ShowLayoutProfiles);
         Add("Task theme", "Appearance", "Choose task-only palette", ShowTaskPalette);
-        Add("Global theme", "Appearance", "Choose global appearance", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Theme));
+        Add("Global theme", "Appearance", "Choose global appearance", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Theme), aliases: "colors colours palette fonts dark light");
+        Add("Keyboard filter status", "Help", "Compare active restrictions and future-session preferences", ShowKeyboardFilterStatus, aliases: "Windows key Start menu shortcut diagnostics");
         Add("Visual comfort", "Appearance", "Adjust optional reading tint", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Comfort));
         Add("Sizing and spacing", "Appearance", "Adjust dimensions", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Sizing));
         Add("Visibility settings", "Appearance", "Choose optional workspace elements", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Visibility));
@@ -86,7 +90,7 @@ public partial class MainWindow
 
         var dialog = new Window { Title = "Find workspace actions", Width = 760, Height = 620, MinWidth = 360, MinHeight = 320 };
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
-        var header = WorkspaceDialog.Heading("Find workspace actions", "Search", "Search actions and resources, then explicitly run a selected result.");
+        var header = WorkspaceDialog.Heading("Find workspace actions", "Search", "Search actions and resources (for example, browser, timer or colors). Enter or Down moves to results; Enter on a selected result runs it.");
         var results = new ListBox();
         WorkspacePicker.Describe(results, nameof(WorkspaceCommand.Name), nameof(WorkspaceCommand.Summary));
         var search = WorkspacePicker.Search(header, "Search actions and resources", results);
@@ -121,9 +125,9 @@ public partial class MainWindow
             var previous = results.SelectedItem as WorkspaceCommand;
             string? group = category.SelectedIndex > 0 ? category.SelectedItem as string : null;
             var matches = commands.Where(command => (group is null || command.Category == group) &&
-                (available.IsChecked != true || command.Available()) &&
-                FocusDashboardTools.CommandRank(command.Name, command.Summary, search.Text) != int.MaxValue)
-                .OrderBy(command => FocusDashboardTools.CommandRank(command.Name, command.Summary, search.Text)).ToArray();
+                (available.IsChecked != true || command.Available()))
+                .Select(command => (Command: command, Rank: command.Rank(search.Text)))
+                .Where(item => item.Rank != int.MaxValue).OrderBy(item => item.Rank).Select(item => item.Command).ToArray();
             results.ItemsSource = matches;
             results.SelectedItem = previous is not null && matches.Contains(previous) ? previous : null;
             count.Text = matches.Length == 0 ? "No matching actions. Change the search or category." : $"{matches.Length} of {commands.Count} actions";
