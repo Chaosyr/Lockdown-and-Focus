@@ -404,22 +404,29 @@ Check(!FocusProgress.TryCreate("pages", "-1", "0", "", 15, out _), "negative tar
 Check(!FocusProgress.TryCreate("pages", "3", "oops", "", 15, out _), "invalid completed count rejected");
 Check(!FocusProgress.TryCreate("pages", "3", "0", "", 999, out _), "unsupported reminder rejected");
 
-var generatedPuzzles = Enumerable.Range(0, 100).Select(seed => FocusExitPuzzleSpec.Generate(new Random(seed))).ToArray();
+var generatedPuzzles = Enumerable.Range(0, 300).Select(seed => FocusExitPuzzleSpec.Generate(new Random(seed))).ToArray();
 Check(generatedPuzzles.Select(puzzle => puzzle.Question).Distinct().Count() > 60 &&
-    generatedPuzzles.All(puzzle => puzzle.Matches(puzzle.Answer.ToString()) && !puzzle.Matches((puzzle.Answer + 1).ToString()) &&
-        !puzzle.Matches("not a number") && puzzle.Hint.Length > 0), "generated session puzzles and integer verification");
-Check(FocusExitPuzzleSpec.Families.Count == 15 && FocusExitPuzzleSpec.Families.Distinct().Count() == 15, "fifteen distinct puzzle families");
+    generatedPuzzles.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
+        puzzle.Hint.Length > 0), "generated session puzzles and answer verification");
+Check(FocusExitPuzzleSpec.Families.Count == 35 && FocusExitPuzzleSpec.Families.Distinct().Count() == 35, "thirty-five distinct puzzle families");
 for (int family = 0; family < FocusExitPuzzleSpec.Families.Count; family++)
 {
     var variants = Enumerable.Range(0, 64).Select(seed => FocusExitPuzzleSpec.Generate(new Random(seed), family)).ToArray();
     Check(variants.All(puzzle => puzzle.Category == FocusExitPuzzleSpec.Families[family] &&
-        puzzle.Matches(puzzle.Answer.ToString()) && !puzzle.Matches((puzzle.Answer + 1).ToString()) &&
-        puzzle.Hint.Length > 0 && puzzle.Explanation.Length > 0) && variants.Select(puzzle => puzzle.Question).Distinct().Count() > 1,
+        puzzle.IsNumeric == (family < 15) && puzzle.Matches(puzzle.Answer) && !puzzle.Matches("") &&
+        !puzzle.Matches("not an accepted answer") && puzzle.Hint.Length > 0 && puzzle.Explanation.Length > 0 &&
+        (!puzzle.IsChoice || (puzzle.Choices.Distinct().Count() == puzzle.Choices.Count && puzzle.Choices.Count(puzzle.Matches) == 1))) &&
+        variants.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() > 1,
         "parameterized puzzle family " + FocusExitPuzzleSpec.Families[family]);
 }
 Check(FocusProgress.TryCreate("units", "2147483647", "1000001", "", 0, out var largeGoal) &&
     largeGoal.Target == int.MaxValue && largeGoal.Completed == 1000001 &&
     !FocusProgress.TryCreate("units", "2147483648", "1", "", 0, out _), "progress uses actual integer range");
+var textPuzzle = new FocusExitPuzzleSpec("Riddle", "keyboard", "Hint", "Explanation") { Alternatives = new[] { "a keyboard", "computer keyboard" } };
+Check(textPuzzle.Matches("  COMPUTER   Keyboard ") && textPuzzle.Matches("a keyboard") && !textPuzzle.Matches("key") &&
+    !textPuzzle.IsValidSubmission(" ") && textPuzzle.IsValidSubmission("keyboard"), "written answers allow case, whitespace and explicit aliases only");
+var integerPuzzle = new FocusExitPuzzleSpec("Math", 12, "Hint", "Explanation");
+Check(integerPuzzle.Matches("  +012 ") && !integerPuzzle.Matches("13") && !integerPuzzle.IsValidSubmission("twelve"), "original numeric parsing and wrong-answer rejection");
 var exitPrompts = new FocusExitPrompts();
 Check(FocusExitPrompts.Count == 48, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();

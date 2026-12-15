@@ -105,9 +105,28 @@ internal sealed class FocusExitPrompts
     }
 }
 
-/// <summary>A generated, integer-answer focus puzzle, independent of exit permission.</summary>
-internal sealed record FocusExitPuzzleSpec(string Question, int Answer, string Hint, string Explanation)
+/// <summary>An optional brain teaser with numeric, written or choice-based answers.</summary>
+internal sealed record FocusExitPuzzleSpec(string Question, string Answer, string Hint, string Explanation)
 {
+    /// <summary>Preserves integer matching for the original arithmetic puzzles.</summary>
+    internal FocusExitPuzzleSpec(string question, int answer, string hint, string explanation)
+        : this(question, answer.ToString(System.Globalization.CultureInfo.InvariantCulture), hint, explanation)
+    {
+        IsNumeric = true;
+    }
+
+    /// <summary>Whether the answer is an integer rather than a word or selection.</summary>
+    internal bool IsNumeric { get; init; }
+
+    /// <summary>Shuffled choices; empty for typed puzzles.</summary>
+    internal IReadOnlyList<string> Choices { get; init; } = Array.Empty<string>();
+
+    /// <summary>Explicitly accepted equivalent written answers.</summary>
+    internal IReadOnlyList<string> Alternatives { get; init; } = Array.Empty<string>();
+
+    /// <summary>Whether the puzzle uses a selection control rather than text input.</summary>
+    internal bool IsChoice => Choices.Count > 0;
+
     /// <summary>Human-readable family label, independent of the submitted answer.</summary>
     internal string Category { get; init; } = "Number puzzle";
 
@@ -116,7 +135,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, int Answer, string H
     {
         "Growing differences", "Algebra", "Sum and difference", "Token grouping", "Percentages",
         "Geometric sequence", "Alternating pattern", "Clock arithmetic", "Binary decoding", "Digit reasoning",
-        "Grid navigation", "Set overlap", "Ordering logic", "Remainders", "Counting possibilities"
+        "Grid navigation", "Set overlap", "Ordering logic", "Remainders", "Counting possibilities",
+        "Anagrams", "Reverse words", "Caesar ciphers", "Acrostics", "Hidden words", "Symbol patterns", "Riddles", "Synonyms", "Antonyms", "Word analogies", "Odd one out", "Compound words", "Word ladders", "Spelling", "Deductive ordering", "Logical conclusions", "Truth and lies", "Spatial orientation", "Reading comprehension", "Semantic connections"
     });
 
     /// <summary>Generates a parameterized puzzle from a uniformly selected family.</summary>
@@ -125,7 +145,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, int Answer, string H
     /// <summary>Generates a specified family for deterministic family-by-family regression tests.</summary>
     /// <param name="random">Random source for puzzle parameters.</param>
     /// <param name="family">Index into the stable family catalogue.</param>
-    /// <returns>A generated question with an integer answer and explanation.</returns>
+    /// <returns>A generated question with a typed or selectable answer and explanation.</returns>
     internal static FocusExitPuzzleSpec Generate(Random random, int family)
     {
         if (family < 0 || family >= Families.Count)
@@ -136,6 +156,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, int Answer, string H
     /// <summary>Constructs a question and its answer from the same parameters.</summary>
     private static FocusExitPuzzleSpec GenerateCore(Random random, int family)
     {
+        if (family >= 15)
+            return GenerateNonNumeric(random, family);
         int a = random.Next(6, 25), b = random.Next(3, 12), c = random.Next(2, 10);
         switch (family)
         {
@@ -215,6 +237,200 @@ internal sealed record FocusExitPuzzleSpec(string Question, int Answer, string H
         }
     }
 
-    /// <summary>Checks a submitted integer without changing any exit state.</summary>
-    internal bool Matches(string input) => int.TryParse(input.Trim(), out int answer) && answer == Answer;
+    /// <summary>Builds language, deduction and symbol puzzles without requiring numerical answers.</summary>
+    private static FocusExitPuzzleSpec GenerateNonNumeric(Random random, int family)
+    {
+        string[] words = { "LANTERN", "ORCHID", "CASTLE", "COMPASS", "BISCUIT", "JOURNAL", "VELVET", "FALCON", "ANCHOR", "PENCIL", "MARBLE", "THUNDER" };
+        string[] clues = { "a portable light", "a flowering plant", "a fortified building", "a navigation instrument", "a baked snack", "a book for personal notes", "a soft fabric", "a bird of prey", "holds a ship in place", "a writing instrument", "a polished stone or small glass ball", "sound heard during a storm" };
+        switch (family)
+        {
+            case 15:
+                int index = random.Next(words.Length);
+                string word = words[index];
+                char[] letters = word.ToCharArray();
+                random.Shuffle(letters.AsSpan());
+                if (new string(letters) == word)
+                    Array.Reverse(letters);
+                return new($"Unscramble {new string(letters)}. Clue: {clues[index]}.", word,
+                    $"The word begins with {word[0]}.", $"The letters rearrange to {word}.");
+            case 16:
+                string reversed = words[random.Next(words.Length)];
+                return new($"Read this backwards: {new string(reversed.Reverse().ToArray())}.", reversed,
+                    "Start with the final letter.", $"Reversing the letters gives {reversed}.");
+            case 17:
+                string plain = words[random.Next(words.Length)];
+                int shift = random.Next(1, 6);
+                string cipher = new(plain.Select(letter => (char)('A' + (letter - 'A' + shift) % 26)).ToArray());
+                return new($"Decode {cipher}. Each letter was shifted {shift} places forward through the alphabet, wrapping Z to A.",
+                    plain, $"Move each letter {shift} places backwards.", $"Undo the Caesar shift to obtain {plain}.");
+            case 18:
+                return Pick(random, new FocusExitPuzzleSpec[]
+                {
+                    new("Read the first letter of each word: Silver Owls Find Trees.", "SOFT", "Read the initials in order.", "S, O, F, T spell SOFT."),
+                    new("Read the first letter of each word: Calm Owls Dream Easily.", "CODE", "Read the initials in order.", "C, O, D, E spell CODE."),
+                    new("Read the first letter of each word: Tiny Ink Desks Echo.", "TIDE", "Read the initials in order.", "T, I, D, E spell TIDE."),
+                    new("Read the first letter of each word: Warm Ink Never Dries.", "WIND", "Read the initials in order.", "W, I, N, D spell WIND."),
+                });
+            case 19:
+                return Pick(random, new FocusExitPuzzleSpec[]
+                {
+                    new("Find the animal hidden across words in 'the caT IG ERed fabric'. Ignore spaces and capitalisation.", "TIGER", "A striped big cat.", "caT IG ERed contains TIGER."),
+                    new("Find the animal hidden across words in 'a slow lorry'. Ignore spaces and capitalisation.", "OWL", "A nocturnal bird.", "slOW Lorry contains OWL."),
+                    new("Find the animal hidden across words in 'the cliff oxide'. Ignore spaces and capitalisation.", "FOX", "A small canid.", "clifF OXide contains FOX."),
+                    new("Find the animal hidden across words in 'a pilot termed it unusual'. Ignore spaces and capitalisation.", "OTTER", "A river-dwelling mammal.", "pilOT TERmed contains OTTER."),
+                });
+            case 20:
+                return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
+                {
+                    new("Continue the repeating pattern: ▲ ● ■ ▲ ● ■ ▲ ?", "●", "Find the three-symbol block.", "The block repeats ▲ ● ■.") { Choices = new[] { "●", "■", "▲", "◆" } },
+                    new("Continue the repeating pattern: ◇ ◇ ★ ◇ ◇ ★ ◇ ?", "◇", "The block has two diamonds.", "The block repeats ◇ ◇ ★.") { Choices = new[] { "◇", "★", "○", "■" } },
+                    new("Continue the rotating pattern: ↑ → ↓ ← ↑ → ↓ ?", "←", "Each arrow rotates clockwise.", "After ↓ comes ←.") { Choices = new[] { "←", "↑", "→", "↓" } },
+                    new("Continue the repeating pattern: A B B C A B B C A ?", "B", "Find the four-letter block.", "The block repeats A B B C.") { Choices = new[] { "B", "A", "C", "D" } },
+                }));
+            case 21:
+                return Pick(random, new FocusExitPuzzleSpec[]
+                {
+                    new("I have a neck but no head, and I often hold water. What am I?", "bottle", "Think of a container.", "A bottle has a neck and can hold water.") { Alternatives = new[] { "a bottle" } },
+                    new("I have keys but no locks, and a space but no room. What am I?", "keyboard", "Think of typing.", "A keyboard has keys and a space bar.") { Alternatives = new[] { "a keyboard", "computer keyboard" } },
+                    new("I have pages and a spine but no bones. What am I?", "book", "You can read me.", "A book has pages and a spine.") { Alternatives = new[] { "a book" } },
+                    new("I can be cracked, told, or shared to make people laugh. What am I?", "joke", "Think of humour.", "A joke can be cracked, told or shared.") { Alternatives = new[] { "a joke" } },
+                });
+            case 22:
+                return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
+                {
+                    new("Which word is closest in meaning to 'tranquil'?", "calm", "Think of stillness.", "Tranquil means calm or peaceful.") { Choices = new[] { "calm", "noisy", "fragile", "swift" } },
+                    new("Which word is closest in meaning to 'brief'?", "short", "Think of duration.", "Brief means short in duration.") { Choices = new[] { "short", "bright", "lengthy", "heavy" } },
+                    new("Which word is closest in meaning to 'enormous'?", "huge", "Think of size.", "Enormous means very large.") { Choices = new[] { "huge", "tiny", "narrow", "hollow" } },
+                    new("Which word is closest in meaning to 'reluctant'?", "hesitant", "Think of willingness.", "Reluctant means unwilling or hesitant.") { Choices = new[] { "hesitant", "eager", "certain", "joyful" } },
+                }));
+            case 23:
+                return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
+                {
+                    new("Which is the opposite of 'scarce'?", "abundant", "Think of supply.", "Abundant means plentiful.") { Choices = new[] { "abundant", "rare", "limited", "missing" } },
+                    new("Which is the opposite of 'opaque'?", "transparent", "Think of light passing through.", "Transparent materials let light pass through clearly.") { Choices = new[] { "transparent", "solid", "cloudy", "dark" } },
+                    new("Which is the opposite of 'expand'?", "contract", "Think of size decreasing.", "Contract means become smaller.") { Choices = new[] { "contract", "stretch", "extend", "unfold" } },
+                    new("Which is the opposite of 'temporary'?", "permanent", "Think of duration.", "Permanent means intended to last indefinitely.") { Choices = new[] { "permanent", "brief", "fleeting", "momentary" } },
+                }));
+            case 24:
+                return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
+                {
+                    new("Bird is to nest as bee is to what?", "hive", "Think of a home.", "A bee lives in a hive.") { Choices = new[] { "hive", "web", "den", "burrow" } },
+                    new("Author is to novel as composer is to what?", "symphony", "Think of created works.", "A composer writes music, including symphonies.") { Choices = new[] { "symphony", "canvas", "sculpture", "recipe" } },
+                    new("Glove is to hand as sock is to what?", "foot", "What does the garment cover?", "A sock covers a foot.") { Choices = new[] { "foot", "head", "elbow", "neck" } },
+                    new("Sapling is to tree as puppy is to what?", "dog", "Think of the adult form.", "A puppy grows into a dog.") { Choices = new[] { "dog", "kitten", "horse", "bird" } },
+                }));
+            case 25:
+                return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
+                {
+                    new("Which item is not a musical instrument?", "telescope", "Three make music.", "A telescope observes distant objects.") { Choices = new[] { "telescope", "violin", "flute", "trumpet" } },
+                    new("Which item is not a bird?", "bat", "Three have feathers.", "A bat is a mammal.") { Choices = new[] { "bat", "owl", "falcon", "robin" } },
+                    new("Which item is not a gemstone mineral?", "granite", "Three are gemstone minerals.", "Granite is a rock.") { Choices = new[] { "granite", "ruby", "sapphire", "emerald" } },
+                    new("Which item is not a punctuation mark?", "paragraph", "Three are marks used in text.", "A paragraph is a block of text.") { Choices = new[] { "paragraph", "comma", "semicolon", "colon" } },
+                }));
+            case 26:
+                return Pick(random, new FocusExitPuzzleSpec[]
+                {
+                    new("Complete SUN + ___ = a bright flower grown for seeds.", "flower", "A bloom.", "Sunflower is the compound word."),
+                    new("Complete BOOK + ___ = a place marker between pages.", "mark", "A sign or indication.", "Bookmark is the compound word."),
+                    new("Complete RAIN + ___ = the coloured arc after a shower.", "bow", "An arched shape.", "Rainbow is the compound word."),
+                    new("Complete SNOW + ___ = a frozen crystal falling from the sky.", "flake", "A thin piece or particle.", "Snowflake is the compound word."),
+                });
+            case 27:
+                return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
+                {
+                    new("Change one letter at a time: CAT → ? → DOT. The missing word means a small bed.", "COT", "Change A to O first.", "CAT → COT → DOT changes one letter each time.") { Choices = new[] { "COT", "CUT", "CAP", "CAN" } },
+                    new("Change one letter at a time: COLD → ? → CARD. The missing word means a length of string.", "CORD", "Change L to R first.", "COLD → CORD → CARD changes one letter each time.") { Choices = new[] { "CORD", "COAL", "HOLD", "BOLD" } },
+                    new("Change one letter at a time: HAT → ? → HIT. The missing word means having a high temperature.", "HOT", "Change the middle vowel.", "HAT → HOT → HIT changes one letter each time.") { Choices = new[] { "HOT", "HUT", "BAT", "HAY" } },
+                    new("Change one letter at a time: MAN → ? → PEN. The missing word means a cooking vessel.", "PAN", "Change the first letter first.", "MAN → PAN → PEN changes one letter each time.") { Choices = new[] { "PAN", "MAT", "MEN", "MAP" } },
+                }));
+            case 28:
+                return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
+                {
+                    new("Choose the correctly spelled word.", "accommodate", "Two c's and two m's.", "Accommodate contains double c and double m.") { Choices = new[] { "accommodate", "accomodate", "acommodate", "accommadate" } },
+                    new("Choose the correctly spelled word.", "necessary", "One c, two s's.", "Necessary contains one c and two s's.") { Choices = new[] { "necessary", "neccessary", "necesary", "necessery" } },
+                    new("Choose the correctly spelled word.", "separate", "The middle vowel is a.", "Separate has an a between p and r.") { Choices = new[] { "separate", "seperate", "seperrate", "separrate" } },
+                    new("Choose the correctly spelled word.", "rhythm", "No ordinary vowel letter.", "Rhythm is spelled r-h-y-t-h-m.") { Choices = new[] { "rhythm", "rythm", "rhythym", "rythym" } },
+                }));
+            case 29:
+                return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
+                {
+                    new("Ari arrives before Bea. Bea arrives before Cy. Who arrives last?", "Cy", "Follow the order.", "Ari, Bea, then Cy.") { Choices = new[] { "Cy", "Ari", "Bea", "Cannot determine" } },
+                    new("Red is above blue. Green is below blue. Which is highest?", "red", "Compare vertical positions.", "Red is above both others.") { Choices = new[] { "red", "blue", "green", "Cannot determine" } },
+                    new("Ivo is older than Lin. Lin is older than Mara. Who is youngest?", "Mara", "Read the ages as a chain.", "Mara is younger than both.") { Choices = new[] { "Mara", "Ivo", "Lin", "Cannot determine" } },
+                    new("Oak is taller than pine. Birch is taller than oak. Which is shortest?", "pine", "Order the heights.", "Pine, oak, birch.") { Choices = new[] { "pine", "oak", "birch", "Cannot determine" } },
+                }));
+            case 30:
+                return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
+                {
+                    new("All lanterns in a crate are green. This is a lantern from that crate. What must follow?", "It is green", "Apply the rule only.", "Every lantern from the crate is green.") { Choices = new[] { "It is green", "It is blue", "All green objects are lanterns", "It is metal" } },
+                    new("No wooden tokens in a bag are round. This is a wooden token from the bag. What must follow?", "It is not round", "Apply the exclusion rule.", "The rule excludes round wooden tokens.") { Choices = new[] { "It is not round", "It is square", "It is red", "It is round" } },
+                    new("Every chess club member has a badge. Sam is a member. What must follow?", "Sam has a badge", "Apply the rule to Sam.", "Membership establishes badge possession.") { Choices = new[] { "Sam has a badge", "Sam is president", "Sam has two badges", "Everyone with a badge is a member" } },
+                    new("All sealed envelopes in a drawer have a stamp. This is a sealed envelope in the drawer. What must follow?", "It has a stamp", "Use only the stated rule.", "All such envelopes have a stamp.") { Choices = new[] { "It has a stamp", "It contains a letter", "It was mailed", "It is empty" } },
+                }));
+            case 31:
+                return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
+                {
+                    new("Exactly one statement is true. Ava and Chen say 'The key is in the red box.' Ben says 'The key is not in the red box.' Where is the key?", "Not in the red box", "The identical claims share a truth value.", "Only Ben can be true.") { Choices = new[] { "Not in the red box", "In the red box", "Both places", "Cannot determine" } },
+                    new("Exactly one statement is true. Dee says 'The door is open.' Eli and Fay say 'The door is closed.' What is the door's state?", "Open", "Two people make the same claim.", "Closed would make two claims true.") { Choices = new[] { "Open", "Closed", "Both open and closed", "Cannot determine" } },
+                    new("Exactly one statement is true. Gia and Hal say 'The lamp is on.' Ira says 'The lamp is off.' What follows?", "The lamp is off", "Identical claims share a truth value.", "On makes two true; off makes only Ira true.") { Choices = new[] { "The lamp is off", "The lamp is on", "Both", "Cannot determine" } },
+                    new("Exactly one statement is true. Jo and Kai say 'The parcel is here.' Lou says 'The parcel is not here.' What follows?", "The parcel is not here", "Consider the two matching claims.", "If the parcel were here, two would be true.") { Choices = new[] { "The parcel is not here", "The parcel is here", "Both", "Cannot determine" } },
+                }));
+            case 32:
+                return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
+                {
+                    new("Face north, turn right, then right again. Which direction are you facing?", "south", "Each turn is a quarter turn.", "North → east → south.") { Choices = new[] { "south", "east", "west", "north" } },
+                    new("Face east, turn left, then left again. Which direction are you facing?", "west", "Each turn is a quarter turn.", "East → north → west.") { Choices = new[] { "west", "north", "south", "east" } },
+                    new("Face south, turn right, then left. Which direction are you facing?", "south", "The turns cancel.", "South → west → south.") { Choices = new[] { "south", "west", "east", "north" } },
+                    new("Face west, turn right, then right again. Which direction are you facing?", "east", "Two turns reverse your direction.", "West → north → east.") { Choices = new[] { "east", "north", "south", "west" } },
+                }));
+            case 33:
+                return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
+                {
+                    new("Nia put her notebook on the desk before putting keys in the drawer. Which item is on the desk?", "notebook", "Read the first action.", "The notebook was placed on the desk.") { Choices = new[] { "notebook", "keys", "drawer", "Neither" } },
+                    new("A blue train leaves after a red train but before a green train. Which leaves second?", "blue", "Follow the stated order.", "Red, blue, green.") { Choices = new[] { "blue", "red", "green", "Cannot determine" } },
+                    new("The library opens Monday and Wednesday but is closed Tuesday. Which day is it closed?", "Tuesday", "Look for the exception.", "Tuesday is explicitly listed as closed.") { Choices = new[] { "Tuesday", "Monday", "Wednesday", "Both Monday and Wednesday" } },
+                    new("Kai packed a scarf because the forecast was cold. He left his umbrella at home. What did he pack?", "scarf", "Distinguish packed from left behind.", "The passage says he packed a scarf.") { Choices = new[] { "scarf", "umbrella", "coat", "gloves" } },
+                }));
+            case 34:
+                return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
+                {
+                    new("Which word links 'coffee ___' and '___ plant'?", "bean", "Think of a seed.", "Coffee bean and bean plant share bean.") { Choices = new[] { "bean", "leaf", "mug", "root" } },
+                    new("Which word links 'door ___' and '___ board'?", "key", "Think of a lock.", "Door key and keyboard share key.") { Choices = new[] { "key", "frame", "hinge", "bell" } },
+                    new("Which word links 'rain ___' and '___ tie'?", "bow", "Think of an arc and clothing.", "Rainbow and bow tie share bow.") { Choices = new[] { "bow", "coat", "drop", "cloud" } },
+                    new("Which word links 'moon ___' and '___ house'?", "light", "Think of illumination.", "Moonlight and lighthouse share light.") { Choices = new[] { "light", "rock", "beam", "night" } },
+                }));
+            default:
+                throw new ArgumentOutOfRangeException(nameof(family));
+        }
+    }
+
+    /// <summary>Selects one curated puzzle using the supplied random source.</summary>
+    private static FocusExitPuzzleSpec Pick(Random random, FocusExitPuzzleSpec[] puzzles) => puzzles[random.Next(puzzles.Length)];
+
+    /// <summary>Returns a shuffled choice order without mutating the source puzzle.</summary>
+    private static FocusExitPuzzleSpec WithShuffledChoices(Random random, FocusExitPuzzleSpec puzzle)
+    {
+        string[] choices = puzzle.Choices.ToArray();
+        random.Shuffle(choices.AsSpan());
+        return puzzle with { Choices = Array.AsReadOnly(choices) };
+    }
+
+    /// <summary>Normalizes whitespace without removing meaningful punctuation or symbols.</summary>
+    private static string Normalize(string input) => string.Join(" ", input.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    /// <summary>Checks whether a submission has the expected format, independently of correctness.</summary>
+    internal bool IsValidSubmission(string input) => IsNumeric
+        ? int.TryParse(input.Trim(), out _)
+        : !string.IsNullOrWhiteSpace(input);
+
+    /// <summary>Checks a submitted answer without changing any exit state.</summary>
+    internal bool Matches(string input)
+    {
+        if (IsNumeric)
+            return int.TryParse(input.Trim(), out int value) &&
+                int.TryParse(Answer, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int expected) && value == expected;
+        string normalized = Normalize(input);
+        return normalized.Length > 0 && (string.Equals(normalized, Normalize(Answer), StringComparison.OrdinalIgnoreCase) ||
+            Alternatives.Any(alternative => string.Equals(normalized, Normalize(alternative), StringComparison.OrdinalIgnoreCase)));
+    }
 }

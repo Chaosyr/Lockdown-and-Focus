@@ -150,4 +150,4 @@ Lockdown and Focus is a Windows WPF/.NET 10 personal focus workspace and volunta
 
 - Task selection previews show recognizable local resource icons, type and exact configured targets without loading resources. Resolve frozen icons outside the dispatcher, deduplicate within a selection, reject stale results and preserve icon preferences and configured order.
 
-- Puzzle families are optional integer-answer brain teasers. Preserve all original families, independent verification and emergency exit; provide direct skip, hints and solutions without waiting. Do not enforce arbitrary authored note lengths or numerical progress bounds below the storage type's real range.
+- Puzzle families are optional numeric, written-answer or choice-based brain teasers. Preserve integer parsing, explicit textual aliases, case/whitespace normalization, meaningful symbols and keyboard-accessible randomized choices. Preserve all original families, independent verification and emergency exit; provide direct skip, hints and solutions without waiting. Do not enforce arbitrary authored note lengths or numerical progress bounds below the storage type's real range.

@@ -327,7 +327,7 @@ Owner supplied a Rider Release build log using SDK 11.0.100-rc.3 targeting .NET 
 
 - [ ] Notebook visibility: Task home, Focus desk, Configuration, command center and tool switching; restore previously open notebook, explicit close, task teardown, pending note changes and native-window release.
 
-- [ ] Exit stages: active/no active session, puzzle generated at session start and retained on reopening, all 15 puzzle families, correct/incorrect/invalid answers, immediate hint and solution, automatic 15-second hint, immediate skip from encore and puzzle, keyboard navigation, long resume note, expandable remaining steps, and emergency exit from every stage, no timer after unloading, optional sprints/break and cancel. Confirm no required puzzle or extra work.
+- [ ] Exit stages: active/no active session, puzzle generated at session start and retained on reopening, all 35 puzzle families (15 numeric, 20 nonnumeric), correct/incorrect/invalid answers, typed words with mixed case and whitespace, explicit riddle aliases, shuffled choice ordering, arrow-key selection and Enter submission, immediate hint and solution, automatic 15-second hint, immediate skip from encore and puzzle, keyboard navigation, long resume note, expandable remaining steps, and emergency exit from every stage, no timer after unloading, optional sprints/break and cancel. Confirm no required puzzle or extra work.
 
 - [ ] Task editor F7/Ctrl+S and full feedback report, browser URL and copy-reference/page-info actions, native diagnostic viewing/copying without changing presentation, notebook copy of either pane, random theme preview respects filters and Cancel; two new 12-theme batches preserve contrast and balance.
 

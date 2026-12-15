@@ -16,6 +16,21 @@ internal sealed class FocusExitPuzzle : UserControl
         var question = new TextBlock { Text = puzzle.Question, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold };
         var answer = new TextBox { MinHeight = 32, Margin = new Thickness(0, 4, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetName(answer, "Puzzle answer");
+        var choices = new ListBox { ItemsSource = puzzle.Choices, Margin = new Thickness(0, 4, 0, 8), MinHeight = 80 };
+        WorkspaceDialog.WrapList(choices);
+        System.Windows.Automation.AutomationProperties.SetName(choices, "Puzzle answer choices");
+        void FocusAnswer()
+        {
+            if (puzzle.IsChoice)
+            {
+                choices.Focus();
+                if (choices.SelectedIndex >= 0)
+                    WorkspacePicker.FocusResults(choices);
+            }
+            else
+                answer.Focus();
+        }
+        string Submission() => puzzle.IsChoice ? choices.SelectedItem as string ?? "" : answer.Text;
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
         var hint = new TextBlock { Text = "Hints are available immediately. Take as much or as little time as you like.", TextWrapping = TextWrapping.Wrap };
@@ -53,25 +68,29 @@ internal sealed class FocusExitPuzzle : UserControl
         {
             if (finished)
                 return;
-            if (!int.TryParse(answer.Text.Trim(), out _))
+            string submission = Submission();
+            if (!puzzle.IsValidSubmission(submission))
             {
-                feedback.Text = "Enter a whole number, reveal the solution, or skip.";
-                answer.Focus();
+                feedback.Text = puzzle.IsChoice ? "Select an answer, reveal the solution, or skip." :
+                    puzzle.IsNumeric ? "Enter a whole number, reveal the solution, or skip." : "Enter an answer, reveal the solution, or skip.";
+                FocusAnswer();
                 return;
             }
-            if (puzzle.Matches(answer.Text))
+            if (puzzle.Matches(submission))
                 Finish("Correct! " + puzzle.Explanation, "Puzzle solved.");
             else
             {
                 feedback.Text = "Not quite. Try again or skip.";
-                answer.Focus();
-                answer.SelectAll();
+                FocusAnswer();
+                if (!puzzle.IsChoice)
+                    answer.SelectAll();
             }
         }
 
         body.Children.Add(question);
-        body.Children.Add(new Label { Content = "Your answer (whole number)", Target = answer });
-        body.Children.Add(answer);
+        Control response = puzzle.IsChoice ? choices : answer;
+        body.Children.Add(new Label { Content = puzzle.IsChoice ? "Choose your answer" : puzzle.IsNumeric ? "Your answer (whole number)" : "Your answer (text)", Target = response });
+        body.Children.Add(response);
         WorkspacePicker.Action(puzzleActions, "Check answer", "Check", Check);
         WorkspacePicker.Action(puzzleActions, "Reveal hint", "List", RevealHint);
         WorkspacePicker.Action(puzzleActions, "Show solution", "Info", () =>
@@ -83,7 +102,7 @@ internal sealed class FocusExitPuzzle : UserControl
         body.Children.Add(feedback);
         body.Children.Add(hint);
         body.Children.Add(new TextBlock { Text = "You can continue immediately without answering. Emergency exit is also independent.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
-        answer.PreviewKeyDown += (_, args) =>
+        response.PreviewKeyDown += (_, args) =>
         {
             if (args.Key != Key.Enter || Keyboard.Modifiers != ModifierKeys.None)
                 return;
@@ -95,7 +114,7 @@ internal sealed class FocusExitPuzzle : UserControl
         {
             if (!finished && !hintRevealed)
                 timer.Start();
-            answer.Focus();
+            FocusAnswer();
         };
         Unloaded += (_, _) => timer.Stop();
     }
