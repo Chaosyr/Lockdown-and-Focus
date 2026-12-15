@@ -124,29 +124,42 @@ public partial class MainWindow
         if (activeTask is null || closing || sender is not Button button)
             return;
         var menu = new ContextMenu { PlacementTarget = button };
+        MenuItem? group = null;
+        void Group(string title, string glyph)
+        {
+            group = new MenuItem { Header = title };
+            WorkspaceIcons.SetGlyph(group, glyph);
+            menu.Items.Add(group);
+        }
         void Add(string title, Action action, bool enabled = true)
         {
             var item = new MenuItem { Header = title, IsEnabled = enabled };
-            item.Click += (_, _) => action();
-            menu.Items.Add(item);
+            WorkspaceIcons.SetGlyph(item, WorkspaceIcons.ForLabel(title));
+            item.Click += (_, _) => { if (!closing && activeTask is not null) action(); };
+            if (group is null) menu.Items.Add(item); else group.Items.Add(item);
         }
         Add("Find notebook pages…", ShowNotebookPageFinder);
         Add("New page…", () => EditNotebookPageName(false));
         Add("Copy active page Markdown", CopyActiveNotebookMarkdown);
+        Group("Manage page", "Note");
         Add("Duplicate active page…", DuplicateNotebookPage);
         Add("Rename active page…", () => EditNotebookPageName(true), ActiveNotebookPageId != Guid.Empty);
         Add("Delete active page…", DeleteNotebookPage, ActiveNotebookPageId != Guid.Empty);
         menu.Items.Add(new Separator());
+        Group("Editing and reference", "Edit");
         Add("Find and replace…", ShowNotebookReplace);
         Add("Bookmarks…", ShowNotebookBookmarks);
         Add("Personal dictionary…", ShowPersonalDictionary);
+        Group("Pane layout", "Expand");
         Add(notebookLayout.SideBySide ? "Stack editor panes" : "Side-by-side editor panes", ToggleNotebookOrientation);
         Add(notebookLayout.DockLeft ? "Dock notebook right" : "Dock notebook left", ToggleNotebookDock);
         Add(splitNotebook ? "Close second page" : "Split notebook pages", ToggleNotebookSplit, splitNotebook || companion.NotebookPages.Length > 0);
+        Group("Backup, export and history", "Save");
         Add("Export this page (.md)…", ExportNotebookPage);
         Add("Backup all notebook pages…", ExportNotebookBackup);
         Add("Import notebook backup…", ImportNotebookBackup);
         Add("Revision history…", ShowNotebookRevisions);
+        Group("Layout reset", "Refresh");
         Add("Reset sidebar dimensions", () =>
         {
             PersistNotebookLayout(new NotebookLayoutPreferences(SyncScroll: notebookLayout.SyncScroll) { DockLeft = notebookLayout.DockLeft, SideBySide = notebookLayout.SideBySide });

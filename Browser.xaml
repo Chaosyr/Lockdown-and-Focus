@@ -49,9 +49,18 @@
                 <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="ReloadButton" Content="Reload" Click="Reload_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False"/>
                 <Button local:WorkspaceIcons.Glyph="Close" x:Name="StopButton" Content="Stop" Click="StopNavigation_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False" ToolTip="Stop the current load without closing the tab."/>
                 <CheckBox x:Name="ForceDarkToggle" Content="Force dark" ContentTemplate="{StaticResource DarkModeLabel}" AutomationProperties.Name="Force dark website rendering" IsChecked="True" IsEnabled="False" Click="ForceDark_Click" VerticalAlignment="Center" Margin="6,0,6,4" ToolTip="Force dark rendering on websites, including those without a native dark theme. Turn off for a site that renders poorly."/>
-                <Button local:WorkspaceIcons.Glyph="Settings" x:Name="DarkOptionsButton" Content="Dark settings…" Click="DarkOptions_Click" IsEnabled="False" Padding="8,4" Margin="0,0,4,4" ToolTip="Adjust website appearance and per-site overrides."/>
-                <Button local:WorkspaceIcons.Glyph="Appearance" x:Name="ReadingOptionsButton" Content="Accessibility…" Click="ReadingOptions_Click" IsEnabled="False" Padding="8,4" Margin="0,0,4,4" ToolTip="Reading fonts, spacing, link visibility and motion."/>
-                <Button local:WorkspaceIcons.Glyph="Settings" x:Name="ProfilesButton" Content="Website profiles…" Click="Profiles_Click" IsEnabled="False" Padding="8,4" Margin="0,0,4,4" ToolTip="Manage explicitly saved website appearance profiles."/>
+                <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Website settings">
+                    <MenuItem Header="_Website settings" HeaderTemplate="{StaticResource PageMenuLabel}" SubmenuOpened="WebsiteSettings_Opened">
+                        <MenuItem local:WorkspaceIcons.Glyph="Info" x:Name="WebsiteSettingsSummary" Header="Tab defaults" IsEnabled="False"/>
+                        <Separator/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Appearance" x:Name="DarkOptionsButton" Header="Dark and light appearance…" Click="DarkOptions_Click" IsEnabled="False"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Note" x:Name="ReadingOptionsButton" Header="Reading accessibility…" Click="ReadingOptions_Click" IsEnabled="False"/>
+                        <Separator/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Save" x:Name="SaveWebsiteProfileItem" Header="Save current site settings" Click="SaveWebsiteProfile_Click" IsEnabled="False"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Settings" x:Name="ProfilesButton" Header="Manage saved websites…" Click="Profiles_Click" IsEnabled="False"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Undo" x:Name="RestoreWebsiteSettingsItem" Header="Discard temporary site overrides" Click="RestoreWebsiteSettings_Click" IsEnabled="False"/>
+                    </MenuItem>
+                </Menu>
                 <CheckBox x:Name="AdQuickToggle" Content="Block ads" ContentTemplate="{StaticResource AdMenuLabel}" IsEnabled="False"
                           Click="AdQuickToggle_Click" VerticalAlignment="Center" Margin="6,0,6,4"
                           AutomationProperties.Name="Enable built-in ad blocking across tabs"/>

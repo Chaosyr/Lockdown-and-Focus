@@ -79,7 +79,10 @@ internal sealed class WorkspacePreferencesWindow : Window
         previewPanel.Children.Add(contrastSummary);
         previewPanel.Children.Add(preview);
         preview.Margin = new Thickness(0, 12, 0, 0);
-        root.Children.Add(WorkspaceDialog.Band(WorkspaceDialog.Heading("Workspace settings", "Settings", "Adjust the appearance and behavior of your focus workspace."), Dock.Top));
+        var settingsHeading = WorkspaceDialog.Heading("Workspace settings", "Settings", "Adjust the appearance and behavior of your focus workspace.");
+        var showPreview = new CheckBox { Content = "Show live preview", IsChecked = true, Margin = new Thickness(0, 4, 0, 0) };
+        settingsHeading.Children.Add(showPreview);
+        root.Children.Add(WorkspaceDialog.Band(settingsHeading, Dock.Top));
 
         var footer = new StackPanel();
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) };
@@ -88,7 +91,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         footer.Children.Add(actions);
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         var tabs = new TabControl();
-        root.Children.Add(WorkspaceDialog.EditorWithPreview(tabs, WorkspaceDialog.Surface(previewPanel)));
+        root.Children.Add(WorkspaceDialog.EditorWithPreview(tabs, WorkspaceDialog.Surface(previewPanel), showPreview));
         var colors = new StackPanel();
         colors.Children.Add(WorkspaceDialog.Heading("Workspace palette", "Appearance"));
         var sizes = new StackPanel();

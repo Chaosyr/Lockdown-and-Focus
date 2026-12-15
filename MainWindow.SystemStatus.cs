@@ -95,19 +95,35 @@ public partial class MainWindow
         body.Children.Add(statusText);
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
         body.Children.Add(feedback);
-        var controls = new WrapPanel();
-        body.Children.Add(controls);
+        WrapPanel Group(string title)
+        {
+            body.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 4) });
+            var panel = new WrapPanel();
+            body.Children.Add(panel);
+            return panel;
+        }
+        var utilities = Group("Desktop utilities");
+        var appearance = Group("Workspace appearance");
+        var audioControls = Group("Audio");
         Action? next = null;
         void OpenAfterClose(Action action) { next = action; dialog.DialogResult = true; }
-        WorkspacePicker.Action(controls, "Calendar", "Calendar", () => OpenAfterClose(ShowLocalCalendar));
-        WorkspacePicker.Action(controls, "Notifications", "Bell", () => OpenAfterClose(ToggleNotificationDrawer));
-        WorkspacePicker.Action(controls, "Emoji and more", "Note", () => OpenAfterClose(ShowEmojiPicker));
-        WorkspacePicker.Action(controls, "Theme", "Appearance", () => OpenAfterClose(() => OpenWorkspaceSettings(WorkspaceSettingsPage.Theme)));
-        WorkspacePicker.Action(controls, "Visual comfort", "Appearance", () => OpenAfterClose(() => OpenWorkspaceSettings(WorkspaceSettingsPage.Comfort)));
-        WorkspacePicker.Action(controls, "Visibility", "Settings", () => OpenAfterClose(() => OpenWorkspaceSettings(WorkspaceSettingsPage.Visibility)));
-        var audio = WorkspacePicker.Action(controls, "Soundscape mixer", "Volume", () => OpenAfterClose(ShowAmbientMixer));
-        var media = WorkspacePicker.Action(controls, "Toggle media controls", "Play", () => OpenAfterClose(ToggleMediaStrip));
+        WorkspacePicker.Action(utilities, "Calendar", "Calendar", () => OpenAfterClose(ShowLocalCalendar));
+        WorkspacePicker.Action(utilities, "Notifications", "Bell", () => OpenAfterClose(ToggleNotificationDrawer));
+        WorkspacePicker.Action(utilities, "Emoji and more", "Note", () => OpenAfterClose(ShowEmojiPicker));
+        WorkspacePicker.Action(appearance, "Theme", "Appearance", () => OpenAfterClose(() => OpenWorkspaceSettings(WorkspaceSettingsPage.Theme)));
+        WorkspacePicker.Action(appearance, "Visual comfort", "Appearance", () => OpenAfterClose(() => OpenWorkspaceSettings(WorkspaceSettingsPage.Comfort)));
+        WorkspacePicker.Action(appearance, "Visibility", "Settings", () => OpenAfterClose(() => OpenWorkspaceSettings(WorkspaceSettingsPage.Visibility)));
+        var audio = WorkspacePicker.Action(audioControls, "Soundscape mixer", "Volume", () => OpenAfterClose(ShowAmbientMixer));
+        var media = WorkspacePicker.Action(audioControls, "Toggle media controls", "Play", () => OpenAfterClose(ToggleMediaStrip));
         audio.IsEnabled = media.IsEnabled = activeTask is not null;
+        WorkspacePicker.Action(appearance, "Sizing & spacing", "Expand", () => OpenAfterClose(() => OpenWorkspaceSettings(WorkspaceSettingsPage.Sizing)));
+        if (MainContentFrame.Content is Browser currentBrowser)
+        {
+            var website = Group("Current website");
+            WorkspacePicker.Action(website, "Appearance", "Appearance", () => OpenAfterClose(currentBrowser.ShowAppearanceOptions));
+            WorkspacePicker.Action(website, "Accessibility", "Note", () => OpenAfterClose(currentBrowser.ShowReadingOptions));
+            WorkspacePicker.Action(website, "Saved profiles", "Settings", () => OpenAfterClose(currentBrowser.ShowWebsiteProfiles));
+        }
         string Report()
         {
             var snapshot = systemSnapshot;

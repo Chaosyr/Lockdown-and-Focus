@@ -53,8 +53,17 @@ public partial class Browser
         if (disposed || Browse.CoreWebView2 is null) return;
         string? site = BrowserAppearance.SiteKey(Address.Text);
         var current = EffectiveReading.Normalize();
-        var dialog = new Window { Title = "Website accessibility", Width = 560, MinWidth = 330 };
-        var body = new StackPanel();
+        var dialog = new Window { Title = "Website accessibility", Width = 660, Height = 570, MinWidth = 360, MinHeight = 310 };
+        var tabs = new TabControl();
+        var documentPanel = new StackPanel();
+        var codePanel = new StackPanel();
+        var headingPanel = new StackPanel();
+        var visibilityPanel = new StackPanel();
+        var body = documentPanel;
+        tabs.Items.Add(WorkspaceDialog.Page("Document", "Note", documentPanel));
+        tabs.Items.Add(WorkspaceDialog.Page("Code", "Code", codePanel));
+        tabs.Items.Add(WorkspaceDialog.Page("Headings", "Heading", headingPanel));
+        tabs.Items.Add(WorkspaceDialog.Page("Accessibility", "Appearance", visibilityPanel));
         void Heading(string label) => body.Children.Add(new TextBlock { Text = label, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 4) });
         var families = new[] { "Website default" }.Concat(Fonts.SystemFontFamilies.Select(font => font.Source)
             .Where(name => BrowserReadingSettings.SafeFont(name).Length > 0).Distinct().OrderBy(name => name)).ToList();
@@ -87,29 +96,42 @@ public partial class Browser
         }
         Heading("Fonts and reading layout");
         var document = FontChoice("Document font", current.DocumentFont);
-        var code = FontChoice("Code font", current.CodeFont);
         var size = Range("Document root text scale", current.TextSize, 100, 200, 5, Size);
         var height = Range("Paragraph line height", current.LineHeight, 0, 25, 1, Height);
         var letter = Range("Paragraph letter spacing", current.LetterSpacing, 0, 30, 1, Spacing);
         var word = Range("Paragraph word spacing", current.WordSpacing, 0, 50, 1, Spacing);
+        body = codePanel;
         Heading("Code layout");
+        var code = FontChoice("Code font", current.CodeFont);
         var codeSize = Range("Code text scale", current.CodeSize, 100, 200, 5, Size);
         var codeHeight = Range("Code line height", current.CodeLineHeight, 0, 25, 1, Height);
         var codeLetter = Range("Code letter spacing", current.CodeLetterSpacing, 0, 30, 1, Spacing);
         var codeWord = Range("Code word spacing", current.CodeWordSpacing, 0, 50, 1, Spacing);
+        body = headingPanel;
         Heading("Heading layout");
         var headingHeight = Range("Heading line height", current.HeadingLineHeight, 0, 25, 1, Height);
         var headingLetter = Range("Heading letter spacing", current.HeadingLetterSpacing, 0, 30, 1, Spacing);
         var headingWord = Range("Heading word spacing", current.HeadingWordSpacing, 0, 50, 1, Spacing);
+        body = visibilityPanel;
         Heading("Visibility and motion");
         var links = Check("Underline and emphasize links", current.HighlightLinks);
         var focus = Check("Emphasize keyboard focus", current.StrongFocus);
         var motion = Check("Reduce CSS animations and transitions", current.ReduceMotion);
         var images = Check("Visually hide images (retain layout)", current.HideImages);
         var align = Check("Align paragraph text to the reading direction", current.LeftAlign);
+        var common = new StackPanel();
+        body = common;
         var siteOnly = Check("Only for this exact site in this tab", site is not null && (siteReading.ContainsKey(site) || FindSavedProfile(site) is not null));
         siteOnly.IsEnabled = site is not null;
-        body.Children.Add(new TextBlock { Text = "These overrides apply to the top-level webpage. Fixed-size text may need browser zoom. Motion reduction cannot stop all scripted motion or video. Save explicitly in Website profiles to retain settings.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
+        if (site is not null && FindSavedProfile(site) is not null)
+        {
+            siteOnly.IsChecked = true;
+            siteOnly.IsEnabled = false;
+            siteOnly.Content = "Temporary override of saved website";
+            siteOnly.ToolTip = "Forget the saved profile to use tab defaults on this site.";
+            ToolTipService.SetShowOnDisabled(siteOnly, true);
+        }
+        visibilityPanel.Children.Add(new TextBlock { Text = "These overrides apply to the top-level webpage. Fixed-size text may need browser zoom. Motion reduction cannot stop all scripted motion or video. Save explicitly in Website profiles to retain settings.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
         var presets = new WrapPanel();
         body.Children.Insert(0, presets);
         void Reset()
@@ -119,7 +141,7 @@ public partial class Browser
             foreach (var slider in new[] { height, letter, word, codeHeight, codeLetter, codeWord, headingHeight, headingLetter, headingWord }) slider.Value = 0;
             links.IsChecked = focus.IsChecked = motion.IsChecked = images.IsChecked = align.IsChecked = false;
         }
-        WorkspacePicker.Action(presets, "Comfortable reading", "Appearance", () => { Reset(); size.Value = 115; height.Value = 16; letter.Value = 3; word.Value = 6; links.IsChecked = focus.IsChecked = true; });
+        WorkspacePicker.Action(presets, "Comfortable reading", "Appearance", () => { size.Value = 115; height.Value = 16; letter.Value = 3; word.Value = 6; links.IsChecked = focus.IsChecked = true; });
         WorkspacePicker.Action(presets, "Reduced motion", "Clock", () => motion.IsChecked = true);
         WorkspacePicker.Action(presets, "Reset all", "Refresh", Reset);
         var actions = WorkspaceDialog.Actions();
@@ -128,7 +150,15 @@ public partial class Browser
         useDefault.IsEnabled = site is not null && siteReading.ContainsKey(site);
         WorkspacePicker.Action(actions, "Apply", "Check", () => dialog.DialogResult = true).IsDefault = true;
         WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
-        dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading(dialog.Title, "Appearance", "Independent of dark mode. Choose local fonts and optional visual reading aids."), body, actions);
+        var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+        var header = WorkspaceDialog.Heading(dialog.Title, "Appearance", "All four tabs share one Apply/Cancel action.");
+        header.Children.Add(new TextBlock { Text = site ?? "Tab defaults", TextWrapping = TextWrapping.Wrap });
+        root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
+        common.Children.Add(actions);
+        root.Children.Add(WorkspaceDialog.Band(common, Dock.Bottom));
+        root.Children.Add(tabs);
+        dialog.Content = root;
+        tabs.SelectedIndex = 0;
         if (WorkspaceDialog.Show(dialog, owner) != true || disposed || site != BrowserAppearance.SiteKey(Address.Text)) return;
         if (inherit && site is not null) siteReading.Remove(site);
         else
@@ -174,12 +204,9 @@ public partial class Browser
         var save = WorkspacePicker.Action(actions, "Save current site", "Save", () =>
         {
             if (site is null || site != BrowserAppearance.SiteKey(Address.Text)) return;
-            var entry = new BrowserSiteProfile(site, EffectiveAppearance.Normalize(), EffectiveReading.Normalize());
-            if (Save((savedProfiles ?? Array.Empty<BrowserSiteProfile>()).Where(item => item.Origin != site).Append(entry).ToArray()))
-            {
-                siteAppearances.Remove(site); siteReading.Remove(site);
-                feedback.Text = "Saved " + site + ". Applies when this origin is opened again.";
-            }
+            if (FindSavedProfile(site) is not null && !FocusDialog.Confirm(dialog, "Replace saved settings for " + site + "?", "Save website settings")) return;
+            if (TrySaveCurrentWebsite(site, out string message)) Refresh();
+            feedback.Text = message;
         });
         save.IsEnabled = site is not null && profilesLoadError is null;
         var forget = WorkspacePicker.Action(actions, "Forget selected", "Delete", () =>

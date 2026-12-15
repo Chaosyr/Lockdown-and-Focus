@@ -117,7 +117,7 @@ internal static class WorkspaceDialog
     /// <param name="editor">Existing editor control.</param>
     /// <param name="preview">Existing live preview.</param>
     /// <returns>Responsive layout that does not reconstruct either control.</returns>
-    internal static Grid EditorWithPreview(FrameworkElement editor, UIElement preview)
+    internal static Grid EditorWithPreview(FrameworkElement editor, UIElement preview, CheckBox? showPreview = null)
     {
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -129,21 +129,24 @@ internal static class WorkspaceDialog
         grid.Children.Add(sample);
         grid.Children.Add(editor);
         Grid.SetRow(editor, 1);
-        bool wide = false;
         void Reflow()
         {
-            bool next = grid.ActualWidth >= 840;
-            if (wide == next)
-                return;
-            wide = next;
+            bool visible = showPreview is null || showPreview.IsChecked == true;
+            bool wide = visible && grid.ActualWidth >= 840;
+            sample.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
             grid.ColumnDefinitions[0].Width = new GridLength(wide ? 1.7 : 1, GridUnitType.Star);
             grid.ColumnDefinitions[1].Width = wide ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-            grid.RowDefinitions[0].Height = wide ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
-            grid.RowDefinitions[1].Height = wide ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
-            Grid.SetRow(editor, wide ? 0 : 1);
+            grid.RowDefinitions[0].Height = wide || !visible ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+            grid.RowDefinitions[1].Height = wide || !visible ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+            Grid.SetRow(editor, wide || !visible ? 0 : 1);
             Grid.SetColumn(sample, wide ? 1 : 0);
             sample.Margin = wide ? new Thickness(Gap, 0, 0, 0) : new Thickness(0, 0, 0, Gap);
             sample.MaxHeight = wide ? double.PositiveInfinity : 160;
+        }
+        if (showPreview is not null)
+        {
+            showPreview.Checked += (_, _) => Reflow();
+            showPreview.Unchecked += (_, _) => Reflow();
         }
         grid.Loaded += (sender, args) => Reflow();
         grid.SizeChanged += (sender, args) => Reflow();

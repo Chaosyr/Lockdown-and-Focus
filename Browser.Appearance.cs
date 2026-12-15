@@ -115,6 +115,16 @@ public partial class Browser
         }
         var darkFrom = Hour("Dark from", initial.DarkFrom);
         var lightFrom = Hour("Light from", initial.LightFrom);
+        void RefreshScheduleControls()
+        {
+            enabled.IsEnabled = scheduled.IsChecked != true || darkFrom.SelectedIndex == lightFrom.SelectedIndex;
+            darkFrom.IsEnabled = lightFrom.IsEnabled = scheduled.IsChecked == true;
+        }
+        scheduled.Checked += (_, _) => RefreshScheduleControls();
+        scheduled.Unchecked += (_, _) => RefreshScheduleControls();
+        darkFrom.SelectionChanged += (_, _) => RefreshScheduleControls();
+        lightFrom.SelectionChanged += (_, _) => RefreshScheduleControls();
+        RefreshScheduleControls();
         Slider Adjustment(string title, int value, int min, int max)
         {
             var line = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
@@ -136,6 +146,14 @@ public partial class Browser
         var gray = Adjustment("Grayscale", initial.Grayscale, 0, 100);
         var onlySite = new CheckBox { Content = "Only for this site in this tab", IsEnabled = site is not null,
             IsChecked = site is not null && (siteAppearances.ContainsKey(site) || FindSavedProfile(site) is not null), Margin = new Thickness(0, 10, 0, 0) };
+        if (site is not null && FindSavedProfile(site) is not null)
+        {
+            onlySite.IsChecked = true;
+            onlySite.IsEnabled = false;
+            onlySite.Content = "Temporary override of saved website";
+            onlySite.ToolTip = "Forget the saved profile to use tab defaults on this site.";
+            ToolTipService.SetShowOnDisabled(onlySite, true);
+        }
         body.Children.Add(onlySite);
         body.Children.Add(new TextBlock { Text = "Apply changes the tab or its temporary site override. Save current site in Website profiles to retain settings across restarts. Light preference is best-effort; authored colors may remain dark. Equal schedule hours use the manual setting.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
         var actions = WorkspaceDialog.Actions();

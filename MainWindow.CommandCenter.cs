@@ -69,8 +69,13 @@ public partial class MainWindow
         Add("Copy notebook Markdown", "Notes", "Copy exact active page source", CopyActiveNotebookMarkdown);
         Add("Duplicate notebook page", "Notes", "Create a separate copy of the active page", DuplicateNotebookPage);
         if (MainContentFrame.Content is Browser currentBrowser)
-            Add("Cite website page", "Research", "MLA 9 Works Cited draft or direct Markdown link", currentBrowser.ShowWebsiteCitation,
-                () => ReferenceEquals(MainContentFrame.Content, currentBrowser), "bibliography reference source citation research");
+        {
+            bool CurrentBrowser() => ReferenceEquals(MainContentFrame.Content, currentBrowser);
+            Add("Cite website page", "Research", "MLA 9 Works Cited draft or direct Markdown link", currentBrowser.ShowWebsiteCitation, CurrentBrowser, "bibliography reference source citation research");
+            Add("Website appearance", "Research", "Dark/light rendering and schedule", currentBrowser.ShowAppearanceOptions, CurrentBrowser, "browser dark brightness contrast sepia");
+            Add("Website accessibility", "Research", "Reading fonts, spacing and visual aids", currentBrowser.ShowReadingOptions, CurrentBrowser, "browser typography motion text");
+            Add("Website profiles", "Research", "Manage saved website preferences", currentBrowser.ShowWebsiteProfiles, CurrentBrowser, "browser site settings");
+        }
         Add("Park distraction", "Notes", "Capture a later item", () => CaptureThought(true));
         Add("Parking lot", "Notes", "Review distractions", () => OpenFocusTools(FocusToolsPage.ParkingLot));
         Add("Session scratchpad", "Notes", "Temporary session text", ShowScratchpad);

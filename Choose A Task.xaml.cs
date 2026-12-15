@@ -37,6 +37,10 @@ public partial class Choose_A_Task : UserControl
             WorkspacePicker.MenuAction(menu, "Copy task name", () => WorkspacePicker.CopyText(task.TaskName, message => ConfirmHint.Text = message), glyph: "Copy");
             WorkspacePicker.MenuAction(menu, "Copy instructions", () => WorkspacePicker.CopyText(FocusTasks.Personalize(task.Instructions, TextEntry.Text), message => ConfirmHint.Text = message), glyph: "Copy");
             WorkspacePicker.MenuAction(menu, "Copy tool targets", () => WorkspacePicker.CopyText(string.Join(Environment.NewLine, task.Tools.Select(tool => tool.Target)), message => ConfirmHint.Text = message), task.Tools.Count > 0, "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy task summary", () => WorkspacePicker.CopyText(
+                task.TaskName + Environment.NewLine + Environment.NewLine + FocusTasks.Personalize(task.Instructions, TextEntry.Text) +
+                Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, task.Tools.Select(tool => tool.Target)),
+                message => ConfirmHint.Text = message), glyph: "Copy");
             menu.Items.Add(new Separator());
             WorkspacePicker.MenuAction(menu, "Edit or create tasks…", () => OnEditTasksRequested?.Invoke(), glyph: "Edit");
         });
