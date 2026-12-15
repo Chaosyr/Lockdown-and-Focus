@@ -17,6 +17,20 @@ internal static class NotebookLayoutMath
         return line == 0 ? 0 : null;
     }
 
+    /// <summary>Identifies a caret after exactly one space on an otherwise empty Markdown bullet line.</summary>
+    /// <remarks>Includes a literal escaped marker and indentation; ordinary text, a bare marker and two spaces retain native caret rendering.</remarks>
+    internal static bool NeedsMarkerCaretCue(string source, int caret)
+    {
+        if (caret < 2 || caret > source.Length || source[caret - 1] != ' ' ||
+            source[caret - 2] is not ('*' or '-' or '+') ||
+            (caret < source.Length && source[caret] is not ('\r' or '\n')))
+            return false;
+        int first = caret - 2;
+        if (first > 0 && source[first - 1] == '\\') first--;
+        while (first > 0 && source[first - 1] is (' ' or '\t')) first--;
+        return first == 0 || source[first - 1] is ('\r' or '\n');
+    }
+
     /// <summary>Bounds the notebook to a readable minimum and a limited share of the workspace.</summary>
     /// <param name="available">Workspace width in device-independent pixels.</param>
     /// <returns>Minimum and maximum allowed sidebar widths.</returns>

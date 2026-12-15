@@ -35,6 +35,7 @@ public partial class MainWindow
         LoadPersonalDictionary();
         foreach (var item in new[] { (Source: NotebookText, Rich: NotebookRichPrimary, Second: false), (Source: NotebookSecondText, Rich: NotebookRichSecond, Second: true) })
         {
+            WorkspaceTextEditors.AttachMarkerCaret(item.Source);
             item.Source.GotKeyboardFocus += (_, _) => SetNotebookTarget(item.Second, false);
             item.Source.PreviewKeyDown += (_, args) => MoveNotebookBoundary(item.Source, args);
             item.Rich.GotKeyboardFocus += (_, _) => SetNotebookTarget(item.Second, true);
