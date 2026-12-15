@@ -2420,12 +2420,31 @@ public partial class MainWindow : Window
         panel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         panel.Children.Add(WorkspaceIcons.Resource(website ? WebsiteIconCache.Read(target) ?? ToolIcons.Read(iconPath) : ToolIcons.Read(iconPath), website));
         var label = new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        Grid.SetColumn(label, 1);
-        panel.Children.Add(label);
+        var captions = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        captions.Children.Add(label);
+        var group = new TextBlock { Visibility = Visibility.Collapsed, TextTrimming = TextTrimming.CharacterEllipsis,
+            FontSize = 11, FontWeight = FontWeights.SemiBold };
+        captions.Children.Add(group);
+        Grid.SetColumn(captions, 1);
+        panel.Children.Add(captions);
         var button = new Button { Content = panel, Style = (Style)FindResource("WorkspaceTabButton"), ToolTip = target,
             HorizontalContentAlignment = HorizontalAlignment.Stretch, MaxWidth = RetainedWorkspaceTab.AutomaticMaximumWidth };
         System.Windows.Automation.AutomationProperties.SetName(button, name);
         return button;
+    }
+
+    /// <summary>Gets the title without disturbing the resource icon or group caption.</summary>
+    private static TextBlock? ToolTitle(Button button) =>
+        (button.Content as Grid)?.Children.OfType<StackPanel>().LastOrDefault()?.Children.OfType<TextBlock>().FirstOrDefault();
+
+    /// <summary>Updates the secondary group caption independently of the title.</summary>
+    private void RefreshToolGroup(Button button)
+    {
+        if (button.Content is not Grid panel || panel.Children.OfType<StackPanel>().LastOrDefault() is not { } captions ||
+            captions.Children.OfType<TextBlock>().LastOrDefault() is not { } label ||
+            !retainedTabs.TryGetValue(button, out var item)) return;
+        label.Text = item.Group;
+        label.Visibility = string.IsNullOrWhiteSpace(item.Group) ? Visibility.Collapsed : Visibility.Visible;
     }
 
     /// <summary>Updates the existing browser button with the page favicon or configured fallback.</summary>
@@ -2507,6 +2526,7 @@ public partial class MainWindow : Window
         };
         if (retainedTabs.TryGetValue(button, out var descriptor))
             ApplyTabWidth(button, descriptor.Width);
+        RefreshToolGroup(button);
         WhitelistIcons.Children.Add(button);
         WhitelistIcons.Children.Add(separator);
         ApplyToolVisibility(button);
@@ -2990,7 +3010,7 @@ public partial class MainWindow : Window
         if (entry.Button is null)
             return;
         entry.Button.ToolTip = name;
-        if (additional && entry.Button.Content is Grid panel && panel.Children.OfType<TextBlock>().LastOrDefault() is { } label)
+        if (additional && ToolTitle(entry.Button) is { } label)
         {
             label.Text = name;
             System.Windows.Automation.AutomationProperties.SetName(entry.Button, name);
@@ -3227,7 +3247,7 @@ public partial class MainWindow : Window
             void UpdateTitle()
             {
                 string title = string.IsNullOrWhiteSpace(core.DocumentTitle) ? "Web link" : core.DocumentTitle;
-                if (button.Content is Grid panel && panel.Children.OfType<TextBlock>().LastOrDefault() is { } label)
+                if (ToolTitle(button) is { } label)
                     label.Text = title;
                 System.Windows.Automation.AutomationProperties.SetName(button, title);
             }
@@ -3286,7 +3306,7 @@ public partial class MainWindow : Window
                 string title = popup.Browse.CoreWebView2.DocumentTitle;
                 if (string.IsNullOrWhiteSpace(title))
                     title = "New tab";
-                if (button.Content is Grid panel && panel.Children.OfType<TextBlock>().LastOrDefault() is { } label)
+                if (ToolTitle(button) is { } label)
                     label.Text = title;
                 System.Windows.Automation.AutomationProperties.SetName(button, title);
 

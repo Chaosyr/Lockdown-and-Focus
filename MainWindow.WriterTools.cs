@@ -439,7 +439,10 @@ public partial class MainWindow
             return;
         foreach (Button button in buttons)
             if (retainedTabs.TryGetValue(button, out var item))
+            {
                 retainedTabs[button] = item with { Group = name };
+                RefreshToolGroup(button);
+            }
         SaveRetainedTabs();
         refreshLandingResources?.Invoke();
     }
