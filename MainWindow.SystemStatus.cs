@@ -9,12 +9,15 @@ public partial class MainWindow
     private WindowsStatus.Snapshot? systemSnapshot;
     private bool systemStatusReading;
     private long nextSystemStatusRead;
+    private DateTimeOffset? systemSampleTime;
+    private readonly List<string> recentCharacters = new();
 
     /// <summary>Updates local status at a bounded cadence without blocking the session clock or polling the network externally.</summary>
     private async void RefreshSystemStatus()
     {
         if (closing) return;
-        SystemStatusButton.Visibility = EmojiPickerButton.Visibility = workspacePreferences.ShowSystemStatus ? Visibility.Visible : Visibility.Collapsed;
+        SystemStatusButton.Visibility = workspacePreferences.ShowSystemStatus ? Visibility.Visible : Visibility.Collapsed;
+        EmojiPickerButton.Visibility = workspacePreferences.ShowEmojiPicker ? Visibility.Visible : Visibility.Collapsed;
         if (!workspacePreferences.ShowSystemStatus) return;
         UpdateSystemStatusText();
         if (systemStatusReading || Environment.TickCount64 < nextSystemStatusRead) return;
@@ -26,6 +29,7 @@ public partial class MainWindow
             if (!closing)
             {
                 systemSnapshot = snapshot;
+                systemSampleTime = DateTimeOffset.Now;
                 UpdateSystemStatusText();
             }
         }
@@ -44,8 +48,9 @@ public partial class MainWindow
     {
         string text = WorkspaceInputLanguage().ToUpperInvariant() + "  ·  " +
             (systemSnapshot is { } status ? $"{status.Network}  ·  {status.Audio}  ·  {status.Battery}" : "Reading status…");
-        if (!Equals(SystemStatusButton.Content, text)) SystemStatusButton.Content = text;
-        string tip = "Workspace keyboard language, connectivity, default output volume and battery. Select for details.";
+        string label = workspacePreferences.CompactSystemStatus ? "Quick settings" : text;
+        if (!Equals(SystemStatusButton.Content, label)) SystemStatusButton.Content = label;
+        string tip = text + "\nSelect for quick settings and read-only details.";
         if (!Equals(SystemStatusButton.ToolTip, tip)) SystemStatusButton.ToolTip = tip;
     }
 
@@ -60,7 +65,72 @@ public partial class MainWindow
             "\n\nRead-only local status; updates approximately every five seconds while visible. Network access is not tested by sending requests.");
     }
 
-    private void SystemStatus_Click(object sender, RoutedEventArgs e) => ShowSystemStatus();
+    private void SystemStatus_Click(object sender, RoutedEventArgs e) => ShowQuickSettings();
+
+    /// <summary>Exposes header visibility and existing workspace controls without changing operating-system settings.</summary>
+    private void InitializeSystemStatus()
+    {
+        var menu = new ContextMenu();
+        menu.Items.Add(new MenuItem { Header = "System status", IsEnabled = false });
+        SystemStatusButton.ContextMenu = menu;
+        menu.Opened += (_, _) =>
+        {
+            menu.Items.Clear();
+            WorkspacePicker.MenuAction(menu, "Quick settings…", ShowQuickSettings, glyph: "Settings");
+            WorkspacePicker.MenuAction(menu, "View status report…", ShowSystemStatus, glyph: "Info");
+            WorkspacePicker.MenuAction(menu, workspacePreferences.CompactSystemStatus ? "Expand indicators" : "Compact indicators",
+                () => SaveClockPreferences(workspacePreferences with { CompactSystemStatus = !workspacePreferences.CompactSystemStatus }));
+            WorkspacePicker.MenuAction(menu, "Hide system status", () => SaveClockPreferences(workspacePreferences with { ShowSystemStatus = false }));
+            WorkspacePicker.MenuAction(menu, "Visibility settings…", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Visibility), glyph: "Settings");
+        };
+    }
+
+    /// <summary>Provides a live status view and shortcuts to the existing application-local settings.</summary>
+    private void ShowQuickSettings()
+    {
+        if (closing) return;
+        var dialog = new Window { Title = "Workspace quick settings", Width = 570, MinWidth = 340 };
+        var body = new StackPanel();
+        var statusText = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        body.Children.Add(statusText);
+        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        body.Children.Add(feedback);
+        var controls = new WrapPanel();
+        body.Children.Add(controls);
+        Action? next = null;
+        void OpenAfterClose(Action action) { next = action; dialog.DialogResult = true; }
+        WorkspacePicker.Action(controls, "Calendar", "History", () => OpenAfterClose(ShowLocalCalendar));
+        WorkspacePicker.Action(controls, "Emoji and more", "Note", () => OpenAfterClose(ShowEmojiPicker));
+        WorkspacePicker.Action(controls, "Theme", "Appearance", () => OpenAfterClose(() => OpenWorkspaceSettings(WorkspaceSettingsPage.Theme)));
+        WorkspacePicker.Action(controls, "Visual comfort", "Appearance", () => OpenAfterClose(() => OpenWorkspaceSettings(WorkspaceSettingsPage.Comfort)));
+        WorkspacePicker.Action(controls, "Visibility", "Settings", () => OpenAfterClose(() => OpenWorkspaceSettings(WorkspaceSettingsPage.Visibility)));
+        var audio = WorkspacePicker.Action(controls, "Soundscape mixer", "Volume", () => OpenAfterClose(ShowAmbientMixer));
+        var media = WorkspacePicker.Action(controls, "Toggle media controls", "Play", () => OpenAfterClose(ToggleMediaStrip));
+        audio.IsEnabled = media.IsEnabled = activeTask is not null;
+        string Report()
+        {
+            var snapshot = systemSnapshot;
+            return "Input language: " + WorkspaceInputLanguage() + Environment.NewLine +
+                (snapshot is null ? "Status not sampled." : snapshot.NetworkDetail + Environment.NewLine + snapshot.AudioDetail + Environment.NewLine + snapshot.BatteryDetail) +
+                Environment.NewLine + (systemSampleTime is { } sampled ? "Last read: " + FormatLocalTime(sampled) : "");
+        }
+        void Refresh()
+        {
+            string value = Report();
+            if (statusText.Text != value) statusText.Text = value;
+        }
+        var actions = WorkspaceDialog.Actions();
+        WorkspacePicker.Action(actions, "Copy status", "Copy", () => WorkspacePicker.CopyText(Report(), message => feedback.Text = message));
+        WorkspacePicker.Action(actions, "Close", "Close", () => dialog.DialogResult = false).IsCancel = true;
+        dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading(dialog.Title, "Settings", "Read-only Windows indicators and application-local controls."), body, actions);
+        var update = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        update.Tick += (_, _) => Refresh();
+        Refresh();
+        update.Start();
+        try { WorkspaceDialog.Show(dialog, this); }
+        finally { update.Stop(); }
+        if (!closing) next?.Invoke();
+    }
     private void EmojiPicker_Click(object sender, RoutedEventArgs e) => ShowEmojiPicker();
 
     private sealed record CharacterChoice(string Value, string Name, string Group)
@@ -88,7 +158,7 @@ public partial class MainWindow
         var header = WorkspaceDialog.Heading("Emoji and more", "Note", "Search characters or choose a category. Copy explicitly, then paste into your editor or website.");
         var list = new ListBox { DisplayMemberPath = nameof(CharacterChoice.Label), FontFamily = new System.Windows.Media.FontFamily("Segoe UI Emoji, Segoe UI"), FontSize = 18 };
         var search = WorkspacePicker.Search(header, "Search by name or character", list);
-        var groups = new ComboBox { ItemsSource = new[] { "All", "Emoji", "Kaomoji", "Symbols" }, SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6) };
+        var groups = new ComboBox { ItemsSource = new[] { "All", "Recent", "Emoji", "Kaomoji", "Symbols" }, SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6) };
         header.Children.Add(new Label { Content = "Category", Target = groups });
         header.Children.Add(groups);
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
@@ -98,21 +168,31 @@ public partial class MainWindow
         void Copy()
         {
             if (list.SelectedItem is CharacterChoice selected)
-                WorkspacePicker.CopyText(selected.Value, message => feedback.Text = message == "Copied." ? "Copied " + selected.Value : message);
+                WorkspacePicker.CopyText(selected.Value, message =>
+                {
+                    feedback.Text = message == "Copied." ? "Copied " + selected.Value : message;
+                    if (message != "Copied.") return;
+                    recentCharacters.Remove(selected.Value);
+                    recentCharacters.Insert(0, selected.Value);
+                    if (recentCharacters.Count > 24) recentCharacters.RemoveAt(recentCharacters.Count - 1);
+                });
         }
         var copy = WorkspacePicker.Action(actions, "Copy selected", "Copy", Copy);
+        var clearRecent = WorkspacePicker.Action(actions, "Clear recent", "Undo", () => { recentCharacters.Clear(); Filter(); });
         WorkspacePicker.Action(actions, "Close", "Close", () => dialog.DialogResult = true).IsCancel = true;
         root.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
         root.Children.Add(WorkspaceDialog.Surface(list, 4));
         void Filter()
         {
             var old = list.SelectedItem as CharacterChoice;
-            var matches = entries.Where(item => (groups.SelectedIndex == 0 || Equals(groups.SelectedItem, item.Group)) &&
+            bool recent = Equals(groups.SelectedItem, "Recent");
+            var source = recent ? recentCharacters.Select(value => entries.First(item => item.Value == value)) : entries.AsEnumerable();
+            var matches = source.Where(item => (recent || groups.SelectedIndex == 0 || Equals(groups.SelectedItem, item.Group)) &&
                 FocusCompanion.ResourceSearchMatches(item.Name + " " + item.Value, search.Text)).ToArray();
             list.ItemsSource = matches;
             list.SelectedItem = old is not null && matches.Contains(old) ? old : null;
             copy.IsEnabled = list.SelectedItem is CharacterChoice;
-            feedback.Text = $"{matches.Length} characters";
+            feedback.Text = matches.Length == 0 && recent ? "No recent characters. Copy one from another category." : $"{matches.Length} characters";
         }
         search.TextChanged += (_, _) => Filter();
         groups.SelectionChanged += (_, _) => Filter();

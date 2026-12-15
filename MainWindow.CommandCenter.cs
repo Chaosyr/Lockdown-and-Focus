@@ -7,6 +7,8 @@ namespace Lockdown_and_Focus;
 public partial class MainWindow
 {
     /// <summary>Searchable local action with a live guard and explicit invocation.</summary>
+    private readonly List<(string Category, string Name)> recentWorkspaceCommands = new();
+
     private sealed record WorkspaceCommand(string Name, string Category, string Detail, Action Invoke, Func<bool> Available, string Aliases)
     {
         /// <summary>Visible category, description and current availability.</summary>
@@ -88,6 +90,8 @@ public partial class MainWindow
         Add("Local date and time", "Help", "Show Windows local time, date and UTC offset", ShowLocalClockDetails, aliases: "clock real world time timezone");
         Add("Toggle local clock", "Appearance", "Show or hide the real-world header clock", () => SaveClockPreferences(workspacePreferences with { ShowLocalClock = !workspacePreferences.ShowLocalClock }), aliases: "time date clock");
         Add("System status", "Help", "Battery, network, output audio and keyboard language", ShowSystemStatus, aliases: "tray wifi volume power language");
+        Add("Workspace quick settings", "Appearance", "Quick access to system status and local controls", ShowQuickSettings, aliases: "tray control center");
+        Add("Calendar", "Help", "Browse and copy local dates", ShowLocalCalendar, aliases: "date today month");
         Add("Emoji and more", "Notes", "Copy emoji, kaomoji and symbols", ShowEmojiPicker, aliases: "unicode characters emoticons");
         Add("Toggle compact view", "Appearance", "Change workspace density", () => Compact_Click(this, new RoutedEventArgs()));
         foreach (var entry in TabEntries())
@@ -109,6 +113,8 @@ public partial class MainWindow
         header.Children.Add(category);
         var available = new CheckBox { Content = "Show available actions only", IsChecked = true, Margin = new Thickness(0, 0, 0, 6) };
         header.Children.Add(available);
+        var recentOnly = new CheckBox { Content = "Recent commands only (this session)", Margin = new Thickness(0, 0, 0, 6) };
+        header.Children.Add(recentOnly);
         var reset = new Button { Content = "Reset filters", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left };
         WorkspaceIcons.SetGlyph(reset, "Refresh");
         header.Children.Add(reset);
@@ -134,13 +140,16 @@ public partial class MainWindow
             var previous = results.SelectedItem as WorkspaceCommand;
             string? group = category.SelectedIndex > 0 ? category.SelectedItem as string : null;
             var matches = commands.Where(command => (group is null || command.Category == group) &&
-                (available.IsChecked != true || command.Available()))
+                (available.IsChecked != true || command.Available()) &&
+                (recentOnly.IsChecked != true || recentWorkspaceCommands.Contains((command.Category, command.Name))))
                 .Select(command => (Command: command, Rank: command.Rank(search.Text)))
-                .Where(item => item.Rank != int.MaxValue).OrderBy(item => item.Rank).Select(item => item.Command).ToArray();
+                .Where(item => item.Rank != int.MaxValue).OrderBy(item => item.Rank)
+                .ThenBy(item => recentOnly.IsChecked == true ? recentWorkspaceCommands.IndexOf((item.Command.Category, item.Command.Name)) : 0)
+                .Select(item => item.Command).ToArray();
             results.ItemsSource = matches;
             results.SelectedItem = previous is not null && matches.Contains(previous) ? previous : null;
             count.Text = matches.Length == 0 ? "No matching actions. Change the search or category." : $"{matches.Length} of {commands.Count} actions";
-            reset.IsEnabled = search.Text.Length > 0 || category.SelectedIndex > 0 || available.IsChecked != true;
+            reset.IsEnabled = search.Text.Length > 0 || category.SelectedIndex > 0 || available.IsChecked != true || recentOnly.IsChecked == true;
             UpdateRun();
         }
         reset.Click += (_, _) =>
@@ -148,12 +157,15 @@ public partial class MainWindow
             search.Clear();
             category.SelectedIndex = 0;
             available.IsChecked = true;
+            recentOnly.IsChecked = false;
             search.Focus();
         };
         search.TextChanged += (_, _) => Refresh();
         category.SelectionChanged += (_, _) => Refresh();
         available.Checked += (_, _) => Refresh();
         available.Unchecked += (_, _) => Refresh();
+        recentOnly.Checked += (_, _) => Refresh();
+        recentOnly.Unchecked += (_, _) => Refresh();
         results.SelectionChanged += (_, _) => UpdateRun();
         results.MouseDoubleClick += (_, _) =>
         {
@@ -179,7 +191,17 @@ public partial class MainWindow
         Refresh();
         if (WorkspaceDialog.Show(dialog, this) == true && !closing && activeTask is not null && captured == focusSessionId && chosen is not null)
         {
-            if (chosen.Available()) chosen.Invoke();
+            if (chosen.Available())
+            {
+                if (chosen.Category != "Resources")
+                {
+                    var key = (chosen.Category, chosen.Name);
+                    recentWorkspaceCommands.Remove(key);
+                    recentWorkspaceCommands.Insert(0, key);
+                    if (recentWorkspaceCommands.Count > 16) recentWorkspaceCommands.RemoveAt(recentWorkspaceCommands.Count - 1);
+                }
+                chosen.Invoke();
+            }
             else Status.Text = "That action is no longer available. Open Find actions to refresh.";
         }
     }

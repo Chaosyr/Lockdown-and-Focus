@@ -64,7 +64,7 @@
                             AutomationProperties.Name="System status" AutomationProperties.HelpText="Keyboard language, network, audio and battery. Select for details."/>
                     <Button x:Name="LocalClockButton" Content="Local time" Click="LocalClock_Click"
                             Padding="8,3" Margin="4,0,0,0" VerticalAlignment="Center"
-                            AutomationProperties.Name="Local time and date" AutomationProperties.HelpText="Select for date and time details; right-click for clock preferences."/>
+                            AutomationProperties.Name="Local time and date" AutomationProperties.HelpText="Select for calendar and local time; right-click for clock preferences."/>
                 </WrapPanel>
                 <TextBlock x:Name="InstructionsTitle" Text="Choose a task" FontSize="32" FontWeight="Normal"
                            HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>

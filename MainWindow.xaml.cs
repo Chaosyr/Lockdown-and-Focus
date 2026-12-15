@@ -139,6 +139,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         InitializeLocalClock();
+        InitializeSystemStatus();
         toolbarOrder = new ToolbarTabOrder(WhitelistIcons, TaskToolbarScroll, () => { RefreshPinnedResources(); refreshLandingResources?.Invoke(); SaveRetainedTabs(); });
         SizeChanged += (_, e) => { if (e.WidthChanged) { ApplyPinnedLayout(); ApplyResponsiveFooter(); } };
         toolbarScroll = new ToolbarHorizontalScroll(this, TaskToolbarScroll);
@@ -2355,6 +2356,7 @@ public partial class MainWindow : Window
             undoStepIndex = -1;
             breaks = new FocusBreakClock();
             focusSessionId = Guid.NewGuid();
+            recentWorkspaceCommands.Clear();
             exitPuzzle = FocusExitPuzzleSpec.Generate(Random.Shared);
             focusSessionStarted = DateTimeOffset.Now;
             focusExitOutcome = "Exited";
@@ -3742,6 +3744,7 @@ public partial class MainWindow : Window
         undoStepIndex = -1;
         breaks = new FocusBreakClock();
         focusSessionId = Guid.Empty;
+        recentWorkspaceCommands.Clear();
         exitPuzzle = null;
         historySaved = null;
         historyError = historyProblem;

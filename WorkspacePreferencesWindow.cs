@@ -231,7 +231,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         var local24 = Toggle("Use 24-hour local time (explicit format)", current.LocalClock24Hour);
         var localSeconds = Toggle("Show seconds in local time", current.LocalClockSeconds);
         var localDate = Toggle("Show local date beneath time", current.ShowLocalDate);
-        var systemStatus = Toggle("Show system status and Emoji and more", current.ShowSystemStatus);
+        var systemStatus = Toggle("Show system status", current.ShowSystemStatus);
+        var emojiPicker = Toggle("Show Emoji and more", current.ShowEmojiPicker);
+        var compactStatus = Toggle("Use compact system status button", current.CompactSystemStatus);
         void UpdateClockControls()
         {
             followWindowsClock.IsEnabled = localSeconds.IsEnabled = localDate.IsEnabled = localClock.IsChecked == true;
@@ -301,7 +303,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             PlainNotebookPreview = plainPreview.IsChecked == true,
             ShowIcons = icons.IsChecked == true, ShowQuickCapture = capture.IsChecked == true,
             ShowLocalClock = localClock.IsChecked == true, LocalClock24Hour = local24.IsChecked == true, LocalClockSeconds = localSeconds.IsChecked == true,
-            FollowWindowsClock = followWindowsClock.IsChecked == true, ShowLocalDate = localDate.IsChecked == true, ShowSystemStatus = systemStatus.IsChecked == true,
+            FollowWindowsClock = followWindowsClock.IsChecked == true, ShowLocalDate = localDate.IsChecked == true, ShowSystemStatus = systemStatus.IsChecked == true, ShowEmojiPicker = emojiPicker.IsChecked == true, CompactSystemStatus = compactStatus.IsChecked == true,
             ShowProgressStrip = strip.IsChecked == true, StartCompact = compact.IsChecked == true, ExtendedShortcuts = shortcuts.IsChecked == true, MaskWindowsKey = windowsKey.IsChecked == true, LegacyLocalKeys = legacyLocal.IsChecked == true, RecordHistoryByDefault = historyDefault.IsChecked == true,
             Background = background.Text, Toolbar = toolbar.Text, Selection = selection.Text, TextColor = textColor.Text, Accent = accent.Text, Separator = separator.Text,
             Typography = themeTypography, UseThemeTypography = useThemeFonts.IsChecked == true, FontOverrides = ReadOverrides(),
@@ -473,7 +475,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         foreach (var slider in sliders) slider.ValueChanged += (_, _) => UpdatePreview();
         plainPreview.Checked += (_, _) => UpdatePreview();
         plainPreview.Unchecked += (_, _) => UpdatePreview();
-        foreach (var check in new[] { next, helper, clock, localClock, followWindowsClock, local24, localSeconds, localDate, systemStatus, icons, capture, strip, compactNow })
+        foreach (var check in new[] { next, helper, clock, localClock, followWindowsClock, local24, localSeconds, localDate, systemStatus, emojiPicker, compactStatus, icons, capture, strip, compactNow })
         {
             check.Checked += (_, _) => UpdatePreview();
             check.Unchecked += (_, _) => UpdatePreview();
@@ -499,7 +501,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             plainPreview.IsChecked = value.PlainNotebookPreview;
             next.IsChecked = value.ShowNextAction; helper.IsChecked = value.ShowHelper; clock.IsChecked = value.ShowClock;
             localClock.IsChecked = value.ShowLocalClock; local24.IsChecked = value.LocalClock24Hour; localSeconds.IsChecked = value.LocalClockSeconds;
-            followWindowsClock.IsChecked = value.FollowWindowsClock; localDate.IsChecked = value.ShowLocalDate; systemStatus.IsChecked = value.ShowSystemStatus;
+            followWindowsClock.IsChecked = value.FollowWindowsClock; localDate.IsChecked = value.ShowLocalDate; systemStatus.IsChecked = value.ShowSystemStatus; emojiPicker.IsChecked = value.ShowEmojiPicker; compactStatus.IsChecked = value.CompactSystemStatus;
             UpdateClockControls();
             icons.IsChecked = value.ShowIcons; capture.IsChecked = value.ShowQuickCapture;
             strip.IsChecked = value.ShowProgressStrip; compactNow.IsChecked = value.StartCompact; compact.IsChecked = value.StartCompact; shortcuts.IsChecked = value.ExtendedShortcuts; windowsKey.IsChecked = value.MaskWindowsKey; legacyLocal.IsChecked = value.LegacyLocalKeys; historyDefault.IsChecked = value.RecordHistoryByDefault;

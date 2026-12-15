@@ -175,6 +175,18 @@ public partial class MainWindow
         minutes.TextChanged += (_, _) => UpdateActions();
         // Refresh can leave the list unselected both before and after a mutation.
         dialog.Activated += (_, _) => UpdateActions();
+        WorkspacePicker.RowMenu(list, menu =>
+        {
+            UpdateActions();
+            WorkspacePicker.MenuButton(menu, use);
+            WorkspacePicker.MenuButton(menu, startBlock);
+            WorkspacePicker.MenuButton(menu, toggle);
+            WorkspacePicker.MenuButton(menu, duplicate);
+            WorkspacePicker.MenuButton(menu, up);
+            WorkspacePicker.MenuButton(menu, down);
+            menu.Items.Add(new Separator());
+            WorkspacePicker.MenuButton(menu, remove);
+        });
         Refresh();
         UpdateActions();
         if (WorkspaceDialog.Show(dialog, this) != true || closing || activeTask is null || captured != focusSessionId)

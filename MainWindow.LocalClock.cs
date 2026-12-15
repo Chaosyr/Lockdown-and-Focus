@@ -14,6 +14,7 @@ public partial class MainWindow
         menu.Opened += (_, _) =>
         {
             menu.Items.Clear();
+            WorkspacePicker.MenuAction(menu, "Calendar…", ShowLocalCalendar, glyph: "History");
             WorkspacePicker.MenuAction(menu, "Date, time & time zone…", ShowLocalClockDetails, glyph: "Info");
             WorkspacePicker.MenuAction(menu, "Copy local timestamp", () =>
                 WorkspacePicker.CopyText(DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss zzz", System.Globalization.CultureInfo.InvariantCulture), message => Status.Text = message), glyph: "Copy");
@@ -40,7 +41,7 @@ public partial class MainWindow
         string text = FormatLocalTime(now) + (workspacePreferences.ShowLocalDate ? Environment.NewLine + WindowsStatus.ReadLocalDate(now) : "");
         if (!Equals(LocalClockButton.Content, text)) LocalClockButton.Content = text;
         string tip = WindowsStatus.ReadLocalDate(now) + " · UTC" + now.ToString("zzz") +
-            "\nClick for details; right-click for options.";
+            "\nClick for calendar; right-click for options.";
         if (!Equals(LocalClockButton.ToolTip, tip)) LocalClockButton.ToolTip = tip;
     }
 
@@ -71,5 +72,50 @@ public partial class MainWindow
     }
 
     /// <summary>Opens the clock snapshot without starting, ending or pausing the session.</summary>
-    private void LocalClock_Click(object sender, RoutedEventArgs e) => ShowLocalClockDetails();
+    private void LocalClock_Click(object sender, RoutedEventArgs e) => ShowLocalCalendar();
+
+    /// <summary>Browses local calendar dates without changing Windows time, creating reminders or starting a session.</summary>
+    private void ShowLocalCalendar()
+    {
+        var dialog = new Window { Title = "Calendar and local time", Width = 460, MinWidth = 320 };
+        var body = new StackPanel();
+        var current = new TextBlock { FontSize = 28, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
+        body.Children.Add(current);
+        var calendar = new Calendar { SelectedDate = DateTime.Today, DisplayDate = DateTime.Today,
+            HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 8) };
+        body.Children.Add(calendar);
+        var selected = new TextBlock { TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
+        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        body.Children.Add(selected);
+        body.Children.Add(feedback);
+        void RefreshDate()
+        {
+            DateTime date = calendar.SelectedDate ?? DateTime.Today;
+            int difference = (date.Date - DateTime.Today).Days;
+            selected.Text = date.ToString("D") + (difference == 0 ? " · Today" :
+                difference > 0 ? $" · {difference} day(s) ahead" : $" · {-difference} day(s) ago");
+        }
+        void RefreshTime()
+        {
+            var now = DateTimeOffset.Now;
+            string value = FormatLocalTime(now) + Environment.NewLine + WindowsStatus.ReadLocalDate(now);
+            if (current.Text != value) current.Text = value;
+            RefreshDate();
+        }
+        calendar.SelectedDatesChanged += (_, _) => RefreshDate();
+        var actions = WorkspaceDialog.Actions();
+        WorkspacePicker.Action(actions, "Today", "Refresh", () => { calendar.DisplayDate = DateTime.Today; calendar.SelectedDate = DateTime.Today; });
+        WorkspacePicker.Action(actions, "Copy selected date", "Copy", () => WorkspacePicker.CopyText(
+            (calendar.SelectedDate ?? DateTime.Today).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), message => feedback.Text = message));
+        WorkspacePicker.Action(actions, "Time zone details…", "Info", () => WorkspaceDialog.ShowReport(dialog, "Time zone",
+            TimeZoneInfo.Local.DisplayName + Environment.NewLine + "UTC offset: " + DateTimeOffset.Now.ToString("zzz")));
+        WorkspacePicker.Action(actions, "Close", "Close", () => dialog.DialogResult = true).IsCancel = true;
+        dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading("Calendar and local time", "History", "Browse dates without altering the system clock."), body, actions);
+        var update = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        update.Tick += (_, _) => RefreshTime();
+        RefreshTime();
+        update.Start();
+        try { WorkspaceDialog.Show(dialog, this); }
+        finally { update.Stop(); }
+    }
 }

@@ -1199,6 +1199,18 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Deep teal railway dusk", "Twilight cool", Default with { Background = "#3C6065", Toolbar = "#345257", Selection = "#2A4247", TextColor = "#F2FCFF", Accent = "#C6F2F4", Separator = "#71989D", Typography = new WorkspaceTypography("Trebuchet MS", "Exo 2", "Geist Mono", "Trebuchet MS", "Geist Mono") }),
             ("Plum leather folio dusk", "Twilight violet & rose", Default with { Background = "#67495D", Toolbar = "#583E4F", Selection = "#493343", TextColor = "#FFF6FC", Accent = "#FAD7F0", Separator = "#997B90", Typography = new WorkspaceTypography("Public Sans", "Cormorant Garamond", "IBM Plex Mono", "Garamond", "IBM Plex Mono") }),
             ("Burnished ochre wool dusk", "Twilight warm", Default with { Background = "#66583D", Toolbar = "#564B34", Selection = "#483F2C", TextColor = "#FFF9E8", Accent = "#F9EAC1", Separator = "#98896B", Typography = new WorkspaceTypography("Verdana", "Century Schoolbook", "Source Code Pro", "Georgia", "Source Code Pro") }),
+            ("Blackened titanium desk", "Near black", Default with { Background = "#11171B", Toolbar = "#0C1216", Selection = "#242F35", TextColor = "#E9F6FF", Accent = "#A9E5F8", Separator = "#4C6874", Typography = new WorkspaceTypography("Bahnschrift", "Rajdhani", "Cascadia Code", "Aptos", "Cascadia Code") }),
+            ("Mulled blackberry ink", "Violet & rose", Default with { Background = "#211225", Toolbar = "#180D1C", Selection = "#35223A", TextColor = "#FFF1FE", Accent = "#F4C5FA", Separator = "#775782", Typography = new WorkspaceTypography("Candara", "Fraunces", "Victor Mono", "Georgia", "Victor Mono") }),
+            ("Deep cypress library", "Nature", Default with { Background = "#10231A", Toolbar = "#0C1912", Selection = "#243A2B", TextColor = "#EFFBE8", Accent = "#C0EFAE", Separator = "#51765B", Typography = new WorkspaceTypography("Corbel", "Rockwell", "Fira Code", "Book Antiqua", "Fira Code") }),
+            ("Glacier pearl desktop", "Light cool", Default with { Background = "#F4FAFF", Toolbar = "#E7F1F9", Selection = "#DCEAF6", TextColor = "#20354D", Accent = "#23547E", Separator = "#819CB4", Typography = new WorkspaceTypography("Tahoma", "Bahnschrift", "Consolas", "Tahoma", "Consolas") }),
+            ("Warm vanilla typescript", "Light warm", Default with { Background = "#FFFAEA", Toolbar = "#F8F0D8", Selection = "#F0E6CB", TextColor = "#392E19", Accent = "#654710", Separator = "#AA9974", Typography = new WorkspaceTypography("Gill Sans MT", "Constantia", "Courier Prime", "Constantia", "Courier Prime") }),
+            ("Orchid icing paper", "Light violet & rose", Default with { Background = "#F9F4FF", Toolbar = "#F0E8F9", Selection = "#E7DFF3", TextColor = "#342741", Accent = "#5B3B7B", Separator = "#A38DBA", Typography = new WorkspaceTypography("Jost", "Playfair Display", "Iosevka", "Lora", "Iosevka") }),
+            ("Morning fjord enamel dawn", "Twilight cool", Default with { Background = "#A2C0CE", Toolbar = "#B4CFDA", Selection = "#C7DDE4", TextColor = "#1F3541", Accent = "#204957", Separator = "#7896A4", Typography = new WorkspaceTypography("Trebuchet MS", "Exo 2", "Geist Mono", "Trebuchet MS", "Geist Mono") }),
+            ("Tea leaf parchment dawn", "Twilight nature", Default with { Background = "#BBC7A3", Toolbar = "#C9D3B4", Selection = "#D7DFC4", TextColor = "#2C371D", Accent = "#405322", Separator = "#899771", Typography = new WorkspaceTypography("Public Sans", "Bitter", "IBM Plex Mono", "Alegreya", "IBM Plex Mono") }),
+            ("Rosewater ceramic dawn", "Twilight violet & rose", Default with { Background = "#D1ABBB", Toolbar = "#DDBDCA", Selection = "#E8D0D9", TextColor = "#3E2632", Accent = "#612A48", Separator = "#A47C90", Typography = new WorkspaceTypography("Century Gothic", "Marcellus", "Source Code Pro", "Garamond", "Source Code Pro") }),
+            ("Harbour basalt dusk", "Twilight cool", Default with { Background = "#425D69", Toolbar = "#384F59", Selection = "#2E4149", TextColor = "#F4FCFF", Accent = "#C8EBF8", Separator = "#7995A0", Typography = new WorkspaceTypography("IBM Plex Sans", "Roboto Slab", "IBM Plex Mono", "IBM Plex Sans", "IBM Plex Mono") }),
+            ("Damson brocade dusk", "Twilight violet & rose", Default with { Background = "#67445E", Toolbar = "#593B51", Selection = "#493245", TextColor = "#FFF5FE", Accent = "#F8D5F4", Separator = "#99758F", Typography = new WorkspaceTypography("Quicksand", "Cormorant Garamond", "Commit Mono", "Literata", "Commit Mono") }),
+            ("Antique olive vellum dusk", "Twilight warm", Default with { Background = "#635C3D", Toolbar = "#554E34", Selection = "#46422C", TextColor = "#FFF9E6", Accent = "#F7EDBA", Separator = "#958B6C", Typography = new WorkspaceTypography("Verdana", "Century Schoolbook", "Courier New", "Georgia", "Courier New") }),
         });
 
     /// <summary>Compares the six palette colors without considering unrelated workspace preferences or hex casing.</summary>
@@ -1304,6 +1316,10 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
     public bool ShowLocalDate { get; init; } = true;
     /// <summary>Shows the read-only system status area.</summary>
     public bool ShowSystemStatus { get; init; } = true;
+    /// <summary>Shows the character picker independently of system status.</summary>
+    public bool ShowEmojiPicker { get; init; } = true;
+    /// <summary>Uses a concise system status button instead of all indicators in the header.</summary>
+    public bool CompactSystemStatus { get; init; }
 
     /// <summary>Formats a supplied local time independently of the monotonic session clocks.</summary>
     internal string LocalClockText(DateTimeOffset local, System.Globalization.CultureInfo? culture = null)
