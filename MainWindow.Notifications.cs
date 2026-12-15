@@ -12,15 +12,24 @@ public partial class MainWindow
     private bool readingWindowsNotifications;
     private long notificationDrawerGeneration;
     private bool resettingNotificationFilters;
+    private Button? notificationReadButton, notificationMarkReadButton, notificationCopyButton, notificationResetButton, notificationDiscardButton, notificationSelectedButton;
     private WorkspaceNotification[] displayedNotifications = Array.Empty<WorkspaceNotification>();
 
     /// <summary>Creates explicitly invoked controls; neither receiving nor reading a notification activates a window.</summary>
     private void InitializeNotifications()
     {
-        WorkspacePicker.Action(NotificationActions, "Read Windows…", "Refresh", async () => await ReadWindowsNotifications());
-        WorkspacePicker.Action(NotificationActions, "Mark read", "Check", () => { notificationInbox.MarkRead(); RefreshNotificationDrawer(); });
-        WorkspacePicker.Action(NotificationActions, "Copy visible", "Copy", CopyVisibleNotifications);
-        WorkspacePicker.Action(NotificationActions, "Reset filters", "Refresh", ResetNotificationFilters);
+        notificationReadButton = WorkspacePicker.Action(NotificationActions, "Read Windows…", "Refresh", async () => await ReadWindowsNotifications());
+        notificationMarkReadButton = WorkspacePicker.Action(NotificationActions, "Mark read", "Check", () => { notificationInbox.MarkRead(); RefreshNotificationDrawer(); });
+        notificationCopyButton = WorkspacePicker.Action(NotificationActions, "Copy visible", "Copy", CopyVisibleNotifications);
+        notificationResetButton = WorkspacePicker.Action(NotificationActions, "Reset filters", "Refresh", ResetNotificationFilters);
+        notificationSelectedButton = WorkspacePicker.Action(NotificationActions, "Copy selected", "Copy", CopyNotification);
+        notificationDiscardButton = WorkspacePicker.Action(NotificationActions, "Discard Windows snapshot", "Close", () =>
+        {
+            notificationDrawerGeneration++;
+            notificationInbox.SetWindows(Array.Empty<WorkspaceNotification>());
+            NotificationFeedback.Text = "Windows snapshot discarded. Windows Notification Center is unchanged.";
+            RefreshNotificationDrawer();
+        });
         var more = WorkspacePicker.Action(NotificationActions, "More…", "Menu", () => { });
         more.ContextMenu = new ContextMenu();
         more.ContextMenu.Items.Add(new MenuItem { Header = "Notification actions", IsEnabled = false });
@@ -29,6 +38,7 @@ public partial class MainWindow
             var menu = more.ContextMenu;
             menu.Items.Clear();
             WorkspacePicker.MenuAction(menu, "Copy selected", CopyNotification, NotificationList.SelectedItem is WorkspaceNotification, "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy selected message only", CopyNotificationBody, NotificationList.SelectedItem is WorkspaceNotification, "Copy");
             WorkspacePicker.MenuAction(menu, "Reset filters", ResetNotificationFilters, glyph: "Refresh");
             menu.Items.Add(new Separator());
             WorkspacePicker.MenuAction(menu, "Quiet Windows banners…", () =>
@@ -37,15 +47,18 @@ public partial class MainWindow
             WorkspacePicker.MenuAction(menu, "Clear local inbox…", () =>
             {
                 if (!FocusDialog.Confirm(this, "Clear the local notification inbox? Windows notifications will not be deleted.", "Clear inbox")) return;
-                notificationInbox.Clear();
+                notificationInbox.ClearLocal();
                 NotificationFeedback.Text = "Local inbox cleared. Windows notifications were not deleted.";
                 RefreshNotificationDrawer();
-            }, notificationInbox.Snapshot().Length > 0, "Delete");
+            }, notificationInbox.Snapshot().Any(item => !item.IsWindows), "Delete");
             menu.PlacementTarget = more;
             menu.IsOpen = true;
         };
         NotificationSearch.TextChanged += (_, _) => { if (!resettingNotificationFilters) RefreshNotificationDrawer(); };
         NotificationSource.SelectionChanged += (_, _) => { if (!resettingNotificationFilters) RefreshNotificationDrawer(); };
+        NotificationSort.SelectionChanged += (_, _) => { if (!resettingNotificationFilters) RefreshNotificationDrawer(); };
+        NotificationList.SelectionChanged += (_, _) => { if (notificationSelectedButton is not null) notificationSelectedButton.IsEnabled = NotificationList.SelectedItem is WorkspaceNotification; };
+        WorkspacePicker.EnableActionArrows(NotificationDrawer);
         NotificationSearch.PreviewKeyDown += (_, args) =>
         {
             if (args.Key == Key.Escape && NotificationSearch.Text.Length > 0)
@@ -59,7 +72,11 @@ public partial class MainWindow
                 args.Handled = true;
             }
         };
-        WorkspacePicker.RowMenu(NotificationList, menu => WorkspacePicker.MenuAction(menu, "Copy selected", CopyNotification, NotificationList.SelectedItem is WorkspaceNotification, "Copy"));
+        WorkspacePicker.RowMenu(NotificationList, menu =>
+        {
+            WorkspacePicker.MenuAction(menu, "Copy selected", CopyNotification, NotificationList.SelectedItem is WorkspaceNotification, "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy message only", CopyNotificationBody, NotificationList.SelectedItem is WorkspaceNotification, "Copy");
+        });
         NotificationList.PreviewKeyDown += (_, args) =>
         {
             if (args.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None && NotificationList.SelectedItem is WorkspaceNotification)
@@ -92,7 +109,11 @@ public partial class MainWindow
         NotificationDrawer.Width = ActualWidth > 0 ? Math.Min(390, ActualWidth * 0.35) : 340;
         NotificationDrawer.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         if (open) notificationInbox.MarkRead();
-        else notificationInbox.SetWindows(Array.Empty<WorkspaceNotification>());
+        else
+        {
+            notificationInbox.SetWindows(Array.Empty<WorkspaceNotification>());
+            NotificationFeedback.Text = "";
+        }
         RefreshNotificationDrawer();
         if (open) NotificationSearch.Focus();
         else NotificationButton.Focus();
@@ -117,10 +138,16 @@ public partial class MainWindow
         NotificationButton.Content = notificationInbox.Unread > 0 ? $"Notifications ({notificationInbox.Unread})" : "Notifications";
         var all = notificationInbox.Snapshot();
         bool? source = NotificationSource.SelectedIndex switch { 1 => false, 2 => true, _ => null };
-        var entries = WorkspaceNotificationInbox.Filter(all, NotificationSearch.Text, source);
+        var entries = WorkspaceNotificationInbox.Sort(WorkspaceNotificationInbox.Filter(all, NotificationSearch.Text, source), NotificationSort.SelectedIndex);
         NotificationSummary.Text = all.Length == 0 ? "No notifications in this inbox." :
             $"{entries.Length} of {all.Length} retained · {notificationInbox.Unread} new workspace reminders" +
             (entries.Length == 0 ? " · No matching notifications" : "");
+        NotificationSourcesSummary.Text = $"{all.Count(item => !item.IsWindows)} workspace · {all.Count(item => item.IsWindows)} Windows snapshot";
+        if (notificationReadButton is not null) notificationReadButton.IsEnabled = !readingWindowsNotifications;
+        if (notificationMarkReadButton is not null) notificationMarkReadButton.IsEnabled = notificationInbox.Unread > 0;
+        if (notificationCopyButton is not null) notificationCopyButton.IsEnabled = entries.Length > 0;
+        if (notificationResetButton is not null) notificationResetButton.IsEnabled = NotificationSearch.Text.Length > 0 || NotificationSource.SelectedIndex != 0 || NotificationSort.SelectedIndex != 0;
+        if (notificationDiscardButton is not null) notificationDiscardButton.IsEnabled = readingWindowsNotifications || all.Any(item => item.IsWindows);
         if (!displayedNotifications.SequenceEqual(entries))
         {
             var selected = NotificationList.SelectedItem as WorkspaceNotification;
@@ -128,13 +155,14 @@ public partial class MainWindow
             NotificationList.ItemsSource = entries;
             if (selected is not null && entries.Contains(selected)) NotificationList.SelectedItem = selected;
         }
+        if (notificationSelectedButton is not null) notificationSelectedButton.IsEnabled = NotificationList.SelectedItem is WorkspaceNotification;
     }
 
     /// <summary>Resets the local inbox projection in one operation without deleting entries.</summary>
     private void ResetNotificationFilters()
     {
         resettingNotificationFilters = true;
-        try { NotificationSearch.Clear(); NotificationSource.SelectedIndex = 0; }
+        try { NotificationSearch.Clear(); NotificationSource.SelectedIndex = 0; NotificationSort.SelectedIndex = 0; }
         finally { resettingNotificationFilters = false; }
         RefreshNotificationDrawer();
         NotificationSearch.Focus();
@@ -153,6 +181,13 @@ public partial class MainWindow
         if (NotificationList.SelectedItem is WorkspaceNotification selected)
             WorkspacePicker.CopyText(selected.Heading + Environment.NewLine + selected.Detail + Environment.NewLine + selected.TimeLabel,
                 message => NotificationFeedback.Text = message);
+    }
+
+    /// <summary>Copies only the selected message body, without sender or timestamp.</summary>
+    private void CopyNotificationBody()
+    {
+        if (NotificationList.SelectedItem is WorkspaceNotification selected)
+            WorkspacePicker.CopyText(selected.Detail, message => NotificationFeedback.Text = message);
     }
 
     /// <summary>Reads current Windows notifications only after a user request and system consent; never dismisses them or records their contents on disk.</summary>
@@ -205,6 +240,10 @@ public partial class MainWindow
             if (!closing && generation == notificationDrawerGeneration && NotificationDrawer.Visibility == Visibility.Visible)
                 NotificationFeedback.Text = "Windows notification access unavailable. A supported package and permission may be required. " + exception.Message;
         }
-        finally { readingWindowsNotifications = false; }
+        finally
+        {
+            readingWindowsNotifications = false;
+            if (!closing) RefreshNotificationDrawer();
+        }
     }
 }

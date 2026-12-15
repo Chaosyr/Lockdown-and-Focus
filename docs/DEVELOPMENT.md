@@ -352,3 +352,40 @@ Puzzle pools: all 18 existing curated banks 8→10 (144→180), new suffix pool 
 25. Focus Tools: directional action navigation.
 
 Puzzle families: 57→90; Numerical 15→15, Wordplay 8→15, Ciphers 8→15, Patterns & spatial 9→15, Vocabulary 9→15, Deduction & comprehension 8→15. All old IDs retained; additions allocated sequentially to a least-populated category. The 33-family odd batch is necessary for exact equality. Existing curated banks: 17 × 10→12, symbol patterns 10 rows/9 distinct→13 rows/12 distinct (historical duplicate preserved), suffix 6→8 (186→225 rows; 185→224 distinct question/answer pairs). Six new vocabulary banks start with four entries each, giving 249 rows and 248 distinct curated pairs in total. Paired vocabulary/clues 96→108; each of four existing symbol pools 12→14; assignment characters and objects 12→14 each; markers 9→11; classification groups 10→12, members 10→12 (100→144). Mirror lengths 3–21→3–24; routes 3–15→3–18. New curated banks excluded from old pool growth. Themes 1,248→1,264, eight subdivisions 156→158 each; Amber observatory and Iris archive each cover every subdivision. Minimum of the six foreground/surface contrasts for new themes is 4.98:1; source-level counts, sequential allocation and new color uniqueness checked. Scope: focused puzzle/checkpoint/encore and Focus Tools progress, break settings, resume note and intention surfaces; reviewed shared action navigation, dashboard and notification model. Other workspace surfaces are not comprehensively re-audited. Windows runtime and .NET test execution not verified.
+
+
+### UX tax ledger (workspace settings and notification drawer)
+1. **WorkspacePreferencesWindow:** Copy an individual valid palette hex value with a named action.
+2. **WorkspacePreferencesWindow:** Invalid color tooltips explain the expected format; invalid copy is disabled.
+3. **WorkspacePreferencesWindow:** Revert an individual sizing slider to its accepted value.
+4. **WorkspacePreferencesWindow:** Show whether current settings differ from the accepted draft.
+5. **WorkspacePreferencesWindow:** Disable no-op saved/default color restoration.
+6. **WorkspacePreferencesWindow:** Disable palette export for invalid base color drafts.
+7. **WorkspacePreferencesWindow:** Copy a valid draft palette as JSON without file dialogs.
+8. **WorkspacePreferencesWindow:** Restore saved typography independently of palette and layout.
+9. **WorkspacePreferencesWindow:** Copy the five effective font roles.
+10. **WorkspacePreferencesWindow:** Keep import/export/copy results separate from validation.
+11. **WorkspacePreferencesWindow:** Restore sizing settings without touching notebook settings.
+12. **WorkspacePreferencesWindow:** Restore notebook settings without touching interface sizing.
+13. **WorkspacePreferencesWindow:** Restore saved visual comfort independently.
+14. **WorkspacePreferencesWindow:** Turn off comfort directly without discarding tint/strength.
+15. **WorkspacePreferencesWindow:** Confirm replacing the whole draft with defaults.
+16. **WorkspacePreferencesWindow:** Restore the actual default instruction-size value, not the heading value.
+17. **WorkspacePreferencesWindow:** Show the effective clock-format dependency and retained dormant options.
+18. **MainWindow.Notifications / MainWindow.xaml:** Sort by newest, oldest or sender without mutating inbox contents.
+19. **MainWindow.Notifications:** Expose direct copy-selected action.
+20. **MainWindow.Notifications:** Copy message body alone from the row menu.
+21. **MainWindow.Notifications:** Explicitly discard Windows snapshot and invalidate stale reads.
+22. **WorkspaceNotificationInbox:** Clear local reminders without discarding the Windows snapshot.
+23. **MainWindow.Notifications:** Disable duplicate read requests and unavailable copy/reset/read actions.
+24. **MainWindow.Notifications:** Show separate workspace/Windows source counts.
+25. **MainWindow.Notifications:** Reset source, search and sort as one operation.
+26. **MainWindow.Notifications:** Directional keyboard navigation on drawer actions.
+27. **MainWindow.xaml:** Polite live-region status for inbox and operation feedback.
+28. **MainWindow.Notifications:** Clear stale feedback when hiding the drawer.
+
+Puzzle tax: 90→96, six categories 15→16; new IDs 90–95 are Greatest common divisor, Alphabetical letter sorting, Alternating alphabet shifts, Grid quarter turn, Contextual word sense and Set inclusion chain. Existing curated banks: 18 × 12→14 distinct pairs; suffix 8→10; six vocabulary banks 4→6 (248→298 distinct total across old banks); contextual word sense starts with four, giving 302 distinct curated pairs (303 rows; inherited duplicate preserved). Shared vocabulary/clues 108→116; four original symbol banks 14→16, transpose symbols 9→11, frequency symbols 6→8; people/objects 14→16 each; markers 11→13; classification groups 12→14, members 12→14 (144→196). Mirror route maximum 24→26, grid route maximum 18→20. No existing IDs removed. Themes 1264→1280, four phases 316→320 each, eight subdivisions 158→160 each; two new complete collections Verdigris atlas and Copper tide. Minimum new contrast 4.88:1, no duplicate new RGB tuples. Source inspection: workspace settings, main notification drawer, shared dialog, browser settings menu and workspace finder inventory; no exhaustive runtime audit. Deterministic source-level counts and palette math verified; .NET build, test execution and Windows runtime verification unavailable in this environment.
+
+
+### Full theme-family coverage migration
+The 1,280 explicitly authored presets remain in their original order and retain their colors, names, categories and font roles. 1,234 named families are recognized, merging only explicit category-qualified phase names (including historical daylight/midnight/sunrise/afterglow), not arbitrary phase-like words in distinct names. Fill the 8,592 missing companions deterministically from the first authored palette of each family, preserving its typography and category. All 9,872 names and six-color identities are unique. Each permanent phase has 2,468 presets and each subdivision has 1,234. Independently reproduced color math: every generated variant meets actual luminance classification and all six text/accent contrast checks; minimum 4.6205:1, no color collisions in the current catalogue. The generated layer is materialized once, not checked in as thousands of handwritten literals. The gallery supports exact family browsing from a card or the current draft and maintains 24-card pagination; cache searchable text, contrast and color identity lookup. Authored tax checkpoints still operate only on authored palettes. No new puzzle pass was counted for this follow-up; included with the pending 28-item UX pass and its six puzzle families. Actual .NET build and Windows execution are unverified.

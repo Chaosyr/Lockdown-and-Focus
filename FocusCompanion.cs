@@ -367,7 +367,7 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
     internal WorkspaceTypography EffectiveTypography => FontOverrides.Apply(UseThemeTypography ? Typography : WorkspaceTypography.Default);
 
     /// <summary>Named theme presets with color and font roles; all other settings retain their defaults.</summary>
-    internal static IReadOnlyList<(string Name, string Category, WorkspacePreferences Colors)> Palettes { get; } =
+    private static IReadOnlyList<(string Name, string Category, WorkspacePreferences Colors)> AuthoredPalettes { get; } =
         Array.AsReadOnly(new (string Name, string Category, WorkspacePreferences Colors)[]
         {
             ("Neutral charcoal", "Neutral", Default with { Background = "#202020", Toolbar = "#2A2A2A", Selection = "#3A3A3A", TextColor = "#FFFFFF", Accent = "#ADD8E6", Separator = "#626262" }),
@@ -1637,7 +1637,157 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Iris archive late dawn", "Iris archive", Default with { Background = "#D6C9EA", Toolbar = "#E9DFF7", Selection = "#F4ECFF", TextColor = "#252036", Accent = "#49366A", Separator = "#A596BD", Typography = new WorkspaceTypography("Segoe UI", "Georgia", "Cascadia Mono", "Georgia", "Cascadia Mono") }),
             ("Iris archive late dusk", "Iris archive", Default with { Background = "#514566", Toolbar = "#403550", Selection = "#32283E", TextColor = "#F8F1FF", Accent = "#E9D9FF", Separator = "#A092B7", Typography = new WorkspaceTypography("Candara", "Cambria", "Consolas", "Constantia", "Consolas") }),
             ("Iris archive early dusk", "Iris archive", Default with { Background = "#6D5C85", Toolbar = "#554568", Selection = "#453754", TextColor = "#FFFAFF", Accent = "#F4E7FF", Separator = "#B0A0CB", Typography = new WorkspaceTypography("Segoe UI", "Georgia", "Cascadia Mono", "Georgia", "Cascadia Mono") }),
+            ("Verdigris atlas soft daylight", "Verdigris atlas", Default with { Background = "#E5F1E9", Toolbar = "#F0F8F0", Selection = "#CFE4D9", TextColor = "#19382F", Accent = "#175242", Separator = "#89AFA1", Typography = new WorkspaceTypography("Aptos", "Palatino Linotype", "Cascadia Code", "Constantia", "Cascadia Code") }),
+            ("Verdigris atlas brilliant daylight", "Verdigris atlas", Default with { Background = "#FAFFFC", Toolbar = "#E5F4EC", Selection = "#D2E9DD", TextColor = "#19382F", Accent = "#175242", Separator = "#89AFA1", Typography = new WorkspaceTypography("Corbel", "Garamond", "Lucida Console", "Cambria", "Lucida Console") }),
+            ("Verdigris atlas deep night", "Verdigris atlas", Default with { Background = "#081B17", Toolbar = "#04120E", Selection = "#20362D", TextColor = "#F0FFF5", Accent = "#B0F0CD", Separator = "#658D78", Typography = new WorkspaceTypography("Aptos", "Palatino Linotype", "Cascadia Code", "Constantia", "Cascadia Code") }),
+            ("Verdigris atlas soft night", "Verdigris atlas", Default with { Background = "#14342A", Toolbar = "#10251E", Selection = "#29483B", TextColor = "#F0FFF5", Accent = "#B0F0CD", Separator = "#658D78", Typography = new WorkspaceTypography("Corbel", "Garamond", "Lucida Console", "Cambria", "Lucida Console") }),
+            ("Verdigris atlas early dawn", "Verdigris atlas", Default with { Background = "#91B8A5", Toolbar = "#BDD8C7", Selection = "#D4E9D9", TextColor = "#143327", Accent = "#123D2A", Separator = "#789887", Typography = new WorkspaceTypography("Aptos", "Palatino Linotype", "Cascadia Code", "Constantia", "Cascadia Code") }),
+            ("Verdigris atlas late dawn", "Verdigris atlas", Default with { Background = "#C5DFCA", Toolbar = "#DBEFE0", Selection = "#E9F5EB", TextColor = "#19382F", Accent = "#175242", Separator = "#89AFA1", Typography = new WorkspaceTypography("Corbel", "Garamond", "Lucida Console", "Cambria", "Lucida Console") }),
+            ("Verdigris atlas late dusk", "Verdigris atlas", Default with { Background = "#285748", Toolbar = "#20473A", Selection = "#18382E", TextColor = "#F0FFF5", Accent = "#C8FFE0", Separator = "#739F89", Typography = new WorkspaceTypography("Aptos", "Palatino Linotype", "Cascadia Code", "Constantia", "Cascadia Code") }),
+            ("Verdigris atlas early dusk", "Verdigris atlas", Default with { Background = "#3F6957", Toolbar = "#305243", Selection = "#254337", TextColor = "#F0FFF5", Accent = "#D6FFE6", Separator = "#83AA96", Typography = new WorkspaceTypography("Corbel", "Garamond", "Lucida Console", "Cambria", "Lucida Console") }),
+            ("Copper tide soft daylight", "Copper tide", Default with { Background = "#F4E5DF", Toolbar = "#F9EFEA", Selection = "#ECD4CA", TextColor = "#3D241F", Accent = "#733F31", Separator = "#BB9688", Typography = new WorkspaceTypography("Aptos", "Palatino Linotype", "Cascadia Code", "Constantia", "Cascadia Code") }),
+            ("Copper tide brilliant daylight", "Copper tide", Default with { Background = "#FFFCFA", Toolbar = "#F9EEE8", Selection = "#F0DAD1", TextColor = "#3D241F", Accent = "#733F31", Separator = "#BB9688", Typography = new WorkspaceTypography("Corbel", "Garamond", "Lucida Console", "Cambria", "Lucida Console") }),
+            ("Copper tide deep night", "Copper tide", Default with { Background = "#1C0F0D", Toolbar = "#130807", Selection = "#35211E", TextColor = "#FFF2EC", Accent = "#FFD5C2", Separator = "#98766D", Typography = new WorkspaceTypography("Aptos", "Palatino Linotype", "Cascadia Code", "Constantia", "Cascadia Code") }),
+            ("Copper tide soft night", "Copper tide", Default with { Background = "#39231D", Toolbar = "#271713", Selection = "#4C3028", TextColor = "#FFF2EC", Accent = "#FFD5C2", Separator = "#98766D", Typography = new WorkspaceTypography("Corbel", "Garamond", "Lucida Console", "Cambria", "Lucida Console") }),
+            ("Copper tide early dawn", "Copper tide", Default with { Background = "#C1A295", Toolbar = "#D9BEB2", Selection = "#ECD5CA", TextColor = "#38251E", Accent = "#492B20", Separator = "#AA8A7D", Typography = new WorkspaceTypography("Aptos", "Palatino Linotype", "Cascadia Code", "Constantia", "Cascadia Code") }),
+            ("Copper tide late dawn", "Copper tide", Default with { Background = "#E6C8B7", Toolbar = "#F3DDD0", Selection = "#FAEBDF", TextColor = "#38251E", Accent = "#59382A", Separator = "#AA8A7D", Typography = new WorkspaceTypography("Corbel", "Garamond", "Lucida Console", "Cambria", "Lucida Console") }),
+            ("Copper tide late dusk", "Copper tide", Default with { Background = "#70463B", Toolbar = "#58362D", Selection = "#432A24", TextColor = "#FFF2EC", Accent = "#FFE1CF", Separator = "#AC8477", Typography = new WorkspaceTypography("Aptos", "Palatino Linotype", "Cascadia Code", "Constantia", "Cascadia Code") }),
+            ("Copper tide early dusk", "Copper tide", Default with { Background = "#87594E", Toolbar = "#654139", Selection = "#51332C", TextColor = "#FFFAF6", Accent = "#FFE5D6", Separator = "#BB9285", Typography = new WorkspaceTypography("Corbel", "Garamond", "Lucida Console", "Cambria", "Lucida Console") }),
         });
+
+
+    /// <summary>Explicitly authored presets precede all deterministic phase companions.</summary>
+    internal static int AuthoredPaletteCount => AuthoredPalettes.Count;
+
+    /// <summary>Stable names for the eight actual luminance subdivisions.</summary>
+    private static readonly string[] ThemeVariantSuffixes =
+        { "soft daylight", "brilliant daylight", "deep night", "soft night", "early dawn", "late dawn", "late dusk", "early dusk" };
+
+    private static readonly string[] ThemeVariantPhases =
+        { "Light · Soft daylight", "Light · Brilliant daylight", "Dark · Deep night", "Dark · Soft night",
+          "Twilight dawn · Early dawn", "Twilight dawn · Late dawn", "Twilight dusk · Late dusk", "Twilight dusk · Early dusk" };
+
+    /// <summary>Resolves one exact theme identity. Historical category-qualified phase names remain aliases of their original family.</summary>
+    internal static string ThemeFamilyName(string name, string category)
+    {
+        foreach (string suffix in ThemeVariantSuffixes)
+        {
+            if (name.EndsWith(" · " + suffix, StringComparison.Ordinal))
+                return name[..^(suffix.Length + 3)];
+            if (name == category + " " + suffix) return category;
+        }
+        if (name == category + " daylight" || name == category + " midnight" ||
+            name == category + " sunrise" || name == category + " afterglow") return category;
+        return name;
+    }
+
+    /// <summary>Completes every named family without modifying or reordering authored presets.</summary>
+    internal static IReadOnlyList<(string Name, string Category, WorkspacePreferences Colors)> Palettes { get; } = CompleteThemeFamilies();
+
+    private static readonly Dictionary<(string, string, string, string, string, string), string> PaletteNamesByColor =
+        Palettes.ToDictionary(palette => palette.Colors.PaletteColorKey(), palette => palette.Name);
+
+    /// <summary>Case-insensitive, six-role identity key, independent of presentation settings.</summary>
+    private (string, string, string, string, string, string) PaletteColorKey() =>
+        (Background.ToUpperInvariant(), Toolbar.ToUpperInvariant(), Selection.ToUpperInvariant(),
+         TextColor.ToUpperInvariant(), Accent.ToUpperInvariant(), Separator.ToUpperInvariant());
+
+    /// <summary>Materializes missing companions once, preserving source category and typography. Seed order and color math are stable.</summary>
+    private static IReadOnlyList<(string Name, string Category, WorkspacePreferences Colors)> CompleteThemeFamilies()
+    {
+        var result = AuthoredPalettes.ToList();
+        var colors = result.Select(palette => palette.Colors.PaletteColorKey()).ToHashSet();
+        var names = result.Select(palette => palette.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var group in AuthoredPalettes.Select((palette, index) => (Palette: palette, Index: index))
+            .GroupBy(item => ThemeFamilyName(item.Palette.Name, item.Palette.Category), StringComparer.Ordinal))
+        {
+            var seed = group.First();
+            var occupied = group.Select(item => item.Palette.Colors.PaletteSubphase).ToHashSet(StringComparer.Ordinal);
+            for (int phase = 0; phase < ThemeVariantPhases.Length; phase++)
+            {
+                if (occupied.Contains(ThemeVariantPhases[phase])) continue;
+                string name = group.Key + " · " + ThemeVariantSuffixes[phase];
+                if (!names.Add(name)) throw new InvalidOperationException("Duplicate theme variant name: " + name);
+                WorkspacePreferences? candidate = null;
+                for (int attempt = 0; attempt < 100; attempt++)
+                {
+                    var proposed = CreateThemeVariant(seed.Palette.Colors, seed.Index, phase, attempt);
+                    if (!proposed.IsValid || proposed.PaletteSubphase != ThemeVariantPhases[phase])
+                        throw new InvalidOperationException("Invalid theme variant: " + name);
+                    if (!colors.Add(proposed.PaletteColorKey())) continue;
+                    candidate = proposed;
+                    break;
+                }
+                if (candidate is null) throw new InvalidOperationException("Could not produce unique theme variant: " + name);
+                result.Add((name, seed.Palette.Category, candidate));
+            }
+        }
+        return result.AsReadOnly();
+    }
+
+    /// <summary>Translates a seed palette to six contrast-qualified color roles at the requested luminance subdivision.</summary>
+    private static WorkspacePreferences CreateThemeVariant(WorkspacePreferences seed, int index, int phase, int attempt)
+    {
+        double[][] targets =
+        {
+            new[] { .83, .91, .74, .035, .07, .33 },
+            new[] { .975, .91, .82, .035, .07, .35 },
+            new[] { .006, .003, .030, .91, .70, .24 },
+            new[] { .03, .015, .07, .91, .74, .27 },
+            new[] { .34, .42, .52, .012, .023, .20 },
+            new[] { .60, .68, .75, .025, .06, .30 },
+            new[] { .08, .055, .035, .92, .74, .31 },
+            new[] { .14, .095, .065, .94, .86, .37 }
+        };
+        double[] target = targets[phase];
+        double offset = ((index * 37L + phase * 19 + attempt * 13) % 101 - 50) / 50.0;
+        target[0] += offset * (phase == 2 ? .0007 : phase == 3 ? .004 : .008);
+        target[4] += offset * .009;
+        target[5] += offset * .055;
+        var accent = ThemeRgb.Parse(seed.Accent);
+        return seed with
+        {
+            Background = ThemeRgb.Parse(seed.Background).Blend(accent, .23).AtLuminance(target[0]),
+            Toolbar = ThemeRgb.Parse(seed.Toolbar).Blend(accent, .25).AtLuminance(target[1]),
+            Selection = ThemeRgb.Parse(seed.Selection).Blend(accent, .34).AtLuminance(target[2]),
+            TextColor = ThemeRgb.Parse(seed.TextColor).Blend(accent, .18).AtLuminance(target[3]),
+            Accent = accent.AtLuminance(target[4]),
+            Separator = ThemeRgb.Parse(seed.Separator).Blend(accent, .25).AtLuminance(target[5])
+        };
+    }
+
+    /// <summary>Continuous sRGB interpolation followed by explicit, reproducible channel rounding.</summary>
+    private readonly record struct ThemeRgb(double R, double G, double B)
+    {
+        internal static ThemeRgb Parse(string value) => new(Convert.ToInt32(value.Substring(1, 2), 16),
+            Convert.ToInt32(value.Substring(3, 2), 16), Convert.ToInt32(value.Substring(5, 2), 16));
+
+        internal ThemeRgb Blend(ThemeRgb other, double amount) => new(R + (other.R - R) * amount,
+            G + (other.G - G) * amount, B + (other.B - B) * amount);
+
+        private static double Linear(double value)
+        {
+            double normalized = value / 255;
+            return normalized <= .04045 ? normalized / 12.92 : Math.Pow((normalized + .055) / 1.055, 2.4);
+        }
+
+        private double Brightness => .2126 * Linear(R) + .7152 * Linear(G) + .0722 * Linear(B);
+
+        internal string AtLuminance(double target)
+        {
+            bool brighter = Brightness < target;
+            var end = brighter ? new ThemeRgb(255, 255, 255) : new ThemeRgb(0, 0, 0);
+            double lower = 0, upper = 1;
+            for (int iteration = 0; iteration < 18; iteration++)
+            {
+                double middle = (lower + upper) / 2;
+                if ((Blend(end, middle).Brightness < target) == brighter) lower = middle;
+                else upper = middle;
+            }
+            var value = Blend(end, (lower + upper) / 2);
+            return $"#{(int)Math.Floor(value.R + .5):X2}{(int)Math.Floor(value.G + .5):X2}{(int)Math.Floor(value.B + .5):X2}";
+        }
+    }
 
     /// <summary>Compares the six palette colors without considering unrelated workspace preferences or hex casing.</summary>
     /// <param name="other">Palette to compare with this workspace.</param>
@@ -1652,7 +1802,8 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
 
     /// <summary>Identifies a named preset from its actual colors, rather than persisting a potentially stale preset name.</summary>
     /// <returns>The matching preset name, or null for custom colors.</returns>
-    internal string? PaletteName() => Palettes.FirstOrDefault(palette => MatchesPalette(palette.Colors)).Name;
+    internal string? PaletteName() => new[] { Background, Toolbar, Selection, TextColor, Accent, Separator }.All(IsColor) &&
+        PaletteNamesByColor.TryGetValue(PaletteColorKey(), out string? name) ? name : null;
 
     /// <summary>Tests a preset against the selected category and optional local search text.</summary>
     /// <param name="name">Preset name.</param>

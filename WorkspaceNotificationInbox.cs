@@ -43,6 +43,21 @@ internal sealed class WorkspaceNotificationInbox
         }).ToArray();
     }
 
+    /// <summary>Returns a sorted projection without changing the retained notifications.</summary>
+    internal static WorkspaceNotification[] Sort(IEnumerable<WorkspaceNotification> entries, int order) => order switch
+    {
+        1 => entries.OrderBy(item => item.Time).ToArray(),
+        2 => entries.OrderBy(item => item.Source, StringComparer.OrdinalIgnoreCase).ThenByDescending(item => item.Time).ToArray(),
+        _ => entries.OrderByDescending(item => item.Time).ToArray()
+    };
+
+    /// <summary>Clears workspace reminders while retaining any explicitly read Windows snapshot.</summary>
+    internal void ClearLocal()
+    {
+        local.Clear();
+        Unread = 0;
+    }
+
     internal void MarkRead() => Unread = 0;
     internal void Clear()
     {

@@ -317,7 +317,8 @@
                         <Button DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Close" Content="Hide" Click="Notification_Click" Margin="4,0,0,0"/>
                         <TextBlock Text="Notifications" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     </DockPanel>
-                    <TextBlock x:Name="NotificationSummary" TextWrapping="Wrap" Margin="0,8,0,4"/>
+                    <TextBlock x:Name="NotificationSummary" TextWrapping="Wrap" Margin="0,8,0,4" AutomationProperties.LiveSetting="Polite"/>
+                    <TextBlock x:Name="NotificationSourcesSummary" TextWrapping="Wrap" Margin="0,0,0,4"/>
                     <DockPanel Margin="0,0,0,6">
                         <ComboBox x:Name="NotificationSource" DockPanel.Dock="Right" Width="106" SelectedIndex="0" AutomationProperties.Name="Notification source" Margin="4,0,0,0">
                             <ComboBoxItem Content="All sources"/>
@@ -326,8 +327,13 @@
                         </ComboBox>
                         <TextBox x:Name="NotificationSearch" AutomationProperties.Name="Search notifications" ToolTip="Search sender, title or message. Escape clears search."/>
                     </DockPanel>
+                    <ComboBox x:Name="NotificationSort" SelectedIndex="0" AutomationProperties.Name="Notification sort order" Margin="0,0,0,6">
+                        <ComboBoxItem Content="Newest first"/>
+                        <ComboBoxItem Content="Oldest first"/>
+                        <ComboBoxItem Content="Sender, then newest"/>
+                    </ComboBox>
                     <WrapPanel x:Name="NotificationActions" Margin="0,0,0,6"/>
-                    <TextBlock x:Name="NotificationFeedback" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="NotificationFeedback" TextWrapping="Wrap" Margin="0,0,0,6" AutomationProperties.LiveSetting="Polite"/>
                 </StackPanel>
                 <ListBox x:Name="NotificationList" AutomationProperties.Name="Notification inbox" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True">
                     <ListBox.ItemTemplate>

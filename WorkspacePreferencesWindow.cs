@@ -110,6 +110,11 @@ internal sealed class WorkspacePreferencesWindow : Window
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
         footer.Children.Add(status);
+        var operationStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(operationStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
+        footer.Children.Add(operationStatus);
+        var draftStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 4) };
+        footer.Children.Add(draftStatus);
         var save = new Button { Content = "Save", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         footer.Children.Add(actions);
@@ -135,8 +140,21 @@ internal sealed class WorkspacePreferencesWindow : Window
         {
             var row = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
             var field = new TextBox { Text = value, Width = 110 };
+            System.Windows.Automation.AutomationProperties.SetName(field, label);
+            var copy = new Button { Content = "Copy", Margin = new Thickness(4, 0, 0, 0), ToolTip = "Copy " + label };
+            System.Windows.Automation.AutomationProperties.SetName(copy, "Copy " + label);
+            WorkspaceIcons.SetGlyph(copy, "Copy");
+            copy.Click += (_, _) => WorkspacePicker.CopyText(field.Text, message => operationStatus.Text = message);
+            DockPanel.SetDock(copy, Dock.Right);
+            row.Children.Add(copy);
             var swatch = new Border { Width = 30, Height = 26, Margin = new Thickness(6, 0, 0, 0), BorderBrush = SystemColors.ControlDarkBrush, BorderThickness = new Thickness(1) };
-            void UpdateSwatch() => swatch.Background = WorkspacePreferences.IsColor(field.Text) ? Brush(field.Text) : Brushes.Transparent;
+            void UpdateSwatch()
+            {
+                bool valid = WorkspacePreferences.IsColor(field.Text);
+                swatch.Background = valid ? Brush(field.Text) : Brushes.Transparent;
+                field.ToolTip = valid ? label + ": " + field.Text : "Enter #RRGGBB (six hexadecimal digits).";
+                copy.IsEnabled = valid;
+            }
             field.TextChanged += (_, _) => UpdateSwatch();
             UpdateSwatch();
             DockPanel.SetDock(swatch, Dock.Right);
@@ -216,15 +234,26 @@ internal sealed class WorkspacePreferencesWindow : Window
         var notebook = WorkspaceDialog.Heading("Notebook preferences", "Note", "Adjust source and rendered notes independently of the surrounding workspace.");
 
         var sliders = new List<Slider>();
+        var sliderValues = new Dictionary<Slider, int>();
         Slider AddSlider(string label, int minimum, int maximum, int value, StackPanel? section = null)
         {
             var text = new TextBlock { Text = label + ": " + value, Margin = new Thickness(0, 8, 0, 4) };
             var slider = new Slider { Minimum = minimum, Maximum = maximum, Value = value, TickFrequency = 1, IsSnapToTickEnabled = true };
             slider.ValueChanged += (_, _) => text.Text = label + ": " + (int)slider.Value;
             System.Windows.Automation.AutomationProperties.SetName(slider, label);
+            var line = new DockPanel();
+            var resetValue = new Button { Content = "Revert", ToolTip = $"Restore saved {label}: {value}", IsEnabled = false, Margin = new Thickness(8, 0, 0, 0) };
+            WorkspaceIcons.SetGlyph(resetValue, "Undo");
+            System.Windows.Automation.AutomationProperties.SetName(resetValue, "Revert " + label);
+            resetValue.Click += (_, _) => slider.Value = value;
+            slider.ValueChanged += (_, _) => resetValue.IsEnabled = (int)slider.Value != value;
+            DockPanel.SetDock(resetValue, Dock.Right);
+            line.Children.Add(resetValue);
+            line.Children.Add(slider);
             (section ?? sizes).Children.Add(text);
-            (section ?? sizes).Children.Add(slider);
+            (section ?? sizes).Children.Add(line);
             sliders.Add(slider);
+            sliderValues.Add(slider, value);
             return slider;
         }
         var workspaceZoom = AddSlider("Workspace UI zoom (%)", WorkspacePreferences.MinimumWorkspaceZoom, WorkspacePreferences.MaximumWorkspaceZoom, current.WorkspaceZoom);
@@ -269,15 +298,22 @@ internal sealed class WorkspacePreferencesWindow : Window
         var systemStatus = Toggle("Show system status", current.ShowSystemStatus);
         var emojiPicker = Toggle("Show Emoji and more", current.ShowEmojiPicker);
         var compactStatus = Toggle("Use compact system status button", current.CompactSystemStatus);
+        var clockDraft = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 8) };
+        visibility.Children.Add(clockDraft);
         void UpdateClockControls()
         {
             followWindowsClock.IsEnabled = localSeconds.IsEnabled = localDate.IsEnabled = localClock.IsChecked == true;
             local24.IsEnabled = localClock.IsChecked == true && followWindowsClock.IsChecked != true;
+            clockDraft.Text = localClock.IsChecked != true ? "Local clock hidden; format preferences retained." :
+                followWindowsClock.IsChecked == true ? "Local clock uses Windows regional formatting." :
+                "Local clock uses the explicit " + (local24.IsChecked == true ? "24-hour" : "12-hour") + " format.";
         }
         localClock.Checked += (_, _) => UpdateClockControls();
         localClock.Unchecked += (_, _) => UpdateClockControls();
         followWindowsClock.Checked += (_, _) => UpdateClockControls();
         followWindowsClock.Unchecked += (_, _) => UpdateClockControls();
+        local24.Checked += (_, _) => UpdateClockControls();
+        local24.Unchecked += (_, _) => UpdateClockControls();
         UpdateClockControls();
         void UpdateSystemStatusControls() => compactStatus.IsEnabled = systemStatus.IsChecked == true;
         systemStatus.Checked += (_, _) => UpdateSystemStatusControls();
@@ -378,6 +414,11 @@ internal sealed class WorkspacePreferencesWindow : Window
             comfortStrength.IsEnabled = value.ComfortMode != "Off";
             bool valid = value.IsValid;
             save.IsEnabled = valid;
+            draftStatus.Text = value == (current with { InstructionSize = current.InstructionSize ?? current.HeadingSize }) && (compactNow.IsChecked == true) == compactView ? "No changes to the accepted settings." : "Unsaved draft changes. Save applies them; Cancel discards them.";
+            revertColors.IsEnabled = !value.MatchesPalette(current);
+            defaultColors.IsEnabled = !value.MatchesPalette(WorkspacePreferences.Default);
+            exportTheme.IsEnabled = value.MinimumTextContrast >= 4.5 && colorFields.All(field => WorkspacePreferences.IsColor(field.Text));
+            adoptPresetFonts.IsEnabled = namedDraft;
             if (!valid)
             {
                 status.Text = "Cannot save draft. Use valid #RRGGBB colors with at least 4.5:1 contrast for text and accent on each surface, and valid local font-family names.";
@@ -488,6 +529,17 @@ internal sealed class WorkspacePreferencesWindow : Window
         }
         picker.PaletteChosen += SetTheme;
         keepFonts.Click += (_, _) => SetOverrides(WorkspaceFontOverrides.From(Read().EffectiveTypography));
+        WorkspacePicker.Action(fontActions, "Restore saved typography", "Undo", () =>
+        {
+            themeTypography = current.Typography;
+            useThemeFonts.IsChecked = current.UseThemeTypography;
+            SetOverrides(current.FontOverrides);
+        });
+        WorkspacePicker.Action(fontActions, "Copy effective fonts", "Copy", () =>
+        {
+            var fonts = Read().EffectiveTypography;
+            WorkspacePicker.CopyText($"Interface: {fonts.Interface}\nHeading: {fonts.Heading}\nSource: {fonts.Source}\nProse: {fonts.Prose}\nCode: {fonts.Code}", message => operationStatus.Text = message);
+        });
         resetFonts.Click += (_, _) => SetOverrides(WorkspaceFontOverrides.Empty);
         adoptPresetFonts.Click += (_, _) =>
         {
@@ -514,9 +566,9 @@ internal sealed class WorkspacePreferencesWindow : Window
                 if (palette is not { IsValid: true })
                     throw new FormatException("Invalid palette or insufficient contrast.");
                 SetTheme(palette.Apply(Read()));
-                status.Text += " Imported into draft only. Save to apply.";
+                operationStatus.Text = "Imported into draft only. Save to apply.";
             }
-            catch (Exception exception) { status.Text = "Could not import palette: " + exception.Message; }
+            catch (Exception exception) { operationStatus.Text = "Could not import palette: " + exception.Message; }
         };
         exportTheme.Click += (_, _) =>
         {
@@ -532,9 +584,17 @@ internal sealed class WorkspacePreferencesWindow : Window
             var file = new Microsoft.Win32.SaveFileDialog { Filter = "Palette JSON (*.json)|*.json", FileName = "WorkspacePalette.json", OverwritePrompt = true };
             if (file.ShowDialog(this) != true)
                 return;
-            try { System.IO.File.WriteAllText(file.FileName, System.Text.Json.JsonSerializer.Serialize(palette, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })); status.Text = "Palette exported."; }
-            catch (Exception exception) { status.Text = "Could not export palette: " + exception.Message; }
+            try { System.IO.File.WriteAllText(file.FileName, System.Text.Json.JsonSerializer.Serialize(palette, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })); operationStatus.Text = "Palette exported."; }
+            catch (Exception exception) { operationStatus.Text = "Could not export palette: " + exception.Message; }
         };
+        WorkspacePicker.Action(paletteExchange, "Copy draft palette JSON", "Copy", () =>
+        {
+            var draft = Read();
+            var palette = WorkspacePalette.From(draft with { Typography = draft.EffectiveTypography });
+            if (exportFonts.IsChecked != true) palette = palette with { Typography = null };
+            if (!palette.IsValid) { operationStatus.Text = "Choose a valid palette before copying."; return; }
+            WorkspacePicker.CopyText(System.Text.Json.JsonSerializer.Serialize(palette, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), message => operationStatus.Text = message);
+        });
         revertColors.Click += (sender, args) => SetColors(current);
         defaultColors.Click += (sender, args) => SetColors(WorkspacePreferences.Default);
         autoFit.Checked += (_, _) => { minimumInstruction.IsEnabled = true; UpdatePreview(); };
@@ -552,10 +612,40 @@ internal sealed class WorkspacePreferencesWindow : Window
             check.Checked += (_, _) => UpdatePreview();
             check.Unchecked += (_, _) => UpdatePreview();
         }
+        foreach (var check in new[] { compact, historyDefault, shortcuts, windowsKey, legacyLocal, notebookSpelling })
+        {
+            check.Checked += (_, _) => QueuePreview();
+            check.Unchecked += (_, _) => QueuePreview();
+        }
+        var sizingActions = new WrapPanel();
+        WorkspacePicker.Action(sizingActions, "Restore saved sizing", "Undo", () =>
+        {
+            foreach (var slider in sliders.Where(slider => slider != notebookSize && slider != notebookZoom)) slider.Value = sliderValues[slider];
+            autoFit.IsChecked = current.AutoFitInstructions;
+            UpdatePreview();
+        });
+        sizes.Children.Insert(1, sizingActions);
+        var notebookActions = new WrapPanel();
+        WorkspacePicker.Action(notebookActions, "Restore saved notebook settings", "Undo", () =>
+        {
+            notebookSize.Value = current.NotebookFontSize; notebookZoom.Value = current.NotebookPreviewZoom;
+            notebookSpelling.IsChecked = current.NotebookSpellCheck; plainPreview.IsChecked = current.PlainNotebookPreview;
+            UpdatePreview();
+        });
+        notebook.Children.Add(notebookActions);
+        var comfortActions = new WrapPanel();
+        WorkspacePicker.Action(comfortActions, "Restore saved comfort", "Undo", () =>
+        {
+            comfortMode.SelectedItem = current.ComfortMode; comfortStrength.Value = current.ComfortStrength; tint.Text = current.ComfortTint;
+            UpdatePreview();
+        });
+        WorkspacePicker.Action(comfortActions, "Turn comfort off (draft)", "Close", () => { comfortMode.SelectedItem = "Off"; UpdatePreview(); });
+        comfort.Children.Add(comfortActions);
         var reset = new Button { Content = "Restore all defaults (draft)", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         WorkspaceIcons.SetGlyph(reset, "Undo");
         reset.Click += (_, _) =>
         {
+            if (!FocusDialog.Confirm(this, "Replace the current settings draft with defaults? Accepted settings remain unchanged until Save.", "Restore defaults")) return;
             var value = WorkspacePreferences.Default;
             comfortMode.SelectedItem = value.ComfortMode;
             comfortStrength.Value = value.ComfortStrength;
@@ -563,7 +653,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             SetTheme(value);
             useThemeFonts.IsChecked = value.UseThemeTypography;
             SetOverrides(value.FontOverrides);
-            heading.Value = value.HeadingSize; instructions.Value = value.HeadingSize; toolbarText.Value = value.ToolbarTextSize;
+            heading.Value = value.HeadingSize; instructions.Value = value.InstructionSize ?? value.HeadingSize; toolbarText.Value = value.ToolbarTextSize;
             autoFit.IsChecked = value.AutoFitInstructions; minimumInstruction.Value = value.MinimumInstructionSize;
             icon.Value = value.IconSize; spacing.Value = value.TabSpacing; vertical.Value = value.TabVerticalSpacing;
             details.Value = value.DetailSize; footerSize.Value = value.FooterSize; notebookSize.Value = value.NotebookFontSize; margin.Value = value.ContentMargin;
