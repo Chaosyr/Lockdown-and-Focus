@@ -129,10 +129,14 @@ internal static class WorkspaceDialog
         grid.Children.Add(sample);
         grid.Children.Add(editor);
         Grid.SetRow(editor, 1);
+        bool? previousVisible = null, previousWide = null;
         void Reflow()
         {
             bool visible = showPreview is null || showPreview.IsChecked == true;
             bool wide = visible && grid.ActualWidth >= 840;
+            if (previousVisible == visible && previousWide == wide) return;
+            previousVisible = visible;
+            previousWide = wide;
             sample.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
             grid.ColumnDefinitions[0].Width = new GridLength(wide ? 1.7 : 1, GridUnitType.Star);
             grid.ColumnDefinitions[1].Width = wide ? new GridLength(1, GridUnitType.Star) : new GridLength(0);

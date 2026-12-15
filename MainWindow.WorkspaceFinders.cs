@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Threading;
 
 namespace Lockdown_and_Focus;
 
@@ -27,6 +28,8 @@ public partial class MainWindow
         var list = new ListBox();
         WorkspacePicker.Describe(list, nameof(NotebookPageResult.Title), nameof(NotebookPageResult.Detail));
         Func<bool>? submit = null;
+        CancellationTokenSource? scanCancellation = null;
+        int scanGeneration = 0;
         var query = WorkspacePicker.Search(header, "Page title or source text", list, () => submit?.Invoke() == true);
         var mode = new ComboBox { ItemsSource = new[] { "Page titles", "Markdown source" }, SelectedIndex = 0 };
         System.Windows.Automation.AutomationProperties.SetName(mode, "Notebook search scope");
@@ -36,7 +39,10 @@ public partial class MainWindow
         var tools = new WrapPanel();
         header.Children.Add(tools);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
         header.Children.Add(status);
+        var scanProgress = new ProgressBar { IsIndeterminate = true, Height = 4, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 4, 0, 0) };
+        header.Children.Add(scanProgress);
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         var footer = WorkspaceDialog.Actions();
         NotebookPageResult? selected = null;
@@ -48,56 +54,134 @@ public partial class MainWindow
                 dialog.DialogResult = true;
             }
         });
+        var copyFull = WorkspacePicker.Action(footer, "Copy full page", "Copy", () =>
+        {
+            if (list.SelectedItem is NotebookPageResult result)
+                WorkspacePicker.CopyText(result.Page.Text, message => status.Text = message);
+        });
         var copyMatch = WorkspacePicker.Action(footer, "Copy selected excerpt", "Copy", () =>
         {
             if (list.SelectedItem is not NotebookPageResult match || match.Offset < 0) return;
             try { Clipboard.SetText(match.Page.Title + Environment.NewLine + FocusDashboardTools.MatchExcerpt(match.Page.Text, match.Offset, match.Query.Length)); status.Text = "Excerpt copied."; }
             catch (Exception exception) { status.Text = "Could not copy excerpt: " + exception.Message; }
         });
-        copyMatch.IsEnabled = false;
+        copyMatch.IsEnabled = copyFull.IsEnabled = false;
         WorkspacePicker.Action(footer, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         root.Children.Add(WorkspaceDialog.Surface(list, 4));
-        void Search()
+        void CancelScan()
         {
+            scanGeneration++;
+            scanCancellation?.Cancel();
+            scanCancellation = null;
+            scanProgress.Visibility = Visibility.Collapsed;
+        }
+
+        void Publish(NotebookPageResult[] results, bool focusResults)
+        {
+            var previous = list.SelectedItem as NotebookPageResult;
+            list.ItemsSource = results;
+            list.SelectedItem = previous is null ? null : results.FirstOrDefault(row => row.Page.Id == previous.Page.Id && row.Query == previous.Query);
+            open.IsEnabled = copyFull.IsEnabled = list.SelectedItem is NotebookPageResult;
+            copyMatch.IsEnabled = list.SelectedItem is NotebookPageResult match && match.Offset >= 0;
+            status.Text = results.Length == 0 ? "No matching pages." :
+                $"{results.Length:N0} of {pages.Length:N0} pages" + (mode.SelectedIndex == 1 ? $" · {results.Sum(row => (long)row.Matches):N0} matches" : "");
+            if (focusResults) WorkspacePicker.FocusResults(list);
+        }
+
+        async Task SearchAsync(bool focusResults = false)
+        {
+            CancelScan();
             string text = query.Text;
             bool source = mode.SelectedIndex == 1;
             bool exactCase = matchCase.IsChecked == true;
-            var results = source ? (text.Length == 0 ? Array.Empty<NotebookPageResult>() :
-                pages.Select(page => new NotebookPageResult(page, FocusDashboardTools.PageMatch(page.Text, text, exactCase), text))
-                    .Where(row => row.Offset >= 0).Select(row => row with { Matches = FocusDashboardTools.PageMatchCount(row.Page.Text, text, exactCase) }).ToArray()) :
-                pages.Where(page => FocusCompanion.ResourceSearchMatches(page.Title, text)).Select(page => new NotebookPageResult(page, -1, "")).ToArray();
-            list.ItemsSource = results;
-            list.SelectedIndex = -1;
-            open.IsEnabled = false;
-            status.Text = source && text.Length == 0 ? "Enter literal source text, then choose Search." :
-                results.Length == 0 ? "No matching pages." : $"{results.Length} of {pages.Length} pages";
+            if (!source)
+            {
+                Publish(pages.Where(page => FocusCompanion.ResourceSearchMatches(page.Title, text))
+                    .Select(page => new NotebookPageResult(page, -1, "")).ToArray(), focusResults);
+                return;
+            }
+            if (text.Length == 0)
+            {
+                Publish(Array.Empty<NotebookPageResult>(), false);
+                status.Text = "Enter literal source text, then choose Search.";
+                return;
+            }
+
+            var cancellation = new CancellationTokenSource();
+            scanCancellation = cancellation;
+            int generation = scanGeneration;
+            scanProgress.Visibility = Visibility.Visible;
+            list.ItemsSource = null;
+            open.IsEnabled = copyFull.IsEnabled = copyMatch.IsEnabled = false;
+            status.Text = "Searching notebook source…";
+            try
+            {
+                var results = await Task.Run(() =>
+                {
+                    var matches = new List<NotebookPageResult>();
+                    foreach (var page in pages)
+                    {
+                        cancellation.Token.ThrowIfCancellationRequested();
+                        int offset = FocusDashboardTools.PageMatch(page.Text, text, exactCase);
+                        if (offset >= 0)
+                            matches.Add(new NotebookPageResult(page, offset, text, FocusDashboardTools.PageMatchCount(page.Text, text, exactCase)));
+                    }
+                    return matches.ToArray();
+                }, cancellation.Token);
+                if (generation == scanGeneration && !cancellation.IsCancellationRequested)
+                    Publish(results, focusResults);
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception exception)
+            {
+                if (generation == scanGeneration) status.Text = "Search failed: " + exception.Message;
+            }
+            finally
+            {
+                if (ReferenceEquals(scanCancellation, cancellation))
+                {
+                    scanCancellation = null;
+                    scanProgress.Visibility = Visibility.Collapsed;
+                }
+                cancellation.Dispose();
+            }
         }
+
         void QueryChanged()
         {
+            CancelScan();
             matchCase.IsEnabled = mode.SelectedIndex == 1;
-            if (mode.SelectedIndex == 0) Search();
+            if (mode.SelectedIndex == 0) _ = SearchAsync();
             else
             {
                 list.ItemsSource = null;
-                open.IsEnabled = false;
+                open.IsEnabled = copyFull.IsEnabled = copyMatch.IsEnabled = false;
                 status.Text = "Press Enter or choose Search to scan the current page snapshot.";
             }
         }
         submit = () =>
         {
             if (mode.SelectedIndex != 1) return false;
-            Search();
+            _ = SearchAsync(true);
             return true;
         };
-        WorkspacePicker.Action(tools, "Search", "Search", () => { Search(); WorkspacePicker.FocusResults(list); });
+        WorkspacePicker.Action(tools, "Search", "Search", async () => await SearchAsync(true));
+        WorkspacePicker.Action(tools, "Cancel search", "Close", () =>
+        {
+            if (scanCancellation is null) return;
+            CancelScan();
+            status.Text = "Search cancelled. Change the query or search again.";
+            query.Focus();
+        });
         query.TextChanged += (_, _) => QueryChanged();
         mode.SelectionChanged += (_, _) => QueryChanged();
         matchCase.Checked += (_, _) => QueryChanged();
         matchCase.Unchecked += (_, _) => QueryChanged();
+        dialog.Closed += (_, _) => CancelScan();
         list.SelectionChanged += (_, _) =>
         {
-            open.IsEnabled = list.SelectedItem is NotebookPageResult;
+            open.IsEnabled = copyFull.IsEnabled = list.SelectedItem is NotebookPageResult;
             copyMatch.IsEnabled = list.SelectedItem is NotebookPageResult match && match.Offset >= 0;
         };
         list.PreviewKeyDown += (_, args) =>
@@ -108,6 +192,11 @@ public partial class MainWindow
                 args.Handled = true;
             }
         };
+        list.MouseDoubleClick += (_, args) =>
+        {
+            if (open.IsEnabled && args.OriginalSource is DependencyObject source && ItemsControl.ContainerFromElement(list, source) is ListBoxItem)
+                open.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, open));
+        };
         WorkspacePicker.RowMenu(list, menu =>
         {
             if (list.SelectedItem is not NotebookPageResult result) return;
@@ -116,6 +205,7 @@ public partial class MainWindow
             WorkspacePicker.MenuAction(menu, "Copy page title", () => WorkspacePicker.CopyText(result.Page.Title, message => status.Text = message), glyph: "Copy");
             WorkspacePicker.MenuAction(menu, "Copy full page Markdown", () => WorkspacePicker.CopyText(result.Page.Text, message => status.Text = message), glyph: "Copy");
         });
+        WorkspacePicker.EnableActionArrows(root);
         dialog.Content = root;
         dialog.Loaded += (_, _) => query.Focus();
         QueryChanged();
@@ -154,7 +244,7 @@ public partial class MainWindow
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var header = WorkspaceDialog.Heading("Recently closed websites", "History", "Session-local temporary tabs only. Reopening uses the usual workspace navigation.");
         var list = new ListBox();
-        WorkspacePicker.Describe(list, nameof(ClosedWebsiteChoice.Name), nameof(ClosedWebsiteChoice.Detail));
+        WorkspacePicker.Describe(list, nameof(ClosedWebsiteChoice.Name), nameof(ClosedWebsiteChoice.Detail), nameof(ClosedWebsiteChoice.Detail));
         var search = WorkspacePicker.Search(header, "Search names or addresses", list);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
         header.Children.Add(status);
@@ -174,12 +264,17 @@ public partial class MainWindow
         WorkspacePicker.Action(footer, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         root.Children.Add(WorkspaceDialog.Surface(list, 4));
+        ClosedWebsiteChoice[] displayed = Array.Empty<ClosedWebsiteChoice>();
         void Refresh()
         {
             var previous = list.SelectedItem as ClosedWebsiteChoice;
             var visible = rows.Where(row => FocusCompanion.ResourceSearchMatches(row.Name + " " + row.Detail, search.Text)).ToArray();
-            list.ItemsSource = visible;
-            list.SelectedItem = previous is not null && visible.Contains(previous) ? previous : null;
+            if (!displayed.SequenceEqual(visible))
+            {
+                displayed = visible;
+                list.ItemsSource = visible;
+                list.SelectedItem = previous is not null && visible.Contains(previous) ? previous : null;
+            }
             open.IsEnabled = copy.IsEnabled = list.SelectedItem is ClosedWebsiteChoice;
             status.Text = visible.Length == 0 ? "No matching closed websites." : $"{visible.Length} of {rows.Length} closed websites";
         }
@@ -205,6 +300,7 @@ public partial class MainWindow
             WorkspacePicker.MenuAction(menu, "Copy title and address", () =>
                 WorkspacePicker.CopyText(item.Name + Environment.NewLine + item.Address.AbsoluteUri, message => status.Text = message), glyph: "Copy");
         });
+        WorkspacePicker.EnableActionArrows(root);
         dialog.Content = root;
         dialog.Loaded += (_, _) => search.Focus();
         Refresh();

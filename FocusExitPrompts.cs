@@ -136,7 +136,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
         "Growing differences", "Algebra", "Sum and difference", "Token grouping", "Percentages",
         "Geometric sequence", "Alternating pattern", "Clock arithmetic", "Binary decoding", "Digit reasoning",
         "Grid navigation", "Set overlap", "Ordering logic", "Remainders", "Counting possibilities",
-        "Anagrams", "Reverse words", "Caesar ciphers", "Acrostics", "Hidden words", "Symbol patterns", "Riddles", "Synonyms", "Antonyms", "Word analogies", "Odd one out", "Compound words", "Word ladders", "Spelling", "Deductive ordering", "Logical conclusions", "Truth and lies", "Spatial orientation", "Reading comprehension", "Semantic connections", "Atbash cipher", "Mirror directions", "Rail fence cipher", "Missing grid tile"
+        "Anagrams", "Reverse words", "Caesar ciphers", "Acrostics", "Hidden words", "Symbol patterns", "Riddles", "Synonyms", "Antonyms", "Word analogies", "Odd one out", "Compound words", "Word ladders", "Spelling", "Deductive ordering", "Logical conclusions", "Truth and lies", "Spatial orientation", "Reading comprehension", "Semantic connections", "Atbash cipher", "Mirror directions", "Rail fence cipher", "Missing grid tile", "Morse decoding", "Object assignment"
     });
 
     /// <summary>Original family count before the recurring two-family tax.</summary>
@@ -147,7 +147,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
     {
         "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical",
         "Wordplay", "Wordplay", "Ciphers", "Wordplay", "Wordplay", "Patterns & spatial", "Wordplay", "Vocabulary", "Vocabulary", "Vocabulary", "Vocabulary", "Wordplay", "Wordplay",
-        "Vocabulary", "Deduction & comprehension", "Deduction & comprehension", "Deduction & comprehension", "Patterns & spatial", "Deduction & comprehension", "Wordplay", "Ciphers", "Patterns & spatial", "Ciphers", "Patterns & spatial"
+        "Vocabulary", "Deduction & comprehension", "Deduction & comprehension", "Deduction & comprehension", "Patterns & spatial", "Deduction & comprehension", "Wordplay", "Ciphers", "Patterns & spatial", "Ciphers", "Patterns & spatial", "Ciphers", "Deduction & comprehension"
     });
 
     /// <summary>Broad category, independent of the existing family label.</summary>
@@ -199,7 +199,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
     {
         if (family >= 15)
             return GenerateNonNumeric(random, family);
-        int a = random.Next(6, 36), b = random.Next(3, 17), c = random.Next(2, 10);
+        int a = random.Next(6, 51), b = random.Next(3, 21), c = random.Next(2, 13);
         switch (family)
         {
             case 0:
@@ -249,7 +249,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                 return new($"Convert binary {Convert.ToString(number, 2)} into decimal.",
                     number, "Binary places are powers of two, starting with 1 on the right.", $"Add the powers of two represented by the 1 digits to get {number}.");
             case 9:
-                int digits = (a % 9 + 1) * 100 + (b % 10) * 10 + c;
+                int digits = (a % 9 + 1) * 100 + (b % 10) * 10 + c % 10;
                 int digitSum = digits / 100 + digits / 10 % 10 + digits % 10;
                 return new($"Add all three digits of {digits}. What is their sum?",
                     digitSum, "Separate the hundreds, tens and ones.", $"{digits / 100} + {digits / 10 % 10} + {digits % 10} = {digitSum}.");
@@ -480,6 +480,27 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     "Complete the grid. Each row is the preceding row shifted one tile to the left; each column uses every tile once.\n\n" + grid,
                     gridAnswer, "Look at the complete row above or below the missing tile.", $"The missing tile is {gridAnswer}; every row and column contains each symbol once.")
                     { Choices = Array.AsReadOnly(pattern) });
+            case 39:
+                string morseWord = words[random.Next(words.Length)];
+                string[] morse = { ".-", "-...", "-.-.", "-..", ".", "..-.", "--.", "....", "..", ".---", "-.-", ".-..", "--",
+                    "-.", "---", ".--.", "--.-", ".-.", "...", "-", "..-", "...-", ".--", "-..-", "-.--", "--.." };
+                string message = string.Join(" / ", morseWord.Select(letter => morse[letter - 'A']));
+                string key = string.Join("   ", morseWord.Distinct().OrderBy(letter => letter).Select(letter => $"{letter}={morse[letter - 'A']}"));
+                return new($"Decode the Morse letters (separated by /):\n{message}\n\nReference: {key}",
+                    morseWord, "Match each group of dots and dashes to its letter in the reference.", $"Reading the groups in order gives {morseWord}.");
+            case 40:
+                string[] people = { "Ari", "Bea", "Cy", "Dee", "Eli", "Fay" };
+                string[] objects = { "lantern", "book", "compass", "scarf", "pencil", "key" };
+                random.Shuffle(people.AsSpan());
+                random.Shuffle(objects.AsSpan());
+                string[] given = objects.Take(3).ToArray();
+                string[] offered = given.Append("Cannot determine").ToArray();
+                return WithShuffledChoices(random, new FocusExitPuzzleSpec(
+                    $"{people[0]}, {people[1]} and {people[2]} each have exactly one different object: {given[0]}, {given[1]} or {given[2]}. " +
+                    $"{people[0]} has neither the {given[1]} nor the {given[2]}. {people[1]} does not have the {given[2]}. What does {people[2]} have?",
+                    given[2], "Determine the first person's object, then eliminate it from the other two possibilities.",
+                    $"{people[0]} has the {given[0]}, leaving the {given[1]} for {people[1]} and the {given[2]} for {people[2]}.")
+                    { Choices = offered });
             default:
                 throw new ArgumentOutOfRangeException(nameof(family));
         }

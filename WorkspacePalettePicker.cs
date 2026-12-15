@@ -172,7 +172,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
             args.Handled = true;
         };
         Unloaded += (_, _) => searchDelay.Stop();
-        Loaded += (_, _) => Filter();
+        Loaded += (_, _) => Filter(preservePage: true);
         categories.SelectionChanged += (_, _) => Filter();
         appearance.SelectionChanged += (_, _) => Filter();
         order.SelectionChanged += (_, _) => Filter();
@@ -279,7 +279,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
     }
 
     /// <summary>Filters catalogue data, not hundreds of live controls. The accepted draft is unchanged.</summary>
-    private void Filter()
+    private void Filter(bool preservePage = false)
     {
         if (updatingFilters) return;
         searchDelay.Stop();
@@ -289,7 +289,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
             WorkspacePreferences.PaletteVisible(palette.Name, palette.Category, category, search.Text) &&
             palette.Colors.MatchesAppearance(appearanceFilter) &&
             (favoritesOnly.IsChecked != true || favorites.Contains(palette.Name)));
-        filtered = (order.SelectedIndex switch
+        var next = (order.SelectedIndex switch
         {
             1 => matches.OrderBy(palette => palette.Name, StringComparer.OrdinalIgnoreCase),
             2 => matches.OrderBy(palette => palette.Colors.PaletteBrightness).ThenBy(palette => palette.Name, StringComparer.OrdinalIgnoreCase),
@@ -298,7 +298,9 @@ internal sealed class WorkspacePalettePicker : StackPanel
             5 => matches.Reverse(),
             _ => matches
         }).ToArray();
-        page = 0;
+        if (preservePage && filtered.SequenceEqual(next)) return;
+        filtered = next;
+        if (!preservePage) page = 0;
         RenderPage();
     }
 
