@@ -55,6 +55,7 @@ public partial class MainWindow : Window
     private NotebookMarkup.TextCounts notebookTotalCounts;
     /// <summary>Preferred sidebar width for this workspace instance, in device-independent pixels.</summary>
     private double notebookWidth = 340;
+    private bool restoreNotebookOnTool;
     /// <summary>Pointer coordinate in the stationary workspace grid at the beginning of a divider drag.</summary>
     private double notebookDragOrigin;
     /// <summary>Actual sidebar width before the current divider drag.</summary>
@@ -257,7 +258,7 @@ public partial class MainWindow : Window
         QuickStepButton.Visibility = workspacePreferences.ShowNextAction && activeTask is not null && nextStep >= 0 ? Visibility.Visible : Visibility.Collapsed;
         QuickStepButton.ToolTip = nextStep >= 0 ? companion.Steps[nextStep].Text : null;
         UndoStepButton.Visibility = workspacePreferences.ShowNextAction && activeTask is not null && undoStepIndex >= 0 ? Visibility.Visible : Visibility.Collapsed;
-        ParkThoughtButton.Visibility = workspacePreferences.ShowQuickCapture && activeTask is not null ? Visibility.Visible : Visibility.Collapsed;
+        ParkThoughtButton.Visibility = workspacePreferences.ShowQuickCapture && NotebookAvailable(MainContentFrame.Content) ? Visibility.Visible : Visibility.Collapsed;
         ParkDistractionButton.Visibility = workspacePreferences.ShowQuickCapture && activeTask is not null ? Visibility.Visible : Visibility.Collapsed;
         ParkThoughtButton.Content = NotebookPanel.Visibility == Visibility.Visible ? "Hide notebook" : "Notebook…";
         ParkThoughtButton.ToolTip = "Open or hide the task work notebook beside your current tool. Distractions are stored separately.";
@@ -469,7 +470,7 @@ public partial class MainWindow : Window
             nextLabel.Text = string.IsNullOrWhiteSpace(next) ? "Next action: not set (optional)" : "Next action: " + next;
             nextLabel.Visibility = objective.Visibility = workspacePreferences.ShowNextAction ? Visibility.Visible : Visibility.Collapsed;
             objective.Content = string.IsNullOrWhiteSpace(progress.NextAction) ? "Set next action…" : "Edit next action…";
-            quickNotebook.Visibility = workspacePreferences.ShowQuickCapture ? Visibility.Visible : Visibility.Collapsed;
+            quickNotebook.Visibility = Visibility.Collapsed;
             UpdateDashboardResume(resume);
             intentionText.Text = IntentionSummary();
             milestoneLabel.Text = milestones.Summary(progress, companion);
@@ -497,7 +498,7 @@ public partial class MainWindow : Window
                 : breaks.Due is TimeSpan due ? (due <= elapsed ? "Break suggested · take one whenever useful" : $"Next suggested break in {Math.Ceiling((due - elapsed).TotalMinutes)} min")
                 : "Break reminders off · breaks remain available";
             parking.Content = string.IsNullOrWhiteSpace(companion.Parked) ? "Parking lot…" : "Review parked thoughts…";
-            capture.Visibility = workspacePreferences.ShowQuickCapture ? Visibility.Visible : Visibility.Collapsed;
+            capture.Visibility = Visibility.Collapsed;
             checkInLabel.Text = nextCheckIn is TimeSpan deadline ? (breaks.Started is not null ? "Check-in paused during break" : deadline <= elapsed ? "Check-in due" : $"Next check-in in {Math.Ceiling((deadline - elapsed).TotalMinutes)} min") : "Check-ins off";
             instructions.Text = Personalize(activeTask?.Instructions ?? "");
         };
@@ -924,7 +925,7 @@ public partial class MainWindow : Window
             step.ToolTip = index >= 0 ? companion.Steps[index].Text : null;
             undo.Visibility = workspacePreferences.ShowNextAction && undoStepIndex >= 0 ? Visibility.Visible : Visibility.Collapsed;
             pause.Content = onBreak ? "Resume work" : "Take a break";
-            park.Visibility = workspacePreferences.ShowQuickCapture ? Visibility.Visible : Visibility.Collapsed;
+            park.Visibility = Visibility.Collapsed;
             bool due = !onBreak && nextCheckIn is TimeSpan deadline && elapsed >= deadline && !progress.IsComplete;
             reminder.Text = due ? "Gentle check-in: is your next action still useful?" :
                 onBreak && nextCheckIn is not null ? "Check-in reminder paused during break." :
@@ -1364,27 +1365,38 @@ public partial class MainWindow : Window
         RefreshSessionIndicators();
     }
 
+    /// <summary>Whether the current view is a resource tool that can host the work notebook.</summary>
+    private bool NotebookAvailable(object? view) => activeTask is not null && !closing && view is not null &&
+        tabs.Values.Any(entry => ReferenceEquals(entry.View, view));
+
     /// <summary>Captures a thought without changing the active tool.</summary>
     private void ParkThought_Click(object sender, RoutedEventArgs e)
     {
-        if (activeTask is null || closing)
+        if (!NotebookAvailable(MainContentFrame.Content))
             return;
         if (NotebookPanel.Visibility == Visibility.Visible)
         {
             if (taskCheckpointPending)
                 SaveTaskCheckpoint();
+            restoreNotebookOnTool = false;
             HideNotebook();
         }
         else
         {
-            SynchronizeNotebook();
-            NotebookPanel.Visibility = Visibility.Visible;
-            NotebookSplitter.Visibility = Visibility.Visible;
-            ResizeNotebook(notebookWidth);
-            ApplyNotebookPaneLayout();
+            OpenNotebook();
             RestoreNotebookSelection();
         }
         RefreshSessionIndicators();
+    }
+
+    /// <summary>Opens the retained notebook without moving focus away from a resource during a view switch.</summary>
+    private void OpenNotebook()
+    {
+        SynchronizeNotebook();
+        NotebookPanel.Visibility = Visibility.Visible;
+        NotebookSplitter.Visibility = Visibility.Visible;
+        ResizeNotebook(notebookWidth);
+        ApplyNotebookPaneLayout();
     }
 
     /// <summary>Resizes the sidebar within a bounded share of the available content width.</summary>
@@ -3132,7 +3144,17 @@ public partial class MainWindow : Window
             Status.Text = "Could not release the embedded application. Use Release to desktop to retry before switching tabs.";
             return;
         }
+        if (!NotebookAvailable(view) && NotebookPanel.Visibility == Visibility.Visible)
+        {
+            restoreNotebookOnTool = true;
+            HideNotebook();
+        }
         MainContentFrame.Content = view;
+        if (NotebookAvailable(view) && restoreNotebookOnTool)
+        {
+            restoreNotebookOnTool = false;
+            OpenNotebook();
+        }
         if (view is UserControl tool && tabs.Values.Any(entry => ReferenceEquals(entry.View, tool)))
         {
             retainedResumeButton = tabs.Values.First(entry => ReferenceEquals(entry.View, tool)).Button;
@@ -3403,6 +3425,7 @@ public partial class MainWindow : Window
         savedWorkspaceSignature = null;
         workspaceRetentionError = null;
         notebookSaveTimer.Stop();
+        restoreNotebookOnTool = false;
         HideNotebook();
         synchronizingNotebook = true;
         try

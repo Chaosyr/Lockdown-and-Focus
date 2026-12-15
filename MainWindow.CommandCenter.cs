@@ -57,7 +57,8 @@ public partial class MainWindow
             }, CanStart);
         Add("Cancel or dismiss sprint", "Timers", "Clear optional interval", () => { sprint.Clear(); RefreshSessionIndicators(); }, () => sprint.Deadline is not null);
         Add("Break and check-in settings", "Timers", "Edit reminders", () => OpenFocusTools(FocusToolsPage.BreaksAndHistory));
-        Add("Notebook sidebar", "Notes", "Show or hide work notes", () => ParkThought_Click(this, new RoutedEventArgs()));
+        if (NotebookAvailable(MainContentFrame.Content))
+            Add("Notebook sidebar", "Notes", "Show or hide work notes", () => ParkThought_Click(this, new RoutedEventArgs()));
         Add("Find notebook pages", "Notes", "Search page titles or literal Markdown content", ShowNotebookPageFinder);
         Add("Add notebook note", "Notes", "Append to active page", () => CaptureThought(false));
         Add("Park distraction", "Notes", "Capture a later item", () => CaptureThought(true));
