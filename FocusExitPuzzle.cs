@@ -14,9 +14,9 @@ internal sealed class FocusExitPuzzle : UserControl
         var body = new StackPanel();
         body.Children.Add(new TextBlock { Text = string.IsNullOrEmpty(puzzle.Group) ? puzzle.Category : puzzle.Group + " · " + puzzle.Category, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
         var question = new TextBlock { Text = puzzle.Question, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold };
-        var answer = new TextBox { MinHeight = 32, Margin = new Thickness(0, 4, 0, 8) };
+        var answer = new TextBox { MinHeight = 32, UndoLimit = -1, Margin = new Thickness(0, 4, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetName(answer, "Puzzle answer");
-        var choices = new ListBox { ItemsSource = puzzle.Choices, Margin = new Thickness(0, 4, 0, 8), MinHeight = 80, MaxHeight = 320 };
+        var choices = new ListBox { ItemsSource = puzzle.Choices, Margin = new Thickness(0, 4, 0, 8), MinHeight = 48, MaxHeight = 320 };
         WorkspaceDialog.WrapList(choices);
         System.Windows.Automation.AutomationProperties.SetName(choices, "Puzzle answer choices");
         void FocusAnswer()
@@ -34,6 +34,9 @@ internal sealed class FocusExitPuzzle : UserControl
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
         var hint = new TextBlock { Text = "Hints are available immediately. Take as much or as little time as you like.", TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(hint, System.Windows.Automation.AutomationLiveSetting.Polite);
+        var copyStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(copyStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         var puzzleActions = new WrapPanel();
         var footer = WorkspaceDialog.Actions();
         var proceed = WorkspacePicker.Action(footer, "Skip puzzle & continue", "Check", verify);
@@ -42,6 +45,7 @@ internal sealed class FocusExitPuzzle : UserControl
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
         bool finished = false;
         bool hintRevealed = false;
+        Button? checkButton = null, hintButton = null, solutionButton = null, clearButton = null;
 
         void RevealHint()
         {
@@ -49,6 +53,7 @@ internal sealed class FocusExitPuzzle : UserControl
                 return;
             hintRevealed = true;
             hint.Text = "Hint: " + puzzle.Hint;
+            if (hintButton is not null) hintButton.IsEnabled = false;
             timer.Stop();
         }
 
@@ -60,6 +65,10 @@ internal sealed class FocusExitPuzzle : UserControl
             timer.Stop();
             feedback.Text = message;
             hint.Text = status;
+            answer.IsReadOnly = true;
+            choices.IsEnabled = false;
+            foreach (Button? action in new[] { checkButton, hintButton, solutionButton, clearButton })
+                if (action is not null) action.IsEnabled = false;
             proceed.Content = "Continue to verification";
             proceed.Focus();
         }
@@ -91,17 +100,29 @@ internal sealed class FocusExitPuzzle : UserControl
         Control response = puzzle.IsChoice ? choices : answer;
         body.Children.Add(new Label { Content = puzzle.IsChoice ? "Choose your answer" : puzzle.IsNumeric ? "Your answer (whole number)" : "Your answer (text)", Target = response });
         body.Children.Add(response);
-        WorkspacePicker.Action(puzzleActions, "Check answer", "Check", Check);
-        WorkspacePicker.Action(puzzleActions, "Reveal hint", "List", RevealHint);
-        WorkspacePicker.Action(puzzleActions, "Show solution", "Info", () =>
+        checkButton = WorkspacePicker.Action(puzzleActions, "Check answer", "Check", Check);
+        hintButton = WorkspacePicker.Action(puzzleActions, "Reveal hint", "List", RevealHint);
+        solutionButton = WorkspacePicker.Action(puzzleActions, "Show solution", "Info", () =>
         {
             if (!finished)
                 Finish($"Answer: {puzzle.Answer}. {puzzle.Explanation}", "Solution revealed.");
         });
+        clearButton = WorkspacePicker.Action(puzzleActions, "Clear answer", "Close", () =>
+        {
+            if (finished) return;
+            answer.Clear();
+            choices.SelectedIndex = -1;
+            feedback.Text = "";
+            FocusAnswer();
+        });
+        WorkspacePicker.Action(puzzleActions, "Copy question", "Copy", () => WorkspacePicker.CopyText(puzzle.Question, message => copyStatus.Text = message));
         body.Children.Add(puzzleActions);
+        body.Children.Add(copyStatus);
         body.Children.Add(feedback);
         body.Children.Add(hint);
         body.Children.Add(new TextBlock { Text = "You can continue immediately without answering. Emergency exit is also independent.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
+        answer.TextChanged += (_, _) => { if (!finished) feedback.Text = ""; };
+        choices.SelectionChanged += (_, _) => { if (!finished) feedback.Text = ""; };
         response.PreviewKeyDown += (_, args) =>
         {
             if (args.Key != Key.Enter || Keyboard.Modifiers != ModifierKeys.None)
@@ -116,7 +137,7 @@ internal sealed class FocusExitPuzzle : UserControl
         {
             if (!finished && !hintRevealed)
                 timer.Start();
-            FocusAnswer();
+            if (finished) proceed.Focus(); else FocusAnswer();
         };
         Unloaded += (_, _) => timer.Stop();
     }

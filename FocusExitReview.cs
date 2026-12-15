@@ -33,6 +33,12 @@ internal sealed class FocusExitReview : UserControl
         if (companion.Steps.Length > 0)
             summary += $"\nChecklist: {companion.CompletedSteps}/{companion.Steps.Length} completed";
         panel.Children.Add(new TextBlock { Text = summary, TextWrapping = TextWrapping.Wrap });
+        var summaryStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(summaryStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
+        var summaryActions = new WrapPanel();
+        WorkspacePicker.Action(summaryActions, "Copy checkpoint summary", "Copy", () => WorkspacePicker.CopyText(task + Environment.NewLine + summary, message => summaryStatus.Text = message));
+        panel.Children.Add(summaryActions);
+        panel.Children.Add(summaryStatus);
 
         var remaining = companion.Steps.Where(step => !step.Completed).Select(step => step.Text).Take(4).ToArray();
         if (remaining.Length > 0)
@@ -52,7 +58,7 @@ internal sealed class FocusExitReview : UserControl
         if (!string.IsNullOrWhiteSpace(companion.DefinitionOfDone))
             plan.Add("Your definition of done: " + companion.DefinitionOfDone);
         if (plan.Count > 0)
-            panel.Children.Add(new Expander { Header = "Your intention & stopping point (optional)",
+            panel.Children.Add(new Expander { Header = "Your intention & stopping point (optional)", IsExpanded = true,
                 Content = new TextBlock { Text = string.Join("\n\n", plan), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) },
                 Margin = new Thickness(0, 8, 0, 4) });
         string objective = string.IsNullOrWhiteSpace(progress.NextAction) ? remaining.FirstOrDefault() ?? "" : progress.NextAction;
@@ -100,7 +106,13 @@ internal sealed class FocusExitReview : UserControl
             try { store.SaveHandoff(task, note.Text); status.Text = "Resume note saved locally."; }
             catch (Exception exception) { status.Text = "Could not save note: " + exception.Message; }
         };
-        panel.Children.Add(save);
+        var noteActions = new WrapPanel();
+        noteActions.Children.Add(save);
+        string suggestedNote = note.Text;
+        WorkspacePicker.Action(noteActions, "Restore suggested note", "Undo", () => { note.Text = suggestedNote; note.Focus(); });
+        WorkspacePicker.Action(noteActions, "Copy draft note", "Copy", () => WorkspacePicker.CopyText(note.Text, message => status.Text = message));
+        panel.Children.Add(noteActions);
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
         if (!string.IsNullOrWhiteSpace(companion.Parked))
         {
             var copy = new Button { Content = "Copy parked thoughts", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
@@ -129,6 +141,7 @@ internal sealed class FocusExitReview : UserControl
         actions.Children.Add(next);
         actions.Children.Add(urgent);
         Content = WorkspaceDialog.Form(WorkspaceDialog.Heading("Before you go", "Exit", "Review your checkpoint or continue directly."), panel, actions);
+        WorkspacePicker.EnableActionArrows(this);
         Loaded += (_, _) => back.Focus();
     }
 }

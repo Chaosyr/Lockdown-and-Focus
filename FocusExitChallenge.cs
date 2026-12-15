@@ -46,6 +46,7 @@ internal sealed class FocusExitChallenge : UserControl
         WorkspacePicker.Action(actions, "Return to task", "Back", resume).IsCancel = true;
         WorkspacePicker.Action(actions, "Emergency exit…", "Exit", emergency);
         Content = WorkspaceDialog.Form(WorkspaceDialog.Heading("One more thing?", "Note", "A voluntary encore before leaving."), body, actions);
+        WorkspacePicker.EnableActionArrows(this);
         Loaded += (_, _) => skip.Focus();
     }
 }

@@ -408,7 +408,7 @@ var generatedPuzzles = Enumerable.Range(0, 300).Select(seed => FocusExitPuzzleSp
 Check(generatedPuzzles.Select(puzzle => puzzle.Question).Distinct().Count() > 60 &&
     generatedPuzzles.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
         puzzle.Hint.Length > 0), "generated session puzzles and answer verification");
-Check(FocusExitPuzzleSpec.Families.Count >= 57 && FocusExitPuzzleSpec.Families.Distinct().Count() == FocusExitPuzzleSpec.Families.Count &&
+Check(FocusExitPuzzleSpec.Families.Count >= 90 && FocusExitPuzzleSpec.Families.Distinct().Count() == FocusExitPuzzleSpec.Families.Count &&
     FocusExitPuzzleSpec.TaxIsBalanced() && FocusExitPuzzleSpec.BalanceTaxPaid(), "distinct puzzle families and least-populated category tax batches");
 for (int family = 0; family < FocusExitPuzzleSpec.Families.Count; family++)
 {
@@ -424,7 +424,7 @@ Check(FocusProgress.TryCreate("units", "2147483647", "1000001", "", 0, out var l
     largeGoal.Target == int.MaxValue && largeGoal.Completed == 1000001 &&
     !FocusProgress.TryCreate("units", "2147483648", "1", "", 0, out _), "progress uses actual integer range");
 Check(FocusExitPuzzleSpec.Groups.Sum(group => group.Count()) == FocusExitPuzzleSpec.Families.Count &&
-    FocusExitPuzzleSpec.Groups.Count >= 6, "category catalogue covers every family");
+    FocusExitPuzzleSpec.Groups.Count >= 6 && FocusExitPuzzleSpec.FamilyGroups.Take(90).GroupBy(group => group).Count() == 6 && FocusExitPuzzleSpec.FamilyGroups.Take(90).GroupBy(group => group).All(group => group.Count() == 15), "exact six-category balance at equalization checkpoint");
 var variationRandom = new Random(1729);
 foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39, 40, 41, 42, 43, 45, 46, 48, 49, 50, 51, 52, 54, 55, 56 }))
 {
@@ -436,10 +436,15 @@ foreach (int family in Enumerable.Range(18, 17).Append(47))
     var poolRandom = new Random(7919 + family);
     var observed = Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family))
         .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count();
-    Check(observed >= 10, "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
+    Check(observed >= 12, "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
 }
 var suffixRandom = new Random(3571);
-Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 6, "suffix initial curated pool");
+Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 8, "expanded suffix curated pool");
+foreach (int family in Enumerable.Range(57, 33))
+{
+    var diversity = new Random(9901 + family);
+    Check(Enumerable.Range(0, 512).Select(_ => FocusExitPuzzleSpec.Generate(diversity, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() >= 4, "equalization family diversity: " + FocusExitPuzzleSpec.Families[family]);
+}
 var categoryRandom = new Random(8021);
 var categorySamples = Enumerable.Range(0, 6000).Select(_ => FocusExitPuzzleSpec.Generate(categoryRandom).Group).GroupBy(group => group).ToArray();
 Check(categorySamples.Length == FocusExitPuzzleSpec.Groups.Count && categorySamples.All(group => Math.Abs(group.Count() - 6000.0 / categorySamples.Length) < 250), "category-first random distribution");
@@ -1018,6 +1023,7 @@ var balancingTax = WorkspacePreferences.Palettes.Skip(336).Take(14).ToArray();
 var fourWayEqualization = WorkspacePreferences.Palettes.Skip(602).Take(166).ToArray();
 var taxedPalettes = WorkspacePreferences.Palettes.Skip(350).Take(252).Concat(WorkspacePreferences.Palettes.Skip(768).Take(480)).ToArray();
 var subdivisionTax = WorkspacePreferences.Palettes.Skip(1248).ToArray();
+Check(subdivisionTax.Length >= 16 && subdivisionTax.Take(16).GroupBy(palette => palette.Category).Count() == 2 && subdivisionTax.Take(16).GroupBy(palette => palette.Category).All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8), "two complete eight-subdivision theme collections");
 Check(subdivisionTax.Length % 16 == 0 && subdivisionTax.Chunk(16).All(batch => batch.GroupBy(item => item.Colors.PaletteSubphase).Count() == 8 && batch.GroupBy(item => item.Colors.PaletteSubphase).All(group => group.Count() == 2) && batch.All(item => item.Colors.IsValid)), "post-migration sixteen-theme tax batches");
 Check(fourWayEqualization.Length == 166 && fourWayEqualization.Count(item => item.Colors.PalettePhase == "Twilight dawn") == 83 &&
     fourWayEqualization.Count(item => item.Colors.PalettePhase == "Twilight dusk") == 83 && fourWayEqualization.All(item => item.Colors.IsValid), "owner-authorized four-way equalization");

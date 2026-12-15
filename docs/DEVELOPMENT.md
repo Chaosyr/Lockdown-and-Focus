@@ -322,3 +322,33 @@ Theme tax: Citrus enamel, Glacier glass and Botanical ink are new cross-phase co
 Theme taxonomy checkpoint: permanent phases remain 312 each; eight nested subdivisions have 156 each. Fixed relative luminance boundaries: Light .93756, Dark .01111, Twilight dawn .4885, Twilight dusk .10163. These split current phase ranges into visibly brighter and deeper halves, retain original phase identifiers, and are not recalculated when filtering or adding presets. New cross-phase collections Lapis vellum, Rosewood porcelain and Pearl citrine each contain four presets. Future batches must be divisible by eight (minimum 12, thus normally 16) to keep subdivisions equal, or explicitly equalize a new taxonomy in the same commit. Historical 12-theme batches and this 12-theme migration remain intact.
 
 Puzzle pools: all 18 existing curated banks 8→10 (144→180), new suffix pool adds 6 (186 total); shared vocabulary/clues 84→96; both symbol pools 10→12; characters and objects 10→12; markers 7→9; classification groups and members 8→10, 64→100 total. Mirror lengths 3–18→3–21 and grid routes 3–12→3–15. Four new families: suffix meaning, tile edge rotation, alphabetical neighbours, mirror row completion. Category gap 8→7. The arrow direction set is a fixed semantic alphabet, not a content pool.
+
+
+### UX tax ledger (exact puzzle equalization and focus tools)
+1. Puzzle: clear a mistaken submission directly.
+2. Puzzle: copy question without solution; separate clipboard status.
+3. Puzzle: clear stale error when editing the response.
+4. Puzzle: disable completed answer actions and keep Continue focused on reload.
+5. Puzzle: polite live regions for hints and clipboard feedback.
+6. Puzzle: reduce empty minimum height of short choice lists.
+7. Puzzle: unlimited undo for typed answers.
+8. Checkpoint: copy recorded session summary.
+9. Checkpoint: expose intention and stopping point without expanding manually.
+10. Checkpoint: restore suggested resume note.
+11. Checkpoint: copy note draft independently of save.
+12. Checkpoint: directional action navigation.
+13. Encore: directional action navigation.
+14. Focus Tools: restore saved numerical goal fields as a group.
+15. Break preferences: preview effective draft interval and duration.
+16. Break preferences: restore saved settings independently.
+17. Task defaults: reject negative target before save.
+18. Task defaults: confirm destructive removal.
+19. Resume note: restore last loaded or saved draft.
+20. Resume note: copy draft without saving.
+21. Resume note: confirm saved-note deletion.
+22. Resume note: polite accessibility live status.
+23. Intention: restore saved plan fields together.
+24. Intention: copy draft plan.
+25. Focus Tools: directional action navigation.
+
+Puzzle families: 57→90; Numerical 15→15, Wordplay 8→15, Ciphers 8→15, Patterns & spatial 9→15, Vocabulary 9→15, Deduction & comprehension 8→15. All old IDs retained; additions allocated sequentially to a least-populated category. The 33-family odd batch is necessary for exact equality. Existing curated banks: 17 × 10→12, symbol patterns 10 rows/9 distinct→13 rows/12 distinct (historical duplicate preserved), suffix 6→8 (186→225 rows; 185→224 distinct question/answer pairs). Six new vocabulary banks start with four entries each, giving 249 rows and 248 distinct curated pairs in total. Paired vocabulary/clues 96→108; each of four existing symbol pools 12→14; assignment characters and objects 12→14 each; markers 9→11; classification groups 10→12, members 10→12 (100→144). Mirror lengths 3–21→3–24; routes 3–15→3–18. New curated banks excluded from old pool growth. Themes 1,248→1,264, eight subdivisions 156→158 each; Amber observatory and Iris archive each cover every subdivision. Minimum of the six foreground/surface contrasts for new themes is 4.98:1; source-level counts, sequential allocation and new color uniqueness checked. Scope: focused puzzle/checkpoint/encore and Focus Tools progress, break settings, resume note and intention surfaces; reviewed shared action navigation, dashboard and notification model. Other workspace surfaces are not comprehensively re-audited. Windows runtime and .NET test execution not verified.

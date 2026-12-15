@@ -80,6 +80,7 @@ internal sealed class FocusProgressWindow : Window
         resetCount.Click += (_, _) => completed.Text = "0";
         countActions.Children.Add(resetCount);
         panel.Children.Add(countActions);
+        var resetGoal = WorkspacePicker.Action(countActions, "Restore saved goal", "Undo", () => { unit.Text = current.Unit; target.Text = current.Target.ToString(); completed.Text = current.Completed.ToString(); });
         var bar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 8, Margin = new Thickness(0, 4, 0, 4) };
         WorkspaceDashboard.Accent(bar);
         var barLabel = new TextBlock { Margin = new Thickness(0, 0, 0, 8), TextWrapping = TextWrapping.Wrap };
@@ -90,6 +91,7 @@ internal sealed class FocusProgressWindow : Window
             increment.IsEnabled = valid && count < int.MaxValue;
             bool validTarget = int.TryParse(target.Text, out int goal) && goal is >= 0 and <= int.MaxValue;
             resetCount.IsEnabled = !valid || count > 0;
+            resetGoal.IsEnabled = unit.Text != current.Unit || target.Text != current.Target.ToString() || completed.Text != current.Completed.ToString();
             if (!valid || !validTarget)
             {
                 bar.Value = 0;
@@ -304,6 +306,18 @@ internal sealed class FocusProgressWindow : Window
         options.Children.Add(work);
         options.Children.Add(new Label { Content = "Suggested break duration", Target = length });
         options.Children.Add(length);
+        var breakSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
+        void UpdateBreakDraft()
+        {
+            breakSummary.Text = work.SelectedIndex <= 0 ? "No automatic break suggestion in this draft." : $"Draft: suggest a break after {workIntervals[work.SelectedIndex]} minutes of work, for {(length.SelectedIndex >= 0 ? breakIntervals[length.SelectedIndex] : 5)} minutes.";
+        }
+        work.SelectionChanged += (_, _) => UpdateBreakDraft();
+        length.SelectionChanged += (_, _) => UpdateBreakDraft();
+        UpdateBreakDraft();
+        options.Children.Add(breakSummary);
+        var restoreBreak = new WrapPanel();
+        WorkspacePicker.Action(restoreBreak, "Restore saved break preferences", "Undo", () => { work.SelectedIndex = Array.IndexOf(workIntervals, companion.WorkMinutes); length.SelectedIndex = Array.IndexOf(breakIntervals, companion.BreakMinutes); });
+        options.Children.Add(restoreBreak);
         options.Children.Add(WorkspaceDialog.Heading("Local history & reusable defaults", "History"));
         var history = new CheckBox { Content = new TextBlock { Text = "Record this session locally (autosave)", TextWrapping = TextWrapping.Wrap }, IsChecked = companion.RecordHistory, Margin = new Thickness(0, 16, 0, 8) };
         options.Children.Add(history);
@@ -313,7 +327,7 @@ internal sealed class FocusProgressWindow : Window
         WorkspaceIcons.SetGlyph(savePreset, "Save");
         savePreset.Click += (_, _) =>
         {
-            if (!int.TryParse(target.Text, out int goal))
+            if (!int.TryParse(target.Text, out int goal) || goal < 0)
             {
                 presetStatus.Text = "Enter a valid target in Progress.";
                 return;
@@ -330,6 +344,7 @@ internal sealed class FocusProgressWindow : Window
         WorkspaceIcons.SetGlyph(clearPreset, "Close");
         clearPreset.Click += (_, _) =>
         {
+            if (!FocusDialog.Confirm(this, "Remove saved reusable defaults for this task? Your current checkpoint will not change.", "Remove saved defaults")) return;
             try { store.DeletePreset(task); presetStatus.Text = "Defaults removed."; }
             catch (Exception exception) { presetStatus.Text = exception.Message; }
         };
@@ -346,6 +361,11 @@ internal sealed class FocusProgressWindow : Window
         catch (Exception exception) { handoffStatus.Text = exception.Message; }
         handoffPanel.Children.Add(new Label { Content = "Resume note for next session", Target = handoffText });
         handoffPanel.Children.Add(handoffText);
+        string originalHandoff = handoffText.Text;
+        var handoffActions = new WrapPanel();
+        WorkspacePicker.Action(handoffActions, "Restore loaded note", "Undo", () => { handoffText.Text = originalHandoff; handoffText.Focus(); });
+        WorkspacePicker.Action(handoffActions, "Copy note draft", "Copy", () => WorkspacePicker.CopyText(handoffText.Text, message => handoffStatus.Text = message));
+        handoffPanel.Children.Add(handoffActions);
         var useNext = new Button { Content = "Use current next action", Margin = new Thickness(0, 0, 0, 4) };
         WorkspaceIcons.SetGlyph(useNext, "Copy");
         useNext.Click += (_, _) => handoffText.Text = next.Text;
@@ -354,7 +374,7 @@ internal sealed class FocusProgressWindow : Window
         WorkspaceIcons.SetGlyph(saveHandoff, "Save");
         saveHandoff.Click += (_, _) =>
         {
-            try { store.SaveHandoff(task, handoffText.Text); handoffStatus.Text = "Saved for the next session."; }
+            try { store.SaveHandoff(task, handoffText.Text); originalHandoff = handoffText.Text; handoffStatus.Text = "Saved for the next session."; }
             catch (Exception exception) { handoffStatus.Text = exception.Message; }
         };
         handoffPanel.Children.Add(saveHandoff);
@@ -362,10 +382,12 @@ internal sealed class FocusProgressWindow : Window
         WorkspaceIcons.SetGlyph(deleteHandoff, "Close");
         deleteHandoff.Click += (_, _) =>
         {
-            try { store.DeleteHandoff(task); handoffText.Clear(); handoffStatus.Text = "Resume note deleted."; }
+            if (!FocusDialog.Confirm(this, "Delete the saved resume note? This also clears the current note draft.", "Delete resume note")) return;
+            try { store.DeleteHandoff(task); originalHandoff = ""; handoffText.Clear(); handoffStatus.Text = "Resume note deleted."; }
             catch (Exception exception) { handoffStatus.Text = exception.Message; }
         };
         handoffPanel.Children.Add(deleteHandoff);
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(handoffStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         handoffPanel.Children.Add(handoffStatus);
         tabs.Items.Add(WorkspaceDialog.Page("Resume note", "Note", handoffPanel));
 
@@ -379,6 +401,12 @@ internal sealed class FocusProgressWindow : Window
         intentionPanel.Children.Add(new Label { Content = "What would be a satisfactory stopping point?", Target = definition });
         intentionPanel.Children.Add(definition);
         intentionPanel.Children.Add(new TextBlock { Text = "Example: Finish the current draft and mark sources for review. Clear either field and save to remove it.", TextWrapping = TextWrapping.Wrap });
+        var planCopyStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var planActions = new WrapPanel();
+        WorkspacePicker.Action(planActions, "Restore saved intention and stopping point", "Undo", () => { intention.Text = companion.Intention; definition.Text = companion.DefinitionOfDone; });
+        WorkspacePicker.Action(planActions, "Copy plan draft", "Copy", () => WorkspacePicker.CopyText(intention.Text + Environment.NewLine + Environment.NewLine + definition.Text, message => planCopyStatus.Text = message));
+        intentionPanel.Children.Add(planActions);
+        intentionPanel.Children.Add(planCopyStatus);
         tabs.Items.Add(WorkspaceDialog.Page("Intention & done", "Focus", intentionPanel));
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
@@ -424,6 +452,7 @@ internal sealed class FocusProgressWindow : Window
         footer.Children.Add(actions);
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         root.Children.Add(tabs);
+        WorkspacePicker.EnableActionArrows(root);
         Content = root;
         tabs.SelectedIndex = (int)page;
         if (page == FocusToolsPage.ParkingLot) Loaded += (_, _) => notes.Focus();
