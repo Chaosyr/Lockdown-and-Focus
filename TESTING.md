@@ -85,7 +85,7 @@ Test these first using disposable work and a harmless app.
 - [ ] Build both configurations with WPF markup compilation; verify Manage tabs and Application catalogue clear/reset filters after controls are initialized, and Find actions → Open URL invokes the ordinary address prompt. Check that clearing filters preserves surviving selection and no nullable warnings occur in these dialogs.
 
 - [ ] Catalogue relevance, executable sorting and Enter on selected verified path, running-window sorts and selection retention, task-editor instruction/tool search and sort without modifying saved order, keyboard return to task search.
-- [ ] Theme phase filters (including combined Twilight), minimum contrast and highest-contrast/newest sort, base/adjusted contrast, invalid color draft and the balanced 506-theme catalogue.
+- [ ] Theme phase filters (including combined Twilight), minimum contrast and highest-contrast/newest sort, base/adjusted contrast, invalid color draft and the balanced 518-theme catalogue.
 
 - [ ] Browser: start/stop/reload, overlapping navigation IDs, blocked protocol, failed startup, failed navigation, zoom boundaries/reset and native zoom changes, mute synchronization, clipboard success/failure. Verify page state, ad rules and recovery are unchanged.
 - [ ] Desktop application: narrow and wide recovery action wrapping, collapsed controls, copy path and diagnostics while an error is visible; no change to native hosting or release.
@@ -146,7 +146,7 @@ Test these first using disposable work and a harmless app.
 - [ ] Task home, Focus desk and Configuration at 1920×1080, 640 DIP and either side of 920-DIP breakpoint; reflow preserves controls/state. Long objectives/instructions, empty/many resources, wrapping, scrolling, no clipping. Check dashboard duplicate controls return on ordinary tool views.
 - [ ] Compact/Full across startup, Configuration, dashboards and tools; current toggle versus saved new-session default; Save/Cancel/reset; no session or embedding reset. Long status/next-action tooltip; footer at largest font and narrow width retains emergency access. Goal-only/checklist-only/both/empty progress strip.
 - [ ] All settings and Focus Tools tabs via direct entry points; responsive live preview above/below 840 DIP, resize without draft loss, high DPI, small work area, focus, Escape, Save/Cancel, validation. Shared dialog surfaces and native pickers/confirmations remain accessible.
-- [ ] All 506 palette tiles across bounded 24-card pages, twenty categories, mixed-case search, category+query, zero results, Clear filters, keyboard navigation. Hidden selected tile still retains draft. Existing preset recognized by six RGB values, custom edits recognized, invalid/low contrast rejected, reset colors only/revert preserve typography/behavior, full reset, restart persistence.
+- [ ] All 518 palette tiles across bounded 24-card pages, twenty categories, mixed-case search, category+query, zero results, Clear filters, keyboard navigation. Hidden selected tile still retains draft. Existing preset recognized by six RGB values, custom edits recognized, invalid/low contrast rejected, reset colors only/revert preserve typography/behavior, full reset, restart persistence.
 - [ ] Researcher 21 entries (S01–S19, Mega Project and Appendices); exact six-role mapping; no changes to original source colours.
 - [ ] Windows high contrast, palette inheritance, text/icon contrast, native Fluent controls, custom sizes and adaptive instructions: short text at configured size, long text fits to minimum then wraps, auto-fit off, minimum above compact cap, DPI changes. Code-rendered previews are not WPF runtime evidence.
 
@@ -315,3 +315,5 @@ Owner supplied a Rider Release build log using SDK 11.0.100-rc.3 targeting .NET 
 - [ ] Shared form sizing: short and long forms, nested prompts, 75/100/125% zoom, narrow windows and DPI. Verify natural height, work-area ceiling, pinned feedback/actions, resize, focus and cancellation. Long pickers and large settings editors retain bounded scrolling.
 
 - [ ] Session plan: first/returning/new series, cancel, empty fields, checkpoint failure, retained notes and progress, timer after acceptance.
+
+- [ ] Notebook controls and footer support directional button focus; Left/Right/Home/End navigate visible resource tabs without activating them. Verify keyboard, zoom, retained state and no implicit tool activation.

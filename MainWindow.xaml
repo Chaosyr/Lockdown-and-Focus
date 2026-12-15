@@ -389,7 +389,7 @@
                             <CheckBox x:Name="NotebookPlainPreview" Content="Plain preview fonts" Click="NotebookPlainPreview_Click" Margin="0,0,8,4"
                                       FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Use Segoe UI and Consolas for rendered notes only; retain your theme and source font."/>
                         </WrapPanel>
-                        <Expander x:Name="NotebookFormattingTools" Header="Formatting &amp; spelling tools" IsExpanded="False" Margin="0,0,0,6" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}">
+                        <Expander x:Name="NotebookFormattingTools" Header="Formatting &amp; spelling tools" ToolTip="Use arrow keys between buttons, Enter or Space to format, and Tab to leave the toolbar." IsExpanded="False" Margin="0,0,0,6" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}">
                             <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="0,4,0,0">
                                 <TextBlock Text="Inline formatting" FontWeight="SemiBold" Margin="0,3,0,3"/>

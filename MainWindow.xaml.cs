@@ -139,7 +139,24 @@ public partial class MainWindow : Window
         SizeChanged += (_, e) => { if (e.WidthChanged) { ApplyPinnedLayout(); ApplyResponsiveFooter(); } };
         toolbarScroll = new ToolbarHorizontalScroll(this, TaskToolbarScroll);
         InitializeNotebookWorkspace();
-        WorkspacePicker.EnableActionArrows(NotebookFormattingTools);
+        WorkspacePicker.EnableActionArrows(NotebookPanel);
+        WorkspacePicker.EnableActionArrows(WorkspaceFooter);
+        TaskToolbarScroll.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Handled || Keyboard.Modifiers != ModifierKeys.None ||
+                args.Key is not (Key.Left or Key.Right or Key.Home or Key.End)) return;
+            var shown = WhitelistIcons.Children.OfType<Button>().Where(button => button.IsVisible && button.IsEnabled).ToArray();
+            int current = Array.FindIndex(shown, button => button.IsKeyboardFocusWithin);
+            if (current < 0) return;
+            int next = args.Key switch
+            {
+                Key.Home => 0, Key.End => shown.Length - 1,
+                Key.Left => Math.Max(0, current - 1), _ => Math.Min(shown.Length - 1, current + 1)
+            };
+            shown[next].Focus();
+            shown[next].BringIntoView();
+            args.Handled = true;
+        };
         notebookSaveTimer.Tick += (_, _) =>
         {
             notebookSaveTimer.Stop();
