@@ -124,49 +124,41 @@ public partial class MainWindow
         if (activeTask is null || closing || sender is not Button button)
             return;
         var menu = new ContextMenu { PlacementTarget = button };
-        MenuItem? group = null;
-        void Group(string title, string glyph)
-        {
-            group = new MenuItem { Header = title };
-            WorkspaceIcons.SetGlyph(group, glyph);
-            menu.Items.Add(group);
-        }
-        void Add(string title, Action action, bool enabled = true)
-        {
-            var item = new MenuItem { Header = title, IsEnabled = enabled };
-            WorkspaceIcons.SetGlyph(item, WorkspaceIcons.ForLabel(title));
-            item.Click += (_, _) => { if (!closing && activeTask is not null) action(); };
-            if (group is null) menu.Items.Add(item); else group.Items.Add(item);
-        }
+        Guid captured = focusSessionId;
+        ItemsControl group = menu;
+        void Group(string title, string glyph) => group = WorkspacePicker.MenuGroup(menu, title, glyph);
+        void Add(string title, Action action, bool enabled = true) =>
+            WorkspacePicker.MenuAction(group, title, () => { if (!closing && activeTask is not null && captured == focusSessionId) action(); }, enabled);
         Add("Find notebook pages…", ShowNotebookPageFinder);
         Add("New page…", () => EditNotebookPageName(false));
         Add("Copy active page Markdown", CopyActiveNotebookMarkdown);
+        Add("Find and replace…", ShowNotebookReplace);
+        menu.Items.Add(new Separator());
         Group("Manage page", "Note");
         Add("Duplicate active page…", DuplicateNotebookPage);
         Add("Rename active page…", () => EditNotebookPageName(true), ActiveNotebookPageId != Guid.Empty);
         Add("Delete active page…", DeleteNotebookPage, ActiveNotebookPageId != Guid.Empty);
-        menu.Items.Add(new Separator());
-        Group("Editing and reference", "Edit");
-        Add("Find and replace…", ShowNotebookReplace);
+        Group("Reference", "Edit");
         Add("Bookmarks…", ShowNotebookBookmarks);
         Add("Personal dictionary…", ShowPersonalDictionary);
         Group("Pane layout", "Expand");
         Add(notebookLayout.SideBySide ? "Stack editor panes" : "Side-by-side editor panes", ToggleNotebookOrientation);
         Add(notebookLayout.DockLeft ? "Dock notebook right" : "Dock notebook left", ToggleNotebookDock);
         Add(splitNotebook ? "Close second page" : "Split notebook pages", ToggleNotebookSplit, splitNotebook || companion.NotebookPages.Length > 0);
+        group.Items.Add(new Separator());
+        Add("Reset sidebar dimensions", ResetDimensions);
         Group("Backup, export and history", "Save");
         Add("Export this page (.md)…", ExportNotebookPage);
         Add("Backup all notebook pages…", ExportNotebookBackup);
         Add("Import notebook backup…", ImportNotebookBackup);
         Add("Revision history…", ShowNotebookRevisions);
-        Group("Layout reset", "Refresh");
-        Add("Reset sidebar dimensions", () =>
+        void ResetDimensions()
         {
             PersistNotebookLayout(new NotebookLayoutPreferences(SyncScroll: notebookLayout.SyncScroll) { DockLeft = notebookLayout.DockLeft, SideBySide = notebookLayout.SideBySide });
             notebookWidth = notebookLayout.Width;
             ResizeNotebook(notebookWidth);
             NotebookMode_Click(this, new RoutedEventArgs());
-        });
+        }
         menu.IsOpen = true;
     }
 
@@ -611,26 +603,17 @@ public partial class MainWindow
         if (activeTask is null || closing)
             return;
         var menu = new ContextMenu { PlacementTarget = MoreFocusButton };
-        MenuItem? section = null;
-        void Group(string title)
-        {
-            section = new MenuItem { Header = title };
-            menu.Items.Add(section);
-        }
-        void Add(string title, Action action, bool enabled = true)
-        {
-            var item = new MenuItem { Header = title, IsEnabled = enabled };
-            item.Click += (_, _) => { if (!closing && activeTask is not null) action(); };
-            if (section is null) menu.Items.Add(item);
-            else section.Items.Add(item);
-        }
+        Guid captured = focusSessionId;
+        ItemsControl section = menu;
+        void Group(string title, string glyph) => section = WorkspacePicker.MenuGroup(menu, title, glyph);
+        void Add(string title, Action action, bool enabled = true) =>
+            WorkspacePicker.MenuAction(section, title, () => { if (!closing && activeTask is not null && captured == focusSessionId) action(); }, enabled);
         Add("Find actions… (Ctrl+Shift+F2)", ShowCommandCenter);
         Add("Find notebook pages…", ShowNotebookPageFinder);
         Add("Previous tool", () => PreviousTool_Click(this, new RoutedEventArgs()), PreviousTool() is not null);
         Add("Park distraction…", () => ParkDistraction_Click(this, new RoutedEventArgs()), workspacePreferences.ShowQuickCapture);
-        Add("Correct progress (−1)", () => AdjustQuickProgress(-1), progress.Target > 0 && progress.Completed > 0);
         menu.Items.Add(new Separator());
-        Group("Focus interval");
+        Group("Focus interval", "Clock");
         Add("Custom focus interval…", ShowCustomSprint, breaks.Started is null);
         foreach (int minutes in new[] { 5, 15, 25, 45, 60 })
         {
@@ -641,23 +624,39 @@ public partial class MainWindow
                     RefreshSessionIndicators();
             }, breaks.Started is null && sprint.Deadline is null);
         }
-        Group("Planning");
+        Group("Planning and progress", "Focus");
+        Add("Set next action…", () => EditNextAction_Click(this, new RoutedEventArgs()));
+        Add("Edit goal…", () => OpenFocusTools(FocusToolsPage.Progress));
+        Add("Checklist…", () => OpenFocusTools(FocusToolsPage.Checklist));
+        Add("Correct progress (−1)", () => AdjustQuickProgress(-1), progress.Target > 0 && progress.Completed > 0);
+        section.Items.Add(new Separator());
         Add("Focus block queue…", ShowFocusBlocks);
         Add("Pace calculator…", ShowFocusPace);
         Add("Reset & checkpoint…", ShowFocusCheckpoint);
-        Group("Sound & reminders");
+        Group("Sound & reminders", "Volume");
+        Add("Break and check-in settings…", () => OpenFocusTools(FocusToolsPage.BreaksAndHistory));
         Add("Soundscape mixer…", ShowAmbientMixer);
         Add("Show / hide media controls", ToggleMediaStrip);
         Add("Spoken focus reminders…", ShowReminderSpeech);
-        Group("Notes & session");
+        Group("Notes & session", "Note");
+        Add("Parking lot…", () => OpenFocusTools(FocusToolsPage.ParkingLot));
+        Add("Resume note…", () => OpenFocusTools(FocusToolsPage.ResumeNote));
         Add("Session timeline…", ShowSessionTimeline);
         Add("Session scratchpad…", ShowScratchpad);
-        Group("Workspace");
+        Group("Tabs and resources", "List");
+        Add("Manage tabs…", () => ShowTabManager());
         Add("Reopen closed page", ReopenClosedWebsite, closedWebsites.Count > 0);
         Add("Recently closed websites…", ShowRecentlyClosed, closedWebsites.Count > 0);
-        Add("Workspace layout…", ShowLayoutProfiles);
         Add("Resource groups…", ShowResourceGroups);
+        Group("Workspace appearance", "Appearance");
+        Add("Workspace layout…", ShowLayoutProfiles);
         Add("Task theme…", ShowTaskPalette);
+        Add("Visibility settings…", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Visibility));
+        Group("Desktop utilities", "Settings");
+        Add("Quick settings…", ShowQuickSettings);
+        Add("Calendar…", ShowLocalCalendar);
+        Add("Notifications", ToggleNotificationDrawer);
+        Add("Emoji and more…", ShowEmojiPicker);
         menu.IsOpen = true;
     }
 }

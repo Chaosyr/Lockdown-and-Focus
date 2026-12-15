@@ -17,7 +17,7 @@ Lockdown and Focus is a voluntary commitment device: it gives you a reason to pa
 | Desktop applications | Launch or select compatible windows and choose among four presentation modes. |
 | Task checkpoints | Retain goals, checklist ticks, next actions, definitions of done and independent parked thoughts across sessions. |
 | Writer's notebook | Multiple uncapped Markdown pages, opt-in formatted editing, split views, counts, local mixed-English spelling, bookmarks, find/replace, incremental autosaves, unlimited retained revisions and portable backups. |
-| Appearance | Browse 900 themes (225 dark, 225 light, 225 twilight dawn, 225 twilight dusk) in sortable 24-card pages, including 21 Researcher palettes, with optional five-role typography, personal overrides, task palettes, favorites and theme exchange; optional workspace reading tint and blue-light reduction. |
+| Appearance | Browse 912 themes (228 dark, 228 light, 228 twilight dawn, 228 twilight dusk) in sortable 24-card pages, including 21 Researcher palettes, with optional five-role typography, personal overrides, task palettes, favorites and theme exchange; optional workspace reading tint and blue-light reduction. |
 | Session tools | Voluntary breaks, contextual exit reflection, distraction parking, scratchpad, eleven account-free recorded downloads, a CC0 vinyl import, seven factory soundscapes, saved mixes, channel/master controls, session-local mixer drafts, Windows media-session controls, custom local audio, optional Windows TTS reminders and opt-in session history. |
 | Workspace | Searchable tab manager with independent view and visibility filters, bulk hide/show, retained tab order, widths, groups, pinned resources and restorable addresses; explicit URL entry, reopening and layout profiles. |
 
@@ -133,3 +133,5 @@ The header notification button opens an explicitly invoked local drawer for volu
 Browser toolbar offers a global built-in Block ads checkbox and Dark settings with adjustable brightness, contrast, sepia, grayscale and tab-local site overrides.
 
 The embedded browser also offers independent reading accessibility, explicit persistent origin profiles, light-mode adjustments and local-hour appearance scheduling.
+
+Tools & actions groups session utilities; tab context menus group organization and copying; the notification drawer supports local search and source filtering.

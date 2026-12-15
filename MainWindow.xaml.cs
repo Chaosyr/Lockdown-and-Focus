@@ -2640,15 +2640,16 @@ public partial class MainWindow : Window
             Guid captured = focusSessionId;
             bool Current() => !closing && activeTask is not null && captured == focusSessionId &&
                 WhitelistIcons.Children.Contains(button) && retainedTabs.ContainsKey(button);
+            ItemsControl section = menu;
+            void Group(string title, string glyph) => section = WorkspacePicker.MenuGroup(menu, title, glyph);
             void Add(string label, Action action, bool enabled = true)
             {
-                var item = new MenuItem { Header = label, IsEnabled = enabled };
-                item.Click += (_, _) => { if (Current()) action(); };
-                menu.Items.Add(item);
+                WorkspacePicker.MenuAction(section, label, () => { if (Current()) action(); }, enabled);
             }
             menu.Items.Add(new MenuItem { Header = System.Windows.Automation.AutomationProperties.GetName(button), IsEnabled = false });
             menu.Items.Add(new Separator());
             var entry = TabEntries().FirstOrDefault(item => ReferenceEquals(item.Button, button));
+            Add("Open / switch to resource", () => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, button)));
             Add("Close tab…", () =>
             {
                 if (!Current()) return;
@@ -2669,7 +2670,7 @@ public partial class MainWindow : Window
                 descriptor.Pinned || retainedTabs.Values.Count(item => item.Pinned) < RetainedWorkspaceTab.MaximumPins);
             Add(descriptor.Hidden ? "Show in toolbar" : "Hide from toolbar", () => SetResourceVisibility(new[] { button }, !descriptor.Hidden));
             menu.Items.Add(new Separator());
-            Add("Open / switch to resource", () => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, button)));
+            Group("Copy resource information", "Copy");
             Add("Copy resource name", () => WorkspacePicker.CopyText(entry?.Name ?? descriptor.VisibleName, message => Status.Text = message));
             Add("Copy resource target", () => WorkspacePicker.CopyText(entry?.Detail ?? descriptor.Target, message => Status.Text = message));
             var browser = tabs.Values.FirstOrDefault(item => ReferenceEquals(item.Button, button)).View as Browser;
@@ -2678,7 +2679,7 @@ public partial class MainWindow : Window
                 Add("Copy current page URL", () => WorkspacePicker.CopyText(browser.RetainedAddress, message => Status.Text = message),
                     WebsiteCitation.TryAddress(browser.RetainedAddress, out _));
             }
-            menu.Items.Add(new Separator());
+            Group("Organize and rename", "Edit");
             Add(string.IsNullOrWhiteSpace(descriptor.Group) ? "Add to group…" : "Change group…", () =>
             {
                 var all = TabEntries();
@@ -2698,7 +2699,7 @@ public partial class MainWindow : Window
                 SaveRetainedTabs();
             }, !string.IsNullOrWhiteSpace(descriptor.DisplayName));
             Add("Reset tab width", () => { ApplyTabWidth(button, null); SaveRetainedTabs(); }, !double.IsNaN(button.Width));
-            menu.Items.Add(new Separator());
+            section.Items.Add(new Separator());
             var shown = WhitelistIcons.Children.OfType<Button>().Where(item => item.Visibility == Visibility.Visible).ToArray();
             int index = Array.IndexOf(shown, button);
             void MoveVisible(int direction)
@@ -2710,6 +2711,7 @@ public partial class MainWindow : Window
             }
             Add("Move left", () => MoveVisible(-1), index > 0);
             Add("Move right", () => MoveVisible(1), index >= 0 && index < shown.Length - 1);
+            section = menu;
             menu.Items.Add(new Separator());
             Add("Manage this tab…", () => ShowTabManager(button));
         };

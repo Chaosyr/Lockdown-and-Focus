@@ -66,6 +66,8 @@ public partial class MainWindow
     }
 
     private void SystemStatus_Click(object sender, RoutedEventArgs e) => ShowQuickSettings();
+    /// <summary>Opens quick settings from Configuration even when the status area is hidden.</summary>
+    private void QuickSettingsMenu_Click(object sender, RoutedEventArgs e) => ShowQuickSettings();
 
     /// <summary>Exposes header visibility and existing workspace controls without changing operating-system settings.</summary>
     private void InitializeSystemStatus()

@@ -330,25 +330,29 @@ internal sealed class WorkspaceTabManager : Window
         {
             UpdateActions();
             WorkspacePicker.MenuButton(menu, open);
-            WorkspacePicker.MenuButton(menu, hide);
-            WorkspacePicker.MenuButton(menu, show);
-            WorkspacePicker.MenuButton(menu, pin);
+            WorkspacePicker.MenuButton(menu, close, list.SelectedItems.Count == 1 ? "Close tab…" : "Close selected tabs…");
             menu.Items.Add(new Separator());
-            WorkspacePicker.MenuButton(menu, group);
-            WorkspacePicker.MenuButton(menu, filterGroup);
-            WorkspacePicker.MenuButton(menu, earlier);
-            WorkspacePicker.MenuButton(menu, later);
-            menu.Items.Add(new Separator());
-            WorkspacePicker.MenuAction(menu, "Copy selected names", () =>
+            var visibility = WorkspacePicker.MenuGroup(menu, "Toolbar visibility", "Info");
+            WorkspacePicker.MenuButton(visibility, hide);
+            WorkspacePicker.MenuButton(visibility, show);
+            WorkspacePicker.MenuButton(visibility, showAll);
+            var organize = WorkspacePicker.MenuGroup(menu, "Organize", "Edit");
+            WorkspacePicker.MenuButton(organize, pin);
+            WorkspacePicker.MenuButton(organize, group);
+            WorkspacePicker.MenuButton(organize, filterGroup);
+            organize.Items.Add(new Separator());
+            WorkspacePicker.MenuButton(organize, earlier);
+            WorkspacePicker.MenuButton(organize, later);
+            var copy = WorkspacePicker.MenuGroup(menu, "Copy information", "Copy");
+            WorkspacePicker.MenuAction(copy, "Copy selected names", () =>
                 WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Entry>().Select(item => item.Name)), message => selectionHint.Text = message),
                 list.SelectedItems.Count > 0, "Copy");
-            WorkspacePicker.MenuAction(menu, "Copy selected targets", () =>
+            WorkspacePicker.MenuAction(copy, "Copy selected targets", () =>
                 WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Entry>().Select(item => item.Detail)), message => selectionHint.Text = message),
                 list.SelectedItems.Count > 0, "Copy");
-            WorkspacePicker.MenuButton(menu, selectAll);
-            WorkspacePicker.MenuButton(menu, clearSelection);
-            menu.Items.Add(new Separator());
-            WorkspacePicker.MenuButton(menu, close, list.SelectedItems.Count == 1 ? "Close tab…" : "Close selected tabs…");
+            var selection = WorkspacePicker.MenuGroup(menu, "Selection", "Check");
+            WorkspacePicker.MenuButton(selection, selectAll);
+            WorkspacePicker.MenuButton(selection, clearSelection);
         });
         Refresh(first: true);
         Loaded += (_, _) =>

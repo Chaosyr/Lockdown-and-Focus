@@ -68,6 +68,9 @@ public partial class MainWindow
         Add("Add notebook note", "Notes", "Append to active page", () => CaptureThought(false));
         Add("Copy notebook Markdown", "Notes", "Copy exact active page source", CopyActiveNotebookMarkdown);
         Add("Duplicate notebook page", "Notes", "Create a separate copy of the active page", DuplicateNotebookPage);
+        Add("Notebook find and replace", "Notes", "Search and replace text in the notebook", ShowNotebookReplace, aliases: "edit text replace");
+        Add("Notebook bookmarks", "Notes", "Navigate saved notebook positions", ShowNotebookBookmarks);
+        Add("Notebook revision history", "Notes", "Review saved page revisions", ShowNotebookRevisions, aliases: "restore recovery versions");
         if (MainContentFrame.Content is Browser currentBrowser)
         {
             bool CurrentBrowser() => ReferenceEquals(MainContentFrame.Content, currentBrowser);

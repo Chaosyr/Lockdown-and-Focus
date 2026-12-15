@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using Windows.UI.Notifications;
 using Windows.UI.Notifications.Management;
 
@@ -13,18 +14,46 @@ public partial class MainWindow
     /// <summary>Creates explicitly invoked controls; neither receiving nor reading a notification activates a window.</summary>
     private void InitializeNotifications()
     {
-        WorkspacePicker.Action(NotificationActions, "Read Windows notifications…", "Refresh", async () => await ReadWindowsNotifications());
+        WorkspacePicker.Action(NotificationActions, "Read Windows…", "Refresh", async () => await ReadWindowsNotifications());
         WorkspacePicker.Action(NotificationActions, "Mark read", "Check", () => { notificationInbox.MarkRead(); RefreshNotificationDrawer(); });
-        WorkspacePicker.Action(NotificationActions, "Clear inbox", "Delete", () =>
+        var more = WorkspacePicker.Action(NotificationActions, "More…", "Menu", () => { });
+        more.ContextMenu = new ContextMenu();
+        more.ContextMenu.Items.Add(new MenuItem { Header = "Notification actions", IsEnabled = false });
+        more.Click += (_, _) =>
         {
-            notificationInbox.Clear();
-            NotificationFeedback.Text = "Local inbox cleared. Windows notifications were not deleted.";
-            RefreshNotificationDrawer();
-        });
-        WorkspacePicker.Action(NotificationActions, "Copy selected", "Copy", CopyNotification);
-        WorkspacePicker.Action(NotificationActions, "Quiet Windows banners…", "Bell", () =>
-            WorkspaceDialog.ShowReport(this, "Quiet Windows banners",
-                "In Windows Settings → System → Notifications, enable Do not disturb. Most banners will be retained in Windows Notification Center instead of appearing on screen. Priority notifications and alarms may still appear. Windows notification permissions can be revoked in Settings.\n\nThis workspace does not change Windows settings automatically. Use the Windows settings before starting your focus session."));
+            var menu = more.ContextMenu;
+            menu.Items.Clear();
+            WorkspacePicker.MenuAction(menu, "Copy selected", CopyNotification, NotificationList.SelectedItem is WorkspaceNotification, "Copy");
+            WorkspacePicker.MenuAction(menu, "Reset filters", () => { NotificationSearch.Clear(); NotificationSource.SelectedIndex = 0; }, glyph: "Refresh");
+            menu.Items.Add(new Separator());
+            WorkspacePicker.MenuAction(menu, "Quiet Windows banners…", () =>
+                WorkspaceDialog.ShowReport(this, "Quiet Windows banners",
+                    "In Windows Settings → System → Notifications, enable Do not disturb. Most banners will be retained in Windows Notification Center. Priority notifications and alarms may still appear. Windows notification permissions can be revoked in Settings.\n\nThe workspace does not change Windows settings automatically."), glyph: "Bell");
+            WorkspacePicker.MenuAction(menu, "Clear local inbox…", () =>
+            {
+                if (!FocusDialog.Confirm(this, "Clear the local notification inbox? Windows notifications will not be deleted.", "Clear inbox")) return;
+                notificationInbox.Clear();
+                NotificationFeedback.Text = "Local inbox cleared. Windows notifications were not deleted.";
+                RefreshNotificationDrawer();
+            }, notificationInbox.Snapshot().Length > 0, "Delete");
+            menu.PlacementTarget = more;
+            menu.IsOpen = true;
+        };
+        NotificationSearch.TextChanged += (_, _) => RefreshNotificationDrawer();
+        NotificationSource.SelectionChanged += (_, _) => RefreshNotificationDrawer();
+        NotificationSearch.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key == Key.Escape && NotificationSearch.Text.Length > 0)
+            {
+                NotificationSearch.Clear();
+                args.Handled = true;
+            }
+            else if (Keyboard.Modifiers == ModifierKeys.None && (args.Key == Key.Down || args.Key == Key.Enter))
+            {
+                WorkspacePicker.FocusResults(NotificationList);
+                args.Handled = true;
+            }
+        };
         WorkspacePicker.RowMenu(NotificationList, menu => WorkspacePicker.MenuAction(menu, "Copy selected", CopyNotification, glyph: "Copy"));
         RefreshNotificationDrawer();
     }
@@ -69,8 +98,12 @@ public partial class MainWindow
     private void RefreshNotificationDrawer()
     {
         NotificationButton.Content = notificationInbox.Unread > 0 ? $"Notifications ({notificationInbox.Unread})" : "Notifications";
-        var entries = notificationInbox.Snapshot();
-        NotificationSummary.Text = entries.Length == 0 ? "No notifications in this inbox." : $"{entries.Length} retained · {notificationInbox.Unread} new workspace reminders";
+        var all = notificationInbox.Snapshot();
+        bool? source = NotificationSource.SelectedIndex switch { 1 => false, 2 => true, _ => null };
+        var entries = notificationInbox.Filter(NotificationSearch.Text, source);
+        NotificationSummary.Text = all.Length == 0 ? "No notifications in this inbox." :
+            $"{entries.Length} of {all.Length} retained · {notificationInbox.Unread} new workspace reminders" +
+            (entries.Length == 0 ? " · No matching notifications" : "");
         var selected = NotificationList.SelectedItem as WorkspaceNotification;
         NotificationList.ItemsSource = entries;
         if (selected is not null && entries.Contains(selected)) NotificationList.SelectedItem = selected;

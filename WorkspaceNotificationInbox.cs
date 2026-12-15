@@ -29,6 +29,14 @@ internal sealed class WorkspaceNotificationInbox
     }
 
     internal WorkspaceNotification[] Snapshot() => local.Concat(windows).OrderByDescending(item => item.Time).ToArray();
+    /// <summary>Filters the current in-memory snapshot without clearing it or modifying unread counts.</summary>
+    internal WorkspaceNotification[] Filter(string? query, bool? windowsOnly = null)
+    {
+        string[] terms = (query ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        return Snapshot().Where(item => (!windowsOnly.HasValue || item.IsWindows == windowsOnly.Value) &&
+            terms.All(term => (item.Source + " " + item.Title + " " + item.Body).Contains(term, StringComparison.OrdinalIgnoreCase))).ToArray();
+    }
+
     internal void MarkRead() => Unread = 0;
     internal void Clear()
     {

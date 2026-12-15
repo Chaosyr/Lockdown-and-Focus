@@ -125,7 +125,7 @@ internal static class WorkspacePicker
     }
 
     /// <summary>Creates an action with an explicit target and optional icon.</summary>
-    internal static void MenuAction(ContextMenu menu, string label, Action action, bool enabled = true, string? glyph = null)
+    internal static void MenuAction(ItemsControl menu, string label, Action action, bool enabled = true, string? glyph = null)
     {
         var item = new MenuItem { Header = label, IsEnabled = enabled };
         WorkspaceIcons.SetGlyph(item, glyph ?? WorkspaceIcons.ForLabel(label));
@@ -133,8 +133,21 @@ internal static class WorkspacePicker
         menu.Items.Add(item);
     }
 
+    /// <summary>Creates a native keyboard-navigable submenu with a semantic icon.</summary>
+    /// <param name="parent">Owning menu or submenu.</param>
+    /// <param name="label">Visible group label.</param>
+    /// <param name="glyph">Local icon identity.</param>
+    /// <returns>The submenu to populate with existing guarded actions.</returns>
+    internal static MenuItem MenuGroup(ItemsControl parent, string label, string glyph)
+    {
+        var group = new MenuItem { Header = label };
+        WorkspaceIcons.SetGlyph(group, glyph);
+        parent.Items.Add(group);
+        return group;
+    }
+
     /// <summary>Reuses an existing action button's current enabled state and click handler.</summary>
-    internal static void MenuButton(ContextMenu menu, Button button, string? label = null)
+    internal static void MenuButton(ItemsControl menu, Button button, string? label = null)
     {
         MenuAction(menu, label ?? button.Content?.ToString() ?? "Action", () =>
         {
