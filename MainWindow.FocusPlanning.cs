@@ -152,11 +152,15 @@ public partial class MainWindow
             update.IsEnabled = selected && valid;
             remove.IsEnabled = duplicate.IsEnabled = toggle.IsEnabled = selected;
             toggle.Content = selected && draft[index].Completed ? "Reopen selected" : "Mark selected done";
+            System.Windows.Automation.AutomationProperties.SetName(toggle, toggle.Content.ToString() ?? "Change completion");
             next.IsEnabled = draft.Any(block => !block.Completed);
             up.IsEnabled = selected && index > 0;
             down.IsEnabled = selected && index < draft.Count - 1;
             use.IsEnabled = unfinished;
             startBlock.IsEnabled = unfinished && breaks.Started is null && !sprint.IsRunning(session.Elapsed - breaks.TotalAt(session.Elapsed));
+            startBlock.ToolTip = !unfinished ? "Select an unfinished block." : breaks.Started is not null ? "Resume your break first." :
+                !startBlock.IsEnabled ? "An existing sprint is still running." : "Save the queue and start the selected block.";
+            ToolTipService.SetShowOnDisabled(startBlock, true);
         }
         var clear = WorkspacePicker.Action(edits, "New block draft", "Add", () =>
         {

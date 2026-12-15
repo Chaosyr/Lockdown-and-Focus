@@ -432,6 +432,40 @@ public partial class Browser : UserControl, IDisposable
     /// <summary>Opens the current address in an independent tab without cloning page state.</summary>
     private void DuplicatePage_Click(object sender, RoutedEventArgs e) => owner.DuplicateWorkspacePage(this);
 
+    /// <summary>Opens the existing explicit new-tab URL prompt without changing the current page.</summary>
+    private void OpenUrl_Click(object sender, RoutedEventArgs e) => owner.PromptWorkspaceUrl();
+
+    /// <summary>Copies the current title and HTTP(S) address as a plain-text reference.</summary>
+    private void CopyPageReference_Click(object sender, RoutedEventArgs e)
+    {
+        if (!FocusTasks.TryWebUri(Address.Text, out Uri? address))
+        {
+            BrowserFeedback.Text = "No HTTP(S) page address to copy.";
+            return;
+        }
+        try
+        {
+            Clipboard.SetText((Browse.CoreWebView2?.DocumentTitle ?? Title.Text) + Environment.NewLine + address!.AbsoluteUri);
+            BrowserFeedback.Text = "Page title and address copied.";
+        }
+        catch (Exception exception) { BrowserFeedback.Text = "Could not copy page reference: " + exception.Message; }
+    }
+
+    /// <summary>Displays a read-only snapshot of this tab without reading page contents.</summary>
+    private void PageInformation_Click(object sender, RoutedEventArgs e)
+    {
+        if (disposed) return;
+        try
+        {
+            var core = Browse.CoreWebView2;
+            string report = $"Title: {core?.DocumentTitle ?? Title.Text}\nAddress: {Address.Text}\nResource: {initialUrl ?? "Temporary tab"}" +
+                $"\nLoad: {LoadState.Text}\nZoom: {Browse.ZoomFactor:P0}\nForce dark: {forceDark}\nMuted: {core?.IsMuted.ToString() ?? "Unavailable"}" +
+                $"\nBack available: {core?.CanGoBack == true}\nForward available: {core?.CanGoForward == true}\nStatus: {Status.Text}";
+            WorkspaceDialog.ShowReport(owner, "Browser page information", report);
+        }
+        catch (Exception exception) { BrowserFeedback.Text = "Could not read page information: " + exception.Message; }
+    }
+
     /// <summary>Copies the visible address only on explicit request; no browsing log is retained.</summary>
     private void CopyAddress_Click(object sender, RoutedEventArgs e)
     {

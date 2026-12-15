@@ -38,6 +38,8 @@
                         <MenuItem local:WorkspaceIcons.Glyph="Refresh" x:Name="ZoomResetItem" Header="Reset zoom" Click="ZoomReset_Click" IsEnabled="False"/>
                         <Separator/>
                         <MenuItem local:WorkspaceIcons.Glyph="Copy" Header="Copy page address" Click="CopyAddress_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Copy" Header="Copy page title and address" Click="CopyPageReference_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Info" Header="Page information…" Click="PageInformation_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Add" Header="Duplicate page in new tab" Click="DuplicatePage_Click"/>
                     </MenuItem>
                 </Menu>
@@ -45,6 +47,7 @@
                 <Button local:WorkspaceIcons.Glyph="External" Content="Open externally" Click="External_Click" Padding="8,4" Margin="4,0,0,4"/>
             </WrapPanel>
             <DockPanel Margin="0,0,0,4">
+                <Button DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Web" Content="Open URL…" Click="OpenUrl_Click" Padding="8,4" Margin="6,0,0,0" ToolTip="Open an explicit address in a separate workspace tab."/>
                 <Button DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Copy" Content="Copy URL" Click="CopyAddress_Click" Padding="8,4" Margin="6,0,0,0"/>
                 <TextBox x:Name="Address" IsReadOnly="True" Padding="6" ToolTip="Current page address" AutomationProperties.Name="Current page address"/>
             </DockPanel>

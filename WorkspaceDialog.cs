@@ -190,6 +190,33 @@ internal static class WorkspaceDialog
         dialog.SetResourceReference(Control.ForegroundProperty, "WorkspaceTextBrush");
     }
 
+    /// <summary>Displays a selectable local report with explicit copying and a pinned close action.</summary>
+    internal static void ShowReport(Window? owner, string title, string report)
+    {
+        var dialog = new Window { Title = title, Width = 760, Height = 500, MinWidth = 320, MinHeight = 260 };
+        var root = new DockPanel { Margin = new Thickness(Outer) };
+        root.Children.Add(Band(Heading(title, "Info", "Read-only snapshot. Select text or copy the complete report."), Dock.Top));
+        var footer = new StackPanel();
+        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
+        footer.Children.Add(feedback);
+        var actions = Actions();
+        WorkspacePicker.Action(actions, "Copy report", "Copy", () =>
+        {
+            try { Clipboard.SetText(report); feedback.Text = "Report copied."; }
+            catch (Exception exception) { feedback.Text = "Could not copy report: " + exception.Message; }
+        });
+        WorkspacePicker.Action(actions, "Close", "Close", () => dialog.DialogResult = true).IsCancel = true;
+        footer.Children.Add(actions);
+        root.Children.Add(Band(footer, Dock.Bottom));
+        var text = new TextBox { Text = report, IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(8) };
+        System.Windows.Automation.AutomationProperties.SetName(text, title);
+        root.Children.Add(Surface(text, 4));
+        dialog.Content = root;
+        Show(dialog, owner);
+    }
+
     /// <summary>Centers a dialog on its existing owner and limits its size to the available work area.</summary>
     /// <param name="dialog">Window to display.</param>
     /// <param name="owner">Existing owner, if available.</param>

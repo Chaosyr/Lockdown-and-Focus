@@ -929,22 +929,36 @@ public partial class Apps : UserControl, IDisposable
         catch (Exception exception) { CopyFeedback.Text = "Could not copy path: " + exception.Message; }
     }
 
+    /// <summary>Builds an explicitly requested read-only native-window snapshot.</summary>
+    private string BuildWindowDiagnostics()
+    {
+        int id = process is not null && RunningApplications.Matches(process, path, processStarted) ? process.Id : 0;
+        IntPtr workspace = Window.GetWindow(this) is { } owner ? new WindowInteropHelper(owner).Handle : IntPtr.Zero;
+        string report = "Presentation: " + mode + Environment.NewLine +
+            "Status: " + Status.Text + Environment.NewLine +
+            host.DescribeLifecycle(preferredWindow, id, workspace) + Environment.NewLine +
+            "Workspace state: " + (Window.GetWindow(this)?.WindowState.ToString() ?? "Unavailable") + Environment.NewLine +
+            "Workspace native: " + NativeWindowDiagnostics.Snapshot(workspace, Environment.ProcessId, workspace) + Environment.NewLine +
+            "Selected input topology: " + NativeWindowDiagnostics.InputTopology(preferredWindow, id);
+        if (mode == ApplicationPresentationMode.VirtualEmbedding)
+            report += Environment.NewLine + "Virtual alignment trace:" + Environment.NewLine +
+                (virtualDiagnostics.Count == 0 ? "No virtual alignment recorded." : string.Join(Environment.NewLine, virtualDiagnostics));
+        return report;
+    }
+
+    /// <summary>Displays diagnostics without touching the clipboard or altering the hosted process.</summary>
+    private void ViewDiagnostics_Click(object sender, RoutedEventArgs e)
+    {
+        try { WorkspaceDialog.ShowReport(Window.GetWindow(this), "Application window diagnostics", BuildWindowDiagnostics()); }
+        catch (Exception exception) { CopyFeedback.Text = "Could not read diagnostics: " + exception.Message; }
+    }
+
     /// <summary>Copies native diagnostics without replacing the original status.</summary>
     private void CopyDiagnostics_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            int id = process is not null && RunningApplications.Matches(process, path, processStarted) ? process.Id : 0;
-            IntPtr workspace = Window.GetWindow(this) is { } owner ? new WindowInteropHelper(owner).Handle : IntPtr.Zero;
-            string report = "Presentation: " + mode + Environment.NewLine +
-                "Status: " + Status.Text + Environment.NewLine +
-                host.DescribeLifecycle(preferredWindow, id, workspace) + Environment.NewLine +
-                "Workspace state: " + (Window.GetWindow(this)?.WindowState.ToString() ?? "Unavailable") + Environment.NewLine +
-                "Workspace native: " + NativeWindowDiagnostics.Snapshot(workspace, Environment.ProcessId, workspace) + Environment.NewLine +
-                "Selected input topology: " + NativeWindowDiagnostics.InputTopology(preferredWindow, id);
-            if (mode == ApplicationPresentationMode.VirtualEmbedding)
-                report += Environment.NewLine + "Virtual alignment trace:" + Environment.NewLine +
-                    (virtualDiagnostics.Count == 0 ? "No virtual alignment recorded." : string.Join(Environment.NewLine, virtualDiagnostics));
+            string report = BuildWindowDiagnostics();
             Clipboard.SetText(report);
             CopyFeedback.Text = "Window diagnostics copied.";
             // Keep the original error visible so copying diagnostics does not obscure the failure.

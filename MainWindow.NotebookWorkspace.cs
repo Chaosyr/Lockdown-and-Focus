@@ -116,6 +116,7 @@ public partial class MainWindow
         }
         Add("Find notebook pages…", ShowNotebookPageFinder);
         Add("New page…", () => EditNotebookPageName(false));
+        Add("Copy active page Markdown", CopyActiveNotebookMarkdown);
         Add("Rename active page…", () => EditNotebookPageName(true), ActiveNotebookPageId != Guid.Empty);
         Add("Delete active page…", DeleteNotebookPage, ActiveNotebookPageId != Guid.Empty);
         menu.Items.Add(new Separator());
@@ -137,6 +138,18 @@ public partial class MainWindow
             NotebookMode_Click(this, new RoutedEventArgs());
         });
         menu.IsOpen = true;
+    }
+
+    /// <summary>Copies the exact source of the active page, including the secondary editor when targeted.</summary>
+    private void CopyActiveNotebookMarkdown()
+    {
+        if (closing || activeTask is null) return;
+        try
+        {
+            Clipboard.SetText(ActiveNotebookPage().Text);
+            Status.Text = "Active notebook Markdown copied.";
+        }
+        catch (Exception exception) { Status.Text = "Could not copy notebook Markdown: " + exception.Message; }
     }
 
     /// <summary>Creates or renames an additional page through an explicit local dialog.</summary>

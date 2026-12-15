@@ -64,6 +64,7 @@ public partial class MainWindow
             Add("Notebook sidebar", "Notes", "Show or hide work notes", () => ParkThought_Click(this, new RoutedEventArgs()));
         Add("Find notebook pages", "Notes", "Search page titles or literal Markdown content", ShowNotebookPageFinder, aliases: "find text document notes search");
         Add("Add notebook note", "Notes", "Append to active page", () => CaptureThought(false));
+        Add("Copy notebook Markdown", "Notes", "Copy exact active page source", CopyActiveNotebookMarkdown);
         Add("Park distraction", "Notes", "Capture a later item", () => CaptureThought(true));
         Add("Parking lot", "Notes", "Review distractions", () => OpenFocusTools(FocusToolsPage.ParkingLot));
         Add("Session scratchpad", "Notes", "Temporary session text", ShowScratchpad);

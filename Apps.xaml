@@ -49,6 +49,7 @@
                 <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="RestartButton" Content="Close and relaunch…" Click="Restart_Click" Padding="12,6" Margin="0,0,6,0"/>
                 <Button local:WorkspaceIcons.Glyph="Close" x:Name="CancelRestartButton" Content="Cancel wait" Click="CancelRestart_Click" Padding="12,6" Margin="0,0,6,0" Visibility="Collapsed"/>
                 <Button local:WorkspaceIcons.Glyph="External" x:Name="DetachButton" Content="Release to desktop" Click="Detach_Click" Padding="12,6" Margin="0,0,6,0" IsEnabled="False"/>
+                <Button local:WorkspaceIcons.Glyph="Info" Content="View diagnostics…" Click="ViewDiagnostics_Click" Padding="12,6" Margin="0,0,6,0"/>
                 <Button local:WorkspaceIcons.Glyph="Copy" Content="Copy window diagnostics" Click="CopyDiagnostics_Click" Padding="12,6" Margin="0,0,6,0"/>
                     </WrapPanel>
                 </StackPanel>

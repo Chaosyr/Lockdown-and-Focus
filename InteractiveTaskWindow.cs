@@ -25,6 +25,7 @@ internal sealed class InteractiveTaskWindow : Window
         var heading = WorkspaceDialog.Heading("Manage focus tasks", "Tasks", "Edit instructions, appearance and work tools. Changes are drafts until you save all tasks.");
         root.Children.Add(WorkspaceDialog.Band(heading, Dock.Top));
         var status = new TextBlock { Text = "Changes are not saved until you choose Save tasks.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
         var footer = new StackPanel();
         footer.Children.Add(new ScrollViewer { Content = status, MaxHeight = 80, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
@@ -528,7 +529,7 @@ internal sealed class InteractiveTaskWindow : Window
         };
         instructions.TextChanged += (_, _) => DraftChanged();
         icon.TextChanged += (_, _) => DraftChanged();
-        actions.Children.Add(Action("Validate", () =>
+        var validate = Action("Validate", () =>
         {
             try
             {
@@ -538,7 +539,10 @@ internal sealed class InteractiveTaskWindow : Window
                 status.Text = result.Problems.Count == 0 ? $"{result.Tasks.Count} valid tasks. Nothing saved yet." : string.Join(Environment.NewLine, result.Problems);
             }
             catch (FormatException exception) { status.Text = exception.Message; }
-        }));
+        });
+        validate.ToolTip = "Validate the full draft without writing (F7).";
+        actions.Children.Add(validate);
+        actions.Children.Add(Action("View feedback…", () => WorkspaceDialog.ShowReport(this, "Task manager feedback", status.Text)));
         var saveTasks = Action("Save tasks", () =>
         {
             try
@@ -554,11 +558,24 @@ internal sealed class InteractiveTaskWindow : Window
             catch (FormatException exception) { status.Text = exception.Message; }
         });
         // Enter in a text field must not unexpectedly persist the entire draft.
-        saveTasks.ToolTip = "Validate and save every configured task";
+        saveTasks.ToolTip = "Validate and save every configured task (Ctrl+S).";
         actions.Children.Add(saveTasks);
         var cancel = Action("Cancel", () => DialogResult = false);
         cancel.IsCancel = true;
         actions.Children.Add(cancel);
+        PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key == System.Windows.Input.Key.S && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
+            {
+                args.Handled = true;
+                if (!args.IsRepeat) saveTasks.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, saveTasks));
+            }
+            else if (args.Key == System.Windows.Input.Key.F7 && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None)
+            {
+                args.Handled = true;
+                if (!args.IsRepeat) validate.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, validate));
+            }
+        };
         Content = root;
         Refresh(tasks.Count == 0 ? -1 : 0);
     }

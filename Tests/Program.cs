@@ -891,7 +891,7 @@ Check(WorkspacePreferences.Palettes.All(item => item.Colors.MatchesAppearance(nu
     item.Colors.MinimumTextContrast >= 4.5), "gallery appearance filters and contrast values");
 Check(!(WorkspacePreferences.Default with { Accent = "invalid" }).MatchesAppearance("Twilight dawn") &&
     (WorkspacePreferences.Default with { Accent = "invalid" }).MinimumTextContrast == 0, "invalid contrast draft diagnostic");
-Check(WorkspacePreferences.Palettes.Count >= 578 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
+Check(WorkspacePreferences.Palettes.Count >= 602 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
     WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
@@ -901,6 +901,7 @@ var forestPalette = WorkspacePreferences.Palettes.Single(palette => palette.Name
 Check((forestPalette with { HeadingSize = 42, Accent = forestPalette.Accent.ToLowerInvariant() }).PaletteName() == "Forest", "palette detection ignores sizing and hex casing");
 Check((forestPalette with { Separator = "#FFFFFF" }).PaletteName() is null, "custom separator recognized as custom palette");
 Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, " OCEAN "), "search is trimmed and case insensitive");
+Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocean") && !WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool unrelated"), "theme search matches words across name and category");
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 

@@ -38,6 +38,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
     /// <summary>Current draft palette, including custom colors.</summary>
     private readonly TextBlock current = new() { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold };
     /// <summary>Locates the recognized current draft without applying or saving a different palette.</summary>
+    private readonly Button surprise = new() { Content = "Preview random match", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
     private readonly Button locate = new() { Content = "Find current theme", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8), IsEnabled = false };
     /// <summary>Name of the recognized draft palette, or null for custom colors.</summary>
     private string? currentName;
@@ -89,6 +90,10 @@ internal sealed class WorkspacePalettePicker : StackPanel
         WorkspaceIcons.SetGlyph(locate, "Search");
         locate.Click += (_, _) => LocateCurrent();
         filterActions.Children.Add(locate);
+        WorkspaceIcons.SetGlyph(surprise, "Appearance");
+        surprise.ToolTip = "Preview another matching theme; Save is still required to apply it.";
+        surprise.Click += (_, _) => PreviewRandomMatch();
+        filterActions.Children.Add(surprise);
         favorite.Click += (_, _) => ToggleFavorite();
         filterActions.Children.Add(favorite);
         favoritesOnly.Checked += (_, _) => Filter();
@@ -162,6 +167,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
             (value.UsesLightControls ? " · Light controls" : " · Dark controls") +
             (!value.UseThemeTypography ? " · Theme fonts off" : customFonts ? " · Custom typography" : "");
         UpdateMarkers();
+        surprise.IsEnabled = filtered.Any(item => item.Name != currentName);
     }
 
     /// <summary>Refreshes only realized cards without changing the draft or page.</summary>
@@ -254,6 +260,21 @@ internal sealed class WorkspacePalettePicker : StackPanel
         RenderPage();
     }
 
+    /// <summary>Previews a filtered palette without saving preferences or changing filters.</summary>
+    private void PreviewRandomMatch()
+    {
+        if (searchDelay.IsEnabled) Filter();
+        var candidates = filtered.Where(item => item.Name != currentName).ToArray();
+        if (candidates.Length == 0) return;
+        var chosen = candidates[Random.Shared.Next(candidates.Length)];
+        page = WorkspacePreferences.ThemePageFor(Array.FindIndex(filtered, item => item.Name == chosen.Name));
+        RenderPage();
+        PaletteChosen?.Invoke(chosen.Colors);
+        var card = cards.FirstOrDefault(item => item.Name == chosen.Name).Button;
+        card?.BringIntoView();
+        card?.Focus();
+    }
+
     /// <summary>Realizes one bounded page, preserving selection by palette identity rather than control identity.</summary>
     private void RenderPage()
     {
@@ -283,6 +304,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
         results.Text = filtered.Length == 0 ? "No matching themes. Change the search or category." :
             $"{filtered.Length} of {WorkspacePreferences.Palettes.Count} themes · Showing {page * WorkspacePreferences.ThemePageSize + 1}–{Math.Min(filtered.Length, (page + 1) * WorkspacePreferences.ThemePageSize)}";
         UpdateMarkers();
+        surprise.IsEnabled = filtered.Any(item => item.Name != currentName);
     }
 
     /// <summary>Creates a native keyboard-operable button with six literal color swatches and a sample toolbar.</summary>
