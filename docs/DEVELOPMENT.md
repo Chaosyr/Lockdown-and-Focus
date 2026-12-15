@@ -162,4 +162,7 @@ README feature notes are now grouped under contextual actions, desktop utilities
 Final QOL pass: independent speech preview, pinned mixer/filter/extension feedback, task editor labels and initial focus, emoji picker callback initialization (CS0165), and optional Start menu discovery. No startup, hosting or exit changes. That checkpoint contained 984 themes, 246 per phase.
 
 
-The selector now bounds the list and preview independently instead of placing both in an unbounded outer scroll viewer. Narrow mode switches the same controls between panes. WorkspaceVerticalScroll handles local unmodified routed wheel events on pixel-based WPF surfaces; coalesced offsets retain fractional deltas. No global input interception. Current catalogue: 996 themes, 249 per phase.
+The selector now bounds the list and preview independently instead of placing both in an unbounded outer scroll viewer. Narrow mode switches the same controls between panes. WorkspaceVerticalScroll handles local unmodified routed wheel events on pixel-based WPF surfaces; coalesced offsets retain fractional deltas. No global input interception. That checkpoint contained 996 themes, 249 per phase.
+
+
+WorkspaceIcons.IconOnly retains button content and automation names while removing the visible label and glyph spacing. Browser, workspace and rendered notebook zoom use it for decrease/increase controls; the percentage/reset button remains labeled. Current catalogue: 1008 themes, 252 per phase.

@@ -127,3 +127,5 @@ Lockdown and Focus is a Windows WPF/.NET 10 personal focus workspace and volunta
 - Windows Search discoverability uses only an explicitly requested standard current-user Start menu shortcut. Keep add/update/remove independent of startup, automatic session launch, search indexing services and recovery; never silently recreate a removed shortcut.
 
 - Prefer bounded flexible-height work areas over a whole-page scroll viewer for ordinary workspace selection and editing. Keep essential input and primary actions visible; reserve scrolling for actual overflow, use collapsible optional filters and pane switches at narrow widths. Test at reduced and enlarged UI zoom with active reminders and sidebars. Preserve proportional high-resolution touchpad wheel deltas; do not convert fractional events into full notches or intercept foreign/native content.
+
+- Avoid duplicating a self-explanatory plus/minus glyph as an adjacent identical label. Icon-only zoom actions must retain tooltips, accessible names, keyboard navigation and adequate click targets; keep numeric zoom/reset labels and distinct contextual labels.

@@ -273,9 +273,9 @@
                 </Border>
                 <WrapPanel x:Name="FooterActions" HorizontalAlignment="Right">
             <StackPanel Orientation="Horizontal" Margin="4,0,4,4" VerticalAlignment="Center">
-                <Button local:WorkspaceIcons.Glyph="Minus" x:Name="WorkspaceZoomOutButton" Content="−" Tag="out" Click="WorkspaceZoom_Click" Padding="8,6" ToolTip="Zoom out the Lockdown and Focus interface." AutomationProperties.Name="Decrease workspace zoom"/>
+                <Button local:WorkspaceIcons.Glyph="Minus" local:WorkspaceIcons.IconOnly="True" x:Name="WorkspaceZoomOutButton" Content="−" Tag="out" Click="WorkspaceZoom_Click" Padding="8,6" ToolTip="Zoom out the Lockdown and Focus interface." AutomationProperties.Name="Decrease workspace zoom"/>
                 <Button local:WorkspaceIcons.Glyph="Zoom" x:Name="WorkspaceZoomResetButton" Content="UI 100%" Tag="reset" Click="WorkspaceZoom_Click" Padding="8,6" Margin="2,0" ToolTip="Reset workspace zoom to 100%." AutomationProperties.Name="Reset workspace zoom"/>
-                <Button local:WorkspaceIcons.Glyph="Add" x:Name="WorkspaceZoomInButton" Content="+" Tag="in" Click="WorkspaceZoom_Click" Padding="8,6" ToolTip="Zoom in the Lockdown and Focus interface." AutomationProperties.Name="Increase workspace zoom"/>
+                <Button local:WorkspaceIcons.Glyph="Add" local:WorkspaceIcons.IconOnly="True" x:Name="WorkspaceZoomInButton" Content="+" Tag="in" Click="WorkspaceZoom_Click" Padding="8,6" ToolTip="Zoom in the Lockdown and Focus interface." AutomationProperties.Name="Increase workspace zoom"/>
             </StackPanel>
             <Button local:WorkspaceIcons.Glyph="Focus" x:Name="RefocusButton" Content="Refocus…" Click="Refocus_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Review your next action and return to work without restarting the session."/>
             <Button local:WorkspaceIcons.Glyph="Expand" x:Name="RestoreFullscreenButton" Content="Restore fullscreen" Click="RestoreFullscreen_Click"
@@ -407,9 +407,9 @@
                             <Button local:WorkspaceIcons.Glyph="Refresh" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookFontResetButton" Content="14 DIP" Tag="reset" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Reset Markdown source text size to 14 DIP" AutomationProperties.Name="Reset notebook text size"/>
                             <Button local:WorkspaceIcons.Glyph="Add" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookLargerButton" Content="A+" Tag="larger" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase Markdown source text size" AutomationProperties.Name="Increase notebook source text size"/>
                             <TextBlock Text="Rendered:" VerticalAlignment="Center" Margin="8,0,4,4"/>
-                            <Button local:WorkspaceIcons.Glyph="Minus" x:Name="NotebookZoomOutButton" Content="−" Tag="out" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease preview and formatted editor zoom." AutomationProperties.Name="Decrease rendered notebook zoom"/>
+                            <Button local:WorkspaceIcons.Glyph="Minus" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookZoomOutButton" Content="−" Tag="out" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease preview and formatted editor zoom." AutomationProperties.Name="Decrease rendered notebook zoom"/>
                             <Button local:WorkspaceIcons.Glyph="Zoom" x:Name="NotebookZoomResetButton" Content="100%" Tag="reset" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Reset rendered notebook zoom to 100%." AutomationProperties.Name="Reset rendered notebook zoom"/>
-                            <Button local:WorkspaceIcons.Glyph="Add" x:Name="NotebookZoomInButton" Content="+" Tag="in" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase preview and formatted editor zoom." AutomationProperties.Name="Increase rendered notebook zoom"/>
+                            <Button local:WorkspaceIcons.Glyph="Add" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookZoomInButton" Content="+" Tag="in" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase preview and formatted editor zoom." AutomationProperties.Name="Increase rendered notebook zoom"/>
                         </WrapPanel>
                         <StackPanel x:Name="NotebookOutlinePanel" Visibility="Collapsed" Margin="0,0,0,6">
                             <ComboBox x:Name="NotebookOutlineList" MaxDropDownHeight="240" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"

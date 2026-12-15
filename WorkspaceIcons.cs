@@ -18,6 +18,23 @@ public static class WorkspaceIcons
     /// <summary>Sets the attached symbol name, preserving the original dynamic label.</summary>
     public static void SetGlyph(DependencyObject element, string value) => element.SetValue(GlyphProperty, value);
 
+    /// <summary>Displays a glyph alone while preserving the button's content and automation name.</summary>
+    public static readonly DependencyProperty IconOnlyProperty = DependencyProperty.RegisterAttached(
+        "IconOnly", typeof(bool), typeof(WorkspaceIcons), new PropertyMetadata(false, IconOnlyChanged));
+
+    /// <summary>Gets whether a button displays its icon without a visible label.</summary>
+    public static bool GetIconOnly(DependencyObject element) => (bool)element.GetValue(IconOnlyProperty);
+
+    /// <summary>Sets whether a button displays only its icon.</summary>
+    public static void SetIconOnly(DependencyObject element, bool value) => element.SetValue(IconOnlyProperty, value);
+
+    /// <summary>Rebuilds the glyph template regardless of attached-property initialization order.</summary>
+    private static void IconOnlyChanged(DependencyObject element, DependencyPropertyChangedEventArgs args)
+    {
+        if (element is Button button && GetGlyph(button) is string name)
+            ApplyButtonGlyph(button, name);
+    }
+
     /// <summary>Maps named symbols to the Windows Segoe MDL2 Assets font.</summary>
     private static string Symbol(string? name) => name switch
     {
@@ -181,23 +198,34 @@ public static class WorkspaceIcons
             menu.Icon = Create(name);
             return;
         }
-        if (element is not Button button)
-            return;
+        if (element is Button button)
+            ApplyButtonGlyph(button, name);
+    }
+
+    /// <summary>Builds the requested icon-only or icon-and-label presentation without replacing the button content.</summary>
+    private static void ApplyButtonGlyph(Button button, string name)
+    {
+        bool iconOnly = GetIconOnly(button);
         var panel = new FrameworkElementFactory(typeof(StackPanel));
+        if (iconOnly)
+            panel.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
         panel.SetValue(StackPanel.OrientationProperty, Orientation.Horizontal);
         var icon = new FrameworkElementFactory(typeof(TextBlock));
         icon.SetValue(TextBlock.TextProperty, Symbol(name));
         icon.SetValue(TextBlock.FontFamilyProperty, new FontFamily("Segoe MDL2 Assets"));
         icon.SetValue(TextBlock.FontSizeProperty, 14.0);
         icon.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-        icon.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 0, 6, 0));
+        icon.SetValue(FrameworkElement.MarginProperty, iconOnly ? new Thickness(0) : new Thickness(0, 0, 6, 0));
         icon.SetValue(UIElement.IsHitTestVisibleProperty, false);
         panel.AppendChild(icon);
-        var label = new FrameworkElementFactory(typeof(TextBlock));
-        label.SetBinding(TextBlock.TextProperty, new Binding());
-        label.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-        label.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
-        panel.AppendChild(label);
+        if (!iconOnly)
+        {
+            var label = new FrameworkElementFactory(typeof(TextBlock));
+            label.SetBinding(TextBlock.TextProperty, new Binding());
+            label.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+            label.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
+            panel.AppendChild(label);
+        }
         button.ContentTemplate = new DataTemplate { VisualTree = panel };
     }
 
