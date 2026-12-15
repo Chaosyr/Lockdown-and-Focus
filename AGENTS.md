@@ -143,3 +143,5 @@ Lockdown and Focus is a Windows WPF/.NET 10 personal focus workspace and volunta
 - Maintain editor affordance parity in Edit formatted, including contextual formatting, cached spelling underlines and correction menus, dictionary actions and keyboard access. Keep the read-only WPF projection and verified source mapping; do not enable unrestricted rich-document mutation or rewrite Markdown from the projection.
 
 - Outline labels must reflect parsed visible heading text, not parser object names; navigation must preserve the current source/formatted mode and validate the active page snapshot. Local keybindings must be rebindable, conflict-checked, resettable and explicitly saved, with native editing/recovery and foreign input unchanged.
+
+- Never implicitly toggle Edit formatted because a selection cannot be mapped. Preserve independent per-page viewports when rebuilding projected documents, suppress transient programmatic scroll synchronization, and reveal the active caret only as necessary. Test long split documents and rapid edits, not just empty notebooks.

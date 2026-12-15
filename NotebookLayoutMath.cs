@@ -3,6 +3,25 @@ namespace Lockdown_and_Focus;
 /// <summary>Pure notebook layout and visual-line boundary calculations.</summary>
 internal static class NotebookLayoutMath
 {
+    /// <summary>Converts a valid viewport offset to a bounded relative position.</summary>
+    internal static double ScrollFraction(double offset, double extent) =>
+        double.IsFinite(offset) && double.IsFinite(extent) && extent > 0 ? Math.Clamp(offset / extent, 0, 1) : 0;
+
+    /// <summary>Maps a relative viewport position into a new scrollable extent.</summary>
+    internal static double ScrollOffset(double fraction, double extent) =>
+        double.IsFinite(fraction) && double.IsFinite(extent) && extent > 0 ? Math.Clamp(fraction, 0, 1) * extent : 0;
+
+    /// <summary>Preserves a visible caret; otherwise scrolls by only the distance required to reveal it.</summary>
+    internal static double RevealOffset(double offset, double extent, double top, double bottom, double viewportTop, double viewportBottom)
+    {
+        if (!double.IsFinite(offset) || !double.IsFinite(extent) || extent <= 0) return 0;
+        if (!double.IsFinite(top) || !double.IsFinite(bottom) || !double.IsFinite(viewportTop) ||
+            !double.IsFinite(viewportBottom) || viewportBottom <= viewportTop)
+            return Math.Clamp(offset, 0, extent);
+        double delta = top < viewportTop ? top - viewportTop : bottom > viewportBottom ? bottom - viewportBottom : 0;
+        return Math.Clamp(offset + delta, 0, extent);
+    }
+
     /// <summary>Checks that a nonempty correction lies wholly in one verified literal run.</summary>
     internal static bool ContainsLiteralRange(int runStart, int runLength, int start, int length) =>
         runStart >= 0 && runLength >= 0 && start >= runStart && length > 0 &&

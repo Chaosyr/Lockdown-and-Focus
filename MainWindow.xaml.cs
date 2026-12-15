@@ -1933,11 +1933,21 @@ public partial class MainWindow : Window
             var typography = workspacePreferences.NotebookRenderTypography(EffectiveTypography);
             if (previewSource == source && previewTypography == typography)
                 return;
+            double offset = NotebookScrollSurface(NotebookPreview)?.VerticalOffset ?? 0;
+            bool samePage = previewSource is not null;
+            SuppressNotebookScrollSync();
             NotebookPreview.Document = NotebookMarkdown.Render(source, typography);
             previewSource = source;
             previewTypography = typography;
-            if (notebookLayout.SyncScroll)
-                Dispatcher.BeginInvoke(new Action(() => SyncNotebookScroll(NotebookText, NotebookPreview)), DispatcherPriority.Loaded);
+            NotebookPreview.UpdateLayout();
+            if (NotebookScrollSurface(NotebookPreview) is { } scroll)
+            {
+                var sourceScroll = NotebookScrollSurface(NotebookText);
+                double next = notebookLayout.SyncScroll && sourceScroll is not null
+                    ? NotebookLayoutMath.ScrollOffset(NotebookLayoutMath.ScrollFraction(sourceScroll.VerticalOffset, sourceScroll.ScrollableHeight), scroll.ScrollableHeight)
+                    : Math.Clamp(samePage ? offset : 0, 0, Math.Max(0, scroll.ScrollableHeight));
+                scroll.ScrollToVerticalOffset(next);
+            }
         }
         catch (Exception exception)
         {

@@ -396,7 +396,7 @@ public partial class MainWindow
     private void NotebookSync_Click(object sender, RoutedEventArgs e)
     {
         PersistNotebookLayout(notebookLayout with { SyncScroll = NotebookSyncToggle.IsChecked == true });
-        SyncNotebookScroll(NotebookText, NotebookPreview);
+        SyncNotebookScroll(NotebookText, NotebookRichMode.IsChecked == true ? NotebookRichPrimary : NotebookPreview);
     }
 
     /// <summary>Finds the internal scroll surface of an editor or preview control.</summary>
@@ -413,8 +413,10 @@ public partial class MainWindow
     /// <summary>Synchronizes relative vertical position without scroll event feedback loops.</summary>
     private void SyncNotebookScroll(DependencyObject source, DependencyObject target)
     {
-        if (closing || syncingNotebookScroll || synchronizingNotebook || !notebookLayout.SyncScroll || NotebookPreviewMode.IsChecked != true ||
-            NotebookPanel.Visibility != Visibility.Visible)
+        if (closing || syncingNotebookScroll || synchronizingNotebook || refreshingFormatted || restoringNotebookViewport ||
+            splitNotebook || !notebookLayout.SyncScroll || NotebookPreviewMode.IsChecked != true ||
+            NotebookPanel.Visibility != Visibility.Visible || source is not UIElement { IsVisible: true } ||
+            target is not UIElement { IsVisible: true })
             return;
         var from = NotebookScrollSurface(source);
         var to = NotebookScrollSurface(target);

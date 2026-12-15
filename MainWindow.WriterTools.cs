@@ -144,6 +144,11 @@ public partial class MainWindow
         if (synchronizingSecondNotebook || !splitNotebook || closing || activeTask is null ||
             secondNotebookPageId == notebookPageId || NotebookPanel.Visibility != Visibility.Visible)
             return;
+        if (secondNotebookTarget)
+        {
+            NotebookOutlinePanel.Visibility = Visibility.Collapsed;
+            NotebookOutlineList.ItemsSource = null;
+        }
         companion = NotebookWorkspace.SetText(companion, secondNotebookPageId, NotebookSecondText.Text);
         MarkNotebookEdited();
         QueueNotebookAnalysis();

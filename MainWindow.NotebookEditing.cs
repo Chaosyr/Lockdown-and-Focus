@@ -14,6 +14,8 @@ public partial class MainWindow
     private bool secondNotebookTarget;
     private bool formattedNotebookTarget;
     private bool refreshingFormatted;
+    private bool restoringNotebookViewport;
+    private long notebookViewportGeneration;
     private readonly Dictionary<RichTextBox, FormattedState> formattedStates = new();
     private readonly Dictionary<TextBox, TextBox> spellingProbes = new();
     private readonly Dictionary<TextBox, string> spellingSources = new();
@@ -32,7 +34,7 @@ public partial class MainWindow
     private NotebookPage ActiveNotebookPage() => NotebookWorkspace.Pages(companion).FirstOrDefault(page => page.Id == ActiveNotebookPageId) ?? CurrentNotebookPage();
 
     /// <summary>Associates each rendered view with its exact original source and verified editable runs.</summary>
-    private sealed record FormattedState(string Source, WorkspaceTypography Typography, (Run Run, int Start)[] Runs);
+    private sealed record FormattedState(string Source, WorkspaceTypography Typography, (Run Run, int Start)[] Runs, Guid Session, Guid Page);
 
     /// <summary>Wires both raw and formatted surfaces to common page-aware tools and local spelling.</summary>
     private void InitializeNotebookEditing()
@@ -212,6 +214,8 @@ public partial class MainWindow
     {
         secondNotebookTarget = formattedNotebookTarget = false;
         formattedStates.Clear();
+        notebookViewportGeneration++;
+        restoringNotebookViewport = false;
         NotebookRichMode.IsChecked = false;
         NotebookPreviewMode.IsChecked = false;
         ApplyNotebookSplitGeometry(false);
@@ -250,9 +254,54 @@ public partial class MainWindow
 
     private void NotebookRichMode_Click(object sender, RoutedEventArgs e)
     {
-        formattedNotebookTarget = NotebookRichMode.IsChecked == true;
+        if (closing || activeTask is null) return;
+        bool rich = NotebookRichMode.IsChecked == true;
+        // The checkbox is already toggled; the old layout still contains the visible editor.
+        var pairs = new[] { (Source: NotebookText, Rich: NotebookRichPrimary), (Source: NotebookSecondText, Rich: NotebookRichSecond) };
+        var positions = pairs.Select(pair =>
+        {
+            UIElement oldView = pair.Rich.IsVisible ? pair.Rich : pair.Source;
+            var scroll = NotebookScrollSurface(oldView);
+            return (pair.Source, pair.Rich, Fraction: scroll is null ? 0 : NotebookLayoutMath.ScrollFraction(scroll.VerticalOffset, scroll.ScrollableHeight));
+        }).ToArray();
+        if (!rich && TryFormattedRange(ActiveNotebookRich, out int start, out int length))
+            ActiveNotebookSource.Select(start, length);
+        SuppressNotebookScrollSync();
+        formattedNotebookTarget = rich;
         ApplyNotebookPaneLayout();
-        RestoreNotebookSelection();
+        UpdateLayout();
+        if (rich)
+        {
+            var target = ActiveNotebookRich;
+            if (!SelectRendered(target, ActiveNotebookSource.SelectionStart, ActiveNotebookSource.SelectionLength))
+            {
+                // Entering formatted mode is a view choice, not an edit. An ambiguous selection
+                // must not undo the choice or silently move the source selection.
+                Status.Text = "Edit formatted is on. Click rendered prose to place the caret; use source for Markdown structure.";
+            }
+            target.Focus();
+        }
+        else ActiveNotebookSource.Focus();
+        foreach (var position in positions)
+        {
+            if (position.Source == NotebookSecondText && !splitNotebook) continue;
+            UIElement target = rich ? position.Rich : position.Source;
+            if (target.IsVisible && NotebookScrollSurface(target) is { } scroll)
+                scroll.ScrollToVerticalOffset(NotebookLayoutMath.ScrollOffset(position.Fraction, scroll.ScrollableHeight));
+        }
+        UpdateLayout();
+        RefreshNotebookCounts();
+    }
+
+    /// <summary>Ignores programmatic scroll changes until WPF finishes the current layout transaction.</summary>
+    private void SuppressNotebookScrollSync()
+    {
+        restoringNotebookViewport = true;
+        long generation = ++notebookViewportGeneration;
+        Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
+        {
+            if (generation == notebookViewportGeneration) restoringNotebookViewport = false;
+        }));
     }
 
     /// <summary>Shows formatted editing in the preview or as a replacement for each source pane.</summary>
@@ -290,8 +339,15 @@ public partial class MainWindow
                 string source = pair.Source.Text;
                 double size = workspacePreferences.NotebookRenderSize;
                 var typography = workspacePreferences.NotebookRenderTypography(EffectiveTypography);
-                if (formattedStates.TryGetValue(pair.Rich, out var prior) && prior.Source == source && prior.Typography == typography && pair.Rich.Document.FontSize == size)
+                Guid page = pair.Rich == NotebookRichSecond ? secondNotebookPageId : notebookPageId;
+                bool samePage = formattedStates.TryGetValue(pair.Rich, out var prior) && prior.Session == focusSessionId && prior.Page == page;
+                if (samePage && prior!.Source == source && prior.Typography == typography && pair.Rich.Document.FontSize == size)
                     continue;
+                var oldScroll = NotebookScrollSurface(pair.Rich);
+                double oldOffset = samePage ? oldScroll?.VerticalOffset ?? 0 : 0;
+                double oldHorizontal = samePage ? oldScroll?.HorizontalOffset ?? 0 : 0;
+                bool focused = pair.Rich.IsKeyboardFocusWithin;
+                SuppressNotebookScrollSync();
                 var document = NotebookMarkdown.Render(source, typography);
                 double scale = size / 14.0;
                 for (TextPointer? pointer = document.ContentStart; pointer is not null && pointer.CompareTo(document.ContentEnd) < 0;
@@ -309,12 +365,37 @@ public partial class MainWindow
                 }).Where(item => item.Start >= 0).ToArray();
                 ClearFormattedSpelling(pair.Rich);
                 pair.Rich.Document = document;
-                formattedStates[pair.Rich] = new FormattedState(source, typography, runs);
+                formattedStates[pair.Rich] = new FormattedState(source, typography, runs, focusSessionId, page);
                 SelectRendered(pair.Rich, pair.Source.SelectionStart, pair.Source.SelectionLength);
+                // Document replacement resets WPF's scroll extent. Restore only this page,
+                // after layout, without feeding its transient zero into the other pane.
+                if (pair.Rich.IsVisible)
+                {
+                    pair.Rich.UpdateLayout();
+                    if (NotebookScrollSurface(pair.Rich) is { } scroll)
+                    {
+                        scroll.ScrollToVerticalOffset(Math.Clamp(oldOffset, 0, Math.Max(0, scroll.ScrollableHeight)));
+                        scroll.ScrollToHorizontalOffset(Math.Clamp(oldHorizontal, 0, Math.Max(0, scroll.ScrollableWidth)));
+                        pair.Rich.UpdateLayout();
+                    }
+                    if (focused) RevealFormattedCaretIfNeeded(pair.Rich);
+                }
             }
         }
         catch (Exception exception) { Status.Text = "Formatted editor unavailable; use Markdown source: " + exception.Message; }
         finally { refreshingFormatted = false; }
+    }
+
+    /// <summary>Moves the viewport only enough to expose an active caret outside the visible area.</summary>
+    private static void RevealFormattedCaretIfNeeded(RichTextBox rich)
+    {
+        if (!rich.IsVisible || !rich.CaretPosition.HasValidLayout || NotebookScrollSurface(rich) is not { } scroll) return;
+        Rect caret = rich.CaretPosition.GetCharacterRect(LogicalDirection.Forward);
+        Rect viewport = FormattedSpellingAdorner.Viewport(rich);
+        if (caret.IsEmpty || viewport.IsEmpty) return;
+        double next = NotebookLayoutMath.RevealOffset(scroll.VerticalOffset, scroll.ScrollableHeight,
+            caret.Top, caret.Bottom, viewport.Top, viewport.Bottom);
+        if (Math.Abs(next - scroll.VerticalOffset) > 0.5) scroll.ScrollToVerticalOffset(next);
     }
 
     /// <summary>Maps an edit only when its endpoints belong to the same verified literal run.</summary>
@@ -323,7 +404,8 @@ public partial class MainWindow
         start = length = 0;
         if (!formattedStates.TryGetValue(rich, out var state)) return false;
         var source = rich == NotebookRichSecond ? NotebookSecondText : NotebookText;
-        if (state.Source != source.Text) return false;
+        if (state.Source != source.Text || state.Session != focusSessionId ||
+            state.Page != (rich == NotebookRichSecond ? secondNotebookPageId : notebookPageId)) return false;
         foreach (var item in state.Runs)
         {
             if (rich.Selection.Start.CompareTo(item.Run.ContentStart) < 0 || rich.Selection.End.CompareTo(item.Run.ContentEnd) > 0) continue;
@@ -389,21 +471,26 @@ public partial class MainWindow
         });
     }
 
-    /// <summary>Returns to the active editor, falling back to exact source when a rendered selection is not representable.</summary>
+    /// <summary>Returns to the active editor without silently changing the selected editing mode.</summary>
     private void RestoreNotebookSelection()
     {
         var source = ActiveNotebookSource;
         if (formattedNotebookTarget && NotebookRichMode.IsChecked == true)
         {
             RefreshFormattedEditors();
-            if (SelectRendered(ActiveNotebookRich, source.SelectionStart, source.SelectionLength))
+            var rich = ActiveNotebookRich;
+            if (SelectRendered(rich, source.SelectionStart, source.SelectionLength))
             {
-                ActiveNotebookRich.Focus();
-                return;
+                rich.Focus();
+                RevealFormattedCaretIfNeeded(rich);
             }
-            NotebookRichMode.IsChecked = false;
-            formattedNotebookTarget = false;
-            ApplyNotebookPaneLayout();
+            else
+            {
+                // Do not silently switch the user's selected mode after an unmappable edit.
+                rich.Focus();
+                Status.Text = "This position contains Markdown structure. Click rendered prose or switch off Edit formatted to edit the source.";
+            }
+            return;
         }
         source.Focus();
         source.ScrollToLine(source.GetLineIndexFromCharacterIndex(source.SelectionStart));
