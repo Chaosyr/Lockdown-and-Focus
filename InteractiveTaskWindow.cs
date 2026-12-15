@@ -48,6 +48,7 @@ internal sealed class InteractiveTaskWindow : Window
         listHeader.Children.Add(includeDetails);
         var taskSort = new ComboBox { ItemsSource = new[] { "Configuration order", "Name A–Z", "Most tools first" }, SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6) };
         System.Windows.Automation.AutomationProperties.SetName(taskSort, "Task editor display order");
+        listHeader.Children.Add(new Label { Content = "Display order", Target = taskSort });
         listHeader.Children.Add(taskSort);
         DockPanel.SetDock(listHeader, Dock.Top);
         side.Children.Add(listHeader);
@@ -61,6 +62,7 @@ internal sealed class InteractiveTaskWindow : Window
         selectedHeading.SetResourceReference(TextBlock.FontFamilyProperty, "WorkspaceHeadingFont");
         editor.Children.Add(WorkspaceDialog.Band(selectedHeading, Dock.Top));
         var tabs = new TabControl();
+        System.Windows.Automation.AutomationProperties.SetName(tabs, "Task configuration sections");
         editor.Children.Add(tabs);
         root.Children.Add(editor);
         void Reflow()
@@ -577,6 +579,7 @@ internal sealed class InteractiveTaskWindow : Window
             }
         };
         Content = root;
+        Loaded += (_, _) => taskSearch.Focus();
         Refresh(tasks.Count == 0 ? -1 : 0);
     }
 }

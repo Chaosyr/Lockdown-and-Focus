@@ -191,6 +191,8 @@ public partial class MainWindow
         header.Children.Add(feedback);
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         var actions = WorkspaceDialog.Actions();
+        // Wire the refresh callback only after both action buttons have been constructed.
+        Action refreshResults = () => { };
         void Copy()
         {
             if (list.SelectedItem is CharacterChoice selected)
@@ -201,12 +203,12 @@ public partial class MainWindow
                     recentCharacters.Remove(selected.Value);
                     recentCharacters.Insert(0, selected.Value);
                     if (recentCharacters.Count > 24) recentCharacters.RemoveAt(recentCharacters.Count - 1);
-                    Filter();
+                    refreshResults();
                     feedback.Text = "Copied " + selected.Value;
                 });
         }
         var copy = WorkspacePicker.Action(actions, "Copy selected", "Copy", Copy);
-        var clearRecent = WorkspacePicker.Action(actions, "Clear recent", "Undo", () => { recentCharacters.Clear(); Filter(); });
+        var clearRecent = WorkspacePicker.Action(actions, "Clear recent", "Undo", () => { recentCharacters.Clear(); refreshResults(); });
         WorkspacePicker.Action(actions, "Close", "Close", () => dialog.DialogResult = true).IsCancel = true;
         root.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
         root.Children.Add(WorkspaceDialog.Surface(list, 4));
@@ -223,6 +225,7 @@ public partial class MainWindow
             clearRecent.IsEnabled = recentCharacters.Count > 0;
             feedback.Text = matches.Length == 0 ? recent && recentCharacters.Count == 0 ? "No recent characters. Copy one from another category." : "No matching characters. Change the category or search." : $"{matches.Length} characters";
         }
+        refreshResults = Filter;
         search.TextChanged += (_, _) => Filter();
         groups.SelectionChanged += (_, _) => Filter();
         list.SelectionChanged += (_, _) => copy.IsEnabled = list.SelectedItem is CharacterChoice;

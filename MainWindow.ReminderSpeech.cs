@@ -62,14 +62,23 @@ public partial class MainWindow
         var dialog = WriterDialog("Spoken focus reminders", "Optional local Windows text-to-speech for timed reminders. Off by default each session. No manuscript text or online service is used.", out var panel);
         try
         {
-            var synth = GetReminderSpeech();
+            // Keep the draft preview independent of live reminder speech.
+            using var synth = new SpeechSynthesizer();
+            synth.SetOutputToDefaultAudioDevice();
             var voices = synth.GetInstalledVoices().Where(voice => voice.Enabled).Select(voice => voice.VoiceInfo.Name).ToArray();
-            var choice = new ComboBox { ItemsSource = voices, SelectedItem = synth.Voice.Name, Margin = new Thickness(0, 4, 0, 8) };
+            if (voices.Length == 0) { Status.Text = "No enabled local speech voices are available."; return; }
+            var choice = new ComboBox { ItemsSource = voices, SelectedItem = voices.Contains(reminderVoice ?? "") ? reminderVoice : voices.Contains(synth.Voice.Name) ? synth.Voice.Name : voices[0], Margin = new Thickness(0, 4, 0, 8) };
             var volume = new Slider { Minimum = 0, Maximum = 100, Value = reminderVolume, TickFrequency = 10 };
             var enable = new CheckBox { Content = "Speak new reminders during this session", IsChecked = spokenReminders, Margin = new Thickness(0, 8, 0, 8) };
-            panel.Children.Add(new TextBlock { Text = "Installed voice" }); panel.Children.Add(choice);
-            panel.Children.Add(new TextBlock { Text = "Voice volume" }); panel.Children.Add(volume);
+            panel.Children.Add(new Label { Content = "Installed voice", Target = choice }); panel.Children.Add(choice);
+            var volumeLabel = new TextBlock { Text = $"Voice volume: {(int)volume.Value}%" };
+            volume.ValueChanged += (_, _) => volumeLabel.Text = $"Voice volume: {(int)volume.Value}%";
+            System.Windows.Automation.AutomationProperties.SetName(volume, "Reminder voice volume");
+            panel.Children.Add(volumeLabel); panel.Children.Add(volume);
             panel.Children.Add(enable);
+            var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+            panel.Children.Add(feedback);
+            Guid captured = focusSessionId;
             WriterAction(panel, "Preview voice", () =>
             {
                 try
@@ -79,18 +88,21 @@ public partial class MainWindow
                     synth.Volume = (int)volume.Value;
                     synth.SpeakAsync("It's time to check in. How is your focus session going?");
                 }
-                catch (Exception exception) { Status.Text = "Voice preview unavailable: " + exception.Message; }
+                catch (Exception exception) { feedback.Text = "Voice preview unavailable: " + exception.Message; }
             });
-            WriterAction(panel, "Apply", () =>
+            WorkspacePicker.Action(panel, "Stop preview", "Pause", () => { try { synth.SpeakAsyncCancelAll(); feedback.Text = "Preview stopped."; } catch (Exception exception) { feedback.Text = exception.Message; } });
+            var actions = WriterActions(dialog);
+            WorkspacePicker.Action(actions, "Apply", "Check", () => dialog.DialogResult = true).IsDefault = true;
+            WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
+            bool accepted = WorkspaceDialog.Show(dialog, this) == true;
+            synth.SpeakAsyncCancelAll();
+            if (accepted && !closing && activeTask is not null && captured == focusSessionId)
             {
                 reminderVoice = choice.SelectedItem as string;
                 reminderVolume = (int)volume.Value;
                 spokenReminders = enable.IsChecked == true;
-                dialog.DialogResult = true;
-            });
-            panel.Children.Add(new Button { Content = "Cancel", IsCancel = true });
-            WorkspaceDialog.Show(dialog, this);
-            synth.SpeakAsyncCancelAll();
+                if (!spokenReminders) reminderSpeech?.SpeakAsyncCancelAll();
+            }
         }
         catch (Exception exception) { Status.Text = "Local speech unavailable: " + exception.Message; }
     }

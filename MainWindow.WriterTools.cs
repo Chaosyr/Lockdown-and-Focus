@@ -185,8 +185,7 @@ public partial class MainWindow
             "Jump to selected" => "Forward",
             _ => null
         };
-        if (glyph is not null)
-            WorkspaceIcons.SetGlyph(button, glyph);
+        WorkspaceIcons.SetGlyph(button, glyph ?? WorkspaceIcons.ForLabel(label));
         button.Click += (_, _) => action();
         panel.Children.Add(button);
         return button;
@@ -559,7 +558,7 @@ public partial class MainWindow
     private void ShowAmbientMixer()
     {
         if (closing || activeTask is null) return;
-        var dialog = WriterDialog("Soundscape mixer", "Layer recorded ambience or local audio. Choose a soundscape, adjust the faders and play. No audio starts automatically.", out var panel, 820);
+        var dialog = WriterDialog("Soundscape mixer", "Layer recorded ambience or local audio. Load a preset, then play explicitly. Faders, mute and solo affect loaded tracks immediately; Done leaves them playing.", out var panel, 820);
         Guid captured = focusSessionId;
         bool closed = false;
         bool Current() => !closed && !closing && activeTask is not null && captured == focusSessionId;
@@ -583,6 +582,7 @@ public partial class MainWindow
         catch (Exception exception) { status.Text = exception.Message; canSave = false; }
         void RefreshMixes() => mixes.ItemsSource = AmbientMix.BuiltIns.Concat(custom).ToArray();
         RefreshMixes();
+        mixPanel.Children.Add(new Label { Content = "Factory or saved soundscape", Target = mixes });
         mixPanel.Children.Add(mixes);
         var name = new TextBox { MaxLength = 80 };
         var mixActions = new WrapPanel();
@@ -594,7 +594,7 @@ public partial class MainWindow
         customPanel.Children.Add(customActions);
         mixPanel.Children.Add(new Expander { Header = "Save or manage custom mixes", Content = customPanel, IsExpanded = false,
             Margin = new Thickness(0, 4, 0, 4) });
-        mixPanel.Children.Add(status);
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
         panel.Children.Add(WorkspaceDialog.Surface(mixPanel, 8));
         var masterPanel = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
         var masterLabel = new TextBlock { FontWeight = FontWeights.SemiBold };
@@ -605,7 +605,7 @@ public partial class MainWindow
         panel.Children.Add(WorkspaceDialog.Surface(masterPanel, 8));
         void MasterChanged()
         {
-            masterLabel.Text = "Master ambience · " + (int)master.Value + "%";
+            masterLabel.Text = "Master ambience · " + (int)master.Value + "%" + (masterMute.IsChecked == true ? " · Muted" : "");
             ambientMaster = master.Value / 100;
             ambientMasterMuted = masterMute.IsChecked == true;
             RefreshAmbientGain();
@@ -684,6 +684,8 @@ public partial class MainWindow
                 if (ambientPlayers[channel] is not null && ambientIds[channel] != Id())
                     label.Text += " · Different sound selected";
                 pause.Content = ambientPaused[channel] ? "Resume" : "Pause";
+                WorkspaceIcons.SetGlyph(pause, ambientPaused[channel] ? "Play" : "Pause");
+                WorkspaceIcons.SetGlyph(play, Id() == "" ? "Close" : "Play");
                 pause.IsEnabled = ambientPlayers[channel] is not null;
                 var recording = Recording();
                 bool vinyl = Id() == AmbientMix.VinylId;
@@ -693,6 +695,8 @@ public partial class MainWindow
                 source.Visibility = import.Visibility = vinyl ? Visibility.Visible : Visibility.Collapsed;
                 play.Content = Id() == "" ? "Silence" : vinyl ? "Play vinyl" : recording is not null && AmbientRecordingCache.IsCached(directory, recording) ? "Play cached" : "Download and play";
                 play.IsEnabled = pending is null && (!vinyl || File.Exists(vinylPath));
+                play.ToolTip = pending is not null ? "Preparing recording. Stop cancels the request." : vinyl && !File.Exists(vinylPath) ? "Import the vinyl recording first." : "Apply this channel selection explicitly.";
+                ToolTipService.SetShowOnDisabled(play, true);
                 presets.IsEnabled = pending is null;
                 RefreshAudioButton();
             }
@@ -849,12 +853,20 @@ public partial class MainWindow
             else delete.IsEnabled = false;
         };
         if (mixes.Items.Count > 0) mixes.SelectedIndex = 0;
-        var footer = WriterActions(dialog);
+        var root = (DockPanel)dialog.Content;
+        var footerPanel = new StackPanel();
+        footerPanel.Children.Add(status);
+        var footer = WorkspaceDialog.Actions();
+        footerPanel.Children.Add(footer);
+        root.Children.Insert(root.Children.Count - 1, WorkspaceDialog.Band(footerPanel, Dock.Bottom));
         var playMix = new Button { Content = "Play mix", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 6, 4) };
+        WorkspaceIcons.SetGlyph(playMix, "Play");
         footer.Children.Add(playMix);
         playMix.Click += async (_, _) =>
         {
-            if (!Current() || selected.Any(field => !field.IsEnabled || field.SelectedIndex < 0)) return;
+            if (!Current()) return;
+            if (selected.Any(field => !field.IsEnabled || field.SelectedIndex < 0))
+            { status.Text = "Finish or stop pending channel preparations before playing the mix."; return; }
             string[] ids = selected.Select(field => choices[field.SelectedIndex].Item1).ToArray();
             if (ids.Contains(AmbientMix.VinylId) && !File.Exists(vinylPath))
             { status.Text = "Import vinyl first, or choose another sound."; return; }
@@ -866,7 +878,7 @@ public partial class MainWindow
         };
         WriterAction(footer, "Pause all", () => { SetAmbientPaused(true); foreach (var update in updates) update(); });
         WriterAction(footer, "Resume all", () => { SetAmbientPaused(false); foreach (var update in updates) update(); });
-        WriterAction(footer, "Stop all", () => { foreach (var stop in stops) stop(); });
+        WriterAction(footer, "Stop all", () => { foreach (var stop in stops) stop(); status.Text = "Ambience stopped and pending channel preparations canceled."; });
         WorkspacePicker.Action(footer, "Done", "Check", () => dialog.DialogResult = false).IsCancel = true;
         WorkspaceDialog.Show(dialog, this);
         RefreshAudioButton();

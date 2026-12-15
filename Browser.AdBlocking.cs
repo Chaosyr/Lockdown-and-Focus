@@ -178,30 +178,37 @@ public partial class Browser
     {
         if (disposed || sharedAdRules is not { } rules) return;
         var dialog = new Window { Title = "Built-in ad filters", Width = 640, Height = 620, MinWidth = 350, MinHeight = 330 };
-        var panel = WorkspaceDialog.Heading("Built-in ad filters", "List",
-            $"{rules.DomainCount:N0} advertising domains. Import domains, hosts files or simple uBO ||domain^ and @@||domain^ rules. Other syntax is skipped.");
+        var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+        var heading = WorkspaceDialog.Heading("Built-in ad filters", "List",
+            $"{rules.DomainCount:N0} advertising domains. Import domains, hosts files or simple uBO ||domain^ and @@||domain^ rules. Other syntax is skipped. Changes apply only on Save.");
+        root.Children.Add(WorkspaceDialog.Band(heading, Dock.Top));
+        var tabs = new TabControl();
+        System.Windows.Automation.AutomationProperties.SetName(tabs, "Built-in ad filter sections");
+        var panel = new StackPanel();
         TextBox Field(string title, IEnumerable<string> values)
         {
             var box = new TextBox { Text = string.Join(Environment.NewLine, values), AcceptsReturn = true,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto, TextWrapping = TextWrapping.NoWrap, Height = 110, Margin = new Thickness(0, 4, 0, 8) };
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, TextWrapping = TextWrapping.NoWrap, Height = 220, Margin = new Thickness(0, 4, 0, 8) };
             panel.Children.Add(new Label { Content = title, Target = box });
             panel.Children.Add(box);
             return box;
         }
         var blocked = Field("Custom advertising domains", rules.Preferences.CustomDomains);
+        tabs.Items.Add(WorkspaceDialog.Page("Blocked domains", "List", panel));
+        panel = new StackPanel();
         var allowed = Field("Always allowed resource domains", rules.Preferences.AllowedDomains);
+        tabs.Items.Add(WorkspaceDialog.Page("Allowed domains", "Check", panel));
+        panel = new StackPanel();
         var exceptions = Field("Sites where built-in filtering is paused", rules.Preferences.Exceptions);
-        var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        panel.Children.Add(status);
+        tabs.Items.Add(WorkspaceDialog.Page("Site exceptions", "Web", panel));
+        var footer = new StackPanel();
+        var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = adLoadError is null ? "Edit any section, then save all three together." : "Existing filters could not be read; saving is unavailable. " + adLoadError };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
+        footer.Children.Add(status);
+        var actions = WorkspaceDialog.Actions();
+        footer.Children.Add(actions);
         string[] Lines(TextBox box) => box.Text.Split('\n');
-        Button AddAction(string title, Action action)
-        {
-            var button = new Button { Content = title, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 0, 4) };
-            button.Click += (_, _) => action();
-            panel.Children.Add(button);
-            return button;
-        }
-        AddAction("Import local filter list…", () =>
+        WorkspacePicker.Action(actions, "Import local filter list…", "Add", () =>
         {
             var file = new Microsoft.Win32.OpenFileDialog { Filter = "Filter lists (*.txt;*.list;*.hosts)|*.txt;*.list;*.hosts|All files|*.*" };
             if (file.ShowDialog(dialog) != true) return;
@@ -217,23 +224,27 @@ public partial class Browser
             }
             catch (Exception exception) { status.Text = exception.Message; }
         });
-        AddAction("Save", () =>
+        WorkspacePicker.Action(actions, "Save all filters", "Save", () =>
         {
             var b = BrowserAdRules.Parse(Lines(blocked));
             var a = BrowserAdRules.Parse(Lines(allowed));
             var x = BrowserAdRules.Parse(Lines(exceptions));
             if (b.Rejected + a.Rejected + x.Rejected != 0 || x.Allowed.Length != 0)
             {
-                status.Text = "Invalid or unsupported entries. Use bare domains for site exceptions.";
+                tabs.SelectedIndex = b.Rejected != 0 ? 0 : a.Rejected != 0 ? 1 : 2;
+                status.Text = $"Invalid or unsupported entries: blocked {b.Rejected}, allowed {a.Rejected}, exceptions {x.Rejected + x.Allowed.Length}. Use bare domains for site exceptions.";
                 return;
             }
-            var latest = sharedAdRules!.Preferences;
+            if (disposed || sharedAdRules is not { } activeRules || adLoadError is not null) return;
+            var latest = activeRules.Preferences;
             if (SaveAdPreferences(latest with { CustomDomains = b.Blocked, AllowedDomains = a.Blocked.Concat(a.Allowed).Concat(b.Allowed).Distinct().ToArray(), Exceptions = x.Blocked }))
                 dialog.DialogResult = true;
             else status.Text = Status.Text;
         }).IsEnabled = adLoadError is null;
-        panel.Children.Add(new Button { Content = "Cancel", IsCancel = true });
-        dialog.Content = new ScrollViewer { Content = WorkspaceDialog.Surface(panel), VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
+        root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
+        root.Children.Add(tabs);
+        dialog.Content = root;
         WorkspaceDialog.Show(dialog, owner);
     }
 

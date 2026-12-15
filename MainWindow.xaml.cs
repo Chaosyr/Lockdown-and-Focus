@@ -3582,6 +3582,39 @@ public partial class MainWindow : Window
         changingRetainedTabs = false;
     }
 
+    /// <summary>Manages the explicitly requested current-user Start menu shortcut independently of launch at sign-in.</summary>
+    private void WindowsSearch_Click(object sender, RoutedEventArgs e)
+    {
+        if (closing) return;
+        var dialog = new Window { Title = "Windows Search and Start menu", Width = 540, MinWidth = 320 };
+        var body = new StackPanel();
+        var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        body.Children.Add(status);
+        var actions = WorkspaceDialog.Actions();
+        Button? remove = null;
+        void Refresh()
+        {
+            bool exists = WindowsSearchShortcut.Exists();
+            status.Text = (exists ? "Start menu shortcut exists." : "No application shortcut registered.") + Environment.NewLine + WindowsSearchShortcut.Location;
+            if (remove is not null) remove.IsEnabled = exists;
+        }
+        WorkspacePicker.Action(actions, "Add / update shortcut", "Add", () =>
+        {
+            try { WindowsSearchShortcut.Register(); Refresh(); status.Text += Environment.NewLine + "Windows Search indexing may take a little time."; }
+            catch (Exception exception) { status.Text = "Could not register shortcut: " + exception.Message; }
+        });
+        remove = WorkspacePicker.Action(actions, "Remove shortcut", "Delete", () =>
+        {
+            if (!FocusDialog.Confirm(dialog, "Remove the Lockdown and Focus Start menu shortcut? The application and startup preference remain unchanged.", "Remove shortcut")) return;
+            try { WindowsSearchShortcut.Remove(); Refresh(); }
+            catch (Exception exception) { status.Text = "Could not remove shortcut: " + exception.Message; }
+        });
+        WorkspacePicker.Action(actions, "Done", "Check", () => dialog.DialogResult = false).IsCancel = true;
+        try { Refresh(); } catch (Exception exception) { status.Text = exception.Message; }
+        dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading(dialog.Title, "Search", "Register the running executable for the current Windows user. This does not launch at sign-in or start a task automatically."), body, actions);
+        WorkspaceDialog.Show(dialog, this);
+    }
+
     /// <summary>Refreshes the startup preference and its session-dependent availability.</summary>
     private void RefreshStartupButton()
     {

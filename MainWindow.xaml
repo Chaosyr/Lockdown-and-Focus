@@ -215,6 +215,7 @@
                         <MenuItem local:WorkspaceIcons.Glyph="Bell" Header="Notifications" Click="Notification_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Emoji" Header="Emoji and more…" Click="EmojiPicker_Click"/>
                         <Separator/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Search" Header="Windows Search &amp; Start menu… " Click="WindowsSearch_Click" ToolTip="Add, update or remove the current-user application shortcut; independent of startup." />
                         <MenuItem local:WorkspaceIcons.Glyph="App" x:Name="StartupButton" Header="Startup preference…" Click="Startup_Click"
                                   ToolTip="Change optional launch at sign-in outside an active session."/>
                     </MenuItem>

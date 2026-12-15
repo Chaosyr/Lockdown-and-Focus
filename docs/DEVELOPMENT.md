@@ -23,6 +23,7 @@ The project uses C#, WPF and WebView2. The app is a voluntary task-oriented focu
 | Apps.xaml / .cs, EmbeddedWindowHost.cs, VirtualWindowPresentation.cs, GraphicsPreview.cs, RunningApplications.cs, NativeWindowDiagnostics.cs | Explicit application selection and presentation lifecycle. |
 | FocusExitPrompts.cs, FocusExitReview.cs, ConfirmExit.xaml / .cs, FocusDialog.cs | Reflective exit review, verification and confirmations. |
 | FocusKeyboardHook.cs, FocusShortcutRules.cs, StartupPreference.cs | Optional foreground-scoped session behavior and ordinary startup preference. |
+| WindowsSearchShortcut.cs | Explicit current-user Start menu link registration; independent of startup and search indexing. |
 | Tests/FocusTasks.Tests.csproj, Tests/Program.cs | Standalone .NET 10 model/logic regression executable; no WPF runtime qualification. |
 
 The legacy WindowHostingHelper.cs is excluded from compilation by the current project file. The application uses the current host/presentation classes.
@@ -155,4 +156,7 @@ Secondary UX review: history, progress/checklists, tab manager, notebook recover
 Notebook revision display uses a single wrapping template bound to the revision label (not both DisplayMemberPath and ItemTemplate). Documentation quality is now a standing AGENTS.md requirement, including in-place corrections, navigability, historical checkpoint accuracy and explicit evidence status. That documentation-policy checkpoint had 960 themes, 240 per phase.
 
 
-README feature notes are now grouped under contextual actions, desktop utilities and embedded browser settings; the License heading contains only license information. The catalogue now has 972 themes (243 per phase).
+README feature notes are now grouped under contextual actions, desktop utilities and embedded browser settings; the License heading contains only license information. That README checkpoint had 972 themes (243 per phase).
+
+
+Final QOL pass: independent speech preview, pinned mixer/filter/extension feedback, task editor labels and initial focus, emoji picker callback initialization (CS0165), and optional Start menu discovery. No startup, hosting or exit changes. Current catalogue: 984 themes, 246 per phase.
