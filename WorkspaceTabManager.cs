@@ -326,6 +326,30 @@ internal sealed class WorkspaceTabManager : Window
                 ItemsControl.ContainerFromElement(list, source) is ListBoxItem)
                 OpenSelected();
         };
+        WorkspacePicker.RowMenu(list, menu =>
+        {
+            UpdateActions();
+            WorkspacePicker.MenuButton(menu, open);
+            WorkspacePicker.MenuButton(menu, hide);
+            WorkspacePicker.MenuButton(menu, show);
+            WorkspacePicker.MenuButton(menu, pin);
+            menu.Items.Add(new Separator());
+            WorkspacePicker.MenuButton(menu, group);
+            WorkspacePicker.MenuButton(menu, filterGroup);
+            WorkspacePicker.MenuButton(menu, earlier);
+            WorkspacePicker.MenuButton(menu, later);
+            menu.Items.Add(new Separator());
+            WorkspacePicker.MenuAction(menu, "Copy selected names", () =>
+                WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Entry>().Select(item => item.Name)), message => selectionHint.Text = message),
+                list.SelectedItems.Count > 0, "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy selected targets", () =>
+                WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Entry>().Select(item => item.Detail)), message => selectionHint.Text = message),
+                list.SelectedItems.Count > 0, "Copy");
+            WorkspacePicker.MenuButton(menu, selectAll);
+            WorkspacePicker.MenuButton(menu, clearSelection);
+            menu.Items.Add(new Separator());
+            WorkspacePicker.MenuButton(menu, close);
+        });
         Refresh(first: true);
         Loaded += (_, _) =>
         {

@@ -743,6 +743,7 @@ public partial class MainWindow : Window
                         if (!closing && activeTask is not null && WhitelistIcons.Children.Contains(tool))
                             tool.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, tool));
                     };
+                    AttachResourceMenu(tool, shortcut);
                     resourceRows.Add((entry, shortcut));
                     items.Children.Add(shortcut);
                 }
@@ -2594,12 +2595,13 @@ public partial class MainWindow : Window
 
     /// <summary>Provides presentation shortcuts for the exact resource without activating its view.</summary>
     /// <param name="button">Existing resource button.</param>
-    private void AttachResourceMenu(Button button)
+    private void AttachResourceMenu(Button button, Button? surface = null)
     {
         var menu = new ContextMenu();
         // Keep a placeholder so the standard WPF context-menu opening path is available.
         menu.Items.Add(new MenuItem { Header = "Tab actions", IsEnabled = false });
-        button.ContextMenu = menu;
+        Button target = surface ?? button;
+        target.ContextMenu = menu;
         menu.Opened += (_, _) =>
         {
             menu.Items.Clear();
@@ -2622,7 +2624,24 @@ public partial class MainWindow : Window
             menu.Items.Add(new Separator());
             Add(descriptor.Pinned ? "Unpin tab" : "Pin tab", () => ToggleResourcePin(button),
                 descriptor.Pinned || retainedTabs.Values.Count(item => item.Pinned) < RetainedWorkspaceTab.MaximumPins);
-            Add("Hide from toolbar", () => SetResourceVisibility(new[] { button }, true), !descriptor.Hidden);
+            Add(descriptor.Hidden ? "Show in toolbar" : "Hide from toolbar", () => SetResourceVisibility(new[] { button }, !descriptor.Hidden));
+            var entry = TabEntries().FirstOrDefault(item => ReferenceEquals(item.Button, button));
+            menu.Items.Add(new Separator());
+            Add("Open / switch to resource", () => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, button)));
+            Add("Copy resource name", () => WorkspacePicker.CopyText(entry?.Name ?? descriptor.VisibleName, message => Status.Text = message));
+            Add("Copy resource target", () => WorkspacePicker.CopyText(entry?.Detail ?? descriptor.Target, message => Status.Text = message));
+            var browser = tabs.Values.FirstOrDefault(item => ReferenceEquals(item.Button, button)).View as Browser;
+            if (browser is not null)
+            {
+                Add("Copy current page URL", () => WorkspacePicker.CopyText(browser.RetainedAddress, message => Status.Text = message),
+                    WebsiteCitation.TryAddress(browser.RetainedAddress, out _));
+            }
+            Add("Close this view…", () =>
+            {
+                if (FocusDialog.Confirm(this, "Close this workspace view? Embedded applications are released, not closed. Browser page state may be lost.", "Close resource") && Current())
+                    CloseToolView(button);
+            }, entry?.IsOpen == true);
+            menu.Items.Add(new Separator());
             Add(string.IsNullOrWhiteSpace(descriptor.Group) ? "Add to group…" : "Change group…", () =>
             {
                 var all = TabEntries();
@@ -2657,7 +2676,7 @@ public partial class MainWindow : Window
             menu.Items.Add(new Separator());
             Add("Manage this tab…", () => ShowTabManager(button));
         };
-        System.Windows.Automation.AutomationProperties.SetHelpText(button,
+        System.Windows.Automation.AutomationProperties.SetHelpText(target,
             "Right-click or press Shift+F10 for tab actions. Drag or use Ctrl+Shift+Left/Right to reorder visible tabs.");
     }
 

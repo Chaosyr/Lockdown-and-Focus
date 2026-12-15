@@ -22,6 +22,22 @@ public partial class MainWindow
     /// <summary>Restores presentation preferences and subscribes only to local scroll events.</summary>
     private void InitializeNotebookWorkspace()
     {
+        var pageMenu = new ContextMenu();
+        pageMenu.Items.Add(new MenuItem { Header = "Notebook page actions", IsEnabled = false });
+        NotebookPageList.ContextMenu = pageMenu;
+        pageMenu.Opened += (_, _) =>
+        {
+            pageMenu.Items.Clear();
+            bool available = !closing && activeTask is not null;
+            WorkspacePicker.MenuAction(pageMenu, "Find notebook pages…", ShowNotebookPageFinder, available, "Search");
+            WorkspacePicker.MenuAction(pageMenu, "New page…", () => EditNotebookPageName(false), available, "Add");
+            WorkspacePicker.MenuAction(pageMenu, "Copy active page Markdown", CopyActiveNotebookMarkdown, available, "Copy");
+            WorkspacePicker.MenuAction(pageMenu, "Duplicate active page…", DuplicateNotebookPage, available, "Add");
+            WorkspacePicker.MenuAction(pageMenu, "Rename active page…", () => EditNotebookPageName(true), available && ActiveNotebookPageId != Guid.Empty, "Edit");
+            pageMenu.Items.Add(new Separator());
+            WorkspacePicker.MenuAction(pageMenu, "Revision history…", ShowNotebookRevisions, available, "History");
+            WorkspacePicker.MenuAction(pageMenu, "Export this page…", ExportNotebookPage, available, "Save");
+        };
         try { notebookLayout = focusStore.LoadNotebookLayout(); }
         catch (Exception exception) { Status.Text = "Could not load notebook layout: " + exception.Message; }
         notebookWidth = notebookLayout.Width;

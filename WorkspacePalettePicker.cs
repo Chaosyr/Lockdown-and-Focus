@@ -203,8 +203,12 @@ internal sealed class WorkspacePalettePicker : StackPanel
     /// <summary>Changes only the independent local favorites list.</summary>
     private void ToggleFavorite()
     {
-        if (currentName is not { } name)
-            return;
+        if (currentName is { } name) ToggleFavorite(name);
+    }
+
+    /// <summary>Changes the exact named palette's favorite state without changing the current draft.</summary>
+    private void ToggleFavorite(string name)
+    {
         var draft = favorites.ToHashSet(StringComparer.Ordinal);
         if (!draft.Add(name))
             draft.Remove(name);
@@ -288,6 +292,19 @@ internal sealed class WorkspacePalettePicker : StackPanel
         {
             var card = CreateCard(palette.Name, palette.Category, palette.Colors, out TextBlock marker);
             card.Click += (_, _) => PaletteChosen?.Invoke(palette.Colors);
+            var menu = new ContextMenu();
+            menu.Items.Add(new MenuItem { Header = "Theme actions", IsEnabled = false });
+            card.ContextMenu = menu;
+            menu.Opened += (_, _) =>
+            {
+                menu.Items.Clear();
+                WorkspacePicker.MenuAction(menu, "Preview this theme", () => PaletteChosen?.Invoke(palette.Colors), glyph: "Appearance");
+                WorkspacePicker.MenuAction(menu, favorites.Contains(palette.Name) ? "Remove from favorites" : "Add to favorites", () => ToggleFavorite(palette.Name), glyph: "Check");
+                menu.Items.Add(new Separator());
+                WorkspacePicker.MenuAction(menu, "Copy theme name", () => WorkspacePicker.CopyText(palette.Name, message => results.Text = message), glyph: "Copy");
+                WorkspacePicker.MenuAction(menu, "Copy palette colors", () =>
+                    WorkspacePicker.CopyText($"Background: {palette.Colors.Background}\\nToolbar: {palette.Colors.Toolbar}\\nSelection: {palette.Colors.Selection}\\nText: {palette.Colors.TextColor}\\nAccent: {palette.Colors.Accent}\\nSeparator: {palette.Colors.Separator}".Replace("\\n", Environment.NewLine), message => results.Text = message), glyph: "Copy");
+            };
             cards.Add((palette.Name, palette.Category + " · " + palette.Colors.PalettePhase, card, marker));
             gallery.Children.Add(card);
         }

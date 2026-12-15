@@ -58,9 +58,32 @@ public partial class Browser : UserControl, IDisposable
         if (!SystemParameters.HighContrast)
             Browse.DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, 32, 32, 32);
         Address.Text = resumeUrl ?? url ?? "";
+        AttachAddressMenu();
         Ready = InitializeBrowser();
         // Observe failures for configured tabs as well as popup callers.
         _ = ObserveInitialization();
+    }
+
+    /// <summary>Offers page-level context actions on the read-only address field without altering page-content restrictions.</summary>
+    private void AttachAddressMenu()
+    {
+        var menu = new ContextMenu();
+        menu.Items.Add(new MenuItem { Header = "Address actions", IsEnabled = false });
+        Address.ContextMenu = menu;
+        menu.Opened += (_, _) =>
+        {
+            menu.Items.Clear();
+            bool valid = !disposed && WebsiteCitation.TryAddress(Address.Text, out _);
+            WorkspacePicker.MenuAction(menu, "Copy selected text", () => Address.Copy(), Address.SelectionLength > 0, "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy full address", () => CopyAddress_Click(this, new RoutedEventArgs()), !string.IsNullOrEmpty(Address.Text), "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy title and address", () => CopyPageReference_Click(this, new RoutedEventArgs()), valid, "Copy");
+            WorkspacePicker.MenuAction(menu, "Cite website page (MLA 9)…", ShowWebsiteCitation, valid, "Note");
+            menu.Items.Add(new Separator());
+            WorkspacePicker.MenuAction(menu, "Duplicate page in new tab", () => DuplicatePage_Click(this, new RoutedEventArgs()), valid, "Add");
+            WorkspacePicker.MenuAction(menu, "Open URL…", () => OpenUrl_Click(this, new RoutedEventArgs()), !disposed, "Web");
+            WorkspacePicker.MenuAction(menu, "Page information…", () => PageInformation_Click(this, new RoutedEventArgs()), !disposed, "Info");
+            WorkspacePicker.MenuAction(menu, "Select all", () => Address.SelectAll());
+        };
     }
 
     /// <summary>Reports an initialization failure inside the view.</summary>

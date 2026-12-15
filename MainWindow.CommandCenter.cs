@@ -163,6 +163,13 @@ public partial class MainWindow
             Accept();
             args.Handled = true;
         };
+        WorkspacePicker.RowMenu(results, menu =>
+        {
+            if (results.SelectedItem is not WorkspaceCommand command) return;
+            WorkspacePicker.MenuButton(menu, run);
+            WorkspacePicker.MenuAction(menu, "Copy action name and description", () =>
+                WorkspacePicker.CopyText(command.Name + Environment.NewLine + command.Summary, message => count.Text = message), glyph: "Copy");
+        });
         dialog.Content = root;
         dialog.Loaded += (_, _) => search.Focus();
         Refresh();

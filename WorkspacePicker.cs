@@ -124,6 +124,65 @@ internal static class WorkspacePicker
         };
     }
 
+    /// <summary>Creates an action with an explicit target and optional icon.</summary>
+    internal static void MenuAction(ContextMenu menu, string label, Action action, bool enabled = true, string? glyph = null)
+    {
+        var item = new MenuItem { Header = label, IsEnabled = enabled };
+        if (glyph is not null) WorkspaceIcons.SetGlyph(item, glyph);
+        item.Click += (_, _) => action();
+        menu.Items.Add(item);
+    }
+
+    /// <summary>Reuses an existing action button's current enabled state and click handler.</summary>
+    internal static void MenuButton(ContextMenu menu, Button button, string? label = null)
+    {
+        MenuAction(menu, label ?? button.Content?.ToString() ?? "Action", () =>
+        {
+            if (button.IsEnabled) button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, button));
+        }, button.IsEnabled);
+    }
+
+    /// <summary>Builds menus from the exact clicked or keyboard-focused list row. Empty space never acts on a stale selection.</summary>
+    /// <remarks>Right-clicking within an existing multi-selection preserves it; another row replaces it. No action runs on opening.</remarks>
+    internal static void RowMenu(ListBox list, Action<ContextMenu> build)
+    {
+        var menu = new ContextMenu();
+        menu.Items.Add(new MenuItem { Header = "Row actions", IsEnabled = false });
+        list.ContextMenu = menu;
+        list.ContextMenuOpening += (_, args) =>
+        {
+            bool keyboard = args.CursorLeft < 0 && args.CursorTop < 0;
+            DependencyObject? hit = keyboard ? Keyboard.FocusedElement as DependencyObject : list.InputHitTest(Mouse.GetPosition(list)) as DependencyObject;
+            var row = hit is null ? null : ItemsControl.ContainerFromElement(list, hit) as ListBoxItem;
+            if (row is null && !keyboard)
+            {
+                args.Handled = true;
+                return;
+            }
+            if (row is not null && !row.IsSelected)
+            {
+                if (list.SelectionMode != SelectionMode.Single) list.UnselectAll();
+                row.IsSelected = true;
+            }
+            if (list.SelectedItem is null)
+            {
+                args.Handled = true;
+                return;
+            }
+            menu.Items.Clear();
+            build(menu);
+            if (menu.Items.Count == 0) args.Handled = true;
+        };
+        System.Windows.Automation.AutomationProperties.SetHelpText(list, "Right-click a row or press Shift+F10 for available actions.");
+    }
+
+    /// <summary>Copies explicit local text and reports errors without replacing the original data.</summary>
+    internal static void CopyText(string value, Action<string> feedback)
+    {
+        try { Clipboard.SetText(value); feedback("Copied."); }
+        catch (Exception exception) { feedback("Could not copy: " + exception.Message); }
+    }
+
     /// <summary>Creates a consistently padded action button without hidden selection or launch behavior.</summary>
     internal static Button Action(Panel panel, string label, string icon, Action action)
     {

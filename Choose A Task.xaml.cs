@@ -30,6 +30,16 @@ public partial class Choose_A_Task : UserControl
         SelectCurrentButton.Visibility = activeTaskName is null ? Visibility.Collapsed : Visibility.Visible;
         updating = false;
         UpdatePreview();
+        WorkspacePicker.RowMenu(TaskList, menu =>
+        {
+            if (TaskList.SelectedItem is not FocusTask task) return;
+            WorkspacePicker.MenuButton(menu, ConfirmButton);
+            WorkspacePicker.MenuAction(menu, "Copy task name", () => WorkspacePicker.CopyText(task.TaskName, message => ConfirmHint.Text = message), glyph: "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy instructions", () => WorkspacePicker.CopyText(FocusTasks.Personalize(task.Instructions, TextEntry.Text), message => ConfirmHint.Text = message), glyph: "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy tool targets", () => WorkspacePicker.CopyText(string.Join(Environment.NewLine, task.Tools.Select(tool => tool.Target)), message => ConfirmHint.Text = message), task.Tools.Count > 0, "Copy");
+            menu.Items.Add(new Separator());
+            WorkspacePicker.MenuAction(menu, "Edit or create tasks…", () => OnEditTasksRequested?.Invoke(), glyph: "Edit");
+        });
         TaskList.PreviewKeyDown += (_, args) =>
         {
             if (Keyboard.Modifiers == ModifierKeys.None && args.Key == Key.Up && TaskList.SelectedIndex == 0)

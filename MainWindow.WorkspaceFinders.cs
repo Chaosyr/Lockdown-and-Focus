@@ -108,6 +108,14 @@ public partial class MainWindow
                 args.Handled = true;
             }
         };
+        WorkspacePicker.RowMenu(list, menu =>
+        {
+            if (list.SelectedItem is not NotebookPageResult result) return;
+            WorkspacePicker.MenuButton(menu, open);
+            WorkspacePicker.MenuButton(menu, copyMatch);
+            WorkspacePicker.MenuAction(menu, "Copy page title", () => WorkspacePicker.CopyText(result.Page.Title, message => status.Text = message), glyph: "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy full page Markdown", () => WorkspacePicker.CopyText(result.Page.Text, message => status.Text = message), glyph: "Copy");
+        });
         dialog.Content = root;
         dialog.Loaded += (_, _) => query.Focus();
         QueryChanged();
@@ -189,6 +197,14 @@ public partial class MainWindow
                 ItemsControl.ContainerFromElement(list, source) is ListBoxItem)
                 open.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, open));
         };
+        WorkspacePicker.RowMenu(list, menu =>
+        {
+            if (list.SelectedItem is not ClosedWebsiteChoice item) return;
+            WorkspacePicker.MenuButton(menu, open);
+            WorkspacePicker.MenuButton(menu, copy);
+            WorkspacePicker.MenuAction(menu, "Copy title and address", () =>
+                WorkspacePicker.CopyText(item.Name + Environment.NewLine + item.Address.AbsoluteUri, message => status.Text = message), glyph: "Copy");
+        });
         dialog.Content = root;
         dialog.Loaded += (_, _) => search.Focus();
         Refresh();

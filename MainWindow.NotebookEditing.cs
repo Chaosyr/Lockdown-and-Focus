@@ -90,8 +90,10 @@ public partial class MainWindow
                     QueueNotebookAnalysis();
             }));
             item.Source.ContextMenu = new ContextMenu();
+            item.Source.ContextMenu.Items.Add(new MenuItem { Header = "Editor actions", IsEnabled = false });
             item.Source.ContextMenu.Opened += (_, _) => BuildSourceSpellingMenu(item.Source, item.Second);
             item.Rich.ContextMenu = new ContextMenu();
+            item.Rich.ContextMenu.Items.Add(new MenuItem { Header = "Editor actions", IsEnabled = false });
             item.Rich.ContextMenu.Opened += (_, _) =>
             {
                 SetNotebookTarget(item.Second, true);
@@ -101,6 +103,13 @@ public partial class MainWindow
                 menu.Items.Add(copy);
                 var paste = new MenuItem { Header = "Paste plain text", Command = ApplicationCommands.Paste, CommandTarget = item.Rich };
                 menu.Items.Add(paste);
+                foreach (var command in new[] { ApplicationCommands.Cut, ApplicationCommands.Undo, ApplicationCommands.Redo, ApplicationCommands.SelectAll })
+                    menu.Items.Add(new MenuItem { Header = command.Text, Command = command, CommandTarget = item.Rich });
+                menu.Items.Add(new Separator());
+                WorkspacePicker.MenuAction(menu, "Find and replace…", ShowNotebookReplace, glyph: "Search");
+                WorkspacePicker.MenuAction(menu, "Copy active page Markdown", CopyActiveNotebookMarkdown, glyph: "Copy");
+                WorkspacePicker.MenuAction(menu, "Duplicate active page…", DuplicateNotebookPage, glyph: "Add");
+                menu.Items.Add(new Separator());
                 var spelling = new MenuItem { Header = "Review spelling…" };
                 spelling.Click += (_, _) => NotebookSpellingReview_Click(this, new RoutedEventArgs());
                 menu.Items.Add(spelling);
@@ -490,8 +499,13 @@ public partial class MainWindow
         dictionary.Click += (_, _) => ShowPersonalDictionary();
         menu.Items.Add(dictionary);
         menu.Items.Add(new Separator());
-        foreach (var command in new[] { ApplicationCommands.Cut, ApplicationCommands.Copy, ApplicationCommands.Paste, ApplicationCommands.SelectAll })
+        foreach (var command in new[] { ApplicationCommands.Undo, ApplicationCommands.Redo, ApplicationCommands.Cut, ApplicationCommands.Copy, ApplicationCommands.Paste, ApplicationCommands.SelectAll })
             menu.Items.Add(new MenuItem { Header = command.Text, Command = command, CommandTarget = source });
+        menu.Items.Add(new Separator());
+        WorkspacePicker.MenuAction(menu, "Find and replace…", ShowNotebookReplace, glyph: "Search");
+        WorkspacePicker.MenuAction(menu, "Review spelling…", () => NotebookSpellingReview_Click(this, new RoutedEventArgs()), glyph: "Check");
+        WorkspacePicker.MenuAction(menu, "Copy active page Markdown", CopyActiveNotebookMarkdown, glyph: "Copy");
+        WorkspacePicker.MenuAction(menu, "Duplicate active page…", DuplicateNotebookPage, glyph: "Add");
     }
 
     /// <summary>Reviews the next native spelling error in the active page, excluding Markdown and technical ranges.</summary>
