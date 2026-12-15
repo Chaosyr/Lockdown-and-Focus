@@ -22,6 +22,17 @@ Check(FocusDashboardTools.UnitsPerHour(10, 30) == 20m && FocusDashboardTools.Min
 Check(FocusDashboardTools.AppendCheckpoint("old", "new") == "old" + Environment.NewLine + Environment.NewLine + "new" &&
     FocusDashboardTools.AppendCheckpoint("old", " ") == "old" && FocusDashboardTools.AppendCheckpoint("", " new ") == "new",
     "checkpoint preserves existing notes");
+Check(NotebookLayoutMath.VerticalBoundaryTarget(0, 4, 50, false) == 0 &&
+    NotebookLayoutMath.VerticalBoundaryTarget(3, 4, 50, true) == 50 &&
+    NotebookLayoutMath.VerticalBoundaryTarget(0, 4, 50, true) is null &&
+    NotebookLayoutMath.VerticalBoundaryTarget(3, 4, 50, false) is null &&
+    NotebookLayoutMath.VerticalBoundaryTarget(2, 4, 50, true) is null, "notebook visual-line boundary navigation");
+Check(NotebookLayoutMath.VerticalBoundaryTarget(0, 1, 9, false) == 0 &&
+    NotebookLayoutMath.VerticalBoundaryTarget(0, 1, 9, true) == 9 &&
+    NotebookLayoutMath.VerticalBoundaryTarget(0, 1, 0, true) == 0 &&
+    NotebookLayoutMath.VerticalBoundaryTarget(-1, 4, 50, false) is null &&
+    NotebookLayoutMath.VerticalBoundaryTarget(0, 0, 0, true) is null &&
+    NotebookLayoutMath.VerticalBoundaryTarget(4, 4, 50, true) is null, "notebook single-line empty and unavailable layout navigation");
 Check(NotebookLayoutMath.DragWidth(340, 900, 800, 1600) == 440, "notebook drag left widens");
 Check(NotebookLayoutMath.DragWidth(340, 900, 960, 1600) == 280, "notebook drag right narrows");
 Check(NotebookLayoutMath.DragWidth(340, 900, 0, 1000) == 520 &&
@@ -825,7 +836,7 @@ Check(WorkspacePreferences.Palettes.All(item => item.Colors.MatchesAppearance(nu
     item.Colors.MinimumTextContrast >= 4.5), "gallery appearance filters and contrast values");
 Check(!(WorkspacePreferences.Default with { Accent = "invalid" }).MatchesAppearance("Twilight dawn") &&
     (WorkspacePreferences.Default with { Accent = "invalid" }).MinimumTextContrast == 0, "invalid contrast draft diagnostic");
-Check(WorkspacePreferences.Palettes.Count >= 410 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
+Check(WorkspacePreferences.Palettes.Count >= 422 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
     WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");

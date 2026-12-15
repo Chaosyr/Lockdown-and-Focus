@@ -36,6 +36,7 @@ public partial class MainWindow
         foreach (var item in new[] { (Source: NotebookText, Rich: NotebookRichPrimary, Second: false), (Source: NotebookSecondText, Rich: NotebookRichSecond, Second: true) })
         {
             item.Source.GotKeyboardFocus += (_, _) => SetNotebookTarget(item.Second, false);
+            item.Source.PreviewKeyDown += (_, args) => MoveNotebookBoundary(item.Source, args);
             item.Rich.GotKeyboardFocus += (_, _) => SetNotebookTarget(item.Second, true);
             item.Rich.SelectionChanged += (_, _) =>
             {
@@ -108,6 +109,27 @@ public partial class MainWindow
                 menu.Items.Add(dictionary);
             };
         }
+    }
+
+    /// <summary>Completes unmodified vertical navigation at the first or last visual source line.</summary>
+    /// <remarks>Intermediate wrapped lines, selection gestures and modified shortcuts retain native WPF behavior.</remarks>
+    private static void MoveNotebookBoundary(TextBox source, KeyEventArgs args)
+    {
+        if (args.Handled || Keyboard.Modifiers != ModifierKeys.None || source.SelectionLength != 0 ||
+            args.Key is not (Key.Up or Key.Down))
+            return;
+
+        // WPF's visual line indices account for word wrapping, including a trailing empty line.
+        int lineCount = source.LineCount;
+        if (lineCount <= 0) return;
+        int line = source.GetLineIndexFromCharacterIndex(source.CaretIndex);
+        int? target = NotebookLayoutMath.VerticalBoundaryTarget(line, lineCount, source.Text.Length, args.Key == Key.Down);
+        if (target is not int offset) return;
+
+        args.Handled = true;
+        if (source.CaretIndex != offset)
+            source.CaretIndex = offset;
+        source.ScrollToLine(args.Key == Key.Down ? lineCount - 1 : 0);
     }
 
     /// <summary>Clears page selection and transient projections at task teardown.</summary>

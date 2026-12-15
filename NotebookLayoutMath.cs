@@ -1,8 +1,22 @@
 namespace Lockdown_and_Focus;
 
-/// <summary>Pure width calculations for the right-docked notebook divider.</summary>
+/// <summary>Pure notebook layout and visual-line boundary calculations.</summary>
 internal static class NotebookLayoutMath
 {
+    /// <summary>Returns the document edge for a vertical move beyond its first or last visual line.</summary>
+    /// <param name="line">Zero-based caret visual-line index, supplied by the editor.</param>
+    /// <param name="lineCount">Number of visual lines in the current layout.</param>
+    /// <param name="length">Exact source length in UTF-16 code units.</param>
+    /// <param name="down">True for Down; false for Up.</param>
+    /// <returns>The target caret offset, or null for ordinary vertical movement or unavailable layout.</returns>
+    internal static int? VerticalBoundaryTarget(int line, int lineCount, int length, bool down)
+    {
+        if (lineCount <= 0 || line < 0 || line >= lineCount || length < 0)
+            return null;
+        if (down) return line == lineCount - 1 ? length : null;
+        return line == 0 ? 0 : null;
+    }
+
     /// <summary>Bounds the notebook to a readable minimum and a limited share of the workspace.</summary>
     /// <param name="available">Workspace width in device-independent pixels.</param>
     /// <returns>Minimum and maximum allowed sidebar widths.</returns>
