@@ -3,6 +3,11 @@ namespace Lockdown_and_Focus;
 /// <summary>Pure notebook layout and visual-line boundary calculations.</summary>
 internal static class NotebookLayoutMath
 {
+    /// <summary>Checks that a nonempty correction lies wholly in one verified literal run.</summary>
+    internal static bool ContainsLiteralRange(int runStart, int runLength, int start, int length) =>
+        runStart >= 0 && runLength >= 0 && start >= runStart && length > 0 &&
+        (long)start + length <= (long)runStart + runLength;
+
     /// <summary>Returns the document edge for a vertical move beyond its first or last visual line.</summary>
     /// <param name="line">Zero-based caret visual-line index, supplied by the editor.</param>
     /// <param name="lineCount">Number of visual lines in the current layout.</param>

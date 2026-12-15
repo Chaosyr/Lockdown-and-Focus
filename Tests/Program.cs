@@ -33,6 +33,13 @@ Check(NotebookLayoutMath.VerticalBoundaryTarget(0, 1, 9, false) == 0 &&
     NotebookLayoutMath.VerticalBoundaryTarget(-1, 4, 50, false) is null &&
     NotebookLayoutMath.VerticalBoundaryTarget(0, 0, 0, true) is null &&
     NotebookLayoutMath.VerticalBoundaryTarget(4, 4, 50, true) is null, "notebook single-line empty and unavailable layout navigation");
+Check(NotebookLayoutMath.ContainsLiteralRange(10, 8, 10, 8) &&
+    NotebookLayoutMath.ContainsLiteralRange(10, 8, 12, 3) &&
+    !NotebookLayoutMath.ContainsLiteralRange(10, 8, 9, 2) &&
+    !NotebookLayoutMath.ContainsLiteralRange(10, 8, 17, 2) &&
+    !NotebookLayoutMath.ContainsLiteralRange(10, 8, 18, 0) &&
+    !NotebookLayoutMath.ContainsLiteralRange(10, 8, int.MaxValue, int.MaxValue),
+    "rendered spelling only corrects verified literal ranges");
 Check(NotebookLayoutMath.NeedsMarkerCaretCue("* ", 2) &&
     NotebookLayoutMath.NeedsMarkerCaretCue("\\* ", 3) &&
     NotebookLayoutMath.NeedsMarkerCaretCue("first\r\n  * \r\nnext", 11) &&
@@ -943,7 +950,7 @@ Check(balancingTax.Count(item => item.Colors.PalettePhase == "Light") == 3 &&
     balancingTax.Count(item => item.Colors.PalettePhase == "Twilight dawn") == 3 &&
     balancingTax.Count(item => item.Colors.PalettePhase == "Twilight dusk") == 3 &&
     balancingTax.All(item => item.Colors.IsValid), "one-time balancing theme tax");
-Check(WorkspacePreferences.Palettes.Count >= 1068 && WorkspacePreferences.Palettes.Count % 4 == 0 &&
+Check(WorkspacePreferences.Palettes.Count >= 1080 && WorkspacePreferences.Palettes.Count % 4 == 0 &&
     new[] { "Light", "Dark", "Twilight dawn", "Twilight dusk" }.All(phase => WorkspacePreferences.Palettes.Count(item => item.Colors.PalettePhase == phase) == WorkspacePreferences.Palettes.Count / 4), "equal counts across all four theme phases");
 foreach (var batch in new[] { initialTax }.Concat(taxedPalettes.Chunk(12)))
     Check(batch.Count(item => item.Colors.PaletteAppearance == "Light") == 3 &&
@@ -956,7 +963,7 @@ Check(WorkspacePreferences.Palettes.All(item => item.Colors.MatchesAppearance(nu
     item.Colors.MinimumTextContrast >= 4.5), "gallery appearance filters and contrast values");
 Check(!(WorkspacePreferences.Default with { Accent = "invalid" }).MatchesAppearance("Twilight dawn") &&
     (WorkspacePreferences.Default with { Accent = "invalid" }).MinimumTextContrast == 0, "invalid contrast draft diagnostic");
-Check(WorkspacePreferences.Palettes.Count >= 1068 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
+Check(WorkspacePreferences.Palettes.Count >= 1080 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
     WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");

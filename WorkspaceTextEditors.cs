@@ -58,7 +58,7 @@ internal static class WorkspaceTextEditors
     }
 
     /// <summary>Shows a compact toolbar after native double-click selection.</summary>
-    internal static void AttachSelectionToolbar(TextBoxBase editor, Func<bool> hasSelection, Action<string> apply)
+    internal static void AttachSelectionToolbar(TextBoxBase editor, Func<bool> hasSelection, Action<string> apply, bool verifiedProjection = false)
     {
         var toolbar = new WrapPanel { MaxWidth = 310 };
         var surface = WorkspaceDialog.Surface(toolbar, 4);
@@ -71,7 +71,7 @@ internal static class WorkspaceTextEditors
             var button = WorkspacePicker.Action(toolbar, format.Label, format.Glyph, () =>
             {
                 popup.IsOpen = false;
-                if (editor.IsLoaded && editor.IsVisible && !editor.IsReadOnly && hasSelection()) apply(operation);
+                if (editor.IsLoaded && editor.IsVisible && (!editor.IsReadOnly || verifiedProjection) && hasSelection()) apply(operation);
             });
             WorkspaceIcons.SetIconOnly(button, true);
             button.Focusable = false;
@@ -92,7 +92,7 @@ internal static class WorkspaceTextEditors
             doubleClick = false;
             editor.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
             {
-                if (!editor.IsLoaded || !editor.IsVisible || editor.IsReadOnly || !editor.IsKeyboardFocusWithin || !hasSelection()) return;
+                if (!editor.IsLoaded || !editor.IsVisible || (editor.IsReadOnly && !verifiedProjection) || !editor.IsKeyboardFocusWithin || !hasSelection()) return;
                 surface.Background = editor.TryFindResource("WorkspaceToolbarBrush") as Brush ?? SystemColors.WindowBrush;
                 surface.BorderBrush = editor.TryFindResource("WorkspaceSeparatorBrush") as Brush ?? SystemColors.WindowTextBrush;
                 surface.SetValue(TextElement.ForegroundProperty, editor.TryFindResource("WorkspaceTextBrush") as Brush ?? SystemColors.WindowTextBrush);
@@ -143,25 +143,31 @@ internal static class WorkspaceTextEditors
     private static extern uint GetDoubleClickTime();
 
     /// <summary>Opens cached corrections after a single word click, allowing double-click selection to take precedence.</summary>
-    internal static void AttachSpellingClick(TextBox source, Func<int, ContextMenu?> build)
+    internal static void AttachSpellingClick(TextBox source, Func<int, ContextMenu?> build) =>
+        AttachSpellingClick(source, point => source.GetCharacterIndexFromPoint(point, false), () => source.Text,
+            () => source.SelectionLength == 0, build);
+
+    /// <summary>Shares the click gesture with a verified rendered projection without changing native selection.</summary>
+    internal static void AttachSpellingClick(TextBoxBase editor, Func<Point, int> hitTest, Func<object> snapshotOf,
+        Func<bool> selectionEmpty, Func<int, ContextMenu?> build)
     {
         var delay = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(GetDoubleClickTime() + 20) };
         int position = -1;
-        string snapshot = "";
+        object? snapshot = null;
         Point origin = default;
         bool single = false;
-        source.AddHandler(UIElement.PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler((_, args) =>
+        editor.AddHandler(UIElement.PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler((_, args) =>
         {
             delay.Stop();
             single = args.ClickCount == 1 && Keyboard.Modifiers == ModifierKeys.None;
-            origin = args.GetPosition(source);
-            position = single ? source.GetCharacterIndexFromPoint(origin, false) : -1;
-            snapshot = source.Text;
+            origin = args.GetPosition(editor);
+            position = single ? hitTest(origin) : -1;
+            snapshot = snapshotOf();
         }), true);
-        source.AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler((_, args) =>
+        editor.AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler((_, args) =>
         {
-            Point end = args.GetPosition(source);
-            if (single && position >= 0 && source.SelectionLength == 0 &&
+            Point end = args.GetPosition(editor);
+            if (single && position >= 0 && selectionEmpty() &&
                 Math.Abs(origin.X - end.X) < SystemParameters.MinimumHorizontalDragDistance &&
                 Math.Abs(origin.Y - end.Y) < SystemParameters.MinimumVerticalDragDistance) delay.Start();
             single = false;
@@ -169,22 +175,23 @@ internal static class WorkspaceTextEditors
         delay.Tick += (_, _) =>
         {
             delay.Stop();
-            if (!source.IsLoaded || !source.IsVisible || !source.IsKeyboardFocusWithin || source.Text != snapshot || source.SelectionLength != 0) return;
+            if (!editor.IsLoaded || !editor.IsVisible || !editor.IsKeyboardFocusWithin || !Equals(snapshotOf(), snapshot) || !selectionEmpty()) return;
             if (build(position) is { } menu)
             {
-                menu.PlacementTarget = source;
+                menu.PlacementTarget = editor;
                 menu.Placement = PlacementMode.RelativePoint;
                 menu.HorizontalOffset = origin.X;
                 menu.VerticalOffset = origin.Y + 12;
                 menu.IsOpen = true;
             }
         };
-        source.PreviewKeyDown += (_, _) => delay.Stop();
-        source.ContextMenuOpening += (_, _) => delay.Stop();
-        source.LostKeyboardFocus += (_, _) => delay.Stop();
-        source.TextChanged += (_, _) => delay.Stop();
-        source.Unloaded += (_, _) => delay.Stop();
-        source.IsVisibleChanged += (_, _) => delay.Stop();
+        editor.PreviewKeyDown += (_, _) => delay.Stop();
+        editor.ContextMenuOpening += (_, _) => delay.Stop();
+        editor.LostKeyboardFocus += (_, _) => delay.Stop();
+        editor.TextChanged += (_, _) => delay.Stop();
+        editor.Unloaded += (_, _) => delay.Stop();
+        editor.IsVisibleChanged += (_, _) => delay.Stop();
+        editor.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, _) => delay.Stop()));
     }
 
     /// <summary>Attaches a narrowly scoped visual fallback to a notebook source editor, without intercepting its input.</summary>

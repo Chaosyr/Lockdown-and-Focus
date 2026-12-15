@@ -21,6 +21,9 @@ public partial class MainWindow
     private readonly NotebookSpellingWorker automaticSpelling = new();
     private readonly Dictionary<TextBox, NotebookSpellingWorker.Request> spellingRequests = new();
     private readonly Dictionary<TextBox, NotebookSpellingWorker.Result> spellingResults = new();
+    private readonly Dictionary<RichTextBox, NotebookSpellingWorker.Request> formattedSpellingRequests = new();
+    private readonly Dictionary<RichTextBox, NotebookSpellingWorker.Result> formattedSpellingResults = new();
+    private readonly Dictionary<RichTextBox, FormattedSpellingAdorner> formattedSpellingAdorners = new();
 
     /// <summary>Current source is selected by the last focused editor, not by a toolbar button.</summary>
     private TextBox ActiveNotebookSource => splitNotebook && secondNotebookTarget ? NotebookSecondText : NotebookText;
@@ -45,7 +48,28 @@ public partial class MainWindow
             WorkspaceTextEditors.AttachSelectionToolbar(item.Source, () => item.Source.SelectionLength > 0, operation =>
             { SetNotebookTarget(item.Second, false); ApplyNotebookFormat(operation); });
             WorkspaceTextEditors.AttachSelectionToolbar(item.Rich, () => TryFormattedRange(item.Rich, out _, out int length) && length > 0, operation =>
-            { SetNotebookTarget(item.Second, true); ApplyNotebookFormat(operation); });
+            { SetNotebookTarget(item.Second, true); ApplyNotebookFormat(operation); }, verifiedProjection: true);
+            WorkspaceTextEditors.AttachSpellingClick(item.Rich, point => FormattedHit(item.Rich, point),
+                () => (item.Source.Text, item.Rich.Document, item.Second ? secondNotebookPageId : notebookPageId, focusSessionId),
+                () => item.Rich.Selection.IsEmpty, position =>
+                {
+                    var menu = new ContextMenu();
+                    return AddCachedFormattedSpelling(menu, item.Rich, item.Source, item.Second, position) ? menu : null;
+                });
+            item.Rich.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, args) =>
+            {
+                if (formattedSpellingAdorners.TryGetValue(item.Rich, out var marks)) marks.InvalidateVisual();
+                if (args.VerticalChange != 0 || args.HorizontalChange != 0 || args.ViewportHeightChange != 0)
+                    QueueNotebookAnalysis();
+            }));
+            item.Source.TextChanged += (_, _) =>
+            {
+                spellingRequests.Remove(item.Source);
+                spellingResults.Remove(item.Source);
+                automaticSpelling.Cancel(item.Second ? 1 : 0);
+                if (spellingAdorners.TryGetValue(item.Source, out var marks)) marks.SetErrors(Array.Empty<(int, int)>());
+                ClearFormattedSpelling(item.Rich);
+            };
             WorkspaceTextEditors.AttachSpellingClick(item.Source, position =>
             {
                 var menu = new ContextMenu();
@@ -123,6 +147,10 @@ public partial class MainWindow
                 SetNotebookTarget(item.Second, true);
                 var menu = item.Rich.ContextMenu;
                 menu.Items.Clear();
+                int position = item.Rich.IsMouseOver ? FormattedHit(item.Rich, Mouse.GetPosition(item.Rich)) :
+                    TryFormattedRange(item.Rich, out int offset, out _) ? offset : -1;
+                if (position >= 0 && AddCachedFormattedSpelling(menu, item.Rich, item.Source, item.Second, position))
+                    menu.Items.Add(new Separator());
                 var copy = new MenuItem { Header = "Copy", Command = ApplicationCommands.Copy, CommandTarget = item.Rich };
                 WorkspaceIcons.SetGlyph(copy, "Copy");
                 menu.Items.Add(copy);
@@ -275,6 +303,7 @@ public partial class MainWindow
                     bool valid = map.TryLiteral((NotebookRenderedSpan)run.Tag, run.Text, out int start);
                     return (Run: run, Start: valid ? start : -1);
                 }).Where(item => item.Start >= 0).ToArray();
+                ClearFormattedSpelling(pair.Rich);
                 pair.Rich.Document = document;
                 formattedStates[pair.Rich] = new FormattedState(source, typography, runs);
                 SelectRendered(pair.Rich, pair.Source.SelectionStart, pair.Source.SelectionLength);
@@ -450,6 +479,9 @@ public partial class MainWindow
         spellingResults.Clear();
         automaticSpelling.Cancel(0);
         automaticSpelling.Cancel(1);
+        foreach (var rich in new[] { NotebookRichPrimary, NotebookRichSecond })
+            ClearFormattedSpelling(rich);
+        foreach (var marks in spellingAdorners.Values) marks.SetErrors(Array.Empty<(int, int)>());
     }
 
     /// <summary>Queues only visible source ranges; full-document Review spelling remains an explicit action.</summary>
@@ -504,14 +536,140 @@ public partial class MainWindow
             }
             catch (Exception exception) { System.Diagnostics.Debug.WriteLine("Notebook spelling: " + exception.Message); }
         }
+        RefreshFormattedSpelling(NotebookRichPrimary, NotebookText, false);
+        RefreshFormattedSpelling(NotebookRichSecond, NotebookSecondText, true);
+    }
+
+    /// <summary>Clears projected marks and cancels only this rendered viewport's work.</summary>
+    private void ClearFormattedSpelling(RichTextBox rich)
+    {
+        formattedSpellingRequests.Remove(rich);
+        formattedSpellingResults.Remove(rich);
+        automaticSpelling.Cancel(rich == NotebookRichSecond ? 3 : 2);
+        if (formattedSpellingAdorners.TryGetValue(rich, out var marks))
+            marks.SetRanges(Array.Empty<(TextPointer, TextPointer)>());
+    }
+
+    /// <summary>Returns the exact source offset under a rendered literal, never a generated label or delimiter.</summary>
+    private int FormattedHit(RichTextBox rich, Point point)
+    {
+        if (!formattedStates.TryGetValue(rich, out var state) ||
+            state.Source != (rich == NotebookRichSecond ? NotebookSecondText : NotebookText).Text ||
+            rich.GetPositionFromPoint(point, false) is not { } pointer) return -1;
+        foreach (var item in state.Runs)
+        {
+            if (pointer.CompareTo(item.Run.ContentStart) < 0 || pointer.CompareTo(item.Run.ContentEnd) > 0) continue;
+            int offset = item.Run.ContentStart.GetOffsetToPosition(pointer);
+            if (offset >= 0 && offset <= item.Run.Text.Length) return item.Start + offset;
+        }
+        return -1;
+    }
+
+    /// <summary>Determines the visible source interval from WPF document positions and verified literal runs.</summary>
+    private static bool FormattedViewport(RichTextBox rich, FormattedState state, out int start, out int end)
+    {
+        start = state.Source.Length;
+        end = 0;
+        Rect bounds = FormattedSpellingAdorner.Viewport(rich);
+        if (bounds.IsEmpty || bounds.Width <= 1 || bounds.Height <= 1 ||
+            rich.GetPositionFromPoint(new Point(bounds.Left + 1, bounds.Top + 1), true) is not { } first ||
+            rich.GetPositionFromPoint(new Point(bounds.Right - 1, bounds.Bottom - 1), true) is not { } last)
+            return false;
+        if (first.CompareTo(last) > 0) (first, last) = (last, first);
+        foreach (var item in state.Runs)
+        {
+            var a = item.Run.ContentStart;
+            var b = item.Run.ContentEnd;
+            if (b.CompareTo(first) < 0 || a.CompareTo(last) > 0) continue;
+            int from = first.CompareTo(a) > 0 ? a.GetOffsetToPosition(first) : 0;
+            int to = last.CompareTo(b) < 0 ? a.GetOffsetToPosition(last) : item.Run.Text.Length;
+            start = Math.Min(start, item.Start + Math.Clamp(from, 0, item.Run.Text.Length));
+            end = Math.Max(end, item.Start + Math.Clamp(to, 0, item.Run.Text.Length));
+        }
+        return end > start;
+    }
+
+    /// <summary>Queues rendered viewport spelling on the same worker, with independent request identities.</summary>
+    private void RefreshFormattedSpelling(RichTextBox rich, TextBox source, bool second)
+    {
+        try
+        {
+            if (!workspacePreferences.NotebookSpellCheck || NotebookRichMode.IsChecked != true || !rich.IsVisible ||
+                (second && !splitNotebook) || !formattedStates.TryGetValue(rich, out var state) || state.Source != source.Text)
+            { ClearFormattedSpelling(rich); return; }
+            if (!formattedSpellingAdorners.TryGetValue(rich, out var marks))
+            {
+                if (AdornerLayer.GetAdornerLayer(rich) is not { } layer) return;
+                marks = new FormattedSpellingAdorner(rich);
+                layer.Add(marks);
+                formattedSpellingAdorners[rich] = marks;
+            }
+            if (!FormattedViewport(rich, state, out int start, out int end)) { ClearFormattedSpelling(rich); return; }
+            int pane = second ? 3 : 2;
+            var request = new NotebookSpellingWorker.Request(pane, source.Text, start, end, personalWords, ignoredSessionWords);
+            if (formattedSpellingRequests.TryGetValue(rich, out var previous) && previous == request) return;
+            ClearFormattedSpelling(rich);
+            formattedSpellingRequests[rich] = request;
+            Guid session = focusSessionId, page = second ? secondNotebookPageId : notebookPageId;
+            automaticSpelling.Queue(request, result =>
+            {
+                if (Dispatcher.HasShutdownStarted) return;
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (closing || activeTask is null || !workspacePreferences.NotebookSpellCheck || !rich.IsVisible ||
+                        focusSessionId != session || (second ? secondNotebookPageId : notebookPageId) != page ||
+                        !formattedSpellingRequests.TryGetValue(rich, out var current) || !ReferenceEquals(current, request) ||
+                        source.Text != request.Source || !formattedStates.TryGetValue(rich, out var shown) || !ReferenceEquals(shown, state))
+                        return;
+                    var ranges = new List<(TextPointer, TextPointer)>();
+                    var errors = result.Errors.Where(error =>
+                    {
+                        foreach (var item in state.Runs)
+                        {
+                            if (!NotebookLayoutMath.ContainsLiteralRange(item.Start, item.Run.Text.Length, error.Start, error.Length)) continue;
+                            var a = item.Run.ContentStart.GetPositionAtOffset(error.Start - item.Start);
+                            var b = item.Run.ContentStart.GetPositionAtOffset(error.Start - item.Start + error.Length);
+                            if (a is null || b is null) continue;
+                            ranges.Add((a, b));
+                            return true;
+                        }
+                        return false;
+                    }).ToArray();
+                    formattedSpellingResults[rich] = result with { Errors = errors };
+                    marks.SetRanges(ranges.ToArray());
+                }), DispatcherPriority.Background);
+            });
+        }
+        catch (Exception exception) { System.Diagnostics.Debug.WriteLine("Formatted spelling: " + exception.Message); }
+    }
+
+    /// <summary>Offers cached corrections only within one verified literal and the same task/page/vocabulary.</summary>
+    private bool AddCachedFormattedSpelling(ItemsControl menu, RichTextBox rich, TextBox source, bool second, int position)
+    {
+        if (!workspacePreferences.NotebookSpellCheck || !formattedSpellingRequests.TryGetValue(rich, out var request) ||
+            request.Source != source.Text || !formattedSpellingResults.TryGetValue(rich, out var result) ||
+            !ReferenceEquals(request.Personal, personalWords) || !ReferenceEquals(request.Ignored, ignoredSessionWords)) return false;
+        Guid session = focusSessionId, page = second ? secondNotebookPageId : notebookPageId;
+        bool Current() => !closing && activeTask is not null && rich.IsVisible && focusSessionId == session &&
+            (second ? secondNotebookPageId : notebookPageId) == page && source.Text == request.Source &&
+            ReferenceEquals(request.Personal, personalWords) && ReferenceEquals(request.Ignored, ignoredSessionWords) &&
+            formattedStates.TryGetValue(rich, out var state) && state.Source == source.Text;
+        return WorkspaceTextEditors.FillSpellingMenu(menu, source, position, result, (start, length, replacement) =>
+        {
+            if (!Current() || !formattedStates[rich].Runs.Any(item =>
+                NotebookLayoutMath.ContainsLiteralRange(item.Start, item.Run.Text.Length, start, length))) return;
+            SetNotebookTarget(second, true);
+            CorrectNotebookSpelling(source, request.Source, start, length, NotebookSourceMap.Escape(replacement));
+        }, word => { if (Current()) AddPersonalWord(word); }, word => { if (Current()) IgnoreSessionWord(word); });
     }
 
     /// <summary>Applies a spelling correction only if the original page and exact text still match.</summary>
     private void CorrectNotebookSpelling(TextBox source, string expected, int start, int length, string replacement)
     {
         if (closing || activeTask is null || source.Text != expected) return;
-        source.Select(start, length);
-        source.SelectedText = replacement;
+        source.BeginChange();
+        try { source.Select(start, length); source.SelectedText = replacement; }
+        finally { source.EndChange(); }
         source.Select(start, replacement.Length);
         RestoreNotebookSelection();
         RefreshNotebookSpelling();
@@ -632,5 +790,70 @@ internal sealed class NotebookSpellingAdorner : Adorner
             }
         }
         drawingContext.Pop();
+    }
+}
+
+
+/// <summary>Non-interactive spelling decoration on verified rendered text, never on generated Markdown controls.</summary>
+internal sealed class FormattedSpellingAdorner : Adorner
+{
+    private readonly RichTextBox rich;
+    private (TextPointer Start, TextPointer End)[] ranges = Array.Empty<(TextPointer, TextPointer)>();
+
+    internal FormattedSpellingAdorner(RichTextBox rich) : base(rich)
+    {
+        this.rich = rich;
+        IsHitTestVisible = false;
+        Focusable = false;
+    }
+
+    internal void SetRanges((TextPointer Start, TextPointer End)[] value)
+    {
+        ranges = value;
+        InvalidateVisual();
+    }
+
+    /// <summary>Clips decorations to the actual content host, excluding scrollbars.</summary>
+    internal static Rect Viewport(RichTextBox rich)
+    {
+        Rect bounds = new Rect(rich.RenderSize);
+        if (rich.Template?.FindName("PART_ContentHost", rich) is ScrollViewer scroll)
+        {
+            var viewport = new Rect(new Size(Math.Max(0, scroll.ViewportWidth), Math.Max(0, scroll.ViewportHeight)));
+            bounds.Intersect(scroll.TransformToAncestor(rich).TransformBounds(viewport));
+        }
+        return bounds;
+    }
+
+    protected override void OnRender(DrawingContext drawingContext)
+    {
+        if (!rich.IsVisible || !rich.IsArrangeValid || ranges.Length == 0) return;
+        Rect bounds = Viewport(rich);
+        if (bounds.IsEmpty) return;
+        var pen = new Pen(SystemParameters.HighContrast ? SystemColors.WindowTextBrush : Brushes.IndianRed, 1);
+        drawingContext.PushClip(new RectangleGeometry(bounds));
+        try
+        {
+            foreach (var range in ranges)
+            {
+                for (TextPointer? pointer = range.Start; pointer is not null && pointer.CompareTo(range.End) < 0;)
+                {
+                    var next = pointer.GetNextInsertionPosition(LogicalDirection.Forward);
+                    if (next is null || next.CompareTo(range.End) > 0) break;
+                    if (pointer.HasValidLayout && next.HasValidLayout)
+                    {
+                        Rect a = pointer.GetCharacterRect(LogicalDirection.Forward);
+                        Rect b = next.GetCharacterRect(LogicalDirection.Backward);
+                        if (!a.IsEmpty && !b.IsEmpty && Math.Abs(a.Top - b.Top) < 2 && a.Bottom >= bounds.Top && a.Top <= bounds.Bottom)
+                        {
+                            double y = a.Bottom - 1;
+                            drawingContext.DrawLine(pen, new Point(a.X, y), new Point(b.X, y));
+                        }
+                    }
+                    pointer = next;
+                }
+            }
+        }
+        finally { drawingContext.Pop(); }
     }
 }
