@@ -14,6 +14,8 @@ internal sealed class FocusExitPuzzle : UserControl
         var body = new StackPanel();
         body.Children.Add(new TextBlock { Text = string.IsNullOrEmpty(puzzle.Group) ? puzzle.Category : puzzle.Group + " · " + puzzle.Category, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
         var question = new TextBlock { Text = puzzle.Question, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold };
+        var attemptLabel = new TextBlock { Text = "No attempts yet · unlimited attempts", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
+        int attempts = 0;
         var answer = new TextBox { MinHeight = 32, UndoLimit = -1, Margin = new Thickness(0, 4, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetName(answer, "Puzzle answer");
         var choices = new ListBox { ItemsSource = puzzle.Choices, Margin = new Thickness(0, 4, 0, 8), MinHeight = 48, MaxHeight = 320 };
@@ -45,13 +47,14 @@ internal sealed class FocusExitPuzzle : UserControl
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
         bool finished = false;
         bool hintRevealed = false;
-        Button? checkButton = null, hintButton = null, solutionButton = null, clearButton = null;
+        Button? checkButton = null, hintButton = null, solutionButton = null, clearButton = null, copyHintButton = null, copySolutionButton = null;
 
         void RevealHint()
         {
             if (finished || hintRevealed)
                 return;
             hintRevealed = true;
+            if (copyHintButton is not null) copyHintButton.IsEnabled = true;
             hint.Text = "Hint: " + puzzle.Hint;
             if (hintButton is not null) hintButton.IsEnabled = false;
             timer.Stop();
@@ -69,6 +72,8 @@ internal sealed class FocusExitPuzzle : UserControl
             choices.IsEnabled = false;
             foreach (Button? action in new[] { checkButton, hintButton, solutionButton, clearButton })
                 if (action is not null) action.IsEnabled = false;
+            if (copySolutionButton is not null) copySolutionButton.IsEnabled = true;
+            attemptLabel.Text = $"{attempts} checked attempt(s) · {status}";
             proceed.Content = "Continue to verification";
             proceed.Focus();
         }
@@ -85,6 +90,8 @@ internal sealed class FocusExitPuzzle : UserControl
                 FocusAnswer();
                 return;
             }
+            attempts++;
+            attemptLabel.Text = $"{attempts} checked attempt(s) · unlimited attempts";
             if (puzzle.Matches(submission))
                 Finish("Correct! " + puzzle.Explanation, "Puzzle solved.");
             else
@@ -97,6 +104,18 @@ internal sealed class FocusExitPuzzle : UserControl
         }
 
         body.Children.Add(question);
+        if (puzzle.Group == "Wordle & minigames" && puzzle.Question.Contains("G = exact", StringComparison.Ordinal))
+        {
+            var legend = new WrapPanel { Margin = new Thickness(0, 8, 0, 4) };
+            foreach (var (mark, label) in new[] { ("G", "Exact position"), ("Y", "Wrong position"), ("X", "Absent or exhausted") })
+            {
+                var tile = new Border { BorderBrush = SystemColors.ControlDarkBrush, BorderThickness = new Thickness(1), Padding = new Thickness(6), Margin = new Thickness(0, 0, 6, 4) };
+                tile.Child = new TextBlock { Text = mark + " · " + label, TextWrapping = TextWrapping.Wrap };
+                legend.Children.Add(tile);
+            }
+            body.Children.Add(legend);
+        }
+        body.Children.Add(attemptLabel);
         Control response = puzzle.IsChoice ? choices : answer;
         body.Children.Add(new Label { Content = puzzle.IsChoice ? "Choose your answer" : puzzle.IsNumeric ? "Your answer (whole number)" : "Your answer (text)", Target = response });
         body.Children.Add(response);
@@ -116,6 +135,10 @@ internal sealed class FocusExitPuzzle : UserControl
             FocusAnswer();
         });
         WorkspacePicker.Action(puzzleActions, "Copy question", "Copy", () => WorkspacePicker.CopyText(puzzle.Question, message => copyStatus.Text = message));
+        copyHintButton = WorkspacePicker.Action(puzzleActions, "Copy revealed hint", "Copy", () => WorkspacePicker.CopyText(puzzle.Hint, message => copyStatus.Text = message));
+        copyHintButton.IsEnabled = false;
+        copySolutionButton = WorkspacePicker.Action(puzzleActions, "Copy solution", "Copy", () => WorkspacePicker.CopyText(puzzle.Answer + Environment.NewLine + puzzle.Explanation, message => copyStatus.Text = message));
+        copySolutionButton.IsEnabled = false;
         body.Children.Add(puzzleActions);
         body.Children.Add(copyStatus);
         body.Children.Add(feedback);
@@ -125,6 +148,10 @@ internal sealed class FocusExitPuzzle : UserControl
         choices.SelectionChanged += (_, _) => { if (!finished) feedback.Text = ""; };
         response.PreviewKeyDown += (_, args) =>
         {
+            if (!finished && args.Key == Key.Delete && Keyboard.Modifiers == ModifierKeys.None && puzzle.IsChoice)
+            {
+                choices.SelectedIndex = -1; feedback.Text = ""; args.Handled = true; return;
+            }
             if (args.Key != Key.Enter || Keyboard.Modifiers != ModifierKeys.None)
                 return;
             args.Handled = true;

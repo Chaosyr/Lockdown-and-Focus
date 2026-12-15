@@ -408,7 +408,7 @@ var generatedPuzzles = Enumerable.Range(0, 300).Select(seed => FocusExitPuzzleSp
 Check(generatedPuzzles.Select(puzzle => puzzle.Question).Distinct().Count() > 60 &&
     generatedPuzzles.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
         puzzle.Hint.Length > 0), "generated session puzzles and answer verification");
-Check(FocusExitPuzzleSpec.Families.Count >= 96 && FocusExitPuzzleSpec.Families.Distinct().Count() == FocusExitPuzzleSpec.Families.Count &&
+Check(FocusExitPuzzleSpec.Families.Count >= 128 && FocusExitPuzzleSpec.Families.Distinct().Count() == FocusExitPuzzleSpec.Families.Count &&
     FocusExitPuzzleSpec.TaxIsBalanced() && FocusExitPuzzleSpec.BalanceTaxPaid(), "distinct puzzle families and least-populated category tax batches");
 for (int family = 0; family < FocusExitPuzzleSpec.Families.Count; family++)
 {
@@ -436,10 +436,10 @@ foreach (int family in Enumerable.Range(18, 17).Append(47))
     var poolRandom = new Random(7919 + family);
     var observed = Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family))
         .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count();
-    Check(observed >= 14, "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
+    Check(observed >= 16, "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
 }
 var suffixRandom = new Random(3571);
-Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 10, "expanded suffix curated pool");
+Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 12, "expanded suffix curated pool");
 foreach (int family in Enumerable.Range(57, 33))
 {
     var diversity = new Random(9901 + family);
@@ -448,7 +448,7 @@ foreach (int family in Enumerable.Range(57, 33))
 foreach (int family in new[] { 63, 68, 73, 78, 83, 88 })
 {
     var poolRandom = new Random(7171 + family);
-    Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() >= 6,
+    Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() >= 8,
         "expanded equalization vocabulary bank: " + FocusExitPuzzleSpec.Families[family]);
 }
 Check(FocusExitPuzzleSpec.FamilyGroups.Take(96).GroupBy(group => group).Count() == 6 &&
@@ -456,12 +456,25 @@ Check(FocusExitPuzzleSpec.FamilyGroups.Take(96).GroupBy(group => group).Count() 
 foreach (int family in Enumerable.Range(90, 6))
 {
     var random = new Random(9917 + family);
-    Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(random, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() >= (family == 94 ? 4 : 25),
+    Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(random, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() >= (family == 94 ? 6 : 25),
         "new balanced batch diversity: " + FocusExitPuzzleSpec.Families[family]);
 }
 var expandedWordsRandom = new Random(11263);
-Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() >= 116,
+Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() >= 120,
     "expanded word-definition pool");
+Check(FocusExitPuzzleSpec.FamilyGroups.Take(128).GroupBy(group => group).Count() == 8 &&
+    FocusExitPuzzleSpec.FamilyGroups.Take(128).GroupBy(group => group).All(group => group.Count() == 16), "eight categories exactly equal after card and minigame migration");
+Check(FocusExitPuzzleSpec.ScoreWordGuess("APPLE", "ALLEY") == "GYXYX" &&
+    FocusExitPuzzleSpec.ScoreWordGuess("LEVEL", "EERIE") == "YGXXX" &&
+    FocusExitPuzzleSpec.ScoreWordGuess("BERRY", "BRRRY") == "GXGGG", "Wordle scoring consumes duplicates after exact matches");
+foreach (int family in Enumerable.Range(96, 32))
+{
+    var gameRandom = new Random(21117 + family);
+    var samples = Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(gameRandom, family)).ToArray();
+    Check(samples.Select(p => (p.Question, p.Answer)).Distinct().Count() >= 8 &&
+        samples.All(p => p.Matches(p.Answer) && (!p.IsChoice || p.Choices.Count(p.Matches) == 1)),
+        "card and minigame generator coverage: " + FocusExitPuzzleSpec.Families[family]);
+}
 var categoryRandom = new Random(8021);
 var categorySamples = Enumerable.Range(0, 6000).Select(_ => FocusExitPuzzleSpec.Generate(categoryRandom).Group).GroupBy(group => group).ToArray();
 Check(categorySamples.Length == FocusExitPuzzleSpec.Groups.Count && categorySamples.All(group => Math.Abs(group.Count() - 6000.0 / categorySamples.Length) < 250), "category-first random distribution");
@@ -1048,7 +1061,7 @@ var balancingTax = WorkspacePreferences.Palettes.Skip(336).Take(14).ToArray();
 var fourWayEqualization = WorkspacePreferences.Palettes.Skip(602).Take(166).ToArray();
 var taxedPalettes = WorkspacePreferences.Palettes.Skip(350).Take(252).Concat(WorkspacePreferences.Palettes.Skip(768).Take(480)).ToArray();
 var subdivisionTax = WorkspacePreferences.Palettes.Take(WorkspacePreferences.AuthoredPaletteCount).Skip(1248).ToArray();
-Check(subdivisionTax.Length >= 32 && subdivisionTax.Skip(16).Take(16).GroupBy(palette => palette.Category).Count() == 2 &&
+Check(subdivisionTax.Length >= 160 && subdivisionTax.Skip(16).Take(16).GroupBy(palette => palette.Category).Count() == 2 &&
     subdivisionTax.Skip(16).Take(16).GroupBy(palette => palette.Category).All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8), "second complete eight-subdivision theme batch");
 Check(subdivisionTax.Length >= 16 && subdivisionTax.Take(16).GroupBy(palette => palette.Category).Count() == 2 && subdivisionTax.Take(16).GroupBy(palette => palette.Category).All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8), "two complete eight-subdivision theme collections");
 Check(subdivisionTax.Length % 16 == 0 && subdivisionTax.Chunk(16).All(batch => batch.GroupBy(item => item.Colors.PaletteSubphase).Count() == 8 && batch.GroupBy(item => item.Colors.PaletteSubphase).All(group => group.Count() == 2) && batch.All(item => item.Colors.IsValid)), "post-migration sixteen-theme tax batches");
@@ -1095,7 +1108,7 @@ Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocea
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-Check(WorkspacePreferences.AuthoredPaletteCount >= 1280 && themeFamilies.Length >= 1234 &&
+Check(WorkspacePreferences.AuthoredPaletteCount >= 1408 && themeFamilies.Length >= 1250 &&
     WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
     themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");

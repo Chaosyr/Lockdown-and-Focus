@@ -67,13 +67,20 @@ internal sealed class WorkspaceTabManager : Window
         filters.Children.Add(visibilityPanel);
         var groupFilter = new ComboBox { Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap), DisplayMemberPath = nameof(GroupChoice.Label) };
         var filterPanel = new StackPanel();
+        var kindFilter = new ComboBox { Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap), DisplayMemberPath = nameof(GroupChoice.Label) };
+        var sort = new ComboBox { ItemsSource = new[] { "Toolbar order", "Name A–Z", "Kind, then name", "Current and loaded first" }, SelectedIndex = 0, Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
         filterPanel.Children.Add(filters);
         filterPanel.Children.Add(new Label { Content = "Resource group", Target = groupFilter, Padding = new Thickness(0, 0, 0, WorkspaceDialog.SmallGap) });
         filterPanel.Children.Add(groupFilter);
+        filterPanel.Children.Add(new Label { Content = "Resource type", Target = kindFilter });
+        filterPanel.Children.Add(kindFilter);
+        filterPanel.Children.Add(new Label { Content = "List sort (does not reorder toolbar)", Target = sort });
+        filterPanel.Children.Add(sort);
         var filterExpander = new Expander { Header = "State, visibility & group filters", Content = filterPanel,
             IsExpanded = false, Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
         header.Children.Add(filterExpander);
         var count = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(count, System.Windows.Automation.AutomationLiveSetting.Polite);
         header.Children.Add(count);
         var clearFilters = new Button { Content = "Clear filters", Padding = new Thickness(8, 3, 8, 3),
             HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
@@ -101,6 +108,9 @@ internal sealed class WorkspaceTabManager : Window
         var grouping = new WrapPanel();
         var selectAll = ActionButton(grouping, "Select results", "Check");
         var clearSelection = ActionButton(grouping, "Clear selection", "Close");
+        var invert = ActionButton(grouping, "Invert selection", "Refresh");
+        var selectCurrent = ActionButton(grouping, "Find current tab", "Search");
+        var copyNames = ActionButton(grouping, "Copy names", "Copy");
         var earlier = ActionButton(organization, "Move earlier", "Back");
         var later = ActionButton(organization, "Move later", "Forward");
         var pin = ActionButton(organization, "Pin / unpin", "Pin");
@@ -108,11 +118,15 @@ internal sealed class WorkspaceTabManager : Window
         var filterGroup = ActionButton(grouping, "Show selected group", "Search");
         var copyTarget = ActionButton(grouping, "Copy targets", "Copy");
         var refresh = ActionButton(organization, "Refresh", "Refresh");
+        var first = ActionButton(organization, "Move to start", "Back");
+        var last = ActionButton(organization, "Move to end", "Forward");
+        var clearGroup = ActionButton(organization, "Remove group", "Close");
         var open = ActionButton(lifecycle, "Open selected", "Play");
         var close = ActionButton(lifecycle, "Close selected views", "Close");
         var done = ActionButton(lifecycle, "Done", "Check");
         done.IsCancel = true;
         var selectionHint = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(selectionHint, System.Windows.Automation.AutomationLiveSetting.Polite);
         var footer = new StackPanel();
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
@@ -137,8 +151,12 @@ internal sealed class WorkspaceTabManager : Window
             var selected = list.SelectedItems.Cast<Entry>().ToArray();
             var all = currentEntries;
             int index = selected.Length == 1 ? Array.FindIndex(all, item => ReferenceEquals(item.Button, selected[0].Button)) : -1;
-            earlier.IsEnabled = index > 0;
-            later.IsEnabled = index >= 0 && index < all.Length - 1;
+            earlier.IsEnabled = first.IsEnabled = index > 0;
+            later.IsEnabled = last.IsEnabled = index >= 0 && index < all.Length - 1;
+            invert.IsEnabled = list.Items.Count > 0;
+            selectCurrent.IsEnabled = all.Any(item => item.IsCurrent);
+            copyNames.IsEnabled = selected.Length > 0;
+            clearGroup.IsEnabled = selected.Any(item => !string.IsNullOrWhiteSpace(item.Group));
             open.IsEnabled = index >= 0;
             pin.IsEnabled = index >= 0 && (selected[0].IsPinned || all.Count(item => item.IsPinned) < RetainedWorkspaceTab.MaximumPins);
             pin.Content = index >= 0 && selected[0].IsPinned ? "Unpin selected" : "Pin selected";
@@ -153,7 +171,7 @@ internal sealed class WorkspaceTabManager : Window
             group.Content = selected.Length > 1 ? $"Assign group ({selected.Length})…" : "Assign group…";
             copyTarget.IsEnabled = selected.Length > 0;
             filterGroup.IsEnabled = selected.Length > 0 && selected.Select(item => item.Group).Distinct(StringComparer.Ordinal).Count() == 1;
-            clearFilters.IsEnabled = search.Text.Length > 0 || filter.SelectedIndex > 0 || visibilityFilter.SelectedIndex > 0 || (groupFilter.SelectedItem as GroupChoice)?.Value is not null;
+            clearFilters.IsEnabled = search.Text.Length > 0 || filter.SelectedIndex > 0 || visibilityFilter.SelectedIndex > 0 || sort.SelectedIndex > 0 || (groupFilter.SelectedItem as GroupChoice)?.Value is not null || (kindFilter.SelectedItem as GroupChoice)?.Value is not null;
             selectionHint.Text = selected.Length == 0 ? "Choose a result to manage. Hidden tabs can always be restored here." :
                 selected.Length == 1 ? selected[0].Name + " · " + selected[0].Summary + "\n" + selected[0].Detail :
                 $"{selected.Length} selected · {selected.Count(item => item.IsHidden)} hidden · {selected.Count(item => item.IsOpen)} open or retained · " +
@@ -183,6 +201,14 @@ internal sealed class WorkspaceTabManager : Window
                     groupFilter.SelectedItem = groups.FirstOrDefault(item => item.Value == chosenGroup?.Value) ?? groups[0];
                 }
                 string? selectedGroup = (groupFilter.SelectedItem as GroupChoice)?.Value;
+                string? chosenKind = (kindFilter.SelectedItem as GroupChoice)?.Value;
+                var kinds = new[] { new GroupChoice($"All types ({all.Length})", null) }.Concat(all.GroupBy(item => item.Kind, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase).Select(g => new GroupChoice($"{g.Key} ({g.Count()})", g.Key))).ToArray();
+                if (!kindFilter.Items.Cast<GroupChoice>().SequenceEqual(kinds))
+                {
+                    kindFilter.ItemsSource = kinds;
+                    kindFilter.SelectedItem = kinds.FirstOrDefault(item => item.Value == chosenKind) ?? kinds[0];
+                }
+                string? selectedKind = (kindFilter.SelectedItem as GroupChoice)?.Value;
                 string query = search.Text.Trim();
                 bool MatchesState(Entry item) => filter.SelectedIndex switch
                 {
@@ -198,9 +224,17 @@ internal sealed class WorkspaceTabManager : Window
                     2 => item.IsHidden,
                     _ => true
                 };
-                var visible = all.Where(item => MatchesState(item) && MatchesVisibility(item) &&
+                var matches = all.Where(item => MatchesState(item) && MatchesVisibility(item) &&
+                    (selectedKind is null || item.Kind == selectedKind) &&
                     (selectedGroup is null || string.Equals(item.Group, selectedGroup, StringComparison.Ordinal)) &&
-                    FocusCompanion.ResourceSearchMatches(item.Label, query)).ToArray();
+                    FocusCompanion.ResourceSearchMatches(item.Label, query));
+                var visible = (sort.SelectedIndex switch
+                {
+                    1 => matches.OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase),
+                    2 => matches.OrderBy(item => item.Kind, StringComparer.OrdinalIgnoreCase).ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase),
+                    3 => matches.OrderByDescending(item => item.IsCurrent).ThenByDescending(item => item.IsOpen).ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase),
+                    _ => matches
+                }).ToArray();
                 if (!visibleEntries.SequenceEqual(visible))
                 {
                     visibleEntries = visible;
@@ -215,10 +249,10 @@ internal sealed class WorkspaceTabManager : Window
                         visible.FirstOrDefault(item => ReferenceEquals(item.Button, preferred));
                     if (initial is not null) list.SelectedItem = initial;
                 }
-                filterExpander.Header = filter.SelectedIndex > 0 || visibilityFilter.SelectedIndex > 0 || selectedGroup is not null
+                filterExpander.Header = filter.SelectedIndex > 0 || visibilityFilter.SelectedIndex > 0 || selectedGroup is not null || selectedKind is not null || sort.SelectedIndex > 0
                     ? "State, visibility & group filters (active)" : "State, visibility & group filters";
                 count.Text = visible.Length == 0 ? "No matching tools. Clear the search or change the filters." :
-                    $"{visible.Length} of {all.Length} tools · {all.Count(item => !item.IsHidden)} shown · {all.Count(item => item.IsHidden)} hidden · {all.Count(item => item.IsOpen && !item.IsRetained)} loaded";
+                    $"{visible.Length} of {all.Length} tools · {all.Count(item => !item.IsHidden)} shown · {all.Count(item => item.IsHidden)} hidden · {all.Count(item => item.IsOpen && !item.IsRetained)} loaded · {all.Count(item => item.IsRetained)} retained · {all.Count(item => item.IsPinned)} pinned";
             }
             finally { refreshing = false; }
             UpdateActions();
@@ -253,6 +287,7 @@ internal sealed class WorkspaceTabManager : Window
                 return;
             setVisibility(chosen, hidden);
             Refresh();
+            feedback.Text = $"{chosen.Length} tab(s) {(hidden ? "hidden" : "shown")}; loaded views are unchanged.";
         }
         hide.Click += (_, _) => ChangeVisibility(true);
         show.Click += (_, _) => ChangeVisibility(false);
@@ -270,10 +305,43 @@ internal sealed class WorkspaceTabManager : Window
         }
         selectAll.Click += (_, _) => ChangeSelection(list.SelectAll);
         clearSelection.Click += (_, _) => ChangeSelection(list.UnselectAll);
+        invert.Click += (_, _) => ChangeSelection(() =>
+        {
+            var selected = list.SelectedItems.Cast<Entry>().ToHashSet();
+            list.UnselectAll();
+            foreach (var item in visibleEntries.Where(item => !selected.Contains(item))) list.SelectedItems.Add(item);
+        });
+        copyNames.Click += (_, _) => WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Entry>().Select(item => item.Name)), message => feedback.Text = message);
+        selectCurrent.Click += (_, _) =>
+        {
+            ClearFilters();
+            var current = visibleEntries.FirstOrDefault(item => item.IsCurrent);
+            if (current is null) return;
+            list.UnselectAll(); list.SelectedItem = current; list.ScrollIntoView(current); WorkspacePicker.FocusResults(list);
+        };
         copyTarget.Click += (_, _) => WorkspacePicker.CopyText(string.Join(Environment.NewLine,
             list.SelectedItems.Cast<Entry>().Select(item => item.Detail)), message => feedback.Text = message);
         earlier.Click += (_, _) => Reorder(-1);
         later.Click += (_, _) => Reorder(1);
+        void MoveToEdge(bool end)
+        {
+            if (list.SelectedItems.Count != 1 || list.SelectedItem is not Entry selected) return;
+            var all = snapshot();
+            if (all.Length > 0 && move(selected.Button, end ? all.Length - 1 : 0))
+            {
+                Refresh();
+                if (list.SelectedItem is not null) list.ScrollIntoView(list.SelectedItem);
+                feedback.Text = end ? "Moved to toolbar end." : "Moved to toolbar start.";
+            }
+        }
+        first.Click += (_, _) => MoveToEdge(false);
+        last.Click += (_, _) => MoveToEdge(true);
+        clearGroup.Click += (_, _) =>
+        {
+            var selected = list.SelectedItems.Cast<Entry>().Where(item => !string.IsNullOrWhiteSpace(item.Group)).Select(item => item.Button).ToArray();
+            if (selected.Length == 0) return;
+            assignGroup(selected, ""); Refresh(); feedback.Text = $"Removed group from {selected.Length} tab(s).";
+        };
         pin.Click += (_, _) =>
         {
             if (list.SelectedItems.Count == 1 && list.SelectedItem is Entry item && togglePin(item.Button))
@@ -301,7 +369,8 @@ internal sealed class WorkspaceTabManager : Window
             try
             {
                 search.Clear();
-                filter.SelectedIndex = visibilityFilter.SelectedIndex = 0;
+                filter.SelectedIndex = visibilityFilter.SelectedIndex = kindFilter.SelectedIndex = 0;
+                sort.SelectedIndex = 0;
                 groupFilter.SelectedItem = groupFilter.Items.Cast<GroupChoice>().FirstOrDefault(item => item.Value == target);
                 filterExpander.IsExpanded = true;
             }
@@ -320,7 +389,7 @@ internal sealed class WorkspaceTabManager : Window
             CloseButtons = chosen;
             DialogResult = true;
         };
-        clearFilters.Click += (_, _) =>
+        void ClearFilters()
         {
             refreshing = true;
             try
@@ -329,18 +398,25 @@ internal sealed class WorkspaceTabManager : Window
                 filter.SelectedIndex = 0;
                 visibilityFilter.SelectedIndex = 0;
                 groupFilter.SelectedIndex = 0;
+                kindFilter.SelectedIndex = 0;
+                sort.SelectedIndex = 0;
             }
             finally { refreshing = false; }
             Refresh();
             search.Focus();
-        };
+        }
+        clearFilters.Click += (_, _) => ClearFilters();
         search.TextChanged += (_, _) => Refresh(filtersOnly: true);
         filter.SelectionChanged += (_, _) => Refresh(filtersOnly: true);
         visibilityFilter.SelectionChanged += (_, _) => Refresh(filtersOnly: true);
         groupFilter.SelectionChanged += (_, _) => Refresh(filtersOnly: true);
+        kindFilter.SelectionChanged += (_, _) => Refresh(filtersOnly: true);
+        sort.SelectionChanged += (_, _) => Refresh(filtersOnly: true);
         list.SelectionChanged += (_, _) => { if (!refreshing) UpdateActions(); };
         list.PreviewKeyDown += (_, args) =>
         {
+            if (args.Key == Key.F5 && Keyboard.Modifiers == ModifierKeys.None) { Refresh(); args.Handled = true; return; }
+            if (args.Key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None && search.Text.Length > 0) { search.Clear(); search.Focus(); args.Handled = true; return; }
             if (args.Key == Key.Enter && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None)
             {
                 args.Handled = true;
@@ -370,6 +446,9 @@ internal sealed class WorkspaceTabManager : Window
             organize.Items.Add(new Separator());
             WorkspacePicker.MenuButton(organize, earlier);
             WorkspacePicker.MenuButton(organize, later);
+            WorkspacePicker.MenuButton(organize, first);
+            WorkspacePicker.MenuButton(organize, last);
+            WorkspacePicker.MenuButton(organize, clearGroup);
             var copy = WorkspacePicker.MenuGroup(menu, "Copy information", "Copy");
             WorkspacePicker.MenuAction(copy, "Copy selected names", () =>
                 WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Entry>().Select(item => item.Name)), message => feedback.Text = message),
@@ -380,6 +459,8 @@ internal sealed class WorkspaceTabManager : Window
             var selection = WorkspacePicker.MenuGroup(menu, "Selection", "Check");
             WorkspacePicker.MenuButton(selection, selectAll);
             WorkspacePicker.MenuButton(selection, clearSelection);
+            WorkspacePicker.MenuButton(selection, invert);
+            WorkspacePicker.MenuButton(selection, selectCurrent);
         });
         Refresh(first: true);
         Loaded += (_, _) =>

@@ -389,3 +389,28 @@ Puzzle tax: 90→96, six categories 15→16; new IDs 90–95 are Greatest common
 
 ### Full theme-family coverage migration
 The 1,280 explicitly authored presets remain in their original order and retain their colors, names, categories and font roles. 1,234 named families are recognized, merging only explicit category-qualified phase names (including historical daylight/midnight/sunrise/afterglow), not arbitrary phase-like words in distinct names. Fill the 8,592 missing companions deterministically from the first authored palette of each family, preserving its typography and category. All 9,872 names and six-color identities are unique. Each permanent phase has 2,468 presets and each subdivision has 1,234. Independently reproduced color math: every generated variant meets actual luminance classification and all six text/accent contrast checks; minimum 4.6205:1, no color collisions in the current catalogue. The generated layer is materialized once, not checked in as thousands of handwritten literals. The gallery supports exact family browsing from a card or the current draft and maintains 24-card pagination; cache searchable text, contrast and color identity lookup. Authored tax checkpoints still operate only on authored palettes. No new puzzle pass was counted for this follow-up; included with the pending 28-item UX pass and its six puzzle families. Actual .NET build and Windows execution are unverified.
+
+
+### UX tax ledger: tab management and optional game puzzles
+1. **WorkspaceTabManager:** Filter by resource type with per-kind counts.
+2. **WorkspaceTabManager:** Sort results by name, kind or current/loaded state without altering toolbar order.
+3. **WorkspaceTabManager:** Invert the visible selection.
+4. **WorkspaceTabManager:** Locate current tab even when filters exclude it.
+5. **WorkspaceTabManager:** Direct copy selected names.
+6. **WorkspaceTabManager:** Move selected tab directly to start.
+7. **WorkspaceTabManager:** Move selected tab directly to end.
+8. **WorkspaceTabManager:** Remove group from selected tabs without closing views.
+9. **WorkspaceTabManager:** Expanded retained and pinned counts.
+10. **WorkspaceTabManager:** Feedback confirms visibility changes do not close loaded views.
+11. **WorkspaceTabManager:** Reset type and sorting with other filters.
+12. **WorkspaceTabManager:** F5 refresh while results have focus.
+13. **WorkspaceTabManager:** Escape clears search from result list before closing dialog.
+14. **WorkspaceTabManager:** Polite live-region metadata on counts and selection summary.
+15. **WorkspaceTabManager:** Context menu exposes edge movement and inverse/current selection.
+16. **FocusExitPuzzle:** Show checked attempt count without imposing a limit.
+17. **FocusExitPuzzle:** Wordle feedback legend uses text, not color alone.
+18. **FocusExitPuzzle:** Copy revealed hint independently.
+19. **FocusExitPuzzle:** Copy solution only after puzzle completion or explicit reveal.
+20. **FocusExitPuzzle:** Delete clears selected answer without triggering skip.
+
+Puzzle taxonomy migration: 96→128 families. Card puzzles and Wordle & minigames start at zero and alternate additions at IDs 96–127 until each has 16, equal to all six existing categories. All original IDs remain unchanged. No mandatory games, timers or wagers added; these are self-contained puzzle snapshots. 26 prior curated banks each gain two distinct pairs (302→354); 18 established banks 14→16, suffix 10→12, six vocabulary banks 6→8, contextual sense 4→6. Shared words/clues 116→120; original symbol banks 16→18 each; transpose 11→13; frequency 8→10; people/objects 16→18; markers 13→15; classification 14→16 groups and 14→16 entries each (196→256); route maxima 26→28 and 20→22. New word-game bank starts at 32 five-letter words; standard deck and fixed board rules are semantic constants. New minigame symbol/peg pools subject to future pool tax. Theme milestone: 128 additional authored variants, sixteen named families across all eight subdivisions; 9,872→10,000 total, 1,408 authored, 8,592 generated, 1,250 named families, 2,500 per permanent phase and 1,250 per subdivision. New minimum contrast 4.6569:1; no duplicate RGB tuples against existing generated and authored palettes. Independent source-level verification only; Windows build and tests unavailable.
