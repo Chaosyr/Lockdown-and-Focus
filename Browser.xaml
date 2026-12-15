@@ -44,10 +44,10 @@
             </DockPanel>
             <WrapPanel Margin="0,0,0,4">
                 <Button local:WorkspaceIcons.Glyph="Home" x:Name="HomeButton" Content="Resource" Click="Home_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False" ToolTip="Return to the configured website for this tool."/>
-                <Button local:WorkspaceIcons.Glyph="Back" x:Name="BackButton" Content="Back" Click="Back_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False"/>
-                <Button local:WorkspaceIcons.Glyph="Forward" x:Name="ForwardButton" Content="Forward" Click="Forward_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False"/>
-                <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="ReloadButton" Content="Reload" Click="Reload_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False"/>
-                <Button local:WorkspaceIcons.Glyph="Close" x:Name="StopButton" Content="Stop" Click="StopNavigation_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False" ToolTip="Stop the current load without closing the tab."/>
+                <Button local:WorkspaceIcons.Glyph="Back" local:WorkspaceIcons.IconOnly="True" x:Name="BackButton" AutomationProperties.Name="Go back" ToolTip="Go back" Content="Back" Click="Back_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False"/>
+                <Button local:WorkspaceIcons.Glyph="Forward" local:WorkspaceIcons.IconOnly="True" x:Name="ForwardButton" AutomationProperties.Name="Go forward" ToolTip="Go forward" Content="Forward" Click="Forward_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False"/>
+                <Button local:WorkspaceIcons.Glyph="Refresh" local:WorkspaceIcons.IconOnly="True" x:Name="ReloadButton" AutomationProperties.Name="Reload page" ToolTip="Reload page" Content="Reload" Click="Reload_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False"/>
+                <Button local:WorkspaceIcons.Glyph="Close" local:WorkspaceIcons.IconOnly="True" x:Name="StopButton" AutomationProperties.Name="Stop loading" Content="Stop" Click="StopNavigation_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False" ToolTip="Stop the current load without closing the tab."/>
                 <CheckBox x:Name="ForceDarkToggle" Content="Force dark" ContentTemplate="{StaticResource DarkModeLabel}" AutomationProperties.Name="Force dark website rendering" IsChecked="True" IsEnabled="False" Click="ForceDark_Click" VerticalAlignment="Center" Margin="6,0,6,4" ToolTip="Force dark rendering on websites, including those without a native dark theme. Turn off for a site that renders poorly."/>
                 <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Website settings">
                     <MenuItem Header="_Website settings" HeaderTemplate="{StaticResource PageMenuLabel}" SubmenuOpened="WebsiteSettings_Opened">
@@ -78,10 +78,10 @@
                 </Menu>
                 <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Page controls">
                     <MenuItem Header="_Page" HeaderTemplate="{StaticResource PageMenuLabel}">
-                        <MenuItem local:WorkspaceIcons.Glyph="Volume" x:Name="MuteItem" Header="Mute this tab" Click="Mute_Click" IsEnabled="False"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Mute" x:Name="MuteItem" Header="Mute this tab" Click="Mute_Click" IsEnabled="False"/>
                         <Separator/>
-                        <MenuItem local:WorkspaceIcons.Glyph="Zoom" x:Name="ZoomInItem" Header="Zoom in" Click="ZoomIn_Click" IsEnabled="False"/>
-                        <MenuItem local:WorkspaceIcons.Glyph="Zoom" x:Name="ZoomOutItem" Header="Zoom out" Click="ZoomOut_Click" IsEnabled="False"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Add" x:Name="ZoomInItem" Header="Zoom in" Click="ZoomIn_Click" IsEnabled="False"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Minus" x:Name="ZoomOutItem" Header="Zoom out" Click="ZoomOut_Click" IsEnabled="False"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Refresh" x:Name="ZoomResetItem" Header="Reset zoom" Click="ZoomReset_Click" IsEnabled="False"/>
                         <Separator/>
                         <MenuItem local:WorkspaceIcons.Glyph="Copy" Header="Copy page address" Click="CopyAddress_Click"/>
@@ -96,14 +96,16 @@
             </WrapPanel>
             <DockPanel Margin="0,0,0,4">
                 <Button DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Web" Content="Open URL…" Click="OpenUrl_Click" Padding="8,4" Margin="6,0,0,0" ToolTip="Open an explicit address in a separate workspace tab."/>
-                <Button DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Copy" Content="Copy URL" Click="CopyAddress_Click" Padding="8,4" Margin="6,0,0,0"/>
+                <Button DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Copy" local:WorkspaceIcons.IconOnly="True" Content="Copy URL" ToolTip="Copy current page address" AutomationProperties.Name="Copy current page address" Click="CopyAddress_Click" Padding="8,4" Margin="6,0,0,0"/>
                 <TextBox x:Name="Address" IsReadOnly="True" Padding="6" ToolTip="Current page address" AutomationProperties.Name="Current page address"/>
             </DockPanel>
             <WrapPanel Margin="0,0,0,2">
                 <TextBlock x:Name="LoadState" Text="Starting…" VerticalAlignment="Center" Margin="0,0,12,4" AutomationProperties.LiveSetting="Polite"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Button local:WorkspaceIcons.Glyph="Minus" local:WorkspaceIcons.IconOnly="True" x:Name="ZoomLessButton" Content="−" Click="ZoomOut_Click" IsEnabled="False" Padding="8,2" Margin="0,0,4,4" ToolTip="Zoom out the website." AutomationProperties.Name="Decrease page zoom"/>
                 <Button local:WorkspaceIcons.Glyph="Zoom" x:Name="ZoomValueButton" Content="100%" Click="ZoomReset_Click" IsEnabled="False" Padding="8,2" Margin="0,0,4,4" ToolTip="Reset page zoom to 100%." AutomationProperties.Name="Reset page zoom"/>
                 <Button local:WorkspaceIcons.Glyph="Add" local:WorkspaceIcons.IconOnly="True" x:Name="ZoomMoreButton" Content="+" Click="ZoomIn_Click" IsEnabled="False" Padding="8,2" Margin="0,0,8,4" ToolTip="Zoom in the website." AutomationProperties.Name="Increase page zoom"/>
+                </StackPanel>
                 <Button local:WorkspaceIcons.Glyph="Mute" x:Name="QuickMuteButton" Content="Mute tab" Click="Mute_Click" IsEnabled="False" Padding="8,2" Margin="0,0,4,4"/>
                 <TextBlock x:Name="BrowserFeedback" TextWrapping="Wrap" VerticalAlignment="Center" Margin="4,0,0,4" AutomationProperties.LiveSetting="Polite"/>
             </WrapPanel>

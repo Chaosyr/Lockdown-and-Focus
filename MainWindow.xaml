@@ -264,9 +264,9 @@
                     <WrapPanel VerticalAlignment="Center">
                         <ComboBox x:Name="MediaSessions" MinWidth="140" MaxWidth="220" Margin="0,0,6,4" DisplayMemberPath="SourceAppUserModelId" AutomationProperties.Name="Windows media player session" SelectionChanged="MediaSelection_Changed"/>
                         <TextBlock x:Name="MediaTrack" MaxWidth="320" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,4"/>
-                        <Button local:WorkspaceIcons.Glyph="Previous" x:Name="MediaPrevious" Content="Previous" Click="MediaPrevious_Click" Margin="0,0,4,4" IsEnabled="False"/>
+                        <Button local:WorkspaceIcons.Glyph="Previous" local:WorkspaceIcons.IconOnly="True" x:Name="MediaPrevious" ToolTip="Previous track" AutomationProperties.Name="Previous track" Content="Previous" Click="MediaPrevious_Click" Margin="0,0,4,4" IsEnabled="False"/>
                         <Button local:WorkspaceIcons.Glyph="Play" x:Name="MediaPlayPause" Content="Play / pause" Click="MediaPlayPause_Click" Margin="0,0,4,4" IsEnabled="False"/>
-                        <Button local:WorkspaceIcons.Glyph="Next" x:Name="MediaNext" Content="Next" Click="MediaNext_Click" Margin="0,0,4,4" IsEnabled="False"/>
+                        <Button local:WorkspaceIcons.Glyph="Next" local:WorkspaceIcons.IconOnly="True" x:Name="MediaNext" ToolTip="Next track" AutomationProperties.Name="Next track" Content="Next" Click="MediaNext_Click" Margin="0,0,4,4" IsEnabled="False"/>
                         <Button local:WorkspaceIcons.Glyph="Refresh" Content="Refresh players" Click="MediaRefresh_Click" Margin="0,0,4,4"/>
                         <Button local:WorkspaceIcons.Glyph="Hide" Content="Hide" Click="MediaHide_Click" Margin="0,0,4,4"/>
                     </WrapPanel>
@@ -402,14 +402,18 @@
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Search" Content="Find…" Click="NotebookFind_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Find text in the editable Markdown source."/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" Content="Outline…" Click="NotebookOutline_Click"
                                     Padding="6,2" Margin="0,0,4,4" ToolTip="Jump to a Markdown heading in the source."/>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="Source:" VerticalAlignment="Center" Margin="4,0,4,4"/>
-                            <Button local:WorkspaceIcons.Glyph="Minus" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookSmallerButton" Content="A−" Tag="smaller" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease notebook text size" AutomationProperties.Name="Decrease notebook text size"/>
+                            <Button local:WorkspaceIcons.Glyph="Minus" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookSmallerButton" Content="A−" Tag="smaller" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease notebook text size" AutomationProperties.Name="Decrease notebook text size"/>
                             <Button local:WorkspaceIcons.Glyph="Refresh" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookFontResetButton" Content="14 DIP" Tag="reset" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Reset Markdown source text size to 14 DIP" AutomationProperties.Name="Reset notebook text size"/>
-                            <Button local:WorkspaceIcons.Glyph="Add" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookLargerButton" Content="A+" Tag="larger" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase Markdown source text size" AutomationProperties.Name="Increase notebook source text size"/>
+                            <Button local:WorkspaceIcons.Glyph="Add" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookLargerButton" Content="A+" Tag="larger" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase Markdown source text size" AutomationProperties.Name="Increase notebook source text size"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="Rendered:" VerticalAlignment="Center" Margin="8,0,4,4"/>
                             <Button local:WorkspaceIcons.Glyph="Minus" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookZoomOutButton" Content="−" Tag="out" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease preview and formatted editor zoom." AutomationProperties.Name="Decrease rendered notebook zoom"/>
                             <Button local:WorkspaceIcons.Glyph="Zoom" x:Name="NotebookZoomResetButton" Content="100%" Tag="reset" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Reset rendered notebook zoom to 100%." AutomationProperties.Name="Reset rendered notebook zoom"/>
                             <Button local:WorkspaceIcons.Glyph="Add" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookZoomInButton" Content="+" Tag="in" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase preview and formatted editor zoom." AutomationProperties.Name="Increase rendered notebook zoom"/>
+                            </StackPanel>
                         </WrapPanel>
                         <StackPanel x:Name="NotebookOutlinePanel" Visibility="Collapsed" Margin="0,0,0,6">
                             <ComboBox x:Name="NotebookOutlineList" MaxDropDownHeight="240" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"

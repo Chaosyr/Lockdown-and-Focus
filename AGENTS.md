@@ -129,3 +129,5 @@ Lockdown and Focus is a Windows WPF/.NET 10 personal focus workspace and volunta
 - Prefer bounded flexible-height work areas over a whole-page scroll viewer for ordinary workspace selection and editing. Keep essential input and primary actions visible; reserve scrolling for actual overflow, use collapsible optional filters and pane switches at narrow widths. Test at reduced and enlarged UI zoom with active reminders and sidebars. Preserve proportional high-resolution touchpad wheel deltas; do not convert fractional events into full notches or intercept foreign/native content.
 
 - Avoid duplicating a self-explanatory plus/minus glyph as an adjacent identical label. Icon-only zoom actions must retain tooltips, accessible names, keyboard navigation and adequate click targets; keep numeric zoom/reset labels and distinct contextual labels.
+
+- Keep related decrement/value/increment control groups intact when wrapping, retaining distinguishing labels for independent zoom contexts. Dynamic action icons must agree with the action label; compact icon-only controls retain tooltip and automation names.

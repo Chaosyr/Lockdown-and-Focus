@@ -106,6 +106,7 @@ public partial class MainWindow
             MediaPrevious.IsEnabled = controls.IsPreviousEnabled;
             MediaNext.IsEnabled = controls.IsNextEnabled;
             MediaPlayPause.Content = playing ? "Pause" : "Play";
+            WorkspaceIcons.SetGlyph(MediaPlayPause, playing ? "Pause" : "Play");
             MediaPlayPause.IsEnabled = controls.IsPlayPauseToggleEnabled || (playing ? controls.IsPauseEnabled : controls.IsPlayEnabled);
         }
         catch (Exception exception)

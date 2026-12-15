@@ -165,4 +165,7 @@ Final QOL pass: independent speech preview, pinned mixer/filter/extension feedba
 The selector now bounds the list and preview independently instead of placing both in an unbounded outer scroll viewer. Narrow mode switches the same controls between panes. WorkspaceVerticalScroll handles local unmodified routed wheel events on pixel-based WPF surfaces; coalesced offsets retain fractional deltas. No global input interception. That checkpoint contained 996 themes, 249 per phase.
 
 
-WorkspaceIcons.IconOnly retains button content and automation names while removing the visible label and glyph spacing. Browser, workspace and rendered notebook zoom use it for decrease/increase controls; the percentage/reset button remains labeled. Current catalogue: 1008 themes, 252 per phase.
+WorkspaceIcons.IconOnly retains button content and automation names while removing the visible label and glyph spacing. Browser, workspace and rendered notebook zoom use it for decrease/increase controls; the percentage/reset button remains labeled. That checkpoint contained 1008 themes, 252 per phase.
+
+
+Compact toolbar refinement: notebook source and rendered zoom groups wrap as units, browser zoom is grouped, browser navigation and media previous/next use labeled-accessible icon-only buttons. Mute and play/pause glyphs track the available action. Current catalogue: 1020 themes, 255 per phase.

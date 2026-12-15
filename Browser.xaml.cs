@@ -398,6 +398,8 @@ public partial class Browser : UserControl, IDisposable
             core.IsMuted = !core.IsMuted;
             MuteItem.Header = core.IsMuted ? "Unmute this tab" : "Mute this tab";
             QuickMuteButton.Content = core.IsMuted ? "Unmute tab" : "Mute tab";
+            WorkspaceIcons.SetGlyph(QuickMuteButton, core.IsMuted ? "Volume" : "Mute");
+            WorkspaceIcons.SetGlyph(MuteItem, core.IsMuted ? "Volume" : "Mute");
         }
         catch (Exception exception) { Status.Text = "Could not change tab audio: " + exception.Message; }
     }
