@@ -7,7 +7,7 @@ internal sealed record SliderTile(string Id, bool Locked = false);
 /// <summary>Frozen vanilla card stats and supported slider-relevant ability or variable power. References: Inscryption Wiki Cards, Sigils, Variable Stats, Loose Tail, Waterborne and Touch of Death. This is a local single-phase model, not the game engine.</summary>
 internal sealed record SliderCard(int Attack, int Health, string Ability = "")
 {
-    internal string PowerLabel => Ability == "Ants" ? "Ants" : Attack.ToString();
+    internal string PowerLabel => Ability.Split(", ").FirstOrDefault(a => a is "Ants" or "Bell" or "Mirror") ?? Attack.ToString();
 }
 
 /// <summary>Four rows and four lanes. The middle two rows resolve one player attack phase.</summary>
@@ -34,8 +34,31 @@ internal sealed class InscryptionSliderBoard
             ["Bombbot"] = new(1,1,"Detonator"), ["ForceMage"] = new(0,1,"Repulsive"),
             ["AttackConduit"] = new(0,2,"Attack Conduit"), ["NullConduit"] = new(0,1,"Null Conduit"),
             ["Alpha"] = new(1,2,"Leader"), ["SkeletonMage"] = new(4,1,"Brittle, Gem Dependant"),
-            ["MoxTriple"] = new(0,9,"Great Mox"), ["TechMoxTriple"] = new(0,3,"Great Mox")
+            ["MoxTriple"] = new(0,9,"Great Mox"), ["TechMoxTriple"] = new(0,3,"Great Mox"),
+            ["MantisGod"] = new(1,1,"Trifurcated Strike"), ["MoleMan"] = new(0,6,"Burrower, Mighty Leap"),
+            ["MudTurtle"] = new(2,2,"Armored"), ["Skunk"] = new(0,3,"Stinky"), ["DireWolf"] = new(2,5,"Double Strike"),
+            ["DireWolfCub"] = new(1,1,"Bone Digger, Fledgling"), ["Cuckoo"] = new(1,1,"Airborne, Brood Parasite"),
+            ["Cockroach"] = new(1,1,"Unkillable"), ["Warren"] = new(0,2,"Rabbit Hole"), ["Vulture"] = new(3,3,"Airborne"),
+            ["Bloodhound"] = new(2,3,"Guardian"), ["Elk"] = new(2,4,"Sprinter"), ["ElkCub"] = new(1,1,"Sprinter, Fledgling"),
+            ["Moose"] = new(3,7,"Hefty"), ["Pronghorn"] = new(1,3,"Bifurcated Strike, Sprinter"),
+            ["Beaver"] = new(1,4,"Dam Builder"), ["RatKing"] = new(2,1,"Bone King"), ["Goat"] = new(0,1,"Worthy Sacrifice"),
+            ["Squirrel"] = new(0,1), ["Rabbit"] = new(0,1), ["Boulder"] = new(0,5), ["Dam"] = new(0,2),
+            ["Skeleton"] = new(1,1,"Brittle"), ["SquidBell"] = new(0,3,"Bell"),
+            ["AntQueen"] = new(0,3,"Ants, Ant Spawner"), ["AntFlying"] = new(0,1,"Ants, Airborne"),
+            ["MoxEmerald"] = new(0,1,"Green Mox"), ["MoxRuby"] = new(0,1,"Orange Mox"), ["MoxSapphire"] = new(0,1,"Blue Mox"),
+            ["Trap"] = new(0,1,"Steel Trap, Mighty Leap"), ["Cat"] = new(0,1,"Many Lives"), ["Hodag"] = new(1,5,"Blood Lust"), ["Wolverine"] = new(1,3,"Blood Lust"),
+            ["SwapBot"] = new(1,5,"Swapper"), ["Shieldbot"] = new(1,1,"Nano Armor")
         });
+
+    /// <summary>Coverage of the single-phase drawer model; recognition is not simulation.</summary>
+    internal static IReadOnlyList<string> CombatSigils { get; } = Array.AsReadOnly(new[] { "Airborne", "Mighty Leap", "Loose Tail", "Sharp Quills", "Bifurcated Strike", "Touch of Death", "Waterborne", "Burrower", "Detonator", "Repulsive", "Attack Conduit", "Null Conduit", "Leader", "Brittle", "Gem Dependant", "Great Mox", "Trifurcated Strike", "Armored", "Stinky", "Double Strike", "Green Mox", "Orange Mox", "Blue Mox", "Steel Trap", "Nano Armor", "Annoying", "Made of Stone", "Blood Lust", "Swapper", "Ruby Heart", "Gem Animator", "Buff When Powered", "Trifurcated When Powered" });
+    internal static IReadOnlyList<string> OutsidePhaseSigils { get; } = Array.AsReadOnly(new[] { "Rabbit Hole", "Bees Within", "Sprinter", "Fledgling", "Dam Builder", "Hoarder", "Fecundity", "Corpse Eater", "Bone King", "Unkillable", "Hefty", "Ant Spawner", "Guardian", "Many Lives", "Worthy Sacrifice", "Trinket Bearer", "Amorphous", "Tidal Lock", "Bellist", "Bone Digger", "Skeleton Crew", "Mental Gemnastics", "Handy", "Squirrel Shedder", "Spawn Conduit", "Battery Bearer", "Energy Conduit", "Bomb Spewer", "Power Dice", "Enlarge", "Disentomb", "Energy Gun", "Looter", "True Scholar", "Stimulate", "Bonehorn", "Overclocked", "Hostage File", "Transformer", "Gem Guardian", "Vessel Printer", "Gem Spawn Conduit", "Gift Bearer", "Gift When Powered", "Clinger", "Brood Parasite", "Rampager", "Morsel", "Scavenger", "Finical Hatchling" });
+    internal static IReadOnlyList<string> UnresolvedSigils { get; } = Array.AsReadOnly(new[] { "Frozen Away", "Omni Strike", "Sentry", "Double Death", "Kraken Waterborne", "Sniper", "Bomb Latch", "Brittle Latch", "Shield Latch", "Dead Byte", "Gem Detonator" });
+    internal static string SigilCoverage(string name) =>
+        CombatSigils.Contains(name) ? "Local combat model" :
+        OutsidePhaseSigils.Contains(name) ? "Requires other game events; not simulated" :
+        UnresolvedSigils.Contains(name) ? "Unresolved combat behavior" :
+        name is "Ants" or "Bell" ? "Variable power" : "Unrecognized";
 
     /// <summary>Parses four pipe-delimited rows. Rejects the entire puzzle if any card is not in the supported vanilla catalogue.</summary>
     internal static InscryptionSliderBoard Parse(string source)
@@ -57,7 +80,7 @@ internal sealed class InscryptionSliderBoard
                 string id = locked ? value[1..].Trim() : value;
                 if (id.Length == 0 || id.Contains('!') || id.Any(char.IsControl))
                     throw new FormatException($"Invalid card ID at row {row + 1}, lane {col + 1}.");
-                if (!Cards.ContainsKey(id)) unknown.Add(id);
+                if (!Cards.TryGetValue(id,out var definition) || definition.Ability.Split(", ",StringSplitOptions.RemoveEmptyEntries).Any(a => SigilCoverage(a) is "Unrecognized" or "Unresolved combat behavior")) unknown.Add(id);
                 slots[row * Size + col] = new SliderTile(id, locked);
             }
         }
@@ -87,12 +110,11 @@ internal sealed class InscryptionSliderBoard
     internal static InscryptionSliderBoard Practice(Random random)
     {
         var slots = new SliderTile?[16];
-        string[] attackers = { "Coyote", "Wolf", "Raven", "Sparrow" };
+        string[] attackers = { "Coyote", "Wolf", "Raven", "Sparrow", "Vulture", "MantisGod" };
         for (int col = 0; col < Size; col++)
             slots[random.Next(2,4)*Size+col] = new SliderTile(attackers[random.Next(attackers.Length)]);
-        if (slots.OfType<SliderTile>().Sum(tile => Cards[tile.Id].Attack) < Goal)
-            for (int row = 2; row < Size; row++)
-                if (slots[row*Size] is not null) slots[row*Size] = new SliderTile("Wolf");
+        for (int index = 8; index < slots.Length && slots.OfType<SliderTile>().Sum(tile => Cards[tile.Id].Attack) < Goal; index++)
+            if (slots[index] is not null) slots[index] = new SliderTile("Wolf");
         return new(slots);
     }
 
@@ -101,6 +123,8 @@ internal sealed class InscryptionSliderBoard
         internal SliderCard Info { get; } = info;
         internal int Health { get; set; } = info.Health;
         internal bool TailUsed { get; set; }
+        internal bool ShieldUsed { get; set; }
+        internal int Attack { get; set; } = info.Attack;
         internal bool Has(string ability) => Info.Ability.Split(", ", StringSplitOptions.RemoveEmptyEntries).Contains(ability, StringComparer.Ordinal);
     }
 
@@ -111,11 +135,11 @@ internal sealed class InscryptionSliderBoard
         var enemy = Enumerable.Range(0,Size).Select(c => At(1,c) is { } t ? new CombatCard(Cards[t.Id]) : null).ToArray();
         int damage = 0;
         var trace = new List<string>();
-        bool IsConduit(CombatCard? card) => card?.Has("Attack Conduit") == true || card?.Has("Null Conduit") == true;
+        bool IsConduit(CombatCard? card) => card is not null && new[] { "Attack Conduit", "Null Conduit", "Energy Conduit", "Spawn Conduit", "Healing Conduit", "Gem Spawn Conduit" }.Any(card.Has);
 
         void ResolveDependencies(CombatCard?[] side)
         {
-            if (side.Any(card => card?.Has("Great Mox") == true)) return;
+            if (side.Any(card => card is not null && new[] { "Great Mox", "Green Mox", "Orange Mox", "Blue Mox" }.Any(card.Has))) return;
             for (int lane = 0; lane < Size; lane++)
                 if (side[lane]?.Has("Gem Dependant") == true)
                 {
@@ -127,7 +151,15 @@ internal sealed class InscryptionSliderBoard
         void DealDamage(CombatCard?[] side, CombatCard?[] opposing, int lane, int power, bool lethal = false)
         {
             if (lane < 0 || lane >= Size || side[lane] is not { } card) return;
+            if (power > 0 && !card.ShieldUsed && (card.Has("Armored") || card.Has("Nano Armor")))
+            {
+                card.ShieldUsed = true;
+                trace.Add($"Lane {lane+1}: armor prevents damage.");
+                return;
+            }
+            if (power > 0 && card.Has("Made of Stone")) lethal = false;
             card.Health = lethal ? 0 : card.Health - power;
+            if (card.Health > 0 && power > 0 && card.Has("Swapper")) (card.Attack, card.Health) = (card.Health, card.Attack);
             if (card.Health > 0) return;
             side[lane] = null;
             if (card.Has("Detonator"))
@@ -137,12 +169,25 @@ internal sealed class InscryptionSliderBoard
                 DealDamage(side, opposing, lane+1, 10);
                 DealDamage(opposing, side, lane, 10);
             }
+            if (card.Has("Steel Trap") && opposing[lane] is not null)
+                DealDamage(opposing,side,lane,0,true);
+            if (card.Has("Ruby Heart")) side[lane] = new CombatCard(new SliderCard(0,1,"Orange Mox"));
             ResolveDependencies(side);
+        }
+
+        bool Powered(CombatCard?[] side,int lane)
+        {
+            int[] endpoints = Enumerable.Range(0,Size).Where(i => IsConduit(side[i])).ToArray();
+            return endpoints.Length >= 2 && lane > endpoints[0] && lane < endpoints[^1];
         }
 
         int Power(CombatCard?[] side, int lane, CombatCard attacker)
         {
-            int value = attacker.Has("Ants") ? side.Count(card => card?.Has("Ants") == true) : attacker.Info.Attack;
+            int value = attacker.Has("Ants") ? side.Count(card => card?.Has("Ants") == true) : attacker.Has("Bell") ? Size-lane : attacker.Has("Mirror") ? (enemy[lane]?.Has("Mirror")==true ? 0 : enemy[lane]?.Attack ?? 0) : attacker.Attack;
+            if (enemy[lane]?.Has("Stinky") == true && !attacker.Has("Made of Stone")) value--;
+            if (enemy[lane]?.Has("Annoying") == true) value++;
+            if (attacker.Has("Buff When Powered") && Powered(side,lane)) value += 2;
+            if (new[] { "Great Mox", "Green Mox", "Orange Mox", "Blue Mox" }.Any(attacker.Has)) value += side.Count(card => card?.Has("Gem Animator") == true);
             if (lane > 0 && side[lane-1]?.Has("Leader") == true) value++;
             if (lane < Size-1 && side[lane+1]?.Has("Leader") == true) value++;
             int[] conduits = Enumerable.Range(0, Size).Where(i => IsConduit(side[i])).ToArray();
@@ -156,7 +201,7 @@ internal sealed class InscryptionSliderBoard
         for (int lane = 0; lane < Size; lane++)
         {
             if (player[lane] is not { } attacker) continue;
-            int[] targets = attacker.Has("Bifurcated Strike") ? [lane-1,lane+1] : [lane];
+            int[] targets = attacker.Has("Trifurcated Strike") || (attacker.Has("Trifurcated When Powered") && Powered(player,lane)) ? [lane-1,lane,lane+1] : attacker.Has("Bifurcated Strike") ? [lane-1,lane+1] : attacker.Has("Double Strike") ? [lane,lane] : [lane];
             bool attacked = false;
             foreach (int target in targets)
             {
@@ -169,9 +214,9 @@ internal sealed class InscryptionSliderBoard
                     continue;
                 }
                 attacked = true;
-                if (enemy[target] is null && !attacker.Has("Airborne"))
+                if (enemy[target] is null)
                 {
-                    int burrower = Array.FindIndex(enemy, card => card?.Has("Burrower") == true);
+                    int burrower = Array.FindIndex(enemy, card => card?.Has("Burrower") == true && (!attacker.Has("Airborne") || card.Has("Mighty Leap")));
                     if (burrower >= 0)
                     {
                         enemy[target] = enemy[burrower]; enemy[burrower] = null;
@@ -195,6 +240,8 @@ internal sealed class InscryptionSliderBoard
                     trace.Add($"Lane {lane+1} → {target+1}: {power} blocked damage.");
                     bool quills = defender.Has("Sharp Quills");
                     DealDamage(enemy,player,target,power,attacker.Has("Touch of Death"));
+                    if (enemy[target] is null && attacker.Has("Blood Lust")) attacker.Attack++;
+                    if (attacker.Has("Blood Guzzler")) attacker.Health += power;
                     if (quills) DealDamage(player,enemy,lane,1);
                 }
                 else
