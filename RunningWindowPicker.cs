@@ -51,12 +51,17 @@ internal sealed class RunningWindowPicker : Window
         header.Children.Add(tools);
         var footer = new StackPanel();
         var details = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
-        footer.Children.Add(details);
+        footer.Children.Add(new ScrollViewer { Content = details, MaxHeight = 100, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        footer.Children.Add(feedback);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         footer.Children.Add(actions);
         var candidates = initial.Select(entry => new Choice(entry)).ToArray();
         bool updating = false;
         string? discoveryError = null;
+        Choice[] displayed = Array.Empty<Choice>();
+        var copy = WorkspacePicker.Action(actions, "Copy selected window details", "Copy", () =>
+            WorkspacePicker.CopyText(string.Join(Environment.NewLine + Environment.NewLine, list.SelectedItems.Cast<Choice>().Select(choice => choice.Title + Environment.NewLine + choice.Detail)), message => feedback.Text = message));
         void Confirm()
         {
             var selected = list.SelectedItems.Cast<Choice>().Select(choice => choice.Entry).ToArray();
@@ -69,15 +74,14 @@ internal sealed class RunningWindowPicker : Window
         cancel.IsCancel = true;
         void Update()
         {
-            accept.IsEnabled = list.SelectedItems.Count > 0;
+            accept.IsEnabled = copy.IsEnabled = list.SelectedItems.Count > 0;
             status.Text = discoveryError ?? $"{list.Items.Count} of {candidates.Length} matching windows";
             if (list.Items.Count == 0 && discoveryError is null)
                 status.Text += candidates.Length == 0 ? ". Refresh after restoring or opening an application window." : ". Clear or change the search.";
             else if (multiple && discoveryError is null)
                 status.Text += $" · {list.SelectedItems.Count} selected";
             details.Text = list.SelectedItems.Count == 0 ? "No window selected." :
-                multiple ? $"{list.SelectedItems.Count} visible window(s) selected." :
-                ((Choice)list.SelectedItem).Title;
+                string.Join(Environment.NewLine, list.SelectedItems.Cast<Choice>().Select(choice => choice.Title + " · " + choice.Detail));
         }
         void Filter(bool first = false)
         {
@@ -91,9 +95,11 @@ internal sealed class RunningWindowPicker : Window
                 3 => matches.OrderBy(choice => choice.Entry.Id),
                 _ => matches
             }).ToArray();
+            if (!first && displayed.SequenceEqual(visible)) { Update(); return; }
             updating = true;
             try
             {
+                displayed = visible;
                 list.ItemsSource = visible;
                 foreach (var choice in visible)
                     if (selected.Contains((choice.Entry.Id, choice.Entry.StartTime, choice.Entry.Handle)) || (first && multiple))
@@ -111,17 +117,38 @@ internal sealed class RunningWindowPicker : Window
             try { candidates = discover().Select(entry => new Choice(entry)).ToArray(); discoveryError = null; Filter(); }
             catch (Exception exception) { discoveryError = "Refresh failed: " + exception.Message; Update(); }
         });
+        WorkspacePicker.Action(tools, "Reset filters", "Refresh", () =>
+        {
+            updating = true;
+            try { search.Clear(); sort.SelectedIndex = 0; }
+            finally { updating = false; }
+            Filter(); search.Focus();
+        });
         if (multiple)
         {
-            WorkspacePicker.Action(tools, "Select visible", "Check", () => list.SelectAll());
-            WorkspacePicker.Action(tools, "Clear selection", "Close", () => list.UnselectAll());
+            void ChangeSelection(Action change)
+            {
+                updating = true;
+                try { change(); }
+                finally { updating = false; }
+                Update();
+            }
+            WorkspacePicker.Action(tools, "Select visible", "Check", () => ChangeSelection(list.SelectAll));
+            WorkspacePicker.Action(tools, "Clear selection", "Close", () => ChangeSelection(list.UnselectAll));
         }
         list.SelectionChanged += (_, _) => { if (!updating) Update(); };
-        search.TextChanged += (_, _) => Filter();
-        sort.SelectionChanged += (_, _) => Filter();
+        search.TextChanged += (_, _) => { if (!updating) Filter(); };
+        sort.SelectionChanged += (_, _) => { if (!updating) Filter(); };
+        list.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key == System.Windows.Input.Key.Enter && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None && accept.IsEnabled)
+            { args.Handled = true; Confirm(); }
+        };
+        WorkspacePicker.RowMenu(list, menu => { WorkspacePicker.MenuButton(menu, accept); WorkspacePicker.MenuButton(menu, copy); });
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         root.Children.Add(WorkspaceDialog.Surface(list, 4));
+        WorkspacePicker.EnableActionArrows(root);
         Content = root;
         Filter(first: true);
         Loaded += (_, _) => search.Focus();

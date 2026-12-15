@@ -14,7 +14,7 @@ internal sealed class ApplicationCatalogWindow : Window
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var list = new ListBox();
         System.Windows.Automation.AutomationProperties.SetName(list, "Application catalogue results");
-        WorkspacePicker.Describe(list, "Name", "Description");
+        WorkspacePicker.Describe(list, "Name", "Description", "Executable");
         var header = WorkspaceDialog.Heading(Title, "App", "Choose a work application to locate its exact executable. Catalogue entries do not launch applications or certify native hosting.");
         var search = WorkspacePicker.Search(header, "Search applications, categories or filenames", list);
         var category = new ComboBox { ItemsSource = new[] { "All categories" }.Concat(ApplicationCatalog.All.Select(item => item.Category).Distinct()).ToArray(),
@@ -34,6 +34,8 @@ internal sealed class ApplicationCatalogWindow : Window
         var footer = new StackPanel();
         var detail = new TextBlock { TextWrapping = TextWrapping.Wrap };
         footer.Children.Add(detail);
+        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        footer.Children.Add(feedback);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         footer.Children.Add(actions);
         var accept = WorkspacePicker.Action(actions, "Find selected executable…", "Search", () =>
@@ -43,16 +45,21 @@ internal sealed class ApplicationCatalogWindow : Window
         var copyFilename = WorkspacePicker.Action(actions, "Copy filename", "Copy", () =>
         {
             if (list.SelectedItem is not ApplicationPreset preset) return;
-            try { Clipboard.SetText(preset.Executable); detail.Text = "Copied filename: " + preset.Executable; }
-            catch (Exception exception) { detail.Text = "Could not copy filename: " + exception.Message; }
+            WorkspacePicker.CopyText(preset.Executable, message => feedback.Text = message);
+        });
+        var copyDetails = WorkspacePicker.Action(actions, "Copy application details", "Copy", () =>
+        {
+            if (list.SelectedItem is ApplicationPreset preset)
+                WorkspacePicker.CopyText(preset.Name + Environment.NewLine + preset.Category + Environment.NewLine + preset.Executable, message => feedback.Text = message);
         });
         WorkspacePicker.Action(actions, "Cancel", "Close", () => DialogResult = false).IsCancel = true;
         void Selection()
         {
-            accept.IsEnabled = copyFilename.IsEnabled = list.SelectedItem is ApplicationPreset;
+            accept.IsEnabled = copyFilename.IsEnabled = copyDetails.IsEnabled = list.SelectedItem is ApplicationPreset;
             detail.Text = list.SelectedItem is ApplicationPreset preset ? "Selected: " + preset.Name + " · " + preset.Executable :
                 "Select an application to search for its installation.";
         }
+        ApplicationPreset[] displayed = Array.Empty<ApplicationPreset>();
         void Refresh()
         {
             if (updating) return;
@@ -65,8 +72,13 @@ internal sealed class ApplicationCatalogWindow : Window
                 3 => candidates,
                 _ => candidates.OrderBy(item => FocusDashboardTools.CommandRank(item.Name, item.Description, search.Text))
             }).ToArray();
-            list.ItemsSource = matches;
-            list.SelectedItem = previous is not null && matches.Contains(previous) ? previous : null;
+            if (!displayed.SequenceEqual(matches))
+            {
+                displayed = matches;
+                list.ItemsSource = matches;
+                list.SelectedItem = previous is not null && matches.Contains(previous) ? previous : null;
+            }
+            resetFilters.IsEnabled = search.Text.Length > 0 || category.SelectedIndex != 0 || sort.SelectedIndex != 0;
             count.Text = matches.Length == 0 ? "No matches. Change the category or clear the search." : $"{matches.Length} of {ApplicationCatalog.All.Count} catalogue entries";
             Selection();
         }
@@ -84,6 +96,12 @@ internal sealed class ApplicationCatalogWindow : Window
             accept.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, accept));
             args.Handled = true;
         };
+        list.MouseDoubleClick += (_, args) =>
+        {
+            if (accept.IsEnabled && args.OriginalSource is DependencyObject source && ItemsControl.ContainerFromElement(list, source) is ListBoxItem)
+                accept.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, accept));
+        };
+        WorkspacePicker.RowMenu(list, menu => { WorkspacePicker.MenuButton(menu, accept); WorkspacePicker.MenuButton(menu, copyFilename); WorkspacePicker.MenuButton(menu, copyDetails); });
         list.SelectionChanged += (_, _) => Selection();
         search.TextChanged += (_, _) => Refresh();
         category.SelectionChanged += (_, _) => Refresh();
@@ -91,6 +109,7 @@ internal sealed class ApplicationCatalogWindow : Window
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         root.Children.Add(WorkspaceDialog.Surface(list, 4));
+        WorkspacePicker.EnableActionArrows(root);
         Content = root;
         Refresh();
         Loaded += (_, _) => search.Focus();

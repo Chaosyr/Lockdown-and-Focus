@@ -37,11 +37,16 @@ internal sealed class ExecutablePickerWindow : Window
         var footer = new StackPanel();
         var selection = new TextBlock { Text = "No executable selected.", TextWrapping = TextWrapping.Wrap };
         footer.Children.Add(selection);
+        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        footer.Children.Add(feedback);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         footer.Children.Add(actions);
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         var choices = new ListBox();
         WorkspaceDialog.WrapList(choices);
+        VirtualizingPanel.SetIsVirtualizing(choices, true);
+        VirtualizingPanel.SetVirtualizationMode(choices, VirtualizationMode.Recycling);
+        ScrollViewer.SetCanContentScroll(choices, true);
         System.Windows.Automation.AutomationProperties.SetName(choices, "Matching executable paths");
         var results = new DockPanel();
         var resultsHeader = new StackPanel();
@@ -56,6 +61,8 @@ internal sealed class ExecutablePickerWindow : Window
         results.Children.Add(choices);
         root.Children.Add(WorkspaceDialog.Surface(results, 8));
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string[] displayed = Array.Empty<string>();
+        bool resettingFilters = false;
         CancellationTokenSource? pending = null;
         bool closed = false;
         Button ButtonFor(string label, Panel? destination = null)
@@ -74,8 +81,30 @@ internal sealed class ExecutablePickerWindow : Window
         var copyPath = WorkspacePicker.Action(actions, "Copy selected path", "Copy", () =>
         {
             if (choices.SelectedItem is not string path) return;
-            try { Clipboard.SetText(path); status.Text = "Selected path copied. No executable has been launched."; }
-            catch (Exception exception) { status.Text = "Could not copy path: " + exception.Message; }
+            WorkspacePicker.CopyText(path, message => feedback.Text = message);
+        });
+        var copyFolder = WorkspacePicker.Action(actions, "Copy containing folder", "Copy", () =>
+        {
+            if (choices.SelectedItem is string path && Path.GetDirectoryName(path) is string directory)
+                WorkspacePicker.CopyText(directory, message => feedback.Text = message);
+        });
+        var copyFilename = WorkspacePicker.Action(actions, "Copy filename", "Copy", () =>
+        {
+            if (choices.SelectedItem is string path) WorkspacePicker.CopyText(Path.GetFileName(path), message => feedback.Text = message);
+        });
+        var resultActions = new WrapPanel();
+        resultsHeader.Children.Add(resultActions);
+        var clearResults = WorkspacePicker.Action(resultActions, "Clear discovered paths", "Delete", () =>
+        {
+            if (pending is not null) return;
+            paths.Clear(); RefreshResults(); feedback.Text = "Discovered paths cleared; no files changed.";
+        });
+        var resetFilters = WorkspacePicker.Action(resultActions, "Reset result filters", "Refresh", () =>
+        {
+            resettingFilters = true;
+            try { resultFilter.Clear(); pathSort.SelectedIndex = 0; }
+            finally { resettingFilters = false; }
+            RefreshResults(); resultFilter.Focus();
         });
         var cancel = ButtonFor("Cancel");
         stop.IsEnabled = false;
@@ -83,13 +112,16 @@ internal sealed class ExecutablePickerWindow : Window
         void UpdateSelection()
         {
             accept.IsEnabled = choices.SelectedItem is string && pending is null;
-            copyPath.IsEnabled = choices.SelectedItem is string;
+            copyPath.IsEnabled = copyFolder.IsEnabled = copyFilename.IsEnabled = choices.SelectedItem is string;
+            clearResults.IsEnabled = pending is null && paths.Count > 0;
+            resetFilters.IsEnabled = resultFilter.Text.Length > 0 || pathSort.SelectedIndex != 0;
             bool validName = ExecutableFileSearch.IsName(name.Text.Trim());
             registered.IsEnabled = folder.IsEnabled = drives.IsEnabled = validName && pending is null;
             selection.Text = choices.SelectedItem is string path ? "Selected executable:" + Environment.NewLine + path : "No executable selected.";
         }
         void RefreshResults()
         {
+            if (resettingFilters) return;
             string? previous = choices.SelectedItem as string;
             string query = resultFilter.Text.Trim();
             var matches = paths.Where(path => FocusCompanion.ResourceSearchMatches(path, query));
@@ -99,8 +131,12 @@ internal sealed class ExecutablePickerWindow : Window
                 2 => matches.OrderBy(path => path.Length).ThenBy(path => path, StringComparer.OrdinalIgnoreCase),
                 _ => matches.OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
             }).ToArray();
-            choices.ItemsSource = visible;
-            choices.SelectedItem = previous is not null && visible.Contains(previous, StringComparer.OrdinalIgnoreCase) ? previous : null;
+            if (!displayed.SequenceEqual(visible, StringComparer.OrdinalIgnoreCase))
+            {
+                displayed = visible;
+                choices.ItemsSource = visible;
+                choices.SelectedItem = previous is not null && visible.Contains(previous, StringComparer.OrdinalIgnoreCase) ? previous : null;
+            }
             resultCount.Text = paths.Count == 0 ? "No paths discovered yet." :
                 visible.Length == 0 ? "No paths match this filter." : $"{visible.Length} of {paths.Count} discovered paths";
             UpdateSelection();
@@ -113,6 +149,12 @@ internal sealed class ExecutablePickerWindow : Window
             accept.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, accept));
             args.Handled = true;
         };
+        choices.MouseDoubleClick += (_, args) =>
+        {
+            if (accept.IsEnabled && args.OriginalSource is DependencyObject source && ItemsControl.ContainerFromElement(choices, source) is ListBoxItem)
+                accept.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, accept));
+        };
+        WorkspacePicker.RowMenu(choices, menu => { WorkspacePicker.MenuButton(menu, accept); WorkspacePicker.MenuButton(menu, copyPath); WorkspacePicker.MenuButton(menu, copyFolder); WorkspacePicker.MenuButton(menu, copyFilename); });
         choices.SelectionChanged += (_, _) => UpdateSelection();
         RefreshResults();
         async Task Search(string[]? roots)
@@ -150,6 +192,7 @@ internal sealed class ExecutablePickerWindow : Window
                 }
                 if (closed)
                     return;
+                source.Token.ThrowIfCancellationRequested();
                 foreach (string path in found)
                     paths.Add(path);
                 RefreshResults();
@@ -229,6 +272,7 @@ internal sealed class ExecutablePickerWindow : Window
         };
         cancel.Click += (_, _) => DialogResult = false;
         Closed += (_, _) => { closed = true; pending?.Cancel(); };
+        WorkspacePicker.EnableActionArrows(root);
         Content = root;
         Loaded += async (_, _) =>
         {
