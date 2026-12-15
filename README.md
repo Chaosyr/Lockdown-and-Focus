@@ -17,7 +17,7 @@ Lockdown and Focus is a voluntary commitment device: it gives you a reason to pa
 | Desktop applications | Launch or select compatible windows and choose among four presentation modes. |
 | Task checkpoints | Retain goals, checklist ticks, next actions, definitions of done and independent parked thoughts across sessions. |
 | Writer's notebook | Multiple uncapped Markdown pages, opt-in formatted editing, split views, counts, local mixed-English spelling, bookmarks, find/replace, incremental autosaves, unlimited retained revisions and portable backups. |
-| Appearance | Browse 1116 themes (279 dark, 279 light, 279 twilight dawn, 279 twilight dusk) in sortable 24-card pages, including 21 Researcher palettes, with optional five-role typography, personal overrides, task palettes, favorites and theme exchange; optional workspace reading tint and blue-light reduction. |
+| Appearance | Browse 1128 themes (282 dark, 282 light, 282 twilight dawn, 282 twilight dusk) in sortable 24-card pages, including 21 Researcher palettes, with optional five-role typography, personal overrides, task palettes, favorites and theme exchange; optional workspace reading tint and blue-light reduction. |
 | Session tools | Voluntary breaks, contextual exit reflection, distraction parking, scratchpad, eleven account-free recorded downloads, a CC0 vinyl import, seven factory soundscapes, saved mixes, channel/master controls, session-local mixer drafts, Windows media-session controls, custom local audio, optional Windows TTS reminders and opt-in session history. |
 | Workspace | Searchable tab manager with independent view and visibility filters, bulk hide/show, retained tab order, widths, groups, pinned resources and restorable addresses; explicit URL entry, reopening and layout profiles. |
 
@@ -45,7 +45,7 @@ The notification button opens a local drawer for voluntary reminders and optiona
 
 1. Open Lockdown and Focus. If no task configuration exists, sample tasks are available.
 2. Choose **Edit or create tasks…** on the task selector, or **Configuration → Tasks → Edit tasks…**, to create or edit a task. Add any websites or desktop executable paths you need and save the configuration.
-3. Enter an optional display name in the fixed footer, search the task list, choose a configured task, review its instructions and tools and select **Start focus session**. On narrow layouts, use Show task preview / Show tasks to switch panes. Expand Filters and sorting only when needed.
+3. Enter an optional display name in the fixed footer, search the task list, choose a configured task, review its instructions and icon-labeled tools (including full targets) and select **Start focus session**. On narrow layouts, use Show task preview / Show tasks to switch panes. Expand Filters and sorting only when needed.
 4. Use **Task home** to review your objective and resources, or **Focus desk** to work with a timer and progress controls. Open a configured tool from the toolbar or Task home.
 5. Record progress as you go. Quick actions save task content immediately; **Save checkpoint** applies edits made in Focus Tools.
 

@@ -1,6 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Lockdown_and_Focus;
 
@@ -15,6 +18,8 @@ public partial class Choose_A_Task : UserControl
     private readonly string? activeTaskName;
     private bool updating;
     private bool showNarrowPreview;
+    private FocusTask? previewedTask;
+    private CancellationTokenSource? previewIconsCancellation;
 
     /// <summary>Initializes the selector using its last accepted task and display name.</summary>
     public Choose_A_Task(List<FocusTask> tasks, FocusTask? current, string name, string? activeTaskName = null)
@@ -24,7 +29,14 @@ public partial class Choose_A_Task : UserControl
         updating = true;
         InitializeComponent();
         ConfigurationGrid.SizeChanged += (_, _) => Reflow();
-        Loaded += (_, _) => Reflow();
+        Loaded += (_, _) => { Reflow(); UpdatePreview(); };
+        Unloaded += (_, _) =>
+        {
+            previewIconsCancellation?.Cancel();
+            previewIconsCancellation?.Dispose();
+            previewIconsCancellation = null;
+            previewedTask = null;
+        };
         TextEntry.Text = FocusTasks.ResolveDisplayName(name);
         TaskList.ItemsSource = allTasks;
         TaskList.SelectedItem = FocusTasks.PreferredTask(tasks, current?.TaskName);
@@ -179,12 +191,121 @@ public partial class Choose_A_Task : UserControl
         PreviewSummary.Text = task is null ? "Select a result to see the objective and tools." :
             $"{websites} web tools · {task.Tools.Count - websites} desktop tools" + (sameTask ? " · Current session" : "");
         Preview.Text = task is null ? "No instructions to preview." : FocusTasks.Personalize(task.Instructions, TextEntry.Text);
-        if (!ReferenceEquals(PreviewTools.ItemsSource, task?.Tools))
+        if (!ReferenceEquals(previewedTask, task))
         {
-            PreviewTools.ItemsSource = task?.Tools;
+            previewedTask = task;
+            RebuildToolPreview(task);
             PreviewScroll.ScrollToTop();
         }
+        else if (task is null && PreviewTools.Children.Count != 0)
+            RebuildToolPreview(null);
         NoTools.Visibility = task is not null && task.Tools.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Creates immediate local fallback rows, then resolves existing file icons and cached favicons off the dispatcher.</summary>
+    /// <param name="task">Selected configuration, or null to clear the preview.</param>
+    private void RebuildToolPreview(FocusTask? task)
+    {
+        previewIconsCancellation?.Cancel();
+        previewIconsCancellation?.Dispose();
+        previewIconsCancellation = null;
+        PreviewTools.Children.Clear();
+        if (task is null || task.Tools.Count == 0)
+            return;
+
+        FocusTool[] tools = task.Tools.ToArray();
+        var rows = new DockPanel[tools.Length];
+        for (int index = 0; index < tools.Length; index++)
+        {
+            FocusTool tool = tools[index];
+            var row = new DockPanel { LastChildFill = true };
+            var icon = WorkspaceIcons.Resource(null, tool.IsWebsite);
+            DockPanel.SetDock(icon, Dock.Left);
+            row.Children.Add(icon);
+            var labels = new StackPanel();
+            labels.Children.Add(new TextBlock { Text = tool.Name, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+            labels.Children.Add(new TextBlock { Text = tool.IsWebsite ? "Website" : "Desktop application", FontSize = 12, TextWrapping = TextWrapping.Wrap });
+            labels.Children.Add(new TextBlock { Text = tool.Target, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0) });
+            row.Children.Add(labels);
+            var surface = WorkspaceDialog.Surface(row, 8);
+            surface.Margin = new Thickness(0, 0, 0, WorkspaceDialog.SmallGap);
+            surface.SetResourceReference(Border.BackgroundProperty, "WorkspaceBackgroundBrush");
+            System.Windows.Automation.AutomationProperties.SetName(surface, tool.Name + ", " + (tool.IsWebsite ? "Website" : "Desktop application"));
+            PreviewTools.Children.Add(surface);
+            rows[index] = row;
+        }
+
+        previewIconsCancellation = new CancellationTokenSource();
+        _ = ResolvePreviewIconsAsync(task, tools, rows, previewIconsCancellation.Token);
+    }
+
+    /// <summary>Updates only the current preview with frozen local icons; never opens a website or launches a tool.</summary>
+    /// <param name="task">Original selected task identity.</param>
+    /// <param name="tools">Immutable selection snapshot in configured order.</param>
+    /// <param name="rows">Corresponding dispatcher-owned preview rows.</param>
+    /// <param name="cancellation">Cancelled when the selection or selector lifetime changes.</param>
+    private async Task ResolvePreviewIconsAsync(FocusTask task, FocusTool[] tools, DockPanel[] rows, CancellationToken cancellation)
+    {
+        try
+        {
+            var icons = await Task.Run(() =>
+            {
+                var result = new ImageSource?[tools.Length];
+                var websites = new Dictionary<string, ImageSource?>(StringComparer.OrdinalIgnoreCase);
+                var applications = new Dictionary<string, ImageSource?>(StringComparer.OrdinalIgnoreCase);
+                ImageSource? browser = null;
+                bool browserResolved = false;
+                for (int index = 0; index < tools.Length; index++)
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    FocusTool tool = tools[index];
+                    if (tool.IsWebsite)
+                    {
+                        string key = WebsiteIconCache.Origin(tool.Target) ?? tool.Target;
+                        if (!websites.TryGetValue(key, out var image))
+                        {
+                            image = WebsiteIconCache.Read(tool.Target);
+                            websites[key] = image;
+                        }
+                        if (image is null && !browserResolved)
+                        {
+                            browser = ToolIcons.Read(task.BrowserIcon);
+                            browserResolved = true;
+                        }
+                        result[index] = image ?? browser;
+                    }
+                    else
+                    {
+                        if (!applications.TryGetValue(tool.Target, out var image))
+                        {
+                            image = ToolIcons.Read(tool.Target);
+                            applications[tool.Target] = image;
+                        }
+                        result[index] = image;
+                    }
+                }
+                return result;
+            }, cancellation);
+            if (cancellation.IsCancellationRequested || !ReferenceEquals(previewedTask, task))
+                return;
+            for (int index = 0; index < icons.Length; index++)
+            {
+                if (icons[index] is not { } image)
+                    continue;
+                var icon = WorkspaceIcons.Resource(image, tools[index].IsWebsite);
+                DockPanel.SetDock(icon, Dock.Left);
+                rows[index].Children.RemoveAt(0);
+                rows[index].Children.Insert(0, icon);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The replacement selection already owns its own fallback rows.
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Debug.WriteLine("Task preview icons unavailable: " + exception.Message);
+        }
     }
 
     /// <summary>Confirms only a selected record, never an unfinished search.</summary>

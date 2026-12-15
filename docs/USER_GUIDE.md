@@ -14,7 +14,7 @@ Configuration is both the startup view and the place to manage task definitions.
 - **Advanced CSV editor…** edits the original configuration format directly. Invalid existing configurations open for repair instead of silently discarding malformed records.
 - **Reload tasks** rereads the configuration. Active task instructions and resources remain the session's existing definitions until the next new session.
 - Use the searchable task list to choose an existing task. Clear restores the list; filtering preserves a visible selection but never substitutes another task. Review the personalized instructions, web/desktop counts and configured resources before confirming using the pinned action band. Enter in the search field moves to results rather than launching a task. Your last explicitly selected task is remembered; missing or renamed tasks fall back to a valid task. Older installations can use the most recent recorded task as a fallback.
-- The optional display name defaults to `Someone`. The task preview updates while typing. The original `%PreficedToBeCalled%` token in authored instructions is replaced with this name.
+- The optional display name defaults to `Someone`. The task preview updates while typing. Configured tool rows show local file icons or cached website favicons, tool type and full target; icons respect the workspace icon setting and fall back to local glyphs without launching tools or fetching websites. The original `%PreficedToBeCalled%` token in authored instructions is replaced with this name.
 
 Confirming the same active task returns to its cached tool or overview without restarting it. Confirming a different task requests a switch and releases hosted applications first.
 

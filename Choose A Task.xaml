@@ -99,18 +99,7 @@
                             <TextBlock Text="Instructions" FontWeight="SemiBold" Margin="0,0,0,4"/>
                             <TextBlock x:Name="Preview" FontSize="16" TextWrapping="Wrap" Margin="0,0,0,12"/>
                             <TextBlock Text="Configured tools" FontWeight="SemiBold" Margin="0,0,0,6"/>
-                            <ItemsControl x:Name="PreviewTools">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border BorderBrush="{DynamicResource WorkspaceSeparatorBrush}" BorderThickness="0,0,0,1" Padding="0,7">
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                                <TextBlock Text="{Binding Target}" TextWrapping="Wrap" FontSize="12" Margin="0,2,0,0"/>
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            <StackPanel x:Name="PreviewTools"/>
                         <TextBlock x:Name="NoTools" Text="No tools configured. You can still use the notebook and focus desk." TextWrapping="Wrap" Visibility="Collapsed"/>
                     </StackPanel>
                 </ScrollViewer>
