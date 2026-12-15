@@ -67,7 +67,7 @@ internal sealed class WorkspaceTabManager : Window
         var groupFilter = new ComboBox { Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap), DisplayMemberPath = nameof(GroupChoice.Label) };
         var filterPanel = new StackPanel();
         filterPanel.Children.Add(filters);
-        filterPanel.Children.Add(new Label { Content = "Resource group", Target = groupFilter, Padding = new Thickness(0, 0, WorkspaceDialog.SmallGap) });
+        filterPanel.Children.Add(new Label { Content = "Resource group", Target = groupFilter, Padding = new Thickness(0, 0, 0, WorkspaceDialog.SmallGap) });
         filterPanel.Children.Add(groupFilter);
         var filterExpander = new Expander { Header = "State, visibility & group filters", Content = filterPanel,
             IsExpanded = false, Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
@@ -77,20 +77,6 @@ internal sealed class WorkspaceTabManager : Window
         var clearFilters = new Button { Content = "Clear filters", Padding = new Thickness(8, 3, 8, 3),
             HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
         bool refreshing = false;
-        clearFilters.Click += (_, _) =>
-        {
-            refreshing = true;
-            try
-            {
-                search.Clear();
-                filter.SelectedIndex = 0;
-                visibilityFilter.SelectedIndex = 0;
-                groupFilter.SelectedIndex = 0;
-            }
-            finally { refreshing = false; }
-            Refresh();
-            search.Focus();
-        };
         header.Children.Add(clearFilters);
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         WorkspacePicker.Describe(list, "Name", "Summary");
@@ -290,6 +276,20 @@ internal sealed class WorkspaceTabManager : Window
                 return;
             CloseButtons = chosen;
             DialogResult = true;
+        };
+        clearFilters.Click += (_, _) =>
+        {
+            refreshing = true;
+            try
+            {
+                search.Clear();
+                filter.SelectedIndex = 0;
+                visibilityFilter.SelectedIndex = 0;
+                groupFilter.SelectedIndex = 0;
+            }
+            finally { refreshing = false; }
+            Refresh();
+            search.Focus();
         };
         search.TextChanged += (_, _) => Refresh();
         filter.SelectionChanged += (_, _) => Refresh();

@@ -26,14 +26,9 @@ internal sealed class ApplicationCatalogWindow : Window
         header.Children.Add(new Label { Content = "Sort results", Target = sort, Padding = new Thickness(0, 0, 0, 4) });
         header.Children.Add(sort);
         bool updating = false;
-        WorkspacePicker.Action(header, "Reset filters", "Refresh", () =>
-        {
-            updating = true;
-            try { category.SelectedIndex = 0; sort.SelectedIndex = 0; search.Clear(); }
-            finally { updating = false; }
-            Refresh();
-            search.Focus();
-        });
+        var resetFilters = new Button { Content = "Reset filters", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4), HorizontalAlignment = HorizontalAlignment.Left };
+        WorkspaceIcons.SetGlyph(resetFilters, "Refresh");
+        header.Children.Add(resetFilters);
         var count = new TextBlock { TextWrapping = TextWrapping.Wrap };
         header.Children.Add(count);
         var footer = new StackPanel();
@@ -75,6 +70,14 @@ internal sealed class ApplicationCatalogWindow : Window
             count.Text = matches.Length == 0 ? "No matches. Change the category or clear the search." : $"{matches.Length} of {ApplicationCatalog.All.Count} catalogue entries";
             Selection();
         }
+        resetFilters.Click += (_, _) =>
+        {
+            updating = true;
+            try { category.SelectedIndex = 0; sort.SelectedIndex = 0; search.Clear(); }
+            finally { updating = false; }
+            Refresh();
+            search.Focus();
+        };
         list.PreviewKeyDown += (_, args) =>
         {
             if (args.Key != System.Windows.Input.Key.Enter || !accept.IsEnabled) return;

@@ -31,7 +31,7 @@ public partial class MainWindow
         Add("Resume last tool", "Navigate", "Return to last resource", ResumeDashboardTool, () => DashboardResumeTarget() is not null);
         Add("Previous tool", "Navigate", "Previously viewed alternative", () => PreviousTool_Click(this, new RoutedEventArgs()), () => PreviousTool() is not null);
         Add("Manage tabs", "Navigate", "Search, hide, pin and reorder", () => ShowTabManager());
-        Add("Open URL", "Navigate", "Enter a website address", PromptWorkspaceUrl);
+        Add("Open URL", "Navigate", "Enter a website address", () => PromptWorkspaceUrl());
         Add("Resource groups", "Navigate", "Browse grouped tools", ShowResourceGroups);
         Add("Reopen closed page", "Navigate", "Restore most recent temporary website", ReopenClosedWebsite, () => closedWebsites.Count > 0);
         Add("Recently closed websites", "Navigate", "Choose a session-local closed website", ShowRecentlyClosed, () => closedWebsites.Count > 0);

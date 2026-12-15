@@ -117,3 +117,5 @@ The structured task editor duplicates authored draft configuration through Focus
 The browser chrome tracks accepted navigation IDs and keeps clipboard feedback separate from load errors. Application chrome wraps existing recovery actions without altering native presentation. The 336–349 balancing batch adds two extra Dark presets; subsequent individual commits each require twelve again.
 
 Picker sorting and task editor search operate on original identities and never reorder configuration unless the explicit reorder control is used. Theme gallery classification and minimum contrast are shared pure WorkspacePreferences helpers. The next twelve-theme tax after the 350-preset balancing checkpoint produces 362 themes.
+
+Build repair: defer filter-reset callback registration until every captured control is definitely assigned, use four-component Thickness for group label padding, and adapt the optional-argument URL prompt to a zero-argument command delegate. This commit appends its own twelve-theme batch (374 total).
