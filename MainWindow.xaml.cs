@@ -2622,10 +2622,26 @@ public partial class MainWindow : Window
             }
             menu.Items.Add(new MenuItem { Header = System.Windows.Automation.AutomationProperties.GetName(button), IsEnabled = false });
             menu.Items.Add(new Separator());
+            var entry = TabEntries().FirstOrDefault(item => ReferenceEquals(item.Button, button));
+            Add("Close tab…", () =>
+            {
+                if (!Current()) return;
+                var live = TabEntries().FirstOrDefault(item => ReferenceEquals(item.Button, button));
+                if (live?.IsOpen != true) return;
+                string detail = descriptor.Configured ? "The configured resource remains available to reopen." : "This temporary tab will be removed.";
+                if (FocusDialog.Confirm(this, $"Close {live.Name}? {detail} Embedded applications are released, not closed. Browser page state may be lost.", "Close tab") && Current())
+                    CloseToolView(button);
+            }, entry?.IsOpen == true);
+            if (menu.Items[menu.Items.Count - 1] is MenuItem closeItem)
+            {
+                WorkspaceIcons.SetGlyph(closeItem, "Close");
+                closeItem.ToolTip = entry?.IsOpen == true ? "Close this specific tab without opening it first." : "This resource has no open view.";
+                ToolTipService.SetShowOnDisabled(closeItem, true);
+            }
+            menu.Items.Add(new Separator());
             Add(descriptor.Pinned ? "Unpin tab" : "Pin tab", () => ToggleResourcePin(button),
                 descriptor.Pinned || retainedTabs.Values.Count(item => item.Pinned) < RetainedWorkspaceTab.MaximumPins);
             Add(descriptor.Hidden ? "Show in toolbar" : "Hide from toolbar", () => SetResourceVisibility(new[] { button }, !descriptor.Hidden));
-            var entry = TabEntries().FirstOrDefault(item => ReferenceEquals(item.Button, button));
             menu.Items.Add(new Separator());
             Add("Open / switch to resource", () => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, button)));
             Add("Copy resource name", () => WorkspacePicker.CopyText(entry?.Name ?? descriptor.VisibleName, message => Status.Text = message));
@@ -2636,11 +2652,6 @@ public partial class MainWindow : Window
                 Add("Copy current page URL", () => WorkspacePicker.CopyText(browser.RetainedAddress, message => Status.Text = message),
                     WebsiteCitation.TryAddress(browser.RetainedAddress, out _));
             }
-            Add("Close this view…", () =>
-            {
-                if (FocusDialog.Confirm(this, "Close this workspace view? Embedded applications are released, not closed. Browser page state may be lost.", "Close resource") && Current())
-                    CloseToolView(button);
-            }, entry?.IsOpen == true);
             menu.Items.Add(new Separator());
             Add(string.IsNullOrWhiteSpace(descriptor.Group) ? "Add to group…" : "Change group…", () =>
             {

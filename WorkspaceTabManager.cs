@@ -348,7 +348,7 @@ internal sealed class WorkspaceTabManager : Window
             WorkspacePicker.MenuButton(menu, selectAll);
             WorkspacePicker.MenuButton(menu, clearSelection);
             menu.Items.Add(new Separator());
-            WorkspacePicker.MenuButton(menu, close);
+            WorkspacePicker.MenuButton(menu, close, list.SelectedItems.Count == 1 ? "Close tab…" : "Close selected tabs…");
         });
         Refresh(first: true);
         Loaded += (_, _) =>
