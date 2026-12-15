@@ -2548,6 +2548,16 @@ public partial class MainWindow : Window
             Add(descriptor.Pinned ? "Unpin tab" : "Pin tab", () => ToggleResourcePin(button),
                 descriptor.Pinned || retainedTabs.Values.Count(item => item.Pinned) < RetainedWorkspaceTab.MaximumPins);
             Add("Hide from toolbar", () => SetResourceVisibility(new[] { button }, true), !descriptor.Hidden);
+            Add(string.IsNullOrWhiteSpace(descriptor.Group) ? "Add to group…" : "Change group…", () =>
+            {
+                var all = TabEntries();
+                var selected = all.Where(entry => ReferenceEquals(entry.Button, button)).ToArray();
+                if (selected.Length == 0) return;
+                var picker = new WorkspaceGroupPicker(all, selected);
+                if (WorkspaceDialog.Show(picker, this) == true && Current())
+                    AssignResourceGroup(new[] { button }, picker.Result);
+            });
+            Add("Remove from group", () => AssignResourceGroup(new[] { button }, ""), !string.IsNullOrWhiteSpace(descriptor.Group));
             Add("Reset tab width", () => { ApplyTabWidth(button, null); SaveRetainedTabs(); }, !double.IsNaN(button.Width));
             menu.Items.Add(new Separator());
             var shown = WhitelistIcons.Children.OfType<Button>().Where(item => item.Visibility == Visibility.Visible).ToArray();

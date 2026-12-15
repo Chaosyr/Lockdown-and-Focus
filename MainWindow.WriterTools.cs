@@ -441,6 +441,7 @@ public partial class MainWindow
             if (retainedTabs.TryGetValue(button, out var item))
                 retainedTabs[button] = item with { Group = name };
         SaveRetainedTabs();
+        refreshLandingResources?.Invoke();
     }
 
     /// <summary>Lists retained resource groups and routes chosen entries through existing navigation.</summary>
