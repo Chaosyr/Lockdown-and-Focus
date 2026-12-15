@@ -152,4 +152,7 @@ Secondary UX pass: profile selection, result count and action feedback are indep
 Secondary UX review: history, progress/checklists, tab manager, notebook recovery, task theme, source/formatted context menus and resource group picker. History sorts a filtered snapshot before pagination; selection identity and totals are unchanged. Checklist entry is checked against remaining capacity before parsing to prevent silent truncation; no new persistence format or exit condition. Tab-manager copy feedback is separate from selection. Recovery copying does not mutate notebook data.
 
 
-Notebook revision display uses a single wrapping template bound to the revision label (not both DisplayMemberPath and ItemTemplate). Documentation quality is now a standing AGENTS.md requirement, including in-place corrections, navigability, historical checkpoint accuracy and explicit evidence status. The current catalogue has 960 themes, 240 per phase.
+Notebook revision display uses a single wrapping template bound to the revision label (not both DisplayMemberPath and ItemTemplate). Documentation quality is now a standing AGENTS.md requirement, including in-place corrections, navigability, historical checkpoint accuracy and explicit evidence status. That documentation-policy checkpoint had 960 themes, 240 per phase.
+
+
+README feature notes are now grouped under contextual actions, desktop utilities and embedded browser settings; the License heading contains only license information. The catalogue now has 972 themes (243 per phase).

@@ -17,11 +17,21 @@ Lockdown and Focus is a voluntary commitment device: it gives you a reason to pa
 | Desktop applications | Launch or select compatible windows and choose among four presentation modes. |
 | Task checkpoints | Retain goals, checklist ticks, next actions, definitions of done and independent parked thoughts across sessions. |
 | Writer's notebook | Multiple uncapped Markdown pages, opt-in formatted editing, split views, counts, local mixed-English spelling, bookmarks, find/replace, incremental autosaves, unlimited retained revisions and portable backups. |
-| Appearance | Browse 960 themes (240 dark, 240 light, 240 twilight dawn, 240 twilight dusk) in sortable 24-card pages, including 21 Researcher palettes, with optional five-role typography, personal overrides, task palettes, favorites and theme exchange; optional workspace reading tint and blue-light reduction. |
+| Appearance | Browse 972 themes (243 dark, 243 light, 243 twilight dawn, 243 twilight dusk) in sortable 24-card pages, including 21 Researcher palettes, with optional five-role typography, personal overrides, task palettes, favorites and theme exchange; optional workspace reading tint and blue-light reduction. |
 | Session tools | Voluntary breaks, contextual exit reflection, distraction parking, scratchpad, eleven account-free recorded downloads, a CC0 vinyl import, seven factory soundscapes, saved mixes, channel/master controls, session-local mixer drafts, Windows media-session controls, custom local audio, optional Windows TTS reminders and opt-in session history. |
 | Workspace | Searchable tab manager with independent view and visibility filters, bulk hide/show, retained tab order, widths, groups, pinned resources and restorable addresses; explicit URL entry, reopening and layout profiles. |
 
 The interface uses plain Fluent Dark by default, with matching Fluent Light controls for light palettes, icon-labelled tools, responsive dashboards and compact/full presentation. Native apps and websites retain their own appearance, apart from optional browser dark rendering and ad-slot hiding. No external browser or native application is filtered.
+
+### Navigation and contextual actions
+
+Right-click or use Shift+F10 on workspace resource buttons, supported result rows, theme cards and notebook editors for contextual actions. Opening a menu does not launch or close a tool. **Tools & actions** groups session utilities; tab context menus group organization and copying. Recent commands reset at the session boundary.
+
+### Desktop utilities
+
+The header offers a local clock, with optional Windows regional formatting, 12/24-hour time, seconds and date, plus date/time-zone details and copyable local timestamps. Click the clock for the local calendar, or the read-only system status area for workspace quick settings. **Emoji and more** provides a local character picker with memory-only recents.
+
+The notification button opens a local drawer for voluntary reminders and optional explicitly requested, read-only Windows notification snapshots, with search and source filtering. Windows Do Not Disturb remains a user-controlled OS setting; Windows access may require a notification-listener-capable package.
 
 ## Getting started
 
@@ -45,7 +55,11 @@ Returning to the same task during an active session preserves the session. Start
 
 Use **Configuration → Session → End session…** to return to task selection, or **Exit…** to close the application. Ordinary close requests also open exit verification. The review summarizes your progress, offers an optional resume note and then asks you to type a reflective statement. Completing a goal, saving a note or waiting out a timer is never required.
 
-## Browser ad filtering
+## Embedded browser settings
+
+The browser toolbar provides a built-in Block ads checkbox and appearance controls for dark/light rendering, brightness, contrast, sepia and grayscale. Appearance and reading accessibility are independent, with tab defaults, temporary exact-site overrides, explicitly saved origin profiles and optional local-hour appearance scheduling. See the [user guide](https://github.com/Chaosyr/Lockdown-and-Focus/blob/main/docs/USER_GUIDE.md#embedded-websites) for details.
+
+### Ad filtering
 
 The built-in filter is enabled by default and works without downloading an extension. Use **Ads** in a browser tab to pause filtering for a site, disable it globally, hide recognized ad slots or import local domain lists. The supported uBO-style syntax is limited to exact hostname anchors and exceptions; it is not the full uBlock engine. For upstream filtering, **Ads → uBlock Origin / Lite…** can load a trusted, explicitly selected unpacked release into the shared WebView2 profile. Lite is recommended on modern Chromium runtimes. Installation and runtime compatibility are not guaranteed; see the [user guide](docs/USER_GUIDE.md#embedded-websites) for setup and limitations.
 
@@ -118,20 +132,3 @@ The source repository hosts the extended guides; distributed ZIPs include this R
 ## License
 
 Licensed under [SML-1.0.0](https://stoatgames.icu/license-repository/licenses/sml-1-0-0/#content). See [LICENSE.md](LICENSE.md).
-
-
-Right-click or use Shift+F10 on workspace resource buttons, supported result rows, theme cards and notebook editors for contextual actions. Opening a menu does not launch or close a tool.
-
-The workspace header offers an independent local clock, with 12/24-hour and seconds options, date/time-zone details and copyable local timestamps.
-
-The header optionally follows Windows regional clock formatting, shows the date, and provides a read-only system status strip plus a local Emoji and more character picker.
-
-Click the clock for a local calendar and the status area for workspace quick settings. Character recents are memory-only; recent commands reset at the session boundary.
-
-The header notification button opens an explicitly invoked local drawer for voluntary reminders and optional read-only Windows notification snapshots. Windows Do Not Disturb remains a user-controlled OS setting; Windows access may require a notification-listener-capable package.
-
-Browser toolbar offers a global built-in Block ads checkbox and Dark settings with adjustable brightness, contrast, sepia, grayscale and tab-local site overrides.
-
-The embedded browser also offers independent reading accessibility, explicit persistent origin profiles, light-mode adjustments and local-hour appearance scheduling.
-
-Tools & actions groups session utilities; tab context menus group organization and copying; the notification drawer supports local search and source filtering.
