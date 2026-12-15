@@ -94,12 +94,14 @@ internal sealed class WorkspaceTabManager : Window
         var hide = ActionButton(visibilityActions, "Hide selected", "Minus");
         var show = ActionButton(visibilityActions, "Show selected", "Check");
         var showAll = ActionButton(visibilityActions, "Show all tabs", "Refresh");
-        var selectAll = ActionButton(organization, "Select results", "Check");
-        var clearSelection = ActionButton(organization, "Clear selection", "Close");
+        var grouping = new WrapPanel();
+        var selectAll = ActionButton(grouping, "Select results", "Check");
+        var clearSelection = ActionButton(grouping, "Clear selection", "Close");
         var earlier = ActionButton(organization, "Move earlier", "Back");
         var later = ActionButton(organization, "Move later", "Forward");
         var pin = ActionButton(organization, "Pin / unpin", "Check");
-        var group = ActionButton(organization, "Set group…", "List");
+        var group = ActionButton(grouping, "Assign group…", "List");
+        var filterGroup = ActionButton(grouping, "Show selected group", "Search");
         var refresh = ActionButton(organization, "Refresh", "Refresh");
         var open = ActionButton(lifecycle, "Open selected", "Play");
         var close = ActionButton(lifecycle, "Close selected views", "Close");
@@ -110,6 +112,8 @@ internal sealed class WorkspaceTabManager : Window
         footer.Children.Add(new ScrollViewer { Content = selectionHint, MaxHeight = 64, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         footer.Children.Add(new TextBlock { Text = "Toolbar visibility · does not close views", FontWeight = FontWeights.SemiBold });
         footer.Children.Add(visibilityActions);
+        footer.Children.Add(new TextBlock { Text = "Selection & grouping", FontWeight = FontWeights.SemiBold });
+        footer.Children.Add(grouping);
         var advanced = new Expander { Header = "More organization actions", IsExpanded = false,
             Content = new ScrollViewer { Content = organization, MaxHeight = 96, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled } };
@@ -118,6 +122,7 @@ internal sealed class WorkspaceTabManager : Window
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         root.Children.Add(WorkspaceDialog.Surface(list, 4));
         Content = root;
+        WorkspacePicker.EnableActionArrows(root);
 
         void UpdateActions()
         {
@@ -137,9 +142,14 @@ internal sealed class WorkspaceTabManager : Window
             clearSelection.IsEnabled = selected.Length > 0;
             close.IsEnabled = selected.Any(item => item.IsOpen);
             group.IsEnabled = selected.Length > 0;
+            group.Content = selected.Length > 1 ? $"Assign group ({selected.Length})…" : "Assign group…";
+            filterGroup.IsEnabled = selected.Length > 0 && selected.Select(item => item.Group).Distinct(StringComparer.Ordinal).Count() == 1;
+            clearFilters.IsEnabled = search.Text.Length > 0 || filter.SelectedIndex > 0 || visibilityFilter.SelectedIndex > 0 || (groupFilter.SelectedItem as GroupChoice)?.Value is not null;
             selectionHint.Text = selected.Length == 0 ? "Choose a result to manage. Hidden tabs can always be restored here." :
                 selected.Length == 1 ? selected[0].Name + " · " + selected[0].Summary + "\n" + selected[0].Detail :
-                $"{selected.Length} selected · {selected.Count(item => item.IsHidden)} hidden · {selected.Count(item => item.IsOpen)} open or retained.";
+                $"{selected.Length} selected · {selected.Count(item => item.IsHidden)} hidden · {selected.Count(item => item.IsOpen)} open or retained · " +
+                (selected.Select(item => item.Group).Distinct(StringComparer.Ordinal).Count() == 1
+                    ? (string.IsNullOrWhiteSpace(selected[0].Group) ? "Ungrouped" : "Group: " + selected[0].Group) : "Mixed groups");
         }
 
         void Refresh(bool first = false)
@@ -151,10 +161,11 @@ internal sealed class WorkspaceTabManager : Window
                 var previous = list.SelectedItems.Cast<Entry>().Select(item => item.Button).ToHashSet();
                 var all = snapshot();
                 var chosenGroup = groupFilter.SelectedItem as GroupChoice;
-                var groups = new[] { new GroupChoice("All groups", null), new GroupChoice("Ungrouped", "") }
-                    .Concat(all.Where(item => !string.IsNullOrWhiteSpace(item.Group)).Select(item => item.Group)
-                        .Distinct(StringComparer.Ordinal).OrderBy(value => value, StringComparer.OrdinalIgnoreCase)
-                        .Select(value => new GroupChoice("Group: " + value, value))).ToArray();
+                var groups = new[] { new GroupChoice($"All groups ({all.Length})", null), new GroupChoice($"Ungrouped ({all.Count(item => string.IsNullOrWhiteSpace(item.Group))})", "") }
+                    .Concat(FocusDashboardTools.ResourceGroups(all.Select(item => item.Group))
+                        .Select(value => new GroupChoice($"Group: {value.Name} ({value.Count})", value.Name))).ToArray();
+                if (chosenGroup?.Value is string absent && !groups.Any(item => item.Value == absent))
+                    groups = groups.Append(new GroupChoice("Group: " + absent + " (0)", absent)).ToArray();
                 groupFilter.ItemsSource = groups;
                 groupFilter.SelectedItem = groups.FirstOrDefault(item => item.Value == chosenGroup?.Value) ?? groups[0];
                 string? selectedGroup = (groupFilter.SelectedItem as GroupChoice)?.Value;
@@ -244,26 +255,31 @@ internal sealed class WorkspaceTabManager : Window
         group.Click += (_, _) =>
         {
             var selected = list.SelectedItems.Cast<Entry>().ToArray();
-            if (selected.Length == 0)
-                return;
-            var dialog = new Window { Title = "Resource group", Width = 420, SizeToContent = SizeToContent.Height };
-            var heading = WorkspaceDialog.Heading("Resource group", "List", "Enter a group name for selected resources, or leave blank to remove their grouping.");
-            var panel = new StackPanel();
-            var input = new TextBox { Text = selected.Select(item => item.Group).Distinct().Count() == 1 ? selected[0].Group : "", Margin = new Thickness(0, 8, 0, 8) };
-            panel.Children.Add(input);
-            var save = new Button { Content = "Apply group", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding };
-            save.Click += (_, _) => dialog.DialogResult = true;
-            var groupActions = WorkspaceDialog.Actions();
-            WorkspaceIcons.SetGlyph(save, "Save");
-            groupActions.Children.Add(save);
-            WorkspacePicker.Action(groupActions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
-            dialog.Content = WorkspaceDialog.Form(heading, panel, groupActions);
-            dialog.Loaded += (_, _) => { input.Focus(); input.SelectAll(); };
-            if (WorkspaceDialog.Show(dialog, this) == true)
+            if (selected.Length == 0) return;
+            var dialog = new WorkspaceGroupPicker(snapshot(), selected);
+            if (WorkspaceDialog.Show(dialog, this) != true) return;
+            var live = snapshot().Select(item => item.Button).ToHashSet();
+            var chosen = selected.Select(item => item.Button).Where(live.Contains).ToArray();
+            if (chosen.Length == 0) return;
+            assignGroup(chosen, dialog.Result);
+            Refresh();
+            if (list.SelectedItem is not null) list.ScrollIntoView(list.SelectedItem);
+        };
+        filterGroup.Click += (_, _) =>
+        {
+            var selected = list.SelectedItems.Cast<Entry>().ToArray();
+            if (selected.Length == 0 || selected.Select(item => item.Group).Distinct(StringComparer.Ordinal).Count() != 1) return;
+            string target = selected[0].Group;
+            refreshing = true;
+            try
             {
-                assignGroup(selected.Select(item => item.Button).ToArray(), input.Text.Trim());
-                Refresh();
+                search.Clear();
+                filter.SelectedIndex = visibilityFilter.SelectedIndex = 0;
+                groupFilter.SelectedItem = groupFilter.Items.Cast<GroupChoice>().FirstOrDefault(item => item.Value == target);
+                filterExpander.IsExpanded = true;
             }
+            finally { refreshing = false; }
+            Refresh();
         };
         refresh.Click += (_, _) => Refresh();
         open.Click += (_, _) => OpenSelected();

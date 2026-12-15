@@ -58,13 +58,60 @@ internal static class WorkspacePicker
             if (args.Key != Key.Enter && args.Key != Key.Down) return;
             if (results.Items.Count > 0)
             {
-                results.Focus();
-                if (results.SelectedIndex >= 0)
-                    results.ScrollIntoView(results.SelectedItem);
+                // Moving focus from search is not activation. Keep any existing selection.
+                if (results.SelectedIndex < 0)
+                    results.SelectedIndex = 0;
+                var selected = results.SelectedItem;
+                if (selected is not null)
+                {
+                    results.ScrollIntoView(selected);
+                    results.UpdateLayout();
+                    if (results.ItemContainerGenerator.ContainerFromItem(selected) is ListBoxItem container)
+                        container.Focus();
+                    else
+                        results.Focus();
+                }
             }
             args.Handled = true;
         };
+        results.PreviewKeyDown += (_, args) =>
+        {
+            if (Keyboard.Modifiers != ModifierKeys.None) return;
+            if (args.Key == Key.Up && args.OriginalSource is DependencyObject source &&
+                ItemsControl.ContainerFromElement(results, source) is ListBoxItem item &&
+                results.ItemContainerGenerator.IndexFromContainer(item) == 0)
+            {
+                args.Handled = true;
+                search.Focus();
+            }
+            else if (args.Key == Key.Escape && search.Text.Length > 0)
+            {
+                args.Handled = true;
+                search.Clear();
+                search.Focus();
+            }
+        };
         return search;
+    }
+
+    /// <summary>Enables directional focus on action buttons while leaving text, list and combo-box keys native.</summary>
+    internal static void EnableActionArrows(UIElement root)
+    {
+        root.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Handled || Keyboard.Modifiers != ModifierKeys.None || Keyboard.FocusedElement is not Button button)
+                return;
+            FocusNavigationDirection? direction = args.Key switch
+            {
+                Key.Left => FocusNavigationDirection.Left,
+                Key.Right => FocusNavigationDirection.Right,
+                Key.Up => FocusNavigationDirection.Up,
+                Key.Down => FocusNavigationDirection.Down,
+                _ => null
+            };
+            if (direction is { } next && button.MoveFocus(new TraversalRequest(next)))
+                args.Handled = true;
+        };
     }
 
     /// <summary>Creates a consistently padded action button without hidden selection or launch behavior.</summary>

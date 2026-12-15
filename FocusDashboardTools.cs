@@ -60,6 +60,18 @@ internal static class FocusDashboardTools
         return (first > 0 ? "…" : "") + text[first..end].Replace('\r', ' ').Replace('\n', ' ') + (end < text.Length ? "…" : "");
     }
 
+    /// <summary>Counts exact nonempty group identities without merging differently cased names.</summary>
+    internal static (string Name, int Count)[] ResourceGroups(IEnumerable<string> groups) =>
+        groups.Where(group => !string.IsNullOrWhiteSpace(group))
+            .GroupBy(group => group, StringComparer.Ordinal)
+            .Select(group => (Name: group.Key, Count: group.Count()))
+            .OrderBy(group => group.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(group => group.Name, StringComparer.Ordinal).ToArray();
+
+    /// <summary>Finds an existing name with the same trimmed spelling, ignoring case.</summary>
+    internal static string? SimilarGroup(IEnumerable<string> groups, string name) =>
+        groups.FirstOrDefault(group => string.Equals(group, name.Trim(), StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Matches the exact group identity, including the ungrouped empty identity.</summary>
     internal static bool GroupMatches(string? selected, string actual) =>
         selected is null || string.Equals(selected, actual, StringComparison.Ordinal);
