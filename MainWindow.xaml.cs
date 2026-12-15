@@ -3013,15 +3013,25 @@ public partial class MainWindow : Window
         }
         Guid sessionId = focusSessionId;
         object? previous = MainContentFrame.Content;
-        var dialog = new Window { Title = "Open URL", Width = 560, Height = 320, MinWidth = 320 };
+        var dialog = new Window { Title = "Open URL", Width = 560, MinWidth = 320, SizeToContent = SizeToContent.Height };
         var heading = WorkspaceDialog.Heading("Open URL", "Web", "Enter or paste an HTTP or HTTPS address to open in a new workspace tab.");
         var panel = new StackPanel();
-        var input = new TextBox { Margin = new Thickness(0, 12, 0, 8), MaxLength = 65536 };
+        var input = new TextBox { Margin = new Thickness(0, 4, 0, 0), MaxLength = 65536 };
         System.Windows.Automation.AutomationProperties.SetName(input, "Website address");
+        panel.Children.Add(new Label { Content = "Website address", Target = input, Padding = new Thickness(0, 0, 0, 4) });
         panel.Children.Add(input);
-        var message = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        panel.Children.Add(message);
-        var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+        // Feedback lives in the pinned action band, never inside the scrolling form body.
+        const string guidance = "Include https:// or http://, for example https://google.com.";
+        var message = new TextBlock { Text = guidance, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(message, System.Windows.Automation.AutomationLiveSetting.Polite);
+        void Feedback(string text, bool error = false, string? detail = null)
+        {
+            message.Text = error ? "Error: " + text : text;
+            message.FontWeight = error ? FontWeights.SemiBold : FontWeights.Normal;
+            message.ToolTip = detail;
+        }
+        input.TextChanged += (_, _) => Feedback(guidance);
+        var actions = WorkspaceDialog.Actions();
         var paste = new Button { Content = "Paste", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 0) };
         WorkspaceIcons.SetGlyph(paste, "Copy");
         paste.Click += (_, _) =>
@@ -3035,9 +3045,9 @@ public partial class MainWindow : Window
                     input.Focus();
                 }
                 else
-                    message.Text = "The clipboard does not contain text.";
+                    Feedback("The clipboard does not contain text.", true);
             }
-            catch (Exception exception) { message.Text = "Could not read clipboard: " + exception.Message; }
+            catch (Exception exception) { Feedback("Could not read the clipboard. Try pasting again.", true, exception.Message); }
         };
         var open = new Button { Content = "Open in workspace", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 0) };
         WorkspaceIcons.SetGlyph(open, "Web");
@@ -3051,12 +3061,18 @@ public partial class MainWindow : Window
         {
             if (!FocusTasks.TryWorkspaceWebUri(input.Text, out address))
             {
-                message.Text = "Enter a valid HTTP or HTTPS address without embedded credentials.";
+                Feedback("Enter a valid HTTP or HTTPS address without embedded credentials (include https:// or http://).", true);
+                input.Focus();
                 return;
             }
             dialog.DialogResult = true;
         };
-        dialog.Content = WorkspaceDialog.Form(heading, panel, actions);
+        var footer = new StackPanel();
+        footer.Children.Add(message);
+        footer.Children.Add(actions);
+        var root = WorkspaceDialog.Form(heading, panel, footer);
+        WorkspacePicker.EnableActionArrows(root);
+        dialog.Content = root;
         dialog.Loaded += (_, _) => input.Focus();
         if (WorkspaceDialog.Show(dialog, this) != true || address is null || closing ||
             activeTask is null || focusSessionId != sessionId || !ReferenceEquals(MainContentFrame.Content, previous))
