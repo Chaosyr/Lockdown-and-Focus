@@ -41,6 +41,7 @@ internal sealed class WorkspaceTabManager : Window
         var header = WorkspaceDialog.Heading("Manage tabs", "List",
             "Organize your toolbar without closing tools. Visibility, order, groups and pins apply immediately and are retained for this task.");
         var list = new ListBox { SelectionMode = SelectionMode.Extended };
+        System.Windows.Automation.AutomationProperties.SetName(list, "Session tool results");
         var search = WorkspacePicker.Search(header, "Search session tools", list);
         var filter = new ComboBox
         {
@@ -99,7 +100,7 @@ internal sealed class WorkspaceTabManager : Window
         var clearSelection = ActionButton(grouping, "Clear selection", "Close");
         var earlier = ActionButton(organization, "Move earlier", "Back");
         var later = ActionButton(organization, "Move later", "Forward");
-        var pin = ActionButton(organization, "Pin / unpin", "Check");
+        var pin = ActionButton(organization, "Pin / unpin", "Pin");
         var group = ActionButton(grouping, "Assign group…", "List");
         var filterGroup = ActionButton(grouping, "Show selected group", "Search");
         var refresh = ActionButton(organization, "Refresh", "Refresh");
@@ -109,7 +110,10 @@ internal sealed class WorkspaceTabManager : Window
         done.IsCancel = true;
         var selectionHint = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
         var footer = new StackPanel();
+        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
         footer.Children.Add(new ScrollViewer { Content = selectionHint, MaxHeight = 64, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        footer.Children.Add(feedback);
         footer.Children.Add(new TextBlock { Text = "Toolbar visibility · does not close views", FontWeight = FontWeights.SemiBold });
         footer.Children.Add(visibilityActions);
         footer.Children.Add(new TextBlock { Text = "Selection & grouping", FontWeight = FontWeights.SemiBold });
@@ -314,7 +318,7 @@ internal sealed class WorkspaceTabManager : Window
         list.SelectionChanged += (_, _) => { if (!refreshing) UpdateActions(); };
         list.PreviewKeyDown += (_, args) =>
         {
-            if (args.Key == Key.Enter)
+            if (args.Key == Key.Enter && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None)
             {
                 args.Handled = true;
                 OpenSelected();
@@ -345,10 +349,10 @@ internal sealed class WorkspaceTabManager : Window
             WorkspacePicker.MenuButton(organize, later);
             var copy = WorkspacePicker.MenuGroup(menu, "Copy information", "Copy");
             WorkspacePicker.MenuAction(copy, "Copy selected names", () =>
-                WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Entry>().Select(item => item.Name)), message => selectionHint.Text = message),
+                WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Entry>().Select(item => item.Name)), message => feedback.Text = message),
                 list.SelectedItems.Count > 0, "Copy");
             WorkspacePicker.MenuAction(copy, "Copy selected targets", () =>
-                WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Entry>().Select(item => item.Detail)), message => selectionHint.Text = message),
+                WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Entry>().Select(item => item.Detail)), message => feedback.Text = message),
                 list.SelectedItems.Count > 0, "Copy");
             var selection = WorkspacePicker.MenuGroup(menu, "Selection", "Check");
             WorkspacePicker.MenuButton(selection, selectAll);

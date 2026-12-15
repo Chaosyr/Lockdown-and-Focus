@@ -100,20 +100,28 @@ public partial class MainWindow
                 var menu = item.Rich.ContextMenu;
                 menu.Items.Clear();
                 var copy = new MenuItem { Header = "Copy", Command = ApplicationCommands.Copy, CommandTarget = item.Rich };
+                WorkspaceIcons.SetGlyph(copy, "Copy");
                 menu.Items.Add(copy);
                 var paste = new MenuItem { Header = "Paste plain text", Command = ApplicationCommands.Paste, CommandTarget = item.Rich };
+                WorkspaceIcons.SetGlyph(paste, "Paste");
                 menu.Items.Add(paste);
                 foreach (var command in new[] { ApplicationCommands.Cut, ApplicationCommands.Undo, ApplicationCommands.Redo, ApplicationCommands.SelectAll })
-                    menu.Items.Add(new MenuItem { Header = command.Text, Command = command, CommandTarget = item.Rich });
+                {
+                    var action = new MenuItem { Header = command.Text, Command = command, CommandTarget = item.Rich };
+                    WorkspaceIcons.SetGlyph(action, WorkspaceIcons.ForLabel(command.Text));
+                    menu.Items.Add(action);
+                }
                 menu.Items.Add(new Separator());
                 WorkspacePicker.MenuAction(menu, "Find and replace…", ShowNotebookReplace, glyph: "Search");
                 WorkspacePicker.MenuAction(menu, "Copy active page Markdown", CopyActiveNotebookMarkdown, glyph: "Copy");
                 WorkspacePicker.MenuAction(menu, "Duplicate active page…", DuplicateNotebookPage, glyph: "Add");
                 menu.Items.Add(new Separator());
                 var spelling = new MenuItem { Header = "Review spelling…" };
+                WorkspaceIcons.SetGlyph(spelling, "Check");
                 spelling.Click += (_, _) => NotebookSpellingReview_Click(this, new RoutedEventArgs());
                 menu.Items.Add(spelling);
                 var dictionary = new MenuItem { Header = "Personal dictionary…" };
+                WorkspaceIcons.SetGlyph(dictionary, "Note");
                 dictionary.Click += (_, _) => ShowPersonalDictionary();
                 menu.Items.Add(dictionary);
             };
@@ -496,11 +504,16 @@ public partial class MainWindow
             catch (Exception exception) { System.Diagnostics.Debug.WriteLine(exception.Message); }
         }
         var dictionary = new MenuItem { Header = "Personal dictionary…" };
+        WorkspaceIcons.SetGlyph(dictionary, "Note");
         dictionary.Click += (_, _) => ShowPersonalDictionary();
         menu.Items.Add(dictionary);
         menu.Items.Add(new Separator());
         foreach (var command in new[] { ApplicationCommands.Undo, ApplicationCommands.Redo, ApplicationCommands.Cut, ApplicationCommands.Copy, ApplicationCommands.Paste, ApplicationCommands.SelectAll })
-            menu.Items.Add(new MenuItem { Header = command.Text, Command = command, CommandTarget = source });
+        {
+            var action = new MenuItem { Header = command.Text, Command = command, CommandTarget = source };
+            WorkspaceIcons.SetGlyph(action, WorkspaceIcons.ForLabel(command.Text));
+            menu.Items.Add(action);
+        }
         menu.Items.Add(new Separator());
         WorkspacePicker.MenuAction(menu, "Find and replace…", ShowNotebookReplace, glyph: "Search");
         WorkspacePicker.MenuAction(menu, "Review spelling…", () => NotebookSpellingReview_Click(this, new RoutedEventArgs()), glyph: "Check");

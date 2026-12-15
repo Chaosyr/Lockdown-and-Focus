@@ -282,6 +282,8 @@ public partial class MainWindow
             "All previous saved versions across this task's pages are retained until you clear them. Local recovery copies are separate from session history. Restoring replaces the selected page; clearing removes recovery copies only.");
         root.Children.Add(WorkspaceDialog.Band(heading, Dock.Top));
         var list = new ListBox { ItemsSource = notebookRevisions, DisplayMemberPath = "Label", MaxHeight = 165 };
+        System.Windows.Automation.AutomationProperties.SetName(list, "Saved notebook revisions");
+        WorkspaceDialog.WrapList(list);
         DockPanel.SetDock(list, Dock.Top);
         root.Children.Add(list);
         var preview = new TextBox { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -289,13 +291,25 @@ public partial class MainWindow
         var restore = new Button { Content = "Restore version…", IsEnabled = false, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         var clear = new Button { Content = "Clear recovery copies…", IsEnabled = notebookRevisions.Length > 0, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         var done = new Button { Content = "Done", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding };
+        WorkspaceIcons.SetGlyph(restore, "Undo");
+        WorkspaceIcons.SetGlyph(clear, "Delete");
+        WorkspaceIcons.SetGlyph(done, "Check");
+        System.Windows.Automation.AutomationProperties.SetName(preview, "Selected revision Markdown");
+        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
+        var copyRevision = WorkspacePicker.Action(actions, "Copy selected Markdown", "Copy", () =>
+        {
+            if (list.SelectedItem is NotebookRevision item)
+                WorkspacePicker.CopyText(item.Page.Text, message => feedback.Text = message);
+        });
+        copyRevision.IsEnabled = false;
         NotebookRevision? chosen = null;
         bool clearAll = false;
         list.SelectionChanged += (_, _) =>
         {
             var item = list.SelectedItem as NotebookRevision;
             preview.Text = item?.Page.Text ?? "";
-            restore.IsEnabled = item is not null;
+            restore.IsEnabled = copyRevision.IsEnabled = item is not null;
         };
         restore.Click += (_, _) =>
         {
@@ -316,8 +330,13 @@ public partial class MainWindow
         actions.Children.Add(restore);
         actions.Children.Add(clear);
         actions.Children.Add(done);
-        root.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
+        var footer = new StackPanel();
+        footer.Children.Add(feedback);
+        footer.Children.Add(actions);
+        root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         root.Children.Add(preview);
+        WorkspacePicker.RowMenu(list, menu => WorkspacePicker.MenuButton(menu, copyRevision));
+        dialog.Loaded += (_, _) => list.Focus();
         dialog.Content = root;
         if (WorkspaceDialog.Show(dialog, this) != true || closing || activeTask is null || captured != focusSessionId)
             return;
@@ -520,6 +539,8 @@ public partial class MainWindow
         rolePanel.Children.Add(roles);
         var inheritFonts = new Button { Content = "Inherit all global fonts", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         var applyFonts = new Button { Content = "Use all task theme fonts", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+        WorkspaceIcons.SetGlyph(inheritFonts, "Undo");
+        WorkspaceIcons.SetGlyph(applyFonts, "Check");
         var fontActions = new WrapPanel();
         fontActions.Children.Add(inheritFonts);
         fontActions.Children.Add(applyFonts);
@@ -567,11 +588,15 @@ public partial class MainWindow
             foreach (var role in allRoles) role.IsChecked = true;
             RefreshDraft();
         };
-        var save = new Button { Content = "Save", Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
+        WorkspaceIcons.SetGlyph(global, "Undo");
+        var save = new Button { Content = "Save", IsDefault = true, Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
+        WorkspaceIcons.SetGlyph(save, "Save");
         save.Click += (_, _) => dialog.DialogResult = true;
         actions.Children.Add(global);
         actions.Children.Add(save);
-        actions.Children.Add(new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding });
+        var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding };
+        WorkspaceIcons.SetGlyph(cancel, "Close");
+        actions.Children.Add(cancel);
         root.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
         root.Children.Add(new ScrollViewer { Content = galleryBody, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });

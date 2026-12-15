@@ -45,6 +45,7 @@ internal sealed class FocusProgressWindow : Window
 
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var tabs = new TabControl();
+        System.Windows.Automation.AutomationProperties.SetName(tabs, "Focus tools sections");
         var panel = new StackPanel();
         root.Children.Add(WorkspaceDialog.Band(WorkspaceDialog.Heading("Focus tools", "Focus", task), Dock.Top));
         panel.Children.Add(WorkspaceDialog.Heading("Recorded goal & next action", "Tasks"));
@@ -87,11 +88,18 @@ internal sealed class FocusProgressWindow : Window
             bool valid = int.TryParse(completed.Text, out int count) && count is >= 0 and <= 1000000;
             decrement.IsEnabled = valid && count > 0;
             increment.IsEnabled = valid && count < 1000000;
-            if (int.TryParse(target.Text, out int goal) && goal > 0 && int.TryParse(completed.Text, out int done) && done >= 0)
+            bool validTarget = int.TryParse(target.Text, out int goal) && goal is >= 0 and <= 1000000;
+            resetCount.IsEnabled = !valid || count > 0;
+            if (!valid || !validTarget)
             {
-                bar.Value = Math.Clamp(100.0 * done / goal, 0, 100);
-                barLabel.Text = $"{done}/{goal} {unit.Text.Trim()} · {bar.Value:0}% · " +
-                    (done >= goal ? "Goal reached" : $"{goal - done} remaining");
+                bar.Value = 0;
+                barLabel.Text = "Target and completed must be whole numbers from 0 to 1,000,000.";
+            }
+            else if (goal > 0)
+            {
+                bar.Value = Math.Clamp(100.0 * count / goal, 0, 100);
+                barLabel.Text = $"{count}/{goal} {unit.Text.Trim()} · {bar.Value:0}% · " +
+                    (count >= goal ? "Goal reached" : $"{goal - count} remaining");
             }
             else
             {
@@ -178,17 +186,29 @@ internal sealed class FocusProgressWindow : Window
         foreach (var step in companion.Steps)
             AddStep(step);
         var entry = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 56, MaxLength = 12000 };
+        var entryStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(entryStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         checklist.Children.Add(new Label { Content = "Add steps (one per line)", Target = entry });
         checklist.Children.Add(entry);
         var add = new Button { Content = "Add steps", Margin = new Thickness(0, 4, 0, 8) };
         WorkspaceIcons.SetGlyph(add, "Add");
         add.Click += (_, _) =>
         {
-            foreach (var step in FocusCompanion.ParseSteps(entry.Text).Take(Math.Max(0, 200 - steps.Children.Count)))
-                AddStep(step);
+            string[] lines = entry.Text.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0).ToArray();
+            if (lines.Length == 0) { entryStatus.Text = "Enter at least one nonempty step."; entry.Focus(); return; }
+            int remaining = Math.Max(0, 200 - steps.Children.Count);
+            if (lines.Length > remaining)
+            {
+                entryStatus.Text = $"Only {remaining} more steps fit in this checklist. No text was discarded; shorten the draft or remove existing steps.";
+                entry.Focus();
+                return;
+            }
+            foreach (var step in FocusCompanion.ParseSteps(entry.Text)) AddStep(step);
             entry.Clear();
+            entryStatus.Text = $"Added {lines.Length} step(s) to the draft.";
         };
         checklist.Children.Add(add);
+        checklist.Children.Add(entryStatus);
         var reset = new Button { Content = "Reset all ticks", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 0, 4) };
         WorkspaceIcons.SetGlyph(reset, "Undo");
         reset.Click += (_, _) =>
@@ -360,6 +380,7 @@ internal sealed class FocusProgressWindow : Window
         intentionPanel.Children.Add(new TextBlock { Text = "Example: Finish the current draft and mark sources for review. Clear either field and save to remove it.", TextWrapping = TextWrapping.Wrap });
         tabs.Items.Add(WorkspaceDialog.Page("Intention & done", "Focus", intentionPanel));
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         var save = new Button { Content = "Save checkpoint", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 0) };
         WorkspaceIcons.SetGlyph(save, "Save");
@@ -372,6 +393,15 @@ internal sealed class FocusProgressWindow : Window
             {
                 tabs.SelectedIndex = 0;
                 status.Text = "Enter whole numbers between 0 and 1,000,000 for target and completed.";
+                if (!int.TryParse(target.Text, out int goal) || goal is < 0 or > 1000000) { target.Focus(); target.SelectAll(); }
+                else { completed.Focus(); completed.SelectAll(); }
+                return;
+            }
+            if (!string.IsNullOrWhiteSpace(entry.Text))
+            {
+                tabs.SelectedIndex = 1;
+                status.Text = "The checklist contains unadded text. Add the steps or clear the entry before saving the checkpoint.";
+                entry.Focus();
                 return;
             }
             Result = result;

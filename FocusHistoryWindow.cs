@@ -33,15 +33,20 @@ internal sealed class FocusHistoryWindow : Window
         header.Children.Add(totals);
         header.Children.Add(status);
         var list = new ListBox();
+        System.Windows.Automation.AutomationProperties.SetName(list, "Recorded session results");
         WorkspacePicker.Describe(list, nameof(HistoryRow.Title), nameof(HistoryRow.Detail));
         var search = WorkspacePicker.Search(header, "Filter by task or outcome", list);
         var state = new ComboBox { ItemsSource = new[] { "All records", "In-progress checkpoints", "Finalized records" }, SelectedIndex = 0 };
         System.Windows.Automation.AutomationProperties.SetName(state, "History state");
+        header.Children.Add(new Label { Content = "Record state", Target = state });
         header.Children.Add(state);
+        var sort = new ComboBox { ItemsSource = new[] { "Newest first", "Oldest first", "Longest elapsed", "Task name" }, SelectedIndex = 0 };
+        header.Children.Add(new Label { Content = "Sort records", Target = sort });
+        header.Children.Add(sort);
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         var footer = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
         var clear = new Button { Content = "Delete history…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4) };
-        WorkspaceIcons.SetGlyph(clear, "Close");
+        WorkspaceIcons.SetGlyph(clear, "Delete");
         var close = new Button { Content = "Close", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 0, 4) };
         WorkspaceIcons.SetGlyph(close, "Close");
         var refresh = new Button { Content = "Refresh", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4) };
@@ -55,9 +60,21 @@ internal sealed class FocusHistoryWindow : Window
         footer.Children.Add(previous);
         footer.Children.Add(next);
         footer.Children.Add(refresh);
+        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
+        var copy = WorkspacePicker.Action(footer, "Copy selected", "Copy", () =>
+        {
+            if (list.SelectedItem is HistoryRow selectedRow)
+                WorkspacePicker.CopyText(selectedRow.Title + Environment.NewLine + selectedRow.Detail, message => feedback.Text = message);
+        });
+        copy.IsEnabled = false;
+        list.SelectionChanged += (_, _) => copy.IsEnabled = list.SelectedItem is HistoryRow;
         footer.Children.Add(clear);
         footer.Children.Add(close);
-        root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
+        var footerPanel = new StackPanel();
+        footerPanel.Children.Add(feedback);
+        footerPanel.Children.Add(footer);
+        root.Children.Add(WorkspaceDialog.Band(footerPanel, Dock.Bottom));
         root.Children.Add(WorkspaceDialog.Surface(list, 4));
 
         FocusSessionRecord[] merged = Array.Empty<FocusSessionRecord>();
@@ -67,7 +84,14 @@ internal sealed class FocusHistoryWindow : Window
         void Render()
         {
             var selected = (list.SelectedItem as HistoryRow)?.Id;
-            var filtered = merged.Where(record => FocusDashboardTools.HistoryMatches(record, search.Text, state.SelectedIndex)).ToArray();
+            var matching = merged.Where(record => FocusDashboardTools.HistoryMatches(record, search.Text, state.SelectedIndex));
+            var filtered = (sort.SelectedIndex switch
+            {
+                1 => matching.OrderBy(record => record.Started),
+                2 => matching.OrderByDescending(record => record.ElapsedSeconds).ThenByDescending(record => record.Started),
+                3 => matching.OrderBy(record => record.Task, StringComparer.OrdinalIgnoreCase).ThenByDescending(record => record.Started),
+                _ => matching.OrderByDescending(record => record.Started)
+            }).ToArray();
             page = FocusDashboardTools.ClampPage(page, filtered.Length, pageSize);
             var visible = filtered.Skip(page * pageSize).Take(pageSize).ToArray();
             var total = FocusHistoryTotals.Calculate(filtered);
@@ -116,12 +140,14 @@ internal sealed class FocusHistoryWindow : Window
         next.Click += (_, _) => { page++; Render(); };
         search.TextChanged += (_, _) => { page = 0; Render(); };
         state.SelectionChanged += (_, _) => { page = 0; Render(); };
+        sort.SelectionChanged += (_, _) => { page = 0; Render(); };
+        WorkspacePicker.RowMenu(list, menu => WorkspacePicker.MenuButton(menu, copy));
         clear.Click += (_, _) =>
         {
             if (!FocusDialog.Confirm(this, "Delete all stored session summaries and stop recording the current session? Reusable checklists will remain. Future-session recording preference is unchanged.", "Delete local history"))
                 return;
-            try { stopRecording(); store.ClearHistory(); page = 0; Refresh(); }
-            catch (Exception exception) { status.Text = "Could not delete history: " + exception.Message; }
+            try { stopRecording(); store.ClearHistory(); page = 0; Refresh(); feedback.Text = "Local session history deleted; current recording stopped."; }
+            catch (Exception exception) { feedback.Text = "Could not delete history: " + exception.Message; }
         };
         refresh.Click += (_, _) => Refresh();
         var refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
@@ -129,6 +155,7 @@ internal sealed class FocusHistoryWindow : Window
         Closed += (_, _) => refreshTimer.Stop();
         close.Click += (_, _) => Close();
         Content = root;
+        Loaded += (_, _) => search.Focus();
         Refresh();
         refreshTimer.Start();
     }
