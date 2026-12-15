@@ -3,6 +3,38 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Lockdown_and_Focus"
              xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf">
+    <UserControl.Resources>
+        <DataTemplate x:Key="DarkModeLabel">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE708;" FontFamily="Segoe MDL2 Assets" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                <TextBlock Text="{Binding}" VerticalAlignment="Center"/>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="AdMenuLabel">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE71C;" FontFamily="Segoe MDL2 Assets" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                <AccessText Text="{Binding}" VerticalAlignment="Center"/>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="PageMenuLabel">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE8A5;" FontFamily="Segoe MDL2 Assets" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                <AccessText Text="{Binding}" VerticalAlignment="Center"/>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="BlockRequestsLabel">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xEA18;" FontFamily="Segoe MDL2 Assets" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                <AccessText Text="{Binding}" VerticalAlignment="Center"/>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="HideAdSlotsLabel">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xED1A;" FontFamily="Segoe MDL2 Assets" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                <AccessText Text="{Binding}" VerticalAlignment="Center"/>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
     <DockPanel>
         <Border DockPanel.Dock="Top" Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}" BorderThickness="0,0,0,1" Padding="8,4" Margin="0,0,0,4">
         <StackPanel>
@@ -16,21 +48,21 @@
                 <Button local:WorkspaceIcons.Glyph="Forward" x:Name="ForwardButton" Content="Forward" Click="Forward_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False"/>
                 <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="ReloadButton" Content="Reload" Click="Reload_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False"/>
                 <Button local:WorkspaceIcons.Glyph="Close" x:Name="StopButton" Content="Stop" Click="StopNavigation_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False" ToolTip="Stop the current load without closing the tab."/>
-                <CheckBox x:Name="ForceDarkToggle" Content="Force dark" IsChecked="True" IsEnabled="False" Click="ForceDark_Click" VerticalAlignment="Center" Margin="6,0,6,4" ToolTip="Force dark rendering on websites, including those without a native dark theme. Turn off for a site that renders poorly."/>
+                <CheckBox x:Name="ForceDarkToggle" Content="Force dark" ContentTemplate="{StaticResource DarkModeLabel}" AutomationProperties.Name="Force dark website rendering" IsChecked="True" IsEnabled="False" Click="ForceDark_Click" VerticalAlignment="Center" Margin="6,0,6,4" ToolTip="Force dark rendering on websites, including those without a native dark theme. Turn off for a site that renders poorly."/>
                 <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Advertising controls">
-                    <MenuItem local:WorkspaceIcons.Glyph="Filter" x:Name="AdMenu" Header="Ads: starting…" IsEnabled="False" SubmenuOpened="AdMenu_Opened">
-                        <MenuItem x:Name="AdEnabled" Header="Built-in request blocking" IsCheckable="True" Click="AdEnabled_Click"/>
-                        <MenuItem x:Name="AdCosmetic" Header="Hide recognizable ad slots" IsCheckable="True" Click="AdCosmetic_Click"/>
-                        <MenuItem x:Name="AdException" Header="Pause built-in blocking on this site" Click="AdException_Click"/>
+                    <MenuItem x:Name="AdMenu" Header="Ads: starting…" HeaderTemplate="{StaticResource AdMenuLabel}" IsEnabled="False" SubmenuOpened="AdMenu_Opened">
+                        <MenuItem x:Name="AdEnabled" Header="Built-in request blocking" HeaderTemplate="{StaticResource BlockRequestsLabel}" IsCheckable="True" Click="AdEnabled_Click"/>
+                        <MenuItem x:Name="AdCosmetic" Header="Hide recognizable ad slots" HeaderTemplate="{StaticResource HideAdSlotsLabel}" IsCheckable="True" Click="AdCosmetic_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Web" x:Name="AdException" Header="Pause built-in blocking on this site" Click="AdException_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Settings" Header="Manage built-in filters…" Click="AdManage_Click"/>
                         <Separator/>
                         <MenuItem local:WorkspaceIcons.Glyph="External" Header="uBlock Origin / Lite…" Click="AdExtension_Click"/>
                         <Separator/>
-                        <MenuItem x:Name="AdCount" Header="0 built-in requests blocked" IsEnabled="False"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Info" x:Name="AdCount" Header="0 built-in requests blocked" IsEnabled="False"/>
                     </MenuItem>
                 </Menu>
                 <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Page controls">
-                    <MenuItem Header="_Page">
+                    <MenuItem Header="_Page" HeaderTemplate="{StaticResource PageMenuLabel}">
                         <MenuItem local:WorkspaceIcons.Glyph="Volume" x:Name="MuteItem" Header="Mute this tab" Click="Mute_Click" IsEnabled="False"/>
                         <Separator/>
                         <MenuItem local:WorkspaceIcons.Glyph="Zoom" x:Name="ZoomInItem" Header="Zoom in" Click="ZoomIn_Click" IsEnabled="False"/>
