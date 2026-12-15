@@ -48,6 +48,13 @@ public partial class MainWindow
                 dialog.DialogResult = true;
             }
         });
+        var copyMatch = WorkspacePicker.Action(footer, "Copy selected excerpt", "Copy", () =>
+        {
+            if (list.SelectedItem is not NotebookPageResult match || match.Offset < 0) return;
+            try { Clipboard.SetText(match.Page.Title + Environment.NewLine + FocusDashboardTools.MatchExcerpt(match.Page.Text, match.Offset, match.Query.Length)); status.Text = "Excerpt copied."; }
+            catch (Exception exception) { status.Text = "Could not copy excerpt: " + exception.Message; }
+        });
+        copyMatch.IsEnabled = false;
         WorkspacePicker.Action(footer, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         root.Children.Add(WorkspaceDialog.Surface(list, 4));
@@ -88,7 +95,11 @@ public partial class MainWindow
         mode.SelectionChanged += (_, _) => QueryChanged();
         matchCase.Checked += (_, _) => QueryChanged();
         matchCase.Unchecked += (_, _) => QueryChanged();
-        list.SelectionChanged += (_, _) => open.IsEnabled = list.SelectedItem is NotebookPageResult;
+        list.SelectionChanged += (_, _) =>
+        {
+            open.IsEnabled = list.SelectedItem is NotebookPageResult;
+            copyMatch.IsEnabled = list.SelectedItem is NotebookPageResult match && match.Offset >= 0;
+        };
         list.PreviewKeyDown += (_, args) =>
         {
             if (args.Key == Key.Enter && open.IsEnabled)

@@ -39,6 +39,7 @@
                         <Separator/>
                         <MenuItem local:WorkspaceIcons.Glyph="Copy" Header="Copy page address" Click="CopyAddress_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Copy" Header="Copy page title and address" Click="CopyPageReference_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Note" Header="Cite website page (MLA 9)…" Click="CitePage_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Info" Header="Page information…" Click="PageInformation_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Add" Header="Duplicate page in new tab" Click="DuplicatePage_Click"/>
                     </MenuItem>

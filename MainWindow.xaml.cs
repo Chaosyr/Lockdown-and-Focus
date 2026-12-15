@@ -131,6 +131,8 @@ public partial class MainWindow : Window
     private readonly FocusKeyboardHook keyboardHook = new();
     /// <summary>Whether optional browser and keyboard restrictions remain active in this focus session.</summary>
     internal bool FocusRestrictionsEnabled { get; private set; } = true;
+    /// <summary>Original-inspired browser preference captured at the start of the current session.</summary>
+    internal bool LegacyLocalKeys { get; private set; }
 
     /// <summary>Initializes the workspace; filtering begins only with an explicitly selected task.</summary>
     public MainWindow()
@@ -2379,6 +2381,7 @@ public partial class MainWindow : Window
             SaveHistoryCheckpoint();
             RefreshSessionIndicators();
             FocusRestrictionsEnabled = true;
+            LegacyLocalKeys = workspacePreferences.LegacyLocalKeys;
             ReleaseRestrictionsButton.IsEnabled = true;
             ReleaseRestrictionsButton.Header = "Disable focus restrictions…";
             try

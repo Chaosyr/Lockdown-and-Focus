@@ -336,6 +336,7 @@ public partial class Browser : UserControl, IDisposable
         {
             core.Settings.AreDefaultContextMenusEnabled = !owner.FocusRestrictionsEnabled;
             core.Settings.AreBrowserAcceleratorKeysEnabled = !owner.FocusRestrictionsEnabled;
+            core.Settings.AreDevToolsEnabled = !owner.FocusRestrictionsEnabled || !owner.LegacyLocalKeys;
         }
         catch (Exception exception)
         {

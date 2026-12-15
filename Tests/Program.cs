@@ -831,6 +831,13 @@ try
         "explicit clear removes journal and keeps current content");
 }
 finally { if (Directory.Exists(checkpointRoot)) Directory.Delete(checkpointRoot, true); }
+var citation = new WebsiteCitation("Smith, Jane", "Example page", "Example site", "Example Press", "4 Sept. 2025", "https://example.org/article?q=1#section", "15 Dec. 2026");
+Check(citation.WorksCited() == "Smith, Jane. “Example page.” Example site, Example Press, 4 Sept. 2025, https://example.org/article?q=1#section. Accessed 15 Dec. 2026.", "MLA website entry");
+Check(citation.WorksCited(true).Contains("*Example site*") && citation.DirectLink() == "[Example page](<https://example.org/article?q=1#section>)", "citation Markdown output");
+Check((citation with { Author = "", Publisher = "Example site", Published = "", Accessed = "" }).WorksCited() == "“Example page.” Example site, https://example.org/article?q=1#section.", "missing metadata and duplicate publisher");
+Check((citation with { Title = "Question?" }).WorksCited().Contains("“Question?”") && WebsiteCitation.Date(new DateTime(2025, 9, 4)) == "4 Sept. 2025", "citation punctuation and date");
+Check(!(citation with { Address = "file:///secret" }).IsValid && !(citation with { Address = "https://user:pass@example.org/" }).IsValid && !(citation with { Title = "" }).IsValid, "reject invalid citation");
+Check(!WorkspacePreferences.Default.LegacyLocalKeys, "original-inspired local keys opt-in");
 var baselinePalettes = WorkspacePreferences.Palettes.Take(300).ToArray();
 var addedPalettes = WorkspacePreferences.Palettes.Skip(300).Take(8).ToArray();
 var newPalettes = WorkspacePreferences.Palettes.Skip(308).Take(16).ToArray();
@@ -869,17 +876,18 @@ Check(new FocusBlock("Read", 25) is { Completed: false } && (new FocusBlock("Rea
     "focus blocks require explicit completion");
 var initialTax = WorkspacePreferences.Palettes.Skip(324).Take(12).ToArray();
 var balancingTax = WorkspacePreferences.Palettes.Skip(336).Take(14).ToArray();
-var taxedPalettes = WorkspacePreferences.Palettes.Skip(350).ToArray();
+var fourWayEqualization = WorkspacePreferences.Palettes.Skip(602).Take(166).ToArray();
+var taxedPalettes = WorkspacePreferences.Palettes.Skip(350).Take(252).Concat(WorkspacePreferences.Palettes.Skip(768)).ToArray();
+Check(fourWayEqualization.Length == 166 && fourWayEqualization.Count(item => item.Colors.PalettePhase == "Twilight dawn") == 83 &&
+    fourWayEqualization.Count(item => item.Colors.PalettePhase == "Twilight dusk") == 83 && fourWayEqualization.All(item => item.Colors.IsValid), "owner-authorized four-way equalization");
 Check(initialTax.Length == 12 && balancingTax.Length == 14 && taxedPalettes.Length % 12 == 0, "theme tax includes one authorized balancing batch");
 Check(balancingTax.Count(item => item.Colors.PalettePhase == "Light") == 3 &&
     balancingTax.Count(item => item.Colors.PalettePhase == "Dark") == 5 &&
     balancingTax.Count(item => item.Colors.PalettePhase == "Twilight dawn") == 3 &&
     balancingTax.Count(item => item.Colors.PalettePhase == "Twilight dusk") == 3 &&
     balancingTax.All(item => item.Colors.IsValid), "one-time balancing theme tax");
-Check(WorkspacePreferences.Palettes.Count(item => item.Colors.PalettePhase == "Light") ==
-    WorkspacePreferences.Palettes.Count(item => item.Colors.PalettePhase == "Dark") &&
-    WorkspacePreferences.Palettes.Count(item => item.Colors.PalettePhase == "Twilight dawn") ==
-    WorkspacePreferences.Palettes.Count(item => item.Colors.PalettePhase == "Twilight dusk"), "equal light/dark and dawn/dusk collections");
+Check(WorkspacePreferences.Palettes.Count >= 780 && WorkspacePreferences.Palettes.Count % 4 == 0 &&
+    new[] { "Light", "Dark", "Twilight dawn", "Twilight dusk" }.All(phase => WorkspacePreferences.Palettes.Count(item => item.Colors.PalettePhase == phase) == WorkspacePreferences.Palettes.Count / 4), "equal counts across all four theme phases");
 foreach (var batch in new[] { initialTax }.Concat(taxedPalettes.Chunk(12)))
     Check(batch.Count(item => item.Colors.PaletteAppearance == "Light") == 3 &&
         batch.Count(item => item.Colors.PaletteAppearance == "Dark") == 3 &&
@@ -891,7 +899,7 @@ Check(WorkspacePreferences.Palettes.All(item => item.Colors.MatchesAppearance(nu
     item.Colors.MinimumTextContrast >= 4.5), "gallery appearance filters and contrast values");
 Check(!(WorkspacePreferences.Default with { Accent = "invalid" }).MatchesAppearance("Twilight dawn") &&
     (WorkspacePreferences.Default with { Accent = "invalid" }).MinimumTextContrast == 0, "invalid contrast draft diagnostic");
-Check(WorkspacePreferences.Palettes.Count >= 602 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
+Check(WorkspacePreferences.Palettes.Count >= 780 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
     WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");

@@ -117,6 +117,7 @@ public partial class MainWindow
         Add("Find notebook pages…", ShowNotebookPageFinder);
         Add("New page…", () => EditNotebookPageName(false));
         Add("Copy active page Markdown", CopyActiveNotebookMarkdown);
+        Add("Duplicate active page…", DuplicateNotebookPage);
         Add("Rename active page…", () => EditNotebookPageName(true), ActiveNotebookPageId != Guid.Empty);
         Add("Delete active page…", DeleteNotebookPage, ActiveNotebookPageId != Guid.Empty);
         menu.Items.Add(new Separator());
@@ -150,6 +151,31 @@ public partial class MainWindow
             Status.Text = "Active notebook Markdown copied.";
         }
         catch (Exception exception) { Status.Text = "Could not copy notebook Markdown: " + exception.Message; }
+    }
+
+    /// <summary>Copies the active page to a new identity without copying its bookmarks or revisions.</summary>
+    private void DuplicateNotebookPage()
+    {
+        if (closing || activeTask is null) return;
+        NotebookPage source = ActiveNotebookPage();
+        Guid captured = focusSessionId;
+        var dialog = new Window { Title = "Duplicate notebook page", Width = 480, MinWidth = 320 };
+        var body = new StackPanel();
+        var name = new TextBox { Text = source.Title + " (copy)", Margin = new Thickness(0, 4, 0, 4) };
+        body.Children.Add(new Label { Content = "Name for the copy", Target = name });
+        body.Children.Add(name);
+        var actions = WorkspaceDialog.Actions();
+        var copy = WorkspacePicker.Action(actions, "Create copy", "Copy", () => dialog.DialogResult = true);
+        name.TextChanged += (_, _) => copy.IsEnabled = !string.IsNullOrWhiteSpace(name.Text);
+        WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
+        dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading(dialog.Title, "Copy", "Original content, bookmarks and revisions remain unchanged."), body, actions);
+        dialog.Loaded += (_, _) => { name.Focus(); name.SelectAll(); };
+        if (WorkspaceDialog.Show(dialog, this) != true || closing || activeTask is null || captured != focusSessionId || string.IsNullOrWhiteSpace(name.Text)) return;
+        SetNotebookTarget(false, false);
+        notebookPageId = Guid.NewGuid();
+        companion = companion with { NotebookPages = companion.NotebookPages.Append(new NotebookPage(notebookPageId, name.Text.Trim(), source.Text)).ToArray() };
+        SynchronizeNotebook();
+        SaveTaskCheckpoint();
     }
 
     /// <summary>Creates or renames an additional page through an explicit local dialog.</summary>

@@ -77,6 +77,8 @@ internal sealed class WorkspacePalettePicker : StackPanel
         appearance.ToolTip = "Filter by palette brightness. Twilight includes both native control polarities.";
         Children.Add(new Label { Content = "Appearance", Target = appearance, Padding = new Thickness(0, 0, 0, 4) });
         Children.Add(appearance);
+        var counts = WorkspacePreferences.Palettes.GroupBy(item => item.Colors.PalettePhase).ToDictionary(group => group.Key, group => group.Count());
+        Children.Add(new TextBlock { Text = string.Join(" · ", new[] { "Light", "Dark", "Twilight dawn", "Twilight dusk" }.Select(phase => $"{phase}: {counts.GetValueOrDefault(phase)}")), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
         order.ItemsSource = new[] { "Catalogue order", "Name A–Z", "Darkest first", "Lightest first", "Highest contrast first", "Newest first" };
         order.SelectedIndex = 0;
         order.Margin = new Thickness(0, 0, 0, 8);
