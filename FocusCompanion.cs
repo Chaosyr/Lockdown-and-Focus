@@ -911,6 +911,18 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Grape velvet dusk", "Twilight violet & rose", Default with { Background = "#673489", Toolbar = "#583370", Selection = "#493059", TextColor = "#F8F6F9", Accent = "#F1E9F7", Separator = "#9979AF", Typography = new WorkspaceTypography("Rajdhani", "Cambria", "Consolas", "Rajdhani", "Consolas") }),
             ("Rust brick dusk", "Twilight warm", Default with { Background = "#76402D", Toolbar = "#5E392B", Selection = "#493027", TextColor = "#F9F7F6", Accent = "#F7ECE9", Separator = "#AF8779", Typography = new WorkspaceTypography("Corbel", "Bahnschrift", "Cascadia Mono", "Corbel", "Consolas") }),
             ("Pine lake dusk", "Twilight nature", Default with { Background = "#327666", Toolbar = "#305F54", Selection = "#2B4A43", TextColor = "#F6F9F8", Accent = "#EAF6F3", Separator = "#79AFA2", Typography = new WorkspaceTypography("Century Gothic", "Cambria", "Consolas", "Century Gothic", "Consolas") }),
+            ("Pink salt paper", "Light violet & rose", Default with { Background = "#FAEFF0", Toolbar = "#F2DEE0", Selection = "#E7CBCE", TextColor = "#25181A", Accent = "#431419", Separator = "#A76C73", Typography = new WorkspaceTypography("Garamond", "Bahnschrift", "Cascadia Mono", "Garamond", "Consolas") }),
+            ("Lemon ice enamel", "Light warm", Default with { Background = "#FEFDF1", Toolbar = "#F9F6DC", Selection = "#F0ECC7", TextColor = "#252318", Accent = "#514A05", Separator = "#A7A16C", Typography = new WorkspaceTypography("Candara", "Georgia", "Consolas", "Candara", "Consolas") }),
+            ("Blue chalk copy", "Light cool", Default with { Background = "#F8FAFC", Toolbar = "#E7EFF3", Selection = "#D4E0E7", TextColor = "#182025", Accent = "#19303E", Separator = "#6C92A7", Typography = new WorkspaceTypography("Tahoma", "Bahnschrift", "Cascadia Mono", "Tahoma", "Consolas") }),
+            ("Plum noir screen", "Violet & rose", Default with { Background = "#1C071B", Toolbar = "#2D102B", Selection = "#3C1A39", TextColor = "#F9F6F9", Accent = "#F9E7F7", Separator = "#AF79AA", Typography = new WorkspaceTypography("Bahnschrift", "Georgia", "Consolas", "Bahnschrift", "Consolas") }),
+            ("Indigo blacklight", "Cool", Default with { Background = "#070524", Toolbar = "#0F0D36", Selection = "#1A1745", TextColor = "#F6F6F9", Accent = "#E6E4FB", Separator = "#7D79AF", Typography = new WorkspaceTypography("Rajdhani", "Bahnschrift", "Cascadia Mono", "Rajdhani", "Consolas") }),
+            ("Green phosphor shell", "Nature", Default with { Background = "#05290D", Toolbar = "#0D3B17", Selection = "#174A23", TextColor = "#F6F9F7", Accent = "#E4FCE9", Separator = "#79AF86", Typography = new WorkspaceTypography("Consolas", "Georgia", "Consolas", "Consolas", "Consolas") }),
+            ("Peach fog dawn", "Twilight warm", Default with { Background = "#D3AF8D", Toolbar = "#D5BCA5", Selection = "#D9C9BA", TextColor = "#251E18", Accent = "#3E2B18", Separator = "#A7896C", Typography = new WorkspaceTypography("Corbel", "Bahnschrift", "Cascadia Mono", "Corbel", "Consolas") }),
+            ("Tarnished turquoise dawn", "Twilight cool", Default with { Background = "#9ED0D1", Toolbar = "#B3D5D6", Selection = "#C6DCDC", TextColor = "#182525", Accent = "#1A3C3D", Separator = "#6CA6A7", Typography = new WorkspaceTypography("Trebuchet MS", "Georgia", "Consolas", "Trebuchet MS", "Consolas") }),
+            ("Bluebell ash dawn", "Twilight cool", Default with { Background = "#A8ABD6", Toolbar = "#BDBFDB", Selection = "#D0D1E2", TextColor = "#181925", Accent = "#1A1C3D", Separator = "#6C70A7", Typography = new WorkspaceTypography("Century Gothic", "Bahnschrift", "Cascadia Mono", "Century Gothic", "Consolas") }),
+            ("Raisin ink dusk", "Twilight violet & rose", Default with { Background = "#6C3672", Toolbar = "#58325C", Selection = "#462D49", TextColor = "#F9F6F9", Accent = "#F5EAF6", Separator = "#A979AF", Typography = new WorkspaceTypography("Optima", "Georgia", "Consolas", "Optima", "Consolas") }),
+            ("Cinnamon clay dusk", "Twilight warm", Default with { Background = "#704F33", Toolbar = "#5A4330", Selection = "#46372A", TextColor = "#F9F7F6", Accent = "#F6EFEA", Separator = "#AF9179", Typography = new WorkspaceTypography("Georgia", "Bahnschrift", "Cascadia Mono", "Georgia", "Consolas") }),
+            ("Fern forest dusk", "Twilight nature", Default with { Background = "#367853", Toolbar = "#336148", Selection = "#2E4D3C", TextColor = "#F6F9F7", Accent = "#EAF6EF", Separator = "#79AF91", Typography = new WorkspaceTypography("Aptos", "Georgia", "Consolas", "Aptos", "Consolas") }),
         });
 
     /// <summary>Compares the six palette colors without considering unrelated workspace preferences or hex casing.</summary>
@@ -1251,6 +1263,10 @@ internal sealed record RetainedWorkspaceTab(string Kind, string Name, string Tar
     public bool Hidden { get; init; }
     /// <summary>Optional user-defined resource group; independent of tab order and pin state.</summary>
     public string Group { get; init; } = "";
+    /// <summary>Optional presentation-only name, separate from the configured or live resource identity.</summary>
+    public string DisplayName { get; init; } = "";
+    /// <summary>Gets the visible name, falling back to the original name.</summary>
+    internal string VisibleName => string.IsNullOrWhiteSpace(DisplayName) ? Name : DisplayName;
     /// <summary>Maximum fixed shortcuts, to protect workspace navigation space.</summary>
     internal const int MaximumPins = 3;
 
@@ -1266,7 +1282,7 @@ internal sealed record RetainedWorkspaceTab(string Kind, string Name, string Tar
     /// <summary>Validates supported targets and bounded local text without creating a view.</summary>
     internal bool IsValid => !string.IsNullOrWhiteSpace(Name) && Name.Length <= 8192 &&
         !string.IsNullOrWhiteSpace(Target) && Target.Length <= 65536 &&
-        Group is not null && (Width is null || Width.Value >= MinimumWidth && Width.Value <= MaximumWidth) &&
+        Group is not null && DisplayName is not null && DisplayName.Length <= 256 && (Width is null || Width.Value >= MinimumWidth && Width.Value <= MaximumWidth) &&
         (Kind switch
         {
             "configured" => RestorableAddress(Target) || IsExecutable(Target),

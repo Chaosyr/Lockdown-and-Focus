@@ -2437,6 +2437,44 @@ public partial class MainWindow : Window
     private static TextBlock? ToolTitle(Button button) =>
         (button.Content as Grid)?.Children.OfType<StackPanel>().LastOrDefault()?.Children.OfType<TextBlock>().FirstOrDefault();
 
+    /// <summary>Updates an automatic title while preserving any custom display name.</summary>
+    private void UpdateToolName(Button button, string automaticName)
+    {
+        string visible = automaticName;
+        if (retainedTabs.TryGetValue(button, out var descriptor))
+        {
+            if (!descriptor.Configured && !string.IsNullOrWhiteSpace(automaticName) && automaticName.Length <= 8192)
+                retainedTabs[button] = descriptor = descriptor with { Name = automaticName };
+            visible = descriptor.VisibleName;
+        }
+        if (ToolTitle(button) is { } label) label.Text = visible;
+        System.Windows.Automation.AutomationProperties.SetName(button, visible);
+        refreshLandingResources?.Invoke();
+    }
+
+    /// <summary>Changes only the presentation alias for a retained resource.</summary>
+    private void RenameTool(Button button)
+    {
+        if (!retainedTabs.TryGetValue(button, out var item)) return;
+        Guid captured = focusSessionId;
+        var dialog = new Window { Title = "Tool display name", Width = 520, MinWidth = 300, SizeToContent = SizeToContent.Height };
+        var body = new StackPanel();
+        var input = new TextBox { Text = item.DisplayName, MaxLength = 256, Margin = new Thickness(0, 6, 0, 8) };
+        body.Children.Add(new TextBlock { Text = "Original: " + item.Name, TextWrapping = TextWrapping.Wrap });
+        body.Children.Add(new Label { Content = "Custom display name (blank restores original)", Target = input });
+        body.Children.Add(input);
+        var actions = WorkspaceDialog.Actions();
+        WorkspacePicker.Action(actions, "Save name", "Check", () => dialog.DialogResult = true).IsDefault = true;
+        WorkspacePicker.Action(actions, "Reset name", "Refresh", () => input.Clear());
+        WorkspacePicker.Action(actions, "Cancel", "Back", () => dialog.DialogResult = false).IsCancel = true;
+        dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading("Tool display name", "Note", "Changes the label, not the underlying resource."), body, actions);
+        dialog.Loaded += (_, _) => { input.Focus(); input.SelectAll(); };
+        if (WorkspaceDialog.Show(dialog, this) != true || closing || captured != focusSessionId || !retainedTabs.TryGetValue(button, out var current)) return;
+        retainedTabs[button] = current with { DisplayName = input.Text.Trim() };
+        UpdateToolName(button, current.Name);
+        SaveRetainedTabs();
+    }
+
     /// <summary>Updates the secondary group caption independently of the title.</summary>
     private void RefreshToolGroup(Button button)
     {
@@ -2578,6 +2616,14 @@ public partial class MainWindow : Window
                     AssignResourceGroup(new[] { button }, picker.Result);
             });
             Add("Remove from group", () => AssignResourceGroup(new[] { button }, ""), !string.IsNullOrWhiteSpace(descriptor.Group));
+            Add("Edit display name…", () => RenameTool(button));
+            Add("Reset display name", () =>
+            {
+                if (!retainedTabs.TryGetValue(button, out var current)) return;
+                retainedTabs[button] = current with { DisplayName = "" };
+                UpdateToolName(button, current.Name);
+                SaveRetainedTabs();
+            }, !string.IsNullOrWhiteSpace(descriptor.DisplayName));
             Add("Reset tab width", () => { ApplyTabWidth(button, null); SaveRetainedTabs(); }, !double.IsNaN(button.Width));
             menu.Items.Add(new Separator());
             var shown = WhitelistIcons.Children.OfType<Button>().Where(item => item.Visibility == Visibility.Visible).ToArray();
@@ -2914,7 +2960,7 @@ public partial class MainWindow : Window
                 var view = tabs.Values.FirstOrDefault(entry => ReferenceEquals(entry.Button, button)).View;
                 if (view is Browser browser && RetainedWorkspaceTab.RestorableAddress(browser.RetainedAddress))
                     descriptor = descriptor with { Address = browser.RetainedAddress };
-                if (!descriptor.Configured)
+                if (!descriptor.Configured && string.IsNullOrWhiteSpace(descriptor.DisplayName))
                 {
                     string name = System.Windows.Automation.AutomationProperties.GetName(button);
                     if (!string.IsNullOrWhiteSpace(name) && name.Length <= 8192)
@@ -2943,7 +2989,7 @@ public partial class MainWindow : Window
     /// <summary>Creates one lazy toolbar entry; no browser or application is initialized until explicitly opened.</summary>
     private Button AddRetainedTool(FocusTool tool, RetainedWorkspaceTab descriptor)
     {
-        var button = CreateToolButton(descriptor.Name, tool.IsWebsite ? activeTask?.BrowserIcon : tool.Target, tool.Target);
+        var button = CreateToolButton(descriptor.VisibleName, tool.IsWebsite ? activeTask?.BrowserIcon : tool.Target, tool.Target);
         if (tool.IsWebsite && descriptor.Address is { } address && button.Content is Grid iconPanel && WebsiteIconCache.Read(address) is { } cached)
         {
             iconPanel.Children.RemoveAt(0);
@@ -3012,8 +3058,7 @@ public partial class MainWindow : Window
         entry.Button.ToolTip = name;
         if (additional && ToolTitle(entry.Button) is { } label)
         {
-            label.Text = name;
-            System.Windows.Automation.AutomationProperties.SetName(entry.Button, name);
+            UpdateToolName(entry.Button, name);
         }
     }
 
@@ -3247,9 +3292,7 @@ public partial class MainWindow : Window
             void UpdateTitle()
             {
                 string title = string.IsNullOrWhiteSpace(core.DocumentTitle) ? "Web link" : core.DocumentTitle;
-                if (ToolTitle(button) is { } label)
-                    label.Text = title;
-                System.Windows.Automation.AutomationProperties.SetName(button, title);
+                UpdateToolName(button, title);
             }
             core.DocumentTitleChanged += (_, _) => UpdateTitle();
             UpdateTitle();
@@ -3306,9 +3349,7 @@ public partial class MainWindow : Window
                 string title = popup.Browse.CoreWebView2.DocumentTitle;
                 if (string.IsNullOrWhiteSpace(title))
                     title = "New tab";
-                if (ToolTitle(button) is { } label)
-                    label.Text = title;
-                System.Windows.Automation.AutomationProperties.SetName(button, title);
+                UpdateToolName(button, title);
 
             };
         }

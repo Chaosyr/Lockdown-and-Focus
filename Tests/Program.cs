@@ -69,6 +69,10 @@ Check(planCheckpoint.IsValid && !planJson.Contains("Intention") &&
 Check(!(planCheckpoint with { DefinitionOfDone = new string('x', 4001) }).IsValid, "definition length bound");
 var pinned = new RetainedWorkspaceTab("configured", "Read", "https://example.com", false) { Pinned = true };
 var hiddenTab = pinned with { Hidden = true, Open = true, Width = 240, Group = "Research" };
+var alias = pinned with { DisplayName = "My reading" };
+Check(alias.IsValid && alias.VisibleName == "My reading" && alias.Name == pinned.Name && alias.Target == pinned.Target &&
+    System.Text.Json.JsonSerializer.Deserialize<RetainedWorkspaceTab>(System.Text.Json.JsonSerializer.Serialize(alias))?.VisibleName == "My reading" &&
+    (alias with { DisplayName = "" }).VisibleName == pinned.Name, "display name preserves resource identity");
 var hiddenRoundTrip = System.Text.Json.JsonSerializer.Deserialize<RetainedWorkspaceTab>(System.Text.Json.JsonSerializer.Serialize(hiddenTab));
 Check(hiddenRoundTrip == hiddenTab && hiddenRoundTrip!.IsValid && (hiddenRoundTrip with { Hidden = false }) == (hiddenTab with { Hidden = false }),
     "hidden tab preserves pin, group, width, identity and open state");
@@ -880,7 +884,7 @@ Check(WorkspacePreferences.Palettes.All(item => item.Colors.MatchesAppearance(nu
     item.Colors.MinimumTextContrast >= 4.5), "gallery appearance filters and contrast values");
 Check(!(WorkspacePreferences.Default with { Accent = "invalid" }).MatchesAppearance("Twilight dawn") &&
     (WorkspacePreferences.Default with { Accent = "invalid" }).MinimumTextContrast == 0, "invalid contrast draft diagnostic");
-Check(WorkspacePreferences.Palettes.Count >= 542 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
+Check(WorkspacePreferences.Palettes.Count >= 554 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
     WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");

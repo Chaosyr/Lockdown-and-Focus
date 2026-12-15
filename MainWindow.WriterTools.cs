@@ -459,7 +459,7 @@ public partial class MainWindow
         {
             var entries = new StackPanel();
             foreach (Button button in group)
-                WriterAction(entries, retainedTabs[button].Name, () => { chosen = button; dialog.DialogResult = true; });
+                WriterAction(entries, retainedTabs[button].VisibleName, () => { chosen = button; dialog.DialogResult = true; });
             panel.Children.Add(new Expander { Header = string.IsNullOrWhiteSpace(group.Key) ? "Ungrouped" : group.Key,
                 Content = entries, IsExpanded = !string.IsNullOrWhiteSpace(group.Key), Margin = new Thickness(0, 4, 0, 4) });
         }
