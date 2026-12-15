@@ -227,11 +227,21 @@ internal sealed class WorkspacePreferencesWindow : Window
         var helper = Toggle("Show toolbar helper text", current.ShowHelper);
         var clock = Toggle("Show elapsed session time", current.ShowClock);
         var localClock = Toggle("Show real-world local time in header", current.ShowLocalClock);
-        var local24 = Toggle("Use 24-hour local time", current.LocalClock24Hour);
+        var followWindowsClock = Toggle("Follow Windows regional time format", current.FollowWindowsClock);
+        var local24 = Toggle("Use 24-hour local time (explicit format)", current.LocalClock24Hour);
         var localSeconds = Toggle("Show seconds in local time", current.LocalClockSeconds);
-        local24.IsEnabled = localSeconds.IsEnabled = current.ShowLocalClock;
-        localClock.Checked += (_, _) => local24.IsEnabled = localSeconds.IsEnabled = true;
-        localClock.Unchecked += (_, _) => local24.IsEnabled = localSeconds.IsEnabled = false;
+        var localDate = Toggle("Show local date beneath time", current.ShowLocalDate);
+        var systemStatus = Toggle("Show system status and Emoji and more", current.ShowSystemStatus);
+        void UpdateClockControls()
+        {
+            followWindowsClock.IsEnabled = localSeconds.IsEnabled = localDate.IsEnabled = localClock.IsChecked == true;
+            local24.IsEnabled = localClock.IsChecked == true && followWindowsClock.IsChecked != true;
+        }
+        localClock.Checked += (_, _) => UpdateClockControls();
+        localClock.Unchecked += (_, _) => UpdateClockControls();
+        followWindowsClock.Checked += (_, _) => UpdateClockControls();
+        followWindowsClock.Unchecked += (_, _) => UpdateClockControls();
+        UpdateClockControls();
         var icons = Toggle("Show application icons", current.ShowIcons);
         var capture = Toggle("Show quick thought capture", current.ShowQuickCapture);
         var strip = Toggle("Show recorded progress strip", current.ShowProgressStrip);
@@ -291,6 +301,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             PlainNotebookPreview = plainPreview.IsChecked == true,
             ShowIcons = icons.IsChecked == true, ShowQuickCapture = capture.IsChecked == true,
             ShowLocalClock = localClock.IsChecked == true, LocalClock24Hour = local24.IsChecked == true, LocalClockSeconds = localSeconds.IsChecked == true,
+            FollowWindowsClock = followWindowsClock.IsChecked == true, ShowLocalDate = localDate.IsChecked == true, ShowSystemStatus = systemStatus.IsChecked == true,
             ShowProgressStrip = strip.IsChecked == true, StartCompact = compact.IsChecked == true, ExtendedShortcuts = shortcuts.IsChecked == true, MaskWindowsKey = windowsKey.IsChecked == true, LegacyLocalKeys = legacyLocal.IsChecked == true, RecordHistoryByDefault = historyDefault.IsChecked == true,
             Background = background.Text, Toolbar = toolbar.Text, Selection = selection.Text, TextColor = textColor.Text, Accent = accent.Text, Separator = separator.Text,
             Typography = themeTypography, UseThemeTypography = useThemeFonts.IsChecked == true, FontOverrides = ReadOverrides(),
@@ -462,7 +473,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         foreach (var slider in sliders) slider.ValueChanged += (_, _) => UpdatePreview();
         plainPreview.Checked += (_, _) => UpdatePreview();
         plainPreview.Unchecked += (_, _) => UpdatePreview();
-        foreach (var check in new[] { next, helper, clock, localClock, local24, localSeconds, icons, capture, strip, compactNow })
+        foreach (var check in new[] { next, helper, clock, localClock, followWindowsClock, local24, localSeconds, localDate, systemStatus, icons, capture, strip, compactNow })
         {
             check.Checked += (_, _) => UpdatePreview();
             check.Unchecked += (_, _) => UpdatePreview();
@@ -488,6 +499,8 @@ internal sealed class WorkspacePreferencesWindow : Window
             plainPreview.IsChecked = value.PlainNotebookPreview;
             next.IsChecked = value.ShowNextAction; helper.IsChecked = value.ShowHelper; clock.IsChecked = value.ShowClock;
             localClock.IsChecked = value.ShowLocalClock; local24.IsChecked = value.LocalClock24Hour; localSeconds.IsChecked = value.LocalClockSeconds;
+            followWindowsClock.IsChecked = value.FollowWindowsClock; localDate.IsChecked = value.ShowLocalDate; systemStatus.IsChecked = value.ShowSystemStatus;
+            UpdateClockControls();
             icons.IsChecked = value.ShowIcons; capture.IsChecked = value.ShowQuickCapture;
             strip.IsChecked = value.ShowProgressStrip; compactNow.IsChecked = value.StartCompact; compact.IsChecked = value.StartCompact; shortcuts.IsChecked = value.ExtendedShortcuts; windowsKey.IsChecked = value.MaskWindowsKey; legacyLocal.IsChecked = value.LegacyLocalKeys; historyDefault.IsChecked = value.RecordHistoryByDefault;
             UpdatePreview();

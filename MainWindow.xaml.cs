@@ -232,6 +232,7 @@ public partial class MainWindow : Window
     private void RefreshSessionIndicators()
     {
         RefreshLocalClock();
+        RefreshSystemStatus();
         TimeSpan elapsed = session.Elapsed;
         TimeSpan breakTime = breaks.TotalAt(elapsed);
         bool onBreak = breaks.Started is not null;
@@ -918,7 +919,7 @@ public partial class MainWindow : Window
             estimatedEnd.Visibility = workspacePreferences.ShowLocalClock && running ? Visibility.Visible : Visibility.Collapsed;
             if (estimatedEnd.Visibility == Visibility.Visible)
                 estimatedEnd.Text = onBreak ? "Finish time depends on when you resume." :
-                    "Estimated finish (local): " + workspacePreferences.LocalClockText(DateTimeOffset.Now.Add(sprint.Remaining(nonBreak)));
+                    "Estimated finish (local): " + FormatLocalTime(DateTimeOffset.Now.Add(sprint.Remaining(nonBreak)).ToLocalTime());
             bar.Visibility = hasSprint ? Visibility.Visible : Visibility.Collapsed;
             bar.Value = hasSprint ? 100 * (1 - sprint.Remaining(nonBreak).TotalSeconds / sprint.Duration.TotalSeconds) : 0;
             durations.IsEnabled = !running && !onBreak;

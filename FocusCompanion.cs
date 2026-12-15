@@ -1187,6 +1187,18 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Rainy harbour dusk", "Twilight cool", Default with { Background = "#405A69", Toolbar = "#354C59", Selection = "#2C3E49", TextColor = "#F5FBFF", Accent = "#C9EBFF", Separator = "#7893A2", Typography = new WorkspaceTypography("Bahnschrift", "Barlow", "JetBrains Mono", "Aptos", "JetBrains Mono") }),
             ("Mulberry velvet atlas dusk", "Twilight violet & rose", Default with { Background = "#65445E", Toolbar = "#553B50", Selection = "#483145", TextColor = "#FFF5FC", Accent = "#FBD5F3", Separator = "#98748E", Typography = new WorkspaceTypography("Jost", "Playfair Display", "Geist Mono", "Lora", "Geist Mono") }),
             ("Olive bronze chronicle dusk", "Twilight warm", Default with { Background = "#625B3D", Toolbar = "#524C34", Selection = "#45412C", TextColor = "#FFF9E6", Accent = "#F8EDB7", Separator = "#93896B", Typography = new WorkspaceTypography("IBM Plex Sans", "Roboto Slab", "IBM Plex Mono", "IBM Plex Sans", "IBM Plex Mono") }),
+            ("Nightshade printing press", "Near black", Default with { Background = "#191321", Toolbar = "#120E19", Selection = "#2D2338", TextColor = "#F9F0FF", Accent = "#E0C1FF", Separator = "#746085", Typography = new WorkspaceTypography("Aptos", "Cinzel", "Cascadia Code", "Cambria", "Cascadia Code") }),
+            ("Midnight ocean brass", "Cool", Default with { Background = "#111F28", Toolbar = "#0C171E", Selection = "#263944", TextColor = "#EDF8FF", Accent = "#BDE4FC", Separator = "#537889", Typography = new WorkspaceTypography("Bahnschrift", "Barlow", "JetBrains Mono", "Aptos", "JetBrains Mono") }),
+            ("Smoked cinnamon ink", "Warm", Default with { Background = "#241810", Toolbar = "#1A100C", Selection = "#392B20", TextColor = "#FFF3E5", Accent = "#FFD2A3", Separator = "#80634E", Typography = new WorkspaceTypography("Candara", "Rockwell", "Courier Prime", "Georgia", "Courier Prime") }),
+            ("White jade sketchbook", "Light nature", Default with { Background = "#F4FBF4", Toolbar = "#E8F3E9", Selection = "#DCEBDD", TextColor = "#263C2B", Accent = "#355D3D", Separator = "#89A68B", Typography = new WorkspaceTypography("Corbel", "Alegreya", "Fira Code", "Alegreya", "Fira Code") }),
+            ("Almond lace stationery", "Light warm", Default with { Background = "#FFFAEE", Toolbar = "#F7EFDD", Selection = "#EFE4CD", TextColor = "#3D3020", Accent = "#684720", Separator = "#AD9979", Typography = new WorkspaceTypography("Gill Sans MT", "Constantia", "Courier New", "Constantia", "Courier New") }),
+            ("Frosted lilac meringue", "Light violet & rose", Default with { Background = "#F9F4FF", Toolbar = "#EFE8F9", Selection = "#E6DEF2", TextColor = "#332640", Accent = "#5A3D7D", Separator = "#A38CB9", Typography = new WorkspaceTypography("Jost", "Playfair Display", "Iosevka", "Lora", "Iosevka") }),
+            ("Morning mist porcelain dawn", "Twilight cool", Default with { Background = "#A7C0D4", Toolbar = "#B9CFDF", Selection = "#CADCE9", TextColor = "#25374B", Accent = "#24476B", Separator = "#7C93AA", Typography = new WorkspaceTypography("Tahoma", "Sora", "Cascadia Mono", "Tahoma", "Cascadia Mono") }),
+            ("Marzipan olive dawn", "Twilight nature", Default with { Background = "#BEC6A1", Toolbar = "#CCD2B3", Selection = "#D8DDC2", TextColor = "#30381F", Accent = "#43521C", Separator = "#8C9773", Typography = new WorkspaceTypography("Century Gothic", "Bree Serif", "Commit Mono", "Book Antiqua", "Commit Mono") }),
+            ("Raspberry plaster dawn", "Twilight violet & rose", Default with { Background = "#D0A9C1", Toolbar = "#DDBBD0", Selection = "#E7CEDF", TextColor = "#3A2336", Accent = "#582B53", Separator = "#A27B99", Typography = new WorkspaceTypography("Quicksand", "Fraunces", "Victor Mono", "Literata", "Victor Mono") }),
+            ("Deep teal railway dusk", "Twilight cool", Default with { Background = "#3C6065", Toolbar = "#345257", Selection = "#2A4247", TextColor = "#F2FCFF", Accent = "#C6F2F4", Separator = "#71989D", Typography = new WorkspaceTypography("Trebuchet MS", "Exo 2", "Geist Mono", "Trebuchet MS", "Geist Mono") }),
+            ("Plum leather folio dusk", "Twilight violet & rose", Default with { Background = "#67495D", Toolbar = "#583E4F", Selection = "#493343", TextColor = "#FFF6FC", Accent = "#FAD7F0", Separator = "#997B90", Typography = new WorkspaceTypography("Public Sans", "Cormorant Garamond", "IBM Plex Mono", "Garamond", "IBM Plex Mono") }),
+            ("Burnished ochre wool dusk", "Twilight warm", Default with { Background = "#66583D", Toolbar = "#564B34", Selection = "#483F2C", TextColor = "#FFF9E8", Accent = "#F9EAC1", Separator = "#98896B", Typography = new WorkspaceTypography("Verdana", "Century Schoolbook", "Source Code Pro", "Georgia", "Source Code Pro") }),
         });
 
     /// <summary>Compares the six palette colors without considering unrelated workspace preferences or hex casing.</summary>
@@ -1286,9 +1298,21 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
     public bool LocalClock24Hour { get; init; }
     /// <summary>Whether the header clock includes seconds.</summary>
     public bool LocalClockSeconds { get; init; }
+    /// <summary>Uses Windows regional time formatting, including custom day-period designators.</summary>
+    public bool FollowWindowsClock { get; init; } = true;
+    /// <summary>Shows the short local date beneath the time.</summary>
+    public bool ShowLocalDate { get; init; } = true;
+    /// <summary>Shows the read-only system status area.</summary>
+    public bool ShowSystemStatus { get; init; } = true;
 
     /// <summary>Formats a supplied local time independently of the monotonic session clocks.</summary>
-    internal string LocalClockText(DateTimeOffset local) => local.ToString(LocalClock24Hour ? (LocalClockSeconds ? "HH:mm:ss" : "HH:mm") : (LocalClockSeconds ? "h:mm:ss tt" : "h:mm tt"), System.Globalization.CultureInfo.CurrentCulture);
+    internal string LocalClockText(DateTimeOffset local, System.Globalization.CultureInfo? culture = null)
+    {
+        culture ??= System.Globalization.CultureInfo.CurrentCulture;
+        string format = FollowWindowsClock ? (LocalClockSeconds ? "T" : "t") :
+            LocalClock24Hour ? (LocalClockSeconds ? "HH:mm:ss" : "HH:mm") : (LocalClockSeconds ? "h:mm:ss tt" : "h:mm tt");
+        return local.ToString(format, culture);
+    }
     /// <summary>Whether new sessions prefer a compact layout while a tool is open.</summary>
     public bool StartCompact { get; init; }
     /// <summary>Whether future sessions filter additional foreground distraction shortcuts.</summary>

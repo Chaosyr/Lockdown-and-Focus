@@ -87,6 +87,8 @@ public partial class MainWindow
         Add("Visibility settings", "Appearance", "Choose optional workspace elements", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Visibility));
         Add("Local date and time", "Help", "Show Windows local time, date and UTC offset", ShowLocalClockDetails, aliases: "clock real world time timezone");
         Add("Toggle local clock", "Appearance", "Show or hide the real-world header clock", () => SaveClockPreferences(workspacePreferences with { ShowLocalClock = !workspacePreferences.ShowLocalClock }), aliases: "time date clock");
+        Add("System status", "Help", "Battery, network, output audio and keyboard language", ShowSystemStatus, aliases: "tray wifi volume power language");
+        Add("Emoji and more", "Notes", "Copy emoji, kaomoji and symbols", ShowEmojiPicker, aliases: "unicode characters emoticons");
         Add("Toggle compact view", "Appearance", "Change workspace density", () => Compact_Click(this, new RoutedEventArgs()));
         foreach (var entry in TabEntries())
         {

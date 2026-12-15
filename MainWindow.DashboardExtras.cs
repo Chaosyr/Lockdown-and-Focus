@@ -65,7 +65,7 @@ public partial class MainWindow
             if (workspacePreferences.ShowLocalClock)
             {
                 var now = DateTimeOffset.Now;
-                string local = $"Local: {workspacePreferences.LocalClockText(now)} · {now:ddd, d MMM}";
+                string local = $"Local: {FormatLocalTime(now)} · {now:ddd, d MMM}";
                 if (wallClock.Text != local) wallClock.Text = local;
             }
             summary.Visibility = workspacePreferences.ShowClock ? Visibility.Visible : Visibility.Collapsed;

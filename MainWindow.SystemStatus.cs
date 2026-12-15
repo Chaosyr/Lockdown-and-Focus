@@ -1,0 +1,131 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+
+namespace Lockdown_and_Focus;
+
+public partial class MainWindow
+{
+    private WindowsStatus.Snapshot? systemSnapshot;
+    private bool systemStatusReading;
+    private long nextSystemStatusRead;
+
+    /// <summary>Updates local status at a bounded cadence without blocking the session clock or polling the network externally.</summary>
+    private async void RefreshSystemStatus()
+    {
+        if (closing) return;
+        SystemStatusButton.Visibility = EmojiPickerButton.Visibility = workspacePreferences.ShowSystemStatus ? Visibility.Visible : Visibility.Collapsed;
+        if (!workspacePreferences.ShowSystemStatus) return;
+        UpdateSystemStatusText();
+        if (systemStatusReading || Environment.TickCount64 < nextSystemStatusRead) return;
+        systemStatusReading = true;
+        nextSystemStatusRead = Environment.TickCount64 + 5000;
+        try
+        {
+            var snapshot = await Task.Run(WindowsStatus.Read);
+            if (!closing)
+            {
+                systemSnapshot = snapshot;
+                UpdateSystemStatusText();
+            }
+        }
+        catch { }
+        finally { systemStatusReading = false; }
+    }
+
+    /// <summary>Reports the workspace input language rather than an inferred global keyboard layout.</summary>
+    private static string WorkspaceInputLanguage()
+    {
+        try { return InputLanguageManager.Current.CurrentInputLanguage?.Name ?? "Unknown"; }
+        catch { return "Unknown"; }
+    }
+
+    private void UpdateSystemStatusText()
+    {
+        string text = WorkspaceInputLanguage().ToUpperInvariant() + "  ·  " +
+            (systemSnapshot is { } status ? $"{status.Network}  ·  {status.Audio}  ·  {status.Battery}" : "Reading status…");
+        if (!Equals(SystemStatusButton.Content, text)) SystemStatusButton.Content = text;
+        string tip = "Workspace keyboard language, connectivity, default output volume and battery. Select for details.";
+        if (!Equals(SystemStatusButton.ToolTip, tip)) SystemStatusButton.ToolTip = tip;
+    }
+
+    /// <summary>Shows the most recently sampled indicators without changing OS controls.</summary>
+    private void ShowSystemStatus()
+    {
+        var status = systemSnapshot;
+        WorkspaceDialog.ShowReport(this, "System status",
+            $"Workspace input language: {WorkspaceInputLanguage()}\n" +
+            (status is null ? "System indicators have not been sampled yet. Enable the status strip to read them." :
+                $"{status.NetworkDetail}\n{status.AudioDetail}\n{status.BatteryDetail}") +
+            "\n\nRead-only local status; updates approximately every five seconds while visible. Network access is not tested by sending requests.");
+    }
+
+    private void SystemStatus_Click(object sender, RoutedEventArgs e) => ShowSystemStatus();
+    private void EmojiPicker_Click(object sender, RoutedEventArgs e) => ShowEmojiPicker();
+
+    private sealed record CharacterChoice(string Value, string Name, string Group)
+    {
+        public string Label => Value + "   " + Name;
+    }
+
+    /// <summary>Local searchable character palette. Copies only on explicit selection; no keyboard injection or external GIF requests.</summary>
+    private void ShowEmojiPicker()
+    {
+        var entries = new List<CharacterChoice>();
+        void Add(string group, string items)
+        {
+            foreach (string item in items.Split('|', StringSplitOptions.RemoveEmptyEntries))
+            {
+                int separator = item.IndexOf(':');
+                entries.Add(new CharacterChoice(item[..separator], item[(separator + 1)..], group));
+            }
+        }
+        Add("Emoji", "😀:Grinning face|😄:Smile|😂:Tears of joy|🥰:Smiling with hearts|😍:Heart eyes|🙂:Slight smile|🙃:Upside down|😉:Wink|😊:Blush|🤔:Thinking|😅:Sweat smile|😴:Sleep|😭:Crying|😎:Sunglasses|😤:Determined|🥺:Pleading|🤩:Star eyes|😇:Halo|👀:Eyes|✨:Sparkles|💖:Sparkling heart|❤️:Red heart|💜:Purple heart|💙:Blue heart|💚:Green heart|🖤:Black heart|🤍:White heart|👍:Thumbs up|👎:Thumbs down|👏:Clap|🙌:Celebration|🤝:Handshake|🙏:Thanks|💪:Strength|🎉:Party|🎊:Confetti|🔥:Fire|⭐:Star|🌙:Moon|☀️:Sun|🌈:Rainbow|🌿:Herb|🍀:Clover|🌸:Blossom|🐈:Cat|🐦‍⬛:Black bird raven|🦉:Owl|🦊:Fox|🐉:Dragon|📚:Books|📖:Open book|📝:Memo|✏️:Pencil|💻:Laptop|🧠:Brain|💡:Idea|🔍:Search|🎵:Music|🎧:Headphones|☕:Coffee|🍵:Tea|⏰:Clock|✅:Check|❌:Cross|⚠️:Warning|🔖:Bookmark|🗂️:Folders");
+        Add("Kaomoji", "(＾▽＾):Happy|(≧▽≦):Excited|(｡♥‿♥｡):Love|(￣▽￣):Grin|(¬‿¬):Smirk|(・_・):Neutral|(；ω；):Sad|(╥﹏╥):Crying|(ง •̀_•́)ง:Determined|¯\\_(ツ)_/¯:Shrug|(づ｡◕‿‿◕｡)づ:Hug|(•̀ᴗ•́)و:Victory|ฅ^•ﻌ•^ฅ:Cat|ʕ•ᴥ•ʔ:Bear|<3:Heart");
+        Add("Symbols", "©:Copyright|®:Registered|™:Trademark|§:Section|¶:Paragraph|†:Dagger|‡:Double dagger|°:Degree|±:Plus minus|×:Multiply|÷:Divide|≠:Not equal|≤:Less or equal|≥:Greater or equal|≈:Approximately|∞:Infinity|√:Square root|π:Pi|µ:Micro|→:Right arrow|←:Left arrow|↑:Up arrow|↓:Down arrow|↔:Both directions|•:Bullet|…:Ellipsis|–:En dash|—:Em dash|✓:Check|✗:Cross|★:Star|☆:Outline star|♥:Heart|♠:Spade|♦:Diamond|♣:Club|♩:Music|€:Euro|£:Pound|¥:Yen|¢:Cent|«:Left quote|»:Right quote|“:Opening quote|”:Closing quote");
+        var dialog = new Window { Title = "Emoji and more", Width = 620, Height = 560, MinWidth = 320, MinHeight = 300 };
+        var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+        var header = WorkspaceDialog.Heading("Emoji and more", "Note", "Search characters or choose a category. Copy explicitly, then paste into your editor or website.");
+        var list = new ListBox { DisplayMemberPath = nameof(CharacterChoice.Label), FontFamily = new System.Windows.Media.FontFamily("Segoe UI Emoji, Segoe UI"), FontSize = 18 };
+        var search = WorkspacePicker.Search(header, "Search by name or character", list);
+        var groups = new ComboBox { ItemsSource = new[] { "All", "Emoji", "Kaomoji", "Symbols" }, SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6) };
+        header.Children.Add(new Label { Content = "Category", Target = groups });
+        header.Children.Add(groups);
+        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        header.Children.Add(feedback);
+        root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
+        var actions = WorkspaceDialog.Actions();
+        void Copy()
+        {
+            if (list.SelectedItem is CharacterChoice selected)
+                WorkspacePicker.CopyText(selected.Value, message => feedback.Text = message == "Copied." ? "Copied " + selected.Value : message);
+        }
+        var copy = WorkspacePicker.Action(actions, "Copy selected", "Copy", Copy);
+        WorkspacePicker.Action(actions, "Close", "Close", () => dialog.DialogResult = true).IsCancel = true;
+        root.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
+        root.Children.Add(WorkspaceDialog.Surface(list, 4));
+        void Filter()
+        {
+            var old = list.SelectedItem as CharacterChoice;
+            var matches = entries.Where(item => (groups.SelectedIndex == 0 || Equals(groups.SelectedItem, item.Group)) &&
+                FocusCompanion.ResourceSearchMatches(item.Name + " " + item.Value, search.Text)).ToArray();
+            list.ItemsSource = matches;
+            list.SelectedItem = old is not null && matches.Contains(old) ? old : null;
+            copy.IsEnabled = list.SelectedItem is CharacterChoice;
+            feedback.Text = $"{matches.Length} characters";
+        }
+        search.TextChanged += (_, _) => Filter();
+        groups.SelectionChanged += (_, _) => Filter();
+        list.SelectionChanged += (_, _) => copy.IsEnabled = list.SelectedItem is CharacterChoice;
+        list.PreviewKeyDown += (_, args) => { if (args.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None) { args.Handled = true; Copy(); } };
+        list.MouseDoubleClick += (_, args) =>
+        {
+            if (args.OriginalSource is DependencyObject hit && ItemsControl.ContainerFromElement(list, hit) is ListBoxItem) Copy();
+        };
+        WorkspacePicker.RowMenu(list, menu => WorkspacePicker.MenuButton(menu, copy));
+        dialog.Content = root;
+        dialog.Loaded += (_, _) => search.Focus();
+        Filter();
+        WorkspaceDialog.Show(dialog, this);
+    }
+}

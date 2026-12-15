@@ -840,8 +840,13 @@ Check(!(citation with { Address = "file:///secret" }).IsValid && !(citation with
 Check(!WorkspacePreferences.Default.LegacyLocalKeys, "original-inspired local keys opt-in");
 var wallTime = new DateTimeOffset(2026, 12, 15, 21, 7, 42, TimeSpan.FromHours(-5));
 Check(WorkspacePreferences.Default.ShowLocalClock && !WorkspacePreferences.Default.LocalClock24Hour && !WorkspacePreferences.Default.LocalClockSeconds, "local clock independent defaults");
-Check((WorkspacePreferences.Default with { LocalClock24Hour = true }).LocalClockText(wallTime) == "21:07" &&
-    (WorkspacePreferences.Default with { LocalClock24Hour = true, LocalClockSeconds = true }).LocalClockText(wallTime) == "21:07:42", "local clock format");
+Check((WorkspacePreferences.Default with { FollowWindowsClock = false, LocalClock24Hour = true }).LocalClockText(wallTime) == "21:07" &&
+    (WorkspacePreferences.Default with { FollowWindowsClock = false, LocalClock24Hour = true, LocalClockSeconds = true }).LocalClockText(wallTime) == "21:07:42", "local clock format");
+var customClockCulture = (System.Globalization.CultureInfo)new System.Globalization.CultureInfo("en-US").Clone();
+customClockCulture.DateTimeFormat.ShortTimePattern = "hh:mm tt";
+customClockCulture.DateTimeFormat.AMDesignator = "Morning (AM)";
+Check(WorkspacePreferences.Default.FollowWindowsClock && WorkspacePreferences.Default.ShowLocalDate && WorkspacePreferences.Default.ShowSystemStatus &&
+    WorkspacePreferences.Default.LocalClockText(wallTime.AddHours(-12), customClockCulture) == "09:07 Morning (AM)", "custom regional clock format");
 var baselinePalettes = WorkspacePreferences.Palettes.Take(300).ToArray();
 var addedPalettes = WorkspacePreferences.Palettes.Skip(300).Take(8).ToArray();
 var newPalettes = WorkspacePreferences.Palettes.Skip(308).Take(16).ToArray();
@@ -890,7 +895,7 @@ Check(balancingTax.Count(item => item.Colors.PalettePhase == "Light") == 3 &&
     balancingTax.Count(item => item.Colors.PalettePhase == "Twilight dawn") == 3 &&
     balancingTax.Count(item => item.Colors.PalettePhase == "Twilight dusk") == 3 &&
     balancingTax.All(item => item.Colors.IsValid), "one-time balancing theme tax");
-Check(WorkspacePreferences.Palettes.Count >= 816 && WorkspacePreferences.Palettes.Count % 4 == 0 &&
+Check(WorkspacePreferences.Palettes.Count >= 828 && WorkspacePreferences.Palettes.Count % 4 == 0 &&
     new[] { "Light", "Dark", "Twilight dawn", "Twilight dusk" }.All(phase => WorkspacePreferences.Palettes.Count(item => item.Colors.PalettePhase == phase) == WorkspacePreferences.Palettes.Count / 4), "equal counts across all four theme phases");
 foreach (var batch in new[] { initialTax }.Concat(taxedPalettes.Chunk(12)))
     Check(batch.Count(item => item.Colors.PaletteAppearance == "Light") == 3 &&
@@ -903,7 +908,7 @@ Check(WorkspacePreferences.Palettes.All(item => item.Colors.MatchesAppearance(nu
     item.Colors.MinimumTextContrast >= 4.5), "gallery appearance filters and contrast values");
 Check(!(WorkspacePreferences.Default with { Accent = "invalid" }).MatchesAppearance("Twilight dawn") &&
     (WorkspacePreferences.Default with { Accent = "invalid" }).MinimumTextContrast == 0, "invalid contrast draft diagnostic");
-Check(WorkspacePreferences.Palettes.Count >= 816 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
+Check(WorkspacePreferences.Palettes.Count >= 828 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
     WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
