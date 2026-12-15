@@ -267,7 +267,7 @@ public partial class MainWindow : Window
         ParkThoughtButton.ToolTip = "Open or hide the task work notebook beside your current tool. Distractions are stored separately.";
         UpdateNotebookStatus();
         QuickProgressButton.Visibility = activeTask is not null && progress.Target > 0 ? Visibility.Visible : Visibility.Collapsed;
-        QuickProgressButton.IsEnabled = progress.Completed < 1000000;
+        QuickProgressButton.IsEnabled = progress.Completed < int.MaxValue;
         QuickProgressButton.ToolTip = string.IsNullOrWhiteSpace(progress.Unit) ? "Record one completed unit." : "Record one completed unit of: " + progress.Unit;
         QuickDecrementButton.Visibility = QuickProgressButton.Visibility;
         QuickDecrementButton.IsEnabled = progress.Completed > 0;
@@ -486,7 +486,7 @@ public partial class MainWindow : Window
             goalBar.Value = hasGoal ? Math.Clamp(100.0 * progress.Completed / progress.Target, 0, 100) : 0;
             minus.Visibility = plus.Visibility = five.Visibility = hasGoal ? Visibility.Visible : Visibility.Collapsed;
             minus.IsEnabled = progress.Completed > 0;
-            plus.IsEnabled = five.IsEnabled = progress.Completed < 1000000;
+            plus.IsEnabled = five.IsEnabled = progress.Completed < int.MaxValue;
             bool hasSteps = companion.Steps.Length > 0;
             checklistLabel.Text = !hasSteps ? "No checklist set." : $"Checklist: {companion.CompletedSteps}/{companion.Steps.Length}" +
                 (index < 0 ? " · All steps checked" : "\nNext unchecked: " + step);
@@ -936,12 +936,12 @@ public partial class MainWindow : Window
             deskChecklistBar.Value = companion.Steps.Length > 0 ? 100.0 * companion.CompletedSteps / companion.Steps.Length : 0;
             checklist.Text = $"Checklist: {companion.CompletedSteps}/{companion.Steps.Length}";
             plus.Visibility = minus.Visibility = five.Visibility = hasGoal ? Visibility.Visible : Visibility.Collapsed;
-            five.IsEnabled = progress.Completed < 1000000;
+            five.IsEnabled = progress.Completed < int.MaxValue;
             editGoal.Content = hasGoal ? "Edit goal…" : "Set goal…";
             editChecklist.Content = companion.Steps.Length > 0 ? "Checklist…" : "Create checklist…";
             plus.Content = string.IsNullOrWhiteSpace(progress.Unit) ? "+1 unit" : "+1";
             plus.ToolTip = "Record one completed unit: " + progress.Unit;
-            plus.IsEnabled = progress.Completed < 1000000;
+            plus.IsEnabled = progress.Completed < int.MaxValue;
             minus.IsEnabled = progress.Completed > 0;
             step.Visibility = workspacePreferences.ShowNextAction && index >= 0 ? Visibility.Visible : Visibility.Collapsed;
             step.ToolTip = index >= 0 ? companion.Steps[index].Text : null;
@@ -3988,7 +3988,7 @@ public partial class MainWindow : Window
                     dialog.DialogResult = false;
                 };
                 dialog.Content = new FocusExitChallenge(progress, companion, onBreak, startSprint, rest,
-                    ShowPuzzle, () => dialog.DialogResult = false, RequestEmergency);
+                    ShowPuzzle, ShowVerification, () => dialog.DialogResult = false, RequestEmergency);
             }
             dialog.Content = new FocusExitReview(task, progress, companion, session.Elapsed, breaks.TotalAt(session.Elapsed),
                 focusStore, ShowChallenge, () => dialog.DialogResult = false, RequestEmergency, onBreak, null, null);

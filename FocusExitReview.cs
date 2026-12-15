@@ -42,7 +42,8 @@ internal sealed class FocusExitReview : UserControl
                 panel.Children.Add(new TextBlock { Text = "• " + step, TextWrapping = TextWrapping.Wrap });
             int more = companion.Steps.Length - companion.CompletedSteps - remaining.Length;
             if (more > 0)
-                panel.Children.Add(new TextBlock { Text = $"And {more} more." });
+                panel.Children.Add(new Expander { Header = $"Show {more:N0} more remaining steps",
+                    Content = new TextBlock { Text = string.Join(Environment.NewLine, companion.Steps.Where(step => !step.Completed).Skip(remaining.Length).Select(step => "• " + step.Text)), TextWrapping = TextWrapping.Wrap } });
         }
 
         var plan = new List<string>();
@@ -86,7 +87,7 @@ internal sealed class FocusExitReview : UserControl
         var note = new TextBox
         {
             Text = string.IsNullOrWhiteSpace(progress.NextAction) ? remaining.FirstOrDefault() ?? "" : progress.NextAction,
-            AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MaxLength = 4000, MinHeight = 64,
+            AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 100, MaxHeight = 260, UndoLimit = -1, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap)
         };
         panel.Children.Add(new Label { Content = "Optional next step for a future session", Target = note });

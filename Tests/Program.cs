@@ -408,6 +408,18 @@ var generatedPuzzles = Enumerable.Range(0, 100).Select(seed => FocusExitPuzzleSp
 Check(generatedPuzzles.Select(puzzle => puzzle.Question).Distinct().Count() > 60 &&
     generatedPuzzles.All(puzzle => puzzle.Matches(puzzle.Answer.ToString()) && !puzzle.Matches((puzzle.Answer + 1).ToString()) &&
         !puzzle.Matches("not a number") && puzzle.Hint.Length > 0), "generated session puzzles and integer verification");
+Check(FocusExitPuzzleSpec.Families.Count == 15 && FocusExitPuzzleSpec.Families.Distinct().Count() == 15, "fifteen distinct puzzle families");
+for (int family = 0; family < FocusExitPuzzleSpec.Families.Count; family++)
+{
+    var variants = Enumerable.Range(0, 64).Select(seed => FocusExitPuzzleSpec.Generate(new Random(seed), family)).ToArray();
+    Check(variants.All(puzzle => puzzle.Category == FocusExitPuzzleSpec.Families[family] &&
+        puzzle.Matches(puzzle.Answer.ToString()) && !puzzle.Matches((puzzle.Answer + 1).ToString()) &&
+        puzzle.Hint.Length > 0 && puzzle.Explanation.Length > 0) && variants.Select(puzzle => puzzle.Question).Distinct().Count() > 1,
+        "parameterized puzzle family " + FocusExitPuzzleSpec.Families[family]);
+}
+Check(FocusProgress.TryCreate("units", "2147483647", "1000001", "", 0, out var largeGoal) &&
+    largeGoal.Target == int.MaxValue && largeGoal.Completed == 1000001 &&
+    !FocusProgress.TryCreate("units", "2147483648", "1", "", 0, out _), "progress uses actual integer range");
 var exitPrompts = new FocusExitPrompts();
 Check(FocusExitPrompts.Count == 48, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
@@ -647,7 +659,7 @@ finally
     if (Directory.Exists(configTestRoot)) Directory.Delete(configTestRoot, true);
 }
 
-Check(FocusProgress.AdjustCount(0, -1) == 0 && FocusProgress.AdjustCount(8, -1) == 7 && FocusProgress.AdjustCount(1000000, 1) == 1000000, "quick progress bounds and decrement");
+Check(FocusProgress.AdjustCount(0, -1) == 0 && FocusProgress.AdjustCount(8, -1) == 7 && FocusProgress.AdjustCount(1000000, 1) == 1000001 && FocusProgress.AdjustCount(int.MaxValue, 5) == int.MaxValue, "quick progress bounds and decrement");
 Check(FocusCompanion.TryStepDestination(1, -1, 3, out int earlier) && earlier == 0 && FocusCompanion.TryStepDestination(1, 1, 3, out int later) && later == 2, "checklist move destinations");
 Check(!FocusCompanion.TryStepDestination(0, -1, 3, out _) && !FocusCompanion.TryStepDestination(2, 1, 3, out _) && !FocusCompanion.TryStepDestination(0, 1, 0, out _), "checklist move boundaries");
 

@@ -67,7 +67,7 @@ Task home includes a searchable resource list with independent All/Loaded/Retain
 
 Open Focus Tools or the relevant quick action in Task home or Focus desk.
 
-- Set a unit, target, completed count and optional next action. The next action supports multiple lines. Session intentions, stopping points, resume notes, checklist entries and soundscape names have no application-imposed character ceiling; checklist additions retain every nonempty line. Long editors scroll independently, and the checklist entry stays above the draft rows. Counts are self-reported and bounded between 0 and 1,000,000. A target of zero means no numerical goal.
+- Set a unit, target, completed count and optional next action. The next action supports multiple lines. Session intentions, stopping points, resume notes, checklist entries and soundscape names have no application-imposed character ceiling; checklist additions retain every nonempty line. Long editors scroll independently, and the checklist entry stays above the draft rows. Counts are self-reported and stored as nonnegative whole numbers up to the Int32 maximum (2,147,483,647). A target of zero means no numerical goal.
 - Use quick count adjustments and checklist completion/undo. Numerical goals and checklist completion are independent. When the explicit next action is blank, the first unchecked step supplies the objective.
 - Add checklist steps one per line, tick them, reorder using drag grips/arrows or remove them. Reordering retains ticks, including duplicate descriptions.
 - **Save checkpoint** accepts the draft; **Cancel** discards it. Quick actions outside the editor save immediately. Reset count and Reset all ticks operate on the draft, without deleting the goal or descriptions.
@@ -321,7 +321,7 @@ Edit or reset a resource display name from its context menu. The alias is retain
 
 The work notebook is available beside resource tools only, not in Task home, Focus desk or Configuration. An open notebook temporarily hides on these surfaces and restores when you return to a resource; explicit closing cancels that preference. Parking distractions and resume notes remain available.
 
-Ordinary exit from an active task proceeds through the checkpoint review, One more thing?, a separate generated session puzzle, and typed verification. The encore menu offers voluntary one-, two- and five-minute sprints, a useful next step and a break. The puzzle offers a hint after 15 seconds and a skip reminder after 30 seconds, with direct verification available throughout. Emergency exit remains independent. No puzzle, sprint, timer or progress is required to leave.
+Ordinary exit from an active task proceeds through the checkpoint review, One more thing?, a separate generated session puzzle, and typed verification. The encore menu offers voluntary one-, two- and five-minute sprints, a useful next step and a break. The encore offers a direct Skip to verification action. The optional puzzle has 15 generated families, named categories, an immediate hint and solution, an automatic hint after 15 seconds, keyboard submission, and an always-visible skip action. No timed action is required. Emergency exit remains independent. No puzzle, sprint, timer or progress is required to leave.
 
 ### Work-surface utilities
 

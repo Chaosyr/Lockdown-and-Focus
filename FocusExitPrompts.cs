@@ -108,11 +108,36 @@ internal sealed class FocusExitPrompts
 /// <summary>A generated, integer-answer focus puzzle, independent of exit permission.</summary>
 internal sealed record FocusExitPuzzleSpec(string Question, int Answer, string Hint, string Explanation)
 {
-    /// <summary>Generates a new parameterized puzzle using the supplied random source.</summary>
-    internal static FocusExitPuzzleSpec Generate(Random random)
+    /// <summary>Human-readable family label, independent of the submitted answer.</summary>
+    internal string Category { get; init; } = "Number puzzle";
+
+    /// <summary>Stable puzzle families, in generator order.</summary>
+    internal static IReadOnlyList<string> Families { get; } = Array.AsReadOnly(new[]
+    {
+        "Growing differences", "Algebra", "Sum and difference", "Token grouping", "Percentages",
+        "Geometric sequence", "Alternating pattern", "Clock arithmetic", "Binary decoding", "Digit reasoning",
+        "Grid navigation", "Set overlap", "Ordering logic", "Remainders", "Counting possibilities"
+    });
+
+    /// <summary>Generates a parameterized puzzle from a uniformly selected family.</summary>
+    internal static FocusExitPuzzleSpec Generate(Random random) => Generate(random, random.Next(Families.Count));
+
+    /// <summary>Generates a specified family for deterministic family-by-family regression tests.</summary>
+    /// <param name="random">Random source for puzzle parameters.</param>
+    /// <param name="family">Index into the stable family catalogue.</param>
+    /// <returns>A generated question with an integer answer and explanation.</returns>
+    internal static FocusExitPuzzleSpec Generate(Random random, int family)
+    {
+        if (family < 0 || family >= Families.Count)
+            throw new ArgumentOutOfRangeException(nameof(family));
+        return GenerateCore(random, family) with { Category = Families[family] };
+    }
+
+    /// <summary>Constructs a question and its answer from the same parameters.</summary>
+    private static FocusExitPuzzleSpec GenerateCore(Random random, int family)
     {
         int a = random.Next(6, 25), b = random.Next(3, 12), c = random.Next(2, 10);
-        switch (random.Next(5))
+        switch (family)
         {
             case 0:
                 int[] terms = Enumerable.Range(0, 6).Select(n => a + n * b + c * n * (n - 1) / 2).ToArray();
@@ -134,13 +159,59 @@ internal sealed record FocusExitPuzzleSpec(string Question, int Answer, string H
                 return new($"A box contains {total} tokens. Remove {c}, divide the rest into {b} equal groups, then add {b} tokens to each group. How many tokens are in one group?",
                     a + b, "Calculate one group before adding the extra tokens.",
                     $"({total} − {c}) ÷ {b} + {b} = {a + b}.");
-            default:
+            case 4:
                 int units = a * 10;
                 int percent = (b % 8 + 1) * 10;
                 int discounted = units * (100 - percent) / 100;
                 return new($"A value starts at {units}. Reduce it by {percent}%, then add {c}. What is the result?",
                     discounted + c, "First calculate the percentage reduction.",
                     $"{units} × {(100 - percent) / 10}/10 + {c} = {discounted + c}.");
+            case 5:
+                int ratio = c % 3 + 2;
+                int[] geometric = Enumerable.Range(0, 5).Select(index => a * (int)Math.Pow(ratio, index)).ToArray();
+                return new("Complete the sequence: " + string.Join(", ", geometric.Take(4)) + ", ?",
+                    geometric[4], "Each term is multiplied by the same integer.", $"Multiply {geometric[3]} by {ratio}.");
+            case 6:
+                int[] alternating = { a, a + b, a + b - c, a + 2 * b - c, a + 2 * b - 2 * c };
+                return new("Complete the alternating sequence: " + string.Join(", ", alternating) + ", ?",
+                    alternating[4] + b, "The operations alternate between addition and subtraction.", $"Alternate adding {b} and subtracting {c}; the next operation is +{b}.");
+            case 7:
+                int hour = a % 12 + 1;
+                int elapsed = b + c;
+                int clockAnswer = (hour - 1 + elapsed) % 12 + 1;
+                return new($"A 12-hour clock shows {hour}:00. What hour will it show {elapsed} hours later? Use 1–12.",
+                    clockAnswer, "Wrap from 12 back to 1.", $"Advance {elapsed} hours around a 12-hour clock to {clockAnswer}:00.");
+            case 8:
+                int number = a + b * c;
+                return new($"Convert binary {Convert.ToString(number, 2)} into decimal.",
+                    number, "Binary places are powers of two, starting with 1 on the right.", $"Add the powers of two represented by the 1 digits to get {number}.");
+            case 9:
+                int digits = (a % 9 + 1) * 100 + (b % 10) * 10 + c;
+                int digitSum = digits / 100 + digits / 10 % 10 + digits % 10;
+                return new($"Add all three digits of {digits}. What is their sum?",
+                    digitSum, "Separate the hundreds, tens and ones.", $"{digits / 100} + {digits / 10 % 10} + {digits % 10} = {digitSum}.");
+            case 10:
+                int east = a + b, north = c + b;
+                return new($"On a square grid, walk {east} blocks east, {north} north, then {b} west. How many blocks are needed to return to the start by the shortest grid route?",
+                    a + north, "Only horizontal and vertical moves are allowed. Add the remaining distances.", $"{east} − {b} = {a} blocks east of the start, plus {north} blocks north.");
+            case 11:
+                int groupA = a + c, groupB = b + c;
+                return new($"A club has {groupA} readers and {groupB} writers. Exactly {c} are both. How many distinct members are readers or writers?",
+                    a + b + c, "Members in both groups must not be counted twice.", $"{groupA} + {groupB} − {c} = {a + b + c}.");
+            case 12:
+                int before = a, after = b, rank = before + 1;
+                return new($"In a queue, Mira has {before} people ahead of her and {after} behind her. What is her position counting from the front, starting at 1?",
+                    rank, "Count the people ahead, then include Mira.", $"{before} people ahead plus Mira gives position {rank}.");
+            case 13:
+                int divisor = b + c, remainder = a % divisor, dividend = divisor * c + remainder;
+                return new($"What is the remainder when {dividend} is divided by {divisor}?",
+                    remainder, "Subtract the largest multiple of the divisor not exceeding the dividend.", $"{dividend} = {divisor} × {c} + {remainder}.");
+            case 14:
+                int shirts = c, trousers = b;
+                return new($"A wardrobe contains {shirts} distinct shirts and {trousers} distinct pairs of trousers. How many different outfits use exactly one of each?",
+                    shirts * trousers, "Every shirt can be paired with every pair of trousers.", $"{shirts} × {trousers} = {shirts * trousers}.");
+            default:
+                throw new ArgumentOutOfRangeException(nameof(family));
         }
     }
 

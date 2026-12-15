@@ -37,8 +37,8 @@ internal sealed record FocusProgress(string Unit, int Target, int Completed, str
     /// <summary>Adjusts a recorded count while keeping it within the supported range.</summary>
     /// <param name="completed">Current count.</param>
     /// <param name="change">Signed change in units.</param>
-    /// <returns>Adjusted count between zero and one million.</returns>
-    internal static int AdjustCount(int completed, int change) => (int)Math.Clamp((long)completed + change, 0, 1000000);
+    /// <returns>Adjusted count between zero and the maximum supported Int32 value.</returns>
+    internal static int AdjustCount(int completed, int change) => (int)Math.Clamp((long)completed + change, 0, int.MaxValue);
 
     /// <summary>Checks a user-entered progress update before storing it.</summary>
     /// <param name="unit">Optional unit label.</param>
@@ -51,8 +51,8 @@ internal sealed record FocusProgress(string Unit, int Target, int Completed, str
     internal static bool TryCreate(string unit, string target, string completed, string nextAction, int minutes, out FocusProgress result)
     {
         result = Empty;
-        if (!int.TryParse(target, out int goal) || goal is < 0 or > 1000000 ||
-            !int.TryParse(completed, out int count) || count is < 0 or > 1000000 ||
+        if (!int.TryParse(target, out int goal) || goal is < 0 or > int.MaxValue ||
+            !int.TryParse(completed, out int count) || count is < 0 or > int.MaxValue ||
             minutes is not (0 or 15 or 25 or 45 or 60))
             return false;
         result = new FocusProgress(unit.Trim(), goal, count, nextAction.Trim(), minutes);

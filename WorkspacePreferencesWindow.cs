@@ -114,7 +114,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         TextBox ColorField(string label, string value)
         {
             var row = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
-            var field = new TextBox { Text = value, Width = 110, MaxLength = 7 };
+            var field = new TextBox { Text = value, Width = 110 };
             var swatch = new Border { Width = 30, Height = 26, Margin = new Thickness(6, 0, 0, 0), BorderBrush = SystemColors.ControlDarkBrush, BorderThickness = new Thickness(1) };
             void UpdateSwatch() => swatch.Background = WorkspacePreferences.IsColor(field.Text) ? Brush(field.Text) : Brushes.Transparent;
             field.TextChanged += (_, _) => UpdateSwatch();
@@ -285,7 +285,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         comfort.Children.Add(comfortLabel);
         comfort.Children.Add(comfortStrength);
         System.Windows.Automation.AutomationProperties.SetName(comfortStrength, "Visual comfort strength");
-        var tint = new TextBox { Text = current.ComfortTint, MaxLength = 7 };
+        var tint = new TextBox { Text = current.ComfortTint };
         comfort.Children.Add(new Label { Content = "Reading tint color (#RRGGBB)", Target = tint });
         comfort.Children.Add(tint);
         var tintChoices = new WrapPanel();
@@ -460,9 +460,8 @@ internal sealed class WorkspacePreferencesWindow : Window
                 return;
             try
             {
-                if (new System.IO.FileInfo(file.FileName).Length > 16384)
-                    throw new FormatException("Palette file is too large.");
-                var palette = System.Text.Json.JsonSerializer.Deserialize<WorkspacePalette>(System.IO.File.ReadAllText(file.FileName));
+                using var stream = System.IO.File.OpenRead(file.FileName);
+                var palette = System.Text.Json.JsonSerializer.Deserialize<WorkspacePalette>(stream);
                 if (palette is not { IsValid: true })
                     throw new FormatException("Invalid palette or insufficient contrast.");
                 SetTheme(palette.Apply(Read()));

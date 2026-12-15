@@ -68,7 +68,7 @@ internal sealed class FocusProgressWindow : Window
         WorkspaceIcons.SetGlyph(increment, "Add");
         void Adjust(int change)
         {
-            if (int.TryParse(completed.Text, out int value) && value is >= 0 and <= 1000000)
+            if (int.TryParse(completed.Text, out int value) && value is >= 0 and <= int.MaxValue)
                 completed.Text = FocusProgress.AdjustCount(value, change).ToString();
         }
         decrement.Click += (_, _) => Adjust(-1);
@@ -85,15 +85,15 @@ internal sealed class FocusProgressWindow : Window
         var barLabel = new TextBlock { Margin = new Thickness(0, 0, 0, 8), TextWrapping = TextWrapping.Wrap };
         void UpdateGoalDisplay()
         {
-            bool valid = int.TryParse(completed.Text, out int count) && count is >= 0 and <= 1000000;
+            bool valid = int.TryParse(completed.Text, out int count) && count is >= 0 and <= int.MaxValue;
             decrement.IsEnabled = valid && count > 0;
-            increment.IsEnabled = valid && count < 1000000;
-            bool validTarget = int.TryParse(target.Text, out int goal) && goal is >= 0 and <= 1000000;
+            increment.IsEnabled = valid && count < int.MaxValue;
+            bool validTarget = int.TryParse(target.Text, out int goal) && goal is >= 0 and <= int.MaxValue;
             resetCount.IsEnabled = !valid || count > 0;
             if (!valid || !validTarget)
             {
                 bar.Value = 0;
-                barLabel.Text = "Target and completed must be whole numbers from 0 to 1,000,000.";
+                barLabel.Text = "Target and completed must be whole numbers from 0 to 2,147,483,647.";
             }
             else if (goal > 0)
             {
@@ -393,8 +393,8 @@ internal sealed class FocusProgressWindow : Window
             if (!FocusProgress.TryCreate(unit.Text, target.Text, completed.Text, next.Text, interval, out FocusProgress result))
             {
                 tabs.SelectedIndex = 0;
-                status.Text = "Enter whole numbers between 0 and 1,000,000 for target and completed.";
-                if (!int.TryParse(target.Text, out int goal) || goal is < 0 or > 1000000) { target.Focus(); target.SelectAll(); }
+                status.Text = "Enter whole numbers between 0 and 2,147,483,647 for target and completed.";
+                if (!int.TryParse(target.Text, out int goal) || goal is < 0 or > int.MaxValue) { target.Focus(); target.SelectAll(); }
                 else { completed.Focus(); completed.SelectAll(); }
                 return;
             }

@@ -56,7 +56,7 @@ Test these first using disposable work and a harmless app.
 ## 4. Focus aids, persistence and history
 
 - [ ] Long-input regression: paste 20,000 characters into intention, stopping point, next action and resume note; save, reopen and compare the accepted text. Add and load 501 checklist lines; verify the final entry, ordering, ticks, reset, cancellation and template persistence. Verify input remains above the draft, focus returns after adding, long editors scroll, and Save/Cancel remain reachable at narrow widths and high DPI. Check long tab and soundscape names, and more than 512 website profiles. Record timings for opening, adding and loading a large checklist; no fixed elapsed-time claim.
-- [ ] Goal validation, zero target, overcompletion, count boundaries (0–1,000,000), +1/+5/−1 and reset count. Goal and checklist indicators independent. Objective edit/cancel/clear, first unchecked fallback; no unrelated reminder changes.
+- [ ] Goal validation, zero target, overcompletion, count boundaries (0–2,147,483,647), values above the old million-unit cap, overflow-safe increments, +1/+5/−1 and reset count. Goal and checklist indicators independent. Objective edit/cancel/clear, first unchecked fallback; no unrelated reminder changes.
 - [ ] Add/remove/check/undo steps, duplicates, first/middle/last order with arrows and drag grips, boundary/no-op/outside/cancelled drop, keyboard focus. Save checkpoint retains exact order and ticks; Cancel preserves original.
 - [ ] Save and explicitly load reusable unchecked template, empty template, explicitly empty retained checklist not resurrected. Reset all ticks and Clear parking lot affect draft until Save.
 - [ ] Quick capture, long unrestricted text, copy/export, local retained notes and clearing; quick actions save immediately. Save a partially complete task with duplicate checklist descriptions, numerical count and notes; switch, end, restart and verify exact restoration per task, even with history off. Corrupt/read-only storage reported; unrelated task unaffected.
@@ -327,7 +327,7 @@ Owner supplied a Rider Release build log using SDK 11.0.100-rc.3 targeting .NET 
 
 - [ ] Notebook visibility: Task home, Focus desk, Configuration, command center and tool switching; restore previously open notebook, explicit close, task teardown, pending note changes and native-window release.
 
-- [ ] Exit stages: active/no active session, puzzle generated at session start and retained on reopening, all arithmetic families, correct/incorrect answers, 15-second hint and 30-second skip reminder, immediate verification and emergency exit from every stage, no timer after unloading, optional sprints/break and cancel. Confirm no required puzzle or extra work.
+- [ ] Exit stages: active/no active session, puzzle generated at session start and retained on reopening, all 15 puzzle families, correct/incorrect/invalid answers, immediate hint and solution, automatic 15-second hint, immediate skip from encore and puzzle, keyboard navigation, long resume note, expandable remaining steps, and emergency exit from every stage, no timer after unloading, optional sprints/break and cancel. Confirm no required puzzle or extra work.
 
 - [ ] Task editor F7/Ctrl+S and full feedback report, browser URL and copy-reference/page-info actions, native diagnostic viewing/copying without changing presentation, notebook copy of either pane, random theme preview respects filters and Cancel; two new 12-theme batches preserve contrast and balance.
 

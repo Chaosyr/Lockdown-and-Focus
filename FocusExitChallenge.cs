@@ -20,7 +20,7 @@ internal sealed class FocusExitChallenge : UserControl
 
     /// <summary>Creates an optional menu without imposing a timer or progress requirement.</summary>
     internal FocusExitChallenge(FocusProgress progress, FocusCompanion companion, bool onBreak,
-        Action<int>? sprint, Action? rest, Action nextStage, Action resume, Action emergency)
+        Action<int>? sprint, Action? rest, Action nextStage, Action verify, Action resume, Action emergency)
     {
         var body = new StackPanel();
         string invitation = onBreak ? "Already taking a break? You can keep resting or leave." :
@@ -40,11 +40,12 @@ internal sealed class FocusExitChallenge : UserControl
         body.Children.Add(options);
         body.Children.Add(new TextBlock { Text = "No extra work is required. Continue whenever you are ready.", TextWrapping = TextWrapping.Wrap });
         var actions = WorkspaceDialog.Actions();
-        var next = WorkspacePicker.Action(actions, "Continue to puzzle", "Check", nextStage);
-        next.IsDefault = true;
+        WorkspacePicker.Action(actions, "Try a puzzle", "Note", nextStage);
+        var skip = WorkspacePicker.Action(actions, "Skip to verification", "Check", verify);
+        skip.IsDefault = true;
         WorkspacePicker.Action(actions, "Return to task", "Back", resume).IsCancel = true;
         WorkspacePicker.Action(actions, "Emergency exit…", "Exit", emergency);
         Content = WorkspaceDialog.Form(WorkspaceDialog.Heading("One more thing?", "Note", "A voluntary encore before leaving."), body, actions);
-        Loaded += (_, _) => next.Focus();
+        Loaded += (_, _) => skip.Focus();
     }
 }

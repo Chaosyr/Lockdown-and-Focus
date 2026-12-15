@@ -328,7 +328,7 @@ internal sealed record FocusHistoryTotals(decimal ElapsedSeconds, decimal BreakS
 internal sealed record FocusPreset(string Unit, int Target, int CheckInMinutes, int WorkMinutes, int BreakMinutes)
 {
     /// <summary>Whether the persisted values are supported.</summary>
-    internal bool IsValid => Unit is not null && Target is >= 0 and <= 1000000 &&
+    internal bool IsValid => Unit is not null && Target is >= 0 and <= int.MaxValue &&
         CheckInMinutes is (0 or 15 or 25 or 45 or 60) && WorkMinutes is (0 or 25 or 45 or 60) && BreakMinutes is (5 or 10 or 15);
 
     /// <summary>Creates fresh progress without inheriting completion counts.</summary>
@@ -1501,6 +1501,18 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Smoked garnet engraving dusk", "Twilight violet & rose", Default with { Background = "#704353", Toolbar = "#603847", Selection = "#4D2C38", TextColor = "#FFF3F9", Accent = "#FFD9EB", Separator = "#A07387", Typography = new WorkspaceTypography("Verdana", "Palatino Linotype", "Cascadia Mono", "Constantia", "Cascadia Mono") }),
             ("Ocean basalt cartography dusk", "Twilight cool", Default with { Background = "#365C73", Toolbar = "#2D4D61", Selection = "#243E4F", TextColor = "#F0FAFF", Accent = "#C5E9FF", Separator = "#7498AC", Typography = new WorkspaceTypography("Bahnschrift", "Georgia", "Consolas", "Aptos", "Consolas") }),
             ("Warm juniper manuscript dusk", "Twilight nature", Default with { Background = "#56643C", Toolbar = "#485534", Selection = "#3B462B", TextColor = "#F8FFEA", Accent = "#E3F4B8", Separator = "#8D9B70", Typography = new WorkspaceTypography("Corbel", "Rockwell", "Courier New", "Georgia", "Courier New") }),
+            ("Moonmilk marigold typesetter", "Light warm", Default with { Background = "#FFFAEF", Toolbar = "#F7EACF", Selection = "#E8D6AD", TextColor = "#302616", Accent = "#5A421B", Separator = "#B9A27D", Typography = new WorkspaceTypography("Segoe UI", "Cambria", "Cascadia Mono", "Constantia", "Cascadia Mono") }),
+            ("Porcelain estuary manuscript", "Light cool", Default with { Background = "#EFFCFA", Toolbar = "#D8F2ED", Selection = "#C2E5DF", TextColor = "#19352E", Accent = "#245344", Separator = "#89B4AA", Typography = new WorkspaceTypography("Verdana", "Palatino Linotype", "Consolas", "Georgia", "Consolas") }),
+            ("Lilac sugar drafting paper", "Light violet & rose", Default with { Background = "#F9F4FF", Toolbar = "#EEE3F8", Selection = "#DFCFED", TextColor = "#36243F", Accent = "#57356D", Separator = "#AE97C3", Typography = new WorkspaceTypography("Candara", "Book Antiqua", "Courier New", "Cambria", "Courier New") }),
+            ("Abyssal peacock typecase", "Near black", Default with { Background = "#0B1B23", Toolbar = "#07131A", Selection = "#20343D", TextColor = "#F0FAFF", Accent = "#A9E7F3", Separator = "#547C8A", Typography = new WorkspaceTypography("Bahnschrift", "Garamond", "Cascadia Code", "Aptos", "Cascadia Code") }),
+            ("Black cherry typesetter", "Violet & rose", Default with { Background = "#25111B", Toolbar = "#1A0B13", Selection = "#3E2332", TextColor = "#FFF4FA", Accent = "#FFD2E7", Separator = "#956B80", Typography = new WorkspaceTypography("Corbel", "Georgia", "Consolas", "Constantia", "Consolas") }),
+            ("Smoked umber observatory", "Warm", Default with { Background = "#21180F", Toolbar = "#180F08", Selection = "#392B1C", TextColor = "#FFF5E8", Accent = "#F9D6AE", Separator = "#967A5D", Typography = new WorkspaceTypography("Tahoma", "Rockwell", "Courier New", "Georgia", "Courier New") }),
+            ("Ochre sandstone manuscript dawn", "Twilight warm", Default with { Background = "#CBA785", Toolbar = "#DFBFA1", Selection = "#EED3B6", TextColor = "#302319", Accent = "#4E351D", Separator = "#A98B6E", Typography = new WorkspaceTypography("Trebuchet MS", "Cambria", "Cascadia Code", "Constantia", "Cascadia Code") }),
+            ("Wisteria graphite manuscript dawn", "Twilight violet & rose", Default with { Background = "#B7AAC9", Toolbar = "#CDBFD9", Selection = "#E2D4EA", TextColor = "#30263F", Accent = "#443455", Separator = "#9281A9", Typography = new WorkspaceTypography("Candara", "Garamond", "Consolas", "Georgia", "Consolas") }),
+            ("Eucalyptus opal manuscript dawn", "Twilight nature", Default with { Background = "#9FB8A8", Toolbar = "#B6CDBD", Selection = "#D0E2D2", TextColor = "#20352B", Accent = "#294637", Separator = "#819B89", Typography = new WorkspaceTypography("Calibri", "Book Antiqua", "Courier New", "Cambria", "Courier New") }),
+            ("Blackberry lacquer manuscript dusk", "Twilight violet & rose", Default with { Background = "#704057", Toolbar = "#60354A", Selection = "#502C3C", TextColor = "#FFF3FA", Accent = "#FFD6EC", Separator = "#A27489", Typography = new WorkspaceTypography("Verdana", "Palatino Linotype", "Cascadia Mono", "Constantia", "Cascadia Mono") }),
+            ("Petrol granite manuscript dusk", "Twilight cool", Default with { Background = "#395D69", Toolbar = "#304F5A", Selection = "#28424C", TextColor = "#F0FBFF", Accent = "#C4EDF5", Separator = "#749BA7", Typography = new WorkspaceTypography("Bahnschrift", "Georgia", "Consolas", "Aptos", "Consolas") }),
+            ("Olive bronze manuscript dusk", "Twilight nature", Default with { Background = "#56643D", Toolbar = "#495534", Selection = "#3C462B", TextColor = "#F8FFED", Accent = "#E3F4B9", Separator = "#8D9B71", Typography = new WorkspaceTypography("Corbel", "Rockwell", "Courier New", "Georgia", "Courier New") }),
         });
 
     /// <summary>Compares the six palette colors without considering unrelated workspace preferences or hex casing.</summary>
@@ -1840,7 +1852,7 @@ internal sealed record FocusTaskCheckpoint(FocusProgress Progress, FocusStep[] S
 
     /// <summary>Validates persisted content without a WPF dependency.</summary>
     internal bool IsValid => Progress is not null && Progress.Unit is not null && Progress.NextAction is not null &&
-        Progress.Target is >= 0 and <= 1000000 && Progress.Completed is >= 0 and <= 1000000 &&
+        Progress.Target is >= 0 and <= int.MaxValue && Progress.Completed is >= 0 and <= int.MaxValue &&
         Progress.CheckInMinutes is 0 or 15 or 25 or 45 or 60 &&
         Steps is not null && Steps.All(step => step is not null && !string.IsNullOrWhiteSpace(step.Text)) &&
         Parked is not null &&
