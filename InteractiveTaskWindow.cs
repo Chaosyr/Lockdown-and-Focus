@@ -42,7 +42,12 @@ internal sealed class InteractiveTaskWindow : Window
         var listHeading = new TextBlock { Text = "Your tasks · use arrows to reorder", TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) };
         var listHeader = new StackPanel();
         listHeader.Children.Add(listHeading);
-        var taskSearch = WorkspacePicker.Search(listHeader, "Filter task names", list);
+        var taskSearch = WorkspacePicker.Search(listHeader, "Filter tasks", list);
+        var includeDetails = new CheckBox { Content = "Include instructions and tools", Margin = new Thickness(0, 0, 0, 6) };
+        listHeader.Children.Add(includeDetails);
+        var taskSort = new ComboBox { ItemsSource = new[] { "Configuration order", "Name A–Z", "Most tools first" }, SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6) };
+        System.Windows.Automation.AutomationProperties.SetName(taskSort, "Task editor display order");
+        listHeader.Children.Add(taskSort);
         DockPanel.SetDock(listHeader, Dock.Top);
         side.Children.Add(listHeader);
         System.Windows.Automation.AutomationProperties.SetName(list, "Tasks in configuration order");
@@ -378,7 +383,7 @@ internal sealed class InteractiveTaskWindow : Window
         Button? moveUp = null, moveDown = null, delete = null;
         void RefreshTaskActions()
         {
-            bool unfiltered = string.IsNullOrWhiteSpace(taskSearch.Text);
+            bool unfiltered = string.IsNullOrWhiteSpace(taskSearch.Text) && taskSort.SelectedIndex == 0;
             if (moveUp is not null) moveUp.IsEnabled = unfiltered && selected > 0;
             if (moveDown is not null) moveDown.IsEnabled = unfiltered && selected >= 0 && selected < tasks.Count - 1;
             if (delete is not null) delete.IsEnabled = selected >= 0;
@@ -414,8 +419,15 @@ internal sealed class InteractiveTaskWindow : Window
             try
             {
                 string query = taskSearch.Text.Trim();
-                visibleIndices = Enumerable.Range(0, tasks.Count).Where(i =>
-                    tasks[i].TaskName.Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
+                var matches = Enumerable.Range(0, tasks.Count).Where(i => query.Length == 0 || FocusCompanion.ResourceSearchMatches(
+                    includeDetails.IsChecked == true ? tasks[i].TaskName + " " + tasks[i].Instructions + " " +
+                        string.Join(" ", tasks[i].Tools.Select(tool => tool.Name + " " + tool.Target)) : tasks[i].TaskName, query));
+                visibleIndices = (taskSort.SelectedIndex switch
+                {
+                    1 => matches.OrderBy(i => tasks[i].TaskName, StringComparer.OrdinalIgnoreCase),
+                    2 => matches.OrderByDescending(i => tasks[i].Tools.Count),
+                    _ => matches
+                }).ToArray();
                 list.ItemsSource = visibleIndices.Select(i => tasks[i]).ToArray();
                 list.SelectedIndex = Array.IndexOf(visibleIndices, index);
                 listHeading.Text = visibleIndices.Length == 0 ? (tasks.Count == 0 ? "No tasks yet" : "No matching tasks") :
@@ -430,12 +442,16 @@ internal sealed class InteractiveTaskWindow : Window
             }
             finally { updating = false; }
         }
-        taskSearch.TextChanged += (_, _) =>
+        void FilterTasks()
         {
             if (updating) return;
             Capture();
             Refresh(selected, reload: false);
-        };
+        }
+        taskSearch.TextChanged += (_, _) => FilterTasks();
+        includeDetails.Checked += (_, _) => FilterTasks();
+        includeDetails.Unchecked += (_, _) => FilterTasks();
+        taskSort.SelectionChanged += (_, _) => FilterTasks();
         list.SelectionChanged += (_, _) =>
         {
             if (updating) return;
@@ -445,7 +461,7 @@ internal sealed class InteractiveTaskWindow : Window
         };
         void MoveTask(int destination)
         {
-            if (!string.IsNullOrWhiteSpace(taskSearch.Text) || selected < 0 || destination < 0 || destination >= tasks.Count || destination == selected)
+            if (!string.IsNullOrWhiteSpace(taskSearch.Text) || taskSort.SelectedIndex != 0 || selected < 0 || destination < 0 || destination >= tasks.Count || destination == selected)
                 return;
             Capture();
             var task = tasks[selected];

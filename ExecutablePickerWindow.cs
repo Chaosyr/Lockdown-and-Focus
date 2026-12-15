@@ -46,6 +46,9 @@ internal sealed class ExecutablePickerWindow : Window
         var results = new DockPanel();
         var resultsHeader = new StackPanel();
         var resultFilter = WorkspacePicker.Search(resultsHeader, "Filter discovered paths", choices);
+        var pathSort = new ComboBox { ItemsSource = new[] { "Path A–Z", "Filename A–Z", "Shortest path first" }, SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6) };
+        resultsHeader.Children.Add(new Label { Content = "Sort discovered paths", Target = pathSort, Padding = new Thickness(0, 0, 0, 4) });
+        resultsHeader.Children.Add(pathSort);
         var resultCount = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, WorkspaceDialog.SmallGap) };
         resultsHeader.Children.Add(resultCount);
         DockPanel.SetDock(resultsHeader, Dock.Top);
@@ -89,8 +92,13 @@ internal sealed class ExecutablePickerWindow : Window
         {
             string? previous = choices.SelectedItem as string;
             string query = resultFilter.Text.Trim();
-            var visible = paths.Where(path => FocusCompanion.ResourceSearchMatches(path, query))
-                .OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray();
+            var matches = paths.Where(path => FocusCompanion.ResourceSearchMatches(path, query));
+            var visible = (pathSort.SelectedIndex switch
+            {
+                1 => matches.OrderBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase).ThenBy(path => path, StringComparer.OrdinalIgnoreCase),
+                2 => matches.OrderBy(path => path.Length).ThenBy(path => path, StringComparer.OrdinalIgnoreCase),
+                _ => matches.OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
+            }).ToArray();
             choices.ItemsSource = visible;
             choices.SelectedItem = previous is not null && visible.Contains(previous, StringComparer.OrdinalIgnoreCase) ? previous : null;
             resultCount.Text = paths.Count == 0 ? "No paths discovered yet." :
@@ -98,6 +106,13 @@ internal sealed class ExecutablePickerWindow : Window
             UpdateSelection();
         }
         resultFilter.TextChanged += (_, _) => RefreshResults();
+        pathSort.SelectionChanged += (_, _) => RefreshResults();
+        choices.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key != System.Windows.Input.Key.Enter || !accept.IsEnabled) return;
+            accept.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, accept));
+            args.Handled = true;
+        };
         choices.SelectionChanged += (_, _) => UpdateSelection();
         RefreshResults();
         async Task Search(string[]? roots)

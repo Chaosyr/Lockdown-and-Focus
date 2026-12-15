@@ -797,7 +797,12 @@ foreach (var batch in new[] { initialTax }.Concat(taxedPalettes.Chunk(12)))
         batch.Count(item => item.Colors.PaletteAppearance == "Twilight" && item.Colors.UsesLightControls) == 3 &&
         batch.Count(item => item.Colors.PaletteAppearance == "Twilight" && !item.Colors.UsesLightControls) == 3 &&
         batch.All(item => item.Colors.IsValid), "balanced contrast-qualified theme tax batch");
-Check(WorkspacePreferences.Palettes.Count >= 350 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
+Check(WorkspacePreferences.Palettes.All(item => item.Colors.MatchesAppearance(null) &&
+    item.Colors.MatchesAppearance(item.Colors.PalettePhase) && item.Colors.MatchesAppearance(item.Colors.PaletteAppearance) &&
+    item.Colors.MinimumTextContrast >= 4.5), "gallery appearance filters and contrast values");
+Check(!(WorkspacePreferences.Default with { Accent = "invalid" }).MatchesAppearance("Twilight dawn") &&
+    (WorkspacePreferences.Default with { Accent = "invalid" }).MinimumTextContrast == 0, "invalid contrast draft diagnostic");
+Check(WorkspacePreferences.Palettes.Count >= 362 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
     WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");

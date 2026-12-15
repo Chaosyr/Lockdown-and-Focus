@@ -74,6 +74,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         preview.Children.Add(previewSource);
         preview.Children.Add(previewCode);
         var previewPanel = WorkspaceDialog.Heading("Live preview", "Appearance", "Unsaved changes are shown here.");
+        var contrastSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(contrastSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
+        previewPanel.Children.Add(contrastSummary);
         previewPanel.Children.Add(preview);
         preview.Margin = new Thickness(0, 12, 0, 0);
         root.Children.Add(WorkspaceDialog.Band(WorkspaceDialog.Heading("Workspace settings", "Settings", "Adjust the appearance and behavior of your focus workspace."), Dock.Top));
@@ -285,6 +288,9 @@ internal sealed class WorkspacePreferencesWindow : Window
                 return;
             var value = Read();
             picker.Synchronize(value);
+            contrastSummary.Text = value.MinimumTextContrast > 0 ?
+                $"{value.PalettePhase} · minimum base contrast {value.MinimumTextContrast:0.00}:1 (required 4.5:1)" :
+                "Contrast unavailable until all text and surface colors are valid.";
             comfortLabel.Text = "Strength: " + (int)comfortStrength.Value + "%";
             tint.IsEnabled = tintChoices.IsEnabled = value.ComfortMode == "Reading tint";
             comfortStrength.IsEnabled = value.ComfortMode != "Off";
@@ -294,10 +300,12 @@ internal sealed class WorkspacePreferencesWindow : Window
                 return;
             }
             status.Text = SystemParameters.HighContrast ? "High contrast is active; the actual workspace uses system colors." :
-                value.PaletteAppearance + " palette · " + (value.UsesLightControls ? "Light Fluent controls on Save." : "Dark Fluent controls on Save.");
+                value.PalettePhase + " palette · " + (value.UsesLightControls ? "Light Fluent controls on Save." : "Dark Fluent controls on Save.");
             var displayed = value.ComfortPalette(out int actualStrength);
             comfortResult.Text = SystemParameters.HighContrast ? "High contrast: adjustment suspended in the live workspace." :
                 value.ComfortMode == "Off" ? "Visual comfort off." : $"Effective strength: {actualStrength}% (requested {value.ComfortStrength}%).";
+            if (value.ComfortMode != "Off" && !SystemParameters.HighContrast)
+                contrastSummary.Text += $" · adjusted {displayed.MinimumTextContrast:0.00}:1";
             if (!SystemParameters.HighContrast)
                 value = displayed;
             var typography = value.EffectiveTypography;

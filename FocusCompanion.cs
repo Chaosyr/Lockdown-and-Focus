@@ -707,6 +707,18 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Rainy graphite dusk", "Twilight neutral", Default with { Background = "#565E66", Toolbar = "#495159", Selection = "#40474F", TextColor = "#FFFFFF", Accent = "#D8EBFF", Separator = "#858D95", Typography = new WorkspaceTypography("Atkinson Hyperlegible", "Manrope", "Commit Mono", "Atkinson Hyperlegible", "Commit Mono") }),
             ("Burnished walnut dusk", "Twilight warm", Default with { Background = "#695745", Toolbar = "#5C4A3A", Selection = "#504133", TextColor = "#FFFFFF", Accent = "#FFE2BB", Separator = "#92816E", Typography = new WorkspaceTypography("Corbel", "Marcellus", "Courier New", "Marcellus", "Courier New") }),
             ("Heather evening desk", "Twilight violet & rose", Default with { Background = "#625470", Toolbar = "#554961", Selection = "#493F54", TextColor = "#FFFFFF", Accent = "#F1DDFF", Separator = "#91839D", Typography = new WorkspaceTypography("Outfit", "Alegreya", "Ubuntu Mono", "Alegreya", "Ubuntu Mono") }),
+            ("Opaline sketchbook", "Light neutral", Default with { Background = "#F9F8F1", Toolbar = "#EEECE2", Selection = "#E2DFD1", TextColor = "#292D33", Accent = "#36536A", Separator = "#858782", Typography = new WorkspaceTypography("Segoe UI", "Georgia", "Cascadia Mono", "Bitter", "Consolas") }),
+            ("Mint theorem paper", "Light nature", Default with { Background = "#F4FCF5", Toolbar = "#E4F1E6", Selection = "#D1E6D4", TextColor = "#25382C", Accent = "#315B42", Separator = "#849B8B", Typography = new WorkspaceTypography("Karla", "Alegreya", "Fira Mono", "Alegreya", "Fira Code") }),
+            ("Peach lithograph", "Light warm", Default with { Background = "#FFF6EE", Toolbar = "#F5E5D8", Selection = "#EAD3C0", TextColor = "#382C28", Accent = "#75452A", Separator = "#998271", Typography = new WorkspaceTypography("Cabin", "Fraunces", "Courier Prime", "Lora", "Courier Prime") }),
+            ("Carbon sextant", "Near black", Default with { Background = "#10161B", Toolbar = "#1B252D", Selection = "#2E3B46", TextColor = "#F0F7FF", Accent = "#B5DFFC", Separator = "#627684", Typography = new WorkspaceTypography("Bahnschrift", "Rajdhani", "JetBrains Mono", "Aptos", "JetBrains Mono") }),
+            ("Deep moss codex", "Nature", Default with { Background = "#142720", Toolbar = "#213A30", Selection = "#304A3E", TextColor = "#F4FFF7", Accent = "#C6F0D0", Separator = "#6B8576", Typography = new WorkspaceTypography("Lato", "Bitter", "IBM Plex Mono", "Literata", "IBM Plex Mono") }),
+            ("Claret observatory", "Violet & rose", Default with { Background = "#2A1924", Toolbar = "#392331", Selection = "#4D3445", TextColor = "#FFF1F6", Accent = "#F8C9DF", Separator = "#896A7B", Typography = new WorkspaceTypography("Inter", "Playfair Display", "Iosevka", "Spectral", "Iosevka") }),
+            ("Celadon mist dawn", "Twilight nature", Default with { Background = "#B6C8BD", Toolbar = "#C2D1C8", Selection = "#CDDAD1", TextColor = "#26382F", Accent = "#355747", Separator = "#83958A", Typography = new WorkspaceTypography("Nunito", "Bree Serif", "Source Code Pro", "Merriweather", "Source Code Pro") }),
+            ("Oatmilk atelier dawn", "Twilight warm", Default with { Background = "#D1C1A9", Toolbar = "#DBD0BE", Selection = "#E4D9C9", TextColor = "#382D20", Accent = "#62401D", Separator = "#978C7B", Typography = new WorkspaceTypography("Corbel", "Marcellus", "Courier New", "Georgia", "Courier New") }),
+            ("Glacier lilac dawn", "Twilight violet & rose", Default with { Background = "#C4C2D6", Toolbar = "#D0CDDF", Selection = "#DBDAE7", TextColor = "#343044", Accent = "#4D3C6D", Separator = "#8A879D", Typography = new WorkspaceTypography("Figtree", "Cormorant Garamond", "Victor Mono", "Spectral", "Victor Mono") }),
+            ("Stormglass dusk", "Twilight cool", Default with { Background = "#4C5B70", Toolbar = "#414F62", Selection = "#374354", TextColor = "#FFFFFF", Accent = "#D7ECFF", Separator = "#8494A5", Typography = new WorkspaceTypography("Manrope", "Space Grotesk", "Geist Mono", "Manrope", "Geist Mono") }),
+            ("Olive press dusk", "Twilight nature", Default with { Background = "#566048", Toolbar = "#4A533D", Selection = "#3F4735", TextColor = "#FFFFFF", Accent = "#E7F5CB", Separator = "#869079", Typography = new WorkspaceTypography("Alegreya Sans", "Rockwell", "Monaspace Neon", "Literata", "Monaspace Neon") }),
+            ("Rosewood ink dusk", "Twilight violet & rose", Default with { Background = "#68525D", Toolbar = "#59454F", Selection = "#4D3A44", TextColor = "#FFFFFF", Accent = "#FFE0F0", Separator = "#947F89", Typography = new WorkspaceTypography("Outfit", "Crimson Pro", "Commit Mono", "Alegreya", "Commit Mono") }),
         });
 
     /// <summary>Compares the six palette colors without considering unrelated workspace preferences or hex casing.</summary>
@@ -847,6 +859,25 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
 
     /// <summary>Detailed brightness category independent of the named theme collection.</summary>
     internal string PalettePhase => PaletteAppearance == "Twilight" ? (UsesLightControls ? "Twilight dawn" : "Twilight dusk") : PaletteAppearance;
+
+    /// <summary>Matches a detailed gallery filter while retaining the combined Twilight choice.</summary>
+    internal bool MatchesAppearance(string? filter) => filter is null || filter == PaletteAppearance || filter == PalettePhase;
+
+    /// <summary>Minimum of the six required foreground and surface contrast pairs, or zero for invalid colors.</summary>
+    internal double MinimumTextContrast
+    {
+        get
+        {
+            string[] foregrounds = { TextColor, Accent };
+            string[] surfaces = { Background, Toolbar, Selection };
+            if (foregrounds.Concat(surfaces).Any(color => !IsColor(color))) return 0;
+            return foregrounds.SelectMany(foreground => surfaces.Select(surface =>
+            {
+                double first = Luminance(foreground), second = Luminance(surface);
+                return (Math.Max(first, second) + 0.05) / (Math.Min(first, second) + 0.05);
+            })).Min();
+        }
+    }
 
     /// <summary>Checks normal-sized text contrast on the workspace surfaces.</summary>
     /// <param name="foreground">Text color.</param>

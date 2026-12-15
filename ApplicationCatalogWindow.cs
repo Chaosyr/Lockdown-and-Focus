@@ -21,7 +21,7 @@ internal sealed class ApplicationCatalogWindow : Window
             SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6) };
         header.Children.Add(new Label { Content = "Category", Target = category, Padding = new Thickness(0, 0, 0, 4) });
         header.Children.Add(category);
-        var sort = new ComboBox { ItemsSource = new[] { "Catalogue order", "Name A–Z", "Executable A–Z" },
+        var sort = new ComboBox { ItemsSource = new[] { "Best match", "Name A–Z", "Executable A–Z", "Catalogue order" },
             SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6) };
         header.Children.Add(new Label { Content = "Sort results", Target = sort, Padding = new Thickness(0, 0, 0, 4) });
         header.Children.Add(sort);
@@ -67,13 +67,20 @@ internal sealed class ApplicationCatalogWindow : Window
             {
                 1 => candidates.OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase),
                 2 => candidates.OrderBy(item => item.Executable, StringComparer.OrdinalIgnoreCase),
-                _ => candidates
+                3 => candidates,
+                _ => candidates.OrderBy(item => FocusDashboardTools.CommandRank(item.Name, item.Description, search.Text))
             }).ToArray();
             list.ItemsSource = matches;
             list.SelectedItem = previous is not null && matches.Contains(previous) ? previous : null;
             count.Text = matches.Length == 0 ? "No matches. Change the category or clear the search." : $"{matches.Length} of {ApplicationCatalog.All.Count} catalogue entries";
             Selection();
         }
+        list.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key != System.Windows.Input.Key.Enter || !accept.IsEnabled) return;
+            accept.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, accept));
+            args.Handled = true;
+        };
         list.SelectionChanged += (_, _) => Selection();
         search.TextChanged += (_, _) => Refresh();
         category.SelectionChanged += (_, _) => Refresh();

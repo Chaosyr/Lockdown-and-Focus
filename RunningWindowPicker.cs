@@ -42,6 +42,9 @@ internal sealed class RunningWindowPicker : Window
         identity.Children.Add(executable);
         header.Children.Add(identity);
         var search = WorkspacePicker.Search(header, "Filter window titles or process IDs", list);
+        var sort = new ComboBox { ItemsSource = new[] { "Discovery order", "Title A–Z", "Newest process first", "Process ID" }, SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6) };
+        header.Children.Add(new Label { Content = "Sort windows", Target = sort, Padding = new Thickness(0, 0, 0, 4) });
+        header.Children.Add(sort);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
         header.Children.Add(status);
         var tools = new WrapPanel();
@@ -80,7 +83,14 @@ internal sealed class RunningWindowPicker : Window
         {
             var selected = list.SelectedItems.Cast<Choice>().Select(choice => (choice.Entry.Id, choice.Entry.StartTime, choice.Entry.Handle)).ToHashSet();
             string query = search.Text.Trim();
-            var visible = candidates.Where(choice => FocusCompanion.ResourceSearchMatches(choice.Title + " " + choice.Detail, query)).ToArray();
+            var matches = candidates.Where(choice => FocusCompanion.ResourceSearchMatches(choice.Title + " " + choice.Detail, query));
+            var visible = (sort.SelectedIndex switch
+            {
+                1 => matches.OrderBy(choice => choice.Title, StringComparer.OrdinalIgnoreCase),
+                2 => matches.OrderByDescending(choice => choice.Entry.StartTime),
+                3 => matches.OrderBy(choice => choice.Entry.Id),
+                _ => matches
+            }).ToArray();
             updating = true;
             try
             {
@@ -108,6 +118,7 @@ internal sealed class RunningWindowPicker : Window
         }
         list.SelectionChanged += (_, _) => { if (!updating) Update(); };
         search.TextChanged += (_, _) => Filter();
+        sort.SelectionChanged += (_, _) => Filter();
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         root.Children.Add(WorkspaceDialog.Surface(list, 4));

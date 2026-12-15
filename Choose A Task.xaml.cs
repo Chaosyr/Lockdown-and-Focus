@@ -28,6 +28,14 @@ public partial class Choose_A_Task : UserControl
         SelectCurrentButton.Visibility = activeTaskName is null ? Visibility.Collapsed : Visibility.Visible;
         updating = false;
         UpdatePreview();
+        TaskList.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key == Key.Up && TaskList.SelectedIndex == 0)
+            {
+                TaskSearch.Focus();
+                args.Handled = true;
+            }
+        };
     }
 
     /// <summary>Preserves a visible selection but never substitutes a different task after filtering.</summary>
@@ -56,6 +64,12 @@ public partial class Choose_A_Task : UserControl
     /// <summary>Enter moves to the result list; it never starts a session from the search box.</summary>
     private void Search_KeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Escape && TaskSearch.Text.Length > 0)
+        {
+            TaskSearch.Clear();
+            e.Handled = true;
+            return;
+        }
         if (e.Key != Key.Enter && e.Key != Key.Down) return;
         if (TaskList.Items.Count > 0)
         {
