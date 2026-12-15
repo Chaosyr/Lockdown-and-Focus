@@ -32,6 +32,14 @@ internal sealed class WorkspacePalettePicker : StackPanel
     /// <summary>Independent appearance filter, derived from actual palette colors.</summary>
     private readonly ComboBox appearance = new();
     private readonly ComboBox order = new();
+    private readonly ComboBox contrastFilter = new() { ItemsSource = new[] { "All qualified contrast", "5:1 or higher", "7:1 or higher", "10:1 or higher" }, SelectedIndex = 0 };
+    private readonly CheckBox installedOnly = new() { Content = "Only themes with all fonts installed", Margin = new Thickness(0, 0, 0, 8) };
+    private readonly TextBlock filterSummary = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock feedback = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly Button firstPage = new() { Content = "First", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+    private readonly Button finalPage = new() { Content = "Last", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+    private readonly Dictionary<string, bool> fontAvailability = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, double> contrastByName = WorkspacePreferences.Palettes.ToDictionary(item => item.Name, item => item.Colors.MinimumTextContrast, StringComparer.Ordinal);
     private readonly ComboBox jump = new() { MinWidth = 100, Margin = new Thickness(0, 0, 8, 4) };
     private bool updatingFilters, updatingPages;
     private readonly System.Windows.Threading.DispatcherTimer searchDelay = new() { Interval = TimeSpan.FromMilliseconds(160) };
@@ -62,7 +70,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
         try { favorites.UnionWith(favoritesStore.LoadThemeFavorites()); }
         catch (Exception exception) { current.ToolTip = "Could not load favorites: " + exception.Message; }
         var filters = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-        categories.ItemsSource = new[] { "All categories" }.Concat(WorkspacePreferences.Palettes.Select(palette => palette.Category).Distinct()).ToArray();
+        categories.ItemsSource = new[] { "All categories" }.Concat(WorkspacePreferences.Palettes.Select(palette => palette.Category).Distinct().OrderBy(category => category, StringComparer.OrdinalIgnoreCase)).ToArray();
         categories.SelectedIndex = 0;
         categories.MinWidth = 116;
         categories.Margin = new Thickness(8, 0, 0, 0);
@@ -70,29 +78,38 @@ internal sealed class WorkspacePalettePicker : StackPanel
         System.Windows.Automation.AutomationProperties.SetName(categories, "Theme category");
         DockPanel.SetDock(categories, Dock.Right);
         filters.Children.Add(categories);
-        search.ToolTip = "Search local theme names or categories.";
+        search.ToolTip = "Search names, collections, font families, appearance phases or hex colors.";
         System.Windows.Automation.AutomationProperties.SetName(search, "Search themes");
         filters.Children.Add(search);
-        Children.Add(new TextBlock { Text = "Search themes / category", Margin = new Thickness(0, 0, 0, 4) });
+        Children.Add(new TextBlock { Text = "Search names, collections, fonts or colors", Margin = new Thickness(0, 0, 0, 4) });
         Children.Add(filters);
-        appearance.ItemsSource = new[] { "All appearances", "Light", "Twilight", "Dark", "Twilight dawn", "Twilight dusk" };
+        appearance.ItemsSource = new[] { "All appearances" }.Concat(WorkspacePreferences.Palettes.Select(item => item.Colors.PaletteAppearance).Distinct().OrderBy(value => value, StringComparer.Ordinal)).Concat(WorkspacePreferences.Palettes.Select(item => item.Colors.PalettePhase).Distinct().OrderBy(value => value, StringComparer.Ordinal)).Distinct().ToArray();
         appearance.SelectedIndex = 0;
         appearance.Margin = new Thickness(0, 0, 0, 8);
         appearance.ToolTip = "Filter by palette brightness. Twilight includes both native control polarities.";
         Children.Add(new Label { Content = "Appearance", Target = appearance, Padding = new Thickness(0, 0, 0, 4) });
         Children.Add(appearance);
         var counts = WorkspacePreferences.Palettes.GroupBy(item => item.Colors.PalettePhase).ToDictionary(group => group.Key, group => group.Count());
-        Children.Add(new TextBlock { Text = string.Join(" · ", new[] { "Light", "Dark", "Twilight dawn", "Twilight dusk" }.Select(phase => $"{phase}: {counts.GetValueOrDefault(phase)}")), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
-        order.ItemsSource = new[] { "Catalogue order", "Name A–Z", "Darkest first", "Lightest first", "Highest contrast first", "Newest first" };
+        Children.Add(new TextBlock { Text = string.Join(" · ", counts.OrderBy(item => item.Key, StringComparer.Ordinal).Select(item => $"{item.Key}: {item.Value}")), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+        order.ItemsSource = new[] { "Catalogue order", "Name A–Z", "Darkest first", "Lightest first", "Highest contrast first", "Newest first", "Favorites first", "Heading font A–Z" };
         order.SelectedIndex = 0;
         order.Margin = new Thickness(0, 0, 0, 8);
         Children.Add(new Label { Content = "Sort themes", Target = order, Padding = new Thickness(0, 0, 0, 4) });
         Children.Add(order);
+        Children.Add(new Label { Content = "Minimum text contrast", Target = contrastFilter });
+        Children.Add(contrastFilter);
+        Children.Add(installedOnly);
+        var clearSearch = new Button { Content = "Clear search only", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        WorkspaceIcons.SetGlyph(clearSearch, "Close");
+        clearSearch.Click += (_, _) => { search.Clear(); Filter(); search.Focus(); };
+        search.TextChanged += (_, _) => clearSearch.IsEnabled = search.Text.Length > 0;
+        clearSearch.IsEnabled = false;
         var clear = new Button { Content = "Clear filters", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
         WorkspaceIcons.SetGlyph(clear, "Refresh");
         clear.Click += (_, _) => ResetFilters();
         var filterActions = new WrapPanel();
         filterActions.Children.Add(clear);
+        filterActions.Children.Add(clearSearch);
         WorkspaceIcons.SetGlyph(locate, "Search");
         locate.Click += (_, _) => LocateCurrent();
         filterActions.Children.Add(locate);
@@ -113,9 +130,17 @@ internal sealed class WorkspacePalettePicker : StackPanel
         results.Margin = new Thickness(0, 0, 0, 8);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(results, System.Windows.Automation.AutomationLiveSetting.Polite);
         Children.Add(results);
+        Children.Add(filterSummary);
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
+        Children.Add(feedback);
         var paging = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
         WorkspaceIcons.SetGlyph(previousPage, "Back");
         WorkspaceIcons.SetGlyph(nextPage, "Forward");
+        WorkspaceIcons.SetGlyph(firstPage, "Back");
+        WorkspaceIcons.SetGlyph(finalPage, "Forward");
+        firstPage.Click += (_, _) => { page = 0; RenderPage(); FocusFirstCard(); };
+        finalPage.Click += (_, _) => { page = WorkspacePreferences.ThemePageFor(filtered.Length - 1); RenderPage(); FocusFirstCard(); };
+        paging.Children.Add(firstPage);
         paging.Children.Add(previousPage);
         paging.Children.Add(pageLabel);
         paging.Children.Add(jump);
@@ -127,6 +152,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
             RenderPage();
         };
         paging.Children.Add(nextPage);
+        paging.Children.Add(finalPage);
         previousPage.Click += (_, _) => { page--; RenderPage(); };
         nextPage.Click += (_, _) => { page++; RenderPage(); };
         Children.Add(paging);
@@ -176,6 +202,9 @@ internal sealed class WorkspacePalettePicker : StackPanel
         categories.SelectionChanged += (_, _) => Filter();
         appearance.SelectionChanged += (_, _) => Filter();
         order.SelectionChanged += (_, _) => Filter();
+        contrastFilter.SelectionChanged += (_, _) => Filter();
+        installedOnly.Checked += (_, _) => Filter();
+        installedOnly.Unchecked += (_, _) => Filter();
         Filter();
     }
 
@@ -214,7 +243,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
         foreach (var card in cards)
         {
             bool selected = string.Equals(currentName, card.Name, StringComparison.Ordinal);
-            card.Marker.Text = (selected ? "Selected" : card.Category) + (favorites.Contains(card.Name) ? " · Favorite" : "");
+            card.Marker.Text = (selected ? "Selected · " + card.Category : card.Category) + (favorites.Contains(card.Name) ? " · Favorite" : "");
             card.Marker.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
             System.Windows.Automation.AutomationProperties.SetHelpText(card.Button, selected ? "Selected draft palette" : card.Category + " palette");
         }
@@ -255,10 +284,10 @@ internal sealed class WorkspacePalettePicker : StackPanel
             favorites.UnionWith(draft);
             if (currentDraft is { } value)
                 Synchronize(value);
-            if (favoritesOnly.IsChecked == true) Filter();
+            if (favoritesOnly.IsChecked == true || order.SelectedIndex == 6) Filter(preservePage: true);
             else UpdateMarkers();
         }
-        catch (Exception exception) { current.ToolTip = "Could not save favorites: " + exception.Message; }
+        catch (Exception exception) { feedback.Text = "Could not save favorites: " + exception.Message; }
     }
 
     /// <summary>Clears all filters as one operation instead of rebuilding several pages in sequence.</summary>
@@ -273,6 +302,8 @@ internal sealed class WorkspacePalettePicker : StackPanel
             appearance.SelectedIndex = 0;
             favoritesOnly.IsChecked = false;
             order.SelectedIndex = 0;
+            contrastFilter.SelectedIndex = 0;
+            installedOnly.IsChecked = false;
         }
         finally { updatingFilters = false; }
         Filter();
@@ -285,23 +316,48 @@ internal sealed class WorkspacePalettePicker : StackPanel
         searchDelay.Stop();
         string? category = categories.SelectedIndex > 0 ? categories.SelectedItem as string : null;
         string? appearanceFilter = appearance.SelectedIndex > 0 ? appearance.SelectedItem as string : null;
+        double minimum = contrastFilter.SelectedIndex switch { 1 => 5, 2 => 7, 3 => 10, _ => 4.5 };
+        string query = search.Text;
         var matches = WorkspacePreferences.Palettes.Where(palette =>
-            WorkspacePreferences.PaletteVisible(palette.Name, palette.Category, category, search.Text) &&
-            palette.Colors.MatchesAppearance(appearanceFilter) &&
-            (favoritesOnly.IsChecked != true || favorites.Contains(palette.Name)));
+            (category is null || string.Equals(category, palette.Category, StringComparison.OrdinalIgnoreCase)) &&
+            palette.Colors.MatchesAppearance(appearanceFilter) && contrastByName[palette.Name] >= minimum &&
+            (favoritesOnly.IsChecked != true || favorites.Contains(palette.Name)) &&
+            (installedOnly.IsChecked != true || AllFontsInstalled(palette.Colors.Typography)) &&
+            (string.IsNullOrWhiteSpace(query) || FocusCompanion.ResourceSearchMatches(SearchableTheme(palette.Name, palette.Category, palette.Colors), query)));
         var next = (order.SelectedIndex switch
         {
             1 => matches.OrderBy(palette => palette.Name, StringComparer.OrdinalIgnoreCase),
             2 => matches.OrderBy(palette => palette.Colors.PaletteBrightness).ThenBy(palette => palette.Name, StringComparer.OrdinalIgnoreCase),
             3 => matches.OrderByDescending(palette => palette.Colors.PaletteBrightness).ThenBy(palette => palette.Name, StringComparer.OrdinalIgnoreCase),
-            4 => matches.OrderByDescending(palette => palette.Colors.MinimumTextContrast).ThenBy(palette => palette.Name, StringComparer.OrdinalIgnoreCase),
+            4 => matches.OrderByDescending(palette => contrastByName[palette.Name]).ThenBy(palette => palette.Name, StringComparer.OrdinalIgnoreCase),
             5 => matches.Reverse(),
+            6 => matches.OrderByDescending(palette => favorites.Contains(palette.Name)).ThenBy(palette => palette.Name, StringComparer.OrdinalIgnoreCase),
+            7 => matches.OrderBy(palette => palette.Colors.Typography.Heading, StringComparer.OrdinalIgnoreCase).ThenBy(palette => palette.Name, StringComparer.OrdinalIgnoreCase),
             _ => matches
         }).ToArray();
-        if (preservePage && filtered.SequenceEqual(next)) return;
+        filterSummary.Text = next.Length == 0 ? "No matching phases." : string.Join(" · ", next.GroupBy(item => item.Colors.PalettePhase).OrderBy(group => group.Key, StringComparer.Ordinal).Select(group => $"{group.Key}: {group.Count()}"));
+        if (filtered.SequenceEqual(next) && (cards.Count > 0 || results.Text.Length > 0)) { UpdateMarkers(); return; }
         filtered = next;
         if (!preservePage) page = 0;
         RenderPage();
+    }
+
+    /// <summary>Searches all theme identity, typography and color roles.</summary>
+    private static string SearchableTheme(string name, string category, WorkspacePreferences colors) =>
+        string.Join(" ", name, category, colors.PalettePhase, colors.PaletteAppearance, colors.Typography.Interface,
+            colors.Typography.Heading, colors.Typography.Source, colors.Typography.Prose, colors.Typography.Code,
+            colors.Background, colors.Toolbar, colors.Selection, colors.TextColor, colors.Accent, colors.Separator);
+
+    /// <summary>Resolves installed font status once per distinct family during the gallery lifetime.</summary>
+    private bool AllFontsInstalled(WorkspaceTypography typography)
+    {
+        foreach (string family in new[] { typography.Interface, typography.Heading, typography.Source, typography.Prose, typography.Code })
+        {
+            if (!fontAvailability.TryGetValue(family, out bool installed))
+                fontAvailability[family] = installed = WorkspaceFonts.IsInstalled(family);
+            if (!installed) return false;
+        }
+        return true;
     }
 
     /// <summary>Previews a filtered palette without saving preferences or changing filters.</summary>
@@ -339,15 +395,17 @@ internal sealed class WorkspacePalettePicker : StackPanel
                 WorkspacePicker.MenuAction(menu, "Preview this theme", () => PaletteChosen?.Invoke(palette.Colors), glyph: "Appearance");
                 WorkspacePicker.MenuAction(menu, favorites.Contains(palette.Name) ? "Remove from favorites" : "Add to favorites", () => ToggleFavorite(palette.Name), glyph: "Check");
                 menu.Items.Add(new Separator());
-                WorkspacePicker.MenuAction(menu, "Copy theme name", () => WorkspacePicker.CopyText(palette.Name, message => results.Text = message), glyph: "Copy");
+                WorkspacePicker.MenuAction(menu, "Copy typography roles", () => WorkspacePicker.CopyText($"Interface: {palette.Colors.Typography.Interface}\nHeading: {palette.Colors.Typography.Heading}\nSource: {palette.Colors.Typography.Source}\nProse: {palette.Colors.Typography.Prose}\nCode: {palette.Colors.Typography.Code}", message => feedback.Text = message), glyph: "Copy");
+                WorkspacePicker.MenuAction(menu, "Browse this collection", () => { categories.SelectedItem = palette.Category; }, glyph: "Search");
+                WorkspacePicker.MenuAction(menu, "Copy theme name", () => WorkspacePicker.CopyText(palette.Name, message => feedback.Text = message), glyph: "Copy");
                 WorkspacePicker.MenuAction(menu, "Copy palette colors", () =>
-                    WorkspacePicker.CopyText($"Background: {palette.Colors.Background}\\nToolbar: {palette.Colors.Toolbar}\\nSelection: {palette.Colors.Selection}\\nText: {palette.Colors.TextColor}\\nAccent: {palette.Colors.Accent}\\nSeparator: {palette.Colors.Separator}".Replace("\\n", Environment.NewLine), message => results.Text = message), glyph: "Copy");
+                    WorkspacePicker.CopyText($"Background: {palette.Colors.Background}\\nToolbar: {palette.Colors.Toolbar}\\nSelection: {palette.Colors.Selection}\\nText: {palette.Colors.TextColor}\\nAccent: {palette.Colors.Accent}\\nSeparator: {palette.Colors.Separator}".Replace("\\n", Environment.NewLine), message => feedback.Text = message), glyph: "Copy");
             };
             cards.Add((palette.Name, palette.Category + " · " + palette.Colors.PalettePhase, card, marker));
             gallery.Children.Add(card);
         }
-        bottomPrevious.IsEnabled = previousPage.IsEnabled = page > 0;
-        bottomNext.IsEnabled = nextPage.IsEnabled = page < lastPage;
+        firstPage.IsEnabled = bottomPrevious.IsEnabled = previousPage.IsEnabled = page > 0;
+        finalPage.IsEnabled = bottomNext.IsEnabled = nextPage.IsEnabled = page < lastPage;
         bottomPageLabel.Text = pageLabel.Text = filtered.Length == 0 ? "No pages" : $"Page {page + 1} of {lastPage + 1}";
         updatingPages = true;
         try

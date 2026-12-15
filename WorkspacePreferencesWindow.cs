@@ -367,6 +367,7 @@ internal sealed class WorkspacePreferencesWindow : Window
                 return;
             previewDelay.Stop();
             var value = Read();
+            bool namedDraft = value.PaletteName() is not null;
             picker.Synchronize(value);
             double minimumContrast = value.MinimumTextContrast;
             contrastSummary.Text = minimumContrast > 0 ?
@@ -394,7 +395,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             var typography = value.EffectiveTypography;
             themeFontSummary.Text = "Theme: " + value.Typography.Interface + " / " + value.Typography.Heading + " / " + value.Typography.Source + " / " + value.Typography.Prose + " / " + value.Typography.Code +
                 "\nEffective: " + typography.Interface + " / " + typography.Heading + " / " + typography.Source + " / " + typography.Prose + " / " + typography.Code;
-            adoptPresetFonts.IsEnabled = value.PaletteName() is not null;
+            adoptPresetFonts.IsEnabled = namedDraft;
             var missing = new[] { typography.Interface, typography.Heading, typography.Source, typography.Prose, typography.Code }
                 .Distinct().Where(name => !WorkspaceFonts.IsInstalled(name)).ToArray();
             if (missing.Length > 0)
@@ -513,6 +514,7 @@ internal sealed class WorkspacePreferencesWindow : Window
                 if (palette is not { IsValid: true })
                     throw new FormatException("Invalid palette or insufficient contrast.");
                 SetTheme(palette.Apply(Read()));
+                status.Text += " Imported into draft only. Save to apply.";
             }
             catch (Exception exception) { status.Text = "Could not import palette: " + exception.Message; }
         };
@@ -530,7 +532,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             var file = new Microsoft.Win32.SaveFileDialog { Filter = "Palette JSON (*.json)|*.json", FileName = "WorkspacePalette.json", OverwritePrompt = true };
             if (file.ShowDialog(this) != true)
                 return;
-            try { System.IO.File.WriteAllText(file.FileName, System.Text.Json.JsonSerializer.Serialize(palette)); status.Text = "Palette exported."; }
+            try { System.IO.File.WriteAllText(file.FileName, System.Text.Json.JsonSerializer.Serialize(palette, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })); status.Text = "Palette exported."; }
             catch (Exception exception) { status.Text = "Could not export palette: " + exception.Message; }
         };
         revertColors.Click += (sender, args) => SetColors(current);
