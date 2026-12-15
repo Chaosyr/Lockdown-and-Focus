@@ -612,7 +612,7 @@ public partial class MainWindow
         RefreshMixes();
         mixPanel.Children.Add(new Label { Content = "Factory or saved soundscape", Target = mixes });
         mixPanel.Children.Add(mixes);
-        var name = new TextBox { MaxLength = 80 };
+        var name = new TextBox { TextWrapping = TextWrapping.Wrap, MaxHeight = 120, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         var mixActions = new WrapPanel();
         mixPanel.Children.Add(mixActions);
         var customPanel = new StackPanel();

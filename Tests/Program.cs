@@ -7,6 +7,14 @@ static void Check(bool condition, string name)
     Console.WriteLine("PASS: " + name);
 }
 
+var unrestrictedPlan = new string('x', 20000);
+var unrestrictedSteps = FocusCompanion.ParseSteps(string.Join("\n", Enumerable.Range(0, 501).Select(index => $"Step {index}")));
+Check(FocusCompanion.ValidSessionPlan(unrestrictedPlan, unrestrictedPlan) &&
+    !FocusCompanion.ValidSessionPlan("", unrestrictedPlan) &&
+    unrestrictedSteps.Length == 501 && unrestrictedSteps[^1].Text == "Step 500", "long session plans and complete checklist parsing");
+Check(new FocusTaskCheckpoint(FocusProgress.Empty, unrestrictedSteps, "") { DefinitionOfDone = unrestrictedPlan }.IsValid &&
+    new FocusPreset(unrestrictedPlan, 0, 0, 0, 5).IsValid, "long checkpoint and preset validation");
+Check(new RetainedWorkspaceTab("web", unrestrictedPlan, "https://example.com/", true) { DisplayName = unrestrictedPlan }.IsValid, "long retained tab names");
 Check(FocusDashboardTools.Matches(2, 2, 1, true, true, false, true, false, "Web popup") &&
     !FocusDashboardTools.Matches(2, 1, 1, true, true, false, true, false, "Web popup") &&
     !FocusDashboardTools.Matches(2, 2, 2, true, true, false, true, false, "Web popup"), "dashboard independent resource filters");
@@ -453,6 +461,10 @@ try
     store.SaveNotebookLayout(orientedLayout);
     Check(store.LoadNotebookLayout() == orientedLayout && NotebookLayoutMath.DragWidth(340, 400, 500, 1600, true) == 440,
         "left dock and side-by-side layout persistence");
+    store.SaveTemplate("Long input regression", unrestrictedSteps);
+    Check(store.LoadTemplate("Long input regression").SequenceEqual(unrestrictedSteps), "long checklist template round trip");
+    store.SaveHandoff("Long input regression", unrestrictedPlan);
+    Check(store.LoadHandoff("Long input regression")?.Text == unrestrictedPlan, "long resume note round trip");
     store.SaveTemplate("Read", new[] { new FocusStep("Chapter 1", true) });
     Check(store.LoadTemplate("read").Single() == new FocusStep("Chapter 1", false), "reusable template resets checks");
     var record = new FocusSessionRecord(Guid.NewGuid(), "Read", DateTimeOffset.Now, DateTimeOffset.Now, 60, 5, 1, "pages", 3, 1, 2, 1, "Ended session");

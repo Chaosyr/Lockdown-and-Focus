@@ -55,6 +55,7 @@ Test these first using disposable work and a harmless app.
 
 ## 4. Focus aids, persistence and history
 
+- [ ] Long-input regression: paste 20,000 characters into intention, stopping point, next action and resume note; save, reopen and compare the accepted text. Add and load 501 checklist lines; verify the final entry, ordering, ticks, reset, cancellation and template persistence. Verify input remains above the draft, focus returns after adding, long editors scroll, and Save/Cancel remain reachable at narrow widths and high DPI. Check long tab and soundscape names, and more than 512 website profiles. Record timings for opening, adding and loading a large checklist; no fixed elapsed-time claim.
 - [ ] Goal validation, zero target, overcompletion, count boundaries (0–1,000,000), +1/+5/−1 and reset count. Goal and checklist indicators independent. Objective edit/cancel/clear, first unchecked fallback; no unrelated reminder changes.
 - [ ] Add/remove/check/undo steps, duplicates, first/middle/last order with arrows and drag grips, boundary/no-op/outside/cancelled drop, keyboard focus. Save checkpoint retains exact order and ticks; Cancel preserves original.
 - [ ] Save and explicitly load reusable unchecked template, empty template, explicitly empty retained checklist not resurrected. Reset all ticks and Clear parking lot affect draft until Save.

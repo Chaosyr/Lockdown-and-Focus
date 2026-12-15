@@ -228,7 +228,7 @@ internal sealed class NotebookSpellingWorker : IDisposable
                     {
                         try
                         {
-                            var replacements = primary.GetSpellingError(next)?.Suggestions.Take(8).ToArray() ?? Array.Empty<string>();
+                            var replacements = primary.GetSpellingError(next)?.Suggestions.ToArray() ?? Array.Empty<string>();
                             suggestions.Add(new Suggestion(start + next, length, word, replacements));
                         }
                         catch (Exception exception) { System.Diagnostics.Debug.WriteLine(exception.Message); }

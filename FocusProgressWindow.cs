@@ -114,6 +114,12 @@ internal sealed class FocusProgressWindow : Window
         panel.Children.Add(barLabel);
         UpdateGoalDisplay();
         var next = Field("Next action / if distracted, I will…", current.NextAction);
+        next.AcceptsReturn = true;
+        next.TextWrapping = TextWrapping.Wrap;
+        next.MinHeight = 64;
+        next.MaxHeight = 200;
+        next.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+        next.UndoLimit = -1;
         var intervals = new[] { 0, 15, 25, 45, 60 };
         var reminders = new ComboBox { ItemsSource = intervals.Select(value => value == 0 ? "Off" : value + " minutes").ToArray(), SelectedIndex = Array.IndexOf(intervals, current.CheckInMinutes), Margin = new Thickness(0, 0, 0, 8) };
         panel.Children.Add(new Label { Content = "Gentle check-in reminder", Target = reminders });
@@ -123,7 +129,6 @@ internal sealed class FocusProgressWindow : Window
         checklist.Children.Add(WorkspaceDialog.Heading("Checklist steps", "Check"));
         checklist.Children.Add(new TextBlock { Text = "Steps, order and ticks are retained for this task when you save the checkpoint. Drag a grip above or below another step, or use the arrows.", TextWrapping = TextWrapping.Wrap });
         var steps = new StackPanel { Margin = new Thickness(0, 8, 0, 8) };
-        checklist.Children.Add(steps);
         var orderingButtons = new Dictionary<DockPanel, (Button Up, Button Down)>();
         void UpdateOrdering()
         {
@@ -179,13 +184,13 @@ internal sealed class FocusProgressWindow : Window
             orderingButtons.Add(row, (up, down));
             steps.Children.Add(row);
             EditorRowDrag.Attach(steps, row, "Drag to reorder: " + step.Text, UpdateOrdering);
-            UpdateOrdering();
         }
         FocusStep[] ReadSteps() => steps.Children.OfType<DockPanel>().Select(row => row.Children.OfType<CheckBox>().Single())
             .Select(check => new FocusStep(((TextBlock)check.Content).Text, check.IsChecked == true)).ToArray();
         foreach (var step in companion.Steps)
             AddStep(step);
-        var entry = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 56, MaxLength = 12000 };
+        UpdateOrdering();
+        var entry = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 56, MaxHeight = 180, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, UndoLimit = -1 };
         var entryStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(entryStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         checklist.Children.Add(new Label { Content = "Add steps (one per line)", Target = entry });
@@ -194,21 +199,19 @@ internal sealed class FocusProgressWindow : Window
         WorkspaceIcons.SetGlyph(add, "Add");
         add.Click += (_, _) =>
         {
-            string[] lines = entry.Text.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0).ToArray();
-            if (lines.Length == 0) { entryStatus.Text = "Enter at least one nonempty step."; entry.Focus(); return; }
-            int remaining = Math.Max(0, 200 - steps.Children.Count);
-            if (lines.Length > remaining)
-            {
-                entryStatus.Text = $"Only {remaining} more steps fit in this checklist. No text was discarded; shorten the draft or remove existing steps.";
-                entry.Focus();
-                return;
-            }
-            foreach (var step in FocusCompanion.ParseSteps(entry.Text)) AddStep(step);
+            FocusStep[] added = FocusCompanion.ParseSteps(entry.Text);
+            if (added.Length == 0) { entryStatus.Text = "Enter at least one nonempty step."; entry.Focus(); return; }
+            foreach (var step in added)
+                AddStep(step);
+            UpdateOrdering();
             entry.Clear();
-            entryStatus.Text = $"Added {lines.Length} step(s) to the draft.";
+            entryStatus.Text = $"Added {added.Length:N0} step(s) · {steps.Children.Count:N0} in draft.";
+            entry.Focus();
         };
         checklist.Children.Add(add);
         checklist.Children.Add(entryStatus);
+        checklist.Children.Add(WorkspaceDialog.Heading("Draft steps", "Check"));
+        checklist.Children.Add(steps);
         var reset = new Button { Content = "Reset all ticks", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 0, 4) };
         WorkspaceIcons.SetGlyph(reset, "Undo");
         reset.Click += (_, _) =>
@@ -239,6 +242,7 @@ internal sealed class FocusProgressWindow : Window
                 orderingButtons.Clear();
                 foreach (var step in saved)
                     AddStep(step);
+                UpdateOrdering();
                 templateStatus.Text = "Template loaded into the draft. Save checkpoint to retain it.";
             }
             catch (Exception exception) { templateStatus.Text = "Could not load template: " + exception.Message; }
@@ -336,10 +340,11 @@ internal sealed class FocusProgressWindow : Window
         var handoffPanel = new StackPanel();
         handoffPanel.Children.Add(WorkspaceDialog.Heading("Resume note", "Note"));
         handoffPanel.Children.Add(new TextBlock { Text = "Save an explicit note for the next time you start this task. This is separate from private parked thoughts.", TextWrapping = TextWrapping.Wrap });
-        var handoffText = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MaxLength = 4000, MinHeight = 90, Margin = new Thickness(0, 8, 0, 8) };
+        var handoffText = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 150, MaxHeight = 360, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, UndoLimit = -1, Margin = new Thickness(0, 8, 0, 8) };
         var handoffStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
         try { handoffText.Text = store.LoadHandoff(task)?.Text ?? ""; }
         catch (Exception exception) { handoffStatus.Text = exception.Message; }
+        handoffPanel.Children.Add(new Label { Content = "Resume note for next session", Target = handoffText });
         handoffPanel.Children.Add(handoffText);
         var useNext = new Button { Content = "Use current next action", Margin = new Thickness(0, 0, 0, 4) };
         WorkspaceIcons.SetGlyph(useNext, "Copy");
@@ -367,10 +372,10 @@ internal sealed class FocusProgressWindow : Window
         var intentionPanel = new StackPanel();
         intentionPanel.Children.Add(WorkspaceDialog.Heading("Intention & stopping point", "Focus"));
         intentionPanel.Children.Add(new TextBlock { Text = "Both are optional. Your intention belongs to this session; your definition of done is retained with the task. Neither is required to leave.", TextWrapping = TextWrapping.Wrap });
-        var intention = new TextBox { Text = companion.Intention, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MaxLength = 4000, MinHeight = 72, MaxHeight = 160, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 4, 0, 12) };
+        var intention = new TextBox { Text = companion.Intention, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 100, MaxHeight = 240, UndoLimit = -1, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 4, 0, 12) };
         intentionPanel.Children.Add(new Label { Content = "Why am I choosing this task now?", Target = intention });
         intentionPanel.Children.Add(intention);
-        var definition = new TextBox { Text = companion.DefinitionOfDone, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MaxLength = 4000, MinHeight = 100, MaxHeight = 200, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 4, 0, 12) };
+        var definition = new TextBox { Text = companion.DefinitionOfDone, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 120, MaxHeight = 280, UndoLimit = -1, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 4, 0, 12) };
         intentionPanel.Children.Add(new Label { Content = "What would be a satisfactory stopping point?", Target = definition });
         intentionPanel.Children.Add(definition);
         intentionPanel.Children.Add(new TextBlock { Text = "Example: Finish the current draft and mark sources for review. Clear either field and save to remove it.", TextWrapping = TextWrapping.Wrap });

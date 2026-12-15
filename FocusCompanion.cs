@@ -35,8 +35,7 @@ internal sealed record FocusCompanion(FocusStep[] Steps, string Parked, int Work
 
     /// <summary>Validates an intention and stopping point.</summary>
     internal static bool ValidSessionPlan(string intention, string stoppingPoint) =>
-        !string.IsNullOrWhiteSpace(intention) && intention.Length <= 4000 &&
-        !string.IsNullOrWhiteSpace(stoppingPoint) && stoppingPoint.Length <= 4000;
+        !string.IsNullOrWhiteSpace(intention) && !string.IsNullOrWhiteSpace(stoppingPoint);
 
     /// <summary>Applies a plan without resetting retained task content.</summary>
     internal FocusCompanion WithSessionPlan(string intention, string stoppingPoint) =>
@@ -124,11 +123,11 @@ internal sealed record FocusCompanion(FocusStep[] Steps, string Parked, int Work
         return this with { Parked = combined };
     }
 
-    /// <summary>Parses one unchecked step per nonempty line, limited to 200 steps.</summary>
+    /// <summary>Parses one unchecked step per nonempty line without imposing a count ceiling.</summary>
     /// <param name="text">Multiline checklist description.</param>
     /// <returns>New unchecked steps.</returns>
     internal static FocusStep[] ParseSteps(string text) => text.Split('\n')
-        .Select(line => line.Trim()).Where(line => line.Length > 0).Take(200)
+        .Select(line => line.Trim()).Where(line => line.Length > 0)
         .Select(line => new FocusStep(line, false)).ToArray();
 }
 
@@ -329,7 +328,7 @@ internal sealed record FocusHistoryTotals(decimal ElapsedSeconds, decimal BreakS
 internal sealed record FocusPreset(string Unit, int Target, int CheckInMinutes, int WorkMinutes, int BreakMinutes)
 {
     /// <summary>Whether the persisted values are supported.</summary>
-    internal bool IsValid => Unit is not null && Unit.Length <= 256 && Target is >= 0 and <= 1000000 &&
+    internal bool IsValid => Unit is not null && Target is >= 0 and <= 1000000 &&
         CheckInMinutes is (0 or 15 or 25 or 45 or 60) && WorkMinutes is (0 or 25 or 45 or 60) && BreakMinutes is (5 or 10 or 15);
 
     /// <summary>Creates fresh progress without inheriting completion counts.</summary>
@@ -1478,6 +1477,18 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Mulberry oak vellum dusk", "Twilight violet & rose", Default with { Background = "#6A4757", Toolbar = "#5B3D4A", Selection = "#4C323D", TextColor = "#FFF4FA", Accent = "#FFDEE9", Separator = "#9E7788", Typography = new WorkspaceTypography("Optima", "Fraunces", "IBM Plex Mono", "Georgia", "IBM Plex Mono") }),
             ("Deep harbor storm dusk", "Twilight cool", Default with { Background = "#385D70", Toolbar = "#2F4F61", Selection = "#27414F", TextColor = "#F3FAFF", Accent = "#C8EDFF", Separator = "#779EAF", Typography = new WorkspaceTypography("Public Sans", "Barlow", "Source Code Pro", "Public Sans", "Source Code Pro") }),
             ("Olive ochre vellum dusk", "Twilight nature", Default with { Background = "#5D6337", Toolbar = "#4F552F", Selection = "#434828", TextColor = "#FAFFE8", Accent = "#E9F5AF", Separator = "#93996C", Typography = new WorkspaceTypography("Tahoma", "Bookman Old Style", "Commit Mono", "Alegreya", "Commit Mono") }),
+            ("Porcelain lemon atelier", "Light warm", Default with { Background = "#FFFBE8", Toolbar = "#F5EBC5", Selection = "#E9D9A6", TextColor = "#302913", Accent = "#59420B", Separator = "#B9A775", Typography = new WorkspaceTypography("Tahoma", "Baskerville", "Cascadia Mono", "Cambria", "Cascadia Mono") }),
+            ("Glacier mint porcelain", "Light nature", Default with { Background = "#EEFFF6", Toolbar = "#D9F5E6", Selection = "#C0E7D4", TextColor = "#153628", Accent = "#21563D", Separator = "#85B7A0", Typography = new WorkspaceTypography("Segoe UI", "Book Antiqua", "Consolas", "Georgia", "Consolas") }),
+            ("Lavender ice archive", "Light violet & rose", Default with { Background = "#F8F3FF", Toolbar = "#EDE2FA", Selection = "#DCCBED", TextColor = "#302442", Accent = "#51346E", Separator = "#AD96C7", Typography = new WorkspaceTypography("Candara", "Palatino Linotype", "Courier New", "Constantia", "Courier New") }),
+            ("Obsidian teal inkwell", "Near black", Default with { Background = "#091E20", Toolbar = "#061719", Selection = "#173438", TextColor = "#ECFFFC", Accent = "#A3EBDD", Separator = "#537F7C", Typography = new WorkspaceTypography("Verdana", "Cambria", "Cascadia Code", "Calibri", "Cascadia Code") }),
+            ("Midnight aubergine press", "Violet & rose", Default with { Background = "#211128", Toolbar = "#170C1D", Selection = "#38243F", TextColor = "#FFF4FF", Accent = "#F2C6FF", Separator = "#896697", Typography = new WorkspaceTypography("Trebuchet MS", "Garamond", "Consolas", "Georgia", "Consolas") }),
+            ("Blackened copper archive", "Warm", Default with { Background = "#26160D", Toolbar = "#1C1009", Selection = "#3D291B", TextColor = "#FFF3E8", Accent = "#FFD4AD", Separator = "#9A7050", Typography = new WorkspaceTypography("Aptos", "Rockwell", "Courier New", "Cambria", "Courier New") }),
+            ("Muted terracotta dawn", "Twilight warm", Default with { Background = "#C99783", Toolbar = "#DFB5A3", Selection = "#EFD0C2", TextColor = "#352019", Accent = "#502D21", Separator = "#A87764", Typography = new WorkspaceTypography("Corbel", "Georgia", "Cascadia Mono", "Constantia", "Cascadia Mono") }),
+            ("Rainwashed periwinkle dawn", "Twilight cool", Default with { Background = "#A3ADCE", Toolbar = "#BCC7DF", Selection = "#D3DCEF", TextColor = "#202940", Accent = "#293D64", Separator = "#7885AB", Typography = new WorkspaceTypography("Calibri", "Palatino Linotype", "Consolas", "Cambria", "Consolas") }),
+            ("Sage limestone dawn", "Twilight nature", Default with { Background = "#ADB89A", Toolbar = "#C4CDB5", Selection = "#DEE4D1", TextColor = "#27321B", Accent = "#374723", Separator = "#879675", Typography = new WorkspaceTypography("Tahoma", "Book Antiqua", "Courier New", "Georgia", "Courier New") }),
+            ("Cobalt velvet dusk", "Twilight cool", Default with { Background = "#42537D", Toolbar = "#38466A", Selection = "#2C3757", TextColor = "#F4F7FF", Accent = "#D7E4FF", Separator = "#7E91B9", Typography = new WorkspaceTypography("Verdana", "Cambria", "Cascadia Code", "Constantia", "Cascadia Code") }),
+            ("Madder velvet dusk", "Twilight violet & rose", Default with { Background = "#754653", Toolbar = "#643B47", Selection = "#51303A", TextColor = "#FFF4F6", Accent = "#FFDCE5", Separator = "#A97986", Typography = new WorkspaceTypography("Candara", "Garamond", "Consolas", "Georgia", "Consolas") }),
+            ("Forest bronze dusk", "Twilight nature", Default with { Background = "#4F633D", Toolbar = "#425433", Selection = "#36452A", TextColor = "#F5FFEA", Accent = "#DDF2B9", Separator = "#83966F", Typography = new WorkspaceTypography("Trebuchet MS", "Rockwell", "Courier New", "Cambria", "Courier New") }),
         });
 
     /// <summary>Compares the six palette colors without considering unrelated workspace preferences or hex casing.</summary>
@@ -1819,7 +1830,7 @@ internal sealed record FocusTaskCheckpoint(FocusProgress Progress, FocusStep[] S
     internal bool IsValid => Progress is not null && Progress.Unit is not null && Progress.NextAction is not null &&
         Progress.Target is >= 0 and <= 1000000 && Progress.Completed is >= 0 and <= 1000000 &&
         Progress.CheckInMinutes is 0 or 15 or 25 or 45 or 60 &&
-        Steps is not null && Steps.Length <= 200 && Steps.All(step => step is not null && !string.IsNullOrWhiteSpace(step.Text)) &&
+        Steps is not null && Steps.All(step => step is not null && !string.IsNullOrWhiteSpace(step.Text)) &&
         Parked is not null &&
         NotebookWorkspace.ValidPages(NotebookPages) &&
         NotebookRevisions is not null &&
@@ -1827,7 +1838,7 @@ internal sealed record FocusTaskCheckpoint(FocusProgress Progress, FocusStep[] S
         NotebookBookmarks is not null && NotebookBookmarks.All(mark => mark is { IsValid: true } &&
             (mark.PageId == Guid.Empty || NotebookPages.Any(page => page.Id == mark.PageId))) &&
         (ActiveNotebookPage == Guid.Empty || NotebookPages.Any(page => page.Id == ActiveNotebookPage)) &&
-        DefinitionOfDone is not null && DefinitionOfDone.Length <= 4000;
+        DefinitionOfDone is not null;
 }
 
 /// <summary>A locally retained toolbar entry, independent of session history and task configuration.</summary>
@@ -1861,10 +1872,10 @@ internal sealed record RetainedWorkspaceTab(string Kind, string Name, string Tar
 
     /// <summary>Whether the entry belongs to the current task configuration rather than a temporary tab.</summary>
     internal bool Configured => Kind == "configured";
-    /// <summary>Validates supported targets and bounded local text without creating a view.</summary>
-    internal bool IsValid => !string.IsNullOrWhiteSpace(Name) && Name.Length <= 8192 &&
+    /// <summary>Validates supported targets and presentation metadata without creating a view.</summary>
+    internal bool IsValid => !string.IsNullOrWhiteSpace(Name) &&
         !string.IsNullOrWhiteSpace(Target) && Target.Length <= 65536 &&
-        Group is not null && DisplayName is not null && DisplayName.Length <= 256 && (Width is null || Width.Value >= MinimumWidth && Width.Value <= MaximumWidth) &&
+        Group is not null && DisplayName is not null && (Width is null || Width.Value >= MinimumWidth && Width.Value <= MaximumWidth) &&
         (Kind switch
         {
             "configured" => RestorableAddress(Target) || IsExecutable(Target),
@@ -1992,7 +2003,7 @@ internal sealed class FocusLocalStore
         if (!File.Exists(path)) return Array.Empty<BrowserSiteProfile>();
         using var stream = File.OpenRead(path);
         var items = JsonSerializer.Deserialize<BrowserSiteProfile[]>(stream) ?? throw new FormatException("Invalid website profiles.");
-        if (items.Length > 512 || items.Any(item => item is null || !item.IsValid) ||
+        if (items.Any(item => item is null || !item.IsValid) ||
             items.Select(item => item.Origin).Distinct(StringComparer.OrdinalIgnoreCase).Count() != items.Length)
             throw new FormatException("Invalid website profiles.");
         return items.Select(item => item with { Appearance = item.Appearance.Normalize(), Reading = item.Reading.Normalize() }).ToArray();
@@ -2001,7 +2012,7 @@ internal sealed class FocusLocalStore
     /// <summary>Atomically saves explicit exact-origin preferences, never visited-page data.</summary>
     internal void SaveBrowserSiteProfiles(BrowserSiteProfile[] items)
     {
-        if (items.Length > 512 || items.Any(item => item is null || !item.IsValid) ||
+        if (items.Any(item => item is null || !item.IsValid) ||
             items.Select(item => item.Origin).Distinct(StringComparer.OrdinalIgnoreCase).Count() != items.Length)
             throw new ArgumentException("Invalid website profiles.", nameof(items));
         Write(Path.Combine(DirectoryPath, "browser-site-profiles.json"), items);
@@ -2327,7 +2338,7 @@ internal sealed class FocusLocalStore
         if (!File.Exists(path))
             return null;
         var value = JsonSerializer.Deserialize<FocusHandoff>(File.ReadAllText(path));
-        return value is not null && !string.IsNullOrWhiteSpace(value.Text) && value.Text.Length <= 4000 ?
+        return value is not null && !string.IsNullOrWhiteSpace(value.Text) ?
             value : throw new FormatException("Invalid resume note.");
     }
 
@@ -2336,8 +2347,8 @@ internal sealed class FocusLocalStore
     /// <param name="text">Resume note.</param>
     internal void SaveHandoff(string task, string text)
     {
-        if (string.IsNullOrWhiteSpace(text) || text.Length > 4000)
-            throw new ArgumentException("Enter a resume note of 1 to 4000 characters.", nameof(text));
+        if (string.IsNullOrWhiteSpace(text))
+            throw new ArgumentException("Enter a nonempty resume note.", nameof(text));
         Write(TaskPath(task, "handoff"), new FocusHandoff(text.Trim(), DateTimeOffset.Now));
     }
 

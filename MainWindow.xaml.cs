@@ -2355,15 +2355,15 @@ public partial class MainWindow : Window
         var dialog = new Window { Title = "Plan focus session", Width = 620, MinWidth = 320 };
         var heading = WorkspaceDialog.Heading("Plan your focus session", "Note", task.TaskName);
         var body = new StackPanel();
-        var intent = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 64, MaxHeight = 140,
-            MaxLength = 4000, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var intent = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 96, MaxHeight = 240,
+            UndoLimit = -1, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         body.Children.Add(new Label { Content = "Intention for this session", Target = intent });
         body.Children.Add(intent);
         var newSeries = new CheckBox { Content = "Start a new series (keep notes and progress)", IsChecked = first,
             Visibility = first ? Visibility.Collapsed : Visibility.Visible, Margin = new Thickness(0, 8, 0, 4) };
         body.Children.Add(newSeries);
         var done = new TextBox { Text = retained, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 64,
-            MaxHeight = 140, MaxLength = 4000, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            MaxHeight = 240, UndoLimit = -1, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         body.Children.Add(new Label { Content = "Series stopping point", Target = done });
         body.Children.Add(done);
         var explanation = new TextBlock { TextWrapping = TextWrapping.Wrap };
@@ -2384,7 +2384,7 @@ public partial class MainWindow : Window
             explanation.Text = done.IsReadOnly ? "Existing stopping point retained. Choose a new series to replace it." :
                 "Define what counts as done. This does not reset your task or force a timer.";
             start.IsEnabled = FocusCompanion.ValidSessionPlan(intent.Text, done.Text);
-            status.Text = start.IsEnabled ? "Ready to start." : "Enter both fields (up to 4000 characters each).";
+            status.Text = start.IsEnabled ? "Ready to start." : "Enter an intention and a stopping point.";
         }
         string draft = "";
         newSeries.Checked += (_, _) => { done.Text = draft; Update(); };
@@ -2578,7 +2578,7 @@ public partial class MainWindow : Window
         string visible = automaticName;
         if (retainedTabs.TryGetValue(button, out var descriptor))
         {
-            if (!descriptor.Configured && !string.IsNullOrWhiteSpace(automaticName) && automaticName.Length <= 8192)
+            if (!descriptor.Configured && !string.IsNullOrWhiteSpace(automaticName))
                 retainedTabs[button] = descriptor = descriptor with { Name = automaticName };
             visible = descriptor.VisibleName;
         }
@@ -2594,7 +2594,7 @@ public partial class MainWindow : Window
         Guid captured = focusSessionId;
         var dialog = new Window { Title = "Tool display name", Width = 520, MinWidth = 300, SizeToContent = SizeToContent.Height };
         var body = new StackPanel();
-        var input = new TextBox { Text = item.DisplayName, MaxLength = 256, Margin = new Thickness(0, 6, 0, 8) };
+        var input = new TextBox { Text = item.DisplayName, TextWrapping = TextWrapping.Wrap, MaxHeight = 180, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 6, 0, 8) };
         body.Children.Add(new TextBlock { Text = "Original: " + item.Name, TextWrapping = TextWrapping.Wrap });
         body.Children.Add(new Label { Content = "Custom display name (blank restores original)", Target = input });
         body.Children.Add(input);
@@ -3155,7 +3155,7 @@ public partial class MainWindow : Window
                 if (!descriptor.Configured && string.IsNullOrWhiteSpace(descriptor.DisplayName))
                 {
                     string name = System.Windows.Automation.AutomationProperties.GetName(button);
-                    if (!string.IsNullOrWhiteSpace(name) && name.Length <= 8192)
+                    if (!string.IsNullOrWhiteSpace(name))
                         descriptor = descriptor with { Name = name };
                 }
                 retainedTabs[button] = descriptor with { Width = double.IsNaN(button.Width) ? null : button.Width };
@@ -3374,7 +3374,7 @@ public partial class MainWindow : Window
         var dialog = new Window { Title = "Open URL", Width = 560, MinWidth = 320, SizeToContent = SizeToContent.Height };
         var heading = WorkspaceDialog.Heading("Open URL", "Web", "Enter or paste a website address to open in a new workspace tab. HTTPS is used when the scheme is omitted.");
         var panel = new StackPanel();
-        var input = new TextBox { Margin = new Thickness(0, 4, 0, 0), MaxLength = 65536 };
+        var input = new TextBox { Margin = new Thickness(0, 4, 0, 0) };
         System.Windows.Automation.AutomationProperties.SetName(input, "Website address");
         panel.Children.Add(new Label { Content = "Website address", Target = input, Padding = new Thickness(0, 0, 0, 4) });
         panel.Children.Add(input);

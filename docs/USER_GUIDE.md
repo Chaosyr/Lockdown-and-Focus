@@ -67,7 +67,7 @@ Task home includes a searchable resource list with independent All/Loaded/Retain
 
 Open Focus Tools or the relevant quick action in Task home or Focus desk.
 
-- Set a unit, target, completed count and optional next action. Counts are self-reported and bounded between 0 and 1,000,000. A target of zero means no numerical goal.
+- Set a unit, target, completed count and optional next action. The next action supports multiple lines. Session intentions, stopping points, resume notes, checklist entries and soundscape names have no application-imposed character ceiling; checklist additions retain every nonempty line. Long editors scroll independently, and the checklist entry stays above the draft rows. Counts are self-reported and bounded between 0 and 1,000,000. A target of zero means no numerical goal.
 - Use quick count adjustments and checklist completion/undo. Numerical goals and checklist completion are independent. When the explicit next action is blank, the first unchecked step supplies the objective.
 - Add checklist steps one per line, tick them, reorder using drag grips/arrows or remove them. Reordering retains ticks, including duplicate descriptions.
 - **Save checkpoint** accepts the draft; **Cancel** discards it. Quick actions outside the editor save immediately. Reset count and Reset all ticks operate on the draft, without deleting the goal or descriptions.

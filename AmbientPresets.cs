@@ -40,7 +40,7 @@ internal sealed record AmbientMix(string Name, string[] Ids, int[] Levels, int M
     internal const string VinylId = "vinyl";
     internal const string VinylSource = "https://bigsoundbank.com/vinyl-disc-s2547.html";
     internal const string VinylCredit = "Vinyl Disc (2547) — Joseph Sardin / BigSoundBank; CC0 1.0; https://creativecommons.org/publicdomain/zero/1.0/";
-    internal bool IsValid => !string.IsNullOrWhiteSpace(Name) && Name.Length <= 80 && Master is >= 0 and <= 100 &&
+    internal bool IsValid => !string.IsNullOrWhiteSpace(Name) && Master is >= 0 and <= 100 &&
         Ids is { Length: 3 } && Levels is { Length: 3 } && Levels.All(level => level is >= 0 and <= 100) &&
         Ids.All(id => id == "" || id == VinylId || AmbientPresets.Recordings.Any(recording => recording.Id == id));
     internal static IReadOnlyList<AmbientMix> BuiltIns { get; } = Array.AsReadOnly(new[]
