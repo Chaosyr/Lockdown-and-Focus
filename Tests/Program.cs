@@ -342,6 +342,10 @@ Check(!FocusProgress.TryCreate("pages", "-1", "0", "", 15, out _), "negative tar
 Check(!FocusProgress.TryCreate("pages", "3", "oops", "", 15, out _), "invalid completed count rejected");
 Check(!FocusProgress.TryCreate("pages", "3", "0", "", 999, out _), "unsupported reminder rejected");
 
+var generatedPuzzles = Enumerable.Range(0, 100).Select(seed => FocusExitPuzzleSpec.Generate(new Random(seed))).ToArray();
+Check(generatedPuzzles.Select(puzzle => puzzle.Question).Distinct().Count() > 60 &&
+    generatedPuzzles.All(puzzle => puzzle.Matches(puzzle.Answer.ToString()) && !puzzle.Matches((puzzle.Answer + 1).ToString()) &&
+        !puzzle.Matches("not a number") && puzzle.Hint.Length > 0), "generated session puzzles and integer verification");
 var exitPrompts = new FocusExitPrompts();
 Check(FocusExitPrompts.Count == 48, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
@@ -884,7 +888,7 @@ Check(WorkspacePreferences.Palettes.All(item => item.Colors.MatchesAppearance(nu
     item.Colors.MinimumTextContrast >= 4.5), "gallery appearance filters and contrast values");
 Check(!(WorkspacePreferences.Default with { Accent = "invalid" }).MatchesAppearance("Twilight dawn") &&
     (WorkspacePreferences.Default with { Accent = "invalid" }).MinimumTextContrast == 0, "invalid contrast draft diagnostic");
-Check(WorkspacePreferences.Palettes.Count >= 566 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
+Check(WorkspacePreferences.Palettes.Count >= 578 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
     WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");

@@ -104,3 +104,46 @@ internal sealed class FocusExitPrompts
         return string.Format(Templates[index], name, task, action);
     }
 }
+
+/// <summary>A generated, integer-answer focus puzzle, independent of exit permission.</summary>
+internal sealed record FocusExitPuzzleSpec(string Question, int Answer, string Hint, string Explanation)
+{
+    /// <summary>Generates a new parameterized puzzle using the supplied random source.</summary>
+    internal static FocusExitPuzzleSpec Generate(Random random)
+    {
+        int a = random.Next(6, 25), b = random.Next(3, 12), c = random.Next(2, 10);
+        switch (random.Next(5))
+        {
+            case 0:
+                int[] terms = Enumerable.Range(0, 6).Select(n => a + n * b + c * n * (n - 1) / 2).ToArray();
+                return new("Complete the sequence: " + string.Join(", ", terms.Take(5)) + ", ?",
+                    terms[5], "Look at the differences between consecutive terms.",
+                    $"The differences increase by {c}. The next difference is {b + 4 * c}.");
+            case 1:
+                int right = b * (a + c) - c;
+                return new($"Find x: {b} × (x + {c}) − {c} = {right}.", a,
+                    "Undo subtraction, then division, then addition.",
+                    $"Add {c}, divide by {b}, then subtract {c}.");
+            case 2:
+                int larger = a + b + c, smaller = a;
+                return new($"Two positive integers add to {larger + smaller}. Their difference is {larger - smaller}. What is the larger integer?",
+                    larger, "Combine the sum and the difference.",
+                    $"({larger + smaller} + {larger - smaller}) ÷ 2 = {larger}.");
+            case 3:
+                int total = a * b + c;
+                return new($"A box contains {total} tokens. Remove {c}, divide the rest into {b} equal groups, then add {b} tokens to each group. How many tokens are in one group?",
+                    a + b, "Calculate one group before adding the extra tokens.",
+                    $"({total} − {c}) ÷ {b} + {b} = {a + b}.");
+            default:
+                int units = a * 10;
+                int percent = (b % 8 + 1) * 10;
+                int discounted = units * (100 - percent) / 100;
+                return new($"A value starts at {units}. Reduce it by {percent}%, then add {c}. What is the result?",
+                    discounted + c, "First calculate the percentage reduction.",
+                    $"{units} × {(100 - percent) / 10}/10 + {c} = {discounted + c}.");
+        }
+    }
+
+    /// <summary>Checks a submitted integer without changing any exit state.</summary>
+    internal bool Matches(string input) => int.TryParse(input.Trim(), out int answer) && answer == Answer;
+}

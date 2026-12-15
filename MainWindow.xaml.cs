@@ -2328,6 +2328,7 @@ public partial class MainWindow : Window
             undoStepIndex = -1;
             breaks = new FocusBreakClock();
             focusSessionId = Guid.NewGuid();
+            exitPuzzle = FocusExitPuzzleSpec.Generate(Random.Shared);
             focusSessionStarted = DateTimeOffset.Now;
             focusExitOutcome = "Exited";
             taskCheckpointError = null;
@@ -3658,6 +3659,7 @@ public partial class MainWindow : Window
         undoStepIndex = -1;
         breaks = new FocusBreakClock();
         focusSessionId = Guid.Empty;
+        exitPuzzle = null;
         historySaved = null;
         historyError = historyProblem;
         nextCheckIn = null;
@@ -3713,6 +3715,8 @@ public partial class MainWindow : Window
     /// <summary>Displays the typed normal exit or session-end confirmation.</summary>
     /// <param name="exit">Whether the requested action closes the workspace.</param>
     /// <returns>True only when the operator explicitly confirms the displayed statement.</returns>
+    private FocusExitPuzzleSpec? exitPuzzle;
+
     private bool ConfirmExitPrompt(bool exit)
     {
         string name = FocusTasks.ResolveDisplayName(activeName);
@@ -3741,7 +3745,8 @@ public partial class MainWindow : Window
             dialog.Content = new ConfirmExit(prompt, () => dialog.DialogResult = true,
                 () => dialog.DialogResult = false, RequestEmergency);
         }
-        bool resumeWithSprint = false, resumeWithBreak = false;
+        int resumeSprintMinutes = 0;
+        bool resumeWithBreak = false;
         Guid reviewSession = focusSessionId;
         if (activeTask is not null)
         {
@@ -3749,7 +3754,7 @@ public partial class MainWindow : Window
             TimeSpan nonBreak = session.Elapsed - breaks.TotalAt(session.Elapsed);
             Action? micro = !onBreak && !sprint.IsRunning(nonBreak) ? () =>
             {
-                resumeWithSprint = true;
+                resumeSprintMinutes = 2;
                 dialog.DialogResult = false;
             } : null;
             Action? rest = !onBreak ? () =>
@@ -3757,17 +3762,32 @@ public partial class MainWindow : Window
                 resumeWithBreak = true;
                 dialog.DialogResult = false;
             } : null;
+            exitPuzzle ??= FocusExitPuzzleSpec.Generate(Random.Shared);
+            void ShowPuzzle()
+            {
+                dialog.Content = new FocusExitPuzzle(exitPuzzle!, ShowVerification, () => dialog.DialogResult = false, RequestEmergency);
+            }
+            void ShowChallenge()
+            {
+                Action<int>? startSprint = micro is null ? null : minutes =>
+                {
+                    resumeSprintMinutes = minutes;
+                    dialog.DialogResult = false;
+                };
+                dialog.Content = new FocusExitChallenge(progress, companion, onBreak, startSprint, rest,
+                    ShowPuzzle, () => dialog.DialogResult = false, RequestEmergency);
+            }
             dialog.Content = new FocusExitReview(task, progress, companion, session.Elapsed, breaks.TotalAt(session.Elapsed),
-                focusStore, ShowVerification, () => dialog.DialogResult = false, RequestEmergency, onBreak, micro, rest);
+                focusStore, ShowChallenge, () => dialog.DialogResult = false, RequestEmergency, onBreak, null, null);
         }
         else
             ShowVerification();
         bool confirmed = WorkspaceDialog.Show(dialog, this) == true;
         if (!confirmed && !emergency && !closing && activeTask is not null && focusSessionId == reviewSession)
         {
-            if (resumeWithSprint && breaks.Started is null)
+            if (resumeSprintMinutes > 0 && breaks.Started is null)
             {
-                sprint.TryStart(session.Elapsed - breaks.TotalAt(session.Elapsed), 2);
+                sprint.TryStart(session.Elapsed - breaks.TotalAt(session.Elapsed), resumeSprintMinutes);
                 RefreshSessionIndicators();
             }
             else if (resumeWithBreak && breaks.Started is null)

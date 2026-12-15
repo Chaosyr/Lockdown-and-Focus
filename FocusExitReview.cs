@@ -81,7 +81,7 @@ internal sealed class FocusExitReview : UserControl
             alternatives.Children.Add(rest);
         }
         panel.Children.Add(alternatives);
-        panel.Children.Add(new TextBlock { Text = "These are optional. You can proceed with leaving now; no progress, timer or saved note is required.",
+        panel.Children.Add(new TextBlock { Text = "No progress, timer or saved note is required. Continue to review optional focus alternatives and verification.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
         var note = new TextBox
         {
