@@ -49,8 +49,12 @@
                 <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="ReloadButton" Content="Reload" Click="Reload_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False"/>
                 <Button local:WorkspaceIcons.Glyph="Close" x:Name="StopButton" Content="Stop" Click="StopNavigation_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False" ToolTip="Stop the current load without closing the tab."/>
                 <CheckBox x:Name="ForceDarkToggle" Content="Force dark" ContentTemplate="{StaticResource DarkModeLabel}" AutomationProperties.Name="Force dark website rendering" IsChecked="True" IsEnabled="False" Click="ForceDark_Click" VerticalAlignment="Center" Margin="6,0,6,4" ToolTip="Force dark rendering on websites, including those without a native dark theme. Turn off for a site that renders poorly."/>
+                <Button local:WorkspaceIcons.Glyph="Settings" x:Name="DarkOptionsButton" Content="Dark settings…" Click="DarkOptions_Click" IsEnabled="False" Padding="8,4" Margin="0,0,4,4" ToolTip="Adjust website appearance and per-site overrides."/>
+                <CheckBox x:Name="AdQuickToggle" Content="Block ads" ContentTemplate="{StaticResource AdMenuLabel}" IsEnabled="False"
+                          Click="AdQuickToggle_Click" VerticalAlignment="Center" Margin="6,0,6,4"
+                          AutomationProperties.Name="Enable built-in ad blocking across tabs"/>
                 <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Advertising controls">
-                    <MenuItem x:Name="AdMenu" Header="Ads: starting…" HeaderTemplate="{StaticResource AdMenuLabel}" IsEnabled="False" SubmenuOpened="AdMenu_Opened">
+                    <MenuItem x:Name="AdMenu" Header="Ad settings…" HeaderTemplate="{StaticResource AdMenuLabel}" IsEnabled="False" SubmenuOpened="AdMenu_Opened">
                         <MenuItem x:Name="AdEnabled" Header="Built-in request blocking" HeaderTemplate="{StaticResource BlockRequestsLabel}" IsCheckable="True" Click="AdEnabled_Click"/>
                         <MenuItem x:Name="AdCosmetic" Header="Hide recognizable ad slots" HeaderTemplate="{StaticResource HideAdSlotsLabel}" IsCheckable="True" Click="AdCosmetic_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Web" x:Name="AdException" Header="Pause built-in blocking on this site" Click="AdException_Click"/>

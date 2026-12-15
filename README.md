@@ -17,7 +17,7 @@ Lockdown and Focus is a voluntary commitment device: it gives you a reason to pa
 | Desktop applications | Launch or select compatible windows and choose among four presentation modes. |
 | Task checkpoints | Retain goals, checklist ticks, next actions, definitions of done and independent parked thoughts across sessions. |
 | Writer's notebook | Multiple uncapped Markdown pages, opt-in formatted editing, split views, counts, local mixed-English spelling, bookmarks, find/replace, incremental autosaves, unlimited retained revisions and portable backups. |
-| Appearance | Browse 864 themes (216 dark, 216 light, 216 twilight dawn, 216 twilight dusk) in sortable 24-card pages, including 21 Researcher palettes, with optional five-role typography, personal overrides, task palettes, favorites and theme exchange; optional workspace reading tint and blue-light reduction. |
+| Appearance | Browse 876 themes (219 dark, 219 light, 219 twilight dawn, 219 twilight dusk) in sortable 24-card pages, including 21 Researcher palettes, with optional five-role typography, personal overrides, task palettes, favorites and theme exchange; optional workspace reading tint and blue-light reduction. |
 | Session tools | Voluntary breaks, contextual exit reflection, distraction parking, scratchpad, eleven account-free recorded downloads, a CC0 vinyl import, seven factory soundscapes, saved mixes, channel/master controls, session-local mixer drafts, Windows media-session controls, custom local audio, optional Windows TTS reminders and opt-in session history. |
 | Workspace | Searchable tab manager with independent view and visibility filters, bulk hide/show, retained tab order, widths, groups, pinned resources and restorable addresses; explicit URL entry, reopening and layout profiles. |
 
@@ -129,3 +129,5 @@ The header optionally follows Windows regional clock formatting, shows the date,
 Click the clock for a local calendar and the status area for workspace quick settings. Character recents are memory-only; recent commands reset at the session boundary.
 
 The header notification button opens an explicitly invoked local drawer for voluntary reminders and optional read-only Windows notification snapshots. Windows Do Not Disturb remains a user-controlled OS setting; Windows access may require a notification-listener-capable package.
+
+Browser toolbar offers a global built-in Block ads checkbox and Dark settings with adjustable brightness, contrast, sepia, grayscale and tab-local site overrides.

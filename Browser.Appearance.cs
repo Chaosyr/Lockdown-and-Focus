@@ -1,0 +1,145 @@
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using Microsoft.Web.WebView2.Core;
+
+namespace Lockdown_and_Focus;
+
+public partial class Browser
+{
+    private BrowserAppearance tabAppearance = new();
+    private readonly Dictionary<string, BrowserAppearance> siteAppearances = new(StringComparer.OrdinalIgnoreCase);
+    private readonly SemaphoreSlim appearanceGate = new(1, 1);
+
+    /// <summary>Returns the current exact-origin override, if present, or this tab's baseline.</summary>
+    private BrowserAppearance EffectiveAppearance =>
+        BrowserAppearance.SiteKey(Address.Text) is { } site && siteAppearances.TryGetValue(site, out var value) ? value : tabAppearance;
+
+    private void SetEffectiveAppearance(BrowserAppearance value)
+    {
+        if (BrowserAppearance.SiteKey(Address.Text) is { } site && siteAppearances.ContainsKey(site))
+            siteAppearances[site] = value.Normalize();
+        else tabAppearance = value.Normalize();
+    }
+
+    /// <summary>Synchronizes the visible toggle without triggering its Click handler.</summary>
+    private void RefreshAppearanceControls()
+    {
+        if (disposed) return;
+        ForceDarkToggle.IsChecked = forceDark;
+        ForceDarkToggle.ToolTip = SystemParameters.HighContrast ? "Website appearance is suspended in Windows high contrast." :
+            BrowserAppearance.SiteKey(Address.Text) is { } site && siteAppearances.ContainsKey(site)
+                ? "Dark appearance for this exact site in this tab." : "Dark appearance for this tab.";
+    }
+
+    private async Task RefreshAppearanceAsync()
+    {
+        changingDark = true;
+        ForceDarkToggle.IsEnabled = DarkOptionsButton.IsEnabled = false;
+        try { RefreshAppearanceControls(); await ApplyDarkMode(); }
+        finally
+        {
+            changingDark = false;
+            if (!disposed)
+            {
+                RefreshAppearanceControls();
+                ForceDarkToggle.IsEnabled = DarkOptionsButton.IsEnabled = !SystemParameters.HighContrast;
+            }
+        }
+    }
+
+    /// <summary>Replaces only our own stylesheet. The optional inversion leaves already-dark backgrounds alone and counter-inverts images and video.</summary>
+    private static Task<string> ApplyAppearanceStyles(CoreWebView2 core, bool enabled, bool invert, string filter)
+    {
+        string options = JsonSerializer.Serialize(new { enabled, invert, filter });
+        const string script = """
+            (options => {
+                document.getElementById('laf-forced-dark-v1')?.remove();
+                document.getElementById('laf-appearance-v2')?.remove();
+                if (!options.enabled || !document.documentElement) return;
+                const background = element => {
+                    if (!element) return null;
+                    const channels = getComputedStyle(element).backgroundColor.match(/[0-9.]+/g)?.map(Number);
+                    return channels && channels.length >= 3 && (channels.length < 4 || channels[3] >= 0.5)
+                        ? channels.slice(0, 3) : null;
+                };
+                const rgb = background(document.body) || background(document.documentElement);
+                const invert = options.invert && (!rgb || (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) >= 100);
+                const filters = [invert ? 'invert(1) hue-rotate(180deg)' : '', options.filter].filter(Boolean).join(' ');
+                if (!filters) return;
+                const style = document.createElement('style');
+                style.id = 'laf-appearance-v2';
+                style.textContent = (invert ? 'html { background-color: #fff !important; min-height: 100%; }' : '') +
+                    'html { filter: ' + filters + ' !important; }' +
+                    (invert ? 'img, video, canvas { filter: invert(1) hue-rotate(180deg) !important; }' : '');
+                (document.head || document.documentElement).appendChild(style);
+            })
+            """;
+        return core.ExecuteScriptAsync(script + "(" + options + ");");
+    }
+
+    /// <summary>Edits a tab baseline or exact-site override with explicit apply, reset and cancel actions.</summary>
+    private async void DarkOptions_Click(object sender, RoutedEventArgs e)
+    {
+        if (disposed || changingDark || SystemParameters.HighContrast) return;
+        string? site = BrowserAppearance.SiteKey(Address.Text);
+        var initial = EffectiveAppearance;
+        var dialog = new Window { Title = "Website appearance", Width = 480, MinWidth = 320 };
+        var body = new StackPanel();
+        body.Children.Add(new TextBlock { Text = site ?? "No HTTP(S) site", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+        var enabled = new CheckBox { Content = "Enable dark appearance", IsChecked = initial.Enabled, Margin = new Thickness(0, 0, 0, 6) };
+        body.Children.Add(enabled);
+        var engine = new ComboBox { ItemsSource = new[] { "Automatic (Chromium + CSS fallback)", "CSS inversion" }, SelectedIndex = initial.UseCssInversion ? 1 : 0 };
+        body.Children.Add(new Label { Content = "Rendering mode", Target = engine });
+        body.Children.Add(engine);
+        Slider Adjustment(string title, int value, int min, int max)
+        {
+            var line = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
+            var label = new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center };
+            var number = new TextBlock { Text = value + "%", MinWidth = 48, TextAlignment = TextAlignment.Right };
+            DockPanel.SetDock(number, Dock.Right);
+            line.Children.Add(number);
+            line.Children.Add(label);
+            body.Children.Add(line);
+            var slider = new Slider { Minimum = min, Maximum = max, Value = value, TickFrequency = 5, IsSnapToTickEnabled = true, SmallChange = 5, LargeChange = 10 };
+            System.Windows.Automation.AutomationProperties.SetName(slider, title);
+            slider.ValueChanged += (_, _) => number.Text = (int)slider.Value + "%";
+            body.Children.Add(slider);
+            return slider;
+        }
+        var brightness = Adjustment("Brightness", initial.Brightness, 50, 150);
+        var contrast = Adjustment("Contrast", initial.Contrast, 50, 150);
+        var sepia = Adjustment("Sepia", initial.Sepia, 0, 100);
+        var gray = Adjustment("Grayscale", initial.Grayscale, 0, 100);
+        var onlySite = new CheckBox { Content = "Only for this site in this tab", IsEnabled = site is not null,
+            IsChecked = site is not null && siteAppearances.ContainsKey(site), Margin = new Thickness(0, 10, 0, 0) };
+        body.Children.Add(onlySite);
+        body.Children.Add(new TextBlock { Text = "Changes are local to this tab until it is closed. Off removes our filters, but the shared browser's native dark preference remains unchanged. Some pages may render differently from Dark Reader.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
+        var actions = WorkspaceDialog.Actions();
+        WorkspacePicker.Action(actions, "Reset sliders", "Refresh", () =>
+        {
+            brightness.Value = contrast.Value = 100;
+            sepia.Value = gray.Value = 0;
+        });
+        bool remove = false;
+        var inherit = WorkspacePicker.Action(actions, "Use tab default", "Undo", () => { remove = true; dialog.DialogResult = true; });
+        inherit.IsEnabled = site is not null && siteAppearances.ContainsKey(site);
+        WorkspacePicker.Action(actions, "Apply", "Check", () => dialog.DialogResult = true).IsDefault = true;
+        WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
+        dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading(dialog.Title, "Appearance", "Dark Reader-inspired controls for the embedded browser."), body, actions);
+        if (WorkspaceDialog.Show(dialog, owner) != true || disposed || site != BrowserAppearance.SiteKey(Address.Text)) return;
+        if (remove && site is not null) siteAppearances.Remove(site);
+        else
+        {
+            var draft = new BrowserAppearance(enabled.IsChecked == true, engine.SelectedIndex == 1, (int)brightness.Value,
+                (int)contrast.Value, (int)sepia.Value, (int)gray.Value).Normalize();
+            if (onlySite.IsChecked == true && site is not null) siteAppearances[site] = draft;
+            else
+            {
+                if (site is not null) siteAppearances.Remove(site);
+                tabAppearance = draft;
+            }
+        }
+        await RefreshAppearanceAsync();
+    }
+}

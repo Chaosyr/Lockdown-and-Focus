@@ -102,6 +102,9 @@ public partial class Browser
         AdMenu.Header = !adAvailable ? "Ads: unavailable" : !rules.Preferences.Enabled ? "Ads: off" :
             rules.IsExcepted(adPageHost) ? "Ads: allowed" : "Ads: on";
         AdMenu.ToolTip = adLoadError ?? "Built-in filtering status. uBlock extensions have separate profile-wide controls.";
+        AdQuickToggle.IsChecked = rules.Preferences.Enabled;
+        AdQuickToggle.IsEnabled = adAvailable && adLoadError is null;
+        AdQuickToggle.ToolTip = rules.IsExcepted(adPageHost) ? "Built-in blocker is configured to allow this site. Use Ad settings to resume here. Checkbox changes the global built-in preference." : "Enable or disable built-in blocking across all tabs. Extensions are independent.";
         AdEnabled.IsChecked = rules.Preferences.Enabled;
         AdCosmetic.IsChecked = rules.Preferences.Cosmetic;
         AdEnabled.IsEnabled = AdCosmetic.IsEnabled = adAvailable && adLoadError is null;
@@ -140,6 +143,14 @@ public partial class Browser
     {
         UpdateAdMenu();
         _ = ApplyAdCosmeticsAsync();
+    }
+
+    /// <summary>Changes the global built-in blocking preference using the same persistence and broadcast as the advanced menu.</summary>
+    private void AdQuickToggle_Click(object sender, RoutedEventArgs e)
+    {
+        if (sharedAdRules is { } rules && adAvailable && adLoadError is null)
+            SaveAdPreferences(rules.Preferences with { Enabled = AdQuickToggle.IsChecked == true });
+        UpdateAdMenu();
     }
 
     private void AdEnabled_Click(object sender, RoutedEventArgs e)

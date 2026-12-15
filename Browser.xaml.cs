@@ -32,7 +32,7 @@ public partial class Browser : UserControl, IDisposable
     /// <summary>Whether the current engine has accepted Chromium auto-dark emulation.</summary>
     private bool? nativeDarkSupported;
     /// <summary>Whether forced dark rendering is enabled for this tab.</summary>
-    private bool forceDark = !SystemParameters.HighContrast;
+    private bool forceDark => EffectiveAppearance.Enabled && !SystemParameters.HighContrast;
     /// <summary>Whether a theme change is currently being applied.</summary>
     private bool changingDark;
     /// <summary>Initialization task used by WebView2 popup deferrals.</summary>
@@ -152,6 +152,7 @@ public partial class Browser : UserControl, IDisposable
         {
             Address.Text = core.Source;
             RefreshAdAddress(core.Source);
+            RefreshAppearanceControls();
             RefreshRetainedIcon();
         };
         core.FaviconChanged += (_, _) => _ = RefreshFaviconAsync();
@@ -171,8 +172,8 @@ public partial class Browser : UserControl, IDisposable
             {
                 _ = RefreshFaviconAsync();
                 await ApplyAdCosmeticsAsync();
-                if (nativeDarkSupported == false)
-                    await ApplyFallbackDark();
+                if (visibleNavigationId is null)
+                    await ApplyDarkMode();
             }
         };
         core.NewWindowRequested += async (_, args) =>
@@ -202,7 +203,7 @@ public partial class Browser : UserControl, IDisposable
         if (disposed)
             throw new ObjectDisposedException(nameof(Browser));
         ReloadButton.IsEnabled = true;
-        ForceDarkToggle.IsEnabled = true;
+        ForceDarkToggle.IsEnabled = DarkOptionsButton.IsEnabled = !SystemParameters.HighContrast;
         HomeButton.IsEnabled = initialUrl is not null && FocusTasks.TryWebUri(initialUrl, out _);
         MuteItem.IsEnabled = true;
         ZoomInItem.IsEnabled = true;
@@ -268,86 +269,44 @@ public partial class Browser : UserControl, IDisposable
     /// <remarks>Older runtimes may lack the experimental CDP command; a local visual-only stylesheet is used instead.</remarks>
     private async Task ApplyDarkMode()
     {
-        if (disposed || Browse.CoreWebView2 is not { } core)
-            return;
-        if (nativeDarkSupported != false)
-        {
-            try
-            {
-                await core.CallDevToolsProtocolMethodAsync("Emulation.setAutoDarkModeOverride",
-                    forceDark ? "{\"enabled\":true}" : "{\"enabled\":false}");
-                nativeDarkSupported = true;
-                return;
-            }
-            catch (Exception exception)
-            {
-                System.Diagnostics.Debug.WriteLine("Chromium forced dark unavailable: " + exception.Message);
-                nativeDarkSupported = false;
-            }
-        }
-        await ApplyFallbackDark();
-    }
-
-    /// <summary>
-    /// Applies a reversible local stylesheet to a light document if engine-level dark rendering is unavailable.
-    /// </summary>
-    /// <remarks>Does not fetch scripts, change form values, or inspect page content beyond background color.</remarks>
-    private async Task ApplyFallbackDark()
-    {
-        if (disposed || Browse.CoreWebView2 is not { } core)
-            return;
-        const string clear = "document.getElementById('laf-forced-dark-v1')?.remove();";
-        const string apply = """
-            (() => {
-                const id = 'laf-forced-dark-v1';
-                if (document.getElementById(id) || !document.documentElement) return;
-                const background = element => {
-                    if (!element) return null;
-                    const value = getComputedStyle(element).backgroundColor;
-                    const channels = value.match(/[0-9.]+/g)?.map(Number);
-                    if (!channels || channels.length < 3 || (channels.length > 3 && channels[3] < 0.5)) return null;
-                    return channels.slice(0, 3);
-                };
-                const rgb = background(document.body) || background(document.documentElement);
-                if (rgb && (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) < 100) return;
-                const style = document.createElement('style');
-                style.id = id;
-                style.textContent =
-                    'html { background-color: #fff !important; filter: invert(1) hue-rotate(180deg) !important; }' +
-                    'img, video, canvas { filter: invert(1) hue-rotate(180deg) !important; }' +
-                    'html { min-height: 100%; }';
-                (document.head || document.documentElement).appendChild(style);
-            })();
-            """;
+        await appearanceGate.WaitAsync();
         try
         {
-            await core.ExecuteScriptAsync(forceDark ? apply : clear);
+            if (disposed || Browse.CoreWebView2 is not { } core) return;
+            var appearance = EffectiveAppearance.Normalize();
+            bool enabled = appearance.Enabled && !SystemParameters.HighContrast;
+            bool native = enabled && !appearance.UseCssInversion && nativeDarkSupported != false;
+            if (nativeDarkSupported != false)
+            {
+                try
+                {
+                    await core.CallDevToolsProtocolMethodAsync("Emulation.setAutoDarkModeOverride",
+                        native ? "{\"enabled\":true}" : "{\"enabled\":false}");
+                    nativeDarkSupported = true;
+                }
+                catch (Exception exception)
+                {
+                    System.Diagnostics.Debug.WriteLine("Chromium forced dark unavailable: " + exception.Message);
+                    nativeDarkSupported = false;
+                    native = false;
+                }
+            }
+            if (disposed) return;
+            await ApplyAppearanceStyles(core, enabled, enabled && !native, appearance.Filter());
         }
         catch (Exception exception)
         {
-            if (!disposed)
-                Status.Text = "Forced dark rendering unavailable for this page: " + exception.Message;
+            if (!disposed) BrowserFeedback.Text = "Website appearance unavailable: " + exception.Message;
         }
+        finally { appearanceGate.Release(); }
     }
 
-    /// <summary>Changes the per-tab forced rendering mode without reloading the document.</summary>
+    /// <summary>Changes the effective setting for the current tab or an existing exact-site override.</summary>
     private async void ForceDark_Click(object sender, RoutedEventArgs e)
     {
-        if (changingDark || disposed)
-            return;
-        forceDark = ForceDarkToggle.IsChecked == true;
-        changingDark = true;
-        ForceDarkToggle.IsEnabled = false;
-        try
-        {
-            await ApplyDarkMode();
-        }
-        finally
-        {
-            changingDark = false;
-            if (!disposed)
-                ForceDarkToggle.IsEnabled = true;
-        }
+        if (changingDark || disposed || SystemParameters.HighContrast) return;
+        SetEffectiveAppearance(EffectiveAppearance with { Enabled = ForceDarkToggle.IsChecked == true });
+        await RefreshAppearanceAsync();
     }
 
     /// <summary>Applies optional browser-only restrictions without modifying Windows recovery shortcuts.</summary>
