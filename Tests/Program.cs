@@ -408,7 +408,7 @@ var generatedPuzzles = Enumerable.Range(0, 300).Select(seed => FocusExitPuzzleSp
 Check(generatedPuzzles.Select(puzzle => puzzle.Question).Distinct().Count() > 60 &&
     generatedPuzzles.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
         puzzle.Hint.Length > 0), "generated session puzzles and answer verification");
-Check(FocusExitPuzzleSpec.Families.Count >= 43 && FocusExitPuzzleSpec.Families.Distinct().Count() == FocusExitPuzzleSpec.Families.Count &&
+Check(FocusExitPuzzleSpec.Families.Count >= 45 && FocusExitPuzzleSpec.Families.Distinct().Count() == FocusExitPuzzleSpec.Families.Count &&
     FocusExitPuzzleSpec.TaxIsBalanced(), "distinct puzzle families and least-populated category tax batches");
 for (int family = 0; family < FocusExitPuzzleSpec.Families.Count; family++)
 {
@@ -426,7 +426,7 @@ Check(FocusProgress.TryCreate("units", "2147483647", "1000001", "", 0, out var l
 Check(FocusExitPuzzleSpec.Groups.Sum(group => group.Count()) == FocusExitPuzzleSpec.Families.Count &&
     FocusExitPuzzleSpec.Groups.Count >= 6, "category catalogue covers every family");
 var variationRandom = new Random(1729);
-foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39, 40, 41, 42 }))
+foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39, 40, 41, 42, 43 }))
 {
     var variants = Enumerable.Range(0, 512).Select(_ => FocusExitPuzzleSpec.Generate(variationRandom, family)).ToArray();
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);

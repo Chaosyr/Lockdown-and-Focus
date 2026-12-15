@@ -136,7 +136,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
         "Growing differences", "Algebra", "Sum and difference", "Token grouping", "Percentages",
         "Geometric sequence", "Alternating pattern", "Clock arithmetic", "Binary decoding", "Digit reasoning",
         "Grid navigation", "Set overlap", "Ordering logic", "Remainders", "Counting possibilities",
-        "Anagrams", "Reverse words", "Caesar ciphers", "Acrostics", "Hidden words", "Symbol patterns", "Riddles", "Synonyms", "Antonyms", "Word analogies", "Odd one out", "Compound words", "Word ladders", "Spelling", "Deductive ordering", "Logical conclusions", "Truth and lies", "Spatial orientation", "Reading comprehension", "Semantic connections", "Atbash cipher", "Mirror directions", "Rail fence cipher", "Missing grid tile", "Morse decoding", "Object assignment", "Vowel substitution", "Grid route tracing"
+        "Anagrams", "Reverse words", "Caesar ciphers", "Acrostics", "Hidden words", "Symbol patterns", "Riddles", "Synonyms", "Antonyms", "Word analogies", "Odd one out", "Compound words", "Word ladders", "Spelling", "Deductive ordering", "Logical conclusions", "Truth and lies", "Spatial orientation", "Reading comprehension", "Semantic connections", "Atbash cipher", "Mirror directions", "Rail fence cipher", "Missing grid tile", "Morse decoding", "Object assignment", "Vowel substitution", "Grid route tracing", "Interrupted word", "Category elimination"
     });
 
     /// <summary>Original family count before the recurring two-family tax.</summary>
@@ -147,7 +147,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
     {
         "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical",
         "Wordplay", "Wordplay", "Ciphers", "Wordplay", "Wordplay", "Patterns & spatial", "Wordplay", "Vocabulary", "Vocabulary", "Vocabulary", "Vocabulary", "Wordplay", "Wordplay",
-        "Vocabulary", "Deduction & comprehension", "Deduction & comprehension", "Deduction & comprehension", "Patterns & spatial", "Deduction & comprehension", "Wordplay", "Ciphers", "Patterns & spatial", "Ciphers", "Patterns & spatial", "Ciphers", "Deduction & comprehension", "Ciphers", "Patterns & spatial"
+        "Vocabulary", "Deduction & comprehension", "Deduction & comprehension", "Deduction & comprehension", "Patterns & spatial", "Deduction & comprehension", "Wordplay", "Ciphers", "Patterns & spatial", "Ciphers", "Patterns & spatial", "Ciphers", "Deduction & comprehension", "Ciphers", "Patterns & spatial", "Ciphers", "Deduction & comprehension"
     });
 
     /// <summary>Broad category, independent of the existing family label.</summary>
@@ -447,7 +447,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     original, "Replace each letter with its opposite in the alphabet.", $"Atbash is its own inverse; the decoded word is {original}.");
             case 36:
                 string[] directions = { "left", "right", "up", "down" };
-                string[] trail = Enumerable.Range(0, random.Next(3, 10)).Select(_ => directions[random.Next(directions.Length)]).ToArray();
+                string[] trail = Enumerable.Range(0, random.Next(3, 13)).Select(_ => directions[random.Next(directions.Length)]).ToArray();
                 string[] reflected = trail.Select(direction => direction == "left" ? "right" : direction == "right" ? "left" : direction).ToArray();
                 string solution = string.Join(", ", reflected);
                 var options = new List<string> { solution };
@@ -513,25 +513,47 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                 string[] cells = "ABCDEFGHIJKLMNOP".Select(letter => letter.ToString()).ToArray();
                 random.Shuffle(cells.AsSpan());
                 int origin = random.Next(cells.Length);
-                int position = origin;
+                int routePosition = origin;
                 var moves = new List<string>();
-                for (int step = 0; step < random.Next(3, 7); step++)
+                int routeLength = random.Next(3, 7);
+                for (int step = 0; step < routeLength; step++)
                 {
                     var legal = new List<(int Offset, string Name)>();
-                    if (position >= 4) legal.Add((-4, "up"));
-                    if (position < 12) legal.Add((4, "down"));
-                    if (position % 4 > 0) legal.Add((-1, "left"));
-                    if (position % 4 < 3) legal.Add((1, "right"));
+                    if (routePosition >= 4) legal.Add((-4, "up"));
+                    if (routePosition < 12) legal.Add((4, "down"));
+                    if (routePosition % 4 > 0) legal.Add((-1, "left"));
+                    if (routePosition % 4 < 3) legal.Add((1, "right"));
                     var move = legal[random.Next(legal.Count)];
-                    position += move.Offset;
+                    routePosition += move.Offset;
                     moves.Add(move.Name);
                 }
-                string grid = string.Join("\n", Enumerable.Range(0, 4).Select(row => string.Join("  ", cells.Skip(row * 4).Take(4))));
-                string[] routeChoices = cells.Where(cell => cell != cells[position]).Take(3).Append(cells[position]).ToArray();
+                string routeGrid = string.Join("\n", Enumerable.Range(0, 4).Select(row => string.Join("  ", cells.Skip(row * 4).Take(4))));
+                string[] routeChoices = cells.Where(cell => cell != cells[routePosition]).Take(3).Append(cells[routePosition]).ToArray();
                 return WithShuffledChoices(random, new FocusExitPuzzleSpec(
-                    $"Start at {cells[origin]}. Follow these moves: {string.Join(", ", moves)}. Which letter do you reach?\n\n{grid}",
-                    cells[position], "Move one cell at a time, keeping your position after each move.", $"Following the route ends at {cells[position]}.")
+                    $"Start at {cells[origin]}. Follow these moves: {string.Join(", ", moves)}. Which letter do you reach?\n\n{routeGrid}",
+                    cells[routePosition], "Move one cell at a time, keeping your position after each move.", $"Following the route ends at {cells[routePosition]}.")
                     { Choices = routeChoices });
+            case 43:
+                string hiddenWord = words[random.Next(words.Length)];
+                string noise = "XZQ";
+                int noiseIndex = random.Next(noise.Length);
+                char marker = noise[noiseIndex];
+                string interrupted = string.Join(marker.ToString(), hiddenWord.Select(letter => letter.ToString()));
+                return new($"Decode the interrupted word: {interrupted}. Remove only the character inserted BETWEEN each pair of original letters (every second character).",
+                    hiddenWord, "Keep the first, third, fifth and subsequent odd-position characters.", $"Reading the odd positions restores {hiddenWord}.");
+            case 44:
+                string[][] categories = { new[] { "oak", "birch", "maple", "willow" }, new[] { "salmon", "trout", "cod", "tuna" },
+                    new[] { "violin", "cello", "harp", "guitar" }, new[] { "ruby", "opal", "diamond", "emerald" } };
+                string[] categoryNames = { "tree", "fish", "string instrument", "gemstone" };
+                int excludedGroup = random.Next(categories.Length);
+                int remainingGroup = (excludedGroup + random.Next(1, categories.Length)) % categories.Length;
+                string correctObject = categories[remainingGroup][random.Next(4)];
+                string[] rejectedObjects = categories[excludedGroup].ToArray();
+                random.Shuffle(rejectedObjects.AsSpan());
+                return WithShuffledChoices(random, new FocusExitPuzzleSpec(
+                    $"A collection may contain {categoryNames[remainingGroup]} items, but it must not contain any {categoryNames[excludedGroup]} items. Which candidate is permitted?",
+                    correctObject, $"Eliminate every {categoryNames[excludedGroup]}.", $"{correctObject} belongs to the permitted category.")
+                    { Choices = rejectedObjects.Take(3).Append(correctObject).ToArray() });
             default:
                 throw new ArgumentOutOfRangeException(nameof(family));
         }
