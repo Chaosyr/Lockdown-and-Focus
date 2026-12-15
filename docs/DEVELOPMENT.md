@@ -143,4 +143,7 @@ WorkspaceDialog.Form identifies content-fitting forms; Show uses SizeToContent.H
 Improve notebook and toolbar keyboard UX; add twelve themes. 518 palettes.
 
 
-WorkspacePreferencesWindow appends Typography and Notebook section identifiers without changing the original enum indices. The same controls and Read/Save draft remain authoritative across sections. Direct menu and command routes select the appropriate page; no persistence schema or native hosting changes are needed. Validation status is pinned and the Save action reflects draft validity. The theme catalogue is now 924 entries (231 per appearance phase).
+WorkspacePreferencesWindow appends Typography and Notebook section identifiers without changing the original enum indices. The same controls and Read/Save draft remain authoritative across sections. Direct menu and command routes select the appropriate page; no persistence schema or native hosting changes are needed. Validation status is pinned and the Save action reflects draft validity. The theme catalogue is now 936 entries (234 per appearance phase).
+
+
+Secondary UX pass: profile selection, result count and action feedback are independent; transient profile action availability is refreshed only while its modal window is open. No new settings storage or browser requests. The calendar and quick settings retain pinned feedback and actions. Reviewed website appearance/accessibility/profiles, quick settings, calendar, emoji picker, notification drawer and shared picker helpers; no changes to hosting or recovery.

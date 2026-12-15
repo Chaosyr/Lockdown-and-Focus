@@ -115,11 +115,21 @@ public partial class Browser
         }
         var darkFrom = Hour("Dark from", initial.DarkFrom);
         var lightFrom = Hour("Light from", initial.LightFrom);
+        var scheduleSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 4) };
+        body.Children.Add(scheduleSummary);
         void RefreshScheduleControls()
         {
-            enabled.IsEnabled = scheduled.IsChecked != true || darkFrom.SelectedIndex == lightFrom.SelectedIndex;
-            darkFrom.IsEnabled = lightFrom.IsEnabled = scheduled.IsChecked == true;
+            bool automatic = scheduled.IsChecked == true;
+            bool equal = darkFrom.SelectedIndex == lightFrom.SelectedIndex;
+            enabled.IsEnabled = !automatic || equal;
+            darkFrom.IsEnabled = lightFrom.IsEnabled = automatic;
+            var draft = initial with { Enabled = enabled.IsChecked == true, UseSchedule = automatic,
+                DarkFrom = darkFrom.SelectedIndex, LightFrom = lightFrom.SelectedIndex };
+            scheduleSummary.Text = (automatic ? equal ? "Equal hours: manual preference applies." : "Automatic schedule uses local time." : "Manual appearance.") +
+                " Current draft: " + (draft.IsDarkAt(DateTime.Now.Hour) ? "dark" : "light") + ".";
         }
+        enabled.Checked += (_, _) => RefreshScheduleControls();
+        enabled.Unchecked += (_, _) => RefreshScheduleControls();
         scheduled.Checked += (_, _) => RefreshScheduleControls();
         scheduled.Unchecked += (_, _) => RefreshScheduleControls();
         darkFrom.SelectionChanged += (_, _) => RefreshScheduleControls();
@@ -163,8 +173,7 @@ public partial class Browser
             sepia.Value = gray.Value = 0;
         });
         bool remove = false;
-        var inherit = WorkspacePicker.Action(actions, "Use tab default", "Undo", () => { remove = true; dialog.DialogResult = true; });
-        inherit.Content = "Use saved/default";
+        var inherit = WorkspacePicker.Action(actions, "Use saved/default", "Undo", () => { remove = true; dialog.DialogResult = true; });
         inherit.IsEnabled = site is not null && siteAppearances.ContainsKey(site);
         WorkspacePicker.Action(actions, "Apply", "Check", () => dialog.DialogResult = true).IsDefault = true;
         WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;

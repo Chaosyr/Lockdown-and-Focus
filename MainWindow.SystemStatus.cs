@@ -96,7 +96,7 @@ public partial class MainWindow
         var statusText = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         body.Children.Add(statusText);
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        body.Children.Add(feedback);
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
         WrapPanel Group(string title)
         {
             body.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 4) });
@@ -119,6 +119,10 @@ public partial class MainWindow
         var media = WorkspacePicker.Action(audioControls, "Toggle media controls", "Play", () => OpenAfterClose(ToggleMediaStrip));
         audio.IsEnabled = media.IsEnabled = activeTask is not null;
         WorkspacePicker.Action(appearance, "Sizing & spacing", "Expand", () => OpenAfterClose(() => OpenWorkspaceSettings(WorkspaceSettingsPage.Sizing)));
+        WorkspacePicker.Action(appearance, "Typography", "Edit", () => OpenAfterClose(() => OpenWorkspaceSettings(WorkspaceSettingsPage.Typography)));
+        var preferences = Group("Session & notebook");
+        WorkspacePicker.Action(preferences, "Session behavior", "Focus", () => OpenAfterClose(() => OpenWorkspaceSettings(WorkspaceSettingsPage.Behavior)));
+        WorkspacePicker.Action(preferences, "Notebook settings", "Note", () => OpenAfterClose(() => OpenWorkspaceSettings(WorkspaceSettingsPage.Notebook)));
         if (MainContentFrame.Content is Browser currentBrowser)
         {
             var website = Group("Current website");
@@ -141,7 +145,10 @@ public partial class MainWindow
         var actions = WorkspaceDialog.Actions();
         WorkspacePicker.Action(actions, "Copy status", "Copy", () => WorkspacePicker.CopyText(Report(), message => feedback.Text = message));
         WorkspacePicker.Action(actions, "Close", "Close", () => dialog.DialogResult = false).IsCancel = true;
-        dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading(dialog.Title, "Settings", "Read-only Windows indicators and application-local controls."), body, actions);
+        var footer = new StackPanel();
+        footer.Children.Add(feedback);
+        footer.Children.Add(actions);
+        dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading(dialog.Title, "Settings", "Read-only Windows indicators and application-local controls."), body, footer);
         var update = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         update.Tick += (_, _) => Refresh();
         Refresh();
@@ -194,6 +201,8 @@ public partial class MainWindow
                     recentCharacters.Remove(selected.Value);
                     recentCharacters.Insert(0, selected.Value);
                     if (recentCharacters.Count > 24) recentCharacters.RemoveAt(recentCharacters.Count - 1);
+                    Filter();
+                    feedback.Text = "Copied " + selected.Value;
                 });
         }
         var copy = WorkspacePicker.Action(actions, "Copy selected", "Copy", Copy);
@@ -211,7 +220,8 @@ public partial class MainWindow
             list.ItemsSource = matches;
             list.SelectedItem = old is not null && matches.Contains(old) ? old : null;
             copy.IsEnabled = list.SelectedItem is CharacterChoice;
-            feedback.Text = matches.Length == 0 && recent ? "No recent characters. Copy one from another category." : $"{matches.Length} characters";
+            clearRecent.IsEnabled = recentCharacters.Count > 0;
+            feedback.Text = matches.Length == 0 ? recent && recentCharacters.Count == 0 ? "No recent characters. Copy one from another category." : "No matching characters. Change the category or search." : $"{matches.Length} characters";
         }
         search.TextChanged += (_, _) => Filter();
         groups.SelectionChanged += (_, _) => Filter();

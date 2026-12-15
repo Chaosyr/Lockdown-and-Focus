@@ -55,6 +55,7 @@ public partial class Browser
         var current = EffectiveReading.Normalize();
         var dialog = new Window { Title = "Website accessibility", Width = 660, Height = 570, MinWidth = 360, MinHeight = 310 };
         var tabs = new TabControl();
+        System.Windows.Automation.AutomationProperties.SetName(tabs, "Website accessibility sections");
         var documentPanel = new StackPanel();
         var codePanel = new StackPanel();
         var headingPanel = new StackPanel();
@@ -143,7 +144,7 @@ public partial class Browser
         }
         WorkspacePicker.Action(presets, "Comfortable reading", "Appearance", () => { size.Value = 115; height.Value = 16; letter.Value = 3; word.Value = 6; links.IsChecked = focus.IsChecked = true; });
         WorkspacePicker.Action(presets, "Reduced motion", "Clock", () => motion.IsChecked = true);
-        WorkspacePicker.Action(presets, "Reset all", "Refresh", Reset);
+        WorkspacePicker.Action(presets, "Reset all reading settings (draft)", "Refresh", Reset);
         var actions = WorkspaceDialog.Actions();
         bool inherit = false;
         var useDefault = WorkspacePicker.Action(actions, "Use saved/default", "Undo", () => { inherit = true; dialog.DialogResult = true; });
@@ -179,12 +180,21 @@ public partial class Browser
         LoadWebsiteProfiles();
         string? site = BrowserAppearance.SiteKey(Address.Text);
         var dialog = new Window { Title = "Website profiles", Width = 650, Height = 490, MinWidth = 340, MinHeight = 280 };
-        var body = new StackPanel();
-        var list = new ListBox { DisplayMemberPath = nameof(BrowserSiteProfile.Origin), MinHeight = 140, MaxHeight = 250 };
-        var search = WorkspacePicker.Search(body, "Search saved sites", list);
-        body.Children.Add(list);
-        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        body.Children.Add(feedback);
+        var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+        var header = WorkspaceDialog.Heading(dialog.Title, "Settings", "Only explicitly saved origins are retained. No visited pages, queries or page contents are recorded.");
+        header.Children.Add(new TextBlock { Text = "Current site: " + (site ?? "No HTTP(S) site"), TextWrapping = TextWrapping.Wrap });
+        var list = new ListBox { DisplayMemberPath = nameof(BrowserSiteProfile.Origin) };
+        System.Windows.Automation.AutomationProperties.SetName(list, "Saved website profiles");
+        var search = WorkspacePicker.Search(header, "Search saved sites", list);
+        var count = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        header.Children.Add(count);
+        root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
+        var footer = new StackPanel();
+        var selection = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
+        footer.Children.Add(selection);
+        footer.Children.Add(feedback);
         void Refresh()
         {
             var previous = (list.SelectedItem as BrowserSiteProfile)?.Origin;
@@ -192,6 +202,7 @@ public partial class Browser
                 .OrderBy(item => item.Origin).ToArray();
             list.ItemsSource = matches;
             list.SelectedItem = matches.FirstOrDefault(item => item.Origin == previous);
+            count.Text = matches.Length == 0 ? "No matching saved profiles." : $"{matches.Length} of {savedProfiles?.Length ?? 0} saved profiles";
         }
         bool Save(BrowserSiteProfile[] items)
         {
@@ -208,7 +219,7 @@ public partial class Browser
             if (TrySaveCurrentWebsite(site, out string message)) Refresh();
             feedback.Text = message;
         });
-        save.IsEnabled = site is not null && profilesLoadError is null;
+        save.IsEnabled = CanSaveCurrentWebsite();
         var forget = WorkspacePicker.Action(actions, "Forget selected", "Delete", () =>
         {
             if (list.SelectedItem is not BrowserSiteProfile selected) return;
@@ -221,24 +232,43 @@ public partial class Browser
         {
             forget.IsEnabled = list.SelectedItem is BrowserSiteProfile && profilesLoadError is null;
             if (list.SelectedItem is BrowserSiteProfile selected)
-                feedback.Text = selected.Origin + Environment.NewLine + $"Dark schedule: {(selected.Appearance.UseSchedule ? "On" : "Off")} · Reading scale: {selected.Reading.TextSize}% · Font: {(selected.Reading.DocumentFont.Length == 0 ? "Website default" : selected.Reading.DocumentFont)}";
+                selection.Text = selected.Origin + Environment.NewLine + $"Dark schedule: {(selected.Appearance.UseSchedule ? "On" : "Off")} · Reading scale: {selected.Reading.TextSize}% · Font: {(selected.Reading.DocumentFont.Length == 0 ? "Website default" : selected.Reading.DocumentFont)}";
+            else selection.Text = "Select a saved profile to view its settings.";
         };
-        WorkspacePicker.Action(actions, "Use saved/default here", "Undo", () =>
+        var restore = WorkspacePicker.Action(actions, "Discard temporary changes here", "Undo", () =>
         {
-            if (site is null) return;
+            if (disposed || site is null || site != BrowserAppearance.SiteKey(Address.Text) || visibleNavigationId is not null) return;
+            if (!FocusDialog.Confirm(dialog, "Discard temporary changes for " + site + "? Saved settings are kept.", "Restore website settings")) return;
+            if (disposed || site != BrowserAppearance.SiteKey(Address.Text) || visibleNavigationId is not null) return;
             siteAppearances.Remove(site); siteReading.Remove(site);
             feedback.Text = "Temporary site overrides removed.";
-        }).IsEnabled = site is not null;
+        });
+        void RefreshActions()
+        {
+            save.IsEnabled = CanSaveCurrentWebsite() && site == BrowserAppearance.SiteKey(Address.Text);
+            restore.IsEnabled = !disposed && site is not null && site == BrowserAppearance.SiteKey(Address.Text) && visibleNavigationId is null &&
+                (siteAppearances.ContainsKey(site) || siteReading.ContainsKey(site));
+        }
+        var actionTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        actionTimer.Tick += (_, _) => RefreshActions();
         WorkspacePicker.Action(actions, "Close", "Close", () => dialog.DialogResult = true).IsCancel = true;
         WorkspacePicker.RowMenu(list, menu =>
         {
             WorkspacePicker.MenuButton(menu, forget);
             if (list.SelectedItem is BrowserSiteProfile selected) WorkspacePicker.MenuAction(menu, "Copy origin", () => WorkspacePicker.CopyText(selected.Origin, message => feedback.Text = message), glyph: "Copy");
         });
-        dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading(dialog.Title, "Settings", "Only explicitly saved origins are retained. No visited pages, queries or page contents are recorded."), body, actions);
+        footer.Children.Add(actions);
+        root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
+        root.Children.Add(WorkspaceDialog.Surface(list, 4));
+        dialog.Content = root;
+        dialog.Loaded += (_, _) => search.Focus();
+        selection.Text = "Select a saved profile to view its settings.";
         Refresh();
+        RefreshActions();
         if (profilesLoadError is not null) feedback.Text = "Saved profiles unavailable: " + profilesLoadError;
-        WorkspaceDialog.Show(dialog, owner);
+        actionTimer.Start();
+        try { WorkspaceDialog.Show(dialog, owner); }
+        finally { actionTimer.Stop(); }
         if (!disposed) { RefreshAppearanceControls(); await ApplyDarkMode(); }
     }
 }

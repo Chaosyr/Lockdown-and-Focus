@@ -14,7 +14,7 @@ public partial class MainWindow
         menu.Opened += (_, _) =>
         {
             menu.Items.Clear();
-            WorkspacePicker.MenuAction(menu, "Calendar…", ShowLocalCalendar, glyph: "History");
+            WorkspacePicker.MenuAction(menu, "Calendar…", ShowLocalCalendar, glyph: "Calendar");
             WorkspacePicker.MenuAction(menu, "Date, time & time zone…", ShowLocalClockDetails, glyph: "Info");
             WorkspacePicker.MenuAction(menu, "Copy local timestamp", () =>
                 WorkspacePicker.CopyText(DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss zzz", System.Globalization.CultureInfo.InvariantCulture), message => Status.Text = message), glyph: "Copy");
@@ -87,7 +87,7 @@ public partial class MainWindow
         var selected = new TextBlock { TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
         body.Children.Add(selected);
-        body.Children.Add(feedback);
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
         void RefreshDate()
         {
             DateTime date = calendar.SelectedDate ?? DateTime.Today;
@@ -109,10 +109,11 @@ public partial class MainWindow
         int requested = 0;
         Guid captured = focusSessionId;
         var durationText = new TextBlock { Text = "30 mins", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0) };
-        var decrease = WorkspacePicker.Action(sprintPanel, "Less", "Minus", () => { duration = Math.Max(5, duration - 5); durationText.Text = duration + " mins"; });
+        var decrease = WorkspacePicker.Action(sprintPanel, "−5 min", "Minus", () => { duration = Math.Max(5, duration - 5); durationText.Text = duration + " mins"; });
         sprintPanel.Children.Add(durationText);
-        var increase = WorkspacePicker.Action(sprintPanel, "More", "Add", () => { duration = Math.Min(120, duration + 5); durationText.Text = duration + " mins"; });
-        var start = WorkspacePicker.Action(sprintPanel, "Focus", "Play", () => { requested = duration; dialog.DialogResult = true; });
+        var increase = WorkspacePicker.Action(sprintPanel, "+5 min", "Add", () => { duration = Math.Min(120, duration + 5); durationText.Text = duration + " mins"; });
+        var start = WorkspacePicker.Action(sprintPanel, "Start sprint now", "Play", () => { requested = duration; dialog.DialogResult = true; });
+        body.Children.Add(new TextBlock { Text = "An optional sprint starts now, not on the selected calendar date.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
         void RefreshSprint()
         {
             decrease.IsEnabled = duration > 5;
@@ -122,6 +123,8 @@ public partial class MainWindow
             start.ToolTip = start.IsEnabled ? "Start an optional focus sprint." : "Select an active task, resume your break or finish the current sprint first.";
             ToolTipService.SetShowOnDisabled(start, true);
         }
+        decrease.Click += (_, _) => RefreshSprint();
+        increase.Click += (_, _) => RefreshSprint();
         var actions = WorkspaceDialog.Actions();
         WorkspacePicker.Action(actions, "Today", "Refresh", () => { calendar.DisplayDate = DateTime.Today; calendar.SelectedDate = DateTime.Today; });
         WorkspacePicker.Action(actions, "Copy selected date", "Copy", () => WorkspacePicker.CopyText(
@@ -129,7 +132,10 @@ public partial class MainWindow
         WorkspacePicker.Action(actions, "Time zone details…", "Info", () => WorkspaceDialog.ShowReport(dialog, "Time zone",
             TimeZoneInfo.Local.DisplayName + Environment.NewLine + "UTC offset: " + DateTimeOffset.Now.ToString("zzz")));
         WorkspacePicker.Action(actions, "Close", "Close", () => dialog.DialogResult = true).IsCancel = true;
-        dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading("Calendar and local time", "History", "Browse dates without altering the system clock."), body, actions);
+        var footer = new StackPanel();
+        footer.Children.Add(feedback);
+        footer.Children.Add(actions);
+        dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading("Calendar and local time", "Calendar", "Browse dates without altering the system clock."), body, footer);
         var update = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         update.Tick += (_, _) => { RefreshTime(); RefreshSprint(); };
         RefreshTime();

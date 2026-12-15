@@ -54,7 +54,14 @@ public partial class MainWindow
                 args.Handled = true;
             }
         };
-        WorkspacePicker.RowMenu(NotificationList, menu => WorkspacePicker.MenuAction(menu, "Copy selected", CopyNotification, glyph: "Copy"));
+        WorkspacePicker.RowMenu(NotificationList, menu => WorkspacePicker.MenuAction(menu, "Copy selected", CopyNotification, NotificationList.SelectedItem is WorkspaceNotification, "Copy"));
+        NotificationList.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None && NotificationList.SelectedItem is WorkspaceNotification)
+            { CopyNotification(); args.Handled = true; }
+            else if (args.Key == Key.Escape && NotificationSearch.Text.Length > 0)
+            { NotificationSearch.Clear(); NotificationSearch.Focus(); args.Handled = true; }
+        };
         RefreshNotificationDrawer();
     }
 
