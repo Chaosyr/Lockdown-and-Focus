@@ -1587,6 +1587,10 @@ public partial class MainWindow : Window
             }
             else
                 NotebookCounts.Text = $"{total.Words:N0} words · {total.Characters:N0} chars · {total.Paragraphs:N0} paragraphs";
+            var sourceEditor = ActiveNotebookSource;
+            int line = sourceEditor.GetLineIndexFromCharacterIndex(sourceEditor.CaretIndex);
+            if (line >= 0 && sourceEditor.GetCharacterIndexFromLineIndex(line) is int first && first >= 0)
+                tooltip += $"\nSource caret: visual line {line + 1:N0}, column {sourceEditor.CaretIndex - first + 1:N0}.";
             NotebookCounts.ToolTip = tooltip + "\nCounts use raw Markdown source. Characters include formatting and whitespace, with combined Unicode characters counted as one. Paragraphs are parsed prose blocks (including lists and quotes, excluding headings, code and tables). Selection is parsed independently.";
         }
         catch (Exception exception)
@@ -2189,6 +2193,18 @@ public partial class MainWindow : Window
         {
             editor.Background = paper;
             editor.Foreground = ink;
+        }
+        // Source selection uses the same contrast-qualified accent/paper pair; formatted
+        // selection is an overlay, so keep it translucent rather than obscuring its runs.
+        foreach (TextBox editor in new[] { NotebookText, NotebookSecondText })
+        {
+            editor.SelectionBrush = highContrast ? SystemColors.HighlightBrush : Brush(palette.Accent);
+            editor.SelectionTextBrush = highContrast ? SystemColors.HighlightTextBrush : paper;
+        }
+        foreach (RichTextBox editor in new[] { NotebookRichPrimary, NotebookRichSecond })
+        {
+            editor.SelectionBrush = highContrast ? SystemColors.HighlightBrush : Brush(palette.Accent);
+            editor.SelectionOpacity = highContrast ? 0.4 : 0.25;
         }
         ApplyWorkspaceTypography(palette.EffectiveTypography);
     }

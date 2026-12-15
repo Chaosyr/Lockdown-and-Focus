@@ -523,11 +523,11 @@
                             <ColumnDefinition x:Name="NotebookPaneDividerColumn" Width="0"/>
                             <ColumnDefinition x:Name="NotebookPreviewColumn" Width="0"/>
                         </Grid.ColumnDefinitions>
-                        <TextBox x:Name="NotebookText" UndoLimit="-1" FontSize="14" AcceptsReturn="True" TextWrapping="Wrap"
+                        <TextBox x:Name="NotebookText" CaretBrush="{DynamicResource WorkspaceTextBrush}" IsInactiveSelectionHighlightEnabled="True" SnapsToDevicePixels="True" UndoLimit="-1" FontSize="14" AcceptsReturn="True" TextWrapping="Wrap"
                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Top"
                                  TextChanged="NotebookText_Changed" SelectionChanged="NotebookSelection_Changed"
                                  AutomationProperties.Name="Task notebook Markdown source" Padding="8"/>
-                        <RichTextBox x:Name="NotebookRichPrimary" Visibility="Collapsed" IsReadOnly="True" IsReadOnlyCaretVisible="True"
+                        <RichTextBox x:Name="NotebookRichPrimary" CaretBrush="{DynamicResource WorkspaceTextBrush}" IsInactiveSelectionHighlightEnabled="True" SnapsToDevicePixels="True" Visibility="Collapsed" IsReadOnly="True" IsReadOnlyCaretVisible="True"
                                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                      AutomationProperties.Name="Formatted primary notebook editor" Padding="4"/>
                         <GridSplitter x:Name="NotebookPreviewSplitter" Grid.Row="1" Height="6" HorizontalAlignment="Stretch" ResizeDirection="Rows"
@@ -542,10 +542,10 @@
                                           FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" AutomationProperties.Name="Second notebook page"/>
                             </DockPanel>
                             <Grid>
-                                <TextBox x:Name="NotebookSecondText" UndoLimit="-1" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                <TextBox x:Name="NotebookSecondText" CaretBrush="{DynamicResource WorkspaceTextBrush}" IsInactiveSelectionHighlightEnabled="True" SnapsToDevicePixels="True" UndoLimit="-1" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Top"
                                          FontSize="14" Padding="8"
                                          TextChanged="NotebookSecondText_Changed" SelectionChanged="NotebookSelection_Changed" AutomationProperties.Name="Second notebook Markdown source"/>
-                                <RichTextBox x:Name="NotebookRichSecond" Visibility="Collapsed" IsReadOnly="True" IsReadOnlyCaretVisible="True"
+                                <RichTextBox x:Name="NotebookRichSecond" CaretBrush="{DynamicResource WorkspaceTextBrush}" IsInactiveSelectionHighlightEnabled="True" SnapsToDevicePixels="True" Visibility="Collapsed" IsReadOnly="True" IsReadOnlyCaretVisible="True"
                                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                              AutomationProperties.Name="Formatted second notebook editor" Padding="4"/>
                             </Grid>

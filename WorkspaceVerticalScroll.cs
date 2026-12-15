@@ -53,7 +53,7 @@ internal static class WorkspaceVerticalScroll
             return;
 
         var scroll = target;
-        var state = Offsets.GetOrCreateValue(scroll);
+        var state = Offsets.GetValue(scroll, _ => new PendingOffset());
         double current = state.Queued ? state.Target : scroll.VerticalOffset;
         double next = ToolbarScrollMath.Offset(current, ToolbarScrollMath.VerticalDistance(args.Delta), scroll.ScrollableHeight);
         if (next == current) return;

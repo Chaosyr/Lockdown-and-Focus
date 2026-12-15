@@ -168,4 +168,7 @@ The selector now bounds the list and preview independently instead of placing bo
 WorkspaceIcons.IconOnly retains button content and automation names while removing the visible label and glyph spacing. Browser, workspace and rendered notebook zoom use it for decrease/increase controls; the percentage/reset button remains labeled. That checkpoint contained 1008 themes, 252 per phase.
 
 
-Compact toolbar refinement: notebook source and rendered zoom groups wrap as units, browser zoom is grouped, browser navigation and media previous/next use labeled-accessible icon-only buttons. Mute and play/pause glyphs track the available action. Current catalogue: 1020 themes, 255 per phase.
+Compact toolbar refinement: notebook source and rendered zoom groups wrap as units, browser zoom is grouped, browser navigation and media previous/next use labeled-accessible icon-only buttons. Mute and play/pause glyphs track the available action. That checkpoint contained 1020 themes, 255 per phase.
+
+
+WorkspaceTextEditors registers a WPF Loaded class handler for text editors, binding the caret to the effective foreground unless a local caret brush is supplied. Notebook editors use explicit palette text caret brushes; source selection pairs accent and paper, formatted selection is translucent, and Windows high contrast supplies system selection colors. Multiline selection persists on focus loss. Scroll offset state now uses an explicit weak-table value factory. Current catalogue: 1032 themes, 258 per phase.

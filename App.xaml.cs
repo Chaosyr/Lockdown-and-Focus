@@ -14,6 +14,7 @@ public partial class App : Application
     {
         WorkspaceIcons.RegisterDefaults();
         WorkspaceVerticalScroll.Register();
+        WorkspaceTextEditors.Register();
         base.OnStartup(e);
     }
     

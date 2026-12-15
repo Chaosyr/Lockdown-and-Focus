@@ -131,3 +131,5 @@ Lockdown and Focus is a Windows WPF/.NET 10 personal focus workspace and volunta
 - Avoid duplicating a self-explanatory plus/minus glyph as an adjacent identical label. Icon-only zoom actions must retain tooltips, accessible names, keyboard navigation and adequate click targets; keep numeric zoom/reset labels and distinct contextual labels.
 
 - Keep related decrement/value/increment control groups intact when wrapping, retaining distinguishing labels for independent zoom contexts. Dynamic action icons must agree with the action label; compact icon-only controls retain tooltip and automation names.
+
+- Treat text editing as a first-class UX surface: test insertion caret contrast against the actual effective editor background, selection legibility (including inactive selection in multiline editors), keyboard focus, split panes, source/formatted modes, custom palettes and high contrast. Preserve native text editing, IME, undo, clipboard and Windows pointer/blink preferences; never change stored content for presentation.
