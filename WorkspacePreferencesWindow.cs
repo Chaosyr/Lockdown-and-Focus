@@ -225,7 +225,13 @@ internal sealed class WorkspacePreferencesWindow : Window
         }
         var next = Toggle("Show next action and quick checklist controls", current.ShowNextAction);
         var helper = Toggle("Show toolbar helper text", current.ShowHelper);
-        var clock = Toggle("Show elapsed time", current.ShowClock);
+        var clock = Toggle("Show elapsed session time", current.ShowClock);
+        var localClock = Toggle("Show real-world local time in header", current.ShowLocalClock);
+        var local24 = Toggle("Use 24-hour local time", current.LocalClock24Hour);
+        var localSeconds = Toggle("Show seconds in local time", current.LocalClockSeconds);
+        local24.IsEnabled = localSeconds.IsEnabled = current.ShowLocalClock;
+        localClock.Checked += (_, _) => local24.IsEnabled = localSeconds.IsEnabled = true;
+        localClock.Unchecked += (_, _) => local24.IsEnabled = localSeconds.IsEnabled = false;
         var icons = Toggle("Show application icons", current.ShowIcons);
         var capture = Toggle("Show quick thought capture", current.ShowQuickCapture);
         var strip = Toggle("Show recorded progress strip", current.ShowProgressStrip);
@@ -284,6 +290,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             NotebookFontSize = (int)notebookSize.Value, NotebookSpellCheck = notebookSpelling.IsChecked == true,
             PlainNotebookPreview = plainPreview.IsChecked == true,
             ShowIcons = icons.IsChecked == true, ShowQuickCapture = capture.IsChecked == true,
+            ShowLocalClock = localClock.IsChecked == true, LocalClock24Hour = local24.IsChecked == true, LocalClockSeconds = localSeconds.IsChecked == true,
             ShowProgressStrip = strip.IsChecked == true, StartCompact = compact.IsChecked == true, ExtendedShortcuts = shortcuts.IsChecked == true, MaskWindowsKey = windowsKey.IsChecked == true, LegacyLocalKeys = legacyLocal.IsChecked == true, RecordHistoryByDefault = historyDefault.IsChecked == true,
             Background = background.Text, Toolbar = toolbar.Text, Selection = selection.Text, TextColor = textColor.Text, Accent = accent.Text, Separator = separator.Text,
             Typography = themeTypography, UseThemeTypography = useThemeFonts.IsChecked == true, FontOverrides = ReadOverrides(),
@@ -455,7 +462,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         foreach (var slider in sliders) slider.ValueChanged += (_, _) => UpdatePreview();
         plainPreview.Checked += (_, _) => UpdatePreview();
         plainPreview.Unchecked += (_, _) => UpdatePreview();
-        foreach (var check in new[] { next, helper, clock, icons, capture, strip, compactNow })
+        foreach (var check in new[] { next, helper, clock, localClock, local24, localSeconds, icons, capture, strip, compactNow })
         {
             check.Checked += (_, _) => UpdatePreview();
             check.Unchecked += (_, _) => UpdatePreview();
@@ -480,6 +487,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             notebookSpelling.IsChecked = value.NotebookSpellCheck;
             plainPreview.IsChecked = value.PlainNotebookPreview;
             next.IsChecked = value.ShowNextAction; helper.IsChecked = value.ShowHelper; clock.IsChecked = value.ShowClock;
+            localClock.IsChecked = value.ShowLocalClock; local24.IsChecked = value.LocalClock24Hour; localSeconds.IsChecked = value.LocalClockSeconds;
             icons.IsChecked = value.ShowIcons; capture.IsChecked = value.ShowQuickCapture;
             strip.IsChecked = value.ShowProgressStrip; compactNow.IsChecked = value.StartCompact; compact.IsChecked = value.StartCompact; shortcuts.IsChecked = value.ExtendedShortcuts; windowsKey.IsChecked = value.MaskWindowsKey; legacyLocal.IsChecked = value.LegacyLocalKeys; historyDefault.IsChecked = value.RecordHistoryByDefault;
             UpdatePreview();

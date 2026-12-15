@@ -1175,6 +1175,18 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Juniper railway dusk", "Twilight nature", Default with { Background = "#3F6251", Toolbar = "#365546", Selection = "#2C473A", TextColor = "#F5FFF6", Accent = "#C7F2CF", Separator = "#709783", Typography = new WorkspaceTypography("Bahnschrift", "Barlow", "JetBrains Mono", "Aptos", "JetBrains Mono") }),
             ("Damson velvet theatre dusk", "Twilight violet & rose", Default with { Background = "#67445E", Toolbar = "#593951", Selection = "#4B3044", TextColor = "#FFF4FD", Accent = "#FBD5F4", Separator = "#99778F", Typography = new WorkspaceTypography("Jost", "Playfair Display", "Geist Mono", "Lora", "Geist Mono") }),
             ("Slate observatory dusk", "Twilight cool", Default with { Background = "#465B70", Toolbar = "#3C4E60", Selection = "#324251", TextColor = "#F5F9FF", Accent = "#D1E8FF", Separator = "#8197AF", Typography = new WorkspaceTypography("IBM Plex Sans", "Roboto Slab", "IBM Plex Mono", "IBM Plex Sans", "IBM Plex Mono") }),
+            ("Obsidian library stamp", "Near black", Default with { Background = "#171B24", Toolbar = "#10141D", Selection = "#2A3240", TextColor = "#EFF5FF", Accent = "#B9DFFF", Separator = "#52687E", Typography = new WorkspaceTypography("Aptos", "Baskerville", "Cascadia Code", "Cambria", "Cascadia Code") }),
+            ("Midnight mulled wine", "Violet & rose", Default with { Background = "#25131E", Toolbar = "#1B0D16", Selection = "#3B2532", TextColor = "#FFF0F8", Accent = "#FFC5D9", Separator = "#795164", Typography = new WorkspaceTypography("Candara", "Fraunces", "Victor Mono", "Georgia", "Victor Mono") }),
+            ("Forest enamel terminal", "Nature", Default with { Background = "#10231E", Toolbar = "#0C1A17", Selection = "#253B31", TextColor = "#EDF9F3", Accent = "#B5EFCF", Separator = "#537D69", Typography = new WorkspaceTypography("Corbel", "Rockwell", "Fira Code", "Book Antiqua", "Fira Code") }),
+            ("Clouded sapphire porcelain", "Light cool", Default with { Background = "#F3F8FE", Toolbar = "#E8EFF9", Selection = "#DCE6F4", TextColor = "#23344C", Accent = "#274F7A", Separator = "#839DBB", Typography = new WorkspaceTypography("Tahoma", "Bahnschrift", "Consolas", "Tahoma", "Consolas") }),
+            ("Buttercream folio", "Light warm", Default with { Background = "#FFF8E4", Toolbar = "#F8F0D8", Selection = "#F1E6C5", TextColor = "#372C15", Accent = "#63460E", Separator = "#A79562", Typography = new WorkspaceTypography("Gill Sans MT", "Constantia", "Courier Prime", "Constantia", "Courier Prime") }),
+            ("Peony silk paper", "Light violet & rose", Default with { Background = "#FFF4F7", Toolbar = "#F8E9EF", Selection = "#EFDFE8", TextColor = "#3B2333", Accent = "#71264B", Separator = "#B48C9E", Typography = new WorkspaceTypography("Quicksand", "Cormorant Garamond", "Iosevka", "Literata", "Iosevka") }),
+            ("Blue hydrangea wash dawn", "Twilight cool", Default with { Background = "#A4B7D1", Toolbar = "#B6C6DC", Selection = "#C8D4E6", TextColor = "#24334C", Accent = "#2C416B", Separator = "#788DA9", Typography = new WorkspaceTypography("Public Sans", "Alegreya", "Commit Mono", "Alegreya", "Commit Mono") }),
+            ("Pear orchard linen dawn", "Twilight nature", Default with { Background = "#B9CBA4", Toolbar = "#C7D7B6", Selection = "#D4E0C7", TextColor = "#29371C", Accent = "#3C5121", Separator = "#84976B", Typography = new WorkspaceTypography("Century Gothic", "Marcellus", "Source Code Pro", "Garamond", "Source Code Pro") }),
+            ("Rose quartz plaster dawn", "Twilight violet & rose", Default with { Background = "#D1A8BD", Toolbar = "#DCB9CB", Selection = "#E8CCDA", TextColor = "#3C2235", Accent = "#61274C", Separator = "#A47B91", Typography = new WorkspaceTypography("Verdana", "Century Schoolbook", "Courier New", "Georgia", "Courier New") }),
+            ("Rainy harbour dusk", "Twilight cool", Default with { Background = "#405A69", Toolbar = "#354C59", Selection = "#2C3E49", TextColor = "#F5FBFF", Accent = "#C9EBFF", Separator = "#7893A2", Typography = new WorkspaceTypography("Bahnschrift", "Barlow", "JetBrains Mono", "Aptos", "JetBrains Mono") }),
+            ("Mulberry velvet atlas dusk", "Twilight violet & rose", Default with { Background = "#65445E", Toolbar = "#553B50", Selection = "#483145", TextColor = "#FFF5FC", Accent = "#FBD5F3", Separator = "#98748E", Typography = new WorkspaceTypography("Jost", "Playfair Display", "Geist Mono", "Lora", "Geist Mono") }),
+            ("Olive bronze chronicle dusk", "Twilight warm", Default with { Background = "#625B3D", Toolbar = "#524C34", Selection = "#45412C", TextColor = "#FFF9E6", Accent = "#F8EDB7", Separator = "#93896B", Typography = new WorkspaceTypography("IBM Plex Sans", "Roboto Slab", "IBM Plex Mono", "IBM Plex Sans", "IBM Plex Mono") }),
         });
 
     /// <summary>Compares the six palette colors without considering unrelated workspace preferences or hex casing.</summary>
@@ -1268,6 +1280,15 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
     public bool ShowQuickCapture { get; init; } = true;
     /// <summary>Whether to show a self-reported progress strip.</summary>
     public bool ShowProgressStrip { get; init; } = true;
+    /// <summary>Whether the header displays real-world local time independently of session durations.</summary>
+    public bool ShowLocalClock { get; init; } = true;
+    /// <summary>Whether to display the local clock using twenty-four-hour notation.</summary>
+    public bool LocalClock24Hour { get; init; }
+    /// <summary>Whether the header clock includes seconds.</summary>
+    public bool LocalClockSeconds { get; init; }
+
+    /// <summary>Formats a supplied local time independently of the monotonic session clocks.</summary>
+    internal string LocalClockText(DateTimeOffset local) => local.ToString(LocalClock24Hour ? (LocalClockSeconds ? "HH:mm:ss" : "HH:mm") : (LocalClockSeconds ? "h:mm:ss tt" : "h:mm tt"), System.Globalization.CultureInfo.CurrentCulture);
     /// <summary>Whether new sessions prefer a compact layout while a tool is open.</summary>
     public bool StartCompact { get; init; }
     /// <summary>Whether future sessions filter additional foreground distraction shortcuts.</summary>

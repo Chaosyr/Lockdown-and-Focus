@@ -57,8 +57,13 @@
     </Window.Resources>
     <DockPanel x:Name="WorkspaceRoot" LastChildFill="True">
         <StackPanel DockPanel.Dock="Top" Background="{DynamicResource WorkspaceHeaderBrush}" TextElement.Foreground="{DynamicResource WorkspaceTextBrush}">
-            <TextBlock x:Name="InstructionsTitle" Text="Choose a task" FontSize="32" FontWeight="Normal"
-                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+            <DockPanel LastChildFill="True" Margin="8,2,8,2">
+                <Button x:Name="LocalClockButton" DockPanel.Dock="Right" Content="Local time" Click="LocalClock_Click"
+                        Padding="8,3" Margin="8,0,0,0" VerticalAlignment="Center"
+                        AutomationProperties.Name="Local time and date" AutomationProperties.HelpText="Select for date and time details; right-click for clock preferences."/>
+                <TextBlock x:Name="InstructionsTitle" Text="Choose a task" FontSize="32" FontWeight="Normal"
+                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
             <TextBlock x:Name="ToolbarHelper" Text="Below are tabs you may switch to." Margin="0,4,0,4" FontSize="16" TextAlignment="Center"/>
             <Border Background="{DynamicResource WorkspaceToolbarBrush}" Margin="0,0,0,8" Padding="0,2">
                 <DockPanel LastChildFill="True">

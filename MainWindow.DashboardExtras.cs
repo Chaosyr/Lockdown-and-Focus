@@ -16,6 +16,8 @@ public partial class MainWindow
         var section = WorkspaceDashboard.Section(column, "Session at a glance", "Elapsed time is not a measurement of activity.");
         var summary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         section.Children.Add(summary);
+        var wallClock = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8), FontWeight = FontWeights.SemiBold };
+        section.Children.Add(wallClock);
         var sprintStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) };
         section.Children.Add(sprintStatus);
         var sprintBar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 8, Margin = new Thickness(0, 0, 0, 8) };
@@ -59,6 +61,13 @@ public partial class MainWindow
             bool onBreak = breaks.Started is not null;
             bool hasSprint = sprint.Deadline is not null;
             bool running = sprint.IsRunning(nonBreak);
+            wallClock.Visibility = workspacePreferences.ShowLocalClock ? Visibility.Visible : Visibility.Collapsed;
+            if (workspacePreferences.ShowLocalClock)
+            {
+                var now = DateTimeOffset.Now;
+                string local = $"Local: {workspacePreferences.LocalClockText(now)} · {now:ddd, d MMM}";
+                if (wallClock.Text != local) wallClock.Text = local;
+            }
             summary.Visibility = workspacePreferences.ShowClock ? Visibility.Visible : Visibility.Collapsed;
             if (workspacePreferences.ShowClock)
                 summary.Text = $"Session elapsed: {ClockText(elapsed)}\nNon-break elapsed: {ClockText(nonBreak)}\nRecorded breaks: {ClockText(breakTime)} ({breaks.Count})\nCurrent working interval: {ClockText(breaks.IntervalAt(elapsed))}";
@@ -73,7 +82,7 @@ public partial class MainWindow
             presets.IsEnabled = !running && !onBreak;
             clear.Visibility = home && hasSprint ? Visibility.Visible : Visibility.Collapsed;
             clear.Content = running ? "Cancel sprint" : "Dismiss timer";
-            section.Visibility = home || workspacePreferences.ShowClock ? Visibility.Visible : Visibility.Collapsed;
+            section.Visibility = home || workspacePreferences.ShowClock || workspacePreferences.ShowLocalClock ? Visibility.Visible : Visibility.Collapsed;
         };
     }
 
