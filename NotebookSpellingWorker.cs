@@ -82,7 +82,11 @@ internal sealed class NotebookSpellingWorker : IDisposable
 {
     /// <summary>Immutable source and vocabulary snapshot for one viewport.</summary>
     internal sealed record Request(int Pane, string Source, int Start, int End, ISet<string> Personal, ISet<string> Ignored);
-    internal sealed record Result((int Start, int Length)[] Errors, string? Error = null);
+    internal sealed record Suggestion(int Start, int Length, string Word, string[] Replacements);
+    internal sealed record Result((int Start, int Length)[] Errors, string? Error = null)
+    {
+        internal Suggestion[] Suggestions { get; init; } = Array.Empty<Suggestion>();
+    }
     private sealed record Job(Request Request, Action<Result> Complete);
 
     private readonly object gate = new();
@@ -203,6 +207,7 @@ internal sealed class NotebookSpellingWorker : IDisposable
         string slice = mask.Substring(start, end - start);
         primary.Text = slice;
         var errors = new List<(int Start, int Length)>();
+        var suggestions = new List<Suggestion>();
         for (int index = 0; index < slice.Length && Current(job);)
         {
             int next = primary.GetNextSpellingErrorCharacterIndex(index, LogicalDirection.Forward);
@@ -216,11 +221,23 @@ internal sealed class NotebookSpellingWorker : IDisposable
                      request.Ignored.Contains(NotebookDictionary.Normalize(word)) ||
                      lexicon.Accepts(word, () => Current(job)));
                 if (!accepted && start + next < request.End && start + next + length > request.Start)
+                {
                     errors.Add((start + next, length));
+                    // Native suggestions are enumerated on the owning STA, never on menu opening.
+                    if (suggestions.Count < 48 && Current(job))
+                    {
+                        try
+                        {
+                            var replacements = primary.GetSpellingError(next)?.Suggestions.Take(8).ToArray() ?? Array.Empty<string>();
+                            suggestions.Add(new Suggestion(start + next, length, word, replacements));
+                        }
+                        catch (Exception exception) { System.Diagnostics.Debug.WriteLine(exception.Message); }
+                    }
+                }
             }
             index = next + Math.Max(1, length);
         }
-        return new Result(errors.ToArray());
+        return new Result(errors.ToArray()) { Suggestions = suggestions.ToArray() };
     }
 
     /// <summary>Stops accepting work; the background thread never delays window shutdown.</summary>

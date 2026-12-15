@@ -98,17 +98,17 @@ internal static class WorkspaceDialog
     /// <param name="glyph">Named Windows symbol.</param>
     /// <param name="content">Unparented editor controls.</param>
     /// <returns>Tab preserving the supplied controls and their state.</returns>
-    internal static TabItem Page(string title, string glyph, UIElement content)
+    internal static TabItem Page(string title, string glyph, UIElement content, bool scrollBody = true)
     {
         var label = new StackPanel { Orientation = Orientation.Horizontal };
         label.Children.Add(WorkspaceIcons.Create(glyph));
         label.Children.Add(new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center });
-        var tab = new TabItem { Header = label, Content = new ScrollViewer
+        var tab = new TabItem { Header = label, Content = scrollBody ? new ScrollViewer
         {
             Content = Surface(content, 12), VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Padding = new Thickness(0, Gap, 0, 0)
-        } };
+        } : Surface(content, 8) };
         System.Windows.Automation.AutomationProperties.SetName(tab, title);
         return tab;
     }

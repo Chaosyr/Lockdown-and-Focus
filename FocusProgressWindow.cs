@@ -30,7 +30,7 @@ internal sealed class FocusProgressWindow : Window
     /// <param name="companion">Current checklist, notes and break preferences.</param>
     /// <param name="store">Local reusable checklist store.</param>
     /// <param name="page">Initially selected section.</param>
-    internal FocusProgressWindow(string task, FocusProgress current, FocusCompanion companion, FocusLocalStore store, FocusToolsPage page = FocusToolsPage.Progress)
+    internal FocusProgressWindow(string task, FocusProgress current, FocusCompanion companion, FocusLocalStore store, FocusToolsPage page = FocusToolsPage.Progress, Func<string, string, WorkspaceMarkdownEditor>? createEditor = null)
     {
         Result = current;
         CompanionResult = companion;
@@ -257,41 +257,37 @@ internal sealed class FocusProgressWindow : Window
         checklist.Children.Add(templateStatus);
         tabs.Items.Add(WorkspaceDialog.Page("Checklist", "Check", checklist));
 
-        var parking = new StackPanel();
-        parking.Children.Add(WorkspaceDialog.Heading("Parked thoughts", "Note"));
-        parking.Children.Add(new TextBlock { Text = "Park unrelated ideas and distractions here instead of switching tasks. This is separate from your work notebook. Clearing, copying or exporting this parking lot does not affect notebook content. Saved thoughts stay local to this task.", TextWrapping = TextWrapping.Wrap });
-        var notes = new TextBox { Text = companion.Parked, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 160, MaxHeight = 300, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 8, 0, 8) };
-        parking.Children.Add(notes);
-        var clearNotes = new Button { Content = "Clear parking lot…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
-        WorkspaceIcons.SetGlyph(clearNotes, "Close");
-        clearNotes.Click += (_, _) =>
-        {
-            if (FocusDialog.Confirm(this, "Clear the parking lot draft? Save checkpoint to retain the empty parking lot, or Cancel to keep the existing notes.", "Clear parking lot"))
-                notes.Clear();
-        };
-        parking.Children.Add(clearNotes);
+        var parking = new DockPanel();
+        var parkingHeading = WorkspaceDialog.Heading("Parked thoughts", "Note", "Task-local Markdown, separate from your work notebook. Save checkpoint to accept changes.");
+        DockPanel.SetDock(parkingHeading, Dock.Top);
+        parking.Children.Add(parkingHeading);
+        var editor = createEditor?.Invoke(companion.Parked, "Parked thoughts Markdown") ??
+            new WorkspaceMarkdownEditor(companion.Parked, "Parked thoughts Markdown", WorkspacePreferences.Default, WorkspaceTypography.Default);
+        var notes = editor.Source;
+        var parkingFooter = new StackPanel();
         var noteStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        var copy = new Button { Content = "Copy parked thoughts", Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
-        WorkspaceIcons.SetGlyph(copy, "Copy");
-        copy.Click += (_, _) =>
+        parkingFooter.Children.Add(noteStatus);
+        var parkingActions = WorkspaceDialog.Actions();
+        parkingFooter.Children.Add(parkingActions);
+        var clearNotes = WorkspacePicker.Action(parkingActions, "Clear draft…", "Delete", () =>
         {
-            try { if (notes.Text.Length > 0) { Clipboard.SetText(notes.Text); noteStatus.Text = "Copied."; } }
-            catch (Exception exception) { noteStatus.Text = exception.Message; }
-        };
-        parking.Children.Add(copy);
-        var export = new Button { Content = "Export thoughts to text file…", Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
-        WorkspaceIcons.SetGlyph(export, "External");
-        export.Click += (_, _) =>
+            if (FocusDialog.Confirm(this, "Clear the parking lot draft? Save checkpoint to accept, or Cancel to retain existing notes.", "Clear parking lot"))
+                notes.Clear();
+        });
+        var export = WorkspacePicker.Action(parkingActions, "Export Markdown…", "External", () =>
         {
-            var file = new Microsoft.Win32.SaveFileDialog { Filter = "Text files (*.txt)|*.txt", FileName = "Parked thoughts.txt", OverwritePrompt = true };
-            if (file.ShowDialog(this) != true)
-                return;
-            try { System.IO.File.WriteAllText(file.FileName, notes.Text); noteStatus.Text = "Thoughts exported."; }
+            var file = new Microsoft.Win32.SaveFileDialog { Filter = "Markdown (*.md)|*.md|Text (*.txt)|*.txt", FileName = "Parked thoughts.md", OverwritePrompt = true };
+            if (file.ShowDialog(this) != true) return;
+            try { System.IO.File.WriteAllText(file.FileName, notes.Text); noteStatus.Text = "Draft exported."; }
             catch (Exception exception) { noteStatus.Text = exception.Message; }
-        };
-        parking.Children.Add(export);
-        parking.Children.Add(noteStatus);
-        tabs.Items.Add(WorkspaceDialog.Page("Parking lot", "Note", parking));
+        });
+        void UpdateParkingActions() => clearNotes.IsEnabled = export.IsEnabled = notes.Text.Length > 0;
+        notes.TextChanged += (_, _) => UpdateParkingActions();
+        UpdateParkingActions();
+        DockPanel.SetDock(parkingFooter, Dock.Bottom);
+        parking.Children.Add(parkingFooter);
+        parking.Children.Add(editor);
+        tabs.Items.Add(WorkspaceDialog.Page("Parking lot", "Note", parking, scrollBody: false));
 
         var options = new StackPanel();
         options.Children.Add(WorkspaceDialog.Heading("Break preferences", "Break"));
@@ -425,6 +421,7 @@ internal sealed class FocusProgressWindow : Window
         root.Children.Add(tabs);
         Content = root;
         tabs.SelectedIndex = (int)page;
+        if (page == FocusToolsPage.ParkingLot) Loaded += (_, _) => notes.Focus();
     }
 
 }

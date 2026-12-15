@@ -343,22 +343,27 @@ public partial class MainWindow
         catch (Exception exception) { Status.Text = "Could not import notebook backup: " + exception.Message; }
     }
 
+    /// <summary>Creates an isolated Markdown draft using current notebook typography and local vocabulary.</summary>
+    private WorkspaceMarkdownEditor CreateDraftEditor(string text, string name) => new(text, name, workspacePreferences, EffectiveTypography,
+        () => (personalWords, ignoredSessionWords), AddPersonalWord, IgnoreSessionWord);
+
     /// <summary>Provides explicitly temporary notes without saving them to task or history files.</summary>
     private void ShowScratchpad()
     {
         if (closing || activeTask is null)
             return;
         Guid captured = focusSessionId;
-        var dialog = WriterDialog("Session scratchpad", "Temporary text for this session only. Copy it or move it into your notebook before ending the session.", out var panel, 680);
-        var input = new TextBox { Text = scratchpad, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 250, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        panel.Children.Add(input);
+        var dialog = new Window { Title = "Session scratchpad", Width = 760, Height = 520, MinWidth = 320, MinHeight = 280 };
+        var editor = CreateDraftEditor(scratchpad, "Session scratchpad Markdown");
+        var input = editor.Source;
+        var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+        root.Children.Add(WorkspaceDialog.Band(WorkspaceDialog.Heading(dialog.Title, "Note", "Temporary until the session ends. Copy or append to your notebook explicitly."), Dock.Top));
         bool append = false;
-        WriterAction(panel, "Copy", () =>
-        {
-            try { Clipboard.SetText(input.Text); }
-            catch (Exception exception) { Status.Text = "Could not copy scratchpad: " + exception.Message; }
-        });
-        var actions = WriterActions(dialog);
+        var actions = WorkspaceDialog.Actions();
+        root.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
+        root.Children.Add(WorkspaceDialog.Surface(editor, 6));
+        dialog.Content = root;
+        dialog.Loaded += (_, _) => input.Focus();
         WriterAction(actions, "Append to notebook", () => { append = true; dialog.DialogResult = true; });
         WriterAction(actions, "Keep for session", () => dialog.DialogResult = true);
         WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
@@ -368,7 +373,7 @@ public partial class MainWindow
         if (append && scratchpad.Length > 0)
         {
             string old = ActiveNotebookPage().Text;
-            companion = NotebookWorkspace.SetText(companion, ActiveNotebookPageId, old.Length == 0 ? scratchpad : old + Environment.NewLine + Environment.NewLine + scratchpad);
+            companion = NotebookWorkspace.SetText(companion, ActiveNotebookPageId, NotebookMarkup.AppendDraft(old, scratchpad));
             SynchronizeNotebook();
             SaveTaskCheckpoint();
         }

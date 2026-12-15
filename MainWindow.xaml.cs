@@ -1852,15 +1852,14 @@ public partial class MainWindow : Window
     {
         if (activeTask is null || closing || sender is not Button { Tag: string operation })
             return;
-        if (!PrepareActiveSourceSelection()) return;
-        var editor = ActiveNotebookSource;
-        var edit = NotebookMarkup.Edit(editor.Text, editor.SelectionStart, editor.SelectionLength, operation);
-        if (editor.Text.Substring(edit.Start, edit.Length) != edit.Text)
-        {
-            editor.Select(edit.Start, edit.Length);
-            editor.SelectedText = edit.Text;
-        }
-        editor.Select(edit.Start + edit.SelectionOffset, edit.SelectionLength);
+        ApplyNotebookFormat(operation);
+    }
+
+    /// <summary>Applies shared Markdown formatting to the active verified source selection.</summary>
+    private void ApplyNotebookFormat(string operation)
+    {
+        if (closing || activeTask is null || !PrepareActiveSourceSelection()) return;
+        WorkspaceTextEditors.Format(ActiveNotebookSource, operation);
         RestoreNotebookSelection();
     }
 
@@ -1928,18 +1927,14 @@ public partial class MainWindow : Window
             return;
         Guid capturedSession = focusSessionId;
         string title = distraction ? "Park distraction" : "Add notebook note";
-        var dialog = new Window { Owner = this, Title = title, Width = 480, MinWidth = 320,
-            SizeToContent = SizeToContent.Height, MaxHeight = SystemParameters.WorkArea.Height,
+        var dialog = new Window { Owner = this, Title = title, Width = 760, Height = 480, MinWidth = 320, MinHeight = 280,
+            MaxHeight = SystemParameters.WorkArea.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false };
-        var heading = WorkspaceDialog.Heading(title, "Note");
-        var panel = new StackPanel();
-        panel.Children.Add(new TextBlock { Text = distraction ?
-            "What are you tempted to switch to? Save it as a Later item in your separate parking lot. No activity is tracked." :
-            "Append a work note to your task notebook. It is retained locally, independently of the parking lot.", TextWrapping = TextWrapping.Wrap });
-        var note = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 80, MaxHeight = 200,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 8, 0, 8) };
-        System.Windows.Automation.AutomationProperties.SetName(note, distraction ? "Distraction to park" : "Work note to add");
-        panel.Children.Add(note);
+        var heading = WorkspaceDialog.Heading(title, "Note", distraction ?
+            "Capture a Later item in your separate parking lot. No activity is tracked." :
+            "Append Markdown to the active work notebook page.");
+        var editor = CreateDraftEditor("", distraction ? "Distraction to park" : "Work note to add");
+        var note = editor.Source;
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
@@ -1960,12 +1955,11 @@ public partial class MainWindow : Window
                     return;
                 }
                 if (distraction)
-                    companion = companion.Park(NotebookMarkup.Distraction(note.Text));
+                    companion = companion with { Parked = NotebookMarkup.AppendDraft(companion.Parked, NotebookMarkup.DistractionMarkdown(note.Text)) };
                 else
                 {
                     string existing = ActiveNotebookPage().Text;
-                    companion = NotebookWorkspace.SetText(companion, ActiveNotebookPageId, existing.Length == 0 ? note.Text.Trim() :
-                        existing + Environment.NewLine + Environment.NewLine + note.Text.Trim());
+                    companion = NotebookWorkspace.SetText(companion, ActiveNotebookPageId, NotebookMarkup.AppendDraft(existing, note.Text));
                 }
                 SaveTaskCheckpoint();
                 SynchronizeNotebook();
@@ -1980,7 +1974,11 @@ public partial class MainWindow : Window
         var footer = new StackPanel();
         footer.Children.Add(status);
         footer.Children.Add(actions);
-        dialog.Content = WorkspaceDialog.Form(heading, panel, footer);
+        var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+        root.Children.Add(WorkspaceDialog.Band(heading, Dock.Top));
+        root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
+        root.Children.Add(WorkspaceDialog.Surface(editor, 6));
+        dialog.Content = root;
         dialog.Loaded += (_, _) => note.Focus();
         WorkspaceDialog.Show(dialog, this);
         RefreshSessionIndicators();
@@ -2000,8 +1998,9 @@ public partial class MainWindow : Window
         if (taskCheckpointPending)
             SaveTaskCheckpoint();
         var previous = progress;
-        var dialog = new FocusProgressWindow(activeTask.TaskName, progress, companion, focusStore, page) { Owner = this };
-        if (WorkspaceDialog.Show(dialog, this) != true)
+        Guid capturedSession = focusSessionId;
+        var dialog = new FocusProgressWindow(activeTask.TaskName, progress, companion, focusStore, page, CreateDraftEditor) { Owner = this };
+        if (WorkspaceDialog.Show(dialog, this) != true || closing || activeTask is null || capturedSession != focusSessionId)
             return;
         progress = dialog.Result;
         bool wasRecording = companion.RecordHistory;

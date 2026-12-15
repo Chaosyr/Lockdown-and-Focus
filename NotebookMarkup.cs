@@ -156,6 +156,19 @@ internal static class NotebookMarkup
     internal static string Distraction(string thought) =>
         "- [ ] Later: " + string.Join(" ", thought.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(line => line.Trim()));
 
+    /// <summary>Appends a nonblank draft without trimming meaningful Markdown whitespace.</summary>
+    internal static string AppendDraft(string existing, string draft) =>
+        string.IsNullOrWhiteSpace(draft) ? existing : existing.Length == 0 ? draft : existing + Environment.NewLine + Environment.NewLine + draft;
+
+    /// <summary>Captures Markdown as a Later item, preserving multiline content as a nested block.</summary>
+    internal static string DistractionMarkdown(string draft)
+    {
+        if (string.IsNullOrWhiteSpace(draft)) return "";
+        if (!draft.Contains('\r') && !draft.Contains('\n')) return "- [ ] Later: " + draft;
+        return "- [ ] Later:" + Environment.NewLine + Environment.NewLine +
+            string.Join(Environment.NewLine, Regex.Split(draft, "\r\n|\r|\n").Select(line => "  " + line));
+    }
+
     /// <summary>Finds a literal occurrence before or after the selection, wrapping once.</summary>
     internal static int Find(string source, string query, int selectionStart, int selectionLength, bool previous)
     {

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -19,6 +20,7 @@ public partial class MainWindow
     private readonly Dictionary<TextBox, NotebookSpellingAdorner> spellingAdorners = new();
     private readonly NotebookSpellingWorker automaticSpelling = new();
     private readonly Dictionary<TextBox, NotebookSpellingWorker.Request> spellingRequests = new();
+    private readonly Dictionary<TextBox, NotebookSpellingWorker.Result> spellingResults = new();
 
     /// <summary>Current source is selected by the last focused editor, not by a toolbar button.</summary>
     private TextBox ActiveNotebookSource => splitNotebook && secondNotebookTarget ? NotebookSecondText : NotebookText;
@@ -33,9 +35,30 @@ public partial class MainWindow
     private void InitializeNotebookEditing()
     {
         LoadPersonalDictionary();
+        var spellingPulse = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
+        spellingPulse.Tick += (_, _) => RefreshNotebookSpelling();
+        spellingPulse.Start();
+        Closed += (_, _) => spellingPulse.Stop();
         foreach (var item in new[] { (Source: NotebookText, Rich: NotebookRichPrimary, Second: false), (Source: NotebookSecondText, Rich: NotebookRichSecond, Second: true) })
         {
             WorkspaceTextEditors.AttachMarkerCaret(item.Source);
+            WorkspaceTextEditors.AttachSelectionToolbar(item.Source, () => item.Source.SelectionLength > 0, operation =>
+            { SetNotebookTarget(item.Second, false); ApplyNotebookFormat(operation); });
+            WorkspaceTextEditors.AttachSelectionToolbar(item.Rich, () => TryFormattedRange(item.Rich, out _, out int length) && length > 0, operation =>
+            { SetNotebookTarget(item.Second, true); ApplyNotebookFormat(operation); });
+            WorkspaceTextEditors.AttachSpellingClick(item.Source, position =>
+            {
+                var menu = new ContextMenu();
+                return AddCachedSpelling(menu, item.Source, item.Second, position) ? menu : null;
+            });
+            foreach (TextBoxBase editor in new TextBoxBase[] { item.Source, item.Rich })
+                editor.PreviewKeyDown += (_, args) =>
+                {
+                    if (Keyboard.Modifiers != ModifierKeys.Control || args.Key is not (Key.B or Key.I or Key.U)) return;
+                    SetNotebookTarget(item.Second, editor == item.Rich);
+                    ApplyNotebookFormat(args.Key == Key.B ? "bold" : args.Key == Key.I ? "italic" : "underline");
+                    args.Handled = true;
+                };
             item.Source.GotKeyboardFocus += (_, _) => SetNotebookTarget(item.Second, false);
             item.Source.PreviewKeyDown += (_, args) => MoveNotebookBoundary(item.Source, args);
             item.Rich.GotKeyboardFocus += (_, _) => SetNotebookTarget(item.Second, true);
@@ -399,6 +422,7 @@ public partial class MainWindow
     private void InvalidateAutomaticSpelling()
     {
         spellingRequests.Clear();
+        spellingResults.Clear();
         automaticSpelling.Cancel(0);
         automaticSpelling.Cancel(1);
     }
@@ -422,6 +446,7 @@ public partial class MainWindow
                 if (!workspacePreferences.NotebookSpellCheck || !source.IsVisible || source.Text.Length == 0)
                 {
                     spellingRequests.Remove(source);
+                    spellingResults.Remove(source);
                     automaticSpelling.Cancel(pane);
                     adorner.SetErrors(Array.Empty<(int, int)>());
                     continue;
@@ -434,6 +459,7 @@ public partial class MainWindow
                 if (spellingRequests.TryGetValue(source, out var previous) && previous == request)
                     continue;
                 spellingRequests[source] = request;
+                spellingResults.Remove(source);
                 adorner.SetErrors(Array.Empty<(int, int)>());
                 automaticSpelling.Queue(request, result =>
                 {
@@ -444,6 +470,7 @@ public partial class MainWindow
                             !spellingRequests.TryGetValue(source, out var current) || !ReferenceEquals(current, request) ||
                             source.Text != request.Source)
                             return;
+                        spellingResults[source] = result;
                         adorner.SetErrors(result.Errors);
                         if (result.Error is not null)
                             System.Diagnostics.Debug.WriteLine("Notebook spelling worker: " + result.Error);
@@ -465,45 +492,28 @@ public partial class MainWindow
         RefreshNotebookSpelling();
     }
 
-    /// <summary>Preserves ordinary text commands and offers native suggestions only for prose.</summary>
+    /// <summary>Uses only completed background results for the current source and vocabulary.</summary>
+    private bool AddCachedSpelling(ItemsControl menu, TextBox source, bool second, int position)
+    {
+        if (!workspacePreferences.NotebookSpellCheck || !spellingRequests.TryGetValue(source, out var request) ||
+            request.Source != source.Text || !spellingResults.TryGetValue(source, out var result)) return false;
+        return WorkspaceTextEditors.FillSpellingMenu(menu, source, position, result,
+            (start, length, replacement) =>
+            {
+                SetNotebookTarget(second, false);
+                CorrectNotebookSpelling(source, request.Source, start, length, replacement);
+            }, AddPersonalWord, IgnoreSessionWord);
+    }
+
+    /// <summary>Preserves ordinary text commands and uses cached spelling suggestions.</summary>
     private void BuildSourceSpellingMenu(TextBox source, bool second)
     {
         SetNotebookTarget(second, false);
         var menu = source.ContextMenu;
         menu.Items.Clear();
-        if (workspacePreferences.NotebookSpellCheck && source.Text.Length > 0)
-        {
-            try
-            {
-                int position = source.GetCharacterIndexFromPoint(Mouse.GetPosition(source), true);
-                if (position < 0) position = source.SelectionStart;
-                if (position < source.Text.Length)
-                {
-                    var probe = SpellingProbe(source);
-                    var error = probe.GetSpellingError(position);
-                    int start = probe.GetSpellingErrorStart(position), length = probe.GetSpellingErrorLength(position);
-                    if (error is not null && start >= 0 && length > 0 && !AcceptEnglishVariant(probe.Text, start, length))
-                    {
-                        string expected = source.Text;
-                        foreach (string suggestion in error.Suggestions)
-                        {
-                            var item = new MenuItem { Header = suggestion };
-                            item.Click += (_, _) => CorrectNotebookSpelling(source, expected, start, length, suggestion);
-                            menu.Items.Add(item);
-                        }
-                        string word = NotebookDictionary.WordAt(probe.Text, start, length);
-                        var accept = new MenuItem { Header = $"Add '{word}' to personal dictionary", IsEnabled = NotebookDictionary.IsWord(word) };
-                        accept.Click += (_, _) => AddPersonalWord(word);
-                        menu.Items.Add(accept);
-                        var ignore = new MenuItem { Header = "Ignore all in this session" };
-                        ignore.Click += (_, _) => IgnoreSessionWord(word);
-                        menu.Items.Add(ignore);
-                        menu.Items.Add(new Separator());
-                    }
-                }
-            }
-            catch (Exception exception) { System.Diagnostics.Debug.WriteLine(exception.Message); }
-        }
+        int position = source.IsMouseOver ? source.GetCharacterIndexFromPoint(Mouse.GetPosition(source), false) : source.SelectionStart;
+        if (position >= 0 && AddCachedSpelling(menu, source, second, position))
+            menu.Items.Add(new Separator());
         var dictionary = new MenuItem { Header = "Personal dictionary…" };
         WorkspaceIcons.SetGlyph(dictionary, "Note");
         dictionary.Click += (_, _) => ShowPersonalDictionary();
@@ -516,6 +526,7 @@ public partial class MainWindow
             menu.Items.Add(action);
         }
         menu.Items.Add(new Separator());
+        menu.Items.Add(WorkspaceTextEditors.FormattingMenu(operation => { SetNotebookTarget(second, false); ApplyNotebookFormat(operation); }));
         WorkspacePicker.MenuAction(menu, "Find and replace…", ShowNotebookReplace, glyph: "Search");
         WorkspacePicker.MenuAction(menu, "Review spelling…", () => NotebookSpellingReview_Click(this, new RoutedEventArgs()), glyph: "Check");
         WorkspacePicker.MenuAction(menu, "Copy active page Markdown", CopyActiveNotebookMarkdown, glyph: "Copy");
