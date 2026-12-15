@@ -7,11 +7,11 @@ namespace Lockdown_and_Focus;
 public partial class MainWindow
 {
     /// <summary>A page result retains exact page identity and source offset, not a truncated manuscript.</summary>
-    private sealed record NotebookPageResult(NotebookPage Page, int Offset, string Query)
+    private sealed record NotebookPageResult(NotebookPage Page, int Offset, string Query, int Matches = 0)
     {
         public string Title => Page.Title;
         public string Detail => Offset < 0 ? $"{Page.Text.Length:N0} source units" :
-            $"First match · {FocusDashboardTools.MatchExcerpt(Page.Text, Offset, Query.Length)}";
+            $"{Matches} match(es) · {FocusDashboardTools.MatchExcerpt(Page.Text, Offset, Query.Length)}";
     }
 
     /// <summary>Locates notebook pages by title or explicitly submitted literal source query.</summary>
@@ -26,7 +26,8 @@ public partial class MainWindow
             "Search page names or submit a literal Markdown source search. Content search returns the first occurrence in each matching page.");
         var list = new ListBox();
         WorkspacePicker.Describe(list, nameof(NotebookPageResult.Title), nameof(NotebookPageResult.Detail));
-        var query = WorkspacePicker.Search(header, "Page title or source text", list);
+        Func<bool>? submit = null;
+        var query = WorkspacePicker.Search(header, "Page title or source text", list, () => submit?.Invoke() == true);
         var mode = new ComboBox { ItemsSource = new[] { "Page titles", "Markdown source" }, SelectedIndex = 0 };
         System.Windows.Automation.AutomationProperties.SetName(mode, "Notebook search scope");
         header.Children.Add(mode);
@@ -56,7 +57,8 @@ public partial class MainWindow
             bool source = mode.SelectedIndex == 1;
             bool exactCase = matchCase.IsChecked == true;
             var results = source ? (text.Length == 0 ? Array.Empty<NotebookPageResult>() :
-                pages.Select(page => new NotebookPageResult(page, FocusDashboardTools.PageMatch(page.Text, text, exactCase), text)).Where(row => row.Offset >= 0).ToArray()) :
+                pages.Select(page => new NotebookPageResult(page, FocusDashboardTools.PageMatch(page.Text, text, exactCase), text))
+                    .Where(row => row.Offset >= 0).Select(row => row with { Matches = FocusDashboardTools.PageMatchCount(row.Page.Text, text, exactCase) }).ToArray()) :
                 pages.Where(page => FocusCompanion.ResourceSearchMatches(page.Title, text)).Select(page => new NotebookPageResult(page, -1, "")).ToArray();
             list.ItemsSource = results;
             list.SelectedIndex = -1;
@@ -72,10 +74,16 @@ public partial class MainWindow
             {
                 list.ItemsSource = null;
                 open.IsEnabled = false;
-                status.Text = "Choose Search to scan the current page snapshot.";
+                status.Text = "Press Enter or choose Search to scan the current page snapshot.";
             }
         }
-        WorkspacePicker.Action(tools, "Search", "Search", Search);
+        submit = () =>
+        {
+            if (mode.SelectedIndex != 1) return false;
+            Search();
+            return true;
+        };
+        WorkspacePicker.Action(tools, "Search", "Search", () => { Search(); WorkspacePicker.FocusResults(list); });
         query.TextChanged += (_, _) => QueryChanged();
         mode.SelectionChanged += (_, _) => QueryChanged();
         matchCase.Checked += (_, _) => QueryChanged();
@@ -129,6 +137,8 @@ public partial class MainWindow
         var list = new ListBox();
         WorkspacePicker.Describe(list, nameof(ClosedWebsiteChoice.Name), nameof(ClosedWebsiteChoice.Detail));
         var search = WorkspacePicker.Search(header, "Search names or addresses", list);
+        var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        header.Children.Add(status);
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         var footer = WorkspaceDialog.Actions();
         ClosedWebsiteChoice? chosen = null;
@@ -136,18 +146,40 @@ public partial class MainWindow
         {
             if (list.SelectedItem is ClosedWebsiteChoice item) { chosen = item; dialog.DialogResult = true; }
         });
+        var copy = WorkspacePicker.Action(footer, "Copy address", "Copy", () =>
+        {
+            if (list.SelectedItem is not ClosedWebsiteChoice item) return;
+            try { Clipboard.SetText(item.Address.AbsoluteUri); status.Text = "Address copied."; }
+            catch (Exception exception) { status.Text = "Could not copy address: " + exception.Message; }
+        });
         WorkspacePicker.Action(footer, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         root.Children.Add(WorkspaceDialog.Surface(list, 4));
         void Refresh()
         {
-            list.ItemsSource = rows.Where(row => FocusCompanion.ResourceSearchMatches(row.Name + " " + row.Detail, search.Text)).ToArray();
-            list.SelectedIndex = -1;
-            open.IsEnabled = false;
+            var previous = list.SelectedItem as ClosedWebsiteChoice;
+            var visible = rows.Where(row => FocusCompanion.ResourceSearchMatches(row.Name + " " + row.Detail, search.Text)).ToArray();
+            list.ItemsSource = visible;
+            list.SelectedItem = previous is not null && visible.Contains(previous) ? previous : null;
+            open.IsEnabled = copy.IsEnabled = list.SelectedItem is ClosedWebsiteChoice;
+            status.Text = visible.Length == 0 ? "No matching closed websites." : $"{visible.Length} of {rows.Length} closed websites";
         }
         search.TextChanged += (_, _) => Refresh();
-        list.SelectionChanged += (_, _) => open.IsEnabled = list.SelectedItem is ClosedWebsiteChoice;
+        list.SelectionChanged += (_, _) => open.IsEnabled = copy.IsEnabled = list.SelectedItem is ClosedWebsiteChoice;
+        list.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key != Key.Enter || Keyboard.Modifiers != ModifierKeys.None || !open.IsEnabled) return;
+            args.Handled = true;
+            open.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, open));
+        };
+        list.MouseDoubleClick += (_, args) =>
+        {
+            if (open.IsEnabled && args.OriginalSource is DependencyObject source &&
+                ItemsControl.ContainerFromElement(list, source) is ListBoxItem)
+                open.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, open));
+        };
         dialog.Content = root;
+        dialog.Loaded += (_, _) => search.Focus();
         Refresh();
         if (WorkspaceDialog.Show(dialog, this) != true || closing || activeTask is null || captured != focusSessionId || chosen is null) return;
         if (!closedWebsites.SequenceEqual(snapshot))

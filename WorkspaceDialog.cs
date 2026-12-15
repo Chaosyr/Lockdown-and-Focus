@@ -210,6 +210,7 @@ internal static class WorkspaceDialog
             dialog.MinWidth *= scale;
             dialog.MinHeight *= scale;
         }
+        WorkspacePicker.EnableActionArrows(dialog);
         dialog.ShowInTaskbar = false;
         dialog.WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
         double width = SystemParameters.WorkArea.Width;

@@ -135,3 +135,5 @@ Open URL uses content-driven height instead of a fixed 320-DIP window. Its guida
 Open URL uses TryEnteredWorkspaceWebUri to infer HTTPS only for recognizable bare hosts, while TryWorkspaceWebUri remains the strict absolute HTTP(S) validator at existing navigation boundaries. The new helper rejects ambiguous addresses, unsupported schemes and credentials and delegates final validation to the strict helper. This commit adds twelve themes (458 total).
 
 NotebookMarkup.Edit computes a localized source edit with an explicit replacement selection. Toolbar commands preserve surrounding text; no extra network behavior. The catalogue adds twelve palettes to 470.
+
+WorkspacePicker centralizes result focus and optional explicit search submission, while shared dialog action arrows preserve native input navigation. Page match counting is nonoverlapping and allocation-free. The catalogue adds twelve palettes to 482.

@@ -79,7 +79,7 @@ public partial class MainWindow
         foreach (var entry in TabEntries())
         {
             var exact = entry.Button;
-            Add(entry.Name, "Resources", entry.Summary + "\n" + entry.Detail,
+            Add(entry.Name, "Resources", entry.Summary + "\n" + entry.Detail + (string.IsNullOrWhiteSpace(entry.Group) ? "" : "\nGroup: " + entry.Group),
                 () => exact.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, exact)), () => WhitelistIcons.Children.Contains(exact));
         }
 
@@ -95,6 +95,9 @@ public partial class MainWindow
         header.Children.Add(category);
         var available = new CheckBox { Content = "Show available actions only", IsChecked = true, Margin = new Thickness(0, 0, 0, 6) };
         header.Children.Add(available);
+        var reset = new Button { Content = "Reset filters", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left };
+        WorkspaceIcons.SetGlyph(reset, "Refresh");
+        header.Children.Add(reset);
         var count = new TextBlock { TextWrapping = TextWrapping.Wrap };
         header.Children.Add(count);
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
@@ -123,8 +126,16 @@ public partial class MainWindow
             results.ItemsSource = matches;
             results.SelectedItem = previous is not null && matches.Contains(previous) ? previous : null;
             count.Text = matches.Length == 0 ? "No matching actions. Change the search or category." : $"{matches.Length} of {commands.Count} actions";
+            reset.IsEnabled = search.Text.Length > 0 || category.SelectedIndex > 0 || available.IsChecked != true;
             UpdateRun();
         }
+        reset.Click += (_, _) =>
+        {
+            search.Clear();
+            category.SelectedIndex = 0;
+            available.IsChecked = true;
+            search.Focus();
+        };
         search.TextChanged += (_, _) => Refresh();
         category.SelectionChanged += (_, _) => Refresh();
         available.Checked += (_, _) => Refresh();

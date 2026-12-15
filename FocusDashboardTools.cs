@@ -47,6 +47,22 @@ internal static class FocusDashboardTools
         return FocusCompanion.ResourceSearchMatches(name + " " + detail, term) ? 3 : int.MaxValue;
     }
 
+    /// <summary>Counts nonoverlapping literal occurrences without storing match arrays.</summary>
+    internal static int PageMatchCount(string text, string query, bool matchCase)
+    {
+        if (query.Length == 0) return 0;
+        int count = 0, start = 0;
+        var comparison = matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        while (start <= text.Length - query.Length)
+        {
+            int found = text.IndexOf(query, start, comparison);
+            if (found < 0) break;
+            count++;
+            start = found + query.Length;
+        }
+        return count;
+    }
+
     /// <summary>Finds the first literal occurrence in a page, without editing or normalizing its source.</summary>
     internal static int PageMatch(string text, string query, bool matchCase) =>
         query.Length == 0 ? -1 : text.IndexOf(query, matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);

@@ -824,6 +824,10 @@ Check(FocusDashboardTools.CommandRank("Focus desk", "Navigate", "focus desk") ==
     FocusDashboardTools.CommandRank("Desk focus", "Navigate", "focus desk") == 2 &&
     FocusDashboardTools.CommandRank("Desk", "Focus", "focus") == 3 &&
     FocusDashboardTools.CommandRank("Desk", "Navigate", "unknown") == int.MaxValue, "command relevance ordering");
+Check(FocusDashboardTools.PageMatchCount("Focus focus FOCUS", "focus", false) == 3 &&
+    FocusDashboardTools.PageMatchCount("aaaa", "aa", true) == 2 &&
+    FocusDashboardTools.PageMatchCount("Focus", "focus", true) == 0 &&
+    FocusDashboardTools.PageMatchCount("abc", "", false) == 0, "nonoverlapping literal page match counts");
 Check(FocusDashboardTools.PageMatch("First FOCUS", "focus", false) == 6 &&
     FocusDashboardTools.PageMatch("First FOCUS", "focus", true) == -1 &&
     FocusDashboardTools.PageMatch("text", "", false) == -1 &&
@@ -870,7 +874,7 @@ Check(WorkspacePreferences.Palettes.All(item => item.Colors.MatchesAppearance(nu
     item.Colors.MinimumTextContrast >= 4.5), "gallery appearance filters and contrast values");
 Check(!(WorkspacePreferences.Default with { Accent = "invalid" }).MatchesAppearance("Twilight dawn") &&
     (WorkspacePreferences.Default with { Accent = "invalid" }).MinimumTextContrast == 0, "invalid contrast draft diagnostic");
-Check(WorkspacePreferences.Palettes.Count >= 458 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
+Check(WorkspacePreferences.Palettes.Count >= 482 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
     WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");

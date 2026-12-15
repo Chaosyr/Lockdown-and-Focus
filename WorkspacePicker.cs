@@ -30,7 +30,7 @@ internal static class WorkspacePicker
     }
 
     /// <summary>Creates a labeled search box and clear action using ordinary WPF controls.</summary>
-    internal static TextBox Search(Panel panel, string label, ListBox results)
+    internal static TextBox Search(Panel panel, string label, ListBox results, Func<bool>? submitQuery = null)
     {
         var search = new TextBox { Padding = new Thickness(8, 6, 8, 6) };
         System.Windows.Automation.AutomationProperties.SetName(search, label);
@@ -55,23 +55,14 @@ internal static class WorkspacePicker
                 args.Handled = true;
                 return;
             }
-            if (args.Key != Key.Enter && args.Key != Key.Down) return;
-            if (results.Items.Count > 0)
+            if (Keyboard.Modifiers != ModifierKeys.None || args.Key is not (Key.Enter or Key.Down)) return;
+            if (args.Key == Key.Enter && submitQuery?.Invoke() == true)
             {
-                // Moving focus from search is not activation. Keep any existing selection.
-                if (results.SelectedIndex < 0)
-                    results.SelectedIndex = 0;
-                var selected = results.SelectedItem;
-                if (selected is not null)
-                {
-                    results.ScrollIntoView(selected);
-                    results.UpdateLayout();
-                    if (results.ItemContainerGenerator.ContainerFromItem(selected) is ListBoxItem container)
-                        container.Focus();
-                    else
-                        results.Focus();
-                }
+                FocusResults(results);
+                args.Handled = true;
+                return;
             }
+            FocusResults(results);
             args.Handled = true;
         };
         results.PreviewKeyDown += (_, args) =>
@@ -92,6 +83,18 @@ internal static class WorkspacePicker
             }
         };
         return search;
+    }
+
+    /// <summary>Focuses the current result, or the first result, without activating it.</summary>
+    internal static bool FocusResults(ListBox results)
+    {
+        if (results.Items.Count == 0) return false;
+        if (results.SelectedIndex < 0) results.SelectedIndex = 0;
+        var selected = results.SelectedItem;
+        if (selected is null) return false;
+        results.ScrollIntoView(selected);
+        results.UpdateLayout();
+        return results.ItemContainerGenerator.ContainerFromItem(selected) is ListBoxItem container ? container.Focus() : results.Focus();
     }
 
     /// <summary>Enables directional focus on action buttons while leaving text, list and combo-box keys native.</summary>
