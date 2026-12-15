@@ -117,7 +117,7 @@ public partial class MainWindow
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var header = WorkspaceDialog.Heading("Find workspace actions", "Search", "Search actions and resources (for example, browser, timer or colors). Enter or Down moves to results; Enter on a selected result runs it.");
         var results = new ListBox();
-        WorkspacePicker.Describe(results, nameof(WorkspaceCommand.Name), nameof(WorkspaceCommand.Summary));
+        WorkspacePicker.Describe(results, nameof(WorkspaceCommand.Name), nameof(WorkspaceCommand.Summary), nameof(WorkspaceCommand.Detail));
         var search = WorkspacePicker.Search(header, "Search actions and resources", results);
         var category = new ComboBox { ItemsSource = new[] { "All categories" }.Concat(commands.Select(item => item.Category).Distinct()).ToArray(),
             SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6) };
@@ -127,6 +127,8 @@ public partial class MainWindow
         header.Children.Add(available);
         var recentOnly = new CheckBox { Content = "Recent commands only (this session)", Margin = new Thickness(0, 0, 0, 6) };
         header.Children.Add(recentOnly);
+        var recentFirst = new CheckBox { Content = "Prefer recent actions when ranks match", IsChecked = true, Margin = new Thickness(0, 0, 0, 6) };
+        header.Children.Add(recentFirst);
         var reset = new Button { Content = "Reset filters", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left };
         WorkspaceIcons.SetGlyph(reset, "Refresh");
         header.Children.Add(reset);
@@ -134,42 +136,77 @@ public partial class MainWindow
         header.Children.Add(count);
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         var footer = WorkspaceDialog.Actions();
+        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
+        var selectedDetail = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        bool refreshing = false;
+        WorkspaceCommand[] visible = Array.Empty<WorkspaceCommand>();
         WorkspaceCommand? chosen = null;
         void Accept()
         {
             if (results.SelectedItem is not WorkspaceCommand command || !command.Available())
+            {
+                feedback.Text = "Choose an available action.";
                 return;
+            }
             chosen = command;
             dialog.DialogResult = true;
         }
         var run = WorkspacePicker.Action(footer, "Run selected", "Play", Accept);
         WorkspacePicker.Action(footer, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
-        root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
+        var footerPanel = new StackPanel();
+        footerPanel.Children.Add(new ScrollViewer { Content = selectedDetail, MaxHeight = 100, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        footerPanel.Children.Add(feedback);
+        footerPanel.Children.Add(footer);
+        root.Children.Add(WorkspaceDialog.Band(footerPanel, Dock.Bottom));
         root.Children.Add(WorkspaceDialog.Surface(results, 4));
-        void UpdateRun() => run.IsEnabled = results.SelectedItem is WorkspaceCommand selected && selected.Available();
+        void UpdateRun()
+        {
+            var selected = results.SelectedItem as WorkspaceCommand;
+            run.IsEnabled = selected?.Available() == true;
+            selectedDetail.Text = selected is null ? "Choose an action to review its details." : selected.Name + "\n" + selected.Summary;
+        }
         void Refresh()
         {
+            if (refreshing) return;
             var previous = results.SelectedItem as WorkspaceCommand;
+            var recentRanks = recentWorkspaceCommands.Select((key, index) => (key, index)).ToDictionary(item => item.key, item => item.index);
             string? group = category.SelectedIndex > 0 ? category.SelectedItem as string : null;
             var matches = commands.Where(command => (group is null || command.Category == group) &&
                 (available.IsChecked != true || command.Available()) &&
                 (recentOnly.IsChecked != true || recentWorkspaceCommands.Contains((command.Category, command.Name))))
                 .Select(command => (Command: command, Rank: command.Rank(search.Text)))
                 .Where(item => item.Rank != int.MaxValue).OrderBy(item => item.Rank)
-                .ThenBy(item => recentOnly.IsChecked == true ? recentWorkspaceCommands.IndexOf((item.Command.Category, item.Command.Name)) : 0)
+                .ThenBy(item => recentOnly.IsChecked == true || recentFirst.IsChecked == true ? recentRanks.GetValueOrDefault((item.Command.Category, item.Command.Name), int.MaxValue) : 0)
                 .Select(item => item.Command).ToArray();
-            results.ItemsSource = matches;
-            results.SelectedItem = previous is not null && matches.Contains(previous) ? previous : null;
+            if (!visible.SequenceEqual(matches))
+            {
+                refreshing = true;
+                try
+                {
+                    visible = matches;
+                    results.ItemsSource = matches;
+                    results.SelectedItem = previous is not null && matches.Contains(previous) ? previous : null;
+                }
+                finally { refreshing = false; }
+            }
             count.Text = matches.Length == 0 ? "No matching actions. Change the search or category." : $"{matches.Length} of {commands.Count} actions";
-            reset.IsEnabled = search.Text.Length > 0 || category.SelectedIndex > 0 || available.IsChecked != true || recentOnly.IsChecked == true;
+            reset.IsEnabled = search.Text.Length > 0 || category.SelectedIndex > 0 || available.IsChecked != true || recentOnly.IsChecked == true || recentFirst.IsChecked != true;
             UpdateRun();
         }
         reset.Click += (_, _) =>
         {
-            search.Clear();
-            category.SelectedIndex = 0;
-            available.IsChecked = true;
-            recentOnly.IsChecked = false;
+            refreshing = true;
+            try
+            {
+                search.Clear();
+                category.SelectedIndex = 0;
+                available.IsChecked = true;
+                recentOnly.IsChecked = false;
+                recentFirst.IsChecked = true;
+            }
+            finally { refreshing = false; }
+            Refresh();
             search.Focus();
         };
         search.TextChanged += (_, _) => Refresh();
@@ -178,7 +215,9 @@ public partial class MainWindow
         available.Unchecked += (_, _) => Refresh();
         recentOnly.Checked += (_, _) => Refresh();
         recentOnly.Unchecked += (_, _) => Refresh();
-        results.SelectionChanged += (_, _) => UpdateRun();
+        recentFirst.Checked += (_, _) => Refresh();
+        recentFirst.Unchecked += (_, _) => Refresh();
+        results.SelectionChanged += (_, _) => { if (!refreshing) UpdateRun(); };
         results.MouseDoubleClick += (_, _) =>
         {
             if (results.SelectedItem is WorkspaceCommand && results.InputHitTest(Mouse.GetPosition(results)) is DependencyObject hit &&
@@ -196,8 +235,9 @@ public partial class MainWindow
             if (results.SelectedItem is not WorkspaceCommand command) return;
             WorkspacePicker.MenuButton(menu, run);
             WorkspacePicker.MenuAction(menu, "Copy action name and description", () =>
-                WorkspacePicker.CopyText(command.Name + Environment.NewLine + command.Summary, message => count.Text = message), glyph: "Copy");
+                WorkspacePicker.CopyText(command.Name + Environment.NewLine + command.Summary, message => feedback.Text = message), glyph: "Copy");
         });
+        WorkspacePicker.EnableActionArrows(root);
         dialog.Content = root;
         dialog.Loaded += (_, _) => search.Focus();
         Refresh();
@@ -210,7 +250,6 @@ public partial class MainWindow
                     var key = (chosen.Category, chosen.Name);
                     recentWorkspaceCommands.Remove(key);
                     recentWorkspaceCommands.Insert(0, key);
-                    if (recentWorkspaceCommands.Count > 16) recentWorkspaceCommands.RemoveAt(recentWorkspaceCommands.Count - 1);
                 }
                 chosen.Invoke();
             }

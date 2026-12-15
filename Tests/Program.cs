@@ -408,7 +408,7 @@ var generatedPuzzles = Enumerable.Range(0, 300).Select(seed => FocusExitPuzzleSp
 Check(generatedPuzzles.Select(puzzle => puzzle.Question).Distinct().Count() > 60 &&
     generatedPuzzles.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
         puzzle.Hint.Length > 0), "generated session puzzles and answer verification");
-Check(FocusExitPuzzleSpec.Families.Count >= 37 && FocusExitPuzzleSpec.Families.Distinct().Count() == FocusExitPuzzleSpec.Families.Count &&
+Check(FocusExitPuzzleSpec.Families.Count >= 39 && FocusExitPuzzleSpec.Families.Distinct().Count() == FocusExitPuzzleSpec.Families.Count &&
     FocusExitPuzzleSpec.TaxIsBalanced(), "distinct puzzle families and least-populated category tax batches");
 for (int family = 0; family < FocusExitPuzzleSpec.Families.Count; family++)
 {
@@ -426,7 +426,7 @@ Check(FocusProgress.TryCreate("units", "2147483647", "1000001", "", 0, out var l
 Check(FocusExitPuzzleSpec.Groups.Sum(group => group.Count()) == FocusExitPuzzleSpec.Families.Count &&
     FocusExitPuzzleSpec.Groups.Count >= 6, "category catalogue covers every family");
 var variationRandom = new Random(1729);
-foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36 }))
+foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38 }))
 {
     var variants = Enumerable.Range(0, 512).Select(_ => FocusExitPuzzleSpec.Generate(variationRandom, family)).ToArray();
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
@@ -950,6 +950,11 @@ inbox.SetWindows(Array.Empty<WorkspaceNotification>());
 Check(inbox.Snapshot().Length == 1, "clearing Windows snapshot retains local reminder");
 inbox.Clear();
 Check(inbox.Snapshot().Length == 0, "clear local inbox");
+for (int index = 0; index < 301; index++) inbox.Add(sampleNotice with { Title = $"Reminder {index}", Time = DateTimeOffset.UnixEpoch.AddSeconds(index) });
+Check(inbox.Unread == 301 && inbox.Snapshot().Length == 301 && inbox.Filter("Reminder 0").Length == 1, "inbox retains more than the old arbitrary hundred-entry ceiling");
+inbox.SetWindows(Enumerable.Range(0, 151).Select(index => sampleNotice with { IsWindows = true, Title = $"Windows {index}" }));
+Check(inbox.Snapshot().Length == 452 && inbox.Filter(null, true).Length == 151, "complete Windows snapshot without truncation");
+inbox.Clear();
 var wallTime = new DateTimeOffset(2026, 12, 15, 21, 7, 42, TimeSpan.FromHours(-5));
 Check(WorkspacePreferences.Default.ShowLocalClock && !WorkspacePreferences.Default.LocalClock24Hour && !WorkspacePreferences.Default.LocalClockSeconds, "local clock independent defaults");
 Check((WorkspacePreferences.Default with { FollowWindowsClock = false, LocalClock24Hour = true }).LocalClockText(wallTime) == "21:07" &&

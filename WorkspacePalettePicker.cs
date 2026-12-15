@@ -17,6 +17,9 @@ internal sealed class WorkspacePalettePicker : StackPanel
     private readonly CheckBox detailedCards = new() { Content = "Detailed workspace cards", IsChecked = true, Margin = new Thickness(0, 0, 0, 8) };
     private readonly Button previousPage = new() { Content = "Previous page", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
     private readonly Button nextPage = new() { Content = "Next page", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+    private readonly Button bottomPrevious = new() { Content = "Previous page", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+    private readonly Button bottomNext = new() { Content = "Next page", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+    private readonly TextBlock bottomPageLabel = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 4) };
     private readonly TextBlock pageLabel = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 4) };
     private (string Name, string Category, WorkspacePreferences Colors)[] filtered = Array.Empty<(string, string, WorkspacePreferences)>();
     private int page;
@@ -128,6 +131,25 @@ internal sealed class WorkspacePalettePicker : StackPanel
         nextPage.Click += (_, _) => { page++; RenderPage(); };
         Children.Add(paging);
         Children.Add(gallery);
+        var bottomPaging = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+        WorkspaceIcons.SetGlyph(bottomPrevious, "Back");
+        WorkspaceIcons.SetGlyph(bottomNext, "Forward");
+        bottomPrevious.Click += (_, _) => { page--; RenderPage(); FocusFirstCard(); };
+        bottomNext.Click += (_, _) => { page++; RenderPage(); FocusFirstCard(); };
+        bottomPaging.Children.Add(bottomPrevious);
+        bottomPaging.Children.Add(bottomPageLabel);
+        bottomPaging.Children.Add(bottomNext);
+        Children.Add(bottomPaging);
+        gallery.PreviewKeyDown += (_, args) =>
+        {
+            if (System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.Control) return;
+            if (args.Key == System.Windows.Input.Key.PageDown && nextPage.IsEnabled) page++;
+            else if (args.Key == System.Windows.Input.Key.PageUp && previousPage.IsEnabled) page--;
+            else return;
+            args.Handled = true;
+            RenderPage();
+            FocusFirstCard();
+        };
         searchDelay.Tick += (_, _) => { searchDelay.Stop(); Filter(); };
         search.TextChanged += (_, _) =>
         {
@@ -155,6 +177,15 @@ internal sealed class WorkspacePalettePicker : StackPanel
         appearance.SelectionChanged += (_, _) => Filter();
         order.SelectionChanged += (_, _) => Filter();
         Filter();
+    }
+
+    /// <summary>Moves to the first rendered card without choosing or applying its palette.</summary>
+    private void FocusFirstCard()
+    {
+        if (cards.Count == 0) return;
+        var first = cards[0].Button;
+        first.BringIntoView();
+        first.Focus();
     }
 
     /// <summary>Updates selection from the actual draft colors, without firing a palette-choice event.</summary>
@@ -313,9 +344,9 @@ internal sealed class WorkspacePalettePicker : StackPanel
             cards.Add((palette.Name, palette.Category + " · " + palette.Colors.PalettePhase, card, marker));
             gallery.Children.Add(card);
         }
-        previousPage.IsEnabled = page > 0;
-        nextPage.IsEnabled = page < lastPage;
-        pageLabel.Text = filtered.Length == 0 ? "No pages" : $"Page {page + 1} of {lastPage + 1}";
+        bottomPrevious.IsEnabled = previousPage.IsEnabled = page > 0;
+        bottomNext.IsEnabled = nextPage.IsEnabled = page < lastPage;
+        bottomPageLabel.Text = pageLabel.Text = filtered.Length == 0 ? "No pages" : $"Page {page + 1} of {lastPage + 1}";
         updatingPages = true;
         try
         {

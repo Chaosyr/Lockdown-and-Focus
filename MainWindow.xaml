@@ -329,7 +329,7 @@
                     <WrapPanel x:Name="NotificationActions" Margin="0,0,0,6"/>
                     <TextBlock x:Name="NotificationFeedback" TextWrapping="Wrap" Margin="0,0,0,6"/>
                 </StackPanel>
-                <ListBox x:Name="NotificationList" AutomationProperties.Name="Notification inbox" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox x:Name="NotificationList" AutomationProperties.Name="Notification inbox" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Margin="0,3,0,7">

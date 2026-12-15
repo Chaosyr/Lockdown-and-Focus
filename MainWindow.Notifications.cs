@@ -10,6 +10,8 @@ public partial class MainWindow
 {
     private readonly WorkspaceNotificationInbox notificationInbox = new();
     private bool readingWindowsNotifications;
+    private long notificationDrawerGeneration;
+    private bool resettingNotificationFilters;
     private WorkspaceNotification[] displayedNotifications = Array.Empty<WorkspaceNotification>();
 
     /// <summary>Creates explicitly invoked controls; neither receiving nor reading a notification activates a window.</summary>
@@ -17,6 +19,8 @@ public partial class MainWindow
     {
         WorkspacePicker.Action(NotificationActions, "Read Windows…", "Refresh", async () => await ReadWindowsNotifications());
         WorkspacePicker.Action(NotificationActions, "Mark read", "Check", () => { notificationInbox.MarkRead(); RefreshNotificationDrawer(); });
+        WorkspacePicker.Action(NotificationActions, "Copy visible", "Copy", CopyVisibleNotifications);
+        WorkspacePicker.Action(NotificationActions, "Reset filters", "Refresh", ResetNotificationFilters);
         var more = WorkspacePicker.Action(NotificationActions, "More…", "Menu", () => { });
         more.ContextMenu = new ContextMenu();
         more.ContextMenu.Items.Add(new MenuItem { Header = "Notification actions", IsEnabled = false });
@@ -25,7 +29,7 @@ public partial class MainWindow
             var menu = more.ContextMenu;
             menu.Items.Clear();
             WorkspacePicker.MenuAction(menu, "Copy selected", CopyNotification, NotificationList.SelectedItem is WorkspaceNotification, "Copy");
-            WorkspacePicker.MenuAction(menu, "Reset filters", () => { NotificationSearch.Clear(); NotificationSource.SelectedIndex = 0; }, glyph: "Refresh");
+            WorkspacePicker.MenuAction(menu, "Reset filters", ResetNotificationFilters, glyph: "Refresh");
             menu.Items.Add(new Separator());
             WorkspacePicker.MenuAction(menu, "Quiet Windows banners…", () =>
                 WorkspaceDialog.ShowReport(this, "Quiet Windows banners",
@@ -40,8 +44,8 @@ public partial class MainWindow
             menu.PlacementTarget = more;
             menu.IsOpen = true;
         };
-        NotificationSearch.TextChanged += (_, _) => RefreshNotificationDrawer();
-        NotificationSource.SelectionChanged += (_, _) => RefreshNotificationDrawer();
+        NotificationSearch.TextChanged += (_, _) => { if (!resettingNotificationFilters) RefreshNotificationDrawer(); };
+        NotificationSource.SelectionChanged += (_, _) => { if (!resettingNotificationFilters) RefreshNotificationDrawer(); };
         NotificationSearch.PreviewKeyDown += (_, args) =>
         {
             if (args.Key == Key.Escape && NotificationSearch.Text.Length > 0)
@@ -60,6 +64,8 @@ public partial class MainWindow
         {
             if (args.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None && NotificationList.SelectedItem is WorkspaceNotification)
             { CopyNotification(); args.Handled = true; }
+            else if (Keyboard.Modifiers == ModifierKeys.None && args.Key == Key.Up && NotificationList.SelectedIndex == 0)
+            { NotificationSearch.Focus(); args.Handled = true; }
             else if (args.Key == Key.Escape && NotificationSearch.Text.Length > 0)
             { NotificationSearch.Clear(); NotificationSearch.Focus(); args.Handled = true; }
         };
@@ -82,11 +88,14 @@ public partial class MainWindow
             RefreshNotificationDrawer();
             return;
         }
-        NotificationDrawer.Width = ActualWidth > 0 ? Math.Min(340, ActualWidth * 0.30) : 340;
+        notificationDrawerGeneration++;
+        NotificationDrawer.Width = ActualWidth > 0 ? Math.Min(390, ActualWidth * 0.35) : 340;
         NotificationDrawer.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         if (open) notificationInbox.MarkRead();
         else notificationInbox.SetWindows(Array.Empty<WorkspaceNotification>());
         RefreshNotificationDrawer();
+        if (open) NotificationSearch.Focus();
+        else NotificationButton.Focus();
     }
 
     /// <summary>Records newly due voluntary reminders without interrupting the current task.</summary>
@@ -121,6 +130,24 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Resets the local inbox projection in one operation without deleting entries.</summary>
+    private void ResetNotificationFilters()
+    {
+        resettingNotificationFilters = true;
+        try { NotificationSearch.Clear(); NotificationSource.SelectedIndex = 0; }
+        finally { resettingNotificationFilters = false; }
+        RefreshNotificationDrawer();
+        NotificationSearch.Focus();
+    }
+
+    /// <summary>Copies only the notifications in the current visible projection.</summary>
+    private void CopyVisibleNotifications()
+    {
+        if (displayedNotifications.Length == 0) { NotificationFeedback.Text = "No matching notifications to copy."; return; }
+        WorkspacePicker.CopyText(string.Join(Environment.NewLine + Environment.NewLine, displayedNotifications.Select(item =>
+            item.Heading + Environment.NewLine + item.Detail + Environment.NewLine + item.TimeLabel)), message => NotificationFeedback.Text = message);
+    }
+
     private void CopyNotification()
     {
         if (NotificationList.SelectedItem is WorkspaceNotification selected)
@@ -133,6 +160,7 @@ public partial class MainWindow
     {
         if (readingWindowsNotifications || closing) return;
         readingWindowsNotifications = true;
+        long generation = notificationDrawerGeneration;
         notificationInbox.SetWindows(Array.Empty<WorkspaceNotification>());
         RefreshNotificationDrawer();
         NotificationFeedback.Text = "Checking Windows notification permission…";
@@ -142,21 +170,21 @@ public partial class MainWindow
             var access = listener.GetAccessStatus();
             if (access != UserNotificationListenerAccessStatus.Allowed)
                 access = await listener.RequestAccessAsync();
-            if (closing || NotificationDrawer.Visibility != Visibility.Visible) return;
+            if (closing || generation != notificationDrawerGeneration || NotificationDrawer.Visibility != Visibility.Visible) return;
             if (access != UserNotificationListenerAccessStatus.Allowed)
             {
                 NotificationFeedback.Text = "Windows notification access was not granted. This build may require a package declaring the userNotificationListener capability.";
                 return;
             }
             var notifications = await listener.GetNotificationsAsync(NotificationKinds.Toast);
-            if (closing || NotificationDrawer.Visibility != Visibility.Visible) return;
+            if (closing || generation != notificationDrawerGeneration || NotificationDrawer.Visibility != Visibility.Visible) return;
             if (listener.GetAccessStatus() != UserNotificationListenerAccessStatus.Allowed)
             {
                 NotificationFeedback.Text = "Windows notification access was revoked.";
                 return;
             }
             var items = new List<WorkspaceNotification>();
-            foreach (var notification in notifications.OrderByDescending(item => item.CreationTime).Take(100))
+            foreach (var notification in notifications.OrderByDescending(item => item.CreationTime))
             {
                 try
                 {
@@ -174,7 +202,7 @@ public partial class MainWindow
         }
         catch (Exception exception)
         {
-            if (!closing && NotificationDrawer.Visibility == Visibility.Visible)
+            if (!closing && generation == notificationDrawerGeneration && NotificationDrawer.Visibility == Visibility.Visible)
                 NotificationFeedback.Text = "Windows notification access unavailable. A supported package and permission may be required. " + exception.Message;
         }
         finally { readingWindowsNotifications = false; }

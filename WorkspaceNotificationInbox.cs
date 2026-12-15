@@ -8,7 +8,7 @@ internal sealed record WorkspaceNotification(string Source, string Title, string
     public string TimeLabel => Time.ToLocalTime().ToString("g");
 }
 
-/// <summary>Retains recent voluntary workspace reminders independently of the current focus state.</summary>
+/// <summary>Retains voluntary workspace reminders in memory until explicitly cleared.</summary>
 internal sealed class WorkspaceNotificationInbox
 {
     private readonly List<WorkspaceNotification> local = new();
@@ -17,15 +17,14 @@ internal sealed class WorkspaceNotificationInbox
 
     internal void Add(WorkspaceNotification item)
     {
-        local.Insert(0, item);
-        if (local.Count > 100) local.RemoveAt(local.Count - 1);
-        Unread = Math.Min(100, Unread + 1);
+        local.Add(item);
+        Unread = checked(Unread + 1);
     }
 
     internal void SetWindows(IEnumerable<WorkspaceNotification> items)
     {
         windows.Clear();
-        windows.AddRange(items.OrderByDescending(item => item.Time).Take(100));
+        windows.AddRange(items);
     }
 
     internal WorkspaceNotification[] Snapshot() => local.Concat(windows).OrderByDescending(item => item.Time).ToArray();
