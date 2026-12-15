@@ -281,9 +281,9 @@ public partial class MainWindow
         var heading = WorkspaceDialog.Heading("Notebook revision history", "History",
             "All previous saved versions across this task's pages are retained until you clear them. Local recovery copies are separate from session history. Restoring replaces the selected page; clearing removes recovery copies only.");
         root.Children.Add(WorkspaceDialog.Band(heading, Dock.Top));
-        var list = new ListBox { ItemsSource = notebookRevisions, DisplayMemberPath = "Label", MaxHeight = 165 };
+        var list = new ListBox { ItemsSource = notebookRevisions, MaxHeight = 165 };
         System.Windows.Automation.AutomationProperties.SetName(list, "Saved notebook revisions");
-        WorkspaceDialog.WrapList(list);
+        WorkspaceDialog.WrapList(list, "Label");
         DockPanel.SetDock(list, Dock.Top);
         root.Children.Add(list);
         var preview = new TextBox { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
