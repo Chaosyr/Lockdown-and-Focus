@@ -464,7 +464,19 @@ Check((WorkspacePreferences.Default with { NotebookFontSize = 10 }).IsValid &&
 var tinyNotebook = WorkspacePreferences.Default with { NotebookFontSize = 10, PlainNotebookPreview = true };
 Check(tinyNotebook.NotebookChromeSize == 13 && tinyNotebook.NotebookRenderSize == 14 &&
     (tinyNotebook with { NotebookFontSize = 24 }).NotebookChromeSize == 16 &&
-    (tinyNotebook with { NotebookFontSize = 24 }).NotebookRenderSize == 24, "independent notebook chrome and rendered size");
+    (tinyNotebook with { NotebookFontSize = 24 }).NotebookRenderSize == 14 &&
+    (tinyNotebook with { NotebookPreviewZoom = 150 }).NotebookRenderSize == 21, "independent notebook chrome, source and rendered size");
+Check(WorkspacePreferences.Default.WorkspaceZoom == 100 && WorkspacePreferences.Default.NotebookPreviewZoom == 100 &&
+    (WorkspacePreferences.Default with { WorkspaceZoom = 75, NotebookPreviewZoom = 200 }).IsValid &&
+    !(WorkspacePreferences.Default with { WorkspaceZoom = 126 }).IsValid &&
+    !(WorkspacePreferences.Default with { NotebookPreviewZoom = 74 }).IsValid &&
+    WorkspacePreferences.ZoomStep(125, "in", 75, 125, 5) == 125 &&
+    WorkspacePreferences.ZoomStep(75, "out", 75, 125, 5) == 75 &&
+    WorkspacePreferences.ZoomStep(120, "reset", 75, 125, 5) == 100, "workspace and rendered zoom limits and reset");
+var zoomedPreferences = WorkspacePreferences.Default with { WorkspaceZoom = 85, NotebookPreviewZoom = 160, NotebookFontSize = 12 };
+Check(System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>(System.Text.Json.JsonSerializer.Serialize(zoomedPreferences)) == zoomedPreferences &&
+    portablePalette.Apply(zoomedPreferences).WorkspaceZoom == 85 && portablePalette.Apply(zoomedPreferences).NotebookPreviewZoom == 160 &&
+    zoomedPreferences.WorkspaceZoomFactor == .85, "independent zoom round trip and palette isolation");
 var plainFonts = tinyNotebook.NotebookRenderTypography(writerTypography);
 Check(plainFonts.Heading == "Segoe UI" && plainFonts.Prose == "Segoe UI" && plainFonts.Code == "Consolas" &&
     plainFonts.Source == writerTypography.Source && plainFonts.Interface == writerTypography.Interface &&
@@ -802,7 +814,7 @@ Check(WorkspacePreferences.Palettes.All(item => item.Colors.MatchesAppearance(nu
     item.Colors.MinimumTextContrast >= 4.5), "gallery appearance filters and contrast values");
 Check(!(WorkspacePreferences.Default with { Accent = "invalid" }).MatchesAppearance("Twilight dawn") &&
     (WorkspacePreferences.Default with { Accent = "invalid" }).MinimumTextContrast == 0, "invalid contrast draft diagnostic");
-Check(WorkspacePreferences.Palettes.Count >= 374 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
+Check(WorkspacePreferences.Palettes.Count >= 386 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
     WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");

@@ -196,6 +196,20 @@ internal static class WorkspaceDialog
         if (owner is not null && dialog.Owner != owner)
             dialog.Owner = owner;
         ApplyPalette(dialog, owner);
+        double scale = owner?.TryFindResource("WorkspaceZoomFactor") is double factor ? factor : 1;
+        dialog.Resources["WorkspaceZoomFactor"] = scale;
+        if (scale != 1 && dialog.Content is FrameworkElement content)
+        {
+            var transform = new TransformGroup();
+            if (content.LayoutTransform is { } existing && !existing.Value.IsIdentity)
+                transform.Children.Add(existing);
+            transform.Children.Add(new ScaleTransform(scale, scale));
+            content.LayoutTransform = transform;
+            if (double.IsFinite(dialog.Width)) dialog.Width *= scale;
+            if (double.IsFinite(dialog.Height)) dialog.Height *= scale;
+            dialog.MinWidth *= scale;
+            dialog.MinHeight *= scale;
+        }
         dialog.ShowInTaskbar = false;
         dialog.WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
         double width = SystemParameters.WorkArea.Width;

@@ -192,6 +192,8 @@ internal sealed class WorkspacePreferencesWindow : Window
             sliders.Add(slider);
             return slider;
         }
+        var workspaceZoom = AddSlider("Workspace UI zoom (%)", WorkspacePreferences.MinimumWorkspaceZoom, WorkspacePreferences.MaximumWorkspaceZoom, current.WorkspaceZoom);
+        sizes.Children.Add(new TextBlock { Text = "Scales the application interface and workspace dialogs; browser pages and embedded desktop applications keep their own content zoom.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) });
         var heading = AddSlider("Title size", 18, 48, current.HeadingSize);
         var instructions = AddSlider("Instruction size (maximum when auto-fit is on)", 16, 48, current.InstructionSize ?? current.HeadingSize);
         var autoFit = new CheckBox { Content = "Automatically fit task instructions to available width", IsChecked = current.AutoFitInstructions,
@@ -206,7 +208,8 @@ internal sealed class WorkspacePreferencesWindow : Window
         var vertical = AddSlider("Vertical tab padding", 2, 12, current.TabVerticalSpacing);
         var details = AddSlider("Helper / next action size", 10, 24, current.DetailSize);
         var footerSize = AddSlider("Footer text size", 10, 24, current.FooterSize);
-        var notebookSize = AddSlider("Notebook text size", WorkspacePreferences.MinimumNotebookFontSize, WorkspacePreferences.MaximumNotebookFontSize, current.NotebookFontSize);
+        var notebookSize = AddSlider("Notebook source text size (DIP)", WorkspacePreferences.MinimumNotebookFontSize, WorkspacePreferences.MaximumNotebookFontSize, current.NotebookFontSize);
+        var notebookZoom = AddSlider("Notebook rendered zoom (%)", WorkspacePreferences.MinimumNotebookPreviewZoom, WorkspacePreferences.MaximumNotebookPreviewZoom, current.NotebookPreviewZoom);
         var notebookSpelling = new CheckBox { Content = "Check notebook spelling", IsChecked = current.NotebookSpellCheck, Margin = new Thickness(0, 8, 0, 4),
             ToolTip = "Use the native local spelling checker in the Markdown source editor." };
         sizes.Children.Add(notebookSpelling);
@@ -273,6 +276,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             InstructionSize = (int)instructions.Value, AutoFitInstructions = autoFit.IsChecked == true,
             MinimumInstructionSize = (int)minimumInstruction.Value, ToolbarTextSize = (int)toolbarText.Value, IconSize = (int)icon.Value,
             TabSpacing = (int)spacing.Value, TabVerticalSpacing = (int)vertical.Value, DetailSize = (int)details.Value, FooterSize = (int)footerSize.Value,
+            WorkspaceZoom = (int)workspaceZoom.Value, NotebookPreviewZoom = (int)notebookZoom.Value,
             NotebookFontSize = (int)notebookSize.Value, NotebookSpellCheck = notebookSpelling.IsChecked == true,
             PlainNotebookPreview = plainPreview.IsChecked == true,
             ShowIcons = icons.IsChecked == true, ShowQuickCapture = capture.IsChecked == true,
@@ -339,7 +343,12 @@ internal sealed class WorkspacePreferencesWindow : Window
             previewTitle.FontWeight = FontWeights.SemiBold;
             sample.FontSize = Math.Max(14, value.FitInstructionSize(isCompact, _ => true) * 0.65);
             previewHelper.FontSize = Math.Max(13, value.DetailSize * 0.65);
-            previewProse.FontSize = previewSource.FontSize = previewCode.FontSize = Math.Max(14, value.NotebookFontSize);
+            previewSource.FontSize = value.NotebookFontSize;
+            previewProse.FontSize = previewCode.FontSize = value.NotebookRenderSize;
+            preview.LayoutTransform = new ScaleTransform(value.WorkspaceZoom / (double)current.WorkspaceZoom, value.WorkspaceZoom / (double)current.WorkspaceZoom);
+            var renderTypography = value.NotebookRenderTypography(typography);
+            previewProse.FontFamily = WorkspaceFonts.Resolve(renderTypography.Prose);
+            previewCode.FontFamily = WorkspaceFonts.Resolve(renderTypography.Code, "Consolas");
             previewProse.FontWeight = previewSource.FontWeight = previewCode.FontWeight = FontWeights.Normal;
             previewGoal.FontSize = Math.Max(13, value.DetailSize);
             previewHelper.Visibility = !isCompact && value.ShowHelper ? Visibility.Visible : Visibility.Collapsed;
@@ -440,6 +449,8 @@ internal sealed class WorkspacePreferencesWindow : Window
         tint.TextChanged += (_, _) => UpdatePreview();
         foreach (var field in colorFields) field.TextChanged += (_, _) => UpdatePreview();
         foreach (var slider in sliders) slider.ValueChanged += (_, _) => UpdatePreview();
+        plainPreview.Checked += (_, _) => UpdatePreview();
+        plainPreview.Unchecked += (_, _) => UpdatePreview();
         foreach (var check in new[] { next, helper, clock, icons, capture, strip, compactNow })
         {
             check.Checked += (_, _) => UpdatePreview();
@@ -460,6 +471,8 @@ internal sealed class WorkspacePreferencesWindow : Window
             autoFit.IsChecked = value.AutoFitInstructions; minimumInstruction.Value = value.MinimumInstructionSize;
             icon.Value = value.IconSize; spacing.Value = value.TabSpacing; vertical.Value = value.TabVerticalSpacing;
             details.Value = value.DetailSize; footerSize.Value = value.FooterSize; notebookSize.Value = value.NotebookFontSize; margin.Value = value.ContentMargin;
+            workspaceZoom.Value = value.WorkspaceZoom;
+            notebookZoom.Value = value.NotebookPreviewZoom;
             notebookSpelling.IsChecked = value.NotebookSpellCheck;
             plainPreview.IsChecked = value.PlainNotebookPreview;
             next.IsChecked = value.ShowNextAction; helper.IsChecked = value.ShowHelper; clock.IsChecked = value.ShowClock;

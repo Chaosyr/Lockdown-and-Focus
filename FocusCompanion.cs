@@ -731,6 +731,18 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Slate monsoon dusk", "Twilight cool", Default with { Background = "#4B5C66", Toolbar = "#40505A", Selection = "#36444E", TextColor = "#FFFFFF", Accent = "#D8F0FF", Separator = "#81929C", Typography = new WorkspaceTypography("Manrope", "Barlow", "Commit Mono", "Manrope", "Commit Mono") }),
             ("Moss lantern dusk", "Twilight nature", Default with { Background = "#52624B", Toolbar = "#46543F", Selection = "#3B4835", TextColor = "#FFFFFF", Accent = "#E7F7D3", Separator = "#819079", Typography = new WorkspaceTypography("Alegreya Sans", "Bitter", "Source Code Pro", "Alegreya", "Source Code Pro") }),
             ("Plum smoke dusk", "Twilight violet & rose", Default with { Background = "#665569", Toolbar = "#59495D", Selection = "#4C3E50", TextColor = "#FFFFFF", Accent = "#F5DFFF", Separator = "#94839A", Typography = new WorkspaceTypography("Outfit", "Fraunces", "Monaspace Argon", "Literata", "Monaspace Argon") }),
+            ("Shell ivory atlas", "Light neutral", Default with { Background = "#FAF8F2", Toolbar = "#EEEBE1", Selection = "#E0DCCF", TextColor = "#2C3035", Accent = "#3D5267", Separator = "#89877D", Typography = new WorkspaceTypography("Aptos", "Cambria", "Cascadia Mono", "Literata", "Cascadia Code") }),
+            ("Spring quince folio", "Light nature", Default with { Background = "#F7FBEF", Toolbar = "#E9F0DC", Selection = "#D7E5C5", TextColor = "#293524", Accent = "#3D5929", Separator = "#879478", Typography = new WorkspaceTypography("Karla", "Bree Serif", "IBM Plex Mono", "Merriweather", "IBM Plex Mono") }),
+            ("Porcelain coral letter", "Light violet & rose", Default with { Background = "#FFF5F3", Toolbar = "#F5E5E4", Selection = "#E9D3D7", TextColor = "#382A30", Accent = "#713D56", Separator = "#9A8088", Typography = new WorkspaceTypography("Cabin", "Fraunces", "Victor Mono", "Spectral", "Victor Mono") }),
+            ("Midnight ferrotype", "Near black", Default with { Background = "#11161C", Toolbar = "#1B242E", Selection = "#2E3846", TextColor = "#F2F7FF", Accent = "#C3DBFF", Separator = "#6C798C", Typography = new WorkspaceTypography("Bahnschrift", "Rajdhani", "JetBrains Mono", "Inter", "JetBrains Mono") }),
+            ("Juniper ink cellar", "Nature", Default with { Background = "#172921", Toolbar = "#223B32", Selection = "#324B3F", TextColor = "#F0FBF4", Accent = "#C8F3D6", Separator = "#688679", Typography = new WorkspaceTypography("Lato", "Bitter", "Fira Code", "Alegreya", "Fira Code") }),
+            ("Cocoa eclipse ledger", "Warm", Default with { Background = "#2A1D17", Toolbar = "#39291F", Selection = "#4C392D", TextColor = "#FFF6ED", Accent = "#F8D9BA", Separator = "#8D745F", Typography = new WorkspaceTypography("Corbel", "Rockwell", "Courier Prime", "Georgia", "Courier Prime") }),
+            ("Celestial linen dawn", "Twilight cool", Default with { Background = "#B8C7D9", Toolbar = "#C5D1E1", Selection = "#D1DCE8", TextColor = "#263548", Accent = "#36516E", Separator = "#8796A9", Typography = new WorkspaceTypography("DM Sans", "Sora", "Geist Mono", "DM Sans", "Geist Mono") }),
+            ("Rose quartz paper dawn", "Twilight violet & rose", Default with { Background = "#D2BDCA", Toolbar = "#DBC9D4", Selection = "#E4D6DE", TextColor = "#392B38", Accent = "#663E59", Separator = "#988794", Typography = new WorkspaceTypography("Figtree", "Cormorant Garamond", "Iosevka", "Spectral", "Iosevka") }),
+            ("Meadow stone dawn", "Twilight nature", Default with { Background = "#BECAB5", Toolbar = "#C9D3C0", Selection = "#D4DECA", TextColor = "#283622", Accent = "#40582D", Separator = "#8A987E", Typography = new WorkspaceTypography("Nunito", "Marcellus", "Source Code Pro", "Literata", "Source Code Pro") }),
+            ("Harbor glass dusk", "Twilight cool", Default with { Background = "#4D5C69", Toolbar = "#40505D", Selection = "#35434F", TextColor = "#FFFFFF", Accent = "#D9EFFF", Separator = "#83939F", Typography = new WorkspaceTypography("Manrope", "Space Grotesk", "Monaspace Neon", "Manrope", "Monaspace Neon") }),
+            ("Tea olive dusk", "Twilight nature", Default with { Background = "#576149", Toolbar = "#4A543D", Selection = "#3E4734", TextColor = "#FFFFFF", Accent = "#E9F5CE", Separator = "#89947A", Typography = new WorkspaceTypography("Alegreya Sans", "Bitter", "Commit Mono", "Alegreya", "Commit Mono") }),
+            ("Violet ash dusk", "Twilight violet & rose", Default with { Background = "#66566E", Toolbar = "#584961", Selection = "#4B3E54", TextColor = "#FFFFFF", Accent = "#F1DEFF", Separator = "#95879C", Typography = new WorkspaceTypography("Outfit", "Crimson Pro", "Monaspace Argon", "Literata", "Monaspace Argon") }),
         });
 
     /// <summary>Compares the six palette colors without considering unrelated workspace preferences or hex casing.</summary>
@@ -780,7 +792,21 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
     internal const int MinimumNotebookFontSize = 10;
     /// <summary>Maximum notebook base text size, in device-independent pixels.</summary>
     internal const int MaximumNotebookFontSize = 24;
-    /// <summary>Independent base size for notebook controls, Markdown source and scaled preview.</summary>
+    /// <summary>Minimum and maximum layout zoom for application-owned workspace UI.</summary>
+    internal const int MinimumWorkspaceZoom = 75, MaximumWorkspaceZoom = 125;
+    /// <summary>Persisted global application UI scale in percent; independent of native application and browser page zoom.</summary>
+    public int WorkspaceZoom { get; init; } = 100;
+    /// <summary>Minimum and maximum zoom for the rendered notebook document.</summary>
+    internal const int MinimumNotebookPreviewZoom = 75, MaximumNotebookPreviewZoom = 200;
+    /// <summary>Independent rendered notebook zoom in percent.</summary>
+    public int NotebookPreviewZoom { get; init; } = 100;
+    /// <summary>Workspace scale for reflow and modal dialog layout.</summary>
+    internal double WorkspaceZoomFactor => WorkspaceZoom / 100.0;
+    /// <summary>Moves a percentage by one increment or resets it, respecting its own bounds.</summary>
+    internal static int ZoomStep(int current, string action, int minimum, int maximum, int step) =>
+        Math.Clamp(action switch { "out" => current - step, "in" => current + step, "reset" => 100, _ => current }, minimum, maximum);
+
+    /// <summary>Independent base size for notebook controls and Markdown source.</summary>
     public int NotebookFontSize { get; init; } = 14;
 
     /// <summary>Use plain, readable fonts in rendered notes without changing theme or source fonts.</summary>
@@ -789,8 +815,8 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
     /// <summary>Notebook controls stay readable independently of the chosen source text size.</summary>
     internal int NotebookChromeSize => Math.Clamp(NotebookFontSize, 13, 16);
 
-    /// <summary>Rendered prose retains a readable minimum even when source text is smaller.</summary>
-    internal int NotebookRenderSize => Math.Max(14, NotebookFontSize);
+    /// <summary>Rendered prose scales from its own 14-DIP reference, independently of source text size.</summary>
+    internal double NotebookRenderSize => 14.0 * NotebookPreviewZoom / 100.0;
 
     /// <summary>Resolves the optional notebook-only reading font roles.</summary>
     internal WorkspaceTypography NotebookRenderTypography(WorkspaceTypography effective) => PlainNotebookPreview
@@ -974,6 +1000,8 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
         IconSize is >= 16 and <= 48 && TabSpacing is >= 2 and <= 24 && TabVerticalSpacing is >= 2 and <= 12 &&
         DetailSize is >= 10 and <= 24 && FooterSize is >= 10 and <= 24 &&
         NotebookFontSize is >= MinimumNotebookFontSize and <= MaximumNotebookFontSize &&
+        WorkspaceZoom is >= MinimumWorkspaceZoom and <= MaximumWorkspaceZoom &&
+        NotebookPreviewZoom is >= MinimumNotebookPreviewZoom and <= MaximumNotebookPreviewZoom &&
         Typography is { IsValid: true } && FontOverrides is { IsValid: true } &&
         ComfortMode is ("Off" or "Reading tint" or "Blue light reduction") && ComfortStrength is >= 0 and <= 60 &&
         IsColor(ComfortTint) && IsColor(Separator) && new[] { Background, Toolbar, Selection }.All(surface =>

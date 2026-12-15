@@ -528,7 +528,7 @@ public partial class MainWindow
         if (MoreFocusButton is null)
             return;
         bool active = activeTask is not null;
-        bool narrow = ActualWidth < 1450 || workspacePreferences.FooterSize >= 18;
+        bool narrow = ActualWidth / workspacePreferences.WorkspaceZoomFactor < 1450 || workspacePreferences.FooterSize >= 18;
         bool dashboard = ReferenceEquals(MainContentFrame.Content, sessionLanding) || ReferenceEquals(MainContentFrame.Content, focusDesk);
         PreviousToolButton.Visibility = active && PreviousTool() is not null && !narrow ? Visibility.Visible : Visibility.Collapsed;
         ParkDistractionButton.Visibility = active && workspacePreferences.ShowQuickCapture && !dashboard && !narrow ? Visibility.Visible : Visibility.Collapsed;

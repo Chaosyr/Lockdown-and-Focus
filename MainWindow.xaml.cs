@@ -1084,6 +1084,7 @@ public partial class MainWindow : Window
     /// <summary>Applies presentation choices without recreating any task views.</summary>
     private void ApplyWorkspacePreferences()
     {
+        ApplyWorkspaceZoom();
         InstructionsTitle.FontSize = workspacePreferences.HeadingSize;
         ToolbarHelper.FontSize = workspacePreferences.DetailSize;
         NextActionText.FontSize = workspacePreferences.DetailSize;
@@ -1109,6 +1110,39 @@ public partial class MainWindow : Window
         SessionTime.Visibility = workspacePreferences.ShowClock ? Visibility.Visible : Visibility.Collapsed;
         ApplyCompactLayout();
         RefreshSessionIndicators();
+    }
+
+    /// <summary>Scales application-owned layout rather than changing Windows DPI or foreign window content.</summary>
+    private void ApplyWorkspaceZoom()
+    {
+        int zoom = workspacePreferences.WorkspaceZoom;
+        double factor = workspacePreferences.WorkspaceZoomFactor;
+        Resources["WorkspaceZoomFactor"] = factor;
+        if (WorkspaceRoot.LayoutTransform is not ScaleTransform existing || existing.ScaleX != factor || existing.ScaleY != factor)
+            WorkspaceRoot.LayoutTransform = new ScaleTransform(factor, factor);
+        WorkspaceZoomResetButton.Content = $"UI {zoom}%";
+        WorkspaceZoomOutButton.IsEnabled = zoom > WorkspacePreferences.MinimumWorkspaceZoom;
+        WorkspaceZoomInButton.IsEnabled = zoom < WorkspacePreferences.MaximumWorkspaceZoom;
+        WorkspaceZoomResetButton.IsEnabled = zoom != 100;
+        ApplyPinnedLayout();
+        ApplyResponsiveFooter();
+    }
+
+    /// <summary>Persists global workspace zoom without changing the active task, tool or restrictions.</summary>
+    private void WorkspaceZoom_Click(object sender, RoutedEventArgs e)
+    {
+        if (closing || sender is not Button { Tag: string action }) return;
+        int zoom = WorkspacePreferences.ZoomStep(workspacePreferences.WorkspaceZoom, action,
+            WorkspacePreferences.MinimumWorkspaceZoom, WorkspacePreferences.MaximumWorkspaceZoom, 5);
+        if (zoom == workspacePreferences.WorkspaceZoom) return;
+        var updated = workspacePreferences with { WorkspaceZoom = zoom };
+        try
+        {
+            focusStore.SaveWorkspacePreferences(updated);
+            workspacePreferences = updated;
+            ApplyWorkspaceZoom();
+        }
+        catch (Exception exception) { Status.Text = "Could not save workspace zoom: " + exception.Message; }
     }
 
     /// <summary>Edits and saves local presentation preferences.</summary>
@@ -1557,7 +1591,7 @@ public partial class MainWindow : Window
         System.Windows.Documents.TextElement.SetFontSize(NotebookPanel, workspacePreferences.NotebookChromeSize);
         NotebookText.FontSize = NotebookSecondText.FontSize = size;
         NotebookHeading.FontSize = Math.Max(18, workspacePreferences.NotebookChromeSize + 6);
-        NotebookPreview.Zoom = 100.0 * workspacePreferences.NotebookRenderSize / WorkspacePreferences.Default.NotebookFontSize;
+        ApplyNotebookPreviewZoom();
         NotebookPlainPreview.IsChecked = workspacePreferences.PlainNotebookPreview;
         RefreshNotebookPreview();
         RefreshFormattedEditors();
@@ -1565,6 +1599,35 @@ public partial class MainWindow : Window
         NotebookSmallerButton.IsEnabled = size > WorkspacePreferences.MinimumNotebookFontSize;
         NotebookLargerButton.IsEnabled = size < WorkspacePreferences.MaximumNotebookFontSize;
         NotebookFontResetButton.IsEnabled = size != WorkspacePreferences.Default.NotebookFontSize;
+    }
+
+    /// <summary>Updates preview and formatted-editor scale without altering source text or the source font.</summary>
+    private void ApplyNotebookPreviewZoom()
+    {
+        int zoom = workspacePreferences.NotebookPreviewZoom;
+        NotebookPreview.Zoom = zoom;
+        NotebookZoomResetButton.Content = $"{zoom}%";
+        NotebookZoomOutButton.IsEnabled = zoom > WorkspacePreferences.MinimumNotebookPreviewZoom;
+        NotebookZoomInButton.IsEnabled = zoom < WorkspacePreferences.MaximumNotebookPreviewZoom;
+        NotebookZoomResetButton.IsEnabled = zoom != 100;
+    }
+
+    /// <summary>Persists independent rendered text zoom; no Markdown writes are performed.</summary>
+    private void NotebookZoom_Click(object sender, RoutedEventArgs e)
+    {
+        if (closing || sender is not Button { Tag: string action }) return;
+        int zoom = WorkspacePreferences.ZoomStep(workspacePreferences.NotebookPreviewZoom, action,
+            WorkspacePreferences.MinimumNotebookPreviewZoom, WorkspacePreferences.MaximumNotebookPreviewZoom, 5);
+        if (zoom == workspacePreferences.NotebookPreviewZoom) return;
+        var updated = workspacePreferences with { NotebookPreviewZoom = zoom };
+        try
+        {
+            focusStore.SaveWorkspacePreferences(updated);
+            workspacePreferences = updated;
+            ApplyNotebookPreviewZoom();
+            RefreshFormattedEditors();
+        }
+        catch (Exception exception) { Status.Text = "Could not save rendered notebook zoom: " + exception.Message; }
     }
 
     /// <summary>Persists a notebook-only font adjustment without changing note text or other appearance settings.</summary>
@@ -2454,7 +2517,7 @@ public partial class MainWindow : Window
         if (PinnedResourceStrip is null || PinnedResourceMenu is null)
             return;
         bool hasPins = activeTask is not null && pinnedShortcuts.Count > 0;
-        bool wide = ActualWidth >= 1450;
+        bool wide = ActualWidth / workspacePreferences.WorkspaceZoomFactor >= 1450;
         PinnedResourceStrip.Visibility = hasPins && wide ? Visibility.Visible : Visibility.Collapsed;
         PinnedResourceMenu.Visibility = hasPins && !wide ? Visibility.Visible : Visibility.Collapsed;
         PinnedResourceMenu.Content = $"Pinned ({pinnedShortcuts.Count})";

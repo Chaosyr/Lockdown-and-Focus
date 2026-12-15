@@ -55,7 +55,7 @@
             </Setter>
         </Style>
     </Window.Resources>
-    <DockPanel LastChildFill="True">
+    <DockPanel x:Name="WorkspaceRoot" LastChildFill="True">
         <StackPanel DockPanel.Dock="Top" Background="{DynamicResource WorkspaceHeaderBrush}" TextElement.Foreground="{DynamicResource WorkspaceTextBrush}">
             <TextBlock x:Name="InstructionsTitle" Text="Choose a task" FontSize="32" FontWeight="Normal"
                        HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
@@ -251,6 +251,11 @@
                     </WrapPanel>
                 </Border>
                 <WrapPanel x:Name="FooterActions" HorizontalAlignment="Right">
+            <StackPanel Orientation="Horizontal" Margin="4,0,4,4" VerticalAlignment="Center">
+                <Button x:Name="WorkspaceZoomOutButton" Content="−" Tag="out" Click="WorkspaceZoom_Click" Padding="8,6" ToolTip="Zoom out the Lockdown and Focus interface." AutomationProperties.Name="Decrease workspace zoom"/>
+                <Button x:Name="WorkspaceZoomResetButton" Content="UI 100%" Tag="reset" Click="WorkspaceZoom_Click" Padding="8,6" Margin="2,0" ToolTip="Reset workspace zoom to 100%." AutomationProperties.Name="Reset workspace zoom"/>
+                <Button x:Name="WorkspaceZoomInButton" Content="+" Tag="in" Click="WorkspaceZoom_Click" Padding="8,6" ToolTip="Zoom in the Lockdown and Focus interface." AutomationProperties.Name="Increase workspace zoom"/>
+            </StackPanel>
             <Button local:WorkspaceIcons.Glyph="Focus" x:Name="RefocusButton" Content="Refocus…" Click="Refocus_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Review your next action and return to work without restarting the session."/>
             <Button local:WorkspaceIcons.Glyph="Expand" x:Name="RestoreFullscreenButton" Content="Restore fullscreen" Click="RestoreFullscreen_Click"
                     Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Explicitly maximize the workspace without restarting the task or changing restrictions."/>
@@ -343,9 +348,14 @@
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Search" Content="Find…" Click="NotebookFind_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Find text in the editable Markdown source."/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" Content="Outline…" Click="NotebookOutline_Click"
                                     Padding="6,2" Margin="0,0,4,4" ToolTip="Jump to a Markdown heading in the source."/>
+                            <TextBlock Text="Source:" VerticalAlignment="Center" Margin="4,0,4,4"/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookSmallerButton" Content="A−" Tag="smaller" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease notebook text size" AutomationProperties.Name="Decrease notebook text size"/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookFontResetButton" Content="14 DIP" Tag="reset" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Reset notebook text size to 14 DIP" AutomationProperties.Name="Reset notebook text size"/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookLargerButton" Content="A+" Tag="larger" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase notebook text size" AutomationProperties.Name="Increase notebook text size"/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookFontResetButton" Content="14 DIP" Tag="reset" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Reset Markdown source text size to 14 DIP" AutomationProperties.Name="Reset notebook text size"/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookLargerButton" Content="A+" Tag="larger" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase Markdown source text size" AutomationProperties.Name="Increase notebook source text size"/>
+                            <TextBlock Text="Rendered:" VerticalAlignment="Center" Margin="8,0,4,4"/>
+                            <Button x:Name="NotebookZoomOutButton" Content="−" Tag="out" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease preview and formatted editor zoom." AutomationProperties.Name="Decrease rendered notebook zoom"/>
+                            <Button x:Name="NotebookZoomResetButton" Content="100%" Tag="reset" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Reset rendered notebook zoom to 100%." AutomationProperties.Name="Reset rendered notebook zoom"/>
+                            <Button x:Name="NotebookZoomInButton" Content="+" Tag="in" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase preview and formatted editor zoom." AutomationProperties.Name="Increase rendered notebook zoom"/>
                         </WrapPanel>
                         <StackPanel x:Name="NotebookOutlinePanel" Visibility="Collapsed" Margin="0,0,0,6">
                             <ComboBox x:Name="NotebookOutlineList" MaxDropDownHeight="240" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
@@ -431,7 +441,7 @@
                                      AutomationProperties.Name="Formatted primary notebook editor" Padding="4"/>
                         <GridSplitter x:Name="NotebookPreviewSplitter" Grid.Row="1" Height="6" HorizontalAlignment="Stretch" ResizeDirection="Rows"
                                       ResizeBehavior="PreviousAndNext" Visibility="Collapsed" Background="{DynamicResource WorkspaceSeparatorBrush}" DragCompleted="NotebookPreviewResize_Completed" AutomationProperties.Name="Resize Markdown preview"/>
-                        <FlowDocumentScrollViewer x:Name="NotebookPreview" Grid.Row="2" Visibility="Collapsed" IsToolBarVisible="False" MinZoom="50" MaxZoom="200"
+                        <FlowDocumentScrollViewer x:Name="NotebookPreview" Grid.Row="2" Visibility="Collapsed" IsToolBarVisible="False" MinZoom="75" MaxZoom="200"
                                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Formatted notebook preview"/>
                         <DockPanel x:Name="NotebookSecondPanel" Grid.Row="2" Visibility="Collapsed">
                             <DockPanel DockPanel.Dock="Top" Margin="0,4">

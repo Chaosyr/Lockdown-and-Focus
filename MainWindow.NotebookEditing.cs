@@ -197,10 +197,12 @@ public partial class MainWindow
                     continue;
                 var document = NotebookMarkdown.Render(source, typography);
                 double scale = size / 14.0;
-                foreach (Run run in DocumentRuns(document))
-                    if (run.ReadLocalValue(TextElement.FontSizeProperty) is double value) run.FontSize = value * scale;
-                foreach (var paragraph in document.Blocks.OfType<Paragraph>())
-                    if (paragraph.ReadLocalValue(TextElement.FontSizeProperty) is double value) paragraph.FontSize = value * scale;
+                for (TextPointer? pointer = document.ContentStart; pointer is not null && pointer.CompareTo(document.ContentEnd) < 0;
+                     pointer = pointer.GetNextContextPosition(LogicalDirection.Forward))
+                    if (pointer.GetPointerContext(LogicalDirection.Forward) == TextPointerContext.ElementStart &&
+                        pointer.GetAdjacentElement(LogicalDirection.Forward) is TextElement element &&
+                        element.ReadLocalValue(TextElement.FontSizeProperty) is double value)
+                        element.FontSize = value * scale;
                 document.FontSize = size;
                 var map = new NotebookSourceMap(source, NotebookMarkdownParser.ExpandDiscordQuote(source));
                 var runs = DocumentRuns(document).Where(run => run.Tag is NotebookRenderedSpan).Select(run =>
