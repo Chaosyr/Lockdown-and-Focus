@@ -30,6 +30,18 @@ internal sealed record FocusCompanion(FocusStep[] Steps, string Parked, int Work
     /// <summary>Additional independent work-note pages, ordered explicitly.</summary>
     public NotebookPage[] NotebookPages { get; init; } = Array.Empty<NotebookPage>();
 
+    /// <summary>Checks whether a task has an established series stopping point.</summary>
+    internal static bool NeedsSeriesPlan(string? stoppingPoint) => string.IsNullOrWhiteSpace(stoppingPoint);
+
+    /// <summary>Validates an intention and stopping point.</summary>
+    internal static bool ValidSessionPlan(string intention, string stoppingPoint) =>
+        !string.IsNullOrWhiteSpace(intention) && intention.Length <= 4000 &&
+        !string.IsNullOrWhiteSpace(stoppingPoint) && stoppingPoint.Length <= 4000;
+
+    /// <summary>Applies a plan without resetting retained task content.</summary>
+    internal FocusCompanion WithSessionPlan(string intention, string stoppingPoint) =>
+        this with { Intention = intention.Trim(), DefinitionOfDone = stoppingPoint.Trim() };
+
     /// <summary>Appends a work note without modifying the parking lot.</summary>
     internal FocusCompanion AppendNotebook(string note)
     {
@@ -851,6 +863,18 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Cobalt evening signal", "Twilight cool", Default with { Background = "#405278", Toolbar = "#344563", Selection = "#2C3B54", TextColor = "#FFFFFF", Accent = "#D6E6FF", Separator = "#7B8BAC", Typography = new WorkspaceTypography("Roboto Condensed", "Oswald", "Cascadia Mono", "Roboto", "Cascadia Mono") }),
             ("Burgundy velvet dusk", "Twilight violet & rose", Default with { Background = "#6F4353", Toolbar = "#5D3846", Selection = "#4E2F3B", TextColor = "#FFFFFF", Accent = "#FFDCE6", Separator = "#A17D8A", Typography = new WorkspaceTypography("Optima", "Playfair Display", "Iosevka", "Garamond", "Iosevka") }),
             ("Lichen bronze dusk", "Twilight nature", Default with { Background = "#5C5D3C", Toolbar = "#4E4F33", Selection = "#42442C", TextColor = "#FFFFFF", Accent = "#F0F5BB", Separator = "#91916F", Typography = new WorkspaceTypography("Arial Narrow", "Cambria", "Commit Mono", "Cambria", "Commit Mono") }),
+            ("Celadon enamel desk", "Light nature", Default with { Background = "#F0FFF5", Toolbar = "#DCF4E5", Selection = "#C4E9D4", TextColor = "#183629", Accent = "#20553E", Separator = "#80A794", Typography = new WorkspaceTypography("Verdana", "Book Antiqua", "Fira Mono", "Georgia", "Fira Mono") }),
+            ("Solar lemon drafting", "Light warm", Default with { Background = "#FFFDEB", Toolbar = "#F7F0C3", Selection = "#EBE19B", TextColor = "#31290E", Accent = "#614610", Separator = "#A2965C", Typography = new WorkspaceTypography("Arial Narrow", "Bahnschrift", "Cascadia Code", "Arial", "Cascadia Code") }),
+            ("French violet stationery", "Light violet & rose", Default with { Background = "#F8F0FF", Toolbar = "#ECE0FA", Selection = "#DBC8EF", TextColor = "#312043", Accent = "#5D297A", Separator = "#A18AB1", Typography = new WorkspaceTypography("Quicksand", "Bodoni MT", "Victor Mono", "Quicksand", "Victor Mono") }),
+            ("Crimson laser chamber", "Warm", Default with { Background = "#200B12", Toolbar = "#34131D", Selection = "#4C1E2C", TextColor = "#FFF0F5", Accent = "#FFB0CA", Separator = "#995B76", Typography = new WorkspaceTypography("Exo 2", "Agency FB", "Monaspace Neon", "Inter", "Monaspace Neon") }),
+            ("Deep emerald phonograph", "Nature", Default with { Background = "#081B12", Toolbar = "#102D20", Selection = "#1C4030", TextColor = "#ECFFF0", Accent = "#99F5BB", Separator = "#538A69", Typography = new WorkspaceTypography("Gill Sans MT", "Rockwell", "IBM Plex Mono", "Garamond", "IBM Plex Mono") }),
+            ("Midnight cobalt console", "Cool", Default with { Background = "#09152C", Toolbar = "#142440", Selection = "#203756", TextColor = "#EBF3FF", Accent = "#A9D3FF", Separator = "#607D9E", Typography = new WorkspaceTypography("Rajdhani", "Bahnschrift", "JetBrains Mono", "Verdana", "JetBrains Mono") }),
+            ("Coral sandstone dawn", "Twilight warm", Default with { Background = "#D3AB99", Toolbar = "#E0BDAE", Selection = "#E9CFC1", TextColor = "#3D241B", Accent = "#642D1B", Separator = "#9D7C70", Typography = new WorkspaceTypography("Corbel", "Baskerville", "Courier Prime", "Baskerville", "Courier Prime") }),
+            ("Aquatic jade dawn", "Twilight cool", Default with { Background = "#AACAC3", Toolbar = "#B9D5CF", Selection = "#C9E0DB", TextColor = "#183832", Accent = "#184E42", Separator = "#759A92", Typography = new WorkspaceTypography("Candara", "Cambria", "Geist Mono", "Candara", "Geist Mono") }),
+            ("Graphite tracing dawn", "Twilight neutral", Default with { Background = "#B6B6BA", Toolbar = "#C5C5CA", Selection = "#D6D6DB", TextColor = "#202027", Accent = "#363640", Separator = "#81818A", Typography = new WorkspaceTypography("Tahoma", "Franklin Gothic Medium", "Courier New", "Tahoma", "Courier New") }),
+            ("Royal indigo ink dusk", "Twilight violet & rose", Default with { Background = "#4B4D78", Toolbar = "#3E4065", Selection = "#343655", TextColor = "#FFFFFF", Accent = "#E1DEFF", Separator = "#8587AC", Typography = new WorkspaceTypography("Optima", "Cinzel", "Iosevka", "Garamond", "Iosevka") }),
+            ("Burnt sienna pottery dusk", "Twilight warm", Default with { Background = "#6C4E3A", Toolbar = "#5C4231", Selection = "#4C3628", TextColor = "#FFFFFF", Accent = "#FFE7C2", Separator = "#9E836F", Typography = new WorkspaceTypography("Georgia", "Playfair Display", "Source Code Pro", "Georgia", "Source Code Pro") }),
+            ("Marsh green canvas dusk", "Twilight nature", Default with { Background = "#4E5F3E", Toolbar = "#425136", Selection = "#37452D", TextColor = "#FFFFFF", Accent = "#E8F9C1", Separator = "#849575", Typography = new WorkspaceTypography("Trebuchet MS", "Century Schoolbook", "Commit Mono", "Cambria", "Commit Mono") }),
         });
 
     /// <summary>Compares the six palette colors without considering unrelated workspace preferences or hex casing.</summary>

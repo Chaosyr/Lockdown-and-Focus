@@ -2198,6 +2198,59 @@ public partial class MainWindow : Window
         ShowView(selector);
     }
 
+    /// <summary>Collects a session intention before changing the active task.</summary>
+    private bool TryPlanSession(FocusTask task, string retained, out string intention, out string stoppingPoint)
+    {
+        intention = stoppingPoint = "";
+        bool first = FocusCompanion.NeedsSeriesPlan(retained);
+        var dialog = new Window { Title = "Plan focus session", Width = 620, MinWidth = 320 };
+        var heading = WorkspaceDialog.Heading("Plan your focus session", "Note", task.TaskName);
+        var body = new StackPanel();
+        var intent = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 64, MaxHeight = 140,
+            MaxLength = 4000, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        body.Children.Add(new Label { Content = "Intention for this session", Target = intent });
+        body.Children.Add(intent);
+        var newSeries = new CheckBox { Content = "Start a new series (keep notes and progress)", IsChecked = first,
+            Visibility = first ? Visibility.Collapsed : Visibility.Visible, Margin = new Thickness(0, 8, 0, 4) };
+        body.Children.Add(newSeries);
+        var done = new TextBox { Text = retained, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 64,
+            MaxHeight = 140, MaxLength = 4000, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        body.Children.Add(new Label { Content = "Series stopping point", Target = done });
+        body.Children.Add(done);
+        var explanation = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        body.Children.Add(explanation);
+        var footer = new StackPanel();
+        var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        footer.Children.Add(status);
+        var actions = WorkspaceDialog.Actions();
+        var start = WorkspacePicker.Action(actions, "Start focus session", "Play", () =>
+        {
+            if (FocusCompanion.ValidSessionPlan(intent.Text, done.Text)) dialog.DialogResult = true;
+        });
+        WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
+        footer.Children.Add(actions);
+        void Update()
+        {
+            done.IsReadOnly = !first && newSeries.IsChecked != true;
+            explanation.Text = done.IsReadOnly ? "Existing stopping point retained. Choose a new series to replace it." :
+                "Define what counts as done. This does not reset your task or force a timer.";
+            start.IsEnabled = FocusCompanion.ValidSessionPlan(intent.Text, done.Text);
+            status.Text = start.IsEnabled ? "Ready to start." : "Enter both fields (up to 4000 characters each).";
+        }
+        string draft = "";
+        newSeries.Checked += (_, _) => { done.Text = draft; Update(); };
+        newSeries.Unchecked += (_, _) => { draft = done.Text; done.Text = retained; Update(); };
+        intent.TextChanged += (_, _) => Update();
+        done.TextChanged += (_, _) => Update();
+        dialog.Content = WorkspaceDialog.Form(heading, body, footer);
+        dialog.Loaded += (_, _) => intent.Focus();
+        Update();
+        if (WorkspaceDialog.Show(dialog, this) != true) return false;
+        intention = intent.Text.Trim();
+        stoppingPoint = done.Text.Trim();
+        return FocusCompanion.ValidSessionPlan(intention, stoppingPoint);
+    }
+
     /// <summary>Starts a selected task only after explicit confirmation.</summary>
     /// <param name="task">Selected task.</param>
     /// <param name="name">Operator display name.</param>
@@ -2215,6 +2268,16 @@ public partial class MainWindow : Window
         string? historyProblem = null;
         if (activeTask != task)
         {
+            FocusTaskCheckpoint? retained;
+            try { retained = focusStore.LoadTaskCheckpoint(task.TaskName); }
+            catch (Exception exception)
+            {
+                Status.Text = "Could not load task checkpoint; session not started: " + exception.Message;
+                MessageBox.Show(this, Status.Text, "Session planning", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (!TryPlanSession(task, retained?.DefinitionOfDone ?? "", out string intention, out string stoppingPoint))
+                return;
             if (taskCheckpointPending)
                 SaveTaskCheckpoint();
             SaveRetainedTabs();
@@ -2240,9 +2303,6 @@ public partial class MainWindow : Window
             focusExitOutcome = "Exited";
             taskCheckpointError = null;
             taskCheckpointPending = false;
-            FocusTaskCheckpoint? retained = null;
-            try { retained = focusStore.LoadTaskCheckpoint(task.TaskName); }
-            catch (Exception exception) { taskCheckpointError = "Could not load task checkpoint: " + exception.Message; }
             if (retained is null)
             {
                 try { companion = companion with { Steps = focusStore.LoadTemplate(task.TaskName) }; }
@@ -2258,6 +2318,7 @@ public partial class MainWindow : Window
                 // Upgrade legacy combined notes only on the next accepted checkpoint write.
                 taskCheckpointPending = retained.Notebook is null;
             }
+            companion = companion.WithSessionPlan(intention, stoppingPoint);
             nextCheckIn = null;
             try
             {
@@ -2276,6 +2337,8 @@ public partial class MainWindow : Window
                 historyProblem = (historyProblem is null ? "" : historyProblem + " ") + "Could not load task preferences: " + exception.Message;
             }
             lastSavedNotebookPages = NotebookWorkspace.Pages(companion);
+            if (retained?.DefinitionOfDone != stoppingPoint)
+                SaveTaskCheckpoint();
             try { taskPalette = focusStore.LoadTaskPalette(task.TaskName); }
             catch (Exception exception) { historyProblem = (historyProblem is null ? "" : historyProblem + " ") + "Could not load task palette: " + exception.Message; }
             RefreshWorkspacePalette();

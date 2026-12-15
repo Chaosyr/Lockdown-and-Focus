@@ -56,6 +56,12 @@ Check(NotebookMarkup.Distraction("  Check news\r\n later ") == "- [ ] Later: Che
 var outline = NotebookMarkdownParser.Outline("# First\r\n\r\n\x60\x60\x60\r\n# Not heading\r\n\x60\x60\x60\r\n\r\nSecond\r\n------");
 Check(outline.Length == 2 && outline[0].Line == 0 && outline[1].Line == 6 && outline[1].Level == 2, "outline includes setext and excludes fenced code");
 var intent = FocusCompanion.Empty with { Intention = "Read", DefinitionOfDone = "Finish chapter" };
+Check(FocusCompanion.NeedsSeriesPlan(null) && !FocusCompanion.NeedsSeriesPlan("Finish") &&
+    FocusCompanion.ValidSessionPlan("Read", "Finish") && !FocusCompanion.ValidSessionPlan(" ", "Finish") &&
+    !FocusCompanion.ValidSessionPlan("Read", ""), "required session plan");
+var acceptedPlan = intent.WithSessionPlan(" Review ", " Finish ");
+Check(acceptedPlan.Intention == "Review" && acceptedPlan.DefinitionOfDone == "Finish" &&
+    acceptedPlan.Steps == intent.Steps && acceptedPlan.Parked == intent.Parked, "new series preserves content");
 var planCheckpoint = new FocusTaskCheckpoint(FocusProgress.Empty, intent.Steps, intent.Parked) { DefinitionOfDone = intent.DefinitionOfDone };
 var planJson = System.Text.Json.JsonSerializer.Serialize(planCheckpoint);
 Check(planCheckpoint.IsValid && !planJson.Contains("Intention") &&
@@ -874,7 +880,7 @@ Check(WorkspacePreferences.Palettes.All(item => item.Colors.MatchesAppearance(nu
     item.Colors.MinimumTextContrast >= 4.5), "gallery appearance filters and contrast values");
 Check(!(WorkspacePreferences.Default with { Accent = "invalid" }).MatchesAppearance("Twilight dawn") &&
     (WorkspacePreferences.Default with { Accent = "invalid" }).MinimumTextContrast == 0, "invalid contrast draft diagnostic");
-Check(WorkspacePreferences.Palettes.Count >= 494 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
+Check(WorkspacePreferences.Palettes.Count >= 506 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
     WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
 Check(WorkspacePreferences.Palettes[0].Colors == WorkspacePreferences.Default, "neutral palette remains original default");
