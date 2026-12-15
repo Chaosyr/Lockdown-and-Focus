@@ -40,6 +40,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
     private static readonly Dictionary<string, string> SearchTextByName = WorkspacePreferences.Palettes.ToDictionary(item => item.Name, item => SearchableTheme(item.Name, item.Category, item.Colors), StringComparer.Ordinal);
     private readonly ComboBox order = new();
     private readonly ComboBox contrastFilter = new() { ItemsSource = new[] { "All qualified contrast", "5:1 or higher", "7:1 or higher", "10:1 or higher" }, SelectedIndex = 0 };
+    private readonly CheckBox designDebtOnly = new() { Content = "Historical automatic companions only (design backlog)", Margin = new Thickness(0, 0, 0, 8) };
     private readonly CheckBox installedOnly = new() { Content = "Only themes with all fonts installed", Margin = new Thickness(0, 0, 0, 8) };
     private readonly TextBlock filterSummary = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock feedback = new() { TextWrapping = TextWrapping.Wrap };
@@ -106,6 +107,9 @@ internal sealed class WorkspacePalettePicker : StackPanel
         Children.Add(new Label { Content = "Minimum text contrast", Target = contrastFilter });
         Children.Add(contrastFilter);
         Children.Add(installedOnly);
+        Children.Add(designDebtOnly);
+        designDebtOnly.Checked += (_, _) => Filter();
+        designDebtOnly.Unchecked += (_, _) => Filter();
         var clearSearch = new Button { Content = "Clear search only", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         WorkspaceIcons.SetGlyph(clearSearch, "Close");
         clearSearch.Click += (_, _) => { search.Clear(); Filter(); search.Focus(); };
@@ -320,6 +324,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
             order.SelectedIndex = 0;
             contrastFilter.SelectedIndex = 0;
             installedOnly.IsChecked = false;
+            designDebtOnly.IsChecked = false;
         }
         finally { updatingFilters = false; }
         Filter();
@@ -340,6 +345,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
             order.SelectedIndex = 1;
             contrastFilter.SelectedIndex = 0;
             installedOnly.IsChecked = false;
+            designDebtOnly.IsChecked = false;
         }
         finally { updatingFilters = false; }
         Filter();
@@ -356,13 +362,14 @@ internal sealed class WorkspacePalettePicker : StackPanel
         double minimum = contrastFilter.SelectedIndex switch { 1 => 5, 2 => 7, 3 => 10, _ => 4.5 };
         string query = search.Text;
         clearFamily.IsEnabled = familyFilter is not null;
-        familySummary.Text = familyFilter is null ? $"{NamedFamilyCount} named families · eight appearances each" : "Theme family: " + familyFilter + " · all eight appearances available";
+        familySummary.Text = familyFilter is null ? $"{NamedFamilyCount} named families · eight appearances each · {WorkspacePreferences.LegacyThemeCompanionCount} historical companions awaiting individual design" : "Theme family: " + familyFilter + " · all eight appearances available";
         var matches = WorkspacePreferences.Palettes.Where(palette =>
             (familyFilter is null || FamilyByName[palette.Name] == familyFilter) &&
             (category is null || string.Equals(category, palette.Category, StringComparison.OrdinalIgnoreCase)) &&
             palette.Colors.MatchesAppearance(appearanceFilter) && contrastByName[palette.Name] >= minimum &&
             (favoritesOnly.IsChecked != true || favorites.Contains(palette.Name)) &&
             (installedOnly.IsChecked != true || AllFontsInstalled(palette.Colors.Typography)) &&
+            (designDebtOnly.IsChecked != true || WorkspacePreferences.IsLegacyThemeCompanion(palette.Name)) &&
             (string.IsNullOrWhiteSpace(query) || FocusCompanion.ResourceSearchMatches(SearchTextByName[palette.Name], query)));
         var next = (order.SelectedIndex switch
         {
@@ -475,6 +482,8 @@ internal sealed class WorkspacePalettePicker : StackPanel
         body.Children.Add(new TextBlock { Text = name, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
         marker = new TextBlock { Text = category, FontSize = 12, Margin = new Thickness(0, 2, 0, 6), TextWrapping = TextWrapping.Wrap };
         body.Children.Add(marker);
+        if (WorkspacePreferences.IsLegacyThemeCompanion(name))
+            body.Children.Add(new TextBlock { Text = "Historical automatic companion · design pending", TextWrapping = TextWrapping.Wrap, FontSize = 11 });
         var sample = new StackPanel { Background = Brush(palette.Background) };
         var toolbar = new Border { Background = Brush(palette.Toolbar), Padding = new Thickness(4), Child = new TextBlock
         {

@@ -27,6 +27,7 @@
     <Compile Include="../ApplicationCatalog.cs" Link="ApplicationCatalog.cs" />
     <Compile Include="../FocusCompanion.cs" Link="FocusCompanion.cs" />
     <Compile Include="../FocusExitPrompts.cs" Link="FocusExitPrompts.cs" />
+    <Compile Include="../InscryptionSliderBoard.cs" Link="InscryptionSliderBoard.cs" />
     <Compile Include="../FocusShortcutRules.cs" Link="FocusShortcutRules.cs" />
     <Compile Include="../RunningApplications.cs" Link="RunningApplications.cs" />
     <Compile Include="../ToolbarScrollMath.cs" Link="ToolbarScrollMath.cs" />

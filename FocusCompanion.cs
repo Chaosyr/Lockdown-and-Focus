@@ -1781,11 +1781,35 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Inkberry folio late dawn", "Inkberry folio", Default with { Background = "#CDCBD3", Toolbar = "#D8D6DD", Selection = "#E2E0E7", TextColor = "#2E2A33", Accent = "#533E77", Separator = "#A099AF", Typography = new WorkspaceTypography("Candara", "Book Antiqua", "Consolas", "Book Antiqua", "Consolas") }),
             ("Inkberry folio late dusk", "Inkberry folio", Default with { Background = "#4E4862", Toolbar = "#473D5E", Selection = "#3A2E52", TextColor = "#F7F5FB", Accent = "#E0DDE7", Separator = "#8E86A0", Typography = new WorkspaceTypography("Candara", "Book Antiqua", "Consolas", "Book Antiqua", "Consolas") }),
             ("Inkberry folio early dusk", "Inkberry folio", Default with { Background = "#69647A", Toolbar = "#5B5370", Selection = "#4F416B", TextColor = "#F9F8FC", Accent = "#EFEDF2", Separator = "#A09AAF", Typography = new WorkspaceTypography("Candara", "Book Antiqua", "Consolas", "Book Antiqua", "Consolas") }),
+            ("Cabin lantern soft daylight", "Cabin lantern", Default with { Background = "#F4E6D3", Toolbar = "#FCF4E8", Selection = "#EBD5B6", TextColor = "#38271C", Accent = "#70431F", Separator = "#B69B7A", Typography = new WorkspaceTypography("Georgia", "Rockwell", "Consolas", "Constantia", "Consolas") }),
+            ("Cabin lantern brilliant daylight", "Cabin lantern", Default with { Background = "#FFFDF7", Toolbar = "#FFF2DB", Selection = "#F6E2C4", TextColor = "#38271C", Accent = "#70431F", Separator = "#C6A77D", Typography = new WorkspaceTypography("Georgia", "Rockwell", "Consolas", "Constantia", "Consolas") }),
+            ("Cabin lantern deep night", "Cabin lantern", Default with { Background = "#180F09", Toolbar = "#100A06", Selection = "#382518", TextColor = "#FFF0D5", Accent = "#FFD08C", Separator = "#98714B", Typography = new WorkspaceTypography("Georgia", "Rockwell", "Consolas", "Constantia", "Consolas") }),
+            ("Cabin lantern soft night", "Cabin lantern", Default with { Background = "#3A2618", Toolbar = "#2B1A10", Selection = "#503725", TextColor = "#FFF0D5", Accent = "#FFD08C", Separator = "#A78157", Typography = new WorkspaceTypography("Georgia", "Rockwell", "Consolas", "Constantia", "Consolas") }),
+            ("Cabin lantern early dawn", "Cabin lantern", Default with { Background = "#BCA18A", Toolbar = "#D5BDA3", Selection = "#EBD3B4", TextColor = "#2C1D13", Accent = "#503015", Separator = "#9E7B58", Typography = new WorkspaceTypography("Georgia", "Rockwell", "Consolas", "Constantia", "Consolas") }),
+            ("Cabin lantern late dawn", "Cabin lantern", Default with { Background = "#E2C9A7", Toolbar = "#F2DEC2", Selection = "#F8ECD8", TextColor = "#38271C", Accent = "#70431F", Separator = "#B69B7A", Typography = new WorkspaceTypography("Georgia", "Rockwell", "Consolas", "Constantia", "Consolas") }),
+            ("Cabin lantern late dusk", "Cabin lantern", Default with { Background = "#704A28", Toolbar = "#55351D", Selection = "#402719", TextColor = "#FFF1DB", Accent = "#FFE0AC", Separator = "#A77A4C", Typography = new WorkspaceTypography("Georgia", "Rockwell", "Consolas", "Constantia", "Consolas") }),
+            ("Cabin lantern early dusk", "Cabin lantern", Default with { Background = "#826049", Toolbar = "#62432B", Selection = "#4D3321", TextColor = "#FFF9EF", Accent = "#FFF0DC", Separator = "#BC9771", Typography = new WorkspaceTypography("Georgia", "Rockwell", "Consolas", "Constantia", "Consolas") }),
+            ("Pixel moss soft daylight", "Pixel moss", Default with { Background = "#E7F0D9", Toolbar = "#F5F9EB", Selection = "#D4E6BF", TextColor = "#28391C", Accent = "#37551C", Separator = "#8AA56C", Typography = new WorkspaceTypography("Verdana", "Bahnschrift", "Lucida Console", "Cambria", "Lucida Console") }),
+            ("Pixel moss brilliant daylight", "Pixel moss", Default with { Background = "#FCFFF7", Toolbar = "#EBF5DD", Selection = "#DAEDC5", TextColor = "#28391C", Accent = "#37551C", Separator = "#9AB47D", Typography = new WorkspaceTypography("Verdana", "Bahnschrift", "Lucida Console", "Cambria", "Lucida Console") }),
+            ("Pixel moss deep night", "Pixel moss", Default with { Background = "#0E180A", Toolbar = "#071005", Selection = "#223719", TextColor = "#EDFBDD", Accent = "#C4F19D", Separator = "#64874F", Typography = new WorkspaceTypography("Verdana", "Bahnschrift", "Lucida Console", "Cambria", "Lucida Console") }),
+            ("Pixel moss soft night", "Pixel moss", Default with { Background = "#23391C", Toolbar = "#172910", Selection = "#354D24", TextColor = "#EDFBDD", Accent = "#D0F9AB", Separator = "#72935A", Typography = new WorkspaceTypography("Verdana", "Bahnschrift", "Lucida Console", "Cambria", "Lucida Console") }),
+            ("Pixel moss early dawn", "Pixel moss", Default with { Background = "#98B184", Toolbar = "#B8CEA2", Selection = "#D1E4B9", TextColor = "#24351B", Accent = "#253B16", Separator = "#7B9765", Typography = new WorkspaceTypography("Verdana", "Bahnschrift", "Lucida Console", "Cambria", "Lucida Console") }),
+            ("Pixel moss late dawn", "Pixel moss", Default with { Background = "#C8DDB0", Toolbar = "#DBEBC9", Selection = "#EAF4D9", TextColor = "#28391C", Accent = "#37551C", Separator = "#91A976", Typography = new WorkspaceTypography("Verdana", "Bahnschrift", "Lucida Console", "Cambria", "Lucida Console") }),
+            ("Pixel moss late dusk", "Pixel moss", Default with { Background = "#3D572D", Toolbar = "#2E4520", Selection = "#213416", TextColor = "#F1FBE3", Accent = "#DCFBC0", Separator = "#8DA772", Typography = new WorkspaceTypography("Verdana", "Bahnschrift", "Lucida Console", "Cambria", "Lucida Console") }),
+            ("Pixel moss early dusk", "Pixel moss", Default with { Background = "#526F3E", Toolbar = "#40582D", Selection = "#2D411F", TextColor = "#F5FFEA", Accent = "#E1F9CA", Separator = "#94AA7B", Typography = new WorkspaceTypography("Verdana", "Bahnschrift", "Lucida Console", "Cambria", "Lucida Console") }),
         });
 
 
     /// <summary>Explicitly authored presets precede all deterministic phase companions.</summary>
     internal static int AuthoredPaletteCount => AuthoredPalettes.Count;
+
+    /// <summary>Only historical families may use the legacy compatibility generator.</summary>
+    internal const int LegacyThemeCompletionBoundary = 1280;
+
+    /// <summary>Identifies historical automatically filled companions, not individually designed themes.</summary>
+    internal static bool IsLegacyThemeCompanion(string name) => LegacyCompanionNames.Contains(name);
+
+    internal static int LegacyThemeCompanionCount => LegacyCompanionNames.Count;
 
     /// <summary>Stable names for the eight actual luminance subdivisions.</summary>
     private static readonly string[] ThemeVariantSuffixes =
@@ -1809,8 +1833,28 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
         return name;
     }
 
+    /// <summary>Individually designed replacements for historical generated companions. Separate from new-theme tax.</summary>
+    private static readonly Dictionary<string, WorkspacePreferences> ReviewedThemeCompanions = new(StringComparer.Ordinal)
+    {
+            ["Lapis vellum · brilliant daylight"] = Default with { Background = "#FCFEFF", Toolbar = "#EAF2FD", Selection = "#D6E5F8", TextColor = "#23324B", Accent = "#304D78", Separator = "#9EB4D0", Typography = new WorkspaceTypography("Segoe UI", "Cambria", "Cascadia Mono", "Constantia", "Cascadia Mono") },
+            ["Lapis vellum · soft night"] = Default with { Background = "#20344E", Toolbar = "#15243B", Selection = "#314A67", TextColor = "#F2F8FF", Accent = "#C4DFFF", Separator = "#7893B5", Typography = new WorkspaceTypography("Segoe UI", "Cambria", "Cascadia Mono", "Constantia", "Cascadia Mono") },
+            ["Lapis vellum · late dawn"] = Default with { Background = "#C5D7EC", Toolbar = "#DCE9F9", Selection = "#EBF3FC", TextColor = "#23324B", Accent = "#304D78", Separator = "#95AAC5", Typography = new WorkspaceTypography("Segoe UI", "Cambria", "Cascadia Mono", "Constantia", "Cascadia Mono") },
+            ["Lapis vellum · early dusk"] = Default with { Background = "#506D8C", Toolbar = "#3A526E", Selection = "#29435D", TextColor = "#FAFCFF", Accent = "#E4F1FF", Separator = "#9AB6D3", Typography = new WorkspaceTypography("Segoe UI", "Cambria", "Cascadia Mono", "Constantia", "Cascadia Mono") },
+            ["Pearl citrine · soft daylight"] = Default with { Background = "#F1E9D5", Toolbar = "#FAF4E5", Selection = "#E8D9B2", TextColor = "#342B17", Accent = "#574319", Separator = "#B5A177", Typography = new WorkspaceTypography("Candara", "Book Antiqua", "Courier New", "Cambria", "Courier New") },
+            ["Pearl citrine · deep night"] = Default with { Background = "#170F05", Toolbar = "#0E0903", Selection = "#352815", TextColor = "#FFF7E8", Accent = "#F7D7A0", Separator = "#998058", Typography = new WorkspaceTypography("Candara", "Book Antiqua", "Courier New", "Cambria", "Courier New") },
+            ["Pearl citrine · early dawn"] = Default with { Background = "#B8A47A", Toolbar = "#D4C19A", Selection = "#E9D8B3", TextColor = "#302719", Accent = "#493719", Separator = "#9D8965", Typography = new WorkspaceTypography("Candara", "Book Antiqua", "Courier New", "Cambria", "Courier New") },
+            ["Pearl citrine · late dusk"] = Default with { Background = "#594A2A", Toolbar = "#44381F", Selection = "#342A18", TextColor = "#FFFCEF", Accent = "#F4E8BA", Separator = "#9C9470", Typography = new WorkspaceTypography("Candara", "Book Antiqua", "Courier New", "Cambria", "Courier New") },
+    };
+
+    // Keep old saved colors resolvable even after their gallery companion receives individual design.
+    private static readonly Dictionary<(string, string, string, string, string, string), string> LegacyColorAliases = new();
+
+    internal static int ReviewedThemeCompanionCount => ReviewedThemeCompanions.Count;
+
     /// <summary>Completes every named family without modifying or reordering authored presets.</summary>
     internal static IReadOnlyList<(string Name, string Category, WorkspacePreferences Colors)> Palettes { get; } = CompleteThemeFamilies();
+
+    private static readonly HashSet<string> LegacyCompanionNames = Palettes.Skip(AuthoredPaletteCount).Where(item => !ReviewedThemeCompanions.ContainsKey(item.Name)).Select(item => item.Name).ToHashSet(StringComparer.Ordinal);
 
     private static readonly Dictionary<(string, string, string, string, string, string), string> PaletteNamesByColor =
         Palettes.ToDictionary(palette => palette.Colors.PaletteColorKey(), palette => palette.Name);
@@ -1834,6 +1878,8 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             for (int phase = 0; phase < ThemeVariantPhases.Length; phase++)
             {
                 if (occupied.Contains(ThemeVariantPhases[phase])) continue;
+                if (seed.Index >= LegacyThemeCompletionBoundary)
+                    throw new InvalidOperationException("New theme family must explicitly define all eight appearances: " + group.Key);
                 string name = group.Key + " · " + ThemeVariantSuffixes[phase];
                 if (!names.Add(name)) throw new InvalidOperationException("Duplicate theme variant name: " + name);
                 WorkspacePreferences? candidate = null;
@@ -1847,6 +1893,13 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
                     break;
                 }
                 if (candidate is null) throw new InvalidOperationException("Could not produce unique theme variant: " + name);
+                if (ReviewedThemeCompanions.TryGetValue(name, out var reviewed))
+                {
+                    if (!reviewed.IsValid || reviewed.PaletteSubphase != ThemeVariantPhases[phase] || !colors.Add(reviewed.PaletteColorKey()))
+                        throw new InvalidOperationException("Invalid or duplicate individually designed companion: " + name);
+                    LegacyColorAliases.Add(candidate.PaletteColorKey(), name);
+                    candidate = reviewed;
+                }
                 result.Add((name, seed.Palette.Category, candidate));
             }
         }
@@ -1931,7 +1984,7 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
     /// <summary>Identifies a named preset from its actual colors, rather than persisting a potentially stale preset name.</summary>
     /// <returns>The matching preset name, or null for custom colors.</returns>
     internal string? PaletteName() => new[] { Background, Toolbar, Selection, TextColor, Accent, Separator }.All(IsColor) &&
-        PaletteNamesByColor.TryGetValue(PaletteColorKey(), out string? name) ? name : null;
+        (PaletteNamesByColor.TryGetValue(PaletteColorKey(), out string? name) || LegacyColorAliases.TryGetValue(PaletteColorKey(), out name)) ? name : null;
 
     /// <summary>Tests a preset against the selected category and optional local search text.</summary>
     /// <param name="name">Preset name.</param>

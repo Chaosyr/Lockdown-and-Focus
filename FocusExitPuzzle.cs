@@ -11,6 +11,11 @@ internal sealed class FocusExitPuzzle : UserControl
     /// <summary>Shows a session puzzle with optional hints and a solution, never a requirement to answer.</summary>
     internal FocusExitPuzzle(FocusExitPuzzleSpec puzzle, Action verify, Action resume, Action emergency)
     {
+        if (puzzle.SliderLayout is { } sliderLayout)
+        {
+            Content = new InscryptionSliderView(InscryptionSliderBoard.Parse(sliderLayout), verify, resume, emergency);
+            return;
+        }
         var body = new StackPanel();
         body.Children.Add(new TextBlock { Text = string.IsNullOrEmpty(puzzle.Group) ? puzzle.Category : puzzle.Group + " · " + puzzle.Category, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
         var question = new TextBlock { Text = puzzle.Question, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold };
@@ -139,6 +144,11 @@ internal sealed class FocusExitPuzzle : UserControl
         copyHintButton.IsEnabled = false;
         copySolutionButton = WorkspacePicker.Action(puzzleActions, "Copy solution", "Copy", () => WorkspacePicker.CopyText(puzzle.Answer + Environment.NewLine + puzzle.Explanation, message => copyStatus.Text = message));
         copySolutionButton.IsEnabled = false;
+        WorkspacePicker.Action(puzzleActions, "Inscryption sliders…", "Note", () =>
+        {
+            var previous = Content;
+            Content = new InscryptionSliderView(InscryptionSliderBoard.Practice(Random.Shared), verify, resume, emergency, () => Content = previous);
+        });
         body.Children.Add(puzzleActions);
         body.Children.Add(copyStatus);
         body.Children.Add(feedback);

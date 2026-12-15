@@ -1,0 +1,247 @@
+using System.IO;
+
+namespace Lockdown_and_Focus;
+
+/// <summary>A portable SliderPuzzlesAPI slot. A locked card cannot be moved.</summary>
+internal sealed record SliderTile(string Id, bool Locked = false);
+/// <summary>Frozen vanilla card stats and supported slider-relevant ability or variable power. References: Inscryption Wiki Cards, Sigils, Variable Stats, Loose Tail, Waterborne and Touch of Death. This is a local single-phase model, not the game engine.</summary>
+internal sealed record SliderCard(int Attack, int Health, string Ability = "")
+{
+    internal string PowerLabel => Ability == "Ants" ? "Ants" : Attack.ToString();
+}
+
+/// <summary>Four rows and four lanes. The middle two rows resolve one player attack phase.</summary>
+internal sealed class InscryptionSliderBoard
+{
+    internal const int Size = 4;
+    internal const int Goal = 5;
+    private readonly SliderTile?[] cells;
+    private InscryptionSliderBoard(SliderTile?[] slots) => cells = slots.ToArray();
+    internal SliderTile? At(int row, int column) => cells[row * Size + column];
+    internal InscryptionSliderBoard Copy() => new(cells);
+
+    /// <summary>Exact, case-sensitive vanilla allowlist. No mod registry, DLLs or external card overrides are loaded.</summary>
+    internal static IReadOnlyDictionary<string, SliderCard> Cards { get; } =
+        new System.Collections.ObjectModel.ReadOnlyDictionary<string, SliderCard>(new Dictionary<string, SliderCard>(StringComparer.Ordinal)
+        {
+            ["Coyote"] = new(2,1), ["Wolf"] = new(3,2), ["Stoat_Talking"] = new(1,3),
+            ["Sparrow"] = new(1,2,"Airborne"), ["Raven"] = new(2,3,"Airborne"),
+            ["Bullfrog"] = new(1,2,"Mighty Leap"), ["Skink"] = new(1,2,"Loose Tail"),
+            ["Ant"] = new(0,2,"Ants"), ["Porcupine"] = new(1,2,"Sharp Quills"),
+            ["Mantis"] = new(1,1,"Bifurcated Strike"), ["RingWorm"] = new(0,1),
+            ["Automaton"] = new(1,1), ["LeapBot"] = new(0,2,"Mighty Leap"),
+            ["Adder"] = new(1,1,"Touch of Death"), ["Otter"] = new(1,1,"Waterborne"), ["Mole"] = new(0,4,"Burrower"),
+            ["Bombbot"] = new(1,1,"Detonator"), ["ForceMage"] = new(0,1,"Repulsive"),
+            ["AttackConduit"] = new(0,2,"Attack Conduit"), ["NullConduit"] = new(0,1,"Null Conduit"),
+            ["Alpha"] = new(1,2,"Leader"), ["SkeletonMage"] = new(4,1,"Brittle, Gem Dependant"),
+            ["MoxTriple"] = new(0,9,"Great Mox"), ["TechMoxTriple"] = new(0,3,"Great Mox")
+        });
+
+    /// <summary>Parses four pipe-delimited rows. Rejects the entire puzzle if any card is not in the supported vanilla catalogue.</summary>
+    internal static InscryptionSliderBoard Parse(string source)
+    {
+        var rows = source.TrimStart('\uFEFF').Split('\n').Where(line => line.Contains('|')).ToArray();
+        if (source.Length > 65536) throw new FormatException("Puzzle text exceeds 64 KiB.");
+        if (rows.Length != Size) throw new FormatException("Expected four pipe-delimited rows.");
+        var slots = new SliderTile?[16];
+        var unknown = new HashSet<string>(StringComparer.Ordinal);
+        for (int row = 0; row < Size; row++)
+        {
+            string[] parts = rows[row].Split('|');
+            if (parts.Length != Size) throw new FormatException($"Row {row + 1} must have exactly four slots.");
+            for (int col = 0; col < Size; col++)
+            {
+                string value = parts[col].Trim();
+                if (value.Length == 0) continue;
+                bool locked = value.StartsWith('!');
+                string id = locked ? value[1..].Trim() : value;
+                if (id.Length == 0 || id.Contains('!') || id.Any(char.IsControl))
+                    throw new FormatException($"Invalid card ID at row {row + 1}, lane {col + 1}.");
+                if (!Cards.ContainsKey(id)) unknown.Add(id);
+                slots[row * Size + col] = new SliderTile(id, locked);
+            }
+        }
+        if (unknown.Count > 0)
+            throw new FormatException("Puzzle rejected: mod-added, unknown or not-yet-supported vanilla cards/sigils: " +
+                string.Join(", ", unknown.OrderBy(id => id, StringComparer.Ordinal)));
+        return new(slots);
+    }
+
+    /// <summary>Returns the portable layout with its exact IDs and lock markers.</summary>
+    internal string Export() => string.Join("\n", Enumerable.Range(0, Size).Select(row =>
+        string.Join(" | ", Enumerable.Range(0, Size).Select(col => At(row,col) is { } tile ? (tile.Locked ? "!" : "") + tile.Id : ""))));
+
+    internal bool CanMove(int row, int col, int direction) =>
+        row is >= 0 and < Size && col is >= 0 and < Size && direction is -1 or 1 &&
+        row + direction is >= 0 and < Size && At(row,col) is { Locked: false } && At(row+direction,col) is null;
+
+    internal bool Move(int row, int col, int direction)
+    {
+        if (!CanMove(row,col,direction)) return false;
+        int from = row * Size + col, to = (row + direction) * Size + col;
+        (cells[from],cells[to]) = (cells[to],cells[from]);
+        return true;
+    }
+
+    /// <summary>Creates a solvable introductory board with movable attackers and no blockers.</summary>
+    internal static InscryptionSliderBoard Practice(Random random)
+    {
+        var slots = new SliderTile?[16];
+        string[] attackers = { "Coyote", "Wolf", "Raven", "Sparrow" };
+        for (int col = 0; col < Size; col++)
+            slots[random.Next(2,4)*Size+col] = new SliderTile(attackers[random.Next(attackers.Length)]);
+        if (slots.OfType<SliderTile>().Sum(tile => Cards[tile.Id].Attack) < Goal)
+            for (int row = 2; row < Size; row++)
+                if (slots[row*Size] is not null) slots[row*Size] = new SliderTile("Wolf");
+        return new(slots);
+    }
+
+    private sealed class CombatCard(SliderCard info)
+    {
+        internal SliderCard Info { get; } = info;
+        internal int Health { get; set; } = info.Health;
+        internal bool TailUsed { get; set; }
+        internal bool Has(string ability) => Info.Ability.Split(", ", StringSplitOptions.RemoveEmptyEntries).Contains(ability, StringComparer.Ordinal);
+    }
+
+    /// <summary>Evaluates the supported drawer rules without modifying the arrangement.</summary>
+    internal (int Damage, string[] Trace) Evaluate()
+    {
+        var player = Enumerable.Range(0,Size).Select(c => At(2,c) is { } t ? new CombatCard(Cards[t.Id]) : null).ToArray();
+        var enemy = Enumerable.Range(0,Size).Select(c => At(1,c) is { } t ? new CombatCard(Cards[t.Id]) : null).ToArray();
+        int damage = 0;
+        var trace = new List<string>();
+        bool IsConduit(CombatCard? card) => card?.Has("Attack Conduit") == true || card?.Has("Null Conduit") == true;
+
+        void ResolveDependencies(CombatCard?[] side)
+        {
+            if (side.Any(card => card?.Has("Great Mox") == true)) return;
+            for (int lane = 0; lane < Size; lane++)
+                if (side[lane]?.Has("Gem Dependant") == true)
+                {
+                    side[lane] = null;
+                    trace.Add($"Lane {lane+1}: gem-dependent creature perishes without Mox.");
+                }
+        }
+
+        void DealDamage(CombatCard?[] side, CombatCard?[] opposing, int lane, int power, bool lethal = false)
+        {
+            if (lane < 0 || lane >= Size || side[lane] is not { } card) return;
+            card.Health = lethal ? 0 : card.Health - power;
+            if (card.Health > 0) return;
+            side[lane] = null;
+            if (card.Has("Detonator"))
+            {
+                trace.Add($"Lane {lane+1}: Detonator damages neighboring and opposing creatures.");
+                DealDamage(side, opposing, lane-1, 10);
+                DealDamage(side, opposing, lane+1, 10);
+                DealDamage(opposing, side, lane, 10);
+            }
+            ResolveDependencies(side);
+        }
+
+        int Power(CombatCard?[] side, int lane, CombatCard attacker)
+        {
+            int value = attacker.Has("Ants") ? side.Count(card => card?.Has("Ants") == true) : attacker.Info.Attack;
+            if (lane > 0 && side[lane-1]?.Has("Leader") == true) value++;
+            if (lane < Size-1 && side[lane+1]?.Has("Leader") == true) value++;
+            int[] conduits = Enumerable.Range(0, Size).Where(i => IsConduit(side[i])).ToArray();
+            if (conduits.Length >= 2 && lane > conduits[0] && lane < conduits[^1])
+                value += conduits.Count(i => i != lane && side[i]?.Has("Attack Conduit") == true);
+            return value;
+        }
+
+        ResolveDependencies(player);
+        ResolveDependencies(enemy);
+        for (int lane = 0; lane < Size; lane++)
+        {
+            if (player[lane] is not { } attacker) continue;
+            int[] targets = attacker.Has("Bifurcated Strike") ? [lane-1,lane+1] : [lane];
+            bool attacked = false;
+            foreach (int target in targets)
+            {
+                if (target < 0 || target >= Size || player[lane] is null) continue;
+                int power = Power(player,lane,attacker);
+                if (power <= 0) continue;
+                if (enemy[target]?.Has("Repulsive") == true)
+                {
+                    trace.Add($"Lane {lane+1} → {target+1}: attack prevented by Repulsive.");
+                    continue;
+                }
+                attacked = true;
+                if (enemy[target] is null && !attacker.Has("Airborne"))
+                {
+                    int burrower = Array.FindIndex(enemy, card => card?.Has("Burrower") == true);
+                    if (burrower >= 0)
+                    {
+                        enemy[target] = enemy[burrower]; enemy[burrower] = null;
+                        trace.Add($"Lane {target+1}: burrower intercepts from lane {burrower+1}.");
+                    }
+                }
+                if (enemy[target] is { } defender && !defender.Has("Waterborne") && (!attacker.Has("Airborne") || defender.Has("Mighty Leap")))
+                {
+                    if (defender.Has("Loose Tail") && !defender.TailUsed)
+                    {
+                        int escape = target+1 < Size && enemy[target+1] is null ? target+1 :
+                            target > 0 && enemy[target-1] is null ? target-1 : -1;
+                        if (escape >= 0)
+                        {
+                            defender.TailUsed = true;
+                            enemy[escape] = defender;
+                            enemy[target] = defender = new CombatCard(new SliderCard(0,2));
+                            trace.Add($"Lane {target+1}: loose tail moves the defender to lane {escape+1}.");
+                        }
+                    }
+                    trace.Add($"Lane {lane+1} → {target+1}: {power} blocked damage.");
+                    bool quills = defender.Has("Sharp Quills");
+                    DealDamage(enemy,player,target,power,attacker.Has("Touch of Death"));
+                    if (quills) DealDamage(player,enemy,lane,1);
+                }
+                else
+                {
+                    damage += power;
+                    trace.Add($"Lane {lane+1} → {target+1}: {power} direct damage.");
+                }
+            }
+            if (attacked && attacker.Has("Brittle") && ReferenceEquals(player[lane],attacker))
+                DealDamage(player,enemy,lane,0,true);
+        }
+        return (damage,trace.ToArray());
+    }
+
+    /// <summary>Searches reachable arrangements, with a finite lane-order-preserving state space.</summary>
+    internal InscryptionSliderBoard? FindSolution()
+    {
+        var queue = new Queue<InscryptionSliderBoard>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        queue.Enqueue(Copy()); seen.Add(Export());
+        while (queue.TryDequeue(out var board))
+        {
+            if (board.Evaluate().Damage >= Goal) return board;
+            for (int row = 0; row < Size; row++)
+            for (int col = 0; col < Size; col++)
+            foreach (int direction in new[] { -1,1 })
+            {
+                if (!board.CanMove(row,col,direction)) continue;
+                var next = board.Copy();
+                next.Move(row,col,direction);
+                if (seen.Add(next.Export())) queue.Enqueue(next);
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Loads only a local data file, with exact card-ID validation and a reachable solution.</summary>
+    internal static InscryptionSliderBoard LoadFile(string path)
+    {
+        if (!IsLoadablePath(path)) throw new FormatException("Choose a .pdef puzzle (not an _example.pdef template).");
+        var file = new FileInfo(path);
+        if (file.Length > 65536) throw new FormatException("Puzzle file exceeds 64 KiB.");
+        var board = Parse(File.ReadAllText(file.FullName));
+        if (board.FindSolution() is null) throw new FormatException("No reachable solution under the supported local rules.");
+        return board;
+    }
+
+    internal static bool IsLoadablePath(string path) => path.EndsWith(".pdef",StringComparison.OrdinalIgnoreCase) &&
+        !path.EndsWith("_example.pdef",StringComparison.OrdinalIgnoreCase);
+}
