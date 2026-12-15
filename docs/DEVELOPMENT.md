@@ -137,3 +137,5 @@ Open URL uses TryEnteredWorkspaceWebUri to infer HTTPS only for recognizable bar
 NotebookMarkup.Edit computes a localized source edit with an explicit replacement selection. Toolbar commands preserve surrounding text; no extra network behavior. The catalogue adds twelve palettes to 470.
 
 WorkspacePicker centralizes result focus and optional explicit search submission, while shared dialog action arrows preserve native input navigation. Page match counting is nonoverlapping and allocation-free. The catalogue adds twelve palettes to 482.
+
+WorkspaceDialog.Form identifies content-fitting forms; Show uses SizeToContent.Height with the work-area ceiling and outer workspace bounds. Long non-form dialogs retain explicit sizing. This commit adds twelve themes (494 total).

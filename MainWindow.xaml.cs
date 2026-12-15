@@ -1873,7 +1873,7 @@ public partial class MainWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(note, distraction ? "Distraction to park" : "Work note to add");
         panel.Children.Add(note);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        panel.Children.Add(status);
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         var save = new Button { Content = distraction ? "Park and return" : "Add note and return", Margin = new Thickness(0, 8, 8, 0), Padding = WorkspaceDialog.ButtonPadding };
         WorkspaceIcons.SetGlyph(save, "Note");
@@ -1909,7 +1909,10 @@ public partial class MainWindow : Window
         var cancel = new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(0, 8, 0, 0) };
         WorkspaceIcons.SetGlyph(cancel, "Close");
         actions.Children.Add(cancel);
-        dialog.Content = WorkspaceDialog.Form(heading, panel, actions);
+        var footer = new StackPanel();
+        footer.Children.Add(status);
+        footer.Children.Add(actions);
+        dialog.Content = WorkspaceDialog.Form(heading, panel, footer);
         dialog.Loaded += (_, _) => note.Focus();
         WorkspaceDialog.Show(dialog, this);
         RefreshSessionIndicators();

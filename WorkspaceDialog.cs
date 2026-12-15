@@ -67,6 +67,9 @@ internal static class WorkspaceDialog
         return border;
     }
 
+    /// <summary>Identifies a short form that should fit its content before introducing scrolling.</summary>
+    private sealed class ContentFittingForm : DockPanel { }
+
     /// <summary>Builds a fixed heading and action band around an independently scrolling draft.</summary>
     /// <param name="heading">Unparented heading.</param>
     /// <param name="body">Unparented draft controls.</param>
@@ -74,7 +77,7 @@ internal static class WorkspaceDialog
     /// <returns>Responsive layout retaining the original control instances.</returns>
     internal static DockPanel Form(UIElement heading, UIElement body, UIElement? actions = null)
     {
-        var root = new DockPanel { Margin = new Thickness(Outer) };
+        var root = new ContentFittingForm { Margin = new Thickness(Outer) };
         root.Children.Add(Band(heading, Dock.Top));
         if (actions is not null)
             root.Children.Add(Band(actions, Dock.Bottom));
@@ -215,10 +218,14 @@ internal static class WorkspaceDialog
         dialog.WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
         double width = SystemParameters.WorkArea.Width;
         double height = SystemParameters.WorkArea.Height;
-        if (owner is not null && owner.ActualWidth > 0 && owner.ActualHeight > 0)
+        // A nested prompt may be smaller than the workspace; do not inherit that prompt's bounds.
+        Window? workspace = owner;
+        while (workspace?.Owner is { } parent)
+            workspace = parent;
+        if (workspace is not null && workspace.ActualWidth > 0 && workspace.ActualHeight > 0)
         {
-            width = Math.Min(width, owner.ActualWidth);
-            height = Math.Min(height, owner.ActualHeight);
+            width = Math.Min(width, workspace.ActualWidth);
+            height = Math.Min(height, workspace.ActualHeight);
         }
         width = Math.Max(1, width - 24);
         height = Math.Max(1, height - 24);
@@ -226,6 +233,17 @@ internal static class WorkspaceDialog
         dialog.MinHeight = Math.Min(dialog.MinHeight, height);
         dialog.MaxWidth = Math.Min(dialog.MaxWidth, width);
         dialog.MaxHeight = Math.Min(dialog.MaxHeight, height);
+        if (double.IsFinite(dialog.Width))
+            dialog.Width = Math.Min(dialog.Width, dialog.MaxWidth);
+        if (dialog.Content is ContentFittingForm)
+        {
+            // WPF measures the form at the bounded width; the scrolling body gets the remaining
+            // space only after the natural height reaches MaxHeight.
+            dialog.SizeToContent = SizeToContent.Height;
+            dialog.ClearValue(FrameworkElement.HeightProperty);
+        }
+        else if (double.IsFinite(dialog.Height))
+            dialog.Height = Math.Min(dialog.Height, dialog.MaxHeight);
         return dialog.ShowDialog();
     }
 }

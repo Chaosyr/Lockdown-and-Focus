@@ -316,7 +316,7 @@ internal sealed class InteractiveTaskWindow : Window
                     label.Text = uri.Host;
             }).ToolTip = "Fill the display name from the entered URL without loading the site.";
             var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
-            body.Children.Add(feedback);
+            System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
             var footerActions = WorkspaceDialog.Actions();
             var accept = WorkspacePicker.Action(footerActions, "Add website", "Add", () =>
             {
@@ -339,7 +339,10 @@ internal sealed class InteractiveTaskWindow : Window
             UpdateWebsiteDraft();
             accept.IsDefault = true;
             WorkspacePicker.Action(footerActions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
-            dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading("Add website", "Web", "Add a named website to this task's draft toolbar."), body, footerActions);
+            var footer = new StackPanel();
+            footer.Children.Add(feedback);
+            footer.Children.Add(footerActions);
+            dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading("Add website", "Web", "Add a named website to this task's draft toolbar."), body, footer);
             dialog.Loaded += (_, _) => label.Focus();
             if (WorkspaceDialog.Show(dialog, this) == true)
                 AddTool(label.Text.Trim(), address.Text.Trim());
