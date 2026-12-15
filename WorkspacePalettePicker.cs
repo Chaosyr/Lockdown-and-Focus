@@ -83,7 +83,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
         filters.Children.Add(search);
         Children.Add(new TextBlock { Text = "Search names, collections, fonts or colors", Margin = new Thickness(0, 0, 0, 4) });
         Children.Add(filters);
-        appearance.ItemsSource = new[] { "All appearances" }.Concat(WorkspacePreferences.Palettes.Select(item => item.Colors.PaletteAppearance).Distinct().OrderBy(value => value, StringComparer.Ordinal)).Concat(WorkspacePreferences.Palettes.Select(item => item.Colors.PalettePhase).Distinct().OrderBy(value => value, StringComparer.Ordinal)).Distinct().ToArray();
+        appearance.ItemsSource = new[] { "All appearances" }.Concat(WorkspacePreferences.Palettes.Select(item => item.Colors.PaletteAppearance).Distinct().OrderBy(value => value, StringComparer.Ordinal)).Concat(WorkspacePreferences.Palettes.Select(item => item.Colors.PalettePhase).Distinct().OrderBy(value => value, StringComparer.Ordinal)).Concat(WorkspacePreferences.Palettes.Select(item => item.Colors.PaletteSubphase).Distinct().OrderBy(value => value, StringComparer.Ordinal)).Distinct().ToArray();
         appearance.SelectedIndex = 0;
         appearance.Margin = new Thickness(0, 0, 0, 8);
         appearance.ToolTip = "Filter by palette brightness. Twilight includes both native control polarities.";
@@ -230,7 +230,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
         locate.ToolTip = name is null ? "Custom colors do not match a named theme." : "Locate the current draft in the gallery without changing its colors.";
         bool customFonts = value.FontOverrides != WorkspaceFontOverrides.Empty || (name is not null &&
             value.Typography != WorkspacePreferences.Palettes.Single(palette => palette.Name == name).Colors.Typography);
-        current.Text = "Current draft: " + (name ?? "Custom colors") + " · " + value.PalettePhase +
+        current.Text = "Current draft: " + (name ?? "Custom colors") + " · " + value.PaletteSubphase +
             (value.UsesLightControls ? " · Light controls" : " · Dark controls") +
             (!value.UseThemeTypography ? " · Theme fonts off" : customFonts ? " · Custom typography" : "");
         UpdateMarkers();
@@ -335,7 +335,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
             7 => matches.OrderBy(palette => palette.Colors.Typography.Heading, StringComparer.OrdinalIgnoreCase).ThenBy(palette => palette.Name, StringComparer.OrdinalIgnoreCase),
             _ => matches
         }).ToArray();
-        filterSummary.Text = next.Length == 0 ? "No matching phases." : string.Join(" · ", next.GroupBy(item => item.Colors.PalettePhase).OrderBy(group => group.Key, StringComparer.Ordinal).Select(group => $"{group.Key}: {group.Count()}"));
+        filterSummary.Text = next.Length == 0 ? "No matching phases." : string.Join(" · ", next.GroupBy(item => item.Colors.PaletteSubphase).OrderBy(group => group.Key, StringComparer.Ordinal).Select(group => $"{group.Key}: {group.Count()}"));
         if (filtered.SequenceEqual(next) && (cards.Count > 0 || results.Text.Length > 0)) { UpdateMarkers(); return; }
         filtered = next;
         if (!preservePage) page = 0;
@@ -344,7 +344,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
 
     /// <summary>Searches all theme identity, typography and color roles.</summary>
     private static string SearchableTheme(string name, string category, WorkspacePreferences colors) =>
-        string.Join(" ", name, category, colors.PalettePhase, colors.PaletteAppearance, colors.Typography.Interface,
+        string.Join(" ", name, category, colors.PalettePhase, colors.PaletteSubphase, colors.PaletteAppearance, colors.Typography.Interface,
             colors.Typography.Heading, colors.Typography.Source, colors.Typography.Prose, colors.Typography.Code,
             colors.Background, colors.Toolbar, colors.Selection, colors.TextColor, colors.Accent, colors.Separator);
 
@@ -401,7 +401,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
                 WorkspacePicker.MenuAction(menu, "Copy palette colors", () =>
                     WorkspacePicker.CopyText($"Background: {palette.Colors.Background}\\nToolbar: {palette.Colors.Toolbar}\\nSelection: {palette.Colors.Selection}\\nText: {palette.Colors.TextColor}\\nAccent: {palette.Colors.Accent}\\nSeparator: {palette.Colors.Separator}".Replace("\\n", Environment.NewLine), message => feedback.Text = message), glyph: "Copy");
             };
-            cards.Add((palette.Name, palette.Category + " · " + palette.Colors.PalettePhase, card, marker));
+            cards.Add((palette.Name, palette.Category + " · " + palette.Colors.PaletteSubphase, card, marker));
             gallery.Children.Add(card);
         }
         firstPage.IsEnabled = bottomPrevious.IsEnabled = previousPage.IsEnabled = page > 0;

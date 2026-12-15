@@ -49,6 +49,13 @@ internal sealed class FocusHistoryWindow : Window
         sortPanel.Children.Add(sort);
         filters.Children.Add(sortPanel);
         header.Children.Add(filters);
+        var autoRefresh = new CheckBox { Content = "Automatically refresh every 5 seconds", IsChecked = true, Margin = new Thickness(0, 4, 0, 4) };
+        header.Children.Add(autoRefresh);
+        var pageLabel = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 8, 4) };
+        var firstPage = new Button { Content = "First page", Padding = WorkspaceDialog.ButtonPadding };
+        var lastPage = new Button { Content = "Last page", Padding = WorkspaceDialog.ButtonPadding };
+        WorkspaceIcons.SetGlyph(firstPage, "Back");
+        WorkspaceIcons.SetGlyph(lastPage, "Forward");
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         var footer = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
         var clear = new Button { Content = "Delete history…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4) };
@@ -63,8 +70,11 @@ internal sealed class FocusHistoryWindow : Window
         var next = new Button { Content = "Next page", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4) };
         WorkspaceIcons.SetGlyph(previous, "Back");
         WorkspaceIcons.SetGlyph(next, "Forward");
+        footer.Children.Add(firstPage);
         footer.Children.Add(previous);
+        footer.Children.Add(pageLabel);
         footer.Children.Add(next);
+        footer.Children.Add(lastPage);
         footer.Children.Add(refresh);
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
@@ -84,7 +94,24 @@ internal sealed class FocusHistoryWindow : Window
         root.Children.Add(WorkspaceDialog.Surface(list, 4));
 
         FocusSessionRecord[] merged = Array.Empty<FocusSessionRecord>();
+        FocusSessionRecord[] matchingRecords = Array.Empty<FocusSessionRecord>();
         Guid? liveId = null;
+        bool resetting = false;
+        var reset = WorkspacePicker.Action(footer, "Reset filters", "Refresh", () =>
+        {
+            resetting = true;
+            try { search.Clear(); state.SelectedIndex = 0; sort.SelectedIndex = 0; }
+            finally { resetting = false; }
+            page = 0; Render(); search.Focus();
+        });
+        var copyMatching = WorkspacePicker.Action(footer, "Copy matching summaries", "Copy", () =>
+            WorkspacePicker.CopyText(string.Join(Environment.NewLine + Environment.NewLine, matchingRecords.Select(record =>
+                $"{record.Task} · {record.Started.ToLocalTime():g} · {record.DisplayOutcome(record.Id == liveId ? true : record.Outcome == FocusSessionRecord.InProgress ? record.OwnerAlive() : null)} · Elapsed {FocusHistoryTotals.FormatDuration(record.ElapsedSeconds)} · Breaks {FocusHistoryTotals.FormatDuration(record.BreakSeconds)}")),
+                message => feedback.Text = message));
+        footer.Children.Remove(clear);
+        footer.Children.Remove(close);
+        footer.Children.Add(clear);
+        footer.Children.Add(close);
         int skipped = 0, savedCount = 0;
         string? readError = null;
         void Render()
@@ -98,6 +125,9 @@ internal sealed class FocusHistoryWindow : Window
                 3 => matching.OrderBy(record => record.Task, StringComparer.OrdinalIgnoreCase).ThenByDescending(record => record.Started),
                 _ => matching.OrderByDescending(record => record.Started)
             }).ToArray();
+            matchingRecords = filtered;
+            copyMatching.IsEnabled = filtered.Length > 0;
+            reset.IsEnabled = search.Text.Length > 0 || state.SelectedIndex != 0 || sort.SelectedIndex != 0;
             page = FocusDashboardTools.ClampPage(page, filtered.Length, pageSize);
             var visible = filtered.Skip(page * pageSize).Take(pageSize).ToArray();
             var total = FocusHistoryTotals.Calculate(filtered);
@@ -114,8 +144,9 @@ internal sealed class FocusHistoryWindow : Window
                 list.ItemsSource = rows;
                 list.SelectedItem = rows.FirstOrDefault(row => row.Id == selected);
             }
-            previous.IsEnabled = page > 0;
-            next.IsEnabled = (long)(page + 1) * pageSize < filtered.Length;
+            firstPage.IsEnabled = previous.IsEnabled = page > 0;
+            lastPage.IsEnabled = next.IsEnabled = (long)(page + 1) * pageSize < filtered.Length;
+            pageLabel.Text = filtered.Length == 0 ? "No pages" : $"Page {page + 1} of {(filtered.Length - 1) / pageSize + 1}";
             int first = filtered.Length == 0 ? 0 : page * pageSize + 1;
             status.Text = $"{savedCount} saved sessions · {first}–{page * pageSize + visible.Length} of {filtered.Length} matching ({merged.Length} total) · {skipped} unreadable files skipped." +
                 "\nTotals exclude unrecorded time. Delete history applies to all records." +
@@ -144,9 +175,11 @@ internal sealed class FocusHistoryWindow : Window
         }
         previous.Click += (_, _) => { page--; Render(); };
         next.Click += (_, _) => { page++; Render(); };
-        search.TextChanged += (_, _) => { page = 0; Render(); };
-        state.SelectionChanged += (_, _) => { page = 0; Render(); };
-        sort.SelectionChanged += (_, _) => { page = 0; Render(); };
+        firstPage.Click += (_, _) => { page = 0; Render(); };
+        lastPage.Click += (_, _) => { page = Math.Max(0, matchingRecords.Length - 1) / pageSize; Render(); };
+        search.TextChanged += (_, _) => { if (!resetting) { page = 0; Render(); } };
+        state.SelectionChanged += (_, _) => { if (!resetting) { page = 0; Render(); } };
+        sort.SelectionChanged += (_, _) => { if (!resetting) { page = 0; Render(); } };
         WorkspacePicker.RowMenu(list, menu => WorkspacePicker.MenuButton(menu, copy));
         clear.Click += (_, _) =>
         {
@@ -157,9 +190,10 @@ internal sealed class FocusHistoryWindow : Window
         };
         refresh.Click += (_, _) => Refresh();
         var refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-        refreshTimer.Tick += (_, _) => Refresh();
+        refreshTimer.Tick += (_, _) => { if (autoRefresh.IsChecked == true) Refresh(); };
         Closed += (_, _) => refreshTimer.Stop();
         close.Click += (_, _) => Close();
+        WorkspacePicker.EnableActionArrows(root);
         Content = root;
         Loaded += (_, _) => search.Focus();
         Refresh();

@@ -408,7 +408,7 @@ var generatedPuzzles = Enumerable.Range(0, 300).Select(seed => FocusExitPuzzleSp
 Check(generatedPuzzles.Select(puzzle => puzzle.Question).Distinct().Count() > 60 &&
     generatedPuzzles.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
         puzzle.Hint.Length > 0), "generated session puzzles and answer verification");
-Check(FocusExitPuzzleSpec.Families.Count >= 53 && FocusExitPuzzleSpec.Families.Distinct().Count() == FocusExitPuzzleSpec.Families.Count &&
+Check(FocusExitPuzzleSpec.Families.Count >= 57 && FocusExitPuzzleSpec.Families.Distinct().Count() == FocusExitPuzzleSpec.Families.Count &&
     FocusExitPuzzleSpec.TaxIsBalanced() && FocusExitPuzzleSpec.BalanceTaxPaid(), "distinct puzzle families and least-populated category tax batches");
 for (int family = 0; family < FocusExitPuzzleSpec.Families.Count; family++)
 {
@@ -426,7 +426,7 @@ Check(FocusProgress.TryCreate("units", "2147483647", "1000001", "", 0, out var l
 Check(FocusExitPuzzleSpec.Groups.Sum(group => group.Count()) == FocusExitPuzzleSpec.Families.Count &&
     FocusExitPuzzleSpec.Groups.Count >= 6, "category catalogue covers every family");
 var variationRandom = new Random(1729);
-foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39, 40, 41, 42, 43, 45, 46, 48, 49, 50, 51, 52 }))
+foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39, 40, 41, 42, 43, 45, 46, 48, 49, 50, 51, 52, 54, 55, 56 }))
 {
     var variants = Enumerable.Range(0, 512).Select(_ => FocusExitPuzzleSpec.Generate(variationRandom, family)).ToArray();
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
@@ -436,8 +436,10 @@ foreach (int family in Enumerable.Range(18, 17).Append(47))
     var poolRandom = new Random(7919 + family);
     var observed = Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family))
         .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count();
-    Check(observed >= 8, "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
+    Check(observed >= 10, "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
 }
+var suffixRandom = new Random(3571);
+Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 6, "suffix initial curated pool");
 var categoryRandom = new Random(8021);
 var categorySamples = Enumerable.Range(0, 6000).Select(_ => FocusExitPuzzleSpec.Generate(categoryRandom).Group).GroupBy(group => group).ToArray();
 Check(categorySamples.Length == FocusExitPuzzleSpec.Groups.Count && categorySamples.All(group => Math.Abs(group.Count() - 6000.0 / categorySamples.Length) < 250), "category-first random distribution");
@@ -1014,7 +1016,9 @@ Check(new FocusBlock("Read", 25) is { Completed: false } && (new FocusBlock("Rea
 var initialTax = WorkspacePreferences.Palettes.Skip(324).Take(12).ToArray();
 var balancingTax = WorkspacePreferences.Palettes.Skip(336).Take(14).ToArray();
 var fourWayEqualization = WorkspacePreferences.Palettes.Skip(602).Take(166).ToArray();
-var taxedPalettes = WorkspacePreferences.Palettes.Skip(350).Take(252).Concat(WorkspacePreferences.Palettes.Skip(768)).ToArray();
+var taxedPalettes = WorkspacePreferences.Palettes.Skip(350).Take(252).Concat(WorkspacePreferences.Palettes.Skip(768).Take(480)).ToArray();
+var subdivisionTax = WorkspacePreferences.Palettes.Skip(1248).ToArray();
+Check(subdivisionTax.Length % 16 == 0 && subdivisionTax.Chunk(16).All(batch => batch.GroupBy(item => item.Colors.PaletteSubphase).Count() == 8 && batch.GroupBy(item => item.Colors.PaletteSubphase).All(group => group.Count() == 2) && batch.All(item => item.Colors.IsValid)), "post-migration sixteen-theme tax batches");
 Check(fourWayEqualization.Length == 166 && fourWayEqualization.Count(item => item.Colors.PalettePhase == "Twilight dawn") == 83 &&
     fourWayEqualization.Count(item => item.Colors.PalettePhase == "Twilight dusk") == 83 && fourWayEqualization.All(item => item.Colors.IsValid), "owner-authorized four-way equalization");
 Check(initialTax.Length == 12 && balancingTax.Length == 14 && taxedPalettes.Length % 12 == 0, "theme tax includes one authorized balancing batch");
@@ -1039,7 +1043,10 @@ Check(!(WorkspacePreferences.Default with { Accent = "invalid" }).MatchesAppeara
 Check(WorkspacePreferences.Palettes.Count >= 1104 && addedPalettes.Select(palette => palette.Name).SequenceEqual(new[] { "Vanilla parchment", "Indigo workstation", "Milk tea vellum", "Juniper trail", "Orbit midnight", "Maple morning", "Pebble mist", "Rose stationery" }) &&
     WorkspacePreferences.Palettes.All(palette => palette.Colors.IsValid), "all named palettes satisfy contrast and preference bounds");
 Check(WorkspacePreferences.Palettes.Select(palette => palette.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == WorkspacePreferences.Palettes.Count, "unique palette names");
-foreach (string collection in new[] { "Citrus enamel", "Glacier glass", "Botanical ink" })
+var subdivisions = WorkspacePreferences.Palettes.GroupBy(item => item.Colors.PaletteSubphase).ToArray();
+Check(subdivisions.Length == 8 && subdivisions.All(group => group.Count() == WorkspacePreferences.Palettes.Count / 8) &&
+    WorkspacePreferences.Palettes.All(item => item.Colors.MatchesAppearance(item.Colors.PaletteSubphase)), "eight exactly balanced luminance subdivisions and filters");
+foreach (string collection in new[] { "Citrus enamel", "Glacier glass", "Botanical ink", "Lapis vellum", "Rosewood porcelain", "Pearl citrine" })
 {
     var members = WorkspacePreferences.Palettes.Where(palette => palette.Category == collection).ToArray();
     Check(members.Length >= 4 && new[] { "Light", "Dark", "Twilight dawn", "Twilight dusk" }.All(phase => members.Count(item => item.Colors.PalettePhase == phase) == members.Length / 4) && members.Length % 4 == 0, "balanced cross-phase collection: " + collection);

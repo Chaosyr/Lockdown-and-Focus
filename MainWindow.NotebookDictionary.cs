@@ -79,11 +79,71 @@ public partial class MainWindow
         var dialog = WriterDialog("Personal English dictionary",
             "Accept words across all tasks. One word per line. Available Windows English dictionaries and a starter historical/regional supplement are also used. Import additional plain-text lists for wider coverage.", out var panel, 680);
         var input = new TextBox { Text = string.Join(Environment.NewLine, personalWords.OrderBy(word => word, StringComparer.OrdinalIgnoreCase)),
-            AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Height = 260 };
+            AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Height = 260, UndoLimit = -1, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto };
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var summary = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        panel.Children.Add(summary);
+        var find = new TextBox { ToolTip = "Find text in the draft", Margin = new Thickness(0, 4, 0, 4) };
+        panel.Children.Add(new Label { Content = "Find in word list", Target = find });
+        panel.Children.Add(find);
         panel.Children.Add(input);
         panel.Children.Add(status);
         string[] Lines() => input.Text.Split('\n');
+        var statsTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        void UpdateSummary()
+        {
+            statsTimer.Stop();
+            var words = NotebookDictionary.ReadWords(Lines(), out int invalid);
+            summary.Text = $"{words.Count:N0} unique words · {invalid:N0} invalid lines · +{words.Except(personalWords, StringComparer.OrdinalIgnoreCase).Count():N0} added · −{personalWords.Except(words, StringComparer.OrdinalIgnoreCase).Count():N0} removed";
+        }
+        statsTimer.Tick += (_, _) => UpdateSummary();
+        input.TextChanged += (_, _) => { statsTimer.Stop(); statsTimer.Start(); };
+        dialog.Closed += (_, _) => statsTimer.Stop();
+        UpdateSummary();
+        void FindNext()
+        {
+            string term = find.Text;
+            if (term.Length == 0) return;
+            int offset = input.Text.IndexOf(term, Math.Min(input.Text.Length, input.SelectionStart + input.SelectionLength), StringComparison.OrdinalIgnoreCase);
+            if (offset < 0) offset = input.Text.IndexOf(term, StringComparison.OrdinalIgnoreCase);
+            if (offset < 0) { status.Text = "No matching text."; return; }
+            input.Select(offset, term.Length);
+            input.ScrollToLine(input.GetLineIndexFromCharacterIndex(offset));
+            input.Focus();
+            status.Text = "Match selected.";
+        }
+        find.KeyDown += (_, args) => { if (args.Key == System.Windows.Input.Key.Enter) { args.Handled = true; FindNext(); } };
+        var tools = new WrapPanel();
+        panel.Children.Add(tools);
+        WorkspacePicker.Action(tools, "Find next", "Search", FindNext);
+        WorkspacePicker.Action(tools, "Sort and remove duplicates", "Refresh", () =>
+        {
+            var draft = NotebookDictionary.ReadWords(Lines(), out int invalid);
+            if (invalid != 0) { status.Text = "Correct invalid lines first; nothing was removed."; return; }
+            input.Text = string.Join(Environment.NewLine, draft.OrderBy(word => word, StringComparer.OrdinalIgnoreCase));
+            status.Text = "Draft normalized. Save to apply.";
+        });
+        WorkspacePicker.Action(tools, "Restore saved words", "Undo", () =>
+        {
+            input.Text = string.Join(Environment.NewLine, personalWords.OrderBy(word => word, StringComparer.OrdinalIgnoreCase));
+            status.Text = "Restored saved vocabulary to the draft.";
+        });
+        WorkspacePicker.Action(tools, "Copy draft", "Copy", () => WorkspacePicker.CopyText(input.Text, message => status.Text = message));
+        var add = new TextBox { ToolTip = "One word to append", Margin = new Thickness(0, 4, 0, 4) };
+        panel.Children.Add(new Label { Content = "Add a word to draft", Target = add });
+        panel.Children.Add(add);
+        void AddDraftWord()
+        {
+            if (!NotebookDictionary.IsWord(add.Text)) { status.Text = "Enter one valid word."; return; }
+            string word = NotebookDictionary.Normalize(add.Text);
+            if (NotebookDictionary.ReadWords(Lines(), out _).Contains(word)) { status.Text = "Already in draft."; return; }
+            input.AppendText((input.Text.Length == 0 || input.Text.EndsWith('\n') ? "" : Environment.NewLine) + word);
+            add.Clear();
+            add.Focus();
+            status.Text = "Word added to draft. Save to apply.";
+        }
+        WorkspacePicker.Action(tools, "Add word", "Plus", AddDraftWord);
+        add.KeyDown += (_, args) => { if (args.Key == System.Windows.Input.Key.Enter) { args.Handled = true; AddDraftWord(); } };
         WriterAction(panel, "Import word list…", () =>
         {
             var file = new Microsoft.Win32.OpenFileDialog { Filter = "Plain text word lists (*.txt;*.dic)|*.txt;*.dic|All files|*.*" };
@@ -93,9 +153,11 @@ public partial class MainWindow
                 var imported = NotebookDictionary.ReadWords(File.ReadLines(file.FileName), out int rejected);
                 var draft = NotebookDictionary.ReadWords(Lines(), out int invalid);
                 if (invalid != 0) { status.Text = "Correct invalid entries before importing."; return; }
+                int before = draft.Count;
                 draft.UnionWith(imported);
+                int added = draft.Count - before;
                 input.Text = string.Join(Environment.NewLine, draft.OrderBy(word => word, StringComparer.OrdinalIgnoreCase));
-                status.Text = $"{imported.Count:N0} distinct imported words; {rejected:N0} unsupported lines skipped. Save to apply.";
+                status.Text = $"{added:N0} new words; {imported.Count - added:N0} already present; {rejected:N0} unsupported lines skipped. Save to apply.";
             }
             catch (Exception exception) { status.Text = exception.Message; }
         });

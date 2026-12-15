@@ -1609,6 +1609,18 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Botanical ink midnight", "Botanical ink", Default with { Background = "#101F14", Toolbar = "#0A160D", Selection = "#263A29", TextColor = "#F1FFF0", Accent = "#BAF1BD", Separator = "#648A66", Typography = new WorkspaceTypography("Bahnschrift", "Garamond", "Cascadia Code", "Aptos", "Cascadia Code") }),
             ("Botanical ink sunrise", "Botanical ink", Default with { Background = "#A6BA98", Toolbar = "#C0D0B4", Selection = "#DBE6CE", TextColor = "#28351E", Accent = "#384B25", Separator = "#879775", Typography = new WorkspaceTypography("Corbel", "Georgia", "Consolas", "Constantia", "Consolas") }),
             ("Botanical ink afterglow", "Botanical ink", Default with { Background = "#476443", Toolbar = "#3D5438", Selection = "#32462E", TextColor = "#F7FFF1", Accent = "#D9F4C6", Separator = "#829C75", Typography = new WorkspaceTypography("Tahoma", "Rockwell", "Courier New", "Georgia", "Courier New") }),
+            ("Lapis vellum soft daylight", "Lapis vellum", Default with { Background = "#F2F7FF", Toolbar = "#DFEAF7", Selection = "#C9D9EE", TextColor = "#23324B", Accent = "#31496E", Separator = "#92A7C4", Typography = new WorkspaceTypography("Segoe UI", "Cambria", "Cascadia Mono", "Constantia", "Cascadia Mono") }),
+            ("Lapis vellum deep night", "Lapis vellum", Default with { Background = "#0B131F", Toolbar = "#070D17", Selection = "#213048", TextColor = "#F3FAFF", Accent = "#C4DFFF", Separator = "#647EA5", Typography = new WorkspaceTypography("Verdana", "Palatino Linotype", "Consolas", "Georgia", "Consolas") }),
+            ("Lapis vellum early dawn", "Lapis vellum", Default with { Background = "#A6B4CA", Toolbar = "#BFCDE0", Selection = "#D7E2EF", TextColor = "#202F45", Accent = "#2C405D", Separator = "#8598B2", Typography = new WorkspaceTypography("Candara", "Book Antiqua", "Courier New", "Cambria", "Courier New") }),
+            ("Lapis vellum late dusk", "Lapis vellum", Default with { Background = "#354F69", Toolbar = "#2D435B", Selection = "#24364C", TextColor = "#F1F9FF", Accent = "#CEE5FF", Separator = "#7290AC", Typography = new WorkspaceTypography("Bahnschrift", "Garamond", "Cascadia Code", "Aptos", "Cascadia Code") }),
+            ("Rosewood porcelain soft daylight", "Rosewood porcelain", Default with { Background = "#FFF3F5", Toolbar = "#F7E0E6", Selection = "#EDCBD6", TextColor = "#42242F", Accent = "#68354A", Separator = "#BD95A4", Typography = new WorkspaceTypography("Corbel", "Georgia", "Consolas", "Constantia", "Consolas") }),
+            ("Rosewood porcelain deep night", "Rosewood porcelain", Default with { Background = "#1C0C17", Toolbar = "#130811", Selection = "#352033", TextColor = "#FFF3FA", Accent = "#F6C6E5", Separator = "#926784", Typography = new WorkspaceTypography("Tahoma", "Rockwell", "Courier New", "Georgia", "Courier New") }),
+            ("Rosewood porcelain early dawn", "Rosewood porcelain", Default with { Background = "#BEA6B5", Toolbar = "#D9BEC9", Selection = "#EBD3DD", TextColor = "#382530", Accent = "#523141", Separator = "#A88498", Typography = new WorkspaceTypography("Segoe UI", "Cambria", "Cascadia Mono", "Constantia", "Cascadia Mono") }),
+            ("Rosewood porcelain late dusk", "Rosewood porcelain", Default with { Background = "#704858", Toolbar = "#53323F", Selection = "#442833", TextColor = "#FFF3F8", Accent = "#FFD7E8", Separator = "#9B7186", Typography = new WorkspaceTypography("Verdana", "Palatino Linotype", "Consolas", "Georgia", "Consolas") }),
+            ("Pearl citrine brilliant daylight", "Pearl citrine", Default with { Background = "#FFFFF6", Toolbar = "#F8F1DA", Selection = "#E9DCB3", TextColor = "#342B17", Accent = "#574319", Separator = "#B5A177", Typography = new WorkspaceTypography("Candara", "Book Antiqua", "Courier New", "Cambria", "Courier New") }),
+            ("Pearl citrine soft night", "Pearl citrine", Default with { Background = "#241A0B", Toolbar = "#1A1208", Selection = "#3C2E1A", TextColor = "#FFF7E8", Accent = "#F7D7A0", Separator = "#998058", Typography = new WorkspaceTypography("Bahnschrift", "Garamond", "Cascadia Code", "Aptos", "Cascadia Code") }),
+            ("Pearl citrine late dawn", "Pearl citrine", Default with { Background = "#D7C39B", Toolbar = "#E9D5B3", Selection = "#F2E2C5", TextColor = "#322719", Accent = "#4D381E", Separator = "#AA9170", Typography = new WorkspaceTypography("Corbel", "Georgia", "Consolas", "Constantia", "Consolas") }),
+            ("Pearl citrine early dusk", "Pearl citrine", Default with { Background = "#68603A", Toolbar = "#575031", Selection = "#484229", TextColor = "#FFFCEF", Accent = "#F4E8BA", Separator = "#9C9470", Typography = new WorkspaceTypography("Tahoma", "Rockwell", "Courier New", "Georgia", "Courier New") }),
         });
 
     /// <summary>Compares the six palette colors without considering unrelated workspace preferences or hex casing.</summary>
@@ -1792,7 +1804,18 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
     internal string PalettePhase => PaletteAppearance == "Twilight" ? (UsesLightControls ? "Twilight dawn" : "Twilight dusk") : PaletteAppearance;
 
     /// <summary>Matches a detailed gallery filter while retaining the combined Twilight choice.</summary>
-    internal bool MatchesAppearance(string? filter) => filter is null || filter == PaletteAppearance || filter == PalettePhase;
+    internal bool MatchesAppearance(string? filter) => filter is null || filter == PaletteAppearance || filter == PalettePhase || filter == PaletteSubphase;
+
+    /// <summary>Stable luminance subdivisions within the four permanent appearance phases.
+    /// Thresholds are fixed at the 1,236-preset checkpoint and independent of gallery filters.</summary>
+    internal string PaletteSubphase => PalettePhase switch
+    {
+        "Light" => PaletteBrightness < .93756 ? "Light · Soft daylight" : "Light · Brilliant daylight",
+        "Dark" => PaletteBrightness < .01111 ? "Dark · Deep night" : "Dark · Soft night",
+        "Twilight dawn" => PaletteBrightness < .4885 ? "Twilight dawn · Early dawn" : "Twilight dawn · Late dawn",
+        "Twilight dusk" => PaletteBrightness < .10163 ? "Twilight dusk · Late dusk" : "Twilight dusk · Early dusk",
+        _ => PalettePhase
+    };
 
     /// <summary>Minimum of the six required foreground and surface contrast pairs, or zero for invalid colors.</summary>
     internal double MinimumTextContrast
