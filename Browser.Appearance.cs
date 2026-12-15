@@ -117,6 +117,16 @@ public partial class Browser
         var lightFrom = Hour("Light from", initial.LightFrom);
         var scheduleSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 4) };
         body.Children.Add(scheduleSummary);
+        var scheduleStrip = new WrapPanel { Margin = new Thickness(0, 4, 0, 4) };
+        var hourTiles = Enumerable.Range(0, 24).Select(hour => new Border { Padding = new Thickness(3), Margin = new Thickness(0, 0, 2, 2),
+            Child = new TextBlock { Text = $"{hour:00}", FontSize = 11 }, BorderThickness = new Thickness(1) }).ToArray();
+        foreach (var tile in hourTiles) scheduleStrip.Children.Add(tile);
+        body.Children.Add(scheduleStrip);
+        body.Children.Add(new TextBlock { Text = "D = dark · L = light · current hour marked with *", TextWrapping = TextWrapping.Wrap });
+        var scheduleActions = new WrapPanel();
+        WorkspacePicker.Action(scheduleActions, "Evening schedule", "Refresh", () => { darkFrom.SelectedIndex = 20; lightFrom.SelectedIndex = 7; scheduled.IsChecked = true; });
+        WorkspacePicker.Action(scheduleActions, "Manual mode", "Undo", () => { scheduled.IsChecked = false; });
+        body.Children.Add(scheduleActions);
         void RefreshScheduleControls()
         {
             bool automatic = scheduled.IsChecked == true;
@@ -127,6 +137,20 @@ public partial class Browser
                 DarkFrom = darkFrom.SelectedIndex, LightFrom = lightFrom.SelectedIndex };
             scheduleSummary.Text = (automatic ? equal ? "Equal hours: manual preference applies." : "Automatic schedule uses local time." : "Manual appearance.") +
                 " Current draft: " + (draft.IsDarkAt(DateTime.Now.Hour) ? "dark" : "light") + ".";
+            int now = DateTime.Now.Hour;
+            if (draft.NextSwitchHour(now) is int next)
+                scheduleSummary.Text += $" Next switch: {next:00}:00 local time.";
+            for (int hour = 0; hour < hourTiles.Length; hour++)
+            {
+                bool dark = draft.IsDarkAt(hour);
+                var tile = hourTiles[hour];
+                var label = (TextBlock)tile.Child;
+                label.Text = $"{hour:00}{(dark ? "D" : "L")}{(hour == now ? "*" : "")}";
+                tile.ToolTip = $"{hour:00}:00 · {(dark ? "Dark" : "Light")}" + (hour == now ? " · current hour" : "");
+                tile.Background = dark ? System.Windows.Media.Brushes.DarkSlateGray : System.Windows.Media.Brushes.WhiteSmoke;
+                label.Foreground = dark ? System.Windows.Media.Brushes.White : System.Windows.Media.Brushes.Black;
+                tile.BorderBrush = hour == now ? System.Windows.Media.Brushes.DodgerBlue : System.Windows.Media.Brushes.Transparent;
+            }
         }
         enabled.Checked += (_, _) => RefreshScheduleControls();
         enabled.Unchecked += (_, _) => RefreshScheduleControls();
@@ -154,6 +178,15 @@ public partial class Browser
         var contrast = Adjustment("Contrast", initial.Contrast, 50, 150);
         var sepia = Adjustment("Sepia", initial.Sepia, 0, 100);
         var gray = Adjustment("Grayscale", initial.Grayscale, 0, 100);
+        var adjustmentSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 4) };
+        body.Children.Add(adjustmentSummary);
+        void RefreshAdjustments()
+        {
+            var filters = initial with { Brightness = (int)brightness.Value, Contrast = (int)contrast.Value, Sepia = (int)sepia.Value, Grayscale = (int)gray.Value };
+            adjustmentSummary.Text = filters.Filter().Length == 0 ? "Neutral color adjustments." : $"Brightness {filters.Brightness}% · Contrast {filters.Contrast}% · Sepia {filters.Sepia}% · Grayscale {filters.Grayscale}%";
+        }
+        foreach (var slider in new[] { brightness, contrast, sepia, gray }) slider.ValueChanged += (_, _) => RefreshAdjustments();
+        RefreshAdjustments();
         var onlySite = new CheckBox { Content = "Only for this site in this tab", IsEnabled = site is not null,
             IsChecked = site is not null && (siteAppearances.ContainsKey(site) || FindSavedProfile(site) is not null), Margin = new Thickness(0, 10, 0, 0) };
         if (site is not null && FindSavedProfile(site) is not null)
@@ -165,6 +198,12 @@ public partial class Browser
             ToolTipService.SetShowOnDisabled(onlySite, true);
         }
         body.Children.Add(onlySite);
+        var scopeSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
+        body.Children.Add(scopeSummary);
+        void RefreshScope() => scopeSummary.Text = onlySite.IsChecked == true && site is not null ? "Applies only to " + site + " in this tab." : "Applies to the tab default; saved site profiles may still override it.";
+        onlySite.Checked += (_, _) => RefreshScope();
+        onlySite.Unchecked += (_, _) => RefreshScope();
+        RefreshScope();
         body.Children.Add(new TextBlock { Text = "Apply changes the tab or its temporary site override. Save current site in Website profiles to retain settings across restarts. Light preference is best-effort; authored colors may remain dark. Equal schedule hours use the manual setting.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
         var actions = WorkspaceDialog.Actions();
         WorkspacePicker.Action(actions, "Reset sliders", "Refresh", () =>
@@ -177,7 +216,9 @@ public partial class Browser
         inherit.IsEnabled = site is not null && siteAppearances.ContainsKey(site);
         WorkspacePicker.Action(actions, "Apply", "Check", () => dialog.DialogResult = true).IsDefault = true;
         WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
-        dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading(dialog.Title, "Appearance", "Dark Reader-inspired controls for the embedded browser."), body, actions);
+        var layout = WorkspaceDialog.Form(WorkspaceDialog.Heading(dialog.Title, "Appearance", "Dark Reader-inspired controls for the embedded browser."), body, actions);
+        WorkspacePicker.EnableActionArrows(layout);
+        dialog.Content = layout;
         if (WorkspaceDialog.Show(dialog, owner) != true || disposed || site != BrowserAppearance.SiteKey(Address.Text)) return;
         if (remove && site is not null) siteAppearances.Remove(site);
         else

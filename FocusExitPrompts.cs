@@ -136,7 +136,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
         "Growing differences", "Algebra", "Sum and difference", "Token grouping", "Percentages",
         "Geometric sequence", "Alternating pattern", "Clock arithmetic", "Binary decoding", "Digit reasoning",
         "Grid navigation", "Set overlap", "Ordering logic", "Remainders", "Counting possibilities",
-        "Anagrams", "Reverse words", "Caesar ciphers", "Acrostics", "Hidden words", "Symbol patterns", "Riddles", "Synonyms", "Antonyms", "Word analogies", "Odd one out", "Compound words", "Word ladders", "Spelling", "Deductive ordering", "Logical conclusions", "Truth and lies", "Spatial orientation", "Reading comprehension", "Semantic connections", "Atbash cipher", "Mirror directions", "Rail fence cipher", "Missing grid tile", "Morse decoding", "Object assignment"
+        "Anagrams", "Reverse words", "Caesar ciphers", "Acrostics", "Hidden words", "Symbol patterns", "Riddles", "Synonyms", "Antonyms", "Word analogies", "Odd one out", "Compound words", "Word ladders", "Spelling", "Deductive ordering", "Logical conclusions", "Truth and lies", "Spatial orientation", "Reading comprehension", "Semantic connections", "Atbash cipher", "Mirror directions", "Rail fence cipher", "Missing grid tile", "Morse decoding", "Object assignment", "Vowel substitution", "Grid route tracing"
     });
 
     /// <summary>Original family count before the recurring two-family tax.</summary>
@@ -147,7 +147,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
     {
         "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical", "Numerical",
         "Wordplay", "Wordplay", "Ciphers", "Wordplay", "Wordplay", "Patterns & spatial", "Wordplay", "Vocabulary", "Vocabulary", "Vocabulary", "Vocabulary", "Wordplay", "Wordplay",
-        "Vocabulary", "Deduction & comprehension", "Deduction & comprehension", "Deduction & comprehension", "Patterns & spatial", "Deduction & comprehension", "Wordplay", "Ciphers", "Patterns & spatial", "Ciphers", "Patterns & spatial", "Ciphers", "Deduction & comprehension"
+        "Vocabulary", "Deduction & comprehension", "Deduction & comprehension", "Deduction & comprehension", "Patterns & spatial", "Deduction & comprehension", "Wordplay", "Ciphers", "Patterns & spatial", "Ciphers", "Patterns & spatial", "Ciphers", "Deduction & comprehension", "Ciphers", "Patterns & spatial"
     });
 
     /// <summary>Broad category, independent of the existing family label.</summary>
@@ -281,8 +281,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
     /// <summary>Builds language, deduction and symbol puzzles without requiring numerical answers.</summary>
     private static FocusExitPuzzleSpec GenerateNonNumeric(Random random, int family)
     {
-        string[] words = { "LANTERN", "ORCHID", "CASTLE", "COMPASS", "BISCUIT", "JOURNAL", "VELVET", "FALCON", "ANCHOR", "PENCIL", "MARBLE", "THUNDER", "TELESCOPE", "SEAHORSE", "QUARTZ", "MONARCH", "PARCHMENT", "HARMONICA", "WATERFALL", "SUNDIAL", "BLUEBERRY", "PELICAN", "CROCHET", "MOSAIC", "OBSIDIAN", "FIREFLY", "GARGOYLE", "RAINBOW", "SAPPHIRE", "TURTLE", "CELLO", "WHISPER", "PENDULUM", "MAGNOLIA", "CAROUSEL", "TAPESTRY", "FOSSIL", "PENGUIN", "CINNAMON", "VOLCANO", "STARDUST", "KEYBOARD", "DRAGONFLY", "HOURGLASS", "WALRUS", "LAVENDER", "SNOWFLAKE", "WILLOW" };
-        string[] clues = { "a portable light", "a flowering plant", "a fortified building", "a navigation instrument", "a baked snack", "a book for personal notes", "a soft fabric", "a bird of prey", "holds a ship in place", "a writing instrument", "a polished stone or small glass ball", "sound heard during a storm", "an instrument for viewing distant objects", "a marine fish with a horse-shaped head", "a common crystalline mineral", "a sovereign or a butterfly", "a traditional writing material", "a small free-reed mouth instrument", "water flowing over a steep drop", "a timepiece using a shadow", "a small blue edible berry", "a bird with a large throat pouch", "making fabric with a hooked needle", "a picture made from small pieces", "dark volcanic glass", "an insect that produces light", "a carved architectural water spout", "a coloured arc in the sky", "a precious variety of corundum", "a reptile with a shell", "a large bowed string instrument", "very quiet speech", "a suspended swinging weight", "a tree with large flowers", "a rotating amusement ride", "a woven wall hanging", "preserved remains of ancient life", "a flightless aquatic bird", "a fragrant spice from bark", "a mountain that can erupt", "dust from stars", "a device with keys for typing", "an insect with two pairs of long wings", "a sand-filled timekeeper", "a marine mammal with tusks", "a fragrant purple flowering herb", "a single snow crystal", "a tree often associated with drooping branches" };
+        string[] words = { "LANTERN", "ORCHID", "CASTLE", "COMPASS", "BISCUIT", "JOURNAL", "VELVET", "FALCON", "ANCHOR", "PENCIL", "MARBLE", "THUNDER", "TELESCOPE", "SEAHORSE", "QUARTZ", "MONARCH", "PARCHMENT", "HARMONICA", "WATERFALL", "SUNDIAL", "BLUEBERRY", "PELICAN", "CROCHET", "MOSAIC", "OBSIDIAN", "FIREFLY", "GARGOYLE", "RAINBOW", "SAPPHIRE", "TURTLE", "CELLO", "WHISPER", "PENDULUM", "MAGNOLIA", "CAROUSEL", "TAPESTRY", "FOSSIL", "PENGUIN", "CINNAMON", "VOLCANO", "STARDUST", "KEYBOARD", "DRAGONFLY", "HOURGLASS", "WALRUS", "LAVENDER", "SNOWFLAKE", "WILLOW", "CHAMELEON", "AMETHYST", "OCTOPUS", "HONEYCOMB", "DRIFTWOOD", "MUSHROOM", "ORIGAMI", "MEADOW", "PEPPERMINT", "SANDSTONE", "LIGHTHOUSE", "WISTERIA" };
+        string[] clues = { "a portable light", "a flowering plant", "a fortified building", "a navigation instrument", "a baked snack", "a book for personal notes", "a soft fabric", "a bird of prey", "holds a ship in place", "a writing instrument", "a polished stone or small glass ball", "sound heard during a storm", "an instrument for viewing distant objects", "a marine fish with a horse-shaped head", "a common crystalline mineral", "a sovereign or a butterfly", "a traditional writing material", "a small free-reed mouth instrument", "water flowing over a steep drop", "a timepiece using a shadow", "a small blue edible berry", "a bird with a large throat pouch", "making fabric with a hooked needle", "a picture made from small pieces", "dark volcanic glass", "an insect that produces light", "a carved architectural water spout", "a coloured arc in the sky", "a precious variety of corundum", "a reptile with a shell", "a large bowed string instrument", "very quiet speech", "a suspended swinging weight", "a tree with large flowers", "a rotating amusement ride", "a woven wall hanging", "preserved remains of ancient life", "a flightless aquatic bird", "a fragrant spice from bark", "a mountain that can erupt", "dust from stars", "a device with keys for typing", "an insect with two pairs of long wings", "a sand-filled timekeeper", "a marine mammal with tusks", "a fragrant purple flowering herb", "a single snow crystal", "a tree often associated with drooping branches", "a lizard known for changing colour", "a purple variety of quartz", "a marine animal with eight arms", "a wax structure made by bees", "wood washed ashore", "the fruiting body of a fungus", "the art of paper folding", "a grassy field", "a mint with a strong cool flavour", "a rock formed from sand grains", "a tower guiding ships with light", "a climbing plant with hanging flower clusters" };
         switch (family)
         {
             case 15:
@@ -501,6 +501,37 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     given[2], "Determine the first person's object, then eliminate it from the other two possibilities.",
                     $"{people[0]} has the {given[0]}, leaving the {given[1]} for {people[1]} and the {given[2]} for {people[2]}.")
                     { Choices = offered });
+            case 41:
+                string vowelWord = words[random.Next(words.Length)];
+                const string vowels = "AEIOU";
+                int vowelShift = random.Next(1, vowels.Length);
+                string vowelCipher = new(vowelWord.Select(letter => vowels.Contains(letter) ? vowels[(vowels.IndexOf(letter) + vowelShift) % vowels.Length] : letter).ToArray());
+                string mapping = string.Join(", ", vowels.Select((letter, index) => $"{letter}→{vowels[(index + vowelShift) % vowels.Length]}"));
+                return new($"Decode {vowelCipher}. Only vowels were replaced, using this forward key: {mapping}.",
+                    vowelWord, "Reverse the vowel mapping; keep consonants unchanged.", $"Reversing the mapping restores {vowelWord}.");
+            case 42:
+                string[] cells = "ABCDEFGHIJKLMNOP".Select(letter => letter.ToString()).ToArray();
+                random.Shuffle(cells.AsSpan());
+                int origin = random.Next(cells.Length);
+                int position = origin;
+                var moves = new List<string>();
+                for (int step = 0; step < random.Next(3, 7); step++)
+                {
+                    var legal = new List<(int Offset, string Name)>();
+                    if (position >= 4) legal.Add((-4, "up"));
+                    if (position < 12) legal.Add((4, "down"));
+                    if (position % 4 > 0) legal.Add((-1, "left"));
+                    if (position % 4 < 3) legal.Add((1, "right"));
+                    var move = legal[random.Next(legal.Count)];
+                    position += move.Offset;
+                    moves.Add(move.Name);
+                }
+                string grid = string.Join("\n", Enumerable.Range(0, 4).Select(row => string.Join("  ", cells.Skip(row * 4).Take(4))));
+                string[] routeChoices = cells.Where(cell => cell != cells[position]).Take(3).Append(cells[position]).ToArray();
+                return WithShuffledChoices(random, new FocusExitPuzzleSpec(
+                    $"Start at {cells[origin]}. Follow these moves: {string.Join(", ", moves)}. Which letter do you reach?\n\n{grid}",
+                    cells[position], "Move one cell at a time, keeping your position after each move.", $"Following the route ends at {cells[position]}.")
+                    { Choices = routeChoices });
             default:
                 throw new ArgumentOutOfRangeException(nameof(family));
         }

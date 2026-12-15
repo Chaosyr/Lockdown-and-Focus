@@ -211,7 +211,18 @@ public partial class MainWindow
         panel.Children.Add(new Label { Content = "Page name", Target = input });
         panel.Children.Add(input);
         var save = new Button { Content = "Save", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding };
-        save.Click += (_, _) => { if (!string.IsNullOrWhiteSpace(input.Text)) dialog.DialogResult = true; };
+        var nameHint = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        panel.Children.Add(nameHint);
+        void ValidateName()
+        {
+            string proposed = input.Text.Trim();
+            save.IsEnabled = proposed.Length > 0;
+            bool duplicate = NotebookWorkspace.Pages(companion).Any(page => (!rename || page.Id != pageId) && string.Equals(page.Title, proposed, StringComparison.OrdinalIgnoreCase));
+            nameHint.Text = !save.IsEnabled ? "Enter a page name." : duplicate ? "A page with this name already exists. Pages remain separate, but distinct names are easier to find." : "Page name ready.";
+        }
+        input.TextChanged += (_, _) => ValidateName();
+        ValidateName();
+        save.Click += (_, _) => { if (save.IsEnabled) dialog.DialogResult = true; };
         var actions = WorkspaceDialog.Actions();
         WorkspaceIcons.SetGlyph(save, "Save");
         save.Margin = new Thickness(0, 4, 6, 4);
@@ -433,8 +444,6 @@ public partial class MainWindow
         if (!FocusTasks.TryWorkspaceWebUri(address, out Uri? uri) || uri is null)
             return;
         closedWebsites.Insert(0, (string.IsNullOrWhiteSpace(name) ? uri.Host : name, uri));
-        if (closedWebsites.Count > 10)
-            closedWebsites.RemoveAt(10);
     }
 
     /// <summary>Reopens the most recently closed temporary website through the ordinary browser lifecycle.</summary>
@@ -456,8 +465,6 @@ public partial class MainWindow
         if (activeTask is null || closing)
             return;
         sessionTimeline.Add($"{ClockText(session.Elapsed)} · {description}");
-        if (sessionTimeline.Count > 100)
-            sessionTimeline.RemoveAt(0);
     }
 
     /// <summary>Displays the optional in-memory session timeline without enabling history recording.</summary>
@@ -468,7 +475,7 @@ public partial class MainWindow
         var dialog = new Window { Title = "Session timeline", Width = 680, Height = 520, MinWidth = 320, MinHeight = 300 };
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var header = WorkspaceDialog.Heading("Session timeline", "History",
-            "Recent explicit progress and break events in this session, not observed activity. Cleared when the session ends.");
+            "Explicit progress and break events in this session, not observed activity. Cleared when the session ends.");
         var list = new ListBox { SelectionMode = SelectionMode.Extended };
         WorkspaceDialog.WrapList(list);
         var search = WorkspacePicker.Search(header, "Search events", list);
@@ -476,34 +483,45 @@ public partial class MainWindow
         header.Children.Add(newest);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
         header.Children.Add(status);
+        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
+        header.Children.Add(feedback);
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         var actions = WorkspaceDialog.Actions();
         void CopyEvents(IEnumerable<string> events)
         {
             string text = string.Join(Environment.NewLine, events);
             if (text.Length == 0) return;
-            try { Clipboard.SetText(text); status.Text = "Copied explicit timeline events."; }
-            catch (Exception exception) { status.Text = "Could not copy events: " + exception.Message; }
+            WorkspacePicker.CopyText(text, message => feedback.Text = message);
         }
         var copySelected = WorkspacePicker.Action(actions, "Copy selected", "Copy", () => CopyEvents(list.Items.Cast<string>().Where(item => list.SelectedItems.Contains(item))));
         var copyShown = WorkspacePicker.Action(actions, "Copy shown", "Copy", () => CopyEvents(list.Items.Cast<string>()));
+        var selectShown = WorkspacePicker.Action(actions, "Select shown", "Check", () => list.SelectAll());
+        var clearSelection = WorkspacePicker.Action(actions, "Clear selection", "Close", () => list.UnselectAll());
         WorkspacePicker.Action(actions, "Done", "Check", () => dialog.DialogResult = false).IsCancel = true;
         root.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
         root.Children.Add(WorkspaceDialog.Surface(list, 4));
+        VirtualizingPanel.SetIsVirtualizing(list, true);
+        VirtualizingPanel.SetVirtualizationMode(list, VirtualizationMode.Recycling);
+        ScrollViewer.SetCanContentScroll(list, true);
+        string[] displayed = Array.Empty<string>();
         void Refresh()
         {
             IEnumerable<string> events = sessionTimeline.Where(item => FocusCompanion.ResourceSearchMatches(item, search.Text));
             if (newest.IsChecked == true) events = events.Reverse();
             var visible = events.ToArray();
-            list.ItemsSource = visible;
+            if (!displayed.SequenceEqual(visible)) { displayed = visible; list.ItemsSource = visible; }
             status.Text = visible.Length == 0 ? "No matching explicit events." : $"{visible.Length} of {sessionTimeline.Count} events";
-            copyShown.IsEnabled = visible.Length > 0;
-            copySelected.IsEnabled = false;
+            copyShown.IsEnabled = selectShown.IsEnabled = visible.Length > 0;
+            copySelected.IsEnabled = clearSelection.IsEnabled = list.SelectedItems.Count > 0;
         }
-        list.SelectionChanged += (_, _) => copySelected.IsEnabled = list.SelectedItems.Count > 0;
+        list.SelectionChanged += (_, _) => copySelected.IsEnabled = clearSelection.IsEnabled = list.SelectedItems.Count > 0;
         search.TextChanged += (_, _) => Refresh();
         newest.Checked += (_, _) => Refresh();
         newest.Unchecked += (_, _) => Refresh();
+        WorkspacePicker.RowMenu(list, menu => { WorkspacePicker.MenuButton(menu, copySelected); WorkspacePicker.MenuButton(menu, copyShown); });
+        WorkspacePicker.EnableActionArrows(root);
+        dialog.Loaded += (_, _) => search.Focus();
         dialog.Content = root;
         Refresh();
         WorkspaceDialog.Show(dialog, this);

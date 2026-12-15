@@ -23,6 +23,19 @@ internal sealed record BrowserAppearance(bool Enabled = true, bool UseCssInversi
             hour >= value.DarkFrom || hour < value.LightFrom;
     }
 
+    /// <summary>Returns the next hour boundary at which the effective appearance changes, if any.</summary>
+    internal int? NextSwitchHour(int hour)
+    {
+        hour = Math.Clamp(hour, 0, 23);
+        bool current = IsDarkAt(hour);
+        for (int delta = 1; delta <= 24; delta++)
+        {
+            int next = (hour + delta) % 24;
+            if (IsDarkAt(next) != current) return next;
+        }
+        return null;
+    }
+
     /// <summary>Builds a CSS filter from validated integers only; neutral adjustments omit the filter.</summary>
     internal string Filter()
     {

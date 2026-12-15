@@ -43,11 +43,16 @@ internal sealed class WorkspaceGroupPicker : Window
         var search = WorkspacePicker.Search(heading, "Find existing groups", list);
         var count = new TextBlock { TextWrapping = TextWrapping.Wrap };
         heading.Children.Add(count);
+        var sort = new ComboBox { ItemsSource = new[] { "Name A–Z", "Most resources", "Most selected resources" }, SelectedIndex = 0, Margin = new Thickness(0, 4, 0, 4) };
+        heading.Children.Add(new Label { Content = "Sort groups", Target = sort });
+        heading.Children.Add(sort);
         root.Children.Add(WorkspaceDialog.Band(heading, Dock.Top));
         var footer = new StackPanel();
         var assign = new Button { Content = "Assign to selected group", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 6, 4), HorizontalAlignment = HorizontalAlignment.Left };
         WorkspaceIcons.SetGlyph(assign, "Check");
         footer.Children.Add(assign);
+        var impact = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        footer.Children.Add(impact);
         var newName = new TextBox { Margin = new Thickness(0, 0, 0, 4) };
         footer.Children.Add(new Label { Content = "Or create a new group", Target = newName, Padding = new Thickness(0, 4, 0, 4) });
         System.Windows.Automation.AutomationProperties.SetName(newName, "New group name");
@@ -81,12 +86,14 @@ internal sealed class WorkspaceGroupPicker : Window
         void UpdateChoice()
         {
             assign.IsEnabled = list.SelectedItem is Choice choice && choice.SelectedCount < selected.Length;
+            impact.Text = list.SelectedItem is Choice target ? $"{selected.Length - target.SelectedCount:N0} resources will change group · {target.Count + selected.Length - target.SelectedCount:N0} in this group afterward." : "Select an existing group to preview the change.";
         }
         void Filter(bool first = false)
         {
             string? previous = (list.SelectedItem as Choice)?.Name;
             if (first && identities.Length == 1) previous = identities[0];
-            var visible = choices.Where(item => FocusCompanion.ResourceSearchMatches(item.Name, search.Text)).ToArray();
+            var matches = choices.Where(item => FocusCompanion.ResourceSearchMatches(item.Name, search.Text));
+            var visible = (sort.SelectedIndex switch { 1 => matches.OrderByDescending(item => item.Count), 2 => matches.OrderByDescending(item => item.SelectedCount), _ => matches }).ToArray();
             list.ItemsSource = visible;
             list.SelectedItem = visible.FirstOrDefault(item => item.Name == previous);
             count.Text = choices.Length == 0 ? "No groups yet. Create one below." :
@@ -107,6 +114,7 @@ internal sealed class WorkspaceGroupPicker : Window
         remove.Click += (_, _) => Accept("");
         cancel.Click += (_, _) => DialogResult = false;
         search.TextChanged += (_, _) => Filter();
+        sort.SelectionChanged += (_, _) => Filter();
         newName.TextChanged += (_, _) => ValidateName();
         list.SelectionChanged += (_, _) => UpdateChoice();
         list.PreviewKeyDown += (_, args) =>

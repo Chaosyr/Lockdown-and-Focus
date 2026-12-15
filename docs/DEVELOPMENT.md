@@ -189,7 +189,7 @@ Edit formatted is a read-only WPF projection with explicit source-backed edits, 
 Outline labels walk parsed inline nodes and cache the heading snapshot; logical source offsets and rendered heading anchors are independent of wrapping. Keybindings use local routed events, a validated chord catalogue and explicit workspace preference overrides. General appearance edits preserve the saved binding dictionary. No global hook changes. That checkpoint contained 1092 themes, 273 per phase.
 
 
-Formatted editing mode is independent of range mapping. Document replacements preserve same-session/page pixel offsets and suppress programmatic source/preview scroll synchronization until layout settles. Mode toggles transfer relative viewport positions, and caret reveal is bounded to the minimum necessary adjustment. Split pages are never synchronized. That checkpoint contained 1104 themes, 276 per phase. The long-input and bulk checklist pass contained 1116 themes, 279 per phase. Task selector tool previews now build fallback rows immediately and resolve frozen local icons in a cancellable worker snapshot, deduplicating origin and executable lookups within each selection. Stale selections cannot update current rows; display-name edits do not recreate tool rows. That checkpoint contained 1140 themes, 285 per phase. That checkpoint contained 1152 themes, 288 per phase. That checkpoint contained 1164 themes, 291 per phase. That checkpoint contained 1176 themes, 294 per phase. Current catalogue: 1188 themes, 297 per phase. The puzzle generator preserves five original families and adds ten parameterized families with deterministic family selection for tests. Puzzle and encore actions remain optional; the encore directly exposes verification. Progress uses the actual nonnegative Int32 range, with overflow-safe adjustments. The subsequent puzzle pass adds 20 nonnumeric families (35 total). Numeric answers retain integer parsing; text answers use case-insensitive whitespace normalization and explicit aliases; choice answers are shuffled and rendered using keyboard-accessible list selection.
+Formatted editing mode is independent of range mapping. Document replacements preserve same-session/page pixel offsets and suppress programmatic source/preview scroll synchronization until layout settles. Mode toggles transfer relative viewport positions, and caret reveal is bounded to the minimum necessary adjustment. Split pages are never synchronized. That checkpoint contained 1104 themes, 276 per phase. The long-input and bulk checklist pass contained 1116 themes, 279 per phase. Task selector tool previews now build fallback rows immediately and resolve frozen local icons in a cancellable worker snapshot, deduplicating origin and executable lookups within each selection. Stale selections cannot update current rows; display-name edits do not recreate tool rows. That checkpoint contained 1140 themes, 285 per phase. That checkpoint contained 1152 themes, 288 per phase. That checkpoint contained 1164 themes, 291 per phase. That checkpoint contained 1176 themes, 294 per phase. That checkpoint contained 1188 themes, 297 per phase. Current catalogue: 1200 themes, 300 per phase. The puzzle generator preserves five original families and adds ten parameterized families with deterministic family selection for tests. Puzzle and encore actions remain optional; the encore directly exposes verification. Progress uses the actual nonnegative Int32 range, with overflow-safe adjustments. The subsequent puzzle pass adds 20 nonnumeric families (35 total). Numeric answers retain integer parsing; text answers use case-insensitive whitespace normalization and explicit aliases; choice answers are shuffled and rendered using keyboard-accessible list selection.
 
 The 35-family puzzle-tax baseline is retained. Atbash and Mirror directions extend the catalogue to 37 families. Select broad categories uniformly and then select a family; add two families per commit to least-populated categories, with documented reclassification when needed. Expand seeded generators and test actual distinct questions, not shuffled answer order alone. Detailed theme cards and a selectable workspace/notebook preview show more presentation roles without applying changes. Appearance slider and text updates coalesce over 80 ms, and Save still validates the current draft. Tab manager filters reuse a local snapshot and skip identical projections; notifications use a single sorted snapshot and preserve unchanged rows.
 
@@ -221,3 +221,27 @@ Second UX commit: Morse decoding and Object assignment extend the balanced catal
 21. **Recently closed:** Full target tooltip and arrow navigation.
 22. **Recently closed:** Preserve unchanged filtered projection.
 23. **Shared preview layout:** Avoid repeated layout changes when responsive state is unchanged.
+
+### UX tax ledger (citation, appearance and session utilities pass)
+1. **Browser citations:** Restore captured page title and URL without changing optional fields.
+2. **Browser citations:** Use today's access date or omit it directly.
+3. **Browser citations:** Clear optional metadata without clearing required fields.
+4. **Browser citations:** Copy direct Markdown link independently of selected citation format.
+5. **Browser citations:** Retain citation validation while showing separate copy feedback.
+6. **Browser citations:** Scrollable long fields with unrestricted undo; preserve unchanged preview text.
+7. **Browser appearance:** Twenty-four-hour schedule tiles with current hour and textual dark/light states.
+8. **Browser appearance:** Next effective switch hour, including overnight schedules.
+9. **Browser appearance:** Evening/manual schedule shortcuts.
+10. **Browser appearance:** Explicit neutral or adjusted draft summary.
+11. **Browser appearance:** Live explanation of tab versus origin-specific scope.
+12. **Resource groups:** Sort by name, total resources or selected membership.
+13. **Resource groups:** Preview how many resources change group and resulting membership.
+14. **Notebook pages:** Disable invalid blank page names and warn about duplicate titles without prohibiting them.
+15. **Session timeline:** Retain all explicit session events, not only the last 100.
+16. **Session timeline:** Select all shown or clear selection explicitly.
+17. **Session timeline:** Separate copy feedback and retain unchanged filtered rows.
+18. **Session timeline:** Virtualization, row-specific context actions and directional button navigation.
+19. **Recently closed websites:** Retain all session-local closed pages rather than the last ten.
+20. **Recently closed websites:** Sort by closure order or name without changing exact reopen identity.
+
+Puzzle tax: vowel substitution and grid route tracing bring the catalogue to 43 families; the shared word pool grows from 48 to 60. BrowserAppearance.NextSwitchHour is deterministic and independent of web content. Session-only lists are not persisted.

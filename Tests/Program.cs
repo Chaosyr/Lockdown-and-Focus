@@ -408,7 +408,7 @@ var generatedPuzzles = Enumerable.Range(0, 300).Select(seed => FocusExitPuzzleSp
 Check(generatedPuzzles.Select(puzzle => puzzle.Question).Distinct().Count() > 60 &&
     generatedPuzzles.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
         puzzle.Hint.Length > 0), "generated session puzzles and answer verification");
-Check(FocusExitPuzzleSpec.Families.Count >= 41 && FocusExitPuzzleSpec.Families.Distinct().Count() == FocusExitPuzzleSpec.Families.Count &&
+Check(FocusExitPuzzleSpec.Families.Count >= 43 && FocusExitPuzzleSpec.Families.Distinct().Count() == FocusExitPuzzleSpec.Families.Count &&
     FocusExitPuzzleSpec.TaxIsBalanced(), "distinct puzzle families and least-populated category tax batches");
 for (int family = 0; family < FocusExitPuzzleSpec.Families.Count; family++)
 {
@@ -426,7 +426,7 @@ Check(FocusProgress.TryCreate("units", "2147483647", "1000001", "", 0, out var l
 Check(FocusExitPuzzleSpec.Groups.Sum(group => group.Count()) == FocusExitPuzzleSpec.Families.Count &&
     FocusExitPuzzleSpec.Groups.Count >= 6, "category catalogue covers every family");
 var variationRandom = new Random(1729);
-foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39, 40 }))
+foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39, 40, 41, 42 }))
 {
     var variants = Enumerable.Range(0, 512).Select(_ => FocusExitPuzzleSpec.Generate(variationRandom, family)).ToArray();
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
@@ -955,6 +955,9 @@ Check(inbox.Unread == 301 && inbox.Snapshot().Length == 301 && inbox.Snapshot().
 inbox.SetWindows(Enumerable.Range(0, 151).Select(index => sampleNotice with { IsWindows = true, Title = $"Windows {index}" }));
 Check(inbox.Snapshot().Length == 452 && inbox.Filter(null, true).Length == 151, "complete Windows snapshot without truncation");
 inbox.Clear();
+var overnightAppearance = new BrowserAppearance(UseSchedule: true, DarkFrom: 20, LightFrom: 7);
+Check(overnightAppearance.NextSwitchHour(22) == 7 && overnightAppearance.NextSwitchHour(8) == 20 &&
+    (overnightAppearance with { DarkFrom = 7 }).NextSwitchHour(8) is null && new BrowserAppearance().NextSwitchHour(12) is null, "appearance next switch respects overnight and manual modes");
 var wallTime = new DateTimeOffset(2026, 12, 15, 21, 7, 42, TimeSpan.FromHours(-5));
 Check(WorkspacePreferences.Default.ShowLocalClock && !WorkspacePreferences.Default.LocalClock24Hour && !WorkspacePreferences.Default.LocalClockSeconds, "local clock independent defaults");
 Check((WorkspacePreferences.Default with { FollowWindowsClock = false, LocalClock24Hour = true }).LocalClockText(wallTime) == "21:07" &&

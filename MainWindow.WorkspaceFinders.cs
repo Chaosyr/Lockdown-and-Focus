@@ -233,7 +233,7 @@ public partial class MainWindow
         SaveTaskCheckpoint();
     }
 
-    /// <summary>Offers explicit choice among the bounded existing session-local closed website entries.</summary>
+    /// <summary>Offers explicit choice among all retained session-local closed website entries.</summary>
     private void ShowRecentlyClosed()
     {
         if (closing || activeTask is null || closedWebsites.Count == 0) return;
@@ -246,6 +246,9 @@ public partial class MainWindow
         var list = new ListBox();
         WorkspacePicker.Describe(list, nameof(ClosedWebsiteChoice.Name), nameof(ClosedWebsiteChoice.Detail), nameof(ClosedWebsiteChoice.Detail));
         var search = WorkspacePicker.Search(header, "Search names or addresses", list);
+        var sort = new ComboBox { ItemsSource = new[] { "Most recently closed", "Oldest first", "Name A–Z" }, SelectedIndex = 0 };
+        header.Children.Add(new Label { Content = "Sort closed websites", Target = sort });
+        header.Children.Add(sort);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
         header.Children.Add(status);
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
@@ -268,7 +271,8 @@ public partial class MainWindow
         void Refresh()
         {
             var previous = list.SelectedItem as ClosedWebsiteChoice;
-            var visible = rows.Where(row => FocusCompanion.ResourceSearchMatches(row.Name + " " + row.Detail, search.Text)).ToArray();
+            var matches = rows.Where(row => FocusCompanion.ResourceSearchMatches(row.Name + " " + row.Detail, search.Text));
+            var visible = (sort.SelectedIndex switch { 1 => matches.Reverse(), 2 => matches.OrderBy(row => row.Name, StringComparer.OrdinalIgnoreCase), _ => matches }).ToArray();
             if (!displayed.SequenceEqual(visible))
             {
                 displayed = visible;
@@ -279,6 +283,7 @@ public partial class MainWindow
             status.Text = visible.Length == 0 ? "No matching closed websites." : $"{visible.Length} of {rows.Length} closed websites";
         }
         search.TextChanged += (_, _) => Refresh();
+        sort.SelectionChanged += (_, _) => Refresh();
         list.SelectionChanged += (_, _) => open.IsEnabled = copy.IsEnabled = list.SelectedItem is ClosedWebsiteChoice;
         list.PreviewKeyDown += (_, args) =>
         {
