@@ -107,6 +107,27 @@ internal static class FocusDashboardTools
         (state switch { 1 => record.Outcome == FocusSessionRecord.InProgress, 2 => record.Outcome != FocusSessionRecord.InProgress, _ => true }) &&
         FocusCompanion.ResourceSearchMatches(record.Task + " " + record.Outcome, query);
 
+    /// <summary>Matches recorded targets and checklists independently, keeping absent goals distinct from completion.</summary>
+    /// <param name="record">Session summary without notebook content.</param>
+    /// <param name="goal">Any, reached, below or unset target.</param>
+    /// <param name="checklist">Any, finished, unfinished or absent checklist.</param>
+    /// <returns>Whether both selections include this session.</returns>
+    internal static bool MatchesProgress(FocusSessionRecord record, int goal, int checklist) =>
+        (goal switch
+        {
+            1 => record.Target > 0 && record.Completed >= record.Target,
+            2 => record.Target > 0 && record.Completed < record.Target,
+            3 => record.Target == 0,
+            _ => true
+        }) &&
+        (checklist switch
+        {
+            1 => record.Steps > 0 && record.CompletedSteps == record.Steps,
+            2 => record.CompletedSteps < record.Steps,
+            3 => record.Steps == 0,
+            _ => true
+        });
+
     /// <summary>Clamps a zero-based results page, including empty results.</summary>
     internal static int ClampPage(int page, int count, int size) =>
         Math.Clamp(page, 0, Math.Max(0, (Math.Max(0, count) - 1) / Math.Max(1, size)));

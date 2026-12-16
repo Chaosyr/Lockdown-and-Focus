@@ -481,3 +481,10 @@ Run the repository's dotnet format verification and Tools/StyleAudit commands re
 - Verify all fifteen Manage tabs refinements against empty and mixed visible/hidden/pinned/open/retained results. Confirm no report, sort, selection or filter changes toolbar order or loads/closes resources.
 - Verify 205 stable IDs, 189 selectable families, one cabinet family share; 28 entries in every historical/grammar/adjective/tense curated bank, 49 shared five-letter words, 32 other comparable small banks, 38 context/instrument entries, 132 distinct definitions, 784 classification labels and 14 practice attackers. Independently verify new arithmetic, cipher, grid, card, tense and nonogram answers.
 - Verify all twelve fourth-batch historical families and two new individually authored families, exact appearance subdivision coverage, contrast, old aliases and retained original typography. Full compiler, regression, runtime and actual WPF checks remain owner-run.
+
+## Break return and history follow-up
+
+1. Check the default is off and Cancel preserves the saved choice. Enable in Visibility, restart, begin a break from a second split page, then change the action and rename the page. Resume and check the original action and updated title. Confirm focus stays in the tool.
+2. Check an empty action with and without open steps. Test Notes, deletion and recreation with the same name, Task home, compact mode, large fonts, keyboard access and emergency exit. Verify Continue allows another card and Dismiss for session expires with the session.
+3. In local history combine task, checklist, target, non-break and elapsed filters. Test unset and exceeded targets, inverted dates, conflicting limits, local midnight, automatic refresh, paging and reset. Compare copied grouped totals against all matching pages. Check deletion scope remains explicit.
+4. Run parser regressions for 214 IDs, nine groups of 22 selectable families, 29 banks of 30 pairs, and the 14 new or reviewed theme families. Check saved aliases and all eight appearances.

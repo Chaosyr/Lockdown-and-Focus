@@ -47,15 +47,15 @@ internal sealed class FocusHistoryWindow : Window
         statePanel.Children.Add(new Label { Content = "Record state", Target = state });
         statePanel.Children.Add(state);
         filters.Children.Add(statePanel);
-        var sort = new ComboBox { ItemsSource = new[] { "Newest first", "Oldest first", "Longest elapsed", "Task name", "Longest non-break time", "Longest break time", "Most breaks" }, SelectedIndex = 0 };
+        var sort = new ComboBox { ItemsSource = new[] { "Newest first", "Oldest first", "Longest elapsed", "Task name", "Longest non-break time", "Longest break time", "Most breaks", "Shortest elapsed", "Fewest breaks", "Most checked steps" }, SelectedIndex = 0 };
         var sortPanel = new StackPanel { MinWidth = 150 };
         sortPanel.Children.Add(new Label { Content = "Sort records", Target = sort });
         sortPanel.Children.Add(sort);
         filters.Children.Add(sortPanel);
         header.Children.Add(filters);
-        var advanced = new Expander { Header = "Date, duration and page options", Margin = new Thickness(0, 6, 0, 4) };
+        var advanced = new Expander { Header = "Dates, duration, progress and page options", Margin = new Thickness(0, 6, 0, 4) };
         var advancedBody = new WrapPanel();
-        advanced.Content = advancedBody;
+
         header.Children.Add(advanced);
         var fromDate = new DatePicker();
         var throughDate = new DatePicker();
@@ -74,6 +74,18 @@ internal sealed class FocusHistoryWindow : Window
         AddFilter("Minimum elapsed time", minimumDuration);
         AddFilter("Records per page", pageSizeChoice);
         advancedBody.Children.Add(breaksOnly);
+        var goal = new ComboBox { ItemsSource = new[] { "Any target", "Target reached", "Below target", "No target" }, SelectedIndex = 0 };
+        var checklist = new ComboBox { ItemsSource = new[] { "Any checklist", "All checked", "Open steps", "No steps" }, SelectedIndex = 0 };
+        var maxTime = new ComboBox { ItemsSource = new[] { "No maximum", "Up to 15 min", "Up to 30 min", "Up to 1 hour" }, SelectedIndex = 0 };
+        var minimumWork = new ComboBox { ItemsSource = new[] { "Any interval", "At least 10 min", "At least 25 min", "At least 50 min" }, SelectedIndex = 0 };
+        AddFilter("Minimum non-break time", minimumWork);
+        AddFilter("Numeric progress", goal);
+        AddFilter("Checklist status", checklist);
+        AddFilter("Maximum elapsed", maxTime);
+        var uninterrupted = new CheckBox { Content = "No recorded breaks", Margin = breaksOnly.Margin };
+        advancedBody.Children.Add(uninterrupted);
+        advanced.Content = advancedBody;
+
         var dateFeedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(dateFeedback, System.Windows.Automation.AutomationLiveSetting.Polite);
         header.Children.Add(dateFeedback);
@@ -84,7 +96,9 @@ internal sealed class FocusHistoryWindow : Window
         var lastPage = new Button { Content = "Last page", Padding = WorkspaceDialog.ButtonPadding };
         WorkspaceIcons.SetGlyph(firstPage, "Back");
         WorkspaceIcons.SetGlyph(lastPage, "Forward");
-        root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
+        var headerScroll = new ScrollViewer { Content = header, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        SizeChanged += (_, _) => headerScroll.MaxHeight = Math.Max(120, ActualHeight * .52);
+        root.Children.Add(WorkspaceDialog.Band(headerScroll, Dock.Top));
         var footer = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
         var clear = new Button { Content = "Delete history…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4) };
         WorkspaceIcons.SetGlyph(clear, "Delete");
@@ -125,6 +139,18 @@ internal sealed class FocusHistoryWindow : Window
         FocusSessionRecord[] matchingRecords = Array.Empty<FocusSessionRecord>();
         Guid? liveId = null;
         bool resetting = false;
+        string? exactTask = null;
+        void Range(DateTime? start, DateTime? end)
+        {
+            resetting = true;
+            try
+            {
+                fromDate.SelectedDate = start;
+                throughDate.SelectedDate = end;
+            }
+            finally { resetting = false; }
+            FilterChanged();
+        }
         void ResetFilters()
         {
             resetting = true;
@@ -136,7 +162,9 @@ internal sealed class FocusHistoryWindow : Window
                 fromDate.SelectedDate = null;
                 throughDate.SelectedDate = null;
                 minimumDuration.SelectedIndex = 0;
-                breaksOnly.IsChecked = false;
+                breaksOnly.IsChecked = uninterrupted.IsChecked = false;
+                exactTask = null;
+                goal.SelectedIndex = checklist.SelectedIndex = maxTime.SelectedIndex = minimumWork.SelectedIndex = 0;
             }
             finally
             {
@@ -146,7 +174,7 @@ internal sealed class FocusHistoryWindow : Window
             Render();
             search.Focus();
         }
-        var reset = WorkspacePicker.Action(footer, "Reset filters", "Refresh", ResetFilters);
+        var reset = WorkspacePicker.Action(footer, "Reset filters", "Refresh", () => { });
         var clearSearch = WorkspacePicker.Action(footer, "Clear search", "Close", () => { search.Clear(); search.Focus(); });
         var copyMatching = WorkspacePicker.Action(footer, "Copy matching summaries", "Copy", () =>
             WorkspacePicker.CopyText(string.Join(Environment.NewLine + Environment.NewLine, matchingRecords.Select(record =>
@@ -155,6 +183,19 @@ internal sealed class FocusHistoryWindow : Window
         var more = WorkspacePicker.Action(footer, "More history actions…", "Menu", () => { });
         var moreMenu = new ContextMenu();
         more.ContextMenu = moreMenu;
+        footer.Children.Remove(clear);
+        footer.Children.Remove(close);
+        footer.Children.Add(clear);
+        footer.Children.Add(close);
+        int skipped = 0, savedCount = 0;
+        string? readError = null;
+        var swap = WorkspacePicker.Action(advancedBody, "Swap dates", "Refresh", () => { });
+        WorkspacePicker.Action(advancedBody, "Today", "Calendar", () => Range(DateTime.Today, DateTime.Today));
+        WorkspacePicker.Action(advancedBody, "Last 7 days", "Calendar", () => Range(DateTime.Today.AddDays(-6), DateTime.Today));
+        WorkspacePicker.Action(advancedBody, "This month", "Calendar", () => Range(DateTime.Today.AddDays(1 - DateTime.Today.Day), DateTime.Today));
+        WorkspacePicker.Action(advancedBody, "Clear dates", "Close", () => Range(null, null));
+        swap.Click += (_, _) => Range(throughDate.SelectedDate, fromDate.SelectedDate);
+        reset.Click += (_, _) => ResetFilters();
         more.Click += (_, _) =>
         {
             moreMenu.Items.Clear();
@@ -162,12 +203,6 @@ internal sealed class FocusHistoryWindow : Window
             moreMenu.PlacementTarget = more;
             moreMenu.IsOpen = true;
         };
-        footer.Children.Remove(clear);
-        footer.Children.Remove(close);
-        footer.Children.Add(clear);
-        footer.Children.Add(close);
-        int skipped = 0, savedCount = 0;
-        string? readError = null;
         void Render()
         {
             var selected = (list.SelectedItem as HistoryRow)?.Id;
@@ -177,9 +212,19 @@ internal sealed class FocusHistoryWindow : Window
             DateTime? through = throughDate.SelectedDate?.Date;
             bool invalidDates = from.HasValue && through.HasValue && from.Value > through.Value;
             dateFeedback.Text = invalidDates ? "The start-date range is reversed. Adjust either date to see results." : "";
+            swap.IsEnabled = invalidDates;
+            int maximum = maxTime.SelectedIndex switch { 1 => 15, 2 => 30, 3 => 60, _ => int.MaxValue };
+            int workMinutes = minimumWork.SelectedIndex switch { 1 => 10, 2 => 25, 3 => 50, _ => 0 };
+            if (Math.Max(minimum, workMinutes) > maximum)
+                dateFeedback.Text += " Minimum duration exceeds the maximum.";
             var matching = merged.Where(record => !invalidDates && FocusDashboardTools.HistoryMatches(record, search.Text, state.SelectedIndex) &&
                 (!from.HasValue || record.Started.ToLocalTime().Date >= from.Value) &&
                 (!through.HasValue || record.Started.ToLocalTime().Date <= through.Value) &&
+                (exactTask is null || string.Equals(record.Task, exactTask, StringComparison.OrdinalIgnoreCase)) &&
+                (uninterrupted.IsChecked != true || record.BreakCount == 0) &&
+                Math.Max(0, record.ElapsedSeconds - record.BreakSeconds) >= workMinutes * 60L &&
+                (maximum == int.MaxValue || record.ElapsedSeconds <= maximum * 60L) &&
+                FocusDashboardTools.MatchesProgress(record, goal.SelectedIndex, checklist.SelectedIndex) &&
                 record.ElapsedSeconds >= minimum * 60 && (breaksOnly.IsChecked != true || record.BreakCount > 0));
             var filtered = (sort.SelectedIndex switch
             {
@@ -189,12 +234,16 @@ internal sealed class FocusHistoryWindow : Window
                 4 => matching.OrderByDescending(record => Math.Max(0, record.ElapsedSeconds - record.BreakSeconds)).ThenByDescending(record => record.Started),
                 5 => matching.OrderByDescending(record => record.BreakSeconds).ThenByDescending(record => record.Started),
                 6 => matching.OrderByDescending(record => record.BreakCount).ThenByDescending(record => record.Started),
+                7 => matching.OrderBy(record => record.ElapsedSeconds).ThenByDescending(record => record.Started),
+                8 => matching.OrderBy(record => record.BreakCount).ThenByDescending(record => record.Started),
+                9 => matching.OrderByDescending(record => record.CompletedSteps).ThenByDescending(record => record.Started),
                 _ => matching.OrderByDescending(record => record.Started)
             }).ToArray();
             matchingRecords = filtered;
             copyMatching.IsEnabled = filtered.Length > 0;
             clearSearch.IsEnabled = search.Text.Length > 0;
-            reset.IsEnabled = search.Text.Length > 0 || state.SelectedIndex != 0 || sort.SelectedIndex != 0 ||
+            reset.IsEnabled = exactTask is not null || goal.SelectedIndex > 0 || checklist.SelectedIndex > 0 ||
+                minimumWork.SelectedIndex > 0 || maxTime.SelectedIndex > 0 || uninterrupted.IsChecked == true || search.Text.Length > 0 || state.SelectedIndex != 0 || sort.SelectedIndex != 0 ||
                 from.HasValue || through.HasValue || minimumDuration.SelectedIndex != 0 || breaksOnly.IsChecked == true;
             page = FocusDashboardTools.ClampPage(page, filtered.Length, pageSize);
             var visible = filtered.Skip(page * pageSize).Take(pageSize).ToArray();
@@ -216,11 +265,12 @@ internal sealed class FocusHistoryWindow : Window
             lastPage.IsEnabled = next.IsEnabled = (long)(page + 1) * pageSize < filtered.Length;
             pageLabel.Text = filtered.Length == 0 ? "No pages" : $"Page {page + 1} of {(filtered.Length - 1) / pageSize + 1}";
             int first = filtered.Length == 0 ? 0 : page * pageSize + 1;
-            status.Text = $"{savedCount} saved sessions · {first}–{page * pageSize + visible.Length} of {filtered.Length} matching ({merged.Length} total) · {skipped} unreadable files skipped." +
+            status.Text = (exactTask is null ? "" : $"Task filter · {exactTask} · ") + $"{savedCount} saved sessions · {first}–{page * pageSize + visible.Length} of {filtered.Length} matching ({merged.Length} total) · {skipped} unreadable files skipped." +
                 "\nTotals exclude unrecorded time. Delete history applies to all records." +
                 (liveId is null ? "" : "\nCurrent opted-in session included once.") +
                 (readError is null ? "" : "\n" + readError) +
                 (error() is { } problem ? "\n" + problem : "") +
+                (merged.Length > 0 && filtered.Length == 0 ? "\nNo matches. Try Reset filters to see all sessions." : "") +
                 (merged.Length == 0 ? "\nNo recorded sessions yet. Enable recording in Focus tools." : "");
         }
         void Refresh()
@@ -264,6 +314,27 @@ internal sealed class FocusHistoryWindow : Window
         {
             var selected = SelectedRecord();
             var rows = list.Items.Cast<HistoryRow>().ToArray();
+            WorkspacePicker.MenuAction(menu, "Only this task", () => { exactTask = selected?.Task; FilterChanged(); }, selected is not null, "Search");
+            WorkspacePicker.MenuAction(menu, "All tasks (keep other filters)", () => { exactTask = null; FilterChanged(); }, exactTask is not null, "Refresh");
+            WorkspacePicker.MenuAction(menu, "Same local start day", () =>
+            {
+                if (selected is not null)
+                    Range(selected.Started.ToLocalTime().Date, selected.Started.ToLocalTime().Date);
+            }, selected is not null, "Calendar");
+            WorkspacePicker.MenuAction(menu, "Copy matching task totals", () => CopyHistory(string.Join(Environment.NewLine,
+                matchingRecords.GroupBy(record => record.Task, StringComparer.OrdinalIgnoreCase).OrderBy(group => group.Key)
+                .Select(group => $"{group.Key} · {group.Count()} sessions · non-break {FocusHistoryTotals.FormatDuration(FocusHistoryTotals.Calculate(group.ToArray()).NonBreakSeconds)}"))),
+                matchingRecords.Length > 0, "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy timestamps with UTC offsets", () =>
+            {
+                if (selected is not null)
+                    CopyHistory($"Start {selected.Started:O}{Environment.NewLine}End or checkpoint {selected.Ended:O}");
+            }, selected is not null, "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy selected progress", () =>
+            {
+                if (selected is not null)
+                    CopyHistory($"{selected.Task} · {selected.Completed} {selected.Unit} · target {(selected.Target == 0 ? "unset" : selected.Target.ToString())} · {selected.CompletedSteps}/{selected.Steps} checked");
+            }, selected is not null, "Copy");
             WorkspacePicker.MenuAction(menu, "Copy current page", () => CopyHistory(string.Join(Environment.NewLine + Environment.NewLine, rows.Select(row => row.Title + Environment.NewLine + row.Detail))), rows.Length > 0, "Copy");
             WorkspacePicker.MenuAction(menu, "Copy matching time totals", () => CopyHistory(totals.Text), matchingRecords.Length > 0, "Copy");
             WorkspacePicker.MenuAction(menu, "Copy selected task name", () => { if (selected is not null) CopyHistory(selected.Task); }, selected is not null, "Copy");
@@ -292,7 +363,11 @@ internal sealed class FocusHistoryWindow : Window
         fromDate.SelectedDateChanged += (_, _) => FilterChanged();
         throughDate.SelectedDateChanged += (_, _) => FilterChanged();
         minimumDuration.SelectionChanged += (_, _) => FilterChanged();
-        breaksOnly.Checked += (_, _) => FilterChanged();
+        foreach (var option in new[] { goal, checklist, maxTime, minimumWork })
+            option.SelectionChanged += (_, _) => FilterChanged();
+        uninterrupted.Checked += (_, _) => { breaksOnly.IsChecked = false; FilterChanged(); };
+        uninterrupted.Unchecked += (_, _) => FilterChanged();
+        breaksOnly.Checked += (_, _) => { uninterrupted.IsChecked = false; FilterChanged(); };
         breaksOnly.Unchecked += (_, _) => FilterChanged();
         pageSizeChoice.SelectionChanged += (_, _) =>
         {

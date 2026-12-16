@@ -647,3 +647,41 @@ IDs 196–204 introduce Arithmetic sequence sum, Outer letter exchange, Vigenere
 Fourth historical family batch: OLED cobalt/copper/jade/amethyst/terminal/indigo ink/heather, Midnight quill, Sepia manuscript, Scriptorium, Editorial slate and Quill and vellum. Seven individually designed replacements each; 84 historical companions, 416 reviewed cumulative and 8,176 outstanding. Rosewater graphite and Glacial copper supply 16 separately authored appearances. Authored presets 1,488→1,504; families 1,260→1,262; gallery appearances 10,080→10,096. All 100 new/replacement six-role palettes passed literal color identity, brightness subdivision and six required contrast checks (minimum 4.5570:1). The formula-derived authored backlog is tracked separately; no claim of full WPF or compiler validation.
 
 Owner-run compilation, seeded tests, WPF visuals and runtime interaction remain outstanding.
+
+## Everyday study 035 and session history
+
+The return card is opt-in. Only the preference persists. The action and page ID are transient, the session clock resumes before display, and the page is resolved again on activation. A missing resource never triggers a launch. The existing header and card share ResolveNextAction. No changes to exit or recording consent.
+
+### Independent history improvements
+
+FocusHistoryWindow.cs and FocusDashboardTools.cs provide the following controls for existing local summaries.
+
+1. Filter by target status, with an explicit unset choice.
+2. Filter by checklist status without treating empty lists as complete.
+3. Limit elapsed time to find shorter sessions.
+4. Require a minimum non-break duration independently of elapsed time.
+5. Isolate records without breaks and prevent conflicting break filters.
+6. Apply local date presets for today, seven days or month to date.
+7. Clear date limits while keeping other criteria.
+8. Swap reversed dates in place.
+9. Explain incompatible duration limits.
+10. Sort shortest sessions first.
+11. Sort by fewest recorded breaks.
+12. Sort by most checked steps.
+13. Restrict results to the selected task with exact case-insensitive matching.
+14. Find sessions on the selected record’s local start day.
+15. Copy matching non-break totals grouped by task across pages.
+16. Copy selected progress and checklist counts alone.
+17. Copy start and end or checkpoint timestamps with offsets.
+18. Show a recovery suggestion for empty filtered results.
+19. Scroll expanded options separately on small screens.
+
+### Catalogue and review
+
+IDs 205–213 add remainder, sorted letter rank, shifted mirror decoding, inclusive overlap, border counting, dictionary guide words, deck indexing, missing-letter sums and circular elimination. The nine categories grow from 21 to 22 each. Selectable families rise from 189 to 198 and stable IDs from 205 to 214. Cabinet variants retain one share.
+
+Each of 29 curated banks grows from 28 to 30 distinct pairs (812 to 870). Five-letter words grow from 49 to 51. Visual symbols, assignment names and objects, memory labels and colors each rise from 32 to 34. Context and instrument pairs each grow from 38 to 40, broad definitions from 132 to 134, classification from 28 × 28 to 30 × 30, practice attackers from 14 to 16 and reflections from 56 to 58. Maximum route length increases from 34 to 38 moves.
+
+Moss and marigold and Ink and lilac each add eight authored appearances. Quiet graphite, OLED mulberry, Moonlit observatory, Arctic laboratory, Twilight fjord, Herbarium, Silver birch, Tidal marsh, Copper atelier, Saffron hearth, Orchid archive and Dusty peony replace seven companions each. Reviewed companions rise from 416 to 500, leaving 8,092. Earlier formula-derived authored debt is separate.
+
+Reviewed README, user guide, roadmap, testing notes and contributor checkpoints. Source checks cover counts, XAML handlers, contrast and subphases. Windows layout, compilation, seeded test execution and packaging remain unverified.

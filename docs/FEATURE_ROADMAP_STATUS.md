@@ -10,7 +10,7 @@ Source implementation ledger for the Writer's 100-proposal roadmap. IDs refer to
 | 021 | Multiple progress objectives | Pending | Independent units and targets on Task home, Focus desk and footer; preserve existing single-objective checkpoints, corrections, unset targets and overachievement. |
 | 025 | Reusable checklist enhancements | Core implemented | Existing saved description plus built-in templates, editable preview, duplicate review, merge/append and confirmed replace in the private draft. No implicit completion; merge/append preserve all existing steps and marks. `FocusProgressWindow.cs`, `FocusCompanion.ApplyChecklistTemplate`. |
 | 030 | Reading comprehension journal | Core implemented | Editable chapter/section and page-range fields plus summary, quote/source locator, questions, vocabulary, interpretation and next reading action. Exact ordinary Markdown, no inferred reading completion. Optional link to numerical progress is not implemented and would be separate work. First admitted in 69f2c4e. |
-| 035 | Resume ritual | Pending | Optional nonblocking break-return card with last next action, page link, Continue/Dismiss. Never delay return/end; restore only explicitly selected resources. |
+| 035 | Resume ritual | Core implemented | Opt-in footer in MainWindow.xaml and MainWindow.xaml.cs. Break-start action with checklist fallback, stable page ID, Continue and session dismissal. Only an explicit page click opens the notebook. Windows interaction pending. |
 
 ## Implementation approach
 

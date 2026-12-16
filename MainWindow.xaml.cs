@@ -251,9 +251,7 @@ public partial class MainWindow : Window
         EditNextActionButton.Content = string.IsNullOrWhiteSpace(progress.NextAction) ? "Set next action…" : "Edit next action…";
         RefocusButton.Visibility = activeTask is null ? Visibility.Collapsed : Visibility.Visible;
         AudioConsoleButton.Visibility = activeTask is null ? Visibility.Collapsed : Visibility.Visible;
-        string next = progress.NextAction;
-        if (string.IsNullOrWhiteSpace(next))
-            next = companion.Steps.FirstOrDefault(step => !step.Completed)?.Text ?? "";
+        string next = companion.ResolveNextAction(progress.NextAction);
         NextActionText.Text = "Next: " + next;
         NextActionText.ToolTip = string.IsNullOrWhiteSpace(next) ? null : next;
         NextActionText.Visibility = workspacePreferences.ShowNextAction && activeTask is not null && !string.IsNullOrWhiteSpace(next) ? Visibility.Visible : Visibility.Collapsed;
@@ -261,6 +259,7 @@ public partial class MainWindow : Window
         QuickStepButton.Visibility = workspacePreferences.ShowNextAction && activeTask is not null && nextStep >= 0 ? Visibility.Visible : Visibility.Collapsed;
         QuickStepButton.ToolTip = nextStep >= 0 ? companion.Steps[nextStep].Text : null;
         UndoStepButton.Visibility = workspacePreferences.ShowNextAction && activeTask is not null && undoStepIndex >= 0 ? Visibility.Visible : Visibility.Collapsed;
+        RefreshBreakReturn();
         ParkThoughtButton.Visibility = workspacePreferences.ShowQuickCapture && NotebookAvailable(MainContentFrame.Content) ? Visibility.Visible : Visibility.Collapsed;
         ParkDistractionButton.Visibility = workspacePreferences.ShowQuickCapture && activeTask is not null ? Visibility.Visible : Visibility.Collapsed;
         ParkThoughtButton.Content = NotebookPanel.Visibility == Visibility.Visible ? "Hide notebook" : "Notebook…";
@@ -2098,6 +2097,64 @@ public partial class MainWindow : Window
         RefreshSessionIndicators();
     }
 
+    /// <summary>Session-only page identity and next action captured when starting a break.</summary>
+    private (Guid Page, string Action)? breakContext;
+
+    /// <summary>Temporary opt-out, cleared when the session ends.</summary>
+    private bool dismissReturns;
+
+    /// <summary>Hides the reminder without changing the current view or future break settings.</summary>
+    private void ContinueReturn_Click(object sender, RoutedEventArgs e)
+    {
+        breakContext = null;
+        BreakReturnCard.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>Suppresses future cards for this session only.</summary>
+    private void DismissReturn_Click(object sender, RoutedEventArgs e)
+    {
+        dismissReturns = true;
+        ContinueReturn_Click(sender, e);
+    }
+
+    /// <summary>Opens only the remembered page, respecting split-pane ownership and deletion.</summary>
+    private void ReturnPage_Click(object sender, RoutedEventArgs e)
+    {
+        if (breakContext is not { } saved || !NotebookAvailable(MainContentFrame.Content) ||
+            !NotebookWorkspace.Pages(companion).Any(page => page.Id == saved.Page))
+            return;
+        bool secondary = splitNotebook && secondNotebookPageId == saved.Page;
+        if (!secondary)
+            notebookPageId = saved.Page;
+        SetNotebookTarget(secondary, false);
+        OpenNotebook();
+        RestoreNotebookSelection();
+        ContinueReturn_Click(sender, e);
+        SaveTaskCheckpoint();
+        RefreshSessionIndicators();
+    }
+
+    /// <summary>Updates the nonmodal reminder without opening tools or moving focus.</summary>
+    private void RefreshBreakReturn()
+    {
+        if (!workspacePreferences.ShowBreakReturn || activeTask is null || closing)
+            breakContext = null;
+        if (breakContext is not { } saved || breaks.Started is not null)
+        {
+            BreakReturnCard.Visibility = Visibility.Collapsed;
+            return;
+        }
+        BreakReturnCard.Visibility = Visibility.Visible;
+        string? title = saved.Page == Guid.Empty ? "Notes" :
+            companion.NotebookPages.FirstOrDefault(page => page.Id == saved.Page)?.Title;
+        string action = string.IsNullOrWhiteSpace(saved.Action) ? "Welcome back" : "Before your break · " + saved.Action;
+        ReturnAction.Text = action + " · " + (title ?? "Page unavailable");
+        ReturnAction.ToolTip = ReturnAction.Text;
+        ReturnPage.IsEnabled = title is not null && NotebookAvailable(MainContentFrame.Content);
+        ReturnPage.ToolTip = title is null ? "The original page is no longer available." :
+            ReturnPage.IsEnabled ? title : "Choose a task tool first to open " + title;
+    }
+
     /// <summary>Starts or ends a voluntary break without altering the active view or exit rules.</summary>
     private void Break_Click(object sender, RoutedEventArgs e)
     {
@@ -2113,6 +2170,8 @@ public partial class MainWindow : Window
         }
         else
         {
+            breakContext = workspacePreferences.ShowBreakReturn && !dismissReturns
+                ? (ActiveNotebookPageId, companion.ResolveNextAction(progress.NextAction)) : null;
             breaks.Start(session.Elapsed, companion.BreakMinutes);
             RecordTimeline("Voluntary break started");
         }
@@ -2450,6 +2509,8 @@ public partial class MainWindow : Window
             historyDue = TimeSpan.Zero;
             undoStepIndex = -1;
             breaks = new FocusBreakClock();
+            dismissReturns = false;
+            breakContext = null;
             focusSessionId = Guid.NewGuid();
             recentWorkspaceCommands.Clear();
             exitPuzzle = FocusExitPuzzleSpec.Generate(Random.Shared);
@@ -3879,6 +3940,8 @@ public partial class MainWindow : Window
         taskCheckpointPending = false;
         undoStepIndex = -1;
         breaks = new FocusBreakClock();
+        breakContext = null;
+        BreakReturnCard.Visibility = Visibility.Collapsed;
         focusSessionId = Guid.Empty;
         recentWorkspaceCommands.Clear();
         exitPuzzle = null;

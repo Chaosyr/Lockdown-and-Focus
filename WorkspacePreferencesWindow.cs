@@ -287,6 +287,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             visibility.Children.Add(check);
             return check;
         }
+        var returnCard = Toggle("Show next action and notebook link after a break", current.ShowBreakReturn);
         var next = Toggle("Show next action and quick checklist controls", current.ShowNextAction);
         var helper = Toggle("Show toolbar helper text", current.ShowHelper);
         var clock = Toggle("Show elapsed session time", current.ShowClock);
@@ -385,6 +386,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         WorkspaceFontOverrides ReadOverrides() => new(ReadFont(uiFont), ReadFont(headingFont), ReadFont(sourceFont), ReadFont(proseFont), ReadFont(codeFont));
         WorkspacePreferences Read() => new((int)heading.Value, (int)margin.Value, next.IsChecked == true, helper.IsChecked == true, clock.IsChecked == true)
         {
+            ShowBreakReturn = returnCard.IsChecked == true,
             Keybindings = current.Keybindings,
             InstructionSize = (int)instructions.Value, AutoFitInstructions = autoFit.IsChecked == true,
             MinimumInstructionSize = (int)minimumInstruction.Value, ToolbarTextSize = (int)toolbarText.Value, IconSize = (int)icon.Value,
@@ -622,7 +624,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         intentionInterval.ValueChanged += (_, _) => QueuePreview();
         plainPreview.Checked += (_, _) => UpdatePreview();
         plainPreview.Unchecked += (_, _) => UpdatePreview();
-        foreach (var check in new[] { next, helper, clock, localClock, followWindowsClock, local24, localSeconds, localDate, systemStatus, emojiPicker, compactStatus, icons, capture, strip, compactNow })
+        foreach (var check in new[] { returnCard, next, helper, clock, localClock, followWindowsClock, local24, localSeconds, localDate, systemStatus, emojiPicker, compactStatus, icons, capture, strip, compactNow })
         {
             check.Checked += (_, _) => UpdatePreview();
             check.Unchecked += (_, _) => UpdatePreview();
@@ -676,6 +678,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             notebookZoom.Value = value.NotebookPreviewZoom;
             notebookSpelling.IsChecked = value.NotebookSpellCheck;
             plainPreview.IsChecked = value.PlainNotebookPreview;
+            returnCard.IsChecked = value.ShowBreakReturn;
             next.IsChecked = value.ShowNextAction; helper.IsChecked = value.ShowHelper; clock.IsChecked = value.ShowClock;
             localClock.IsChecked = value.ShowLocalClock; local24.IsChecked = value.LocalClock24Hour; localSeconds.IsChecked = value.LocalClockSeconds;
             followWindowsClock.IsChecked = value.FollowWindowsClock; localDate.IsChecked = value.ShowLocalDate; systemStatus.IsChecked = value.ShowSystemStatus; emojiPicker.IsChecked = value.ShowEmojiPicker; compactStatus.IsChecked = value.CompactSystemStatus;

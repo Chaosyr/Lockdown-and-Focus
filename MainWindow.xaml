@@ -239,6 +239,14 @@
             <Button local:WorkspaceIcons.Glyph="Exit" x:Name="FooterEmergency" DockPanel.Dock="Right" VerticalAlignment="Top" Content="Emergency exit…" Click="EmergencyExit_Click" Margin="8,0,0,0"
                     Padding="12,6" ToolTip="Open a task-independent typed emergency exit prompt. Windows recovery remains available."/>
             <StackPanel>
+                <StackPanel x:Name="BreakReturnCard" Visibility="Collapsed" Margin="0,0,0,4">
+                    <TextBlock x:Name="ReturnAction" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+                    <WrapPanel>
+                        <Button Content="Continue" local:WorkspaceIcons.Glyph="Check" Click="ContinueReturn_Click" ToolTip="Hide this reminder and keep the current tool."/>
+                        <Button x:Name="ReturnPage" local:WorkspaceIcons.Glyph="Note" Click="ReturnPage_Click" Margin="6,0" ToolTipService.ShowOnDisabled="True" Content="Open page"/>
+                        <Button Content="Dismiss for session" local:WorkspaceIcons.Glyph="Close" Click="DismissReturn_Click" ToolTip="Hide return cards for the rest of this session."/>
+                    </WrapPanel>
+                </StackPanel>
                 <Border x:Name="FocusReminderStrip" Visibility="Collapsed" BorderThickness="4,1,1,1" CornerRadius="5"
                         BorderBrush="{DynamicResource WorkspaceConfigurationBrush}" Background="{DynamicResource WorkspaceSelectionBrush}"
                         AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Focus reminders"

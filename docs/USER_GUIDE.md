@@ -75,6 +75,10 @@ Open Focus Tools or the relevant quick action in Task home or Focus desk.
 
 ### Check-ins, sprints and breaks
 
+**Return to a page after a break.** In Workspace settings → Visibility, turn on **Show next action and notebook link after a break** before starting a break. Resuming immediately restarts the work clock. The footer shows the action you had when the break began, falling back to the first unchecked step. Continue hides this reminder once. Dismiss for session suppresses later cards until you start another session.
+
+Choose **Open page** to return to the saved page beside the current tool. On Task home, choose a resource first. Renaming the page preserves the link. Deleting it disables the link, even if a new page has the same title. No tab is launched or switched automatically.
+
 Task home now offers the same voluntary sprint clock as Focus desk, with 5/10/25/45/60-minute presets, a custom interval, progress and cancel/dismiss. The session summary separates elapsed time, non-break elapsed, recorded breaks and the current working interval; it respects the Show clock preference and is not an activity measurement. Task home also opens the existing soundscape mixer and media controls directly. Both dashboards include Focus planning: build and reorder a session-only queue of estimated work blocks, explicitly use a selected action or start its sprint, calculate a planned pace from units and minutes, or apply a reset checkpoint with a next action, separate parked distraction and optional notebook note. Saving a queue never starts a timer; selecting or starting a block never marks it complete or removes it. Explicitly mark completion or reopen a block. Cancel discards edits, and a new task session clears the queue. Checkpoints reuse the existing local persistence, and the pace calculator stores nothing. Scratchpad and layout actions are available here too.
 
 Check-ins are optional 15-, 25-, 45- or 60-minute reminders. They are nonmodal; a due reminder can be acknowledged or deferred five minutes from Focus desk. Reaching a goal clears its reminder; reopening the goal can schedule it again. Unrelated edits do not reset an existing deadline.
@@ -154,6 +158,10 @@ The Researcher collection includes seasons 01–19, Mega Project and Appendices.
 The app-owned shell and dialog surfaces follow the accepted workspace palette. Small forms and writer dialogs use separate headings, scrollable bodies and fixed action bands. Audio download consent uses the same themed confirmation; native file dialogs remain native. Native Fluent controls retain their templates, independent apps retain their own styling, and Windows high contrast takes priority.
 
 ## 6. Local data and history
+
+Open **Dates, duration, progress and page options** to narrow sessions by local start date, elapsed time, non-break duration, recorded breaks, numeric targets or checklist state. Today and Last 7 days include today. Swap dates corrects reversed ranges. Non-break duration is recorded elapsed time less breaks and cannot establish activity.
+
+Use **More history actions** for an exact task filter, same-day lookup, selected progress, timestamps with offsets or matching totals by task across pages. Reset filters restores the full list. Deleting history still affects every record.
 
 The task CSV is separate from local focus data, stored under `%LOCALAPPDATA%\LockdownAndFocus\Focus`. Accepted task checkpoints include independent notebook pages and parking notes in local JSON; historical notebook revisions are stored in separate immutable batches; they are not encrypted by a separate application mechanism. Do not use the parking lot for secrets on a shared Windows account.
 
@@ -405,7 +413,7 @@ Workspace settings show separate draft-change and operation feedback. Individual
 Every named theme now has all eight appearance variants (10,032 presets, 1,254 families). Use **All phases of current theme** or the equivalent theme-card context menu to show its exact eight companions. Existing names and favorites still resolve unchanged; generated companions inherit the original category and typography. Use Clear theme family or Clear filters to return to the full gallery. Browsing only changes the gallery projection; choosing a card previews a draft and Save applies it.
 
 
-Card puzzles, Word deduction and Minigames are separate categories, each with twenty-one selectable families. The complete nine-category catalogue contains 189 selectable families. Cards use a standard deck and explicit rules (Ace low when numeric rank is used); no wagering or external services. Wordle-style feedback is G = exact, Y = misplaced, X = absent or exhausted, consuming duplicate letters only once after exact matches. Minigame puzzles are self-contained snapshots, not full game sessions. Skip, hint, solution and independent emergency exit remain available immediately. Tab Manager now filters by resource type, sorts the list independently of toolbar order, finds the current tab, inverts selection, copies names, moves a selected tab to either edge and removes grouping without closing views.
+Card puzzles, Word deduction and Minigames are separate categories, each with twenty-two selectable families. The complete nine-category catalogue contains 198 selectable families. Cards use a standard deck and explicit rules (Ace low when numeric rank is used); no wagering or external services. Wordle-style feedback is G = exact, Y = misplaced, X = absent or exhausted, consuming duplicate letters only once after exact matches. Minigame puzzles are self-contained snapshots, not full game sessions. Skip, hint, solution and independent emergency exit remain available immediately. Tab Manager now filters by resource type, sorts the list independently of toolbar order, finds the current tab, inverts selection, copies names, moves a selected tab to either edge and removes grouping without closing views.
 
 
 ### Inscryption puzzles and local SliderPuzzlesAPI files
