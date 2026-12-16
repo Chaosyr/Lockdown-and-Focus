@@ -246,6 +246,7 @@ public partial class MainWindow
         }
         if (activeTask is not null && !closing && !synchronizingNotebook)
         {
+            RefreshReadingLink();
             NotebookActivePaneLabel.Text = splitNotebook ? "Tools: " + ActiveNotebookPage().Title +
                 NotebookPaneLabel() : "";
             QueueNotebookAnalysis();

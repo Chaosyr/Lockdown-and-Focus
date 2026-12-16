@@ -556,7 +556,7 @@
     {
       "id": "030",
       "title": "Reading comprehension journal [P1]",
-      "status": "partial",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Chapter templates for summary, quotation, questions, vocabulary and interpretation; optional links to progress.",
@@ -569,8 +569,46 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "MainWindow.NotebookTemplates.cs",
-      "remaining": "Implement optional progress association, then validate journal fields and no implicit progress."
+      "sourceLocations": "NotebookWorkspace.cs, MainWindow.NotebookTemplates.cs, MainWindow.ReadingLinks.cs, StudyPlan.cs, FocusCompanion.cs, Tests/Program.cs",
+      "remaining": "Run the reading link owner checks in TESTING.md on Windows including restart, split panes, stale drafts and unchanged Markdown.",
+      "checks": [
+        {
+          "requirement": "Allow custom chapters and page ranges",
+          "sourceObservation": "The Reading journal Markdown template includes editable chapter and page-range fields.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Support summary, quotation and source locator, questions, vocabulary and interpretation",
+          "sourceObservation": "The existing template includes each section as ordinary Markdown.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Link or unlink an optional primary or additional counter",
+          "sourceObservation": "ShowReadingLink and WithReadingGoal use page and goal IDs with an explicit save.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Never infer reading completion",
+          "sourceObservation": "The link operation changes only ReadingLinks. No counter adjustments or progress writes occur in the page refresh path.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Preserve task isolation, source, identity, cancellation and compatibility",
+          "sourceObservation": "Version 1 plans without ReadingLinks use an empty dictionary. Additional goals are resolved by identity and missing targets remain visible.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Preserve keyboard access, accessibility and recovery",
+          "sourceObservation": "Page menu and command centre routes use the same chooser. Confirm focus, high contrast and recovery on Windows.",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "031",
@@ -1901,6 +1939,31 @@
       ],
       "sourceLocations": "",
       "remaining": "Assess implementation overlap and applicable checks."
+    }
+  ],
+  "independentFeatures": [
+    {
+      "id": "UX-GROUP-001",
+      "title": "Resource group discovery and move review",
+      "status": "awaiting-windows",
+      "remaining": "Run the group picker checks in TESTING.md.",
+      "criteria": [
+        {
+          "requirement": "Filters and previews show only the expected group members and planned changes.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard and pointer actions keep exact group identities and require confirmation.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Cancel leaves the live workspace unchanged.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
     }
   ]
 }

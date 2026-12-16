@@ -23,11 +23,43 @@ internal sealed record StudyObjective(Guid Id, string Unit, int Completed, int T
 /// <param name="Objectives">Independent counters in creation order.</param>
 internal sealed record StudyPlan(DateOnly? Due, TimeOnly? Time, StudyObjective[] Objectives)
 {
+    /// <summary>Page to objective identities. An empty objective ID means the task's primary progress slot.</summary>
+    public Dictionary<Guid, Guid> ReadingLinks { get; init; } = new();
+
+    /// <summary>Changes one association without touching counters, other pages, deadlines or source text.</summary>
+    /// <param name="page">Page identity. Empty identifies the original Notes page.</param>
+    /// <param name="target">Existing extra objective, empty for primary or null to unlink.</param>
+    /// <returns>An independent snapshot with the updated association.</returns>
+    internal StudyPlan WithReadingGoal(Guid page, Guid? target)
+    {
+        var links = new Dictionary<Guid, Guid>(ReadingLinks);
+        if (target is Guid id)
+        {
+            if (id != Guid.Empty && !Objectives.Any(item => item.Id == id))
+                throw new InvalidOperationException("That objective is no longer available.");
+            links[page] = id;
+        }
+        else links.Remove(page);
+        return this with { ReadingLinks = links };
+    }
+
+    /// <summary>Resolves a counter without matching a removed objective by label or list position.</summary>
+    /// <param name="id">Linked objective identity or primary slot.</param>
+    /// <param name="primary">Current checkpoint progress.</param>
+    /// <returns>Current readout or an explicit missing-target message.</returns>
+    internal string DescribeReadingGoal(Guid id, FocusProgress primary)
+    {
+        if (id != Guid.Empty)
+            return Objectives.FirstOrDefault(item => item.Id == id)?.Summary ?? "Objective removed · relink or unlink";
+        string unit = string.IsNullOrWhiteSpace(primary.Unit) ? "units" : primary.Unit;
+        return "Primary · " + new StudyObjective(Guid.Empty, unit, primary.Completed, primary.Target).Summary;
+    }
+
     /// <summary>Legacy tasks require no migration.</summary>
     internal static StudyPlan Empty => new(null, null, Array.Empty<StudyObjective>());
 
     /// <summary>Rejects inconsistent dates, malformed counters and ambiguous identifiers.</summary>
-    internal bool Valid => (Time is null || Due.HasValue) && Objectives is not null &&
+    internal bool Valid => (Time is null || Due.HasValue) && ReadingLinks is not null && Objectives is not null &&
         Objectives.All(item => item is { Completed: >= 0, Target: >= 0 } && item.Id != Guid.Empty && !string.IsNullOrWhiteSpace(item.Unit)) &&
         Objectives.Select(item => item.Id).Distinct().Count() == Objectives.Length;
 

@@ -726,3 +726,42 @@ Each of 29 curated banks grows 30 to 32 (870 to 928 pairs). Five-letter words gr
 Honey and lapis and Wild mint and fig supply 16 individually selected appearances. Humanist folio, Gothic marginalia, Roman lecture, Modernist journal, Typewriter archive, OLED icefield, OLED emerald, OLED persimmon, OLED lunar violet, OLED silver, Sandalwood folio and OLED arctic plum each receive seven reviewed companions. Reviewed count rises 500 to 584, leaving 8,008. Earlier formula-derived authored presets remain separate.
 
 Updated the README, guide, testing instructions and status ledger. The [continuation rules](ROADMAP_WORKFLOW.md) define the evidence required for acceptance. Source checks cover data, XAML handlers, changed palette contrast and balance. Build and runtime validation remain with the owner.
+
+## Reading journal associations (030)
+
+An optional ReadingLinks dictionary in the version 1 study plan maps page IDs to objective IDs. An absent property loads empty. An empty key refers to Notes and an empty value refers to the primary task goal. StudyPlan.WithReadingGoal copies the mapping before editing. MainWindow.ReadingLinks.cs verifies the session, page and objective, then saves via the existing backed-up plan store. The stale-draft comparison includes links. Goal edits preserve them. There is no Markdown mutation or progress inference. A removed goal remains explicitly unresolved. A deleted page's ID can remain dormant in the plan so restoring the same identity can recover the link. A fresh page does not inherit it.
+
+### Independent UX work for UX-GROUP-001
+
+WorkspaceGroupPicker.cs implements these changes. Source inspection checked event wiring and that assignment still uses the existing confirmation actions. Windows checks remain pending.
+
+1. Find selected resources by name or current group to inspect large selections.
+2. Search destination groups by member names when the group name is unfamiliar.
+3. Use exact case and spelling to distinguish similar labels.
+4. Limit destinations to groups already represented in the selection.
+5. Find destinations untouched by the selection.
+6. Locate open, pinned or hidden resources through group filters.
+7. Identify single-resource groups for consolidation.
+8. Sort small groups first to find sparse destinations.
+9. Rank destinations by moves needed, breaking ties by size.
+10. Browse names in reverse order.
+11. Find busy groups by open resource count.
+12. Preview current membership and resource type before assignment.
+13. Inspect exactly which resources would move and their source groups.
+14. Review counts of open, pinned and hidden members without leaving the picker.
+15. Copy matching group names and sizes for planning.
+16. Copy just the proposed moves without applying them.
+17. Reuse the current search as a new-group draft.
+18. Locate a similar existing group from a typed draft, including Enter on a duplicate.
+19. Jump to search or the new-name draft with Ctrl+F or Ctrl+N.
+20. Scroll filters and draft tools separately while retaining the primary action band.
+
+### Per-commit catalogue and review
+
+IDs 223–231 add missing mean, letter-pair cancellation, reversed alphabet indices, meeting buffers, interior grid points, ordinal endings, remaining suit fractions, overlapping word clues and reflected movement. Generator IDs rise 223 to 232 and selectable families 207 to 216. All nine categories grow 23 to 24 each. The cabinet keeps one family share.
+
+Each of 29 curated banks grows 32 to 34 distinct pairs (928 to 986). Five-letter words grow 53 to 55. Visual symbols, assignment names and objects, memory labels and colors each grow 36 to 38. Context and instrument pairs each grow 42 to 44, broad definitions 136 to 138, classification 32 × 32 to 34 × 34, practice attackers 18 to 20 and reflections 60 to 62. Maximum route length rises 42 to 46.
+
+Claret and parchment and Coastal iris add 16 authored presets. Rainwashed study, OLED dusk tide, Rain on copper, OLED forest dusk, Linen observatory, OLED violet glass and Researcher S01–S06 receive seven reviewed companions each. Original presets and legacy alias resolution remain intact. Reviewed count rises 584 to 668, leaving 7,924. Earlier formula-derived authored debt is separate.
+
+Reviewed the README, user guide, testing matrix, plan persistence, notebook ownership, picker and catalogue contracts. Updated the workflow and acceptance records to preserve the owner's scope and branch instructions. No build or Windows execution was performed.

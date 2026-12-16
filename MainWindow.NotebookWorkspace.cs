@@ -33,6 +33,7 @@ public partial class MainWindow
             WorkspacePicker.MenuAction(pageMenu, "New page…", () => EditNotebookPageName(false), available, "Add");
             WorkspacePicker.MenuAction(pageMenu, "New page from template…", ShowNotebookTemplates, available, "Note");
             WorkspacePicker.MenuAction(pageMenu, "Save active page as template…", SaveActiveNotebookTemplate, available, "Save");
+            WorkspacePicker.MenuAction(pageMenu, "Link reading progress…", ShowReadingLink, available, "Tasks");
             WorkspacePicker.MenuAction(pageMenu, "Writing target…", ShowNotebookWritingTarget, available, "Focus");
             WorkspacePicker.MenuAction(pageMenu, "Copy active page Markdown", CopyActiveNotebookMarkdown, available, "Copy");
             WorkspacePicker.MenuAction(pageMenu, "Duplicate active page…", DuplicateNotebookPage, available, "Add");
@@ -137,6 +138,7 @@ public partial class MainWindow
         Add("New page…", () => EditNotebookPageName(false));
         Add("New page from template…", ShowNotebookTemplates);
         Add("Save active page as template…", SaveActiveNotebookTemplate);
+        Add("Link reading progress…", ShowReadingLink);
         Add("Writing target…", ShowNotebookWritingTarget);
         Add("Copy active page Markdown", CopyActiveNotebookMarkdown);
         Add("Find and replace…", ShowNotebookReplace);

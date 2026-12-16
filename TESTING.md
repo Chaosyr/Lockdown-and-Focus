@@ -495,3 +495,11 @@ Run the repository's dotnet format verification and Tools/StyleAudit commands re
 2. Check no deadline, today with no time, past and future times, date rollover, invalid time, cancellation and local time changes. Exercise every agenda filter, inaccessible files and a different selected task. Confirm task preview requires normal confirmation, and calendar selection cannot start a sprint.
 3. Use a multi-document app with repeated titles. Verify each match mode, Ctrl+F, F5, resizing, selection after filtering, refresh after closing a document and one-per-process selection. Confirm no native attachment before explicit acceptance.
 4. Run the existing parser tests and Windows qualification separately. Check the new agenda puzzle families, all 29 curated banks, theme aliases and the 14 affected families. Record revision-specific evidence against each applicable roadmap criterion.
+
+## Journal and group review owner checks
+
+1. Open a pre-link study plan, create a reading journal and customize the chapter title and range. Verify summary, quotation, locator, vocabulary, interpretation and questions. Confirm source and counter values stay unchanged through linking, cancellation, typing and export.
+2. In split view link Notes to primary and a second page to an open-ended extra counter. Change focus between formatted and source panes. Correct and exceed the target manually, edit a deadline, restart and check task isolation. Confirm editing the plan preserves both links.
+3. Rename and duplicate a page, delete and recreate a same-label goal, open a stale plan draft, try an unreadable plan and unlink. Verify exact ID behavior and error recovery. Check keyboard-only access, compact sizing, high contrast and exit while progress is unfinished.
+4. With several selected resource groups, try case-only differences, member search, overlap and state filters, duplicate-name Enter, keyboard shortcuts, move preview, copies, reset and narrow layouts. Cancel must preserve membership. Confirm a move explicitly and compare to the preview.
+5. Verify new seeded puzzle and palette coverage, including all 34 pairs per curated bank and unchanged original Researcher swatches. Record exact revision and observed results in the acceptance ledger.

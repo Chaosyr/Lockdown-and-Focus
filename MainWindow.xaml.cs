@@ -259,6 +259,7 @@ public partial class MainWindow : Window
         QuickStepButton.Visibility = workspacePreferences.ShowNextAction && activeTask is not null && nextStep >= 0 ? Visibility.Visible : Visibility.Collapsed;
         QuickStepButton.ToolTip = nextStep >= 0 ? companion.Steps[nextStep].Text : null;
         UndoStepButton.Visibility = workspacePreferences.ShowNextAction && activeTask is not null && undoStepIndex >= 0 ? Visibility.Visible : Visibility.Collapsed;
+        RefreshReadingLink();
         RefreshBreakReturn();
         ParkThoughtButton.Visibility = workspacePreferences.ShowQuickCapture && NotebookAvailable(MainContentFrame.Content) ? Visibility.Visible : Visibility.Collapsed;
         ParkDistractionButton.Visibility = workspacePreferences.ShowQuickCapture && activeTask is not null ? Visibility.Visible : Visibility.Collapsed;
@@ -1585,6 +1586,7 @@ public partial class MainWindow : Window
                 notebookCountSource = source;
             }
             var total = notebookTotalCounts;
+            RefreshReadingLink();
             RefreshNotebookWritingTarget(source, total);
             string tooltip = $"Whole note: {total.Words:N0} words · {total.Characters:N0} characters ({total.NonWhitespaceCharacters:N0} excluding whitespace) · {total.Paragraphs:N0} paragraphs.";
             if (ActiveNotebookSource.SelectionLength > 0)

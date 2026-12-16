@@ -102,7 +102,7 @@ public partial class MainWindow
         title.TextChanged += (_, _) =>
             create.IsEnabled = list.SelectedItem is NotebookTemplate && !string.IsNullOrWhiteSpace(title.Text);
         dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading(dialog.Title, "Note",
-            "Create a new page from an exact snapshot. Reading journal fields may be completed afterwards; no reading progress is inferred."), body, actions);
+            "Create a new page from an exact snapshot. Fill in the journal after creation. Page options can link a progress counter. No reading progress is inferred."), body, actions);
         dialog.Loaded += (_, _) => search.Focus();
         Refresh();
 

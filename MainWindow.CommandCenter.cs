@@ -68,6 +68,7 @@ public partial class MainWindow
         Add("Find notebook pages", "Notes", "Search page titles or literal Markdown content", ShowNotebookPageFinder, aliases: "find text document notes search");
         Add("New page from template", "Notes", "Choose an exact Markdown template or reading journal", ShowNotebookTemplates, aliases: "essay study chapter research journal meeting");
         Add("Save active page as template", "Notes", "Keep a separate reusable snapshot for this task", SaveActiveNotebookTemplate);
+        Add("Link reading progress", "Notes", "Show a task counter on the active notebook page", ShowReadingLink, aliases: "journal chapter objective");
         Add("Notebook writing target", "Notes", "Set a whole-page word, paragraph or section target and review net change", ShowNotebookWritingTarget, aliases: "writing goal statistics count");
         Add("Add notebook note", "Notes", "Append to active page", () => CaptureThought(false));
         Add("Copy notebook Markdown", "Notes", "Copy exact active page source", CopyActiveNotebookMarkdown);

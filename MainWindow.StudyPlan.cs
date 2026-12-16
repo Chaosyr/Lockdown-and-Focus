@@ -146,7 +146,12 @@ public partial class MainWindow
                 }
                 clock = parsed;
             }
-            var updated = new StudyPlan(date.SelectedDate is DateTime day ? DateOnly.FromDateTime(day) : null, clock, draft.ToArray());
+            var updated = original with
+            {
+                Due = date.SelectedDate is DateTime day ? DateOnly.FromDateTime(day) : null,
+                Time = clock,
+                Objectives = draft.ToArray()
+            };
             try
             {
                 focusStore.SaveStudyPlan(task, original, updated);

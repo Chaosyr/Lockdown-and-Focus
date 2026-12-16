@@ -529,6 +529,8 @@
                         <TextBlock x:Name="NotebookCounts" Text="0 words · 0 chars · 0 paragraphs" TextWrapping="Wrap" Margin="0,0,0,3"
                                    FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
                                    AutomationProperties.Name="Notebook text statistics"/>
+                        <Button x:Name="ReadingLinkButton" Visibility="Collapsed" Click="ReadingLink_Click"
+                                local:WorkspaceIcons.Glyph="Tasks" HorizontalAlignment="Left" Margin="0,0,0,3" Padding="6,3"/>
                         <TextBlock x:Name="NotebookWritingTargetStatus" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,3"
                                    FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
                                    AutomationProperties.Name="Current notebook page writing target"/>
