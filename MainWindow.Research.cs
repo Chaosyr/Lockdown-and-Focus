@@ -54,15 +54,47 @@ public partial class MainWindow
         ResearchRow[] rows = Array.Empty<ResearchRow>();
         bool Current(ResearchRow row) => !closing && focusSessionId == session && activeTask?.TaskName == task &&
             retainedTabs.TryGetValue(row.Button, out var tab) && tab.Group == row.Tab.Group && ResearchNote.Key(tab) == row.Key;
-        Button? edit = null;
-        Button? export = null;
-        edit = WorkspacePicker.Action(actions, "Edit details…", "Edit", () =>
+        var edit = WorkspacePicker.ActionButton(actions, "Edit details…", "Edit");
+        var compare = WorkspacePicker.ActionButton(actions, "Compare matches…", "Search");
+        var export = WorkspacePicker.ActionButton(actions, "Bibliography…", "Save");
+        edit.Click += (_, _) =>
         {
             if (grid.SelectedItem is not ResearchRow { Key: { } key } row || !Current(row)) return;
             if (EditResearch(dialog, task, key, row, () => Current(row)) is not { } saved) return;
             notes[key] = saved;
             Refresh(row.Button);
-        });
+        };
+        (ResearchRow Row, string Reason)[] Candidates(ResearchRow target)
+        {
+            var matches = new List<(ResearchRow, string)>();
+            foreach (var button in buttons)
+            {
+                if (button == target.Button || !retainedTabs.TryGetValue(button, out var tab) || ResearchNote.Key(tab) is not string key) continue;
+                var other = new ResearchRow(button, tab, key, notes.GetValueOrDefault(key, ResearchNote.Empty));
+                string reason = SourceFields.Similarity(target.Tab.Target, tab.Target,
+                    target.Note.Source.Title.Length == 0 ? target.Resource : target.Note.Source.Title,
+                    other.Note.Source.Title.Length == 0 ? other.Resource : other.Note.Source.Title);
+                if (reason.Length > 0) matches.Add((other, reason));
+            }
+            return matches.ToArray();
+        }
+        compare.Click += (_, _) =>
+        {
+            if (grid.SelectedItem is not ResearchRow { Key: { } key } row || !Current(row)) return;
+            var matches = Candidates(row);
+            if (matches.Length == 0 || CompareSources(dialog, row, matches) is not { } choice) return;
+            try
+            {
+                if (!Current(row) || !Current(choice.Donor) || choice.Donor.Key is not string donorKey ||
+                    focusStore.LoadResearch(task).GetValueOrDefault(donorKey, ResearchNote.Empty) != choice.Donor.Note)
+                { summary.Text = "Comparison changed. Reopen Groups."; return; }
+                focusStore.SaveResearch(task, key, row.Note, choice.Draft);
+                notes[key] = choice.Draft;
+                Refresh(row.Button);
+                summary.Text = "Filled missing fields. Review the citation before export.";
+            }
+            catch (Exception error) { summary.Text = "Cannot merge. " + error.Message; }
+        };
         bool SnapshotCurrent()
         {
             if (!rows.All(Current)) return false;
@@ -73,21 +105,22 @@ public partial class MainWindow
             }
             catch (Exception) { return false; }
         }
-        export = WorkspacePicker.Action(actions, "Bibliography…", "Save", () =>
+        export.Click += (_, _) =>
         {
             if (!SnapshotCurrent()) { summary.Text = "Sources changed or unavailable. Reopen Groups."; return; }
             string text = ResearchNote.Bibliography(rows.Where(row => row.Key is not null)
                 .Select(row => KeyValuePair.Create(row.Key!, row.Note)));
             PreviewBibliography(dialog, group.SelectedItem?.ToString() ?? "", text, SnapshotCurrent);
-        });
+        };
         WorkspacePicker.Action(actions, "Done", "Check", () => dialog.DialogResult = false).IsCancel = true;
         void Select()
         {
             var row = grid.SelectedItem as ResearchRow;
-            if (edit is not null)
-                edit.IsEnabled = row?.Key is not null;
+            edit.IsEnabled = row?.Key is not null;
+            int count = row?.Key is null ? 0 : Candidates(row).Length;
+            compare.IsEnabled = count > 0;
             detail.Text = row is null ? "No selection." : row.Key is null ? "No stable identity for this tab." :
-                $"{row.Tab.Kind} · Original target · {row.Tab.Target}\nIdentical resource keys in this task share details.";
+                $"{row.Tab.Kind} · Original target · {row.Tab.Target}\n{count} possible matches across groups. Identical keys share details.";
         }
         void Refresh(Button? selected)
         {
@@ -104,8 +137,7 @@ public partial class MainWindow
             var unique = rows.Where(row => row.Key is not null).DistinctBy(row => row.Key).ToArray();
             int ready = unique.Count(row => row.Note.Reviewed);
             summary.Text = $"{rows.Length} tabs · {ready} reviewed citations · {unique.Length - ready} draft or missing entries excluded";
-            if (export is not null)
-                export.IsEnabled = ready > 0;
+            export.IsEnabled = ready > 0;
         }
         grid.SelectionChanged += (_, _) => Select();
         group.SelectionChanged += (_, _) => Refresh(null);
@@ -129,6 +161,7 @@ public partial class MainWindow
             body.Children.Add(new Label { Content = title, Target = input });
             body.Children.Add(input);
         }
+        var metadata = original.Source;
         var category = new TextBox { Text = original.Category };
         Field("Source category", category);
         var status = new ComboBox { ItemsSource = ResearchNote.States.Select(value => value == "" ? "Unspecified" : value).ToArray(),
@@ -156,6 +189,16 @@ public partial class MainWindow
         body.Children.Add(message);
         var actions = WriterActions(dialog);
         ResearchNote? saved = null;
+        var metadataActions = new WrapPanel();
+        body.Children.Add(metadataActions);
+        WorkspacePicker.Action(metadataActions, "Source, version and citation…", "Edit", () =>
+        {
+            if (SourceEditor(row, metadata, citation.Text, dialog) is not { } update) return;
+            if (metadata != update.Fields || update.Citation is not null) reviewed.IsChecked = false;
+            metadata = update.Fields;
+            if (update.Citation is string replacement) citation.Text = replacement;
+            message.Text = "Draft updated. Check the citation and save details to keep changes.";
+        });
         var copyLocator = WorkspacePicker.Action(actions, "Copy locator", "Copy", () =>
             WorkspacePicker.CopyText(locator.Text.Trim(), value => message.Text = value));
         copyLocator.IsEnabled = !string.IsNullOrWhiteSpace(locator.Text);
@@ -177,7 +220,7 @@ public partial class MainWindow
         {
             if (status.SelectedIndex >= 0 && pageChoice.SelectedIndex >= 0)
                 Save(new ResearchNote(category.Text.Trim(), ResearchNote.States[status.SelectedIndex], annotation.Text,
-                    citation.Text, reviewed.IsChecked == true, ids[pageChoice.SelectedIndex]) { Locator = locator.Text.Trim(),
+                    citation.Text, reviewed.IsChecked == true, ids[pageChoice.SelectedIndex]) { Source = metadata, Locator = locator.Text.Trim(),
                         ReadingOrder = original.Status == ResearchNote.States[status.SelectedIndex] ? original.ReadingOrder : 0 });
         });
         WorkspacePicker.Action(actions, "Remove details…", "Delete", () =>
@@ -197,7 +240,7 @@ public partial class MainWindow
     /// <param name="current">Checks the task and selected resources.</param>
     private static void PreviewBibliography(Window owner, string group, string text, Func<bool> current)
     {
-        var dialog = WriterDialog("Bibliography", group + " · Reviewed citations only, in alphabetical order.", out var body);
+        var dialog = WriterDialog("Bibliography", group + " · Reviewed entries only. Numbered IEEE lists use reference order. Other lists sort alphabetically. Check numbering before copying.", out var body);
         var preview = new TextBox { Text = text, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, MaxHeight = 300,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         System.Windows.Automation.AutomationProperties.SetName(preview, "Bibliography preview");

@@ -73,18 +73,27 @@ public partial class MainWindow
             }
             catch (Exception error) { feedback.Text = "Could not reorder. " + error.Message; }
         }
-        var next = WorkspacePicker.Action(controls, "Next", "Forward", () => Change("To read"));
-        var reading = WorkspacePicker.Action(controls, "Reading", "Note", () => Change("Reading"));
-        var reviewed = WorkspacePicker.Action(controls, "Mark reviewed", "Check", () => Change("Read"));
-        var remove = WorkspacePicker.Action(controls, "Clear reading state", "Delete", () => Change(""));
-        var up = WorkspacePicker.Action(controls, "Move up", "Previous", () => Move(-1));
-        var down = WorkspacePicker.Action(controls, "Move down", "Next", () => Move(1));
-        var resume = WorkspacePicker.Action(actions, "Resume selected", "Play", () =>
+        var next = WorkspacePicker.ActionButton(controls, "Next", "Forward");
+        var reading = WorkspacePicker.ActionButton(controls, "Reading", "Note");
+        var reviewed = WorkspacePicker.ActionButton(controls, "Mark reviewed", "Check");
+        var remove = WorkspacePicker.ActionButton(controls, "Clear reading state", "Delete");
+        var up = WorkspacePicker.ActionButton(controls, "Move up", "Previous");
+        var down = WorkspacePicker.ActionButton(controls, "Move down", "Next");
+        var resume = WorkspacePicker.ActionButton(actions, "Resume selected", "Play");
+
+        // Change and Move both refresh the whole row, including all seven controls.
+        next.Click += (_, _) => Change("To read");
+        reading.Click += (_, _) => Change("Reading");
+        reviewed.Click += (_, _) => Change("Read");
+        remove.Click += (_, _) => Change("");
+        up.Click += (_, _) => Move(-1);
+        down.Click += (_, _) => Move(1);
+        resume.Click += (_, _) =>
         {
             if (list.SelectedIndex < 0 || !Current()) { feedback.Text = "Resources changed. Reopen Groups."; return; }
             selected = rows[list.SelectedIndex].Button;
             dialog.DialogResult = true;
-        });
+        };
         WorkspacePicker.Action(actions, "Done", "Close", () => dialog.DialogResult = false).IsCancel = true;
         void Describe()
         {

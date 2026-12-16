@@ -156,6 +156,8 @@ Notebook templates provide five built-in study/writing structures and explicit t
 
 Optional notebook writing targets use the existing page statistics, with signed session change and explicit reset. Reusable checklists support editable previews, duplicate review and non-destructive merge/append. The [feature roadmap status](docs/FEATURE_ROADMAP_STATUS.md) distinguishes implemented source from owner-run validation and pending proposals.
 
+**Source review.** In Groups, open the research table to draft web citations in five formats, record edition, revision, access date and an optional local checksum, or compare possible duplicate resources. See [source review](docs/USER_GUIDE.md#draft-and-compare-sources-in-groups) for review and export steps. Read-only reports can now preview filtered excerpts before copying.
+
 **Reading queue.** Use Groups → Reading queue to prioritize retained resources, resume one tab and mark reading complete manually. The clock calendar also includes a date range and workload planner.
 
 **Research in Groups.** Choose Research table and bibliography to classify existing resources, record reading status, link a notebook page and edit private notes. Review each citation explicitly before exporting the group to a new text file. No page contents are fetched. See the user guide for identity and retention details.

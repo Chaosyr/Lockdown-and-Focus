@@ -405,7 +405,7 @@
     {
       "id": "013",
       "title": "Citation management extensions [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Extend existing MLA 9 drafting with APA, Chicago, IEEE and custom output; use retained Group metadata and a bibliography preview.",
@@ -418,8 +418,112 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+      "remaining": "Record Windows observations for 013 in the TESTING.md source review checklist.",
+      "checks": [
+        {
+          "requirement": "MLA 9 parity",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "APA draft",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Chicago draft",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "IEEE draft and ordering",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Custom tokens",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Manual missing metadata review",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Style guidance and preview",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Use retained original address",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "No invented publication data",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Explicit bibliography approval and preview",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Compatibility with older task files",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Task isolation and stale rejection",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Explicit consent and cancellation",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard and focus traversal",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Accessibility, high contrast and scaling",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Visible failures and recovery",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Independent emergency exit",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "014",
@@ -1734,7 +1838,7 @@
         }
       ],
       "sourceLocations": "MainWindow.ReadingQueue.cs, MainWindow.WriterTools.cs, ResearchNote.cs, MainWindow.Research.cs, FocusCompanion.cs",
-      "remaining": "Run reading queue checks in TESTING.md and document revision-specific results for each criterion.",
+      "remaining": "Run reading queue checks in TESTING.md and document revision-specific results for each criterion. Owner Release log showed seven CS0165 and seven CS8602 diagnostics. Verify the new two-stage button setup by rebuilding before acceptance.",
       "checks": [
         {
           "requirement": "Choose existing group resources",
@@ -1868,7 +1972,7 @@
     {
       "id": "076",
       "title": "Duplicate-source review [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Flag exact URL matches and probable duplicate titles with compare/merge preview.",
@@ -1881,13 +1985,105 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+      "remaining": "Record Windows observations for 076 in the TESTING.md source review checklist.",
+      "checks": [
+        {
+          "requirement": "Flag exact URLs",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Flag similar titles",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Compare both records",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Preview changes",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Explicit consent to fill blanks",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Preserve distinct versions",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Preserve original resource identities",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Clear approval on change",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Compatibility with older task files",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Task isolation and stale rejection",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Explicit consent and cancellation",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard and focus traversal",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Accessibility, high contrast and scaling",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Visible failures and recovery",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Independent emergency exit",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "077",
       "title": "Document/source version labels [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Attach edition, revision, access date and optional local file checksum to a group resource.",
@@ -1900,8 +2096,100 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+      "remaining": "Record Windows observations for 077 in the TESTING.md source review checklist.",
+      "checks": [
+        {
+          "requirement": "Store edition",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Store revision",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Store access date",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Optional SHA-256",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Local selection only",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "No implicit download",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Explain byte identity limit",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Never persist file path",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Compatibility with older task files",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Task isolation and stale rejection",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Explicit consent and cancellation",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard and focus traversal",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Accessibility, high contrast and scaling",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Visible failures and recovery",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Independent emergency exit",
+          "sourceObservation": "ResearchNote.cs, MainWindow.SourceReview.cs, MainWindow.Research.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "078",
@@ -2854,6 +3142,130 @@
         },
         {
           "requirement": "No task, deadline or reminder edits",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-EXCERPT-001",
+      "title": "Report excerpt preparation",
+      "status": "awaiting-windows",
+      "sourceLocations": "WorkspaceDialog.PrepareExcerpt, ReportExcerpt.Render",
+      "remaining": "Verify numbered report controls and common Windows checks.",
+      "criteria": [
+        {
+          "requirement": "Bound a report to an inclusive line range for a focused handoff",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Start from complete lines touched by the current selection",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Filter by a literal phrase without regular expression syntax",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Add neighboring context without duplicating overlapping spans",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Omit unwanted lines even inside matching context",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Distinguish case-sensitive identifiers during filtering",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Mask multiple literal values without changing the original",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Suppress blank rows in sparse logs",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep only the first occurrence of repeated visible lines",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Remove trailing whitespace from copied excerpts",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Preserve source line numbers for follow-up",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Reverse line order to inspect the newest entries first",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Format a Markdown block quotation",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Preserve indentation in a Markdown code block",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Inspect retained line and character counts before sharing",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Check the exact output in a read-only preview",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Prevent stale copies by invalidating the preview after any input change",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Explicit consent and cancellation",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard and focus traversal",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Accessibility, high contrast and scaling",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Visible failures and recovery",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Independent emergency exit",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "No implicit clipboard write",
           "result": "pending",
           "evidence": []
         }

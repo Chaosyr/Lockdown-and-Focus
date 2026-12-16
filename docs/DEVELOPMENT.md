@@ -798,6 +798,44 @@ FocusExitPrompts.cs adds IDs 295–303 for square area change, center-out readin
 
 FocusCompanion.cs adds Glacier ink and Blackberry silk across eight subdivisions each. Authored palettes increase from 1,664 to 1,680, families from 1,282 to 1,284 and appearances from 10,256 to 10,272. Seven historical companions were specified individually for each of Sandstone, Marigold morning, Cinnamon milk, Lemon chiffon, Copper enamel, Toasted almond, Papaya frost, Coral clay, Golden vellum, Pumpkin latte, Amber ceramics and Biscuit parchment. Names, original seeds and fonts stay in place. Reviewed companions increase from 1,256 to 1,340 with 7,252 remaining. Earlier formula review is separate. The minimum calculated text or accent contrast on three surfaces across 100 additions is 5.40 to 1.
 
+## Source review · 013, 076 and 077
+
+MainWindow.Research.cs and MainWindow.SourceReview.cs extend the retained task resource table. ResearchNote.cs adds optional SourceFields with empty legacy defaults. Browser MLA drafting remains available. Group sources gain five draft styles instead of a manual citation alone, an explicit review step for missing metadata, numeric IEEE ordering and an exact export preview. Dates are never inferred. The custom parser inserts field values once and rejects unknown tokens. Missing APA publication dates use n.d. Review output against the applicable style guide.
+
+The old identity deduplication in exports did not support cross-group comparisons. Similarity now detects exact HTTP(S) targets and matching normalized titles or a shared complete title prefix at least twelve characters long. Reviewers can only fill blank descriptive fields. The target and donor are checked again before writing. Existing keys, version-specific labels, approval boundaries and notebook links remain independent. No automatic tab deletion, lookup or navigation. Version labels remain available even when no URL can be drafted. Hashing reads an explicitly selected file asynchronously, rejects nonlocal drives, offline placeholders and file reparse points, and stores no file path. Confirm provider-managed paths and cancellation on Windows.
+
+The owner Release log on the previous queue revision reported seven CS0165 errors and seven CS8602 warnings. A button initializer captured Change, which could call Refresh and Describe before the compiler could establish that every button had been assigned. WorkspacePicker.ActionButton now creates controls without invoking or capturing the callback. MainWindow.ReadingQueue.cs and MainWindow.Research.cs assign every control before attaching refresh-capable handlers. No warning suppression. The earlier build failed. Rebuild evidence is pending.
+
+### UX-EXCERPT-001 · independent report controls
+
+Shared reports previously supported direct copies that could include private information and unrelated lines. WorkspaceDialog.PrepareExcerpt and ReportExcerpt.Render provide these independent options. Only an explicit copy changes the clipboard.
+
+1. Bound a report to an inclusive line range for a focused handoff.
+2. Start from complete lines touched by the current selection.
+3. Filter by a literal phrase without regular expression syntax.
+4. Add neighboring context without duplicating overlapping spans.
+5. Omit unwanted lines even inside matching context.
+6. Distinguish case-sensitive identifiers during filtering.
+7. Mask multiple literal values without changing the original.
+8. Suppress blank rows in sparse logs.
+9. Keep only the first occurrence of repeated visible lines.
+10. Remove trailing whitespace from copied excerpts.
+11. Preserve source line numbers for follow-up.
+12. Reverse line order to inspect the newest entries first.
+13. Format a Markdown block quotation.
+14. Preserve indentation in a Markdown code block.
+15. Inspect retained line and character counts before sharing.
+16. Check the exact output in a read-only preview.
+17. Prevent stale copies by invalidating the preview after any input change.
+
+### Current content totals
+
+FocusExitPrompts.cs adds IDs 304–312 for sum and gap, growing echo, sevenfold decoding, a missing label, shared cell edges, count versus mass, perfect shuffle, sorted indices and token reduction. Stable generators increase from 304 to 313, selectable families from 288 to 297 and each category from 32 to 33. Inscryption remains one family. All 30 curated banks increase from 50 to 52 pairs (1,500 to 1,560). Classification grows from 2,500 to 2,700 labels. The 50 states and capitals are complete sets. The other 48 banks reach 52 and two new 52-item banks cover standard playing cards and white piano keys. General words and clues rise from 154 to 156, five-letter words from 71 to 73, visual symbols, people, objects, memory symbols and colors each from 54 to 56, instrument and context banks each from 60 to 62. Practice tiles in InscryptionSliderBoard.cs increase from 36 to 38. Route maximum increases from 90 to 96, reflective statements from 92 to 94 and certainty invitations from 28 to 36. Typing remains last. Literal diversity and source arithmetic do not establish exhaustive semantic uniqueness or Windows sampling.
+
+FocusCompanion.cs adds Caspian reed and Burnished fig, eight individually authored appearances each. Authored palettes rise from 1,680 to 1,696, families from 1,284 to 1,286 and total appearances from 10,272 to 10,288. The historical review adds 224 individually specified companions (seven per seed), raising reviewed companions from 1,340 to 1,564 and reducing remaining legacy work from 7,252 to 7,028. Earlier formula-derived work remains separate. The six color roles were selected from hand-authored swatches for each companion. The minimum calculated contrast for text and accent against three surfaces across 240 changes was 4.59 to 1. Original seeds, fonts and saved aliases are retained.
+
+Historical families in this review include Honeyed folio, Lavender letter, Rosewater, Lilac porcelain, Blush linen, Orchid daylight, Dusty mauve, Periwinkle silk, Cherry blossom, Wisteria silk, Raspberry meringue, Amethyst dust, Peony petal, Violet porcelain, Mulberry cream, Pink quartzite, Hyacinth daylight, Heather glass, Lilac ink, Rosewater ink, Ivory manuscript, Oxford reading room, Botanical journal, Blue ink notebook, Sepia archive, Dawn library, Mathematics paper, Field notes, Letterpress, Architect's tracing paper, Marginalia, Surveyor's atlas.
+
 ## Research in existing Groups · 011 and 071
 
 Groups already opened resources. WebsiteCitation already provided website snippets. Neither stored reviewed fields on group resources. MainWindow.WriterTools.cs now opens MainWindow.Research.cs from Groups. Its read-only table and private editor use one task-local group-research-v1 dictionary through FocusCompanion.cs. ResearchNote.cs hashes descriptor identity and projects reviewed bibliography entries. No duplicate library or crawl. Closing a tab does not delete its data. Blank and transient tabs cannot identify stable sources. Task and resource checks, latest-note comparison, backup and temporary replacement guard writes. The backup is local plaintext. Review is a manual decision. No quotation extraction or citation style validation is claimed.

@@ -205,13 +205,29 @@ internal static class WorkspacePicker
         catch (Exception exception) { feedback("Could not copy: " + exception.Message); }
     }
 
-    /// <summary>Creates a consistently padded action button without hidden selection or launch behavior.</summary>
+    /// <summary>Creates an action and binds its single click handler.</summary>
+    /// <param name="panel">Host for the button.</param>
+    /// <param name="label">Visible and accessible name.</param>
+    /// <param name="icon">Workspace glyph name.</param>
+    /// <param name="action">Operation invoked by explicit activation.</param>
+    /// <returns>The newly added button.</returns>
     internal static Button Action(Panel panel, string label, string icon, Action action)
+    {
+        var button = ActionButton(panel, label, icon);
+        button.Click += (_, _) => action();
+        return button;
+    }
+
+    /// <summary>Creates a button before binding callbacks that need the complete set of controls.</summary>
+    /// <param name="panel">Host for the button.</param>
+    /// <param name="label">Visible and accessible name.</param>
+    /// <param name="icon">Workspace glyph name.</param>
+    /// <returns>A fully initialized button with no click handler.</returns>
+    internal static Button ActionButton(Panel panel, string label, string icon)
     {
         var button = new Button { Content = label, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 6, 4) };
         System.Windows.Automation.AutomationProperties.SetName(button, label);
         WorkspaceIcons.SetGlyph(button, icon);
-        button.Click += (_, _) => action();
         panel.Children.Add(button);
         return button;
     }

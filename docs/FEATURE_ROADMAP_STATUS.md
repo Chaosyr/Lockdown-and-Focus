@@ -1,6 +1,6 @@
 # Feature roadmap status
 
-The criterion ledger in [ROADMAP_ACCEPTANCE.json](ROADMAP_ACCEPTANCE.json) and [continuation rules](ROADMAP_WORKFLOW.md) govern completion. This table describes source implementation only. IDs refer to the original proposal numbering, not commit numbers. This ledger covers the Batch A and the Groups, quotation and reading queue clusters in Batch B; the remaining roadmap proposals have not been individually assessed here and are not marked completed. Owner-run compilation, seeded regression execution and Windows interaction are pending for the entries below.
+The criterion ledger in [ROADMAP_ACCEPTANCE.json](ROADMAP_ACCEPTANCE.json) and [continuation rules](ROADMAP_WORKFLOW.md) govern completion. This table describes source implementation only. IDs refer to the original proposal numbering, not commit numbers. This ledger covers the Batch A and the Groups, quotation, reading queue and source review clusters in Batch B; the remaining roadmap proposals have not been individually assessed here and are not marked completed. Owner-run compilation, seeded regression execution and Windows interaction are pending for the entries below.
 
 | ID | Proposal | Source status | Evidence and boundaries |
 | --- | --- | --- | --- |
@@ -8,6 +8,7 @@ The criterion ledger in [ROADMAP_ACCEPTANCE.json](ROADMAP_ACCEPTANCE.json) and [
 | 007 | Notebook templates | Awaiting Windows validation | Searchable built-in and task-local personal snapshots, exact Markdown preview and fresh page identity/title. Original pages and template source retained. `MainWindow.NotebookTemplates.cs`. First admitted in 69f2c4e. |
 | 011 | Research metadata in Groups | Awaiting Windows validation | Existing retained resources, optional task notes, manual review, notebook ID and reviewed plain-text export. MainWindow.Research.cs and ResearchNote.cs. |
 | 012 | Web quotation capture | Awaiting Windows validation | Browser.Quotation.cs and ResearchNote.cs. Explicit preview and guarded append. Check visibility, editing and restart. |
+| 013 | Citation extensions | Awaiting Windows validation | SourceFields.Draft and MainWindow.SourceReview.cs. Verify all formats, review gates and bibliography order. |
 | 019 | Deadlines and agenda | Awaiting Windows validation | MainWindow.LocalClock.cs and MainWindow.StudyPlan.cs. Date-only, timed or unset, five filters and explicit task preview. |
 | 021 | Multiple progress objectives | Awaiting Windows validation | StudyPlan.cs and MainWindow.StudyPlan.cs. Extra counters on three surfaces using separate versioned storage. Primary checkpoint unchanged. |
 | 025 | Reusable checklist enhancements | Awaiting Windows validation | Existing saved description plus built-in templates, editable preview, duplicate review, merge/append and confirmed replace in the private draft. No implicit completion; merge/append preserve all existing steps and marks. `FocusProgressWindow.cs`, `FocusCompanion.ApplyChecklistTemplate`. |
@@ -16,6 +17,10 @@ The criterion ledger in [ROADMAP_ACCEPTANCE.json](ROADMAP_ACCEPTANCE.json) and [
 | 071 | Group metadata table | Awaiting Windows validation | Sortable projection over 011 records, with missing and unavailable states. Check keyboard sorting and identity on Windows. |
 | 072 | Source locators | Awaiting Windows validation | MainWindow.Research.cs and Browser.Quotation.cs. Entered positions with standalone copy. Check review, export and persistence. |
 | 074 | Reading queue | Awaiting Windows validation | MainWindow.ReadingQueue.cs, ResearchNote.cs and FocusLocalStore.OrderReading. Verify manual order, persistence, explicit activation and recovery. |
+| 076 | Duplicate-source review | Awaiting Windows validation | CompareSources and SourceFields.Fill. Verify cross-group comparison, explicit fill, stale rejection and retained versions. |
+| 077 | Version labels | Awaiting Windows validation | SourceEditor and ResearchNote.Source. Verify local file consent, bytes, cancellation and legacy persistence. |
+
+074 has a reported failed Release build. The control initialization correction needs owner rebuild evidence. UX-EXCERPT-001 awaits Windows checks. No accepted items or exclusions were added.
 
 UX-RANGE-001 and the owner change making typed confirmation the final normal exit stage await Windows evidence.
 

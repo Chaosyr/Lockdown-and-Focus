@@ -146,7 +146,7 @@ internal sealed class InscryptionSliderBoard
     internal static InscryptionSliderBoard Practice(Random random)
     {
         var slots = new SliderTile?[16];
-        string[] attackers = { "Coyote", "Wolf", "Raven", "Sparrow", "Vulture", "MantisGod", "Automaton", "Adder", "Stoat_Talking", "Bullfrog", "Porcupine", "Mantis", "Cuckoo", "Elk", "Otter", "MudTurtle", "Bloodhound", "RatKing", "Cockroach", "Shieldbot", "Moose", "Skink", "ElkCub", "DireWolf", "Pronghorn", "Beaver", "Hodag", "Wolverine", "SwapBot", "Skeleton", "DireWolfCub", "Bombbot", "Alpha", "Ant", "AntFlying", "AntQueen" };
+        string[] attackers = { "Coyote", "Wolf", "Raven", "Sparrow", "Vulture", "MantisGod", "Automaton", "Adder", "Stoat_Talking", "Bullfrog", "Porcupine", "Mantis", "Cuckoo", "Elk", "Otter", "MudTurtle", "Bloodhound", "RatKing", "Cockroach", "Shieldbot", "Moose", "Skink", "ElkCub", "DireWolf", "Pronghorn", "Beaver", "Hodag", "Wolverine", "SwapBot", "Skeleton", "DireWolfCub", "Bombbot", "Alpha", "Ant", "AntFlying", "AntQueen", "SquidBell", "RingWorm" };
         for (int col = 0; col < Size; col++)
             slots[random.Next(2,4)*Size+col] = new SliderTile(attackers[random.Next(attackers.Length)]);
         for (int index = 8; index < slots.Length && slots.OfType<SliderTile>().Sum(tile => Cards[tile.Id].Attack) < Goal; index++)

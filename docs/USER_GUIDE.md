@@ -196,7 +196,7 @@ See [development guide: local storage](DEVELOPMENT.md#local-storage-and-compatib
 
 ## 7. Leaving, startup and recovery
 
-Normal exit, End session and normal close use five active-task stages. Review unfinished responsibilities, solve or skip the optional puzzle, confirm 1000%, confirm 10000%, then type the statement. The final button performs the requested action directly. Cancel remains available while typing. The review shows recorded progress, remaining steps, an optional resume note and alternatives to leaving. The declaration is selected from 92 templates, stays fixed during a dialog and avoids immediate repeats; the original wording remains available:
+Normal exit, End session and normal close use five active-task stages. Review unfinished responsibilities, solve or skip the optional puzzle, confirm 1000%, confirm 10000%, then type the statement. The final button performs the requested action directly. Cancel remains available while typing. The review shows recorded progress, remaining steps, an optional resume note and alternatives to leaving. The declaration is selected from 94 templates, stays fixed during a dialog and avoids immediate repeats; the original wording remains available:
 
 > I, {name}, confirm that I have completed my task "{task}", as well as I am able, and confirm that I am ready to exit.
 
@@ -502,8 +502,20 @@ Choose **Resume selected** to activate that tab through the usual Groups action.
 
 1. Open Groups → Research table and bibliography. Choose a group, including Ungrouped. Sort by a heading to find missing citations or group readings by status. A dash indicates an unset field.
 2. Select a resource and verify its original target below the table. Choose Edit details to enter a category, reading status, private annotation, notebook page or citation. Save explicitly. A missing page stays identified until you choose a replacement or clear the link. The link stores no notebook text.
-3. Check Reviewed for bibliography only after checking the citation yourself. Editing the text clears review. Bibliography previews reviewed entries alphabetically, once per resource key. Copy or save to a new text file. Drafts, annotations, page links and automatically collected details are excluded. Check anything you typed into the citation before sharing it.
+3. Check Reviewed for bibliography only after checking the citation yourself. Editing the text clears review. Bibliography previews reviewed entries once per resource key, alphabetically unless every entry is a numbered IEEE draft. Copy or save to a new text file. Drafts, annotations, page links and automatically collected details are excluded. Check anything you typed into the citation before sharing it.
 4. Remove details clears the saved fields for that resource throughout this task after confirmation. Group changes and display aliases keep the same fields. Configured resources match on original name and target, web tabs on exact original target. Navigating to a different page in that tab does not retarget its notes. Identical keys share details. Blank tabs and temporary application windows show Unavailable. Closing a resource leaves its notes available if the same key returns. Remove details first if you no longer want them stored. The previous version can remain in a local backup.
+
+### Draft and compare sources in Groups
+
+Open **Groups → Research table and bibliography → Edit details → Source, version and citation**. Review the original target, including query parameters that might contain private data. The source editor does not visit it.
+
+1. **Version labels (077).** Enter the title, edition, revision and access date from the source. Paste a 64-digit hexadecimal SHA-256 or use Hash local file on an explicitly chosen local copy. Verify the selected copy yourself. Matching hashes support byte comparison only. They say nothing about authorship, correctness or origin. Only the digest is kept. Keep fields only returns to the details draft. Save there to retain the changes.
+2. **Citations (013).** For a retained web address, choose MLA 9, APA, Chicago, IEEE or Custom. Enter names in the desired order and dates in the expected format. Verify missing fields, title capitalization, punctuation, access dates and numbering. Custom templates require {title} and {url}. Insert only the other listed fields, without expressions. Use draft replaces the citation inside the unsaved editor. You can correct it manually. Check Reviewed for bibliography separately, then Save and preview Bibliography. A fully numbered IEEE list sorts by reference number. Check for duplicate numbers yourself. Mixed styles sort by citation text. These are plain-text starting points. Apply final typography in the destination document. For non-web sources use manual citation text.
+3. **Possible duplicates (076).** Select a stable resource and choose Compare matches when available. Inspect both original targets, dates and versions. Exact URLs and punctuation-insensitive or overlapping titles are suggestions. Choose Keep separate to dismiss. Filling blanks requires confirmation and writes immediately. It only fills missing title, author, website or publisher on the first resource. It preserves both tabs, version details, private notes, links and citation text. Check the target citation again before export. Identical task keys already share a record and cannot be merged again.
+
+### Prepare a report excerpt
+
+In a read-only report such as Application window diagnostics, expand Line navigation, display and copying → Prepare excerpt. Use Selection lines for complete lines touched by the selection. Choose a range, search phrase, context and exclusions. Enter literal strings to mask, one per line. Blank filters are optional. Choose Preview and inspect every line before Copy preview. Masks are case-insensitive text replacements and can miss variants or partial values. Never assume the output is anonymous. Changes clear the prior preview. Closing leaves the original report unchanged.
 
 ### Compare gallery cards
 

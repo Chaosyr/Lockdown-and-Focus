@@ -302,6 +302,7 @@ internal static class WorkspaceDialog
         }
         WorkspacePicker.Action(more, "Copy selection", "Copy", () => Copy(text.SelectedText));
         WorkspacePicker.Action(more, "Copy line", "Copy", () => Copy(Line(CurrentLine())));
+        WorkspacePicker.Action(more, "Prepare excerpt…", "Edit", () => PrepareExcerpt(dialog, original, text.SelectionStart, text.SelectionLength));
         var copyMatches = WorkspacePicker.Action(more, "Copy matching lines", "Copy", () =>
         {
             var hits = matches.Select(offset => lines.BinarySearch(offset)).Select(index => index >= 0 ? index : ~index - 1).Distinct();
@@ -416,5 +417,97 @@ internal static class WorkspaceDialog
         else if (double.IsFinite(dialog.Height))
             dialog.Height = Math.Min(dialog.Height, dialog.MaxHeight);
         return dialog.ShowDialog();
+    }
+
+    /// <summary>Prepares a temporary filtered copy without changing the original report or clipboard on entry.</summary>
+    /// <param name="owner">Read-only report.</param>
+    /// <param name="original">Snapshot shown to the reader.</param>
+    /// <param name="offset">Current selection or insertion position.</param>
+    /// <param name="length">Selected character count.</param>
+    private static void PrepareExcerpt(Window owner, string original, int offset, int length)
+    {
+        var lines = original.ReplaceLineEndings("\n").Split('\n');
+        int Row(int position) => original[..position].ReplaceLineEndings("\n").Count(c => c == '\n') + 1;
+        var dialog = new Window { Title = "Prepare report excerpt", Width = 660, MinWidth = 320,
+            MaxHeight = SystemParameters.WorkArea.Height, SizeToContent = SizeToContent.Height };
+        var body = new StackPanel();
+        var footer = Actions();
+        dialog.Content = Form(Heading(dialog.Title, "Edit", "Check the complete preview before copying. Literal masking cannot guarantee removal of private information."), body, footer);
+        var note = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(note, System.Windows.Automation.AutomationLiveSetting.Polite);
+        var preview = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, MinLines = 3, MaxLines = 10,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var copy = WorkspacePicker.Action(footer, "Copy preview", "Copy", () =>
+            WorkspacePicker.CopyText(preview.Text, value => note.Text = value));
+        WorkspacePicker.Action(footer, "Close", "Close", () => dialog.DialogResult = false).IsCancel = true;
+        void Invalidate()
+        {
+            preview.Clear();
+            note.Text = "Choose Preview to check the result.";
+            copy.IsEnabled = false;
+        }
+        TextBox Field(Panel parent, string name, string value)
+        {
+            var box = new TextBox { Text = value, MinWidth = 64 };
+            parent.Children.Add(new Label { Content = name, Target = box });
+            parent.Children.Add(box);
+            box.TextChanged += (_, _) => Invalidate();
+            return box;
+        }
+        var range = new WrapPanel();
+        body.Children.Add(range);
+        var first = Field(range, "From", "1");
+        var last = Field(range, "Through", lines.Length.ToString());
+        var context = Field(range, "Surrounding lines", "0");
+        WorkspacePicker.Action(range, "Selection lines", "List", () =>
+        {
+            first.Text = Row(offset).ToString();
+            last.Text = Row(offset + Math.Max(0, length - 1)).ToString();
+        });
+        WorkspacePicker.Action(range, "Whole report", "Expand", () => { first.Text = "1"; last.Text = lines.Length.ToString(); });
+        var include = Field(body, "Keep lines containing", "");
+        var exclude = Field(body, "Always omit lines containing", "");
+        var mask = Field(body, "Mask literal text · one per line, all letter cases", "");
+        mask.AcceptsReturn = true;
+        mask.MinLines = 2;
+        mask.MaxLines = 5;
+        mask.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+        var options = new WrapPanel();
+        body.Children.Add(options);
+        CheckBox Toggle(string name)
+        {
+            var option = new CheckBox { Content = name, Margin = new Thickness(4) };
+            options.Children.Add(option);
+            option.Click += (_, _) => Invalidate();
+            return option;
+        }
+        var exact = Toggle("Case-sensitive filters");
+        var nonblank = Toggle("Omit blanks");
+        var unique = Toggle("Keep first occurrence");
+        var trim = Toggle("Trim line ends");
+        var number = Toggle("Source line numbers");
+        var reverse = Toggle("Reverse order");
+        var style = new ComboBox { ItemsSource = new[] { "Plain text", "Markdown quote", "Indented code" }, SelectedIndex = 0 };
+        body.Children.Add(new Label { Content = "Copy format", Target = style });
+        body.Children.Add(style);
+        style.SelectionChanged += (_, _) => Invalidate();
+        body.Children.Add(new Label { Content = "Exact output", Target = preview });
+        body.Children.Add(preview);
+        body.Children.Add(note);
+        WorkspacePicker.Action(footer, "Preview", "Search", () =>
+        {
+            Invalidate();
+            if (!int.TryParse(first.Text, out int start) || !int.TryParse(last.Text, out int end) ||
+                !int.TryParse(context.Text, out int nearby) || start < 1 || end < start || end > lines.Length || nearby < 0)
+            { note.Text = $"Choose lines 1 to {lines.Length} in order and nonnegative context."; return; }
+            var output = new ReportExcerpt(start, end, include.Text, exclude.Text, nearby, mask.Text,
+                exact.IsChecked == true, nonblank.IsChecked == true, unique.IsChecked == true, trim.IsChecked == true,
+                number.IsChecked == true, reverse.IsChecked == true, style.SelectedIndex).Render(lines);
+            preview.Text = output.Text;
+            note.Text = $"{output.Count} of {lines.Length} lines · {output.Text.Length} characters";
+            copy.IsEnabled = output.Text.Length > 0;
+        });
+        Invalidate();
+        Show(dialog, owner);
     }
 }
