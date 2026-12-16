@@ -2038,9 +2038,11 @@ public partial class MainWindow : Window
     {
         if (NotebookStatus is null)
             return;
-        string status = taskCheckpointError is not null ? taskCheckpointError :
-            pendingCheckpointWrite is not null ? "Saving locally…" :
-            taskCheckpointPending ? "Changes pending…" : "Notes retained locally for this task.";
+        string status = pendingCheckpointWrite is not null ? "Saving locally…" :
+            taskCheckpointError is not null ? taskCheckpointError + " Retry with Save now or copy the active text." :
+            taskCheckpointPending ? "Changes pending…" :
+            notebookAcknowledgment is { } saved && saved.Session == focusSessionId && saved.Generation == notebookEditGeneration
+                ? $"Saved locally · {saved.At:yyyy-MM-dd HH:mm:ss}" : "No save confirmed this session.";
         if (NotebookStatus.Text != status)
             NotebookStatus.Text = status;
         NotebookStatus.ToolTip = taskCheckpointError ?? "Accepted text is saved after a short typing pause. Recovery versions are stored incrementally.";
@@ -2052,7 +2054,7 @@ public partial class MainWindow : Window
     /// <summary>Copies notebook text only on explicit request.</summary>
     private void NotebookCopy_Click(object sender, RoutedEventArgs e)
     {
-        try { Clipboard.SetText(ActiveNotebookSource.Text); }
+        try { Clipboard.SetText(ActiveNotebookSource.Text); Status.Text = "Active text copied."; }
         catch (Exception exception) { Status.Text = "Could not copy notebook: " + exception.Message; }
     }
 

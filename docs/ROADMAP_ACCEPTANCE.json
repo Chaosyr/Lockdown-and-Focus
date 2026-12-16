@@ -147,7 +147,7 @@
     {
       "id": "003",
       "title": "Revision comparison [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Compare saved versions inline or side by side, with addition/deletion markers, next/previous change and explicit restore preview.",
@@ -160,8 +160,88 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "MainWindow.CheckpointReview.cs PreviewNotebookChange, NotebookDifference.Compare and MainWindow.NotebookWorkspace.cs ShowNotebookRevisions",
+      "remaining": "Verify 003 and shared requirements under Checkpoint review in TESTING.md.",
+      "checks": [
+        {
+          "requirement": "Compare only same-page saved sources",
+          "sourceObservation": "MainWindow.CheckpointReview.cs PreviewNotebookChange, NotebookDifference.Compare and MainWindow.NotebookWorkspace.cs ShowNotebookRevisions",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Show additions and deletions including newline changes",
+          "sourceObservation": "MainWindow.CheckpointReview.cs PreviewNotebookChange, NotebookDifference.Compare and MainWindow.NotebookWorkspace.cs ShowNotebookRevisions",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Navigate previous and next changes",
+          "sourceObservation": "MainWindow.CheckpointReview.cs PreviewNotebookChange, NotebookDifference.Compare and MainWindow.NotebookWorkspace.cs ShowNotebookRevisions",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Preview current to target before separate confirmation",
+          "sourceObservation": "MainWindow.CheckpointReview.cs PreviewNotebookChange, NotebookDifference.Compare and MainWindow.NotebookWorkspace.cs ShowNotebookRevisions",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Reject changed page set or session",
+          "sourceObservation": "MainWindow.CheckpointReview.cs PreviewNotebookChange, NotebookDifference.Compare and MainWindow.NotebookWorkspace.cs ShowNotebookRevisions",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Save previous text before replacing and retain recovery history",
+          "sourceObservation": "MainWindow.CheckpointReview.cs PreviewNotebookChange, NotebookDifference.Compare and MainWindow.NotebookWorkspace.cs ShowNotebookRevisions",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Compatibility with older task files",
+          "sourceObservation": "MainWindow.CheckpointReview.cs PreviewNotebookChange, NotebookDifference.Compare and MainWindow.NotebookWorkspace.cs ShowNotebookRevisions",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Task isolation and stale rejection",
+          "sourceObservation": "MainWindow.CheckpointReview.cs PreviewNotebookChange, NotebookDifference.Compare and MainWindow.NotebookWorkspace.cs ShowNotebookRevisions",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Explicit consent and cancellation",
+          "sourceObservation": "MainWindow.CheckpointReview.cs PreviewNotebookChange, NotebookDifference.Compare and MainWindow.NotebookWorkspace.cs ShowNotebookRevisions",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard and focus traversal",
+          "sourceObservation": "MainWindow.CheckpointReview.cs PreviewNotebookChange, NotebookDifference.Compare and MainWindow.NotebookWorkspace.cs ShowNotebookRevisions",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Accessibility, high contrast and scaling",
+          "sourceObservation": "MainWindow.CheckpointReview.cs PreviewNotebookChange, NotebookDifference.Compare and MainWindow.NotebookWorkspace.cs ShowNotebookRevisions",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Visible failures and recovery",
+          "sourceObservation": "MainWindow.CheckpointReview.cs PreviewNotebookChange, NotebookDifference.Compare and MainWindow.NotebookWorkspace.cs ShowNotebookRevisions",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Independent emergency exit",
+          "sourceObservation": "MainWindow.CheckpointReview.cs PreviewNotebookChange, NotebookDifference.Compare and MainWindow.NotebookWorkspace.cs ShowNotebookRevisions",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "004",
@@ -1316,7 +1396,7 @@
     {
       "id": "048",
       "title": "Notebook save-state indicator [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Show pending, saving, saved timestamp and failure states with retry/copy options and accessible text.",
@@ -1329,8 +1409,94 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "MainWindow.NotebookSaving.cs AcceptCheckpointResult, MainWindow.xaml.cs UpdateNotebookStatus and NotebookStatus",
+      "remaining": "Verify 048 and shared requirements under Checkpoint review in TESTING.md.",
+      "checks": [
+        {
+          "requirement": "Show pending and saving states",
+          "sourceObservation": "MainWindow.NotebookSaving.cs AcceptCheckpointResult, MainWindow.xaml.cs UpdateNotebookStatus and NotebookStatus",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Display local timestamp only after matching acknowledgment",
+          "sourceObservation": "MainWindow.NotebookSaving.cs AcceptCheckpointResult, MainWindow.xaml.cs UpdateNotebookStatus and NotebookStatus",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Reject late generations, changed pages and other sessions",
+          "sourceObservation": "MainWindow.NotebookSaving.cs AcceptCheckpointResult, MainWindow.xaml.cs UpdateNotebookStatus and NotebookStatus",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Expose failure through live status",
+          "sourceObservation": "MainWindow.NotebookSaving.cs AcceptCheckpointResult, MainWindow.xaml.cs UpdateNotebookStatus and NotebookStatus",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Retry explicitly with Save now",
+          "sourceObservation": "MainWindow.NotebookSaving.cs AcceptCheckpointResult, MainWindow.xaml.cs UpdateNotebookStatus and NotebookStatus",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Copy active text on demand",
+          "sourceObservation": "MainWindow.NotebookSaving.cs AcceptCheckpointResult, MainWindow.xaml.cs UpdateNotebookStatus and NotebookStatus",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep normal and emergency exit available on failure",
+          "sourceObservation": "MainWindow.NotebookSaving.cs AcceptCheckpointResult, MainWindow.xaml.cs UpdateNotebookStatus and NotebookStatus",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Compatibility with older task files",
+          "sourceObservation": "MainWindow.NotebookSaving.cs AcceptCheckpointResult, MainWindow.xaml.cs UpdateNotebookStatus and NotebookStatus",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Task isolation and stale rejection",
+          "sourceObservation": "MainWindow.NotebookSaving.cs AcceptCheckpointResult, MainWindow.xaml.cs UpdateNotebookStatus and NotebookStatus",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Explicit consent and cancellation",
+          "sourceObservation": "MainWindow.NotebookSaving.cs AcceptCheckpointResult, MainWindow.xaml.cs UpdateNotebookStatus and NotebookStatus",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard and focus traversal",
+          "sourceObservation": "MainWindow.NotebookSaving.cs AcceptCheckpointResult, MainWindow.xaml.cs UpdateNotebookStatus and NotebookStatus",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Accessibility, high contrast and scaling",
+          "sourceObservation": "MainWindow.NotebookSaving.cs AcceptCheckpointResult, MainWindow.xaml.cs UpdateNotebookStatus and NotebookStatus",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Visible failures and recovery",
+          "sourceObservation": "MainWindow.NotebookSaving.cs AcceptCheckpointResult, MainWindow.xaml.cs UpdateNotebookStatus and NotebookStatus",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Independent emergency exit",
+          "sourceObservation": "MainWindow.NotebookSaving.cs AcceptCheckpointResult, MainWindow.xaml.cs UpdateNotebookStatus and NotebookStatus",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "049",
@@ -2684,7 +2850,7 @@
     {
       "id": "088",
       "title": "Checkpoint integrity report [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Show last saved revision, recoverable versions, schema version and storage issues in a concise local panel.",
@@ -2697,8 +2863,94 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "FocusLocalStore.InspectCheckpoint and MainWindow.CheckpointReview.cs InspectNotebookCheckpoint",
+      "remaining": "Verify 088 and shared requirements under Checkpoint review in TESTING.md.",
+      "checks": [
+        {
+          "requirement": "Read actual checkpoint and linked batches",
+          "sourceObservation": "FocusLocalStore.InspectCheckpoint and MainWindow.CheckpointReview.cs InspectNotebookCheckpoint",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Show modification time and newest retained revision",
+          "sourceObservation": "FocusLocalStore.InspectCheckpoint and MainWindow.CheckpointReview.cs InspectNotebookCheckpoint",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Count readable versions",
+          "sourceObservation": "FocusLocalStore.InspectCheckpoint and MainWindow.CheckpointReview.cs InspectNotebookCheckpoint",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Identify unversioned storage format",
+          "sourceObservation": "FocusLocalStore.InspectCheckpoint and MainWindow.CheckpointReview.cs InspectNotebookCheckpoint",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Warn on unrecognized version, missing or corrupt records",
+          "sourceObservation": "FocusLocalStore.InspectCheckpoint and MainWindow.CheckpointReview.cs InspectNotebookCheckpoint",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep inspection read-only",
+          "sourceObservation": "FocusLocalStore.InspectCheckpoint and MainWindow.CheckpointReview.cs InspectNotebookCheckpoint",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Offer explicit report copy and current-page backup without repair claims",
+          "sourceObservation": "FocusLocalStore.InspectCheckpoint and MainWindow.CheckpointReview.cs InspectNotebookCheckpoint",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Compatibility with older task files",
+          "sourceObservation": "FocusLocalStore.InspectCheckpoint and MainWindow.CheckpointReview.cs InspectNotebookCheckpoint",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Task isolation and stale rejection",
+          "sourceObservation": "FocusLocalStore.InspectCheckpoint and MainWindow.CheckpointReview.cs InspectNotebookCheckpoint",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Explicit consent and cancellation",
+          "sourceObservation": "FocusLocalStore.InspectCheckpoint and MainWindow.CheckpointReview.cs InspectNotebookCheckpoint",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard and focus traversal",
+          "sourceObservation": "FocusLocalStore.InspectCheckpoint and MainWindow.CheckpointReview.cs InspectNotebookCheckpoint",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Accessibility, high contrast and scaling",
+          "sourceObservation": "FocusLocalStore.InspectCheckpoint and MainWindow.CheckpointReview.cs InspectNotebookCheckpoint",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Visible failures and recovery",
+          "sourceObservation": "FocusLocalStore.InspectCheckpoint and MainWindow.CheckpointReview.cs InspectNotebookCheckpoint",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Independent emergency exit",
+          "sourceObservation": "FocusLocalStore.InspectCheckpoint and MainWindow.CheckpointReview.cs InspectNotebookCheckpoint",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "089",
@@ -3878,6 +4130,209 @@
         },
         {
           "requirement": "Reset the filters, title query and ordering together.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Compatibility with older task files",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task isolation and stale rejection",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Explicit consent and cancellation",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard and focus traversal",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Accessibility, high contrast and scaling",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Visible failures and recovery",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Independent emergency exit",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-GLYPH-001",
+      "title": "Character discovery and exact representations",
+      "status": "awaiting-windows",
+      "sourceLocations": "MainWindow.SystemStatus.cs ShowEmojiPicker and UnicodeCharacterCatalog.cs",
+      "remaining": "Verify each command, filters, exact sequences and constrained layouts in TESTING.md.",
+      "criteria": [
+        {
+          "requirement": "Pin a frequently used sequence for the workspace without adding it to recent use.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Browse Pinned independently of the 24 recent entries and remove obsolete pins.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Narrow broad categories to a catalogue subgroup.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Find single Unicode scalars for fields that require one.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Locate joined sequences to investigate renderer differences.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Find skin-tone sequences without typing a modifier.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Identify explicit emoji presentation selectors.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Find paired regional indicators for flag text.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Restrict results to ASCII for plain-text destinations.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Match the exact name or literal value instead of token fragments.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Sort the current result set by localized name.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Jump to the first or last results page without stepping through intermediate pages.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Reset all filters and return focus to search without losing pins or recent use.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Copy a descriptive name for text alternatives.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Copy all U+ code points in original order for issue reports.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Copy HTML numeric references for markup.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Copy UTF-16 C# escapes for string literals.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Copy UTF-8 hex for encoding comparisons.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Inspect byte length, UTF-16 length and per-scalar categories without using the clipboard.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Compatibility with older task files",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task isolation and stale rejection",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Explicit consent and cancellation",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard and focus traversal",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Accessibility, high contrast and scaling",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Visible failures and recovery",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Independent emergency exit",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-MANUSCRIPT-001",
+      "title": "Abandoned manuscript, courtesy of the Writer",
+      "status": "awaiting-windows",
+      "sourceLocations": "FocusCompanion.cs AuthoredPalettes and Tests/Program.cs manuscript",
+      "remaining": "Verify UX-MANUSCRIPT-001 and shared checks in TESTING.md.",
+      "criteria": [
+        {
+          "requirement": "Preserve all six roles except the two documented phase corrections",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Ensure eight distinct actual subphases and at least 4.5 to 1 for each foreground/surface pair",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Preview, cancel, save and reload with existing identities and aliases intact",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Preserve optional typography and Researcher mapping",
           "result": "pending",
           "evidence": []
         },

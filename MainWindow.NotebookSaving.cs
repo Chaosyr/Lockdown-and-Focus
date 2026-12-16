@@ -10,6 +10,8 @@ public partial class MainWindow
         NotebookPage[] PreviousPages, NotebookPage[] Pages, bool ClearRevisions);
 
     private sealed record CheckpointResult(CheckpointSnapshot Snapshot, NotebookRevision[] Revisions, string? Error, string? Warning, TimeSpan Duration);
+    /// <summary>Only the originating session and exact generation may display this acknowledgment.</summary>
+    private (Guid Session, long Generation, DateTimeOffset At)? notebookAcknowledgment;
     private Task<CheckpointResult>? pendingCheckpointWrite;
 
     /// <summary>Marks an accepted edit and schedules one debounced write.</summary>
@@ -17,6 +19,7 @@ public partial class MainWindow
     {
         notebookEditGeneration++;
         taskCheckpointPending = true;
+        UpdateNotebookStatus();
         notebookSaveTimer.Stop();
         notebookSaveTimer.Start();
     }
@@ -97,7 +100,11 @@ public partial class MainWindow
         {
             lastSavedNotebookPages = result.Snapshot.Pages;
             notebookRevisions = result.Revisions;
-            taskCheckpointPending = notebookEditGeneration != result.Snapshot.Generation;
+            taskCheckpointPending = notebookEditGeneration != result.Snapshot.Generation ||
+                !result.Snapshot.Pages.SequenceEqual(NotebookWorkspace.Pages(companion)) ||
+                result.Snapshot.Content.Parked != companion.Parked;
+            if (!taskCheckpointPending)
+                notebookAcknowledgment = (focusSessionId, notebookEditGeneration, DateTimeOffset.Now);
             if (taskCheckpointError is not null)
                 Status.Text = "Task checkpoint saved locally.";
             taskCheckpointError = null;

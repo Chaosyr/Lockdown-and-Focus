@@ -4,6 +4,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 
 | Source | Window or subclass | Form or factory | Modal route | Menu or popup | Native | Browser request |
 | --- | --- | --- | --- | --- | --- | --- |
+| MainWindow.CheckpointReview.cs | 31 | ShowReport | 17, 78 | – | – | – |
 | ApplicationCatalogWindow.cs | 8 | – | – | – | – | – |
 | Apps.xaml.cs | – | – | 356, 425, 473, 954, 1062 | – | – | – |
 | Browser.AdBlocking.cs | 180 | – | 248 | – | 214 | – |

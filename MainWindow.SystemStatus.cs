@@ -14,6 +14,8 @@ public partial class MainWindow
     private bool systemStatusReading;
     private long nextSystemStatusRead;
     private DateTimeOffset? systemSampleTime;
+    /// <summary>Explicit character pins live only until the workspace closes, separately from recent use.</summary>
+    private readonly HashSet<string> pinnedCharacters = new(StringComparer.Ordinal);
     private readonly List<string> recentCharacters = new();
 
     /// <summary>Updates local status at a bounded cadence without blocking the session clock or polling the network externally.</summary>
@@ -238,7 +240,7 @@ public partial class MainWindow
         var search = WorkspacePicker.Search(header, "Search by name or character", list);
         var navigation = new WrapPanel();
         header.Children.Add(navigation);
-        var categories = new ComboBox { ItemsSource = new[] { "All", "Recent", "Emoji", "Kaomoji", "Symbols" },
+        var categories = new ComboBox { ItemsSource = new[] { "All", "Recent", "Pinned", "Emoji", "Kaomoji", "Symbols" },
             SelectedIndex = 0, MinWidth = 110, VerticalAlignment = VerticalAlignment.Center };
         System.Windows.Automation.AutomationProperties.SetName(categories, "Character category");
         navigation.Children.Add(categories);
@@ -252,7 +254,32 @@ public partial class MainWindow
         navigation.Children.Add(count);
         var options = new WrapPanel();
         options.Children.Add(WorkspaceDialog.RememberSize(dialog, "characters"));
-        header.Children.Add(new Expander { Header = "Options and recent history", Content = options });
+        var sequence = new ComboBox { ItemsSource = new[] { "All sequences", "Single scalar", "Joined with ZWJ",
+            "Skin tone", "Emoji selector", "Regional pairs", "ASCII only" }, SelectedIndex = 0 };
+        var subgroup = new ComboBox { ItemsSource = new[] { "All subgroups" }.Concat(entries.Select(row => row.Subgroup)
+            .Where(label => label.Length > 0).Distinct().OrderBy(label => label)).ToArray(), SelectedIndex = 0, MaxWidth = 210 };
+        System.Windows.Automation.AutomationProperties.SetName(sequence, "Unicode sequence filter");
+        System.Windows.Automation.AutomationProperties.SetName(subgroup, "Character subgroup");
+        options.Children.Add(sequence);
+        options.Children.Add(subgroup);
+        var alphabetical = new CheckBox { Content = "Sort by name", Margin = new Thickness(6) };
+        var exact = new CheckBox { Content = "Exact name or value", Margin = new Thickness(6) };
+        options.Children.Add(alphabetical);
+        options.Children.Add(exact);
+        var first = WorkspacePicker.Action(options, "First page", "Back", () => { page = 0; refreshResults(); });
+        var last = WorkspacePicker.Action(options, "Last page", "Forward", () => { page = int.MaxValue; refreshResults(); });
+        WorkspacePicker.Action(navigation, "Reset", "Undo", () =>
+        {
+            sequence.SelectedIndex = subgroup.SelectedIndex = categories.SelectedIndex = 0;
+            exact.IsChecked = alphabetical.IsChecked = false;
+            search.Clear();
+            page = 0;
+            refreshResults();
+            search.Focus();
+        });
+        options.Children.Add(new TextBlock { Text = "Right-click or Shift+F10 to pin or copy a format. Pins last until the workspace closes.",
+            TextWrapping = TextWrapping.Wrap, MaxWidth = 280 });
+        header.Children.Add(new Expander { Header = "Filters, sorting and recent history", Content = options });
         if (catalogueWarning is not null)
             header.Children.Add(new TextBlock { Text = catalogueWarning, TextWrapping = TextWrapping.Wrap });
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
@@ -300,7 +327,7 @@ public partial class MainWindow
         {
             primary.IsEnabled = list.SelectedItem is CharacterChoice;
             if (copy is not null) copy.IsEnabled = primary.IsEnabled;
-            selection.Text = list.SelectedItem is CharacterChoice item ? item.Label : "Select a character.";
+            selection.Text = list.SelectedItem is CharacterChoice item ? item.Label + (pinnedCharacters.Contains(item.Value) ? " · Pinned" : "") : "Select a character.";
         }
         void Filter()
         {
@@ -309,13 +336,20 @@ public partial class MainWindow
             bool recent = group == "Recent";
             var source = recent ? recentCharacters.Where(lookup.ContainsKey).Select(value => lookup[value]) : entries.AsEnumerable();
             string[] terms = search.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            var matches = source.Where(item => (recent || group == "All" || group == item.Group) &&
-                (terms.Length == 0 || terms.All(term => searchIndex[item.Value].Contains(term, StringComparison.OrdinalIgnoreCase)))).ToArray();
+            var query = source.Where(item => (recent || group == "All" || group == item.Group ||
+                (group == "Pinned" && pinnedCharacters.Contains(item.Value))) &&
+                (subgroup.SelectedIndex == 0 || item.Subgroup == subgroup.SelectedItem as string) &&
+                UnicodeCharacterCatalog.MatchesSequence(item.Value, sequence.SelectedIndex) &&
+                (terms.Length == 0 || (exact.IsChecked == true
+                    ? item.Value == search.Text || item.Name.Equals(search.Text.Trim(), StringComparison.OrdinalIgnoreCase)
+                    : terms.All(term => searchIndex[item.Value].Contains(term, StringComparison.OrdinalIgnoreCase)))));
+            if (alphabetical.IsChecked == true) query = query.OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase);
+            var matches = query.ToArray();
             page = Math.Clamp(page, 0, Math.Max(0, (matches.Length - 1) / pageSize));
             int start = page * pageSize;
             var visible = matches.Skip(start).Take(pageSize).ToArray();
-            previous.IsEnabled = page > 0;
-            next.IsEnabled = start + visible.Length < matches.Length;
+            first.IsEnabled = previous.IsEnabled = page > 0;
+            last.IsEnabled = next.IsEnabled = start + visible.Length < matches.Length;
             list.ItemsSource = visible;
             list.SelectedItem = old is not null && visible.Contains(old) ? old : null;
             if (visible.Length > 0) list.ScrollIntoView(list.SelectedItem ?? visible[0]);
@@ -331,6 +365,13 @@ public partial class MainWindow
             navigation.Margin = new Thickness(0, 0, 0, compact ? 0 : WorkspaceDialog.SmallGap);
         };
         refreshResults = Filter;
+        sequence.SelectionChanged += (_, _) => { page = 0; Filter(); };
+        subgroup.SelectionChanged += (_, _) => { page = 0; Filter(); };
+        foreach (var toggle in new[] { exact, alphabetical })
+        {
+            toggle.Checked += (_, _) => { page = 0; Filter(); };
+            toggle.Unchecked += (_, _) => { page = 0; Filter(); };
+        }
         categories.SelectionChanged += (_, _) => { page = 0; Filter(); };
         search.TextChanged += (_, _) => { page = 0; Filter(); };
         list.SelectionChanged += (_, _) => UpdateSelection();
@@ -342,6 +383,23 @@ public partial class MainWindow
         {
             WorkspacePicker.MenuButton(menu, primary);
             if (copy is not null) WorkspacePicker.MenuButton(menu, copy);
+            if (list.SelectedItem is not CharacterChoice row) return;
+            WorkspacePicker.MenuAction(menu, pinnedCharacters.Contains(row.Value) ? "Unpin" : "Pin for this workspace", () =>
+            {
+                bool added = pinnedCharacters.Add(row.Value);
+                if (!added) pinnedCharacters.Remove(row.Value);
+                Filter();
+                feedback.Text = (added ? "Pinned " : "Unpinned ") + row.Name;
+            }, glyph: "Note");
+            var formats = WorkspacePicker.MenuGroup(menu, "Copy as", "Copy");
+            void AddFormat(string label, string value) => WorkspacePicker.MenuAction(formats, label,
+                () => WorkspacePicker.CopyText(value, message => feedback.Text = message), glyph: "Copy");
+            AddFormat("Name", row.Name);
+            foreach (var format in UnicodeCharacterCatalog.Representations(row.Value))
+                AddFormat(format.Label, format.Text);
+            WorkspacePicker.MenuAction(menu, "Inspect sequence…", () => WorkspaceDialog.ShowReport(dialog, row.Name,
+                $"{row.Group} · {row.Subgroup}\n{row.Value}\n{row.Value.Length} UTF-16 units · {Encoding.UTF8.GetByteCount(row.Value)} UTF-8 bytes\n" +
+                string.Join("\n", row.Value.EnumerateRunes().Select(r => $"U+{r.Value:X4} · {Rune.GetUnicodeCategory(r)}"))), glyph: "Info");
         });
         dialog.Content = root;
         dialog.Loaded += (_, _) => search.Focus();

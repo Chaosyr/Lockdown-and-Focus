@@ -2,6 +2,61 @@
 
 [README](../README.md) · [User guide](USER_GUIDE.md) · [Architecture](../APPLICATION_PRESENTATION.md) · [Testing](../TESTING.md) · [Project instructions](../AGENTS.md)
 
+## Checkpoint review · Batch C
+
+003 builds on the task-wide recovery list. NotebookDifference aligns exact lines in forward order. Repeated lines can yield nonminimal groups. MainWindow.CheckpointReview compares one page ID at a time. MainWindow.NotebookWorkspace rechecks the captured session and page set before the existing save-before-replace path. Comparison is synchronous and holds both snapshots in memory. Profile large drafts on Windows.
+
+048 retains one autosave writer. MainWindow.NotebookSaving checks session, generation, pages and parked text. MainWindow.xaml.cs uses acknowledgment time, independent of disk modification time. 088 uses an isolated store under the existing checkpoint lock, reads the file and referenced history, and reports unversioned storage honestly. Inspecting a large journal may queue a save. No schema migration, orphan deletion or implicit repair. 095 remains separate.
+
+### UX-GLYPH-001 · unrelated character tools
+
+MainWindow.SystemStatus.cs and UnicodeCharacterCatalog.cs extend a paginated picker whose earlier Recent list mixed casual copies with frequent choices. The old selection already displayed scalar codes. Filters stay collapsed, row actions use Shift+F10, and the normal insertion route still passes the entire value unchanged. Acceptance requires each result below and the shared checks in TESTING.md.
+
+1. Pin a frequently used sequence for the workspace without adding it to recent use.
+2. Browse Pinned independently of the 24 recent entries and remove obsolete pins.
+3. Narrow broad categories to a catalogue subgroup.
+4. Find single Unicode scalars for fields that require one.
+5. Locate joined sequences to investigate renderer differences.
+6. Find skin-tone sequences without typing a modifier.
+7. Identify explicit emoji presentation selectors.
+8. Find paired regional indicators for flag text.
+9. Restrict results to ASCII for plain-text destinations.
+10. Match the exact name or literal value instead of token fragments.
+11. Sort the current result set by localized name.
+12. Jump to the first or last results page without stepping through intermediate pages.
+13. Reset all filters and return focus to search without losing pins or recent use.
+14. Copy a descriptive name for text alternatives.
+15. Copy all U+ code points in original order for issue reports.
+16. Copy HTML numeric references for markup.
+17. Copy UTF-16 C# escapes for string literals.
+18. Copy UTF-8 hex for encoding comparisons.
+19. Inspect byte length, UTF-16 length and per-scalar categories without using the clipboard.
+
+### Checkpoint catalogue and historical ledger
+
+FocusExitPrompts.cs appends IDs 349–357 in category order. Crate fees rounds up, Odd letter stencil finds singleton letters, Progressive shift undoes changing offsets, Lost ticket excludes the last ticket, Crease punches reflects off-fold holes, Paper quires converts bundles, Matched suit pairs counts unordered pairs, Remainder gap combines two residues and Stone clearance removes remainders before groups. IDs 349 → 358, selectable 333 → 342, each category 37 → 38. Slider IDs and independent skip remain unchanged.
+
+Each of 26 literal banks and the grammar, degree, prefix and tense banks grows 60 → 62. Classification grows 60 → 62 groups, 3,564 → 3,800 distinct entries. September and October join the date sets. All 56 formerly expandable categories gain two entries. Complete states, capitals, cards and white keys remain 50/50/52/52. Five-letter words 81 → 83, visual symbols, assignments, memory symbols and colours 64 → 66 each, longer word/clue pairs 164 → 166, contextual and instrument pairs 70 → 72 each. Comparative subjects and names, pronoun names and objects 12 → 14 each. Route maximum 120 → 126. Practice cards 46 → 48 with Squirrel and Rabbit in InscryptionSliderBoard.cs. Declarations 102 → 104, invitations 52 → 60. The prior invitation assertion still expected 8/10 per branch. It now requires 14/16 with more samples. The declaration formatter now quotes titles once even in templates without quotation marks, preserving the original wording. Typed confirmation remains last.
+
+FocusCompanion.cs adds eight appearances each for Plum marquetry and Porcelain lagoon. In addition to those 16, Abandoned manuscript contributes eight Writer-designed appearances. Authored 1,760 → 1,784, families 1,294 → 1,297, total 10,352 → 10,376, each phase 2,588 → 2,594. The twelve historical seeds retain their names, fonts, colours and saved aliases. Each receives seven reviewed companions. Reviewed 1,900 → 1,984, automatic debt 6,692 → 6,608. Earlier formula-derived authored debt remains separate. The minimum of 648 new foreground/surface comparisons is 4.68 to 1.
+
+UX-MANUSCRIPT-001 credits the Writer. All 48 supplied roles passed contrast, but the original deep night fell in soft night and late dusk fell in dark. Only their backgrounds change, #251B14 → #231912 and #503A2B → #5C4534. Their luminances are now 0.010963 and 0.067795. Check the exact role order, all phase filters, typography fallback and saved identity after restart.
+
+| Historical family | Replacements in ReviewedThemeCompanions |
+| --- | --- |
+| Muted cornflower | soft daylight, brilliant daylight, deep night, soft night, early dawn, late dusk, early dusk |
+| Atlantic dusk | soft daylight, brilliant daylight, deep night, soft night, early dawn, late dawn, early dusk |
+| Clouded topaz | soft daylight, brilliant daylight, deep night, soft night, early dawn, late dusk, early dusk |
+| Fjord shadow | soft daylight, brilliant daylight, deep night, soft night, early dawn, late dawn, early dusk |
+| Frosted denim | soft daylight, brilliant daylight, deep night, soft night, early dawn, late dusk, early dusk |
+| Cedar smoke | soft daylight, brilliant daylight, deep night, soft night, early dawn, late dawn, early dusk |
+| Muted honey | soft daylight, brilliant daylight, deep night, soft night, early dawn, late dusk, early dusk |
+| Mulberry mist | soft daylight, brilliant daylight, deep night, soft night, early dawn, late dawn, late dusk |
+| Lavender dusk haze | soft daylight, brilliant daylight, deep night, soft night, early dawn, late dawn, late dusk |
+| Rosewood fog | soft daylight, brilliant daylight, deep night, soft night, early dawn, late dawn, late dusk |
+| Dusty lavender | soft daylight, brilliant daylight, deep night, soft night, late dawn, late dusk, early dusk |
+| Rose quartz smoke | soft daylight, brilliant daylight, deep night, soft night, late dawn, late dusk, early dusk |
+
 ## Source organization
 
 The project uses C#, WPF and WebView2. The app is a voluntary task-oriented focus workspace, not a security boundary. Keep UI presentation independent of session state, native hosting independent of progress, and recovery independent of storage success.

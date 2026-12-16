@@ -81,6 +81,7 @@ public partial class MainWindow
         writingBack.Clear();
         writingForward.Clear();
         notebookPageId = Guid.Empty;
+        notebookAcknowledgment = null;
         notebookEditGeneration = 0;
         previewSource = null;
         previewTypography = null;
@@ -171,6 +172,7 @@ public partial class MainWindow
         Add("Backup all notebook pages…", ExportNotebookBackup);
         Add("Import notebook backup…", ImportNotebookBackup);
         Add("Revision history…", ShowNotebookRevisions);
+        Add("Inspect checkpoint…", InspectNotebookCheckpoint);
         void ResetDimensions()
         {
             PersistNotebookLayout(new NotebookLayoutPreferences(SyncScroll: notebookLayout.SyncScroll) { DockLeft = notebookLayout.DockLeft, SideBySide = notebookLayout.SideBySide });
@@ -306,6 +308,7 @@ public partial class MainWindow
         if (taskCheckpointPending)
             SaveTaskCheckpoint();
         Guid captured = focusSessionId;
+        var baseline = NotebookWorkspace.Pages(companion);
         var dialog = new Window { Title = "Notebook revision history", Width = 780, Height = 580, MinWidth = 360, MinHeight = 340 };
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var heading = WorkspaceDialog.Heading("Notebook revision history", "History",
@@ -333,17 +336,24 @@ public partial class MainWindow
                 WorkspacePicker.CopyText(item.Page.Text, message => feedback.Text = message);
         });
         copyRevision.IsEnabled = false;
+        var compare = WorkspacePicker.Action(actions, "Compare…", "History", () =>
+        {
+            if (list.SelectedItem is NotebookRevision selected)
+                PreviewNotebookChange(dialog, selected, baseline, false);
+        });
+        compare.IsEnabled = false;
         NotebookRevision? chosen = null;
         bool clearAll = false;
         list.SelectionChanged += (_, _) =>
         {
             var item = list.SelectedItem as NotebookRevision;
             preview.Text = item?.Page.Text ?? "";
-            restore.IsEnabled = copyRevision.IsEnabled = item is not null;
+            compare.IsEnabled = restore.IsEnabled = copyRevision.IsEnabled = item is not null;
         };
         restore.Click += (_, _) =>
         {
-            if (list.SelectedItem is NotebookRevision item && FocusDialog.Confirm(dialog, "Restore this page version? Current saved content is retained as a recovery version.", "Restore notebook page"))
+            if (list.SelectedItem is NotebookRevision item && PreviewNotebookChange(dialog, item, baseline, true) &&
+                FocusDialog.Confirm(dialog, "Restore the previewed page? The previous saved page stays in recovery history.", "Restore notebook page"))
             {
                 chosen = item;
                 dialog.DialogResult = true;
@@ -370,6 +380,11 @@ public partial class MainWindow
         dialog.Content = root;
         if (WorkspaceDialog.Show(dialog, this) != true || closing || activeTask is null || captured != focusSessionId)
             return;
+        if (!baseline.SequenceEqual(NotebookWorkspace.Pages(companion)))
+        {
+            Status.Text = "Pages changed. Reopen revision history to review the new text.";
+            return;
+        }
         SaveTaskCheckpoint();
         if (taskCheckpointPending)
             return;
