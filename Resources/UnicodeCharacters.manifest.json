@@ -1,0 +1,16 @@
+{
+  "unicode_version": "18.0",
+  "source_git_blobs": {
+    "emoji-test.txt": "1ab3cf0cbee9a14a1dfd587b1bfc87e65d5765a7",
+    "UnicodeData.txt": "ebccf021c4fcf31c2ecbb9bd7da3f5eb7ed44851",
+    "LICENSE": "d7e7973c2fd6f2586a8999a69dc21e39af26be0f"
+  },
+  "rows": 12498,
+  "counts": {
+    "Emoji / fully-qualified": 3963,
+    "Emoji / component": 9,
+    "Symbols / assigned": 8418,
+    "Kaomoji / curated": 108
+  },
+  "catalogue_sha256": "ff99a7f2f930f3836ddbd6f974be1180a0b4c91585835b6f047240a7776a229f"
+}

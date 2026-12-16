@@ -3270,6 +3270,209 @@
           "evidence": []
         }
       ]
+    },
+    {
+      "id": "UX-DIALOG-001",
+      "title": "Responsive dialogs and offline character selection",
+      "status": "awaiting-windows",
+      "sourceLocations": "WorkspaceDialog.cs, MainWindow.SystemStatus.cs, UnicodeCharacterCatalog.cs, Resources, docs/POPUP_AUDIT.md",
+      "remaining": "Record Windows observations against TESTING.md and docs/POPUP_AUDIT.md.",
+      "criteria": [
+        {
+          "requirement": "Content-aware dimensions within monitor bounds",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Pinned actions and scrollable body",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Responsive wrapping without losing drafts",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Optional independent dimensions until restart",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Palette and spacing",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Review every popup route",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Offline verified catalogue and fallback",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Exact copy and insertion with stale rejection",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Page boundaries, alias and code point search, recent history",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Legacy compatibility and task isolation",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard traversal, accessibility and high contrast",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "DPI and workspace zoom",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Visible failures, explicit consent and cancellation",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Independent recovery and typed exit last",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-LINES-001",
+      "title": "Local report line inspection",
+      "status": "awaiting-windows",
+      "sourceLocations": "WorkspaceDialog.ShowReport",
+      "remaining": "Record Windows observations against TESTING.md and docs/POPUP_AUDIT.md.",
+      "criteria": [
+        {
+          "requirement": "Toggle a temporary line mark without changing the original.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Traverse marks in either direction with wraparound.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Copy marked text in source order.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Copy only one-based line references to avoid disclosing text.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Clear the mark set without closing the report.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Return to a previous review location with the selection restored.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Select a complete blank-delimited paragraph.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Anchor an inclusive range and select it in either direction.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Add all search hits to marks with one mark per line.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Navigate to the next paragraph boundary.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Find subsequent exact duplicate nonblank lines.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Locate the longest line to inspect wrapping.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Find trailing spaces or tabs.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Locate embedded tab delimiters.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Jump to lines containing error.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Jump to lines containing warning.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Find HTTP or HTTPS references without launching them.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Mark blank separators to inspect report structure.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Legacy compatibility and task isolation",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard traversal, accessibility and high contrast",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "DPI and workspace zoom",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Visible failures, explicit consent and cancellation",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Independent recovery and typed exit last",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
     }
   ]
 }

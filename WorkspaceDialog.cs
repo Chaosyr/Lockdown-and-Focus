@@ -61,7 +61,12 @@ internal static class WorkspaceDialog
     /// <returns>Styled band ready to append to the root DockPanel.</returns>
     internal static Border Band(UIElement content, Dock dock)
     {
-        var border = Surface(content);
+        var border = Surface(new BandViewport
+        {
+            Content = content, VerticalScrollBarVisibility = content is ScrollViewer ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch, Focusable = false
+        }, 6);
         border.Margin = dock == Dock.Top ? new Thickness(0, 0, 0, Gap) : new Thickness(0, Gap, 0, 0);
         DockPanel.SetDock(border, dock);
         return border;
@@ -274,6 +279,7 @@ internal static class WorkspaceDialog
         number.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) { e.Handled = true; Jump(); } };
         var wrap = new CheckBox { Content = "Wrap", Margin = new Thickness(5), IsChecked = true };
         more.Children.Add(wrap);
+        more.Children.Add(RememberSize(dialog, "reports"));
         wrap.Click += (_, _) =>
         {
             text.TextWrapping = wrap.IsChecked == true ? TextWrapping.Wrap : TextWrapping.NoWrap;
@@ -311,6 +317,112 @@ internal static class WorkspaceDialog
         WorkspacePicker.Action(more, "Find selection", "Search", () =>
         {
             if (text.SelectionLength > 0) { query.Text = text.SelectedText; query.Focus(); }
+        });
+        var review = new WrapPanel();
+        tools.Children.Add(new Expander { Header = "Mark and inspect lines", Content = review });
+        var marks = new SortedSet<int>();
+        var trail = new Stack<(int Offset, int Length)>();
+        int? anchor = null;
+
+        void Visit(int first, int last)
+        {
+            trail.Push((text.SelectionStart, text.SelectionLength));
+            text.Focus();
+            Reveal(lines[first], lines[last] + Line(last).Length - lines[first]);
+            feedback.Text = $"Line {first + 1}" + (marks.Contains(first) ? " · Marked" : "");
+        }
+
+        void Scan(Func<int, bool> include, int step = 1)
+        {
+            int start = CurrentLine();
+            for (int i = 1; i <= lines.Count; i++)
+            {
+                int candidate = (start + i * step + lines.Count) % lines.Count;
+                if (!include(candidate)) continue;
+                Visit(candidate, candidate);
+                return;
+            }
+            feedback.Text = "No qualifying lines in this report.";
+        }
+
+        WorkspacePicker.Action(review, "Toggle mark", "Note", () =>
+        {
+            int index = CurrentLine();
+            if (!marks.Add(index)) marks.Remove(index);
+            feedback.Text = $"Line {index + 1} {(marks.Contains(index) ? "marked" : "unmarked")} · {marks.Count} marked";
+        });
+        WorkspacePicker.Action(review, "Next mark", "Forward", () => Scan(marks.Contains));
+        WorkspacePicker.Action(review, "Previous mark", "Back", () => Scan(marks.Contains, -1));
+        WorkspacePicker.Action(review, "Copy marked lines", "Copy", () => Copy(string.Join(Environment.NewLine, marks.Select(Line))));
+        WorkspacePicker.Action(review, "Copy line references", "Copy", () => Copy(string.Join(", ", marks.Select(i => i + 1))));
+        WorkspacePicker.Action(review, "Clear marks", "Close", () =>
+        {
+            marks.Clear();
+            feedback.Text = "All marks cleared.";
+        });
+        WorkspacePicker.Action(review, "Return to last location", "Back", () =>
+        {
+            if (!trail.TryPop(out var prior)) { feedback.Text = "No earlier review location."; return; }
+            text.Focus();
+            Reveal(prior.Offset, prior.Length);
+            feedback.Text = $"Returned to line {CurrentLine() + 1}.";
+        });
+        WorkspacePicker.Action(review, "Select paragraph", "Edit", () =>
+        {
+            int first = CurrentLine(), last = first;
+            if (string.IsNullOrWhiteSpace(Line(first))) { feedback.Text = "Choose a nonblank line."; return; }
+            while (first > 0 && !string.IsNullOrWhiteSpace(Line(first - 1))) first--;
+            while (last + 1 < lines.Count && !string.IsNullOrWhiteSpace(Line(last + 1))) last++;
+            Visit(first, last);
+        });
+        WorkspacePicker.Action(review, "Set range start", "Note", () =>
+        {
+            anchor = CurrentLine();
+            feedback.Text = $"Range starts at line {anchor + 1}. Move to the other end and choose Select range.";
+        });
+        WorkspacePicker.Action(review, "Select range", "Edit", () =>
+        {
+            if (anchor is not int saved) { feedback.Text = "Set range start first."; return; }
+            Visit(Math.Min(saved, CurrentLine()), Math.Max(saved, CurrentLine()));
+        });
+        WorkspacePicker.Action(review, "Mark search hits", "Search", () =>
+        {
+            foreach (int offset in matches)
+            {
+                int index = lines.BinarySearch(offset);
+                marks.Add(index >= 0 ? index : ~index - 1);
+            }
+            feedback.Text = $"{matches.Count} hits · {marks.Count} lines marked in total.";
+        });
+        WorkspacePicker.Action(review, "Next paragraph", "Forward", () =>
+            Scan(i => !string.IsNullOrWhiteSpace(Line(i)) && (i == 0 || string.IsNullOrWhiteSpace(Line(i - 1)))));
+        WorkspacePicker.Action(review, "Next repeated line", "Search", () =>
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            var repeats = new HashSet<int>();
+            for (int i = 0; i < lines.Count; i++)
+            {
+                string value = Line(i);
+                if (!string.IsNullOrWhiteSpace(value) && !seen.Add(value)) repeats.Add(i);
+            }
+            Scan(repeats.Contains);
+        });
+        WorkspacePicker.Action(review, "Longest line", "Search", () =>
+        {
+            int longest = Enumerable.Range(0, lines.Count).MaxBy(i => Line(i).Length);
+            Visit(longest, longest);
+        });
+        WorkspacePicker.Action(review, "Next trailing space", "Search", () => Scan(i => Line(i) is [.., ' ' or '\t']));
+        WorkspacePicker.Action(review, "Next tab", "Search", () => Scan(i => Line(i).Contains('\t')));
+        WorkspacePicker.Action(review, "Next error", "Search", () => Scan(i => Line(i).Contains("error", StringComparison.OrdinalIgnoreCase)));
+        WorkspacePicker.Action(review, "Next warning", "Search", () => Scan(i => Line(i).Contains("warning", StringComparison.OrdinalIgnoreCase)));
+        WorkspacePicker.Action(review, "Next web link", "Search", () => Scan(i =>
+            Line(i).Contains("https://", StringComparison.OrdinalIgnoreCase) || Line(i).Contains("http://", StringComparison.OrdinalIgnoreCase)));
+        WorkspacePicker.Action(review, "Mark blank separators", "Note", () =>
+        {
+            for (int i = 0; i < lines.Count; i++)
+                if (string.IsNullOrWhiteSpace(Line(i))) marks.Add(i);
+            feedback.Text = $"{marks.Count} lines marked including separators.";
         });
         var stats = new TextBlock { TextWrapping = TextWrapping.Wrap };
         tools.Children.Add(stats);
@@ -355,11 +467,96 @@ internal static class WorkspaceDialog
         };
         Describe();
         Search();
-        root.Children.Add(Band(new ScrollViewer { Content = tools, MaxHeight = 180,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }, Dock.Top));
+        root.Children.Add(Band(tools, Dock.Top));
         root.Children.Add(Surface(text, 4));
         dialog.Content = root;
         Show(dialog, owner);
+    }
+
+    /// <summary>Marks pinned bands that may need their own overflow fallback.</summary>
+    private sealed class BandViewport : ScrollViewer { }
+
+    /// <summary>Preferred unzoomed DIPs by fixed surface kind. No task names or coordinates.</summary>
+    private static readonly Dictionary<string, Size> Sizes = new();
+
+    /// <summary>Restores a per-process preference before monitor and workspace constraints apply.</summary>
+    /// <param name="dialog">Resizable picker or report.</param>
+    /// <param name="kind">Fixed key independent of report contents.</param>
+    /// <returns>Opt-in toggle to place under secondary controls.</returns>
+    internal static CheckBox RememberSize(Window dialog, string kind)
+    {
+        bool saved = Sizes.TryGetValue(kind, out Size size);
+        if (saved)
+        {
+            dialog.Width = size.Width;
+            dialog.Height = size.Height;
+        }
+        var option = new CheckBox { Content = "Remember size until restart", IsChecked = saved, Margin = new Thickness(4) };
+        dialog.Closed += (_, _) =>
+        {
+            if (option.IsChecked != true) Sizes.Remove(kind);
+            else if (dialog.WindowState == WindowState.Normal && dialog.ActualWidth > 0 && dialog.ActualHeight > 0)
+            {
+                double zoom = dialog.Resources["WorkspaceZoomFactor"] is double factor ? factor : 1;
+                Sizes[kind] = new Size(dialog.ActualWidth / zoom, dialog.ActualHeight / zoom);
+            }
+        };
+        return option;
+    }
+
+    /// <summary>Protects the fill child while preserving control instances and keyboard order.</summary>
+    /// <param name="root">Finite-height dock layout in unscaled coordinates.</param>
+    private static void ReserveBody(DockPanel root)
+    {
+        var bands = root.Children.OfType<Border>().Where(item => item.Child is BandViewport).ToArray();
+        if (bands.Length == 0) return;
+        void Resize()
+        {
+            if (root.ActualHeight <= 0) return;
+            double share = root.ActualHeight * 0.66 / bands.Length;
+            foreach (var band in bands)
+            {
+                double limit = bands.Length == 1 ? root.ActualHeight * 0.45 : share;
+                band.MaxHeight = Math.Max(1, limit - band.Margin.Top - band.Margin.Bottom);
+            }
+        }
+        root.Loaded += (_, _) => Resize();
+        root.SizeChanged += (_, _) => Resize();
+    }
+
+    /// <summary>Native MONITORINFO with both rectangles expressed as screen edges.</summary>
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct MonitorBounds
+    {
+        public int Size;
+        public int ScreenLeft, ScreenTop, ScreenRight, ScreenBottom;
+        public int Left, Top, Right, Bottom;
+        public int Flags;
+    }
+
+    /// <summary>Finds the owner's display without moving the window.</summary>
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr handle, uint flags);
+
+    /// <summary>Reads monitor and usable work rectangles, failing if the display disconnected.</summary>
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorBounds info);
+
+    /// <summary>Converts the owner monitor's work area into WPF units before applying workspace zoom.</summary>
+    /// <param name="owner">Parent window or null during startup.</param>
+    /// <returns>Available size or the primary display fallback.</returns>
+    private static Size AvailableArea(Window? owner)
+    {
+        if (owner is not null && PresentationSource.FromVisual(owner) is System.Windows.Interop.HwndSource source)
+        {
+            var info = new MonitorBounds { Size = System.Runtime.InteropServices.Marshal.SizeOf<MonitorBounds>() };
+            if (GetMonitorInfo(MonitorFromWindow(source.Handle, 2), ref info))
+            {
+                var dpi = VisualTreeHelper.GetDpi(owner);
+                return new Size((info.Right - info.Left) / dpi.DpiScaleX, (info.Bottom - info.Top) / dpi.DpiScaleY);
+            }
+        }
+        return SystemParameters.WorkArea.Size;
     }
 
     /// <summary>Centers a dialog on its existing owner and limits its size to the available work area.</summary>
@@ -388,8 +585,16 @@ internal static class WorkspaceDialog
         WorkspacePicker.EnableActionArrows(dialog);
         dialog.ShowInTaskbar = false;
         dialog.WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
-        double width = SystemParameters.WorkArea.Width;
-        double height = SystemParameters.WorkArea.Height;
+        Size area = AvailableArea(owner);
+        double width = area.Width;
+        double height = area.Height;
+        if (dialog.Content is DockPanel panel && panel is not ContentFittingForm && dialog.SizeToContent == SizeToContent.Manual)
+        {
+            ReserveBody(panel);
+            dialog.MinHeight = Math.Max(dialog.MinHeight, 380 * scale);
+            dialog.MinWidth = Math.Max(dialog.MinWidth, 360 * scale);
+            if (double.IsFinite(dialog.Height)) dialog.Height = Math.Max(dialog.Height, dialog.MinHeight);
+        }
         // A nested prompt may be smaller than the workspace; do not inherit that prompt's bounds.
         Window? workspace = owner;
         while (workspace?.Owner is { } parent)
@@ -401,8 +606,16 @@ internal static class WorkspaceDialog
         }
         width = Math.Max(1, width - 24);
         height = Math.Max(1, height - 24);
-        dialog.MinWidth = Math.Min(dialog.MinWidth, width);
-        dialog.MinHeight = Math.Min(dialog.MinHeight, height);
+        if (dialog.Content is DockPanel fitting && (fitting is ContentFittingForm || dialog.SizeToContent != SizeToContent.Manual))
+        {
+            // Use the available ceiling rather than feeding the form's desired height back into measure.
+            var bands = fitting.Children.OfType<Border>().Where(item => item.Child is BandViewport).ToArray();
+            double ceiling = Math.Min(height, dialog.MaxHeight) / scale - 2 * Outer - 48;
+            foreach (var band in bands)
+                band.MaxHeight = Math.Max(1, ceiling * 0.7 / Math.Max(2, bands.Length) - Gap);
+        }
+        dialog.MinWidth = Math.Min(dialog.MinWidth, Math.Min(width, dialog.MaxWidth));
+        dialog.MinHeight = Math.Min(dialog.MinHeight, Math.Min(height, dialog.MaxHeight));
         dialog.MaxWidth = Math.Min(dialog.MaxWidth, width);
         dialog.MaxHeight = Math.Min(dialog.MaxHeight, height);
         if (double.IsFinite(dialog.Width))

@@ -1,3 +1,5 @@
+using System.IO;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -161,9 +163,10 @@ public partial class MainWindow
     }
     private void EmojiPicker_Click(object sender, RoutedEventArgs e) => ShowEmojiPicker();
 
-    private sealed record CharacterChoice(string Value, string Name, string Group)
+    private sealed record CharacterChoice(string Value, string Name, string Group, string Subgroup = "", string SearchText = "")
     {
-        public string Label => Value + "   " + Name;
+        public string Label => Value + "   " + Name + " · " +
+            string.Join(" ", Value.EnumerateRunes().Select(rune => $"U+{rune.Value:X4}"));
     }
 
     /// <summary>Global character picker retains explicit copy-only behavior.</summary>
@@ -185,17 +188,36 @@ public partial class MainWindow
         Add("Emoji", "😀:Grinning face|😄:Smile|😂:Tears of joy|🥰:Smiling with hearts|😍:Heart eyes|🙂:Slight smile|🙃:Upside down|😉:Wink|😊:Blush|🤔:Thinking|😅:Sweat smile|😴:Sleep|😭:Crying|😎:Sunglasses|😤:Determined|🥺:Pleading|🤩:Star eyes|😇:Halo|👀:Eyes|✨:Sparkles|💖:Sparkling heart|❤️:Red heart|💜:Purple heart|💙:Blue heart|💚:Green heart|🖤:Black heart|🤍:White heart|👍:Thumbs up|👎:Thumbs down|👏:Clap|🙌:Celebration|🤝:Handshake|🙏:Thanks|💪:Strength|🎉:Party|🎊:Confetti|🔥:Fire|⭐:Star|🌙:Moon|☀️:Sun|🌈:Rainbow|🌿:Herb|🍀:Clover|🌸:Blossom|🐈:Cat|🐦‍⬛:Black bird raven|🦉:Owl|🦊:Fox|🐉:Dragon|📚:Books|📖:Open book|📝:Memo|✏️:Pencil|💻:Laptop|🧠:Brain|💡:Idea|🔍:Search|🎵:Music|🎧:Headphones|☕:Coffee|🍵:Tea|⏰:Clock|✅:Check|❌:Cross|⚠️:Warning|🔖:Bookmark|🗂️:Folders");
         Add("Kaomoji", "(＾▽＾):Happy|(≧▽≦):Excited|(｡♥‿♥｡):Love|(￣▽￣):Grin|(¬‿¬):Smirk|(・_・):Neutral|(；ω；):Sad|(╥﹏╥):Crying|(ง •̀_•́)ง:Determined|¯\\_(ツ)_/¯:Shrug|(づ｡◕‿‿◕｡)づ:Hug|(•̀ᴗ•́)و:Victory|ฅ^•ﻌ•^ฅ:Cat|ʕ•ᴥ•ʔ:Bear|<3:Heart");
         Add("Symbols", "©:Copyright|®:Registered|™:Trademark|§:Section|¶:Paragraph|†:Dagger|‡:Double dagger|°:Degree|±:Plus minus|×:Multiply|÷:Divide|≠:Not equal|≤:Less or equal|≥:Greater or equal|≈:Approximately|∞:Infinity|√:Square root|π:Pi|µ:Micro|→:Right arrow|←:Left arrow|↑:Up arrow|↓:Down arrow|↔:Both directions|•:Bullet|…:Ellipsis|–:En dash|—:Em dash|✓:Check|✗:Cross|★:Star|☆:Outline star|♥:Heart|♠:Spade|♦:Diamond|♣:Club|♩:Music|€:Euro|£:Pound|¥:Yen|¢:Cent|«:Left quote|»:Right quote|“:Opening quote|”:Closing quote");
-        var dialog = new Window { Title = "Emoji and more", Width = 560, Height = 460, MinWidth = 320, MinHeight = 300 };
+        string? catalogueWarning = null;
+        try
+        {
+            var oldNames = entries.GroupBy(item => item.Value, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => string.Join(" ", group.Select(item => item.Name)),
+                    StringComparer.Ordinal);
+            var expanded = UnicodeCharacterCatalog.Entries.Select(item => new CharacterChoice(
+                item.Value, item.Name, item.Group, item.Subgroup,
+                item.SearchText + " " + oldNames.GetValueOrDefault(item.Value, ""))).ToList();
+            var known = new HashSet<string>(expanded.Select(item => item.Value), StringComparer.Ordinal);
+            expanded.AddRange(entries.Where(item => known.Add(item.Value)));
+            entries = expanded;
+        }
+        catch (Exception error) when (error is IOException or InvalidDataException or DecoderFallbackException)
+        {
+            catalogueWarning = "Expanded catalogue unavailable: " + error.Message;
+        }
+        var searchIndex = entries.ToDictionary(item => item.Value,
+            item => item.Name + " " + item.Value + " " + item.Group + " " + item.Subgroup + " " + item.SearchText,
+            StringComparer.Ordinal);
+        var lookup = entries.ToDictionary(entry => entry.Value, StringComparer.Ordinal);
+        var dialog = new Window { Title = "Emoji and more", Width = 760, Height = 650, MinWidth = 420, MinHeight = 450 };
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
-        var header = WorkspaceDialog.Heading("Emoji and more", "Emoji", insert is null ?
-            "Choose a character to copy. No clipboard history is read." :
-            "Choose a character to insert at the original editor selection, or copy explicitly.");
+        var header = new StackPanel();
         var list = new ListBox { HorizontalContentAlignment = HorizontalAlignment.Stretch };
         System.Windows.Automation.AutomationProperties.SetName(list, "Characters");
         ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
         list.ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(WrapPanel)));
         var tile = new FrameworkElementFactory(typeof(StackPanel));
-        tile.SetValue(FrameworkElement.WidthProperty, 76.0);
+        tile.SetValue(FrameworkElement.WidthProperty, 118.0);
         tile.SetValue(FrameworkElement.MarginProperty, new Thickness(2));
         tile.SetBinding(FrameworkElement.ToolTipProperty, new Binding(nameof(CharacterChoice.Label)));
         tile.SetBinding(System.Windows.Automation.AutomationProperties.NameProperty, new Binding(nameof(CharacterChoice.Label)));
@@ -204,7 +226,7 @@ public partial class MainWindow
         glyph.SetValue(TextBlock.FontFamilyProperty, new FontFamily("Segoe UI Emoji, Segoe UI Symbol, Segoe UI"));
         glyph.SetValue(TextBlock.FontSizeProperty, 23.0);
         glyph.SetValue(TextBlock.TextAlignmentProperty, TextAlignment.Center);
-        glyph.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
+        glyph.SetValue(TextBlock.TextWrappingProperty, TextWrapping.NoWrap);
         tile.AppendChild(glyph);
         var name = new FrameworkElementFactory(typeof(TextBlock));
         name.SetBinding(TextBlock.TextProperty, new Binding(nameof(CharacterChoice.Name)));
@@ -214,11 +236,25 @@ public partial class MainWindow
         tile.AppendChild(name);
         list.ItemTemplate = new DataTemplate { VisualTree = tile };
         var search = WorkspacePicker.Search(header, "Search by name or character", list);
-        var categories = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
-        header.Children.Add(categories);
-        string group = "All";
-        var count = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        header.Children.Add(count);
+        var navigation = new WrapPanel();
+        header.Children.Add(navigation);
+        var categories = new ComboBox { ItemsSource = new[] { "All", "Recent", "Emoji", "Kaomoji", "Symbols" },
+            SelectedIndex = 0, MinWidth = 110, VerticalAlignment = VerticalAlignment.Center };
+        System.Windows.Automation.AutomationProperties.SetName(categories, "Character category");
+        navigation.Children.Add(categories);
+        var count = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(count, System.Windows.Automation.AutomationLiveSetting.Polite);
+        int page = 0;
+        const int pageSize = 128;
+        Action refreshResults = () => { };
+        var previous = WorkspacePicker.Action(navigation, "Previous", "Back", () => { page--; refreshResults(); });
+        var next = WorkspacePicker.Action(navigation, "Next", "Forward", () => { page++; refreshResults(); });
+        navigation.Children.Add(count);
+        var options = new WrapPanel();
+        options.Children.Add(WorkspaceDialog.RememberSize(dialog, "characters"));
+        header.Children.Add(new Expander { Header = "Options and recent history", Content = options });
+        if (catalogueWarning is not null)
+            header.Children.Add(new TextBlock { Text = catalogueWarning, TextWrapping = TextWrapping.Wrap });
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         var footer = new StackPanel();
         var selection = new TextBlock { TextWrapping = TextWrapping.Wrap };
@@ -227,8 +263,7 @@ public partial class MainWindow
         footer.Children.Add(selection);
         footer.Children.Add(feedback);
         var actions = WorkspaceDialog.Actions();
-        footer.Children.Add(actions);
-        Action refreshResults = () => { };
+        footer.Children.Insert(0, actions);
         string? accepted = null;
         void Remember(CharacterChoice selected)
         {
@@ -254,7 +289,7 @@ public partial class MainWindow
         }
         var primary = WorkspacePicker.Action(actions, insert is null ? "Copy selected" : "Insert selected", insert is null ? "Copy" : "Check", Choose);
         Button? copy = insert is null ? null : WorkspacePicker.Action(actions, "Copy", "Copy", Copy);
-        var clearRecent = WorkspacePicker.Action(actions, "Clear recent", "Undo", () =>
+        var clearRecent = WorkspacePicker.Action(options, "Clear recent", "Undo", () =>
         {
             recentCharacters.Clear(); refreshResults(); feedback.Text = "Recent characters cleared.";
         });
@@ -270,26 +305,34 @@ public partial class MainWindow
         void Filter()
         {
             var old = list.SelectedItem as CharacterChoice;
+            string group = categories.SelectedItem as string ?? "All";
             bool recent = group == "Recent";
-            var source = recent ? recentCharacters.Select(value => entries.First(item => item.Value == value)) : entries.AsEnumerable();
+            var source = recent ? recentCharacters.Where(lookup.ContainsKey).Select(value => lookup[value]) : entries.AsEnumerable();
+            string[] terms = search.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
             var matches = source.Where(item => (recent || group == "All" || group == item.Group) &&
-                FocusCompanion.ResourceSearchMatches(item.Name + " " + item.Value, search.Text)).ToArray();
-            list.ItemsSource = matches;
-            list.SelectedItem = old is not null && matches.Contains(old) ? old : null;
+                (terms.Length == 0 || terms.All(term => searchIndex[item.Value].Contains(term, StringComparison.OrdinalIgnoreCase)))).ToArray();
+            page = Math.Clamp(page, 0, Math.Max(0, (matches.Length - 1) / pageSize));
+            int start = page * pageSize;
+            var visible = matches.Skip(start).Take(pageSize).ToArray();
+            previous.IsEnabled = page > 0;
+            next.IsEnabled = start + visible.Length < matches.Length;
+            list.ItemsSource = visible;
+            list.SelectedItem = old is not null && visible.Contains(old) ? old : null;
+            if (visible.Length > 0) list.ScrollIntoView(list.SelectedItem ?? visible[0]);
             clearRecent.IsEnabled = recentCharacters.Count > 0;
             count.Text = matches.Length == 0 ? recent && recentCharacters.Count == 0 ?
-                "No recent characters yet." : "No matches. Try another search or category." : $"{matches.Length} characters";
+                "No recent characters yet." : "No matches." : $"{start + 1}–{start + visible.Length} of {matches.Length}";
             UpdateSelection();
         }
-        refreshResults = Filter;
-        foreach (string category in new[] { "All", "Recent", "Emoji", "Kaomoji", "Symbols" })
+        root.SizeChanged += (_, _) =>
         {
-            var tab = new RadioButton { Content = category, GroupName = "CharacterCategory", IsChecked = category == group,
-                Margin = new Thickness(0, 0, 10, 4), VerticalAlignment = VerticalAlignment.Center };
-            tab.Checked += (_, _) => { group = category; Filter(); };
-            categories.Children.Add(tab);
-        }
-        search.TextChanged += (_, _) => Filter();
+            bool compact = root.ActualWidth < 510 || root.ActualHeight < 480;
+            categories.MinWidth = compact ? 90 : 120;
+            navigation.Margin = new Thickness(0, 0, 0, compact ? 0 : WorkspaceDialog.SmallGap);
+        };
+        refreshResults = Filter;
+        categories.SelectionChanged += (_, _) => { page = 0; Filter(); };
+        search.TextChanged += (_, _) => { page = 0; Filter(); };
         list.SelectionChanged += (_, _) => UpdateSelection();
         list.PreviewKeyDown += (_, args) =>
         { if (args.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None) { args.Handled = true; Choose(); } };

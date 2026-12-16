@@ -196,7 +196,7 @@ See [development guide: local storage](DEVELOPMENT.md#local-storage-and-compatib
 
 ## 7. Leaving, startup and recovery
 
-Normal exit, End session and normal close use five active-task stages. Review unfinished responsibilities, solve or skip the optional puzzle, confirm 1000%, confirm 10000%, then type the statement. The final button performs the requested action directly. Cancel remains available while typing. The review shows recorded progress, remaining steps, an optional resume note and alternatives to leaving. The declaration is selected from 94 templates, stays fixed during a dialog and avoids immediate repeats; the original wording remains available:
+Normal exit, End session and normal close use five active-task stages. Review unfinished responsibilities, solve or skip the optional puzzle, confirm 1000%, confirm 10000%, then type the statement. The final button performs the requested action directly. Cancel remains available while typing. The review shows recorded progress, remaining steps, an optional resume note and alternatives to leaving. The declaration is selected from 100 templates, stays fixed during a dialog and avoids immediate repeats; the original wording remains available:
 
 > I, {name}, confirm that I have completed my task "{task}", as well as I am able, and confirm that I am ready to exit.
 
@@ -411,6 +411,16 @@ Quick settings also links directly to Typography, Session behavior and Notebook 
 
 Local session history supports sorting by newest, oldest, longest elapsed or task name; sorting and searching only affect the view. Copy selected copies the displayed session summary, and action feedback is independent of periodic refresh. Focus tools distinguishes invalid counts from an unset goal, retains overflowing checklist entry text and asks you to add or clear pending checklist text before saving a checkpoint (Cancel remains available). Notebook recovery copies can be copied as raw Markdown without restoring them; task-theme controls and notebook edit menus have action icons.
 
+
+### Characters and window sizing
+
+Open **Emoji and more** from the header or Configuration → Application. Search by name, pasted character, group or code point such as U+1F600. Select All, Recent, Emoji, Symbols or Kaomoji. Previous and Next move through up to 128 tiles per page. A new query starts on page one and hidden selections cannot be confirmed. The tile tooltip and selection include the code points. Font support varies. A missing glyph can still copy its exact sequence.
+
+Use **Options and recent history** to clear recent characters or remember this window size until restart. Reports have a separate toggle under **Line navigation, display and copying**. No positions or preferences are written to disk. On small displays scroll an overflowing band to reach secondary controls. The embedded Unicode 18.0 data contains 3,963 fully qualified emoji, 9 components, 8,418 symbols and punctuation marks and 108 kaomoji. Older aliases and any additional legacy values remain available. A warning indicates fallback to the smaller built-in list.
+
+### Review a read-only report
+
+Open **Mark and inspect lines**. Mark the current line or find a phrase and mark all hits. Change the query to build a combined set. Copy the marked text or just the line numbers. Use Set range start, move to the other end and Select range. Navigation wraps. Error, warning and URL searches are literal text helpers. They never open links. Marks and review history disappear on close.
 
 Use **Insert emoji or symbol…** in a notebook or Markdown draft context menu (or Emoji & symbols in a draft toolbar). Search or choose a category, select a tile and Insert selected, or double-click it. Cancel leaves text untouched. Copy remains available; the global header picker remains copy-only. The selected text is replaced only when its original source and task/page identity still match.
 

@@ -28,6 +28,41 @@ The project uses C#, WPF and WebView2. The app is a voluntary task-oriented focu
 
 The legacy WindowHostingHelper.cs is excluded from compilation by the current project file. The application uses the current host/presentation classes.
 
+## Dialog layout and local review
+
+See [the popup inventory](POPUP_AUDIT.md). WorkspaceDialog.Show bounds the requested size using owner monitor DIPs and root workspace size. Manual dock panels keep an unzoomed 360 × 380 floor when space allows. Character selection requests 760 × 650 with a 420 × 450 floor. Size preferences store unscaled DIPs only. ReserveBody shares 66% between multiple direct bands and caps a single band at 45%. Form uses a work-area ceiling to avoid a size-to-content feedback loop. No control reparenting on resize. Native and hosted surfaces retain their own layouts.
+
+UnicodeCharacterCatalog reads the embedded TSV. The three upstream Git blobs matched the preparation manifest. A source-only transcription followed the pinned format without executing the C# generator. Compare its output on Windows. Paging bounds realized tiles, while filtering still scans the local catalogue. No speed or glyph-rendering claim.
+
+### UX-LINES-001 · unrelated report features
+
+WorkspaceDialog.ShowReport, Mark and inspect lines. The following are independent of the sizing work. All await Windows verification.
+
+1. Toggle a temporary line mark without changing the original.
+2. Traverse marks in either direction with wraparound.
+3. Copy marked text in source order.
+4. Copy only one-based line references to avoid disclosing text.
+5. Clear the mark set without closing the report.
+6. Return to a previous review location with the selection restored.
+7. Select a complete blank-delimited paragraph.
+8. Anchor an inclusive range and select it in either direction.
+9. Add all search hits to marks with one mark per line.
+10. Navigate to the next paragraph boundary.
+11. Find subsequent exact duplicate nonblank lines.
+12. Locate the longest line to inspect wrapping.
+13. Find trailing spaces or tabs.
+14. Locate embedded tab delimiters.
+15. Jump to lines containing error.
+16. Jump to lines containing warning.
+17. Find HTTP or HTTPS references without launching them.
+18. Mark blank separators to inspect report structure.
+
+### Catalogue ledger for the popup pass
+
+FocusExitPrompts adds IDs 331–339 in established category order. The 331 stable IDs become 340 and 315 selectable families become 324, 35 → 36 per group. All 30 curated pools grow from 56 to 58. Classification grows from 56 groups and 3,116 identities to 58 and 3,336. Added May and June dates. Two 50-member and two 52-member domains stay fixed. Five-letter words 77 → 79, visual symbols, assignments, memory symbols and colours 60 → 62, definitions and instruments 66 → 68, long words 160 → 162. Subjects, names, pronoun people and objects 8 → 10 each. Routes extend from 108 to 114. Exit templates 98 → 100 and each invitation set gains two. InscryptionSliderBoard practice cards 42 → 44 with Warren and Goat. One slider family remains.
+
+FocusCompanion adds Harbour glass and Damson jam, eight appearances each. Authored 1,728 → 1,744. Families 1,290 → 1,292. Total appearances 10,320 → 10,336. Individually reviewed replacements 1,732 → 1,816. Historical automatic companions 6,860 → 6,776. Seven replacements per family in Library index, Proofreader's desk, Graph paper, Naturalist's folio, Field journal cream, Typesetter's cream, Library card cream, Graphite mist, Pewter dusk, Smoky quartz, Silver linen, Clay vellum. Original seed colours, typography, alias logic and Researcher mapping remain. Formula-derived historical audit debt is separate. All 600 changed foreground/background comparisons exceed 4.5:1. No runtime qualification.
+
 ## Local storage and compatibility
 
 The task configuration remains `Configuration/Contexts.csv` beside the executable. Shared validated save preserves external edit checks and `Contexts.csv.bak`. Keep the four-column format and the original `%PreficedToBeCalled%` token compatible.

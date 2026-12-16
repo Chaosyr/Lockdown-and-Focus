@@ -2,6 +2,8 @@
 
 The criterion ledger in [ROADMAP_ACCEPTANCE.json](ROADMAP_ACCEPTANCE.json) and [continuation rules](ROADMAP_WORKFLOW.md) govern completion. This table describes source implementation only. IDs refer to the original proposal numbering, not commit numbers. This ledger covers the Batch A and the Groups, quotation, reading queue and source review clusters in Batch B; the remaining roadmap proposals have not been individually assessed here and are not marked completed. Owner-run compilation, seeded regression execution and Windows interaction are pending for the entries below.
 
+UX-DIALOG-001 and UX-LINES-001 are independent source changes awaiting Windows checks. See the [popup inventory](POPUP_AUDIT.md) and numbered report review in DEVELOPMENT.md. No proposal status or exclusion changed.
+
 | ID | Proposal | Source status | Evidence and boundaries |
 | --- | --- | --- | --- |
 | 006 | Per-page writing targets | Awaiting Windows validation | Word/paragraph/section targets beside existing statistics; signed net session change; explicit reset; per-task and page persistence. No exit/progress gate. `MainWindow.NotebookWritingTargets.cs`, `NotebookWorkspace.cs`, `FocusLocalStore`. |

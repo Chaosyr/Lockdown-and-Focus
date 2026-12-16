@@ -17,6 +17,8 @@
         <PackageReference Include="NVorbis" Version="0.10.5" />
         <PackageReference Include="System.Speech" Version="10.0.0" />
         <Compile Remove="Tests/**/*.cs" />
+        <EmbeddedResource Include="Resources/UnicodeCharacters.tsv" LogicalName="Lockdown_and_Focus.UnicodeCharacters.tsv" />
+        <None Update="Resources/Unicode-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
         <Compile Remove="Tools/**/*.cs" />
         <Compile Remove="WindowHostingHelper.cs" />
     </ItemGroup>

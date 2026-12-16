@@ -56,6 +56,10 @@ This file is the current operational policy. Read [detailed operating requiremen
 
 - Repository-wide C# style tooling: maintain the root .editorconfig as the adapted JSONLoader 3 convention source. Use the SDK's dotnet format workspace checks for formatting and style and Tools/StyleAudit for syntax-aware XML documentation coverage of public, internal and private declarations, including primary-constructor and generic parameters and returns. The audit reports findings without generating boilerplate or editing source. Review behavioral meaning manually; an inheritdoc contract must be appropriate to the declaration. Distinguish provisioned tooling, source review and actual executed validation.
 
+## Popup sizing and review
+
+Audit existing and new popup routes using docs/POPUP_AUDIT.md. Choose a content-aware opening size and usable minima within the owner monitor work area at workspace zoom and system DPI. Pin Save, confirmation and cancellation outside the scrolling body. Protect the results or editing area. Wrap or reflow live controls before using overflow scrolling. Preserve keyboard focus, palette, spacing, high contrast, drafts, progressive disclosure and recovery. Any remembered dimensions must be optional, per surface and re-clamped on open. Verify small displays, monitor changes, expanded sections, long errors and all entry points. Retain native ownership and independent exit controls.
+
 ## Build, delivery and documentation
 
 - Owner requirement: keep new executable application and development-tool source in C#. Do not introduce Python scripts or a Python dependency. Use standalone .NET projects under Tools when preparation utilities are needed; preserve existing XAML, project files, data and the original build entry point.

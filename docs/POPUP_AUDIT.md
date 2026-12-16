@@ -1,0 +1,67 @@
+# Popup audit
+
+Static source review at the popup pass. Cells are source line numbers, including reuse and calls through factories. A route may share a window with several commands. These are inspection locations, not Windows observations.
+
+| Source | Window or subclass | Form or factory | Modal route | Menu or popup | Native | Browser request |
+| --- | --- | --- | --- | --- | --- | --- |
+| ApplicationCatalogWindow.cs | 8 | – | – | – | – | – |
+| Apps.xaml.cs | – | – | 356, 425, 473, 954, 1062 | – | – | – |
+| Browser.AdBlocking.cs | 180 | – | 248 | – | 214 | – |
+| Browser.AdExtensions.cs | 20 | 117 | 119 | – | 74, 85, 105 | – |
+| Browser.Appearance.cs | 97 | 219 | 222 | – | – | – |
+| Browser.Citations.cs | 21 | 84 | 90 | – | – | – |
+| Browser.Quotation.cs | – | 93 | 128 | – | – | – |
+| Browser.Reading.cs | 56, 182 | – | 163, 218, 226, 241, 270 | – | – | – |
+| Browser.SettingsMenu.cs | – | – | 60, 71 | – | – | – |
+| Browser.xaml.cs | – | – | 473 | 74, 76, 343 | – | 190 |
+| ExecutablePickerWindow.cs | 9 | – | 142, 326 | – | 308, 342 | – |
+| FocusDialog.cs | 20 | – | 54 | – | – | – |
+| FocusExitChallenge.cs | – | 44 | – | – | – | – |
+| FocusExitPuzzle.cs | – | 178 | – | – | – | – |
+| FocusExitReview.cs | – | 158 | – | – | – | – |
+| FocusHistoryWindow.cs | 8 | – | 406 | 184, 185, 313 | – | – |
+| FocusProgressWindow.cs | 20, 42 | 101 | 89, 105, 335, 358, 425, 463 | – | 364 | – |
+| InscryptionSliderView.cs | – | 145 | – | – | 247, 275, 404, 445 | – |
+| InteractiveTaskWindow.cs | 9, 308 | 348 | 296, 302, 350, 504, 547 | – | 112, 230, 356 | – |
+| MainWindow.CommandCenter.cs | 126 | – | 254 | – | – | – |
+| MainWindow.DateRange.cs | – | 14 | 197 | – | – | – |
+| MainWindow.FocusPlanning.cs | – | 29, 218, 248 | 192, 239, 257 | – | – | – |
+| MainWindow.Keybindings.cs | 15 | 137 | 141 | – | – | – |
+| MainWindow.LocalClock.cs | 80 | 211 | 70, 205, 217 | 11, 13 | – | – |
+| MainWindow.NotebookDictionary.cs | – | 81 | 216, 234, 248, 290, 291, 331 | – | 300, 319 | – |
+| MainWindow.NotebookEditing.cs | – | 826 | 837 | 58, 77, 146, 147, 148, 149, 150, 151, 154, 787 | – | – |
+| MainWindow.NotebookTemplates.cs | 27, 132 | 106, 178 | 84, 111, 182 | – | – | – |
+| MainWindow.NotebookWorkspace.cs | 192, 217, 299, 484, 545 | 201, 241 | 203, 243, 262, 336, 344, 361, 536, 633 | 25, 27, 131, 667 | 285 | – |
+| MainWindow.NotebookWritingTargets.cs | 122 | 198 | 202 | – | – | – |
+| MainWindow.Notifications.cs | – | – | 74, 78, 148, 253 | 62, 63, 66, 235 | – | – |
+| MainWindow.ReadingLinks.cs | 42 | 94 | 40, 96 | – | – | – |
+| MainWindow.ReadingQueue.cs | – | 25 | 22, 207 | – | – | – |
+| MainWindow.ReminderSpeech.cs | – | 72 | 107 | – | – | – |
+| MainWindow.Research.cs | – | 36, 158, 243 | 32, 145, 228, 232, 270 | – | 261 | – |
+| MainWindow.SourceReview.cs | – | 21, 148 | 137, 165, 189 | – | 52 | – |
+| MainWindow.StudyPlan.cs | 32, 67 | 96, 164 | 30, 97, 113, 166 | – | – | – |
+| MainWindow.SystemStatus.cs | 98, 212 | 155 | 65, 160, 349 | 79, 81 | – | – |
+| MainWindow.TaskOverview.cs | 42 | – | 301, 315 | 279, 281, 282 | – | – |
+| MainWindow.WorkspaceFinders.cs | 24, 268 | – | 225, 237, 355 | – | – | – |
+| MainWindow.WriterTools.cs | 161, 379 | 159, 164, 208, 248, 411, 437, 482, 596 | 225, 230, 278, 339, 393, 424, 459, 501, 738, 824, 898, 910, 944, 953 | 542 | 313, 331, 737, 864 | – |
+| MainWindow.xaml | 1, 8 | – | – | – | – | – |
+| MainWindow.xaml.cs | 17, 1151, 2064, 2482, 2735, 3207, 3515, 3815, 4090, 4211 | 1169, 2521, 2745, 3223, 3572, 3840 | 1171, 1195, 1398, 2117, 2137, 2251, 2524, 2540, 2747, 2891, 2921, 3142, 3224, 3232, 3576, 3834, 3841, 3871, 3918, 4158, 4224 | 1355, 2858, 2862, 3087 | 2552 | 3653 |
+| RunningWindowPicker.cs | 9 | – | – | – | – | – |
+| TaskConfigurationWindow.cs | 10 | – | – | – | – | – |
+| WorkspaceDialog.cs | 210, 644 | – | 632 | – | – | – |
+| WorkspaceGroupPicker.cs | 8 | – | – | – | – | – |
+| WorkspaceMarkdownEditor.cs | – | – | – | 39, 186, 189, 190, 192 | – | – |
+| WorkspacePalettePicker.cs | 435 | 514 | 517 | 531, 533 | – | – |
+| WorkspacePicker.cs | – | – | – | 169, 171, 173, 174 | – | – |
+| WorkspacePreferencesWindow.cs | 20 | – | 665 | – | 576, 601 | – |
+| WorkspaceTabManager.cs | 8 | – | 369, 401 | 502, 504 | – | – |
+| WorkspaceTextEditors.cs | – | – | – | 65, 106, 146, 152, 189 | – | – |
+
+## Findings and required checks
+
+- Character selection had a fixed 560 × 460 start and two unconstrained bands. The grid now takes the remaining height after bounded bands. Exercise the global copy route and each editor callback separately, including cancelled insertion and changes of task or page.
+- Settings, task configuration, progress, history, search, tab management, executable and running-window pickers use shared ownership and work-area limits. Direct dock bands now have an overflow fallback. Check long validation errors, wrapped commands and empty lists. Independently verify custom grids and nested tabs. The budget does not resize arbitrary descendants.
+- WriterDialog and short forms keep natural-height measurement and a scrollable draft. WriterActions inserts the footer ahead of the body. Verify expanding sections, validation, Save, Cancel and screen-reader traversal with the draft intact. Reports need particular attention because heading, search and footer all consume height.
+- Check custom content in normal exit, end session and emergency separately. The initial shared bounds apply, while the staged controls still own their internal layout. Exercise cancellation at each stage and direct independent recovery. Typed declaration remains last.
+- Context menus, native file dialogs, OS message boxes and WebView2 requests do not acquire a WPF window wrapper. Check theme, placement, arrow navigation and Escape on app menus, native ownership on file selection and retained in-app browser routing. No forced restyling of foreign UI.
+- Check narrow and wide work areas, 75/100/125% workspace zoom, 100/150/200% system scaling, secondary monitor opening and display changes. Bounds are sampled on open. Live monitor changes and very small desktops require Windows review. A band can scroll internally when even wrapped controls exceed the space available. No promise of simultaneous visibility on an arbitrarily small screen.
