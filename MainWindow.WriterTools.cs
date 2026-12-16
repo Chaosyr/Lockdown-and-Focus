@@ -480,6 +480,7 @@ public partial class MainWindow
         if (closing || activeTask is null)
             return;
         var dialog = WriterDialog("Resource groups", "Assign groups in Tabs. Choose an existing resource here without reordering tabs.", out var panel, 620);
+        WriterAction(panel, "Research table and bibliography…", () => ShowResearch(dialog));
         Button? chosen = null;
         foreach (var group in WhitelistIcons.Children.OfType<Button>().Where(button => retainedTabs.ContainsKey(button))
             .GroupBy(button => retainedTabs[button].Group, StringComparer.OrdinalIgnoreCase).OrderBy(group => group.Key))
@@ -631,12 +632,44 @@ public partial class MainWindow
         var masterMute = new CheckBox { Content = "Mute ambience", IsChecked = ambientMasterMuted };
         masterPanel.Children.Add(masterLabel); masterPanel.Children.Add(master); masterPanel.Children.Add(masterMute);
         panel.Children.Add(WorkspaceDialog.Surface(masterPanel, 8));
+        var solos = new CheckBox[3];
+        var originalLevels = ambientLevels.ToArray();
+        double originalMaster = master.Value;
+        var monitor = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var shortcuts = new WrapPanel();
+        masterPanel.Children.Add(monitor);
+        masterPanel.Children.Add(shortcuts);
+        void MonitorLevels()
+        {
+            bool anySolo = ambientSolo.Any(value => value);
+            monitor.Text = "Channel gain settings · " + string.Join("   ", Enumerable.Range(0, 3).Select(index =>
+            {
+                double gain = AmbientMix.Gain(ambientMaster, ambientLevels[index], ambientMasterMuted, ambientMuted[index], anySolo, ambientSolo[index]);
+                string reason = ambientMasterMuted ? "master muted" : ambientMuted[index] ? "muted" :
+                    anySolo && !ambientSolo[index] ? "outside solo" : gain == 0 ? "zero level" : gain.ToString("P1");
+                return $"{index + 1} · {reason}";
+            }));
+        }
+        WorkspacePicker.Action(shortcuts, "Halve master", "Minus", () => master.Value = Math.Floor(master.Value / 2));
+        WorkspacePicker.Action(shortcuts, "Clear solos", "Refresh", () =>
+        {
+            foreach (var field in solos) field.IsChecked = false;
+        });
+        WorkspacePicker.Action(shortcuts, "Restore opening levels", "Refresh", () =>
+        {
+            master.Value = originalMaster;
+            for (int index = 0; index < faders.Length; index++) faders[index].Value = originalLevels[index] * 100;
+        }).ToolTip = "Restore master and channel faders only. Track choices, mute and solo stay as set.";
+        WorkspacePicker.Action(shortcuts, "Copy levels", "Copy", () => WorkspacePicker.CopyText(
+            masterLabel.Text + Environment.NewLine + string.Join(Environment.NewLine, Enumerable.Range(0, 3).Select(index =>
+                $"Channel {index + 1} · {ambientLevels[index]:P0} · Mute {ambientMuted[index]} · Solo {ambientSolo[index]}")),
+            message => status.Text = message));
         void MasterChanged()
         {
             masterLabel.Text = "Master ambience · " + (int)master.Value + "%" + (masterMute.IsChecked == true ? " · Muted" : "");
             ambientMaster = master.Value / 100;
             ambientMasterMuted = masterMute.IsChecked == true;
-            RefreshAmbientGain();
+            RefreshAmbientGain(); MonitorLevels();
         }
         master.ValueChanged += (_, _) => MasterChanged();
         masterMute.Checked += (_, _) => MasterChanged(); masterMute.Unchecked += (_, _) => MasterChanged();
@@ -663,13 +696,16 @@ public partial class MainWindow
             var mute = new CheckBox { Content = "Mute", IsChecked = ambientMuted[channel], Margin = new Thickness(0, 4, 10, 4) };
             var solo = new CheckBox { Content = "Solo", IsChecked = ambientSolo[channel], Margin = new Thickness(0, 4, 10, 4) };
             actions.Children.Add(mute); actions.Children.Add(solo);
+            solos[channel] = solo;
+            System.Windows.Automation.AutomationProperties.SetName(mute, $"Mute channel {channel + 1}");
+            System.Windows.Automation.AutomationProperties.SetName(solo, $"Solo channel {channel + 1}");
             void UpdateFader()
             {
                 volumeLabel.Text = "Level · " + (int)volume.Value + "%";
                 ambientLevels[channel] = volume.Value / 100;
                 ambientMuted[channel] = mute.IsChecked == true;
                 ambientSolo[channel] = solo.IsChecked == true;
-                RefreshAmbientGain();
+                RefreshAmbientGain(); MonitorLevels();
             }
             volume.ValueChanged += (_, _) => UpdateFader();
             mute.Checked += (_, _) => UpdateFader(); mute.Unchecked += (_, _) => UpdateFader();

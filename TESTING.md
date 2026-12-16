@@ -503,3 +503,14 @@ Run the repository's dotnet format verification and Tools/StyleAudit commands re
 3. Rename and duplicate a page, delete and recreate a same-label goal, open a stale plan draft, try an unreadable plan and unlink. Verify exact ID behavior and error recovery. Check keyboard-only access, compact sizing, high contrast and exit while progress is unfinished.
 4. With several selected resource groups, try case-only differences, member search, overlap and state filters, duplicate-name Enter, keyboard shortcuts, move preview, copies, reset and narrow layouts. Cancel must preserve membership. Confirm a move explicitly and compare to the preview.
 5. Verify new seeded puzzle and palette coverage, including all 34 pairs per curated bank and unchanged original Researcher swatches. Record exact revision and observed results in the acceptance ledger.
+
+## Groups research pass 011 and 071 · pending Windows evidence
+
+Record revision, Windows version, scale, input method, observations and failures. Run the existing Debug, Release, package, model and Windows regression procedures on the owner machine. Source checks do not replace them.
+
+- Start from a legacy task. Open Groups without research and verify no research file, browsing, media launch, page inspection or tab reorder. Open Research, inspect missing values and unavailable blank and temporary entries. Exercise all four headings both ways, empty groups, narrow size, keyboard, screen reader, high contrast and zoom. Confirm sorting does not alter tab order or the resource being edited.
+- Save each optional field, cancel a second draft, change display name and group, navigate away, reopen and restart. Check configured name and exact original target identity, duplicate web targets, distinct path case, second task isolation, page rename, missing page and explicit relink. Confirm Markdown, progress, tool launch and exit paths stay independent.
+- Check draft exclusion, explicit review, review reset on edit, alphabetical deduplication by resource, exact preview, copy, new UTF-8 file, existing destination refusal, unwritable directory and cancel. Change stored data while editing and during export. Expect stale operations to stop. Confirm corrupt input is preserved, previous .bak is readable and removal requires confirmation.
+- UX-COMPARE-001. Pin a card, filter to another family and compare. Test five roles, missing fonts, changed-only mode, swap, reset, private multiline sample, narrow layout and high contrast. Copy must omit the sample. Verify preview, cancel and settings save individually.
+- UX-MIX-001. With test audio at a low level verify gain reasons, master reduction, solo release, fader restoration, channel names in accessibility tools and copied values. Verify no implicit download, track start or path disclosure.
+- Exercise new families 232–240 with seeded checks, category balance, practice boards, all palette aliases, old Researcher seeds, skip and both typed recovery paths.

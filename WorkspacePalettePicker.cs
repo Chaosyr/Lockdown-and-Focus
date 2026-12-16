@@ -422,6 +422,101 @@ internal sealed class WorkspacePalettePicker : StackPanel
         card?.Focus();
     }
 
+    /// <summary>Comparison reference scoped to this open picker.</summary>
+    private (string Name, WorkspacePreferences Colors)? comparison;
+
+    /// <summary>Compares requested theme roles without modifying the settings draft until explicit preview.</summary>
+    /// <param name="name">Candidate palette name.</param>
+    /// <param name="candidate">Selected gallery entry.</param>
+    private void CompareTheme(string name, WorkspacePreferences candidate)
+    {
+        var reference = comparison ?? (Name: currentName ?? "Custom draft", Colors: currentDraft ?? candidate);
+        var other = (Name: name, Colors: candidate);
+        var dialog = new Window { Title = "Compare themes", Width = 820, Height = 640, MinWidth = 320 };
+        var body = new StackPanel();
+        var options = new WrapPanel();
+        var role = new ComboBox { ItemsSource = new[] { "Prose", "Interface", "Heading", "Source", "Code" }, SelectedIndex = 0 };
+        var size = new ComboBox { ItemsSource = new[] { 14, 16, 20, 24, 32 }, SelectedIndex = 1 };
+        var differences = new CheckBox { Content = "Changed roles only", Margin = new Thickness(8, 4, 0, 0) };
+        options.Children.Add(new Label { Content = "Font role", Target = role });
+        options.Children.Add(role);
+        options.Children.Add(new Label { Content = "Sample size", Target = size });
+        options.Children.Add(size);
+        options.Children.Add(differences);
+        body.Children.Add(options);
+        const string example = "Chapter 3 · Il1 O0  —  “Where next?”";
+        var sample = new TextBox { Text = example, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true,
+            MaxLines = 4, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        body.Children.Add(new Label { Content = "Local sample text", Target = sample });
+        body.Children.Add(sample);
+        var cardsPanel = new WrapPanel();
+        var report = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var message = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        body.Children.Add(cardsPanel);
+        body.Children.Add(report);
+        body.Children.Add(message);
+        string[] Fonts(WorkspacePreferences p) => new[] { p.Typography.Prose, p.Typography.Interface, p.Typography.Heading,
+            p.Typography.Source, p.Typography.Code };
+        string[] Roles(WorkspacePreferences p) => new[] { p.Background, p.Toolbar, p.Selection, p.TextColor, p.Accent, p.Separator }
+            .Concat(Fonts(p)).ToArray();
+        void Render()
+        {
+            if (role.SelectedIndex < 0 || size.SelectedItem is not int points) return;
+            cardsPanel.Children.Clear();
+            foreach (var entry in new[] { reference, other })
+            {
+                var p = entry.Colors;
+                var card = new StackPanel { Width = Math.Min(342, Math.Max(160, body.ActualWidth - 16)), Margin = new Thickness(4) };
+                cardsPanel.Children.Add(card);
+                string font = Fonts(p)[role.SelectedIndex];
+                card.Children.Add(new TextBlock { Text = $"{entry.Name}\n{p.PaletteSubphase} · {p.MinimumTextContrast:F2}:1 minimum\n{font}" +
+                    (WorkspaceFonts.IsInstalled(font) ? "" : " · fallback in use"), TextWrapping = TextWrapping.Wrap });
+                foreach (var pair in new[] { ("Page", p.Background), ("Toolbar", p.Toolbar), ("Selection", p.Selection) })
+                {
+                    var line = new TextBlock { TextWrapping = TextWrapping.Wrap, Padding = new Thickness(6), FontSize = points,
+                        FontFamily = WorkspaceFonts.Resolve(font) };
+                    var label = new System.Windows.Documents.Run(pair.Item1 + " · ");
+                    if (!SystemParameters.HighContrast)
+                    {
+                        line.Background = Brush(pair.Item2);
+                        line.Foreground = Brush(p.TextColor);
+                        label.Foreground = Brush(p.Accent);
+                    }
+                    line.Inlines.Add(label);
+                    line.Inlines.Add(new System.Windows.Documents.Run(sample.Text));
+                    card.Children.Add(line);
+                }
+            }
+            string[] labels = { "Background", "Toolbar", "Selection", "Text", "Accent", "Separator", "Prose", "Interface", "Heading", "Source", "Code" };
+            var left = Roles(reference.Colors);
+            var right = Roles(other.Colors);
+            double delta = other.Colors.MinimumTextContrast - reference.Colors.MinimumTextContrast;
+            report.Text = $"{reference.Name} → {other.Name} · Minimum contrast change {delta:+0.00;-0.00;0.00}\n" +
+                string.Join(Environment.NewLine, Enumerable.Range(0, labels.Length)
+                    .Where(i => differences.IsChecked != true || left[i] != right[i])
+                    .Select(i => $"{labels[i]} · {left[i]} → {right[i]}").DefaultIfEmpty("All roles match."));
+        }
+        var tools = new WrapPanel();
+        body.Children.Add(tools);
+        WorkspacePicker.Action(tools, "Swap sides", "Refresh", () => { (reference, other) = (other, reference); Render(); });
+        WorkspacePicker.Action(tools, "Copy comparison", "Copy", () => WorkspacePicker.CopyText(report.Text, value => message.Text = value));
+        WorkspacePicker.Action(tools, "Reset sample", "Refresh", () => { role.SelectedIndex = 0; size.SelectedIndex = 1; sample.Text = example; });
+        var actions = WorkspaceDialog.Actions();
+        WorkspacePreferences? chosen = null;
+        WorkspacePicker.Action(actions, "Preview first", "Appearance", () => { chosen = reference.Colors; dialog.DialogResult = true; });
+        WorkspacePicker.Action(actions, "Preview second", "Appearance", () => { chosen = other.Colors; dialog.DialogResult = true; });
+        WorkspacePicker.Action(actions, "Close", "Close", () => dialog.DialogResult = false).IsCancel = true;
+        sample.TextChanged += (_, _) => Render();
+        role.SelectionChanged += (_, _) => Render();
+        size.SelectionChanged += (_, _) => Render();
+        differences.Click += (_, _) => Render();
+        body.SizeChanged += (_, args) => { if (args.WidthChanged) Render(); };
+        dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading("Compare themes", "Appearance",
+            "Samples use requested theme fonts. High contrast keeps system colors. Preview changes only the draft."), body, actions);
+        Render();
+        if (WorkspaceDialog.Show(dialog, Window.GetWindow(this)) == true && chosen is not null) PaletteChosen?.Invoke(chosen);
+    }
+
     /// <summary>Realizes one bounded page, preserving selection by palette identity rather than control identity.</summary>
     private void RenderPage()
     {
@@ -441,6 +536,18 @@ internal sealed class WorkspacePalettePicker : StackPanel
                 menu.Items.Clear();
                 WorkspacePicker.MenuAction(menu, "Preview this theme", () => PaletteChosen?.Invoke(palette.Colors), glyph: "Appearance");
                 WorkspacePicker.MenuAction(menu, favorites.Contains(palette.Name) ? "Remove from favorites" : "Add to favorites", () => ToggleFavorite(palette.Name), glyph: "Check");
+                WorkspacePicker.MenuAction(menu, "Use as comparison reference", () =>
+                {
+                    comparison = (palette.Name, palette.Colors);
+                    feedback.Text = "Comparing against " + palette.Name + " until the picker closes or you clear it.";
+                }, glyph: "Check");
+                WorkspacePicker.MenuAction(menu, "Compare with " + (comparison?.Name ?? "current draft") + "…",
+                    () => CompareTheme(palette.Name, palette.Colors), comparison is not null || currentDraft is { IsValid: true }, "Appearance");
+                WorkspacePicker.MenuAction(menu, "Clear comparison reference", () =>
+                {
+                    comparison = null;
+                    feedback.Text = "Comparison uses the current draft.";
+                }, comparison is not null, "Close");
                 menu.Items.Add(new Separator());
                 WorkspacePicker.MenuAction(menu, "Copy typography roles", () => WorkspacePicker.CopyText($"Interface: {palette.Colors.Typography.Interface}\nHeading: {palette.Colors.Typography.Heading}\nSource: {palette.Colors.Typography.Source}\nProse: {palette.Colors.Typography.Prose}\nCode: {palette.Colors.Typography.Code}", message => feedback.Text = message), glyph: "Copy");
                 WorkspacePicker.MenuAction(menu, "All phases of this theme", () => BrowseFamily(FamilyByName[palette.Name]), glyph: "Search");

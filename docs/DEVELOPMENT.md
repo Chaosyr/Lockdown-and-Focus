@@ -765,3 +765,38 @@ Each of 29 curated banks grows 32 to 34 distinct pairs (928 to 986). Five-letter
 Claret and parchment and Coastal iris add 16 authored presets. Rainwashed study, OLED dusk tide, Rain on copper, OLED forest dusk, Linen observatory, OLED violet glass and Researcher S01–S06 receive seven reviewed companions each. Original presets and legacy alias resolution remain intact. Reviewed count rises 584 to 668, leaving 7,924. Earlier formula-derived authored debt is separate.
 
 Reviewed the README, user guide, testing matrix, plan persistence, notebook ownership, picker and catalogue contracts. Updated the workflow and acceptance records to preserve the owner's scope and branch instructions. No build or Windows execution was performed.
+
+## Research in existing Groups · 011 and 071
+
+Groups already opened resources. WebsiteCitation already provided website snippets. Neither stored reviewed fields on group resources. MainWindow.WriterTools.cs now opens MainWindow.Research.cs from Groups. Its read-only table and private editor use one task-local group-research-v1 dictionary through FocusCompanion.cs. ResearchNote.cs hashes descriptor identity and projects reviewed bibliography entries. No duplicate library or crawl. Closing a tab does not delete its data. Blank and transient tabs cannot identify stable sources. Task and resource checks, latest-note comparison, backup and temporary replacement guard writes. The backup is local plaintext. Review is a manual decision. No quotation extraction or citation style validation is claimed.
+
+### Independent UX work for this cluster
+
+Source evidence for 1–12 is the card menu and CompareTheme in WorkspacePalettePicker.cs. Entries 13–18 are in ShowAmbientMixer in MainWindow.WriterTools.cs. These interactions are independent of research, theme creation and puzzles. Windows observations remain pending in TESTING.md.
+
+1. Compare a card against the current draft before changing it.
+2. Pin a reference across gallery pages and filters to compare distant cards.
+3. Compare the same private text on both sides without saving the sample.
+4. Inspect page, toolbar and selection surfaces together to spot readability differences.
+5. Switch among five font roles to assess prose and code separately.
+6. Change sample size independently of workspace zoom.
+7. See when a requested font needs local fallback.
+8. Inspect the numeric change in minimum contrast to assess trade-offs.
+9. Hide unchanged color and type roles to isolate differences.
+10. Swap sides to reverse the comparison direction.
+11. Copy the comparison without exposing the sample text.
+12. Preview either side directly without finding its gallery page again.
+13. Inspect effective channel gain and the reason a channel is silent.
+14. Halve the master level in one action for a sudden interruption.
+15. Clear all solos to bring back other channels together.
+16. Restore opening fader positions while keeping current playback choices.
+17. Copy mixer settings for reuse without disclosing track paths.
+18. Distinguish repeated mute and solo controls by channel in accessibility tools.
+
+### Per-commit catalogue and review
+
+IDs 232–240 add partial packs, reversed prefix transfer, six-column coordinates, reading overlap, fold partners, analysis agreement, clockwise deal, missing pair equations and slippery ascent. Stable generator IDs increase from 232 to 241. Selectable families grow 216 to 225, exactly 24 to 25 per category, with one slider family.
+
+All 29 curated banks grow 34 to 36 distinct pairs each (986 to 1,044). Five-letter words grow 55 to 57. Visual symbols, assignment people and objects, memory labels and colors each grow 38 to 40. Contextual and instrument pairs each grow 44 to 46. Broad definitions grow 138 to 140. Classification grows 34 × 34 to 36 × 36. Practice attackers grow 20 to 22, reflections 62 to 64 and maximum route length 46 to 50.
+
+Damson and flax and Tidal spruce each add eight individually specified appearances. Authored presets grow 1,552 to 1,568 and families 1,268 to 1,270. Researcher S07 through S18 retain original seeds and each gain seven individually reviewed companions. The historical review count grows 668 to 752 with 7,840 remaining. Earlier formula-derived authored debt remains separate. Source inspection covered 600 foreground and surface pairs across 100 new or revised palettes. Minimum calculated ratio was 5.1674 to 1. Tests/Program.cs adds model and storage cases and updates pool expectations. No builds, runtime execution or CI.

@@ -195,7 +195,7 @@
     {
       "id": "011",
       "title": "Research metadata within existing Groups [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Extend resource groups with optional annotations, source classification, reading status, citation drafts and notebook associations; offer bibliography export.",
@@ -208,8 +208,64 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "MainWindow.WriterTools.cs, MainWindow.Research.cs, ResearchNote.cs, FocusCompanion.cs, Tests/Program.cs",
+      "remaining": "Run Groups research checks in TESTING.md including build, restart, accessibility, privacy and recovery. Record results against the tested revision.",
+      "checks": [
+        {
+          "requirement": "Optional annotation and source classification",
+          "sourceObservation": "EditResearch stores independent category and annotation fields on explicit Save.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Manual reading status",
+          "sourceObservation": "ResearchNote.States includes unset and four opt-in states.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Citation drafts and review",
+          "sourceObservation": "Changing the citation clears Reviewed. Empty drafts cannot be reviewed.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Stable notebook associations",
+          "sourceObservation": "Page GUID survives rename. Missing references remain explicit.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Explicit bibliography export",
+          "sourceObservation": "Bibliography filters reviewed records by resource key. PreviewBibliography offers copy or CreateNew after a fresh check.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Reuse group resources and preserve memberships",
+          "sourceObservation": "No additional resource catalogue. ShowResearch reads retained entries and does not mutate tabs or groups.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "No implicit loading, scraping or collection",
+          "sourceObservation": "The editor reads descriptors and notebook labels locally. No page request or application activation.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Task isolation, compatibility and recovery",
+          "sourceObservation": "LoadResearch and SaveResearch use separate task files, backup and stale-note guards. Verify old tasks, errors and retention.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard, contrast, scaling and cancellation",
+          "sourceObservation": "Dialogs use shared forms and named controls. Windows behavior remains untested.",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "012",
@@ -1373,7 +1429,7 @@
     {
       "id": "071",
       "title": "Group metadata table view [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Extend Groups from 11 with a compact sortable matrix of resource, category, review status and citation completeness.",
@@ -1386,8 +1442,40 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "MainWindow.WriterTools.cs, MainWindow.Research.cs, ResearchNote.cs, FocusCompanion.cs, Tests/Program.cs",
+      "remaining": "Run Groups research checks in TESTING.md including build, restart, accessibility, privacy and recovery. Record results against the tested revision.",
+      "checks": [
+        {
+          "requirement": "Compact group matrix",
+          "sourceObservation": "ShowResearch projects the selected group into a read-only grid.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Sortable resource, category, reading and citation columns",
+          "sourceObservation": "Four explicit DataGridTextColumn bindings include SortMemberPath.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Shared records and missing metadata",
+          "sourceObservation": "ResearchRow reads the same note as EditResearch. Missing values and unavailable targets remain visible.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Preserve identity through sorting and editing",
+          "sourceObservation": "Rows retain original buttons. Selection checks include the task session and resource key.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard, contrast, scaling and cancellation",
+          "sourceObservation": "Dialogs use shared forms and named controls. Windows behavior remains untested.",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "072",
@@ -1960,6 +2048,52 @@
         },
         {
           "requirement": "Cancel leaves the live workspace unchanged.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-COMPARE-001",
+      "title": "Theme comparison",
+      "status": "awaiting-windows",
+      "remaining": "Run UX-COMPARE-001 checks in TESTING.md.",
+      "criteria": [
+        {
+          "requirement": "Reference persists across filters and clears with the picker.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "All font roles, fallback, contrast and changed fields match the compared palettes.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Sample remains private and only explicit preview changes the draft.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-MIX-001",
+      "title": "Soundscape level recovery",
+      "status": "awaiting-windows",
+      "remaining": "Run UX-MIX-001 checks in TESTING.md.",
+      "criteria": [
+        {
+          "requirement": "Displayed gain explains mute, solo and zero states.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Quick fader operations preserve playback and track choices.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Accessible controls distinguish channels and copied settings omit paths.",
           "result": "pending",
           "evidence": []
         }
