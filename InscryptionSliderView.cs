@@ -38,6 +38,8 @@ internal sealed class InscryptionSliderView : UserControl
     private readonly TextBlock sourceLabel = new() { Text = "Source: generated practice", TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock moveCount = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Button previousFile, nextFile;
+    /// <summary>Progressive disclosure for the current combat trace.</summary>
+    private readonly Expander traceExpander = new() { Header = "Damage breakdown", IsExpanded = false, Margin = new Thickness(0, 8, 0, 4) };
     /// <summary>Continuation remains usable regardless of puzzle result.</summary>
     private readonly Button proceed;
     /// <summary>Label for advancing from this board to the next stage.</summary>
@@ -61,30 +63,67 @@ internal sealed class InscryptionSliderView : UserControl
         board = initial.Copy();
         var body = new StackPanel();
         body.Children.Add(new TextBlock { Text = "Move sliders vertically into vacant spaces. Locked cards cannot move. The third row attacks the second row; outer rows are storage. Score at least five direct damage.", TextWrapping = TextWrapping.Wrap });
-        for (int i=0; i<5; i++) { grid.RowDefinitions.Add(new RowDefinition()); grid.ColumnDefinitions.Add(new ColumnDefinition()); }
-        grid.ColumnDefinitions[0].Width = new GridLength(84);
-        grid.Margin = new Thickness(0,8,0,8);
+        for (int i = 0; i < 5; i++)
+        {
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition());
+        }
+        grid.ColumnDefinitions[0].Width = new GridLength(112);
+        for (int column = 1; column < 5; column++)
+            grid.ColumnDefinitions[column].Width = new GridLength(1, GridUnitType.Star);
+        grid.Margin = new Thickness(0, 8, 0, 8);
+        grid.HorizontalAlignment = HorizontalAlignment.Stretch;
+        System.Windows.Automation.AutomationProperties.SetName(grid, "Four lane cabinet board");
+        System.Windows.Automation.AutomationProperties.SetHelpText(grid, "Use left and right to move focus between lanes. Up and down move an unlocked selected card into an empty adjacent row.");
         body.Children.Add(grid);
+
+        description.FontWeight = FontWeights.SemiBold;
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(description, System.Windows.Automation.AutomationLiveSetting.Polite);
         body.Children.Add(description);
-        body.Children.Add(sourceLabel);
-        body.Children.Add(moveCount);
+
+        var boardStatus = new Grid { Margin = new Thickness(0, 2, 0, 4) };
+        boardStatus.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        boardStatus.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(sourceLabel, 0);
+        Grid.SetColumn(moveCount, 1);
+        moveCount.Margin = new Thickness(12, 0, 0, 0);
+        boardStatus.Children.Add(sourceLabel);
+        boardStatus.Children.Add(moveCount);
+        body.Children.Add(boardStatus);
+
+        System.Windows.Automation.AutomationProperties.SetName(scale, "Cabinet damage scale");
+        System.Windows.Automation.AutomationProperties.SetHelpText(scale, "Five direct damage solves the optional cabinet puzzle.");
         body.Children.Add(scale);
-        body.Children.Add(previewEnabled);
-        body.Children.Add(damagePreview);
+
+        var displayOptions = new StackPanel();
+        previewEnabled.Margin = new Thickness(0, 2, 0, 2);
+        showNames.Margin = new Thickness(0, 2, 0, 2);
+        displayOptions.Children.Add(previewEnabled);
+        displayOptions.Children.Add(showNames);
+        displayOptions.Children.Add(damagePreview);
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(damagePreview, System.Windows.Automation.AutomationLiveSetting.Polite);
+        body.Children.Add(new Expander { Header = "Board display", Content = displayOptions, Margin = new Thickness(0, 4, 0, 4) });
         previewEnabled.Checked += (_,_) => UpdateMoves();
         previewEnabled.Unchecked += (_,_) => UpdateMoves();
-        body.Children.Add(showNames);
         showNames.Checked += (_,_) => Render();
         showNames.Unchecked += (_,_) => Render();
-        var moves = new WrapPanel();
-        up = WorkspacePicker.Action(moves, "Move up", "Back", () => Move(-1));
-        down = WorkspacePicker.Action(moves, "Move down", "Forward", () => Move(1));
-        undoButton = WorkspacePicker.Action(moves, "Undo move", "Undo", Undo);
-        WorkspacePicker.Action(moves, "Reset board", "Refresh", () => Load(original, "Board reset."));
-        WorkspacePicker.Action(moves, "Ring bell / check", "Check", Check);
-        nextHint = WorkspacePicker.Action(moves, "Hint", "Info", Hint);
-        WorkspacePicker.Action(moves, "Show solution", "List", ShowSolution);
-        body.Children.Add(moves);
+
+        var movement = new WrapPanel();
+        up = WorkspacePicker.Action(movement, "Move up", "Back", () => Move(-1));
+        down = WorkspacePicker.Action(movement, "Move down", "Forward", () => Move(1));
+        undoButton = WorkspacePicker.Action(movement, "Undo move", "Undo", Undo);
+        body.Children.Add(new TextBlock { Text = "Move selected card", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 2) });
+        body.Children.Add(movement);
+
+        var boardActions = new WrapPanel();
+        WorkspacePicker.Action(boardActions, "Ring bell / check", "Check", Check);
+        WorkspacePicker.Action(boardActions, "Reset board", "Refresh", () => Load(original, "Board reset."));
+        body.Children.Add(boardActions);
+
+        var helpActions = new WrapPanel();
+        nextHint = WorkspacePicker.Action(helpActions, "Hint", "Info", Hint);
+        WorkspacePicker.Action(helpActions, "Show solution", "List", ShowSolution);
+        body.Children.Add(new Expander { Header = "Hints & solution", Content = helpActions, Margin = new Thickness(0, 4, 0, 4) });
         var sources = new WrapPanel();
         WorkspacePicker.Action(sources, "Open .pdef…", "Open", Import);
         WorkspacePicker.Action(sources, "Open puzzle folder…", "Open", ImportFolder);
@@ -135,8 +174,13 @@ internal sealed class InscryptionSliderView : UserControl
         body.Children.Add(new Expander { Header = "Puzzle tools & imports", Content = sources, Margin = new Thickness(0, 8, 0, 4) });
         body.Children.Add(alternativeActions);
         body.Children.Add(iconStatus);
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(iconStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
-        body.Children.Add(status); body.Children.Add(trace);
+        status.Margin = new Thickness(0, 4, 0, 2);
+        body.Children.Add(status);
+        traceExpander.Content = trace;
+        traceExpander.Visibility = Visibility.Collapsed;
+        body.Children.Add(traceExpander);
         body.Children.Add(new TextBlock { Text = "Vanilla-only supported subset. Unknown or unsupported cards reject the entire file. No mod assemblies or card overrides are loaded.", TextWrapping = TextWrapping.Wrap });
         var footer = WorkspaceDialog.Actions();
         proceed = WorkspacePicker.Action(footer, "Skip puzzle & continue", "Check", verify);
@@ -152,24 +196,94 @@ internal sealed class InscryptionSliderView : UserControl
     /// <param name="show">Explicit navigation to the alternative.</param>
     internal void AddAlternativePuzzle(Action show) => WorkspacePicker.Action(alternativeActions, "Try another kind of puzzle…", "Note", show);
 
-    /// <summary>Portrait-free stat/sigil tile with exact vanilla textures if available.</summary>
-    private FrameworkElement TileContent(SliderTile? tile,SliderCard? card)
+    /// <summary>Portrait-free card tile with stable stat, sigil and state regions.</summary>
+    private FrameworkElement TileContent(SliderTile? tile, SliderCard? card)
     {
-        var panel=new StackPanel { HorizontalAlignment=HorizontalAlignment.Center };
-        if (tile is null || card is null) { panel.Children.Add(new TextBlock { Text="Empty",Opacity=.65 }); return panel; }
-        var stats=new WrapPanel { HorizontalAlignment=HorizontalAlignment.Center };
-        if (int.TryParse(card.PowerLabel,out _)) { stats.Children.Add(SliderIconPack.Display(icons.Stat("Attack"),"Power",18)); stats.Children.Add(new TextBlock { Text=card.PowerLabel,FontWeight=FontWeights.Bold,FontSize=17 }); }
-        else stats.Children.Add(SliderIconPack.Display(icons.Stat(card.PowerLabel),card.PowerLabel,24));
-        stats.Children.Add(SliderIconPack.Display(icons.Stat("Health"),"Health",18));
-        stats.Children.Add(new TextBlock { Text=card.Health.ToString(),FontWeight=FontWeights.Bold,FontSize=17 });
+        var panel = new Grid { Margin = new Thickness(2), MinHeight = 74 };
+        panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        panel.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        if (tile is null || card is null)
+        {
+            var empty = new TextBlock
+            {
+                Text = "Empty",
+                Opacity = .7,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextAlignment = TextAlignment.Center
+            };
+            Grid.SetRow(empty, 1);
+            panel.Children.Add(empty);
+            return panel;
+        }
+
+        var stats = new Grid { HorizontalAlignment = HorizontalAlignment.Stretch };
+        stats.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        stats.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        var attack = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+        if (int.TryParse(card.PowerLabel, out _))
+            attack.Children.Add(SliderIconPack.Display(icons.Stat("Attack"), "Power", 18));
+        else
+            attack.Children.Add(SliderIconPack.Display(icons.Stat(card.PowerLabel), card.PowerLabel, 20));
+        attack.Children.Add(new TextBlock
+        {
+            Text = card.PowerLabel,
+            FontWeight = FontWeights.Bold,
+            FontSize = 16,
+            Margin = new Thickness(4, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        System.Windows.Automation.AutomationProperties.SetName(attack, "Power " + card.PowerLabel);
+
+        var health = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+        health.Children.Add(SliderIconPack.Display(icons.Stat("Health"), "Health", 18));
+        health.Children.Add(new TextBlock
+        {
+            Text = card.Health.ToString(),
+            FontWeight = FontWeights.Bold,
+            FontSize = 16,
+            Margin = new Thickness(4, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        System.Windows.Automation.AutomationProperties.SetName(health, "Health " + card.Health);
+
+        Grid.SetColumn(attack, 0);
+        Grid.SetColumn(health, 1);
+        stats.Children.Add(attack);
+        stats.Children.Add(health);
+        Grid.SetRow(stats, 0);
         panel.Children.Add(stats);
-        var sigils=new WrapPanel { HorizontalAlignment=HorizontalAlignment.Center };
-        foreach (string ability in card.Ability.Split(", ",StringSplitOptions.RemoveEmptyEntries))
-            if (ability is not ("Ants" or "Bell" or "Mirror")) sigils.Children.Add(SliderIconPack.Display(icons.Ability(ability),ability,30));
+
+        var sigils = new WrapPanel
+        {
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 4, 0, 4)
+        };
+        string[] abilities = card.Ability.Split(", ", StringSplitOptions.RemoveEmptyEntries);
+        foreach (string ability in abilities)
+        {
+            if (ability is not ("Ants" or "Bell" or "Mirror"))
+                sigils.Children.Add(SliderIconPack.Display(icons.Ability(ability), ability, 26));
+        }
+        if (sigils.Children.Count == 0)
+            sigils.Children.Add(new TextBlock { Text = "No combat sigil", Opacity = .6, FontSize = 10 });
+        Grid.SetRow(sigils, 1);
         panel.Children.Add(sigils);
-        panel.ToolTip=string.Join(Environment.NewLine,card.Ability.Split(", ",StringSplitOptions.RemoveEmptyEntries).Select(a=>a+": "+InscryptionSliderBoard.SigilCoverage(a)));
-        if (tile.Locked) panel.Children.Add(new TextBlock { Text="Locked",TextAlignment=TextAlignment.Center,FontSize=11 });
-        if (showNames.IsChecked==true) panel.Children.Add(new TextBlock { Text=tile.Id,TextWrapping=TextWrapping.Wrap,FontSize=11,TextAlignment=TextAlignment.Center });
+
+        var state = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+        if (tile.Locked)
+            state.Children.Add(new TextBlock { Text = "Locked", FontWeight = FontWeights.SemiBold, FontSize = 10, TextAlignment = TextAlignment.Center });
+        if (showNames.IsChecked == true)
+            state.Children.Add(new TextBlock { Text = tile.Id, TextWrapping = TextWrapping.Wrap, FontSize = 10, TextAlignment = TextAlignment.Center });
+        Grid.SetRow(state, 2);
+        panel.Children.Add(state);
+
+        panel.ToolTip = abilities.Length == 0 ? "No printed sigils." :
+            string.Join(Environment.NewLine, abilities.Select(ability => ability + ": " + InscryptionSliderBoard.SigilCoverage(ability)));
         return panel;
     }
 
@@ -280,47 +394,124 @@ internal sealed class InscryptionSliderView : UserControl
     private void Render()
     {
         grid.Children.Clear();
-        void Add(UIElement element,int row,int col) { Grid.SetRow(element,row); Grid.SetColumn(element,col); grid.Children.Add(element); }
-        string[] rowNames = { "Enemy reserve", "Enemy active", "Your attack", "Your reserve" };
-        for (int col=0; col<4; col++) Add(new TextBlock { Text=$"Lane {col+1}", TextAlignment=TextAlignment.Center },0,col+1);
-        for (int row=0; row<4; row++)
+
+        void Add(UIElement element, int row, int col)
         {
-            Add(new TextBlock { Text=rowNames[row], TextWrapping=TextWrapping.Wrap, VerticalAlignment=VerticalAlignment.Center },row+1,0);
-            for (int col=0; col<4; col++)
+            Grid.SetRow(element, row);
+            Grid.SetColumn(element, col);
+            grid.Children.Add(element);
+        }
+
+        string[] rowNames = { "Enemy reserve", "Enemy active", "Your attack", "Your reserve" };
+        for (int col = 0; col < InscryptionSliderBoard.Size; col++)
+        {
+            Add(new TextBlock
             {
-                int r=row,c=col;
-                var tile=board.At(r,c);
-                var card=tile is null ? null : InscryptionSliderBoard.Cards[tile.Id];
-                string label=tile is null ? "Empty" : $"{(tile.Locked?"Locked · ":"")}{tile.Id}\n{card!.PowerLabel}/{card.Health}" + (card.Ability.Length>0?"\n"+card.Ability:"");
-                var button=new Button { Content=TileContent(tile,card),
-                    MinHeight=68, Margin=new Thickness(2), Padding=new Thickness(3),
-                    Background=tile is null?SystemColors.ControlBrush:new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(211,181,137)),
-                    Foreground=tile is null?SystemColors.ControlTextBrush:System.Windows.Media.Brushes.Black, FontWeight=selectedRow==r&&selectedColumn==c?FontWeights.Bold:FontWeights.Normal,
-                    ToolTip=label };
-                System.Windows.Automation.AutomationProperties.SetName(button,$"Row {r+1}, lane {c+1}: {label}");
-                button.Click += (_,_) => { selectedRow=r; selectedColumn=c; foreach (var cell in grid.Children.OfType<Button>()) cell.FontWeight = ReferenceEquals(cell,button) ? FontWeights.Bold : FontWeights.Normal; UpdateMoves(); };
-                button.PreviewKeyDown += (_,args) =>
+                Text = $"Lane {col + 1}",
+                TextAlignment = TextAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(2, 0, 2, 4)
+            }, 0, col + 1);
+        }
+
+        for (int row = 0; row < InscryptionSliderBoard.Size; row++)
+        {
+            Add(new TextBlock
+            {
+                Text = rowNames[row],
+                TextWrapping = TextWrapping.Wrap,
+                VerticalAlignment = VerticalAlignment.Center,
+                FontWeight = row is 1 or 2 ? FontWeights.SemiBold : FontWeights.Normal,
+                Margin = new Thickness(0, 2, 8, 2)
+            }, row + 1, 0);
+
+            for (int col = 0; col < InscryptionSliderBoard.Size; col++)
+            {
+                int r = row, lane = col;
+                var tile = board.At(r, lane);
+                var card = tile is null ? null : InscryptionSliderBoard.Cards[tile.Id];
+                string label = tile is null ? "Empty" :
+                    $"{(tile.Locked ? "Locked · " : "")}{tile.Id}; power {card!.PowerLabel}; health {card.Health}" +
+                    (card.Ability.Length > 0 ? "; " + card.Ability : "; no printed sigils");
+                bool selected = selectedRow == r && selectedColumn == lane;
+                var button = new Button
                 {
-                    if (Keyboard.Modifiers != ModifierKeys.None) return;
+                    Content = TileContent(tile, card),
+                    MinHeight = 96,
+                    Margin = new Thickness(3),
+                    Padding = new Thickness(4),
+                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                    VerticalContentAlignment = VerticalAlignment.Stretch,
+                    FontWeight = selected ? FontWeights.Bold : FontWeights.Normal,
+                    BorderThickness = selected ? new Thickness(2) : new Thickness(1),
+                    TabIndex = r * InscryptionSliderBoard.Size + lane
+                };
+                if (selected)
+                    button.BorderBrush = SystemColors.HighlightBrush;
+                System.Windows.Automation.AutomationProperties.SetName(button, $"Row {r + 1}, lane {lane + 1}: {label}");
+                System.Windows.Automation.AutomationProperties.SetHelpText(button,
+                    tile?.Locked == true ? "Locked card. It cannot move." : "Select this slot. Up and Down move a legal card vertically.");
+                button.ToolTip = label;
+                button.Click += (_, _) =>
+                {
+                    selectedRow = r;
+                    selectedColumn = lane;
+                    RenderSelection();
+                    UpdateMoves();
+                };
+                button.PreviewKeyDown += (_, args) =>
+                {
+                    if (Keyboard.Modifiers == ModifierKeys.Control && args.Key == Key.Z)
+                    {
+                        if (undo.Count > 0)
+                            Undo();
+                        args.Handled = true;
+                        return;
+                    }
+                    if (Keyboard.Modifiers != ModifierKeys.None)
+                        return;
                     if (args.Key is Key.Left or Key.Right)
                     {
-                        int target=c+(args.Key==Key.Left?-1:1);
-                        grid.Children.OfType<Button>().FirstOrDefault(item=>Grid.GetRow(item)==r+1&&Grid.GetColumn(item)==target+1)?.Focus();
-                        args.Handled=true; return;
+                        int target = lane + (args.Key == Key.Left ? -1 : 1);
+                        grid.Children.OfType<Button>().FirstOrDefault(item =>
+                            Grid.GetRow(item) == r + 1 && Grid.GetColumn(item) == target + 1)?.Focus();
+                        args.Handled = true;
+                        return;
                     }
-                    if (args.Key==Key.Home || args.Key==Key.End)
+                    if (args.Key is Key.Home or Key.End)
                     {
-                        int target=args.Key==Key.Home?0:3;
-                        grid.Children.OfType<Button>().FirstOrDefault(item=>Grid.GetRow(item)==r+1&&Grid.GetColumn(item)==target+1)?.Focus();
-                        args.Handled=true; return;
+                        int target = args.Key == Key.Home ? 0 : InscryptionSliderBoard.Size - 1;
+                        grid.Children.OfType<Button>().FirstOrDefault(item =>
+                            Grid.GetRow(item) == r + 1 && Grid.GetColumn(item) == target + 1)?.Focus();
+                        args.Handled = true;
+                        return;
                     }
-                    if (args.Key is not (Key.Up or Key.Down)) return;
-                    selectedRow=r; selectedColumn=c; Move(args.Key==Key.Up?-1:1); args.Handled=true;
+                    if (args.Key is not (Key.Up or Key.Down))
+                        return;
+                    selectedRow = r;
+                    selectedColumn = lane;
+                    Move(args.Key == Key.Up ? -1 : 1);
+                    args.Handled = true;
                 };
-                Add(button,r+1,c+1);
+                Add(button, r + 1, lane + 1);
             }
         }
         UpdateMoves();
+    }
+
+    /// <summary>Updates selection emphasis without rebuilding card content.</summary>
+    private void RenderSelection()
+    {
+        foreach (var button in grid.Children.OfType<Button>())
+        {
+            bool selected = Grid.GetRow(button) == selectedRow + 1 && Grid.GetColumn(button) == selectedColumn + 1;
+            button.FontWeight = selected ? FontWeights.Bold : FontWeights.Normal;
+            button.BorderThickness = selected ? new Thickness(2) : new Thickness(1);
+            button.ClearValue(BorderBrushProperty);
+            if (selected)
+                button.BorderBrush = SystemColors.HighlightBrush;
+        }
     }
 
     private void UpdateMoves()
@@ -337,8 +528,20 @@ internal sealed class InscryptionSliderView : UserControl
         moveCount.Text=$"{undo.Count} undoable board change(s)";
         previousFile.IsEnabled=importedIndex>0;
         nextFile.IsEnabled=imported.Count>0 && importedIndex<imported.Count-1;
-        description.Text=selectedRow<0?"Select a slider to move it, or use Up/Down while it is focused.":
-            $"Selected row {selectedRow+1}, lane {selectedColumn+1}: {board.At(selectedRow,selectedColumn)?.Id ?? "Empty"}";
+        traceExpander.Visibility = string.IsNullOrWhiteSpace(trace.Text) ? Visibility.Collapsed : Visibility.Visible;
+        if (selectedRow < 0)
+        {
+            description.Text = "Select a card or empty slot. Left/Right changes lane; Up/Down moves a legal card.";
+        }
+        else
+        {
+            string identity = board.At(selectedRow, selectedColumn)?.Id ?? "Empty";
+            var directions = new List<string>();
+            if (!solved && board.CanMove(selectedRow, selectedColumn, -1)) directions.Add("up");
+            if (!solved && board.CanMove(selectedRow, selectedColumn, 1)) directions.Add("down");
+            string movement = directions.Count == 0 ? "no legal vertical move" : "can move " + string.Join(" or ", directions);
+            description.Text = $"Selected row {selectedRow + 1}, lane {selectedColumn + 1}: {identity} · {movement}.";
+        }
     }
 
     private void Move(int direction)

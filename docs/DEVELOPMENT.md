@@ -2,6 +2,57 @@
 
 [README](../README.md) · [User guide](USER_GUIDE.md) · [Architecture](../APPLICATION_PRESENTATION.md) · [Testing](../TESTING.md) · [Project instructions](../AGENTS.md)
 
+## Corrective double-tax pass · checkpoint review build repair
+
+This cumulative pass follows the published checkpoint-review definite-assignment repair at `e1f483a`. History is not rewritten: the compensating commit deliberately carries double ordinary tax while retaining that parent and every Builder change. Source-only evidence is recorded here; Debug/Release, C# regressions, WPF/WebView2 behavior and packaging remain owner-run qualification gates.
+
+### Tax accounting
+
+- Puzzle catalogue: 358 → 376 stable generator IDs, 342 → 360 selectable families, and 38 → 40 selectable families in each of the existing nine categories. IDs 358–375 are two complete balanced category rounds; Inscryption IDs 128–143 and 152 still map to one Minigames family.
+- Curated content: every one of the 30 established puzzle banks grows 62 → 66 distinct authored rows (1,860 → 1,980). Five-letter words 83 → 87; visual symbols, assignment people/objects and memory symbols/colours 66 → 70; broad word/definition pairs 166 → 170; contextual and instrument pairs 72 → 76; comparative subjects/names and pronoun people/objects 14 → 18. Classification retains its four finite domains and expands the other 58 from 62 → 66, for 3,800 → 4,032 literals. Grid-route maximum grows 126 → 130. Cabinet practice cards grow 48 → 52 using already-supported Mox entries. Exit declarations grow 104 → 108; each certainty branch gains four alternatives, 60 → 76 total.
+- Historical palette debt: Forest, Heather silk, Plum ash, Muted orchid stone, Evening lilac, Orchid vellum, Thistle fog, Rose ash linen, Midtone manuscript, Evening index, Inkwell fog, Aged atlas, Blueprint vellum, Archivist's parchment, Evening typesetter, Aged ledger, Scribe's dusk, Parchment dust, Ink-stained vellum, Archive linen, Vanilla parchment, Indigo workstation, Milk tea vellum and Juniper trail each receive seven individually frozen missing companions. Reviewed historical companions 1,984 → 2,152; generated compatibility debt 6,608 → 6,440.
+- New themes: 32 complete eight-appearance families, 256 explicit authored palettes: Raven ledger, Frankenstein folio, Moonlit marginalia, Copper bookmark, Stormglass desk, Juniper typeset, Violet binding, Saffron index, Cobalt notebook, Mossy bookcloth, Rosewood bookmark, Porcelain ink, Brass telescope, Teal blueprint, Mulberry stationery, Charcoal vellum, Amber footnote, Glacier folio, Plum annotation, Fern press, Carmine atlas, Slate quill, Honeyed archive, Indigo colophon, Seafoam ledger, Orchid cardfile, Rusted compass, Pewter chapter, Lilac proofsheet, Pine bookplate, Scarlet ribbon and Blueglass marginalia.
+- Appearance totals: authored palettes 1,784 → 2,040; named families 1,297 → 1,329; gallery appearances 10,376 → 10,632; each permanent phase 2,594 → 2,658 and each fixed subdivision 1,297 → 1,329. Independent source calculation covered 424 new/revised appearances and 2,544 required foreground/surface comparisons; minimum calculated contrast 4.7077:1. This is source validation, not runtime rendering evidence.
+
+### UX tax ledger · Inscryption cabinet presentation
+
+All entries below are presentation/accessibility changes in `InscryptionSliderView.cs`; combat rules, import validation, solution search, skip, return-to-task and emergency recovery remain unchanged.
+
+1. Four lane columns use equal star sizing instead of unconstrained content widths.
+2. Board rows size to content so one tall card does not create mismatched row geometry.
+3. The row-label gutter has a stable readable width.
+4. Lane headings stretch and center over their actual lanes.
+5. Row labels receive explicit readable hierarchy and wrapping.
+6. The board receives an accessible name describing the four-lane cabinet.
+7. The board receives accessible keyboard guidance without adding visible clutter.
+8. Selected slots use a clear two-DIP border rather than font weight alone.
+9. Selection emphasis updates without rebuilding every live card control.
+10. Empty slots render a centered explicit Empty state with the same tile skeleton.
+11. Card tiles use a stable minimum height across occupied and empty cells.
+12. Power and health receive separate stat regions rather than overlapping label/value text.
+13. Numeric and variable power labels receive explicit automation names.
+14. Health values receive explicit automation names.
+15. Sigils occupy a dedicated center region instead of competing with stats.
+16. Cards with no local combat sigil show a quiet explicit empty-state label.
+17. Locked state occupies a separate bottom region.
+18. Optional card names occupy a separate wrapped bottom region.
+19. Slot automation names include row, lane, identity, stats and lock state.
+20. Card tooltips retain full sigil coverage explanations independently of compact tile text.
+21. Left/Right move keyboard focus between lane peers.
+22. Home/End jump to the first/last lane in the current row.
+23. Up/Down keep their established legal vertical-move behavior from a focused slot.
+24. Ctrl+Z performs the existing undo action from a board slot.
+25. Selection feedback reports row, lane and card/empty identity.
+26. Selection feedback reports currently legal vertical directions.
+27. Source identity and move count share one aligned status band instead of stacking loosely.
+28. Board display options are grouped under progressive disclosure.
+29. Hint and solution actions are grouped under progressive disclosure while remaining immediate when opened.
+30. Damage trace is hidden when empty and exposed through a dedicated Damage breakdown disclosure with polite live feedback.
+
+### Regression and pending evidence
+
+`Tests/Program.cs` records the new exact catalogue/pool counts, balanced IDs 358–375, 32 explicit new theme families, 24 historical remediations, 52 practice cards and the updated invitation/declaration counts. `TESTING.md` contains the Windows/manual cabinet matrix, including 75/100/125% zoom, narrow/wide windows, high contrast and keyboard-only operation. No restore, compile, C# test execution, CI, Windows runtime or packaging run was performed in this source-only pass.
+
 ## Checkpoint review · Batch C
 
 003 builds on the task-wide recovery list. NotebookDifference aligns exact lines in forward order. Repeated lines can yield nonminimal groups. MainWindow.CheckpointReview compares one page ID at a time. MainWindow.NotebookWorkspace rechecks the captured session and page set before the existing save-before-replace path. Comparison is synchronous and holds both snapshots in memory. Profile large drafts on Windows.
