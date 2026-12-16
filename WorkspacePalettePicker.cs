@@ -581,6 +581,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
     /// <param name="name">Preset name.</param>
     /// <param name="category">Color family.</param>
     /// <param name="palette">Validated preset colors.</param>
+    /// <param name="detailed">True to include additional tab, progress, checklist and Markdown source samples.</param>
     /// <param name="marker">Current selection or category label.</param>
     /// <returns>Selectable palette card.</returns>
     private static Button CreateCard(string name, string category, WorkspacePreferences palette, bool detailed, out TextBlock marker)

@@ -97,6 +97,7 @@ internal static class WorkspaceDialog
     /// <param name="title">Tab label.</param>
     /// <param name="glyph">Named Windows symbol.</param>
     /// <param name="content">Unparented editor controls.</param>
+    /// <param name="scrollBody">True to wrap the inset body in a vertical scroll viewer; false to use an inset surface directly.</param>
     /// <returns>Tab preserving the supplied controls and their state.</returns>
     internal static TabItem Page(string title, string glyph, UIElement content, bool scrollBody = true)
     {
@@ -116,6 +117,7 @@ internal static class WorkspaceDialog
     /// <summary>Arranges an editor and its live preview side by side when space permits, otherwise stacks them.</summary>
     /// <param name="editor">Existing editor control.</param>
     /// <param name="preview">Existing live preview.</param>
+    /// <param name="showPreview">Optional visibility toggle; null keeps the preview visible, otherwise only a checked toggle shows it.</param>
     /// <returns>Responsive layout that does not reconstruct either control.</returns>
     internal static Grid EditorWithPreview(FrameworkElement editor, UIElement preview, CheckBox? showPreview = null)
     {

@@ -111,6 +111,7 @@ internal sealed class FocusProgressWindow : Window
     /// <param name="companion">Current checklist, notes and break preferences.</param>
     /// <param name="store">Local reusable checklist store.</param>
     /// <param name="page">Initially selected section.</param>
+    /// <param name="createEditor">Optional factory receiving parked Markdown and its accessible label; null uses the default editor.</param>
     internal FocusProgressWindow(string task, FocusProgress current, FocusCompanion companion, FocusLocalStore store, FocusToolsPage page = FocusToolsPage.Progress, Func<string, string, WorkspaceMarkdownEditor>? createEditor = null)
     {
         Result = current;

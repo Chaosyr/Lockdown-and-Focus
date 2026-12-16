@@ -16,6 +16,7 @@ internal static class NotebookMarkdown
 {
     /// <summary>Creates a local formatted document without modifying the stored Markdown.</summary>
     /// <param name="source">Accepted notebook text.</param>
+    /// <param name="typography">Optional workspace font roles; null uses the default typography.</param>
     /// <returns>Formatted document.</returns>
     internal static FlowDocument Render(string source, WorkspaceTypography? typography = null)
     {

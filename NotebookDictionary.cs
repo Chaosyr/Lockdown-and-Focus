@@ -54,6 +54,47 @@ internal static class NotebookDictionary
         return words;
     }
 
+    /// <summary>Identifies a draft line that cannot be saved or repeats an earlier normalized word.</summary>
+    /// <param name="Index">Zero-based position in the original line sequence.</param>
+    /// <param name="Duplicate">True for repeated words, false for invalid non-comment entries.</param>
+    internal sealed record DraftIssue(int Index, bool Duplicate);
+
+    /// <summary>Inspects lines without changing their original order, comments or whitespace.</summary>
+    /// <param name="lines">Unmodified draft lines.</param>
+    /// <returns>Invalid and duplicate line identities in original order.</returns>
+    internal static DraftIssue[] InspectDraft(IEnumerable<string> lines)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var issues = new List<DraftIssue>();
+        int index = 0;
+        foreach (string line in lines)
+        {
+            string value = line.Trim().TrimStart('\uFEFF');
+            if (value.Length != 0 && !value.StartsWith('#'))
+            {
+                if (!IsWord(value)) issues.Add(new(index, false));
+                else if (!seen.Add(Normalize(value))) issues.Add(new(index, true));
+            }
+            index++;
+        }
+        return issues.ToArray();
+    }
+
+    /// <summary>Finds matching original line identities using explicit case and exact-match choices.</summary>
+    /// <param name="lines">Unmodified draft lines.</param>
+    /// <param name="query">Literal search text; empty matches no lines.</param>
+    /// <param name="exact">Match the entire trimmed line rather than a substring.</param>
+    /// <param name="caseSensitive">Use ordinal case-sensitive comparison.</param>
+    /// <returns>Zero-based matching lines in source order, without altering the draft.</returns>
+    internal static int[] FindDraftLines(IEnumerable<string> lines, string query, bool exact, bool caseSensitive)
+    {
+        if (query.Length == 0) return Array.Empty<int>();
+        var comparison = caseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        return lines.Select((line, index) => (line, index))
+            .Where(item => exact ? item.line.Trim().Equals(query.Trim(), comparison) : item.line.Contains(query, comparison))
+            .Select(item => item.index).ToArray();
+    }
+
     /// <summary>Accepts a recognized supplemental or explicitly added word.</summary>
     internal static bool Accepts(string word, ISet<string> personal) =>
         Supplement.Contains(Normalize(word)) || personal.Contains(Normalize(word));

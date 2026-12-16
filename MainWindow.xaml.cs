@@ -2801,6 +2801,7 @@ public partial class MainWindow : Window
 
     /// <summary>Provides presentation shortcuts for the exact resource without activating its view.</summary>
     /// <param name="button">Existing resource button.</param>
+    /// <param name="surface">Optional alternate button on which to attach the context menu; null attaches it to the resource button.</param>
     private void AttachResourceMenu(Button button, Button? surface = null)
     {
         var menu = new ContextMenu();
@@ -4019,11 +4020,12 @@ public partial class MainWindow : Window
         allowClose = true;
     }
 
-    /// <summary>Displays the typed normal exit or session-end confirmation.</summary>
-    /// <param name="exit">Whether the requested action closes the workspace.</param>
-    /// <returns>True only when the operator explicitly confirms the displayed statement.</returns>
+    /// <summary>Retains the optional exit-review puzzle for the current session.</summary>
     private FocusExitPuzzleSpec? exitPuzzle;
 
+    /// <summary>Displays the typed normal exit or session-end confirmation.</summary>
+    /// <param name="exit">True to request closing the workspace; false to request ending the current session.</param>
+    /// <returns>True only when the operator explicitly confirms the normal verification statement; false on cancellation or emergency-exit routing.</returns>
     private bool ConfirmExitPrompt(bool exit)
     {
         string name = FocusTasks.ResolveDisplayName(activeName);

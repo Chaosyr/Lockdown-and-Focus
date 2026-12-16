@@ -841,3 +841,42 @@ IDs 241–249 add discount/fee calculation, center insertion, XOR decoding, fals
 Paprika ash and Kingfisher glass add sixteen independently specified appearances. Harbor parchment, Heather coal, Glacier vellum, Mulberry brass, Blue hour ink, Copper grove, Researcher S19, Researcher Mega Project, Researcher Appendices, Porcelain, Silver studio and Linen graphite each receive seven individually specified missing companions (84 replacements), retaining original typography and authored seeds. Authored presets 1,568 to 1,584, family count 1,270 to 1,272, reviewed historical companions 752 to 836; 7,756 remaining generated compatibility companions. All 600 independently calculated foreground/surface comparisons pass; minimum 4.6116:1. No new formula-generated designs count toward this tax. The separate historical formula-derived authored review remains outstanding.
 
 Source checks cover the repair diff, distinct new content, family counts, palette luminance and contrasts, documentation and tests. No restore, compile, C# test execution, CI or Windows verification was performed. Existing acceptance claims remain pending owner verification.
+
+
+## XML documentation repair and dictionary draft tools
+
+Owner-provided Windows Release log from 15 December 2026, 22:18:44 local, reports success for the preceding corrective source (published c341080), 0 errors, 28 warnings in two WPF compilation stages, and 29.792 seconds. Fourteen distinct diagnostics remain: one CS1591, twelve CS1573 and one CS1572. The new revision corrects those contracts in App.xaml.cs, ApplicationCatalog.cs, FocusCompanion.cs, FocusProgressWindow.cs, MainWindow.xaml.cs, NotebookMarkdown.cs, WorkspaceDialog.cs, WorkspacePalettePicker.cs and WorkspaceTabManager.cs. The original erroneous ConfirmExitPrompt parameter documentation is moved from the field to the method; the field receives its own summary. The SaveTaskCheckpoint return contract is documented as well. No executable code is changed by the documentation repair itself; no suppression or warning-level adjustment is introduced. The owner log qualifies only the preceding build; the new source still requires a build and runtime tests.
+
+### Independent UX/UI/GUI/GUX ledger
+
+The following dictionary editor improvements are independent of XML documentation, theme and puzzle work. MainWindow.NotebookDictionary.cs uses the pure NotebookDictionary draft inspection and search helpers without changing manuscript source or saved words until Save.
+
+1. Match case when searching exact vocabulary or substrings.
+2. Match the entire trimmed line when a substring would be ambiguous.
+3. See the number of matching draft lines before navigating.
+4. Search backwards with wrap, retaining substring selection for ordinary find.
+5. Navigate directly to the next invalid line.
+6. Navigate directly to the next duplicate normalized word.
+7. See the duplicate-line count, distinct from invalid and unique word counts.
+8. See the current draft line and selected character count.
+9. Select the complete current line with one action.
+10. Remove the current draft line with native undo available.
+11. Remove duplicate word lines only, after confirmation, preserving original comments, invalid entries and the order of all other lines.
+12. Copy only matching lines, in draft order.
+13. Inspect the exact proposed additions compared with saved words.
+14. Inspect the exact proposed removals separately.
+15. Sort valid draft vocabulary in descending alphabetic order.
+16. Clear the draft only after explicit confirmation, with undo or cancellation available.
+17. Review new clipboard words and the rejected-line count before explicitly appending them; existing draft lines remain unchanged.
+18. Use Ctrl+F to select the search box and F3/Shift+F3 for forward/backward search.
+19. Expose the draft name and live search, summary and feedback text to accessibility tools.
+
+The dialog remains local and draft-only. The clipboard is read only on an explicitly requested action. Clipboard imports reject invalid draft state rather than dropping data; accepted vocabulary still uses existing normalization and persistence. Tests/Program.cs covers line identities, normalization, case-sensitive whole-line and substring selection rules, and empty query behavior. Windows dialog layout, screen-reader announcements, native undo, clipboard behavior and actual regression execution remain owner-run checks.
+
+### Per-commit catalogue and review
+
+IDs 250–258 add weighted remainder allocation, removal of every occurrence of a letter, affine modular decoding, a constrained pair sum, rectangle overlap, collective agreement in American English, ordered rank-product pairs, distinct-letter intersection and Connect Four landing cells. Selectable families 234 to 243 (26 to 27 per category), stable IDs 250 to 259, one slider family. All 29 curated banks 38 to 40 pairs (1,102 to 1,160); shared five-letter words 59 to 61; symbols, people, objects, memory labels and colors 42 to 44 each; contextual and instrument pairs 48 to 50 each; broad definitions 142 to 144; classification 38 × 38 to 40 × 40; practice attackers 24 to 26; ordinary reflective prompts 66 to 68; maximum route length 54 to 60. Classification corrects the inherited ambiguous bolero garment/dance entry: retain the dance form and use haori for the garment. No fixed semantic domains or existing stable family identities are changed. New puzzles remain optional and independent of exit verification and emergency recovery.
+
+Persimmon linen and Moraine ink add eight separately specified appearances each (1,584 to 1,600 authored presets, 1,272 to 1,274 families). Alabaster, Frosted glass, Newsprint, Quartz, Chalkboard daylight, Cotton canvas, Titanium daylight, Pumice, Milk glass, Fogbound, Pencil sketch and Moonstone daylight each gain seven individually specified missing companions while preserving the original seed, typography and historical color aliases. Historical review increases 836 to 920, leaving 7,672 generated compatibility companions. The independent contrast calculation validates 600 foreground/surface pairs across all 100 new or revised palettes, with minimum 4.5156:1 and the expected eight appearance subdivisions. Historical formula-derived authored debt remains separate.
+
+Validation is source-only: exact curated-bank and classification data checks, independent puzzle calculations, explicit palette contrast and appearance checks, XML documentation inspection, JSON/XAML/project parsing, Git whitespace and source-tree integrity. New regression assertions are provided, not executed. No restore, compilation, CI or Windows runtime tests were run for this revision.

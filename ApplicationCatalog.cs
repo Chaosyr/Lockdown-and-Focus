@@ -73,6 +73,7 @@ internal static class ApplicationCatalog
 
     /// <summary>Filters by category, application name or executable filename.</summary>
     /// <param name="query">Case-insensitive search text.</param>
+    /// <param name="category">Exact category name, compared without case, or null to include every category.</param>
     /// <returns>Matching presets in catalogue order.</returns>
     internal static IEnumerable<ApplicationPreset> Search(string query, string? category = null) =>
         All.Where(item => (category is null || item.Category.Equals(category, StringComparison.OrdinalIgnoreCase)) &&

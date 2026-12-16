@@ -143,11 +143,13 @@ Open Plan on Task home, Focus desk or the footer to track extra counters indepen
 
 In Workspace settings → Visibility, enable the optional break-return card to see the next action and a link to the previous notebook page when you resume. Continue hides it once, and Dismiss for session silences it until the next session.
 
-Workspace settings include a working-time intention reminder interval and an opt-in default for local Windows spoken reminders in future sessions. The browser's Read aloud menu supports page text, selection, pause/resume and stop. Speech is local and explicit; navigating away or hiding a tab cancels reading. Optional puzzles are organized into nine equally represented categories with 234 selectable families. Inscryption cabinet sliders count as one Minigames family, with retained internal variants. Puzzle skips and existing recovery remain available.
+Workspace settings include a working-time intention reminder interval and an opt-in default for local Windows spoken reminders in future sessions. The browser's Read aloud menu supports page text, selection, pause/resume and stop. Speech is local and explicit; navigating away or hiding a tab cancels reading. Optional puzzles are organized into nine equally represented categories with 243 selectable families. Inscryption cabinet sliders count as one Minigames family, with retained internal variants. Puzzle skips and existing recovery remain available.
 
 The optional cabinet automatically retrieves mapped vanilla sigil and variable-stat PNGs from https://ingoh.net/inscryption/textures/all/ into a per-user cache; it works with text labels offline and does not require manual asset export. Game artwork remains the property of its respective rights holders and is not bundled. Local override and text-only modes remain available.
 
 Recorded session history supports inclusive date and duration filters, break-based filtering and sorting, adjustable page sizes, targeted copy actions and direct navigation to the current opted-in session.
+
+The personal dictionary editor includes case-sensitive and whole-line search, invalid and duplicate line navigation, addition/removal review, draft-only cleanup and an explicit clipboard word-list preview. Save commits accepted vocabulary; Cancel leaves the saved list unchanged.
 
 Notebook templates provide five built-in study/writing structures and explicit task-local snapshots with exact Markdown previews, new page titles, and a reading journal. **Link reading progress** displays a live primary or extra counter on the current page. Progress remains self-reported. Notification review adds independent sender/body filtering and targeted local copy actions.
 

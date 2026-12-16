@@ -2121,6 +2121,29 @@
           "evidence": []
         }
       ]
+    },
+    {
+      "id": "UX-DICTIONARY-001",
+      "title": "Personal dictionary draft review and navigation",
+      "status": "awaiting-windows",
+      "remaining": "Run dictionary draft maintenance checks in TESTING.md, including a fresh build and regression execution.",
+      "criteria": [
+        {
+          "requirement": "Search case and whole-line choices, navigation and matching counts reflect original line identities.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Draft-only editing, duplicate removal, copy, review, sorting, clear and clipboard import preserve explicit consent, undo/cancel and prior persistence contracts.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard access, live accessibility feedback and small-window layout are verified on Windows.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
     }
   ]
 }

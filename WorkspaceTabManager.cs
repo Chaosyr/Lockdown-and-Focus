@@ -27,9 +27,13 @@ internal sealed class WorkspaceTabManager : Window
     /// <summary>Explicitly selected cached views to close after the dialog closes.</summary>
     internal Button[] CloseButtons { get; private set; } = Array.Empty<Button>();
 
-    /// <summary>Creates the tab manager with live snapshot and reorder callbacks.</summary>
+    /// <summary>Creates the tab manager with live snapshot, reorder and organization callbacks.</summary>
     /// <param name="snapshot">Returns the current toolbar entries in session order.</param>
     /// <param name="move">Moves an existing button to a final index.</param>
+    /// <param name="togglePin">Toggles the selected button’s pinned state and returns true on success.</param>
+    /// <param name="assignGroup">Assigns selected buttons to a named group; an empty name removes the group association.</param>
+    /// <param name="setVisibility">Updates the supplied buttons’ toolbar visibility; true hides them and false shows them without closing views.</param>
+    /// <param name="preferred">Optional initially preferred resource; null prefers the current tab when visible.</param>
     internal WorkspaceTabManager(Func<Entry[]> snapshot, Func<Button, int, bool> move, Func<Button, bool> togglePin, Action<Button[], string> assignGroup, Action<Button[], bool> setVisibility, Button? preferred = null)
     {
         Title = "Manage tabs";
