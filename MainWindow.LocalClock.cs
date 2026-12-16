@@ -77,7 +77,7 @@ public partial class MainWindow
     /// <summary>Browses local calendar dates without changing Windows time, creating reminders or starting a session.</summary>
     private void ShowLocalCalendar()
     {
-        var dialog = new Window { Title = "Calendar and local time", Width = 390, MinWidth = 320 };
+        var dialog = new Window { Title = "Calendar and local time", Width = 510, MinWidth = 320 };
         var body = new StackPanel();
         var current = new TextBlock { FontSize = 20, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
         body.Children.Add(current);
@@ -88,6 +88,77 @@ public partial class MainWindow
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
         body.Children.Add(selected);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
+        var filter = new ComboBox { ItemsSource = new[] { "All tasks", "Selected day", "Past due", "Next seven days", "No deadline" }, SelectedIndex = 0 };
+        body.Children.Add(new Label { Content = "Task agenda · local dates", Target = filter });
+        body.Children.Add(filter);
+        var agenda = new ListBox { MinHeight = 70, MaxHeight = 150, DisplayMemberPath = "Label" };
+        System.Windows.Automation.AutomationProperties.SetName(agenda, "Task deadlines");
+        body.Children.Add(agenda);
+        var summary = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        body.Children.Add(summary);
+        var shortcuts = new WrapPanel();
+        body.Children.Add(shortcuts);
+        var plans = new List<(FocusTask Task, StudyPlan Plan)>();
+        int unreadable = 0;
+        FocusTask? suggested = null;
+        DateTime lastCheck = DateTime.MinValue;
+        void RenderAgenda()
+        {
+            var previous = agenda.SelectedValue as FocusTask;
+            lastCheck = DateTime.Now;
+            var day = DateOnly.FromDateTime(calendar.SelectedDate ?? DateTime.Today);
+            var today = DateOnly.FromDateTime(lastCheck);
+            var rows = plans.Where(row => filter.SelectedIndex switch
+            {
+                1 => row.Plan.Due == day,
+                2 => row.Plan.Overdue(lastCheck),
+                3 => row.Plan.Due >= today && row.Plan.Due < today.AddDays(7),
+                4 => row.Plan.Due is null,
+                _ => true
+            }).OrderBy(row => row.Plan.Due ?? DateOnly.MaxValue).ThenBy(row => row.Plan.Time ?? TimeOnly.MaxValue)
+                .ThenBy(row => row.Task.TaskName).Select(row => new
+                {
+                    row.Task,
+                    Label = $"{row.Task.TaskName} · {row.Plan.Deadline}" + (row.Plan.Overdue(lastCheck) ? " · past due" : "")
+                }).ToArray();
+            agenda.ItemsSource = rows;
+            agenda.SelectedValue = previous;
+            summary.Text = $"{rows.Length} matching tasks" + (unreadable == 0 ? "" : $" · {unreadable} unreadable plans omitted");
+        }
+        agenda.SelectedValuePath = "Task";
+        void ReloadAgenda()
+        {
+            plans.Clear();
+            unreadable = 0;
+            foreach (var task in tasks)
+            {
+                try { plans.Add((task, focusStore.LoadStudyPlan(task.TaskName))); }
+                catch (Exception) { unreadable++; }
+            }
+            RenderAgenda();
+        }
+        var choose = WorkspacePicker.Action(shortcuts, "Review selected task…", "Tasks", () =>
+        {
+            if (agenda.SelectedValue is not FocusTask choice) return;
+            suggested = choice;
+            dialog.DialogResult = true;
+        });
+        choose.IsEnabled = false;
+        agenda.SelectionChanged += (_, _) => choose.IsEnabled = agenda.SelectedValue is FocusTask;
+        WorkspacePicker.Action(shortcuts, "Refresh", "Refresh", ReloadAgenda);
+        if (activeTask is not null)
+        {
+            WorkspacePicker.Action(shortcuts, "Edit active plan…", "Edit", () => { ShowStudyPlan(dialog); ReloadAgenda(); });
+            WorkspacePicker.Action(shortcuts, "Use date for active task…", "Calendar", () =>
+            {
+                ShowStudyPlan(dialog, calendar.SelectedDate ?? DateTime.Today);
+                ReloadAgenda();
+            });
+            body.Children.Add(new TextBlock { Text = "Active task · " + activeTask.TaskName, TextWrapping = TextWrapping.Wrap });
+        }
+        filter.SelectionChanged += (_, _) => RenderAgenda();
+        calendar.SelectedDatesChanged += (_, _) => RenderAgenda();
+        ReloadAgenda();
         void RefreshDate()
         {
             DateTime date = calendar.SelectedDate ?? DateTime.Today;
@@ -100,6 +171,7 @@ public partial class MainWindow
             var now = DateTimeOffset.Now;
             string value = FormatLocalTime(now) + Environment.NewLine + WindowsStatus.ReadLocalDate(now);
             if (current.Text != value) current.Text = value;
+            if (lastCheck.Date != now.Date || lastCheck.Minute != now.Minute || lastCheck.Hour != now.Hour) RenderAgenda();
             RefreshDate();
         }
         calendar.SelectedDatesChanged += (_, _) => RefreshDate();
@@ -143,6 +215,8 @@ public partial class MainWindow
         update.Start();
         try { WorkspaceDialog.Show(dialog, this); }
         finally { update.Stop(); }
+        if (suggested is not null && !closing && captured == focusSessionId)
+            ShowSelector(suggested);
         if (requested > 0 && !closing && activeTask is not null && captured == focusSessionId && breaks.Started is null &&
             !sprint.IsRunning(session.Elapsed - breaks.TotalAt(session.Elapsed)) && sprint.TryStart(session.Elapsed - breaks.TotalAt(session.Elapsed), requested))
             RefreshSessionIndicators();

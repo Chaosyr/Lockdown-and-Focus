@@ -63,6 +63,15 @@ Task home includes a searchable resource list with independent All/Loaded/Retain
 
 ## 3. Record work and take breaks
 
+### Deadlines and additional objectives
+
+Choose **Plan** on Task home, Focus desk or the footer (Goals when counters exist). Use the date picker and optionally enter local time in 24-hour HH:mm format. A date alone lasts through that local calendar day. No deadline clears both fields. Changing time zones preserves the entered wall time.
+
+Use **Add** to track pages, problems, figures or any other unit. Leave a target blank for an open counter. Edit corrects a count directly, including beyond a target. The plus and minus buttons adjust only the selected row. Apply adds changes to the draft. **Save plan** commits all edits together. Cancelling the outer form discards them. Existing primary progress stays in Focus tools. Summary history continues to use that primary goal.
+
+Open **Agenda** on Task home or the clock calendar. Filter by the selected date, overdue items, today plus six days, or tasks without deadlines. **Review selected task** previews that task in the ordinary selector. Confirm there to switch. **Use date for active task** edits the active task even when a different row is highlighted. Review the task name and time before saving. A sprint always starts immediately when explicitly requested. Refresh rereads stored plans. Unreadable plans are omitted with a count.
+
+
 ### Progress and checklists
 
 Open Focus Tools or the relevant quick action in Task home or Focus desk.
@@ -110,6 +119,9 @@ A **Resume note** is separate and explicitly saved or deleted. A saved resume no
 Checkpoints are keyed by configured task name, case-insensitively after trimming. Renaming a task to a different name is not a checkpoint migration. Storage failures are reported and never make exit contingent on a successful write.
 
 ## 4. Websites and desktop applications
+
+In the running-window picker, Ctrl+F focuses search and F5 refreshes discovery. Choose exact title or process ID to disambiguate documents. Repeated titles and multi-window filters use the full discovery snapshot. One per process retains the first selected visible document for each process in display order. Review the resulting selection before confirming.
+
 
 ### Embedded websites
 
@@ -413,7 +425,7 @@ Workspace settings show separate draft-change and operation feedback. Individual
 Every named theme now has all eight appearance variants (10,032 presets, 1,254 families). Use **All phases of current theme** or the equivalent theme-card context menu to show its exact eight companions. Existing names and favorites still resolve unchanged; generated companions inherit the original category and typography. Use Clear theme family or Clear filters to return to the full gallery. Browsing only changes the gallery projection; choosing a card previews a draft and Save applies it.
 
 
-Card puzzles, Word deduction and Minigames are separate categories, each with twenty-two selectable families. The complete nine-category catalogue contains 198 selectable families. Cards use a standard deck and explicit rules (Ace low when numeric rank is used); no wagering or external services. Wordle-style feedback is G = exact, Y = misplaced, X = absent or exhausted, consuming duplicate letters only once after exact matches. Minigame puzzles are self-contained snapshots, not full game sessions. Skip, hint, solution and independent emergency exit remain available immediately. Tab Manager now filters by resource type, sorts the list independently of toolbar order, finds the current tab, inverts selection, copies names, moves a selected tab to either edge and removes grouping without closing views.
+Card puzzles, Word deduction and Minigames are separate categories, each with twenty-three selectable families. The complete nine-category catalogue contains 207 selectable families. Cards use a standard deck and explicit rules (Ace low when numeric rank is used); no wagering or external services. Wordle-style feedback is G = exact, Y = misplaced, X = absent or exhausted, consuming duplicate letters only once after exact matches. Minigame puzzles are self-contained snapshots, not full game sessions. Skip, hint, solution and independent emergency exit remain available immediately. Tab Manager now filters by resource type, sorts the list independently of toolbar order, finds the current tab, inverts selection, copies names, moves a selected tab to either edge and removes grouping without closing views.
 
 
 ### Inscryption puzzles and local SliderPuzzlesAPI files

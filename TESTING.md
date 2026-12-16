@@ -488,3 +488,10 @@ Run the repository's dotnet format verification and Tools/StyleAudit commands re
 2. Check an empty action with and without open steps. Test Notes, deletion and recreation with the same name, Task home, compact mode, large fonts, keyboard access and emergency exit. Verify Continue allows another card and Dismiss for session expires with the session.
 3. In local history combine task, checklist, target, non-break and elapsed filters. Test unset and exceeded targets, inverted dates, conflicting limits, local midnight, automatic refresh, paging and reset. Compare copied grouped totals against all matching pages. Check deletion scope remains explicit.
 4. Run parser regressions for 214 IDs, nine groups of 22 selectable families, 29 banks of 30 pairs, and the 14 new or reviewed theme families. Check saved aliases and all eight appearances.
+
+## Planning cluster owner validation
+
+1. Open a legacy task, add two independent counters and leave one target blank. Exceed the other, correct the count, cancel, reopen, then save. Confirm primary progress, CSV, session history, exit and other tasks remain independent. Restart and verify all three entry points and the backup. Test malformed and stale files.
+2. Check no deadline, today with no time, past and future times, date rollover, invalid time, cancellation and local time changes. Exercise every agenda filter, inaccessible files and a different selected task. Confirm task preview requires normal confirmation, and calendar selection cannot start a sprint.
+3. Use a multi-document app with repeated titles. Verify each match mode, Ctrl+F, F5, resizing, selection after filtering, refresh after closing a document and one-per-process selection. Confirm no native attachment before explicit acceptance.
+4. Run the existing parser tests and Windows qualification separately. Check the new agenda puzzle families, all 29 curated banks, theme aliases and the 14 affected families. Record revision-specific evidence against each applicable roadmap criterion.

@@ -40,6 +40,7 @@ public partial class MainWindow
         Add("Resource groups", "Navigate", "Browse grouped tools", ShowResourceGroups);
         Add("Reopen closed page", "Navigate", "Restore most recent temporary website", ReopenClosedWebsite, () => closedWebsites.Count > 0);
         Add("Recently closed websites", "Navigate", "Choose a session-local closed website", ShowRecentlyClosed, () => closedWebsites.Count > 0);
+        Add("Deadline and objectives", "Plan", "Set a due date or additional counters", () => ShowStudyPlan(this), aliases: "goals progress agenda");
         Add("Set next action", "Plan", "Edit immediate objective", () => EditNextAction_Click(this, new RoutedEventArgs()));
         Add("Focus block queue", "Plan", "Plan, order and mark blocks", ShowFocusBlocks);
         Add("Pace calculator", "Plan", "Estimate units per hour", ShowFocusPace);

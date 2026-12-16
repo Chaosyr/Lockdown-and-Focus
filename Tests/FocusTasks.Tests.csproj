@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../StudyPlan.cs" Link="StudyPlan.cs" />
     <Compile Include="../FocusTasks.cs" Link="FocusTasks.cs" />
     <Compile Include="../WebsiteCitation.cs" Link="WebsiteCitation.cs" />
     <Compile Include="../FocusReminderState.cs" Link="FocusReminderState.cs" />

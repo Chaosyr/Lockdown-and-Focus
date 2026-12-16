@@ -280,6 +280,10 @@ public partial class MainWindow : Window
             refreshLanding?.Invoke();
         RefreshHistoryIndicator();
         RefreshHistoryVisibility();
+        PlanButton.Visibility = activeTask is null ? Visibility.Collapsed : Visibility.Visible;
+        PlanButton.Content = studyPlan.Objectives.Length == 0 ? "Plan…" :
+            $"Goals · {studyPlan.Objectives.Count(item => item.Target > 0 && item.Completed >= item.Target)} reached · {studyPlan.Objectives.Length} total";
+        PlanButton.ToolTip = PlanLabel.Length == 0 ? "Set a deadline or additional objectives." : PlanLabel;
         ProgressButton.IsEnabled = activeTask is not null;
         BreakButton.IsEnabled = activeTask is not null;
         BreakButton.Content = breaks.Ends is TimeSpan end ? (end > session.Elapsed ? $"Resume ({(int)Math.Ceiling((end - session.Elapsed).TotalMinutes)} min)" : "Resume (break elapsed)") :
@@ -401,6 +405,10 @@ public partial class MainWindow : Window
         WorkspaceIcons.SetGlyph(editGoal, "Edit");
         editGoal.Click += (_, _) => OpenFocusTools(FocusToolsPage.Progress);
         counts.Children.Add(editGoal);
+        var planSummary = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        checkpoint.Children.Add(planSummary);
+        WorkspacePicker.Action(counts, "Plan…", "Tasks", () => ShowStudyPlan(this));
+        WorkspacePicker.Action(counts, "Agenda…", "Calendar", ShowLocalCalendar);
         checkpoint.Children.Add(counts);
 
         var checklistCard = WorkspaceDashboard.Section(primary, "Checklist");
@@ -481,6 +489,7 @@ public partial class MainWindow : Window
             bool hasGoal = progress.Target > 0;
             goalLabel.Text = hasGoal ? $"Goal: {progress.Completed}/{progress.Target} {progress.Unit} · " +
                 (progress.IsComplete ? "Goal reached" : $"{progress.Remaining} remaining") : "No numerical goal set.";
+            planSummary.Text = PlanLabel;
             goalBar.Visibility = hasGoal ? Visibility.Visible : Visibility.Collapsed;
             goalBar.Value = hasGoal ? Math.Clamp(100.0 * progress.Completed / progress.Target, 0, 100) : 0;
             minus.Visibility = plus.Visibility = five.Visibility = hasGoal ? Visibility.Visible : Visibility.Collapsed;
@@ -858,12 +867,14 @@ public partial class MainWindow : Window
         WorkspaceDashboard.Accent(deskChecklistBar);
         System.Windows.Automation.AutomationProperties.SetName(deskChecklistBar, "Recorded checklist progress");
         panel.Children.Add(deskChecklistBar);
+        var deskPlan = Line(14, FontWeights.Normal);
         var progressActions = Actions();
         var plus = Add(progressActions, "+1 unit", () => AdjustQuickProgress(1));
         var minus = Add(progressActions, "−1", () => AdjustQuickProgress(-1));
         var five = Add(progressActions, "+5", () => AdjustQuickProgress(5));
         five.ToolTip = "Record five completed units.";
         var editGoal = Add(progressActions, "Edit goal…", () => OpenFocusTools(FocusToolsPage.Progress));
+        WorkspacePicker.Action(progressActions, "Plan…", "Tasks", () => ShowStudyPlan(this));
         var editChecklist = Add(progressActions, "Checklist…", () => OpenFocusTools(FocusToolsPage.Checklist));
         var step = Add(progressActions, "Complete next step", () => QuickStep_Click(this, new RoutedEventArgs()));
         var undo = Add(progressActions, "Undo step", () => UndoStep_Click(this, new RoutedEventArgs()));
@@ -904,6 +915,7 @@ public partial class MainWindow : Window
             string next = string.IsNullOrWhiteSpace(progress.NextAction) && index >= 0 ? companion.Steps[index].Text : progress.NextAction;
             objective.Text = string.IsNullOrWhiteSpace(next) ? "Choose one useful next step" : next;
             intention.Text = IntentionSummary();
+            deskPlan.Text = PlanLabel;
             milestone.Text = milestones.Summary(progress, companion);
             milestone.Visibility = milestone.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
             parkDistraction.Visibility = workspacePreferences.ShowQuickCapture ? Visibility.Visible : Visibility.Collapsed;
@@ -2395,9 +2407,10 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Displays the task selector without disposing the current session's tabs.</summary>
-    private void ShowSelector()
+    /// <param name="suggested">Optional agenda suggestion to preview before explicit task confirmation.</param>
+    private void ShowSelector(FocusTask? suggested = null)
     {
-        FocusTask? preferred = activeTask;
+        FocusTask? preferred = suggested ?? activeTask;
         if (preferred is null)
         {
             try { preferred = FocusTasks.PreferredTask(tasks, focusStore.LoadLastTask()); }
@@ -2553,6 +2566,12 @@ public partial class MainWindow : Window
                 historyProblem = (historyProblem is null ? "" : historyProblem + " ") + "Could not load task preferences: " + exception.Message;
             }
             lastSavedNotebookPages = NotebookWorkspace.Pages(companion);
+            try { studyPlan = focusStore.LoadStudyPlan(task.TaskName); }
+            catch (Exception error)
+            {
+                studyPlan = StudyPlan.Empty;
+                historyProblem = (historyProblem ?? "") + " Could not load study plan. " + error.Message;
+            }
             string? writingTargetError = InitializeNotebookWritingTargets(task.TaskName, lastSavedNotebookPages);
             if (writingTargetError is not null)
                 historyProblem = (historyProblem is null ? "" : historyProblem + " ") + writingTargetError;
@@ -3930,6 +3949,7 @@ public partial class MainWindow : Window
         keyboardHook.Stop();
         StopReminderSpeech();
         session.Reset();
+        studyPlan = StudyPlan.Empty;
         activeTask = null;
         taskPalette = null;
         RefreshWorkspacePalette();

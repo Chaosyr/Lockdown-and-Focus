@@ -312,6 +312,7 @@
             <Button local:WorkspaceIcons.Glyph="Note" x:Name="ParkDistractionButton" Content="Park distraction…" Click="ParkDistraction_Click"
                     Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Save an urge or unrelated task for later."/>
             <Button local:WorkspaceIcons.Glyph="Note" x:Name="ParkThoughtButton" Content="Park thought…" Click="ParkThought_Click" Padding="8,6" Margin="4,0,4,4" Visibility="Collapsed"/>
+            <Button local:WorkspaceIcons.Glyph="Tasks" x:Name="PlanButton" Content="Plan…" Click="StudyPlan_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4"/>
             <Button local:WorkspaceIcons.Glyph="Tasks" x:Name="ProgressButton" Content="Focus tools…" Click="Progress_Click" Padding="12,6" Margin="4,0,4,4" IsEnabled="False" ToolTip="Progress, checklist, parked thoughts, breaks and history preferences."/>
             <Button local:WorkspaceIcons.Glyph="Minus" x:Name="QuickDecrementButton" Content="−1" Click="QuickDecrement_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Correct recorded progress by one unit." AutomationProperties.Name="Decrement completed units"/>
             <Button local:WorkspaceIcons.Glyph="Add" x:Name="QuickProgressButton" Content="+1" Click="QuickProgress_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Record one completed unit without opening a dialog."/>

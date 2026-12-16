@@ -135,11 +135,15 @@ The source repository hosts the extended guides; distributed ZIPs include this R
 
 Licensed under [SML-1.0.0](https://stoatgames.icu/license-repository/licenses/sml-1-0-0/#content). See [LICENSE.md](LICENSE.md).
 
+### Deadlines and objectives
+
+Open Plan on Task home, Focus desk or the footer to track extra counters independently of the primary checkpoint. The calendar agenda filters configured tasks by local due dates. Selecting a task opens a preview for confirmation. See the [user guide](docs/USER_GUIDE.md#3-record-work-and-take-breaks).
+
 ### Focus retention and optional reading
 
 In Workspace settings → Visibility, enable the optional break-return card to see the next action and a link to the previous notebook page when you resume. Continue hides it once, and Dismiss for session silences it until the next session.
 
-Workspace settings include a working-time intention reminder interval and an opt-in default for local Windows spoken reminders in future sessions. The browser's Read aloud menu supports page text, selection, pause/resume and stop. Speech is local and explicit; navigating away or hiding a tab cancels reading. Optional puzzles are organized into nine equally represented categories with 198 selectable families. Inscryption cabinet sliders count as one Minigames family, with retained internal variants. Puzzle skips and existing recovery remain available.
+Workspace settings include a working-time intention reminder interval and an opt-in default for local Windows spoken reminders in future sessions. The browser's Read aloud menu supports page text, selection, pause/resume and stop. Speech is local and explicit; navigating away or hiding a tab cancels reading. Optional puzzles are organized into nine equally represented categories with 207 selectable families. Inscryption cabinet sliders count as one Minigames family, with retained internal variants. Puzzle skips and existing recovery remain available.
 
 The optional cabinet automatically retrieves mapped vanilla sigil and variable-stat PNGs from https://ingoh.net/inscryption/textures/all/ into a per-user cache; it works with text labels offline and does not require manual asset export. Game artwork remains the property of its respective rights holders and is not bundled. Local override and text-only modes remain available.
 

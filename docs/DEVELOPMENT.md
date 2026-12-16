@@ -685,3 +685,44 @@ Each of 29 curated banks grows from 28 to 30 distinct pairs (812 to 870). Five-l
 Moss and marigold and Ink and lilac each add eight authored appearances. Quiet graphite, OLED mulberry, Moonlit observatory, Arctic laboratory, Twilight fjord, Herbarium, Silver birch, Tidal marsh, Copper atelier, Saffron hearth, Orchid archive and Dusty peony replace seven companions each. Reviewed companions rise from 416 to 500, leaving 8,092. Earlier formula-derived authored debt is separate.
 
 Reviewed README, user guide, roadmap, testing notes and contributor checkpoints. Source checks cover counts, XAML handlers, contrast and subphases. Windows layout, compilation, seeded test execution and packaging remain unverified.
+
+## Calendar and study objectives cluster (019 and 021)
+
+StudyPlan.cs and FocusLocalStore use one optional study-plan-v1 file per task. Each replacement backs up the previous file and uses the existing temporary write path. The editor compares the accepted snapshot before replacement. This check is optimistic and does not serialize independent application processes. Existing progress, session history, task CSV and sprint definitions are unchanged.
+
+MainWindow.LocalClock.cs reads summaries on open and refresh. The chooser only suggests a task. MainWindow.StudyPlan.cs owns the private draft and MainWindow.xaml.cs exposes its summary. Date-only deadlines expire on the following local day. Timed dates use local civil time.
+
+### Independent running-window picker improvements
+
+All entries below are in RunningWindowPicker.cs. Source inspection covers the intended interaction. Windows verification is pending.
+
+1. Search just the caption to avoid metadata matches.
+2. Match a title prefix to find similarly named files.
+3. Match an exact title without the appended PID.
+4. Match an exact PID to prevent substring collisions.
+5. Match case for filenames differing by capitalization.
+6. Isolate repeated captions for disambiguation.
+7. Filter to processes with multiple windows.
+8. Reverse title sorting to reach the far end of the alphabet.
+9. Order by oldest process first for long-running applications.
+10. Sort by discovered window count to group large processes.
+11. Show distinct process totals alongside matching window counts.
+12. Show the number of sibling windows in selected details.
+13. Report discovery additions and removals with the refresh time.
+14. Copy visible captions without paths or appended process metadata.
+15. Locate the first or last selected row without discarding a multi-selection.
+16. Include visible windows belonging to already selected processes.
+17. Reduce a selection to the first selected row per process in display order.
+18. Ctrl+F focuses and selects the current search text.
+19. F5 refreshes while focus is outside the result list.
+20. Scroll header and footer independently so controls leave room for the results.
+
+### Per-commit catalogue checks
+
+Nine additions, IDs 214–222, cover common multiples, weaving, rail decoding, feasible appointments, quarter turns, insertion ranks, card replacement, cyclic letter clues and a take-away game. Stable IDs increase 214 to 223. Selectable families increase 198 to 207, with nine categories of 23 and one cabinet share.
+
+Each of 29 curated banks grows 30 to 32 (870 to 928 pairs). Five-letter words grow 51 to 53. Visual symbols, names, objects, memory labels and colors each grow 34 to 36. Context and instrument pairs each grow 40 to 42, broad definitions 134 to 136, classification 30 × 30 to 32 × 32, practice attackers 16 to 18, reflective prompts 58 to 60. Maximum route length grows 38 to 42.
+
+Honey and lapis and Wild mint and fig supply 16 individually selected appearances. Humanist folio, Gothic marginalia, Roman lecture, Modernist journal, Typewriter archive, OLED icefield, OLED emerald, OLED persimmon, OLED lunar violet, OLED silver, Sandalwood folio and OLED arctic plum each receive seven reviewed companions. Reviewed count rises 500 to 584, leaving 8,008. Earlier formula-derived authored presets remain separate.
+
+Updated the README, guide, testing instructions and status ledger. The [continuation rules](ROADMAP_WORKFLOW.md) define the evidence required for acceptance. Source checks cover data, XAML handlers, changed palette contrast and balance. Build and runtime validation remain with the owner.

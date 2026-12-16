@@ -1,0 +1,1906 @@
+{
+  "schema": 1,
+  "backlogSHA256": "8e9f0b8da4ebcbdf38c9c7e8051c60b437b2a50d84231d2a2ec73e58a523737a",
+  "items": [
+    {
+      "id": "001",
+      "title": "Document minimap [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Optional narrow overview with headings, bookmarks, search hits and viewport marker; click or drag to navigate, keyboard alternative.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep source and active selection intact; test long documents and hide/show at different zooms.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "002",
+      "title": "Distraction-free writing mode [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Expand notebook into primary work surface with optional centered readable column, quiet toolbar and a one-action return to prior layout.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Preserve current resource, both page identities, undo and recovery access; no implicit session change.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "003",
+      "title": "Revision comparison [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Compare saved versions inline or side by side, with addition/deletion markers, next/previous change and explicit restore preview.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Compare exact snapshots; restoring creates a recoverable revision and does not overwrite a newer unsaved edit without confirmation.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "004",
+      "title": "Internal notebook links and backlinks [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Search page titles and headings during link insertion; provide backlinks and broken-target badges.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Use stable page IDs, preserve raw Markdown and resolve renames without silent bulk rewrites.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "005",
+      "title": "Passage comments [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Attach private notes to selected passages; show margin markers and a review pane with resolve/reopen.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Store comments separately; detect stale anchors and never insert comments into ordinary exports unless requested.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "006",
+      "title": "Per-page writing targets [P1]",
+      "status": "awaiting-windows",
+      "criteria": [
+        {
+          "requirement": "Show optional word/paragraph/section goal beside existing statistics, with net session change and reset controls.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Reuse defined counting semantics; goals remain self-directed and never gate exit.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "MainWindow.NotebookWritingTargets.cs",
+      "remaining": "Verify all three measures, session reset and independent exit."
+    },
+    {
+      "id": "007",
+      "title": "Notebook templates [P1]",
+      "status": "awaiting-windows",
+      "criteria": [
+        {
+          "requirement": "Search user-authored essay, research, journal and meeting templates; preview and choose new page title.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Create a fresh page from exact template content; preserve existing pages and template source.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "MainWindow.NotebookTemplates.cs",
+      "remaining": "Verify exact Markdown, fresh identity, search and non-destructive deletion."
+    },
+    {
+      "id": "008",
+      "title": "Formatted document export [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Offer Markdown, PDF, HTML and DOCX export, selectable pages, margins, typography and preview.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep raw source untouched; report unsupported constructs and missing assets; never fetch remote images silently.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "009",
+      "title": "Markdown folding [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Collapse heading sections or fenced code, show hidden-line counts and reveal search hits automatically.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Folding is presentation-only, per page; test undo, caret, search and formatted/source transitions.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "010",
+      "title": "Advanced search and replacement [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Add regex, heading scope, match navigation and a preview of affected snippets before replacement.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Bound regex execution; cancel stale results; apply verified edits as undoable operations, with no automatic rewriting.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "011",
+      "title": "Research metadata within existing Groups [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Extend resource groups with optional annotations, source classification, reading status, citation drafts and notebook associations; offer bibliography export.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Do not create a duplicate source library. Maintain resource identity and group membership, preserve ordinary media/tool groups, and avoid implicit loading or metadata collection.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "012",
+      "title": "Web quotation capture [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Explicitly capture selected text with title, URL, capture date and optional locator; preview destination page and insertion format.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Distinguish quotation from personal notes; do not capture editable fields, hidden content or unrelated browsing.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "013",
+      "title": "Citation management extensions [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Extend existing MLA 9 drafting with APA, Chicago, IEEE and custom output; use retained Group metadata and a bibliography preview.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Require author review of missing metadata and style-specific fields; cite exact known sources, never invent publication information.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "014",
+      "title": "Evidence cards [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Expandable claim cards linking supporting evidence, counterevidence, uncertainty and personal analysis.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep source claims and user interpretation distinct; no automated truth ratings or forced classifications.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "015",
+      "title": "Research question tracker [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Open/partial/resolved questions with associated group resources and notebook passages; filter and jump to context.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Use stable identifiers; resolution remains user-controlled and recoverable.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "016",
+      "title": "Source comparison [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Two-pane comparison of selected excerpts or local documents; independent scroll and optional synchronized alignment.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Retain both originals; label exact textual differences rather than treating them as factual contradictions.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "017",
+      "title": "Reading position bookmarks [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Explicitly save a heading, text locator or scroll position with a note and Resume reading action.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Validate current URL and anchor; offer fallback if page changes; never persist browsing positions implicitly.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "018",
+      "title": "Research export bundle [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Select notes, group metadata, citations and captured excerpts for a local ZIP; show contents and destination before export.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Include a manifest; exclude secrets, cookies and unrelated local files; user selects what to share.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "019",
+      "title": "Deadlines and agenda [P1]",
+      "status": "awaiting-windows",
+      "criteria": [
+        {
+          "requirement": "Extend existing local calendar with optional due dates, agenda filters and task shortcuts; distinguish calendar dates from sprint starts.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Support no deadline, date-only and timed deadlines; no forced launch or automatic overdue penalties.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "MainWindow.LocalClock.cs, MainWindow.StudyPlan.cs, StudyPlan.cs",
+      "remaining": "Test all date modes, filters, local boundaries, explicit task confirmation and immediate sprint."
+    },
+    {
+      "id": "020",
+      "title": "Subtasks and dependencies [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Expandable nested steps with prerequisite labels, keyboard reorder and a compact flat view.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Prevent dependency cycles; maintain original checklist data and allow work out of order.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "021",
+      "title": "Multiple progress objectives [P1]",
+      "status": "awaiting-windows",
+      "criteria": [
+        {
+          "requirement": "Independent units and targets on Task home, Focus desk and footer; compact summary with per-goal details.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Preserve original single-objective checkpoints; allow correction, unset targets and overachievement without gating exit.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "MainWindow.xaml.cs, MainWindow.StudyPlan.cs, StudyPlan.cs",
+      "remaining": "Check three surfaces, independent counters, overage, corrections, cancellation, restart and legacy checkpoint preservation."
+    },
+    {
+      "id": "022",
+      "title": "Session planning extension [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Build on existing required intention/stopping-point flow with a short optional selection of objectives, resources and estimates.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "No extra required form beyond established owner policy; cancellation leaves active session unchanged.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "023",
+      "title": "Task handoff [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Optional transition summary, save resume note and explicitly copy selected parked ideas to another task.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Never silently move notes or launch destination resources; confirm task identity and preserve source by default.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "024",
+      "title": "Workload overview [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Agenda shows remaining self-reported units, due dates and entered time estimates; filters by task and date.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Distinguish estimates from actual elapsed time; avoid speculative productivity scoring.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "025",
+      "title": "Reusable checklists [P1]",
+      "status": "awaiting-windows",
+      "criteria": [
+        {
+          "requirement": "Template picker with editable preview, merge/append choice and duplicate review.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep template identity separate from accepted task progress; no implicit completion or loss of existing steps.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "FocusProgressWindow.cs, FocusCompanion.cs",
+      "remaining": "Verify duplicate handling, draft isolation, replacement confirmation and retained ticks."
+    },
+    {
+      "id": "026",
+      "title": "Parking lot triage [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Group parked items by idea, follow-up, distraction or future task; quick search and explicit promotion.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Retain original text and task identity; promotion is reversible or leaves a clear source link.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "027",
+      "title": "Flashcard decks [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Manual cards or explicit selection-to-card capture; tags, answer reveal and local import/export.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "No automatic extraction of private notes; validate imported formats and preserve source references.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "028",
+      "title": "Spaced repetition [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Optional due queue and user-reported recall difficulty; show next review date and postpone controls.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Document scheduling logic; allow reset/export and no streak penalties or exit dependencies.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "029",
+      "title": "Cloze exercises [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Select a passage and hide chosen spans with a preview, reveal controls and editable answer alternatives.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Use exact user-selected text; preserve punctuation, source identity and accessible answer input.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "030",
+      "title": "Reading comprehension journal [P1]",
+      "status": "partial",
+      "criteria": [
+        {
+          "requirement": "Chapter templates for summary, quotation, questions, vocabulary and interpretation; optional links to progress.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Allow custom chapter names and page ranges; no inferred reading completion.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "MainWindow.NotebookTemplates.cs",
+      "remaining": "Implement optional progress association, then validate journal fields and no implicit progress."
+    },
+    {
+      "id": "031",
+      "title": "Vocabulary notebook [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Store words, meanings, contextual excerpts and review status; quick capture from notebook or website.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep separate from personal spelling dictionary; user confirms definitions and citations.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "032",
+      "title": "Study review mode [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Dedicated view for selected questions, notes and cards with keyboard navigation, pause and exit.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Preserve the current task and restriction state; no compulsory study interaction.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "033",
+      "title": "Concept relationship board [P3]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Lightweight nodes and labeled edges linked to notebook pages; list alternative, zoom, pan and keyboard movement.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Use local stable references, accessible text representation and explicit deletion; no automatic semantic claims.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "034",
+      "title": "Practice test builder [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Compose manually authored questions, answer alternatives, explanations and section-based feedback.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep editable answer keys separate; distinguish unanswered from incorrect and permit untimed review.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "035",
+      "title": "Resume ritual [P1]",
+      "status": "awaiting-windows",
+      "criteria": [
+        {
+          "requirement": "Optional compact break-return card with last next action, page link and Continue or Dismiss.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Never delay returning or ending a session; restore only explicitly selected resources.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "MainWindow.xaml.cs, MainWindow.xaml",
+      "remaining": "Verify break return, dismissal, deleted page, focus and recovery in both panes."
+    },
+    {
+      "id": "036",
+      "title": "Workload adjustment [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Edit smaller targets from progress review; show previous and revised values without judgment.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep history optional and corrections distinct from achievement; preserve independent exit.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "037",
+      "title": "Session retrospective [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Optional summary of entered progress, notes and obstacles; editable reflection and copy action.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "No inferred activity or attention tracking; use only accepted local information and existing consent.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "038",
+      "title": "Focus profile presets [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Named reading, writing, coding, research and revision presets layered onto existing preferences; preview differences.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep presentation settings separate from restrictions; changes require explicit application and remain reversible where allowed.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "039",
+      "title": "Minimum viable progress [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Show a smaller personally selected stopping point alongside the full target and existing intention/done controls.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Neither threshold gates recovery; avoid duplicate fields if existing stopping-point data can represent it.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "040",
+      "title": "Break activity suggestions [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Optional nonmodal suggestions for water, movement or eye rest; allow hide, dismiss and customize.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "No compulsory timer, health inference or shaming; suggestions remain independent of history.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "041",
+      "title": "Interruption recovery [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Offer last successful checkpoint, timestamp, revision recovery and clear pending-save limitations after unexpected closure.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Do not claim unflushed edits recovered; never restart sessions or native apps automatically.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "042",
+      "title": "Intentional tool switching [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Optional short purpose label in resource preview or tooltip; avoid interrupting ordinary navigation.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Respect existing tab lifecycle and user selection; no additional gate or automatic foreground enforcement.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "043",
+      "title": "Customizable command toolbar [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Extend existing tab ordering to optional secondary command composition, with reset and discoverability via Find actions.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep primary task, configured resources and recovery controls reachable at all sizes.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "044",
+      "title": "Density presets [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Comfortable/standard/compact spacing independent of font size and global zoom; representative preview.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Respect native templates, high contrast and minimum hit targets; retain active draft controls.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "045",
+      "title": "Contextual shortcut reference [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Show shortcuts for the focused editor or workspace; searchable keybinding sheet and quick settings link.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Reflect saved bindings and conflicts; never intercept native or recovery shortcuts.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "046",
+      "title": "Remembered dialog geometry [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Restore dimensions and usable location for individual dialogs, with reset and monitor-aware bounds.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Handle disconnected displays, DPI changes and keyboard-only use without off-screen dialogs.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "047",
+      "title": "Settings dependency indicators [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Explain unavailable controls with concise reason and direct navigation to related settings.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Use current draft state; avoid automatic enabling or applying unrelated changes.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "048",
+      "title": "Notebook save-state indicator [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Show pending, saving, saved timestamp and failure states with retry/copy options and accessible text.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Track exact snapshot acknowledgment; never describe newer unsaved text as saved or block exit on failure.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "049",
+      "title": "Accessible undo notifications [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Offer nonmodal Undo for reversible actions, with descriptive labels and keyboard access.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Bind undo to exact action/state; retain destructive confirmations and do not steal focus.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "050",
+      "title": "Diagnostic centre [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Consolidate local read-only WebView2, embedding, storage, speech and spelling reports; selective copy/export.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Redact sensitive paths and content by default; distinguish observed state from compatibility claims.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "051",
+      "title": "Workspace snapshots [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Save named panel arrangements, presentation and tab groups with preview and selective restore.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Never store native handles or auto-launch/capture external apps; preserve explicit activation.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "052",
+      "title": "Replayable onboarding [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Short feature walkthroughs using real controls, keyboard equivalents and a dismiss/skip action.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "No mandatory tour; do not apply preferences or mutate task state merely by viewing guidance.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "053",
+      "title": "Settings comparison [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Show current, saved and default values in a filterable diff; select scoped restore actions.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Maintain draft/Save/Cancel boundary and preserve unrelated settings and user overrides.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "054",
+      "title": "Accessibility overview [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Central index for contrast, typography, reduced motion, shortcuts and assistive technology guidance.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Respect Windows high contrast, native focus and keyboard recovery; do not claim full accessibility without testing.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "055",
+      "title": "Cabinet puzzle workshop [P3]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Standalone local slider layout editor with board preview, undo, reset and combat explanation.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Validate portable data against supported vanilla rules; no mod execution, wagering or compulsory play.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "056",
+      "title": "Puzzle collection browser [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Filter the actual selectable families by category and documented difficulty; practice any family independently.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Distinguish variants from families; maintain stable IDs and direct skip.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "057",
+      "title": "Puzzle replay and explanation [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Step through answer reasoning, slider lanes, supported sigil resolution and damage calculations.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Show unsupported mechanics explicitly; verify explanations against the same deterministic model.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "058",
+      "title": "Seeded puzzle challenges [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Copy seed plus generator version, replay known boards and show reproducible settings.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Validate input and version; never promise compatibility across changed generators without a fixture.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "059",
+      "title": "Optional boss encounter [P3]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "A standalone short Inscryption-inspired encounter with turn previews, clear rules, accessible controls and difficulty choices.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Always skippable immediately; never require a win or another confirmation to recover/leave, and no escalating exit gauntlet.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "060",
+      "title": "Puzzle presentation customization [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Independent tile scale, symbolic/textual sigils, animation speed, reduced motion and high-contrast options.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep existing local-icon fallbacks and keyboard play; settings do not modify combat semantics or recovery.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "061",
+      "title": "Structured outline editing [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Drag or keyboard-move heading sections with a preview of resulting Markdown and affected links.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Move exact source spans as one undoable action; decline ambiguous structure or stale snapshots.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "062",
+      "title": "Document structure inspector [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Optional tree for headings, lists, tables, footnotes and fenced blocks; click to locate exact source.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Report parser-derived spans, not invented structure; never rewrite on inspection.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "063",
+      "title": "Table editing assistant [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Editable grid preview for simple Markdown tables with row/column operations and alignment controls.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Preserve escaped pipes and original text where possible; show exact proposed source and decline unsupported syntax.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "064",
+      "title": "Footnote and reference manager [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "List definitions, uses, missing references and duplicates; navigate or insert with generated unique labels.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Use parsed identities; explicit rename preview and undo; do not normalize unrelated Markdown.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "065",
+      "title": "Document review checklist [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "User-selectable checks for unresolved TODOs, placeholder references and duplicate headings; jump to issue.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Treat findings as candidates, not writing-quality verdicts; checks are local and read-only until user edits.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "066",
+      "title": "Side-by-side document comparison [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Compare any two notebook pages or selected local text files with line and word diff options.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep both documents immutable during comparison; clearly label which page a chosen edit would target.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "067",
+      "title": "Reusable text snippets [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Search and insert locally defined citation shells, code fences and note structures with editable placeholders.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Insert at verified active selection; templates are plain text, never executable commands.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "068",
+      "title": "Editor navigation history [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Back/forward between explicit heading jumps, search results and page transitions; show destination label.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep per-session local history, not keystroke tracking; preserve per-page caret and viewport where valid.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "069",
+      "title": "Writing readability aids [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Optional sentence/paragraph focus and long-line highlighting, with adjustable column and spacing.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Pure presentation; no automatic grammar claims, content alteration or attention tracking.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "070",
+      "title": "Document print and export profiles [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Save output presets for study sheets, research reports and plain text; preview page breaks and code wrapping.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Reuse export pipeline from 8; exclude comments or private metadata unless explicitly selected.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "071",
+      "title": "Group metadata table view [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Extend Groups from 11 with a compact sortable matrix of resource, category, review status and citation completeness.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Reuse the same records, not separate storage; missing metadata is visible, not fabricated.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "072",
+      "title": "Source locator fields [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Add chapter, page, section, timestamp or anchor fields to saved citations and quotations; copy locator alone.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Label locators as entered or captured; do not infer page numbers from scroll position.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "073",
+      "title": "Local document reading desk [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Explicit local PDF/text opening via compatible viewer with side notebook and manually saved reading position.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Use established resource consent and file boundaries; no arbitrary file scanning or implicit host support claims.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "074",
+      "title": "Reading queue within Groups [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Order chosen resources as Next, Reading or Reviewed with quick resume and manual completion.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Treat state as user-entered metadata; no background navigation or forced reading sequence.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "075",
+      "title": "Research capture inbox [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "One-click explicit capture of links or excerpts into a task-local staging queue with review/merge/dismiss.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "No automatic clipboard monitoring; preview what will be kept and retain originals until accepted.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "076",
+      "title": "Duplicate-source review [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Flag exact URL matches and probable duplicate titles with compare/merge preview.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Never treat similar titles as identical or discard distinct versions; explicit user decisions only.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "077",
+      "title": "Document/source version labels [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Attach edition, revision, access date and optional local file checksum to a group resource.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "A hash establishes byte identity only; no implied authenticity or automatic download.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "078",
+      "title": "Citation-to-passage navigation [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Jump from citation use to saved source metadata and linked notebook excerpt; identify missing associations.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Use verified page/anchor identity; no auto-opening an external resource without consent.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "079",
+      "title": "Browser reading ruler [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Optional movable line guide or paragraph emphasis for supported top-level pages; independent per-site setting.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Reversible CSS-only presentation; no changes to page data or foreign windows, preserve accessibility.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "080",
+      "title": "Reference link review [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "On-demand check of local reference syntax and optional explicit URL verification with progress and cancellation.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Local checks default; network checking is opt-in, bounded, never bypasses task navigation policy or authentication.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "081",
+      "title": "Weekly task planning board [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Calendar-linked list of user-chosen assignments, dates and priorities; drag or keyboard reorder with explicit save.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "No automatic time allocation or launch; preserve task IDs and current session.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "082",
+      "title": "Recurring task templates [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Define repeatable task setup, resources and checklist defaults; preview each new instance.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Do not auto-create sessions or copy history, completion, private notes or consent; avoid duplicate instances.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "083",
+      "title": "Estimated versus actual review [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Optional comparison of manually entered estimates and recorded non-break elapsed time across opted-in sessions.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Label elapsed time, not measured work; no scoring, surveillance or fabricated effort estimates.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "084",
+      "title": "Progress correction ledger [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Optional local record of deliberate target/count corrections with reason and undo where safe.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Separate corrections from milestones; retain only under explicit preference and permit deletion.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "085",
+      "title": "Milestone notes [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Attach a short annotation and optional notebook link when a user acknowledges a milestone.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "No mandatory note; preserve existing milestone logic and voluntary continuation.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "086",
+      "title": "Task archive and restore [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Hide completed/inactive task definitions into a searchable archive; preview retained data and restore conflicts.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep original CSV compatibility and backups; do not delete associated notebooks or history implicitly.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "087",
+      "title": "Task resource template sets [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Save reusable groups of configured resource descriptors and choose which to copy into a task.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Use generic verified executable discovery; never launch or attach merely by applying a template.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "088",
+      "title": "Checkpoint integrity report [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Show last saved revision, recoverable versions, schema version and storage issues in a concise local panel.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Read-only diagnostics and explicit repair/export; never claim recovery without checking actual data.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "089",
+      "title": "End-of-day review sheet [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Optional aggregate of selected task progress, upcoming deadlines and next actions with copyable Markdown.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Use only local opted-in records and current checkpoints; no automatic grading or retention beyond user choice.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "090",
+      "title": "Task search across retained notes [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Explicit cross-task search with filters and result snippets; open chosen page or copy excerpt without switching task automatically.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Respect task boundaries, cancel outdated searches and avoid loading all full documents into UI memory.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "091",
+      "title": "Keyboard navigation map [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Discoverable focus-region shortcuts and a visible focus path through toolbar, notebook, resource and footer.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Preserve OS/foreign input and independent recovery; test keyboard-only and screen-reader workflows.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "092",
+      "title": "Responsive layout simulator [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Settings preview for narrow/wide windows, zoom and density using representative controls and overflow markers.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Never resize active foreign apps or persist a preview without Save; validate actual WPF layouts separately.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "093",
+      "title": "Accessible status announcements [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Use concise UI Automation notifications for saved state, errors, reminders and puzzle feedback; user controls verbosity.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Coalesce repetitive announcements, never read private content unexpectedly or steal focus.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "094",
+      "title": "Selective local backup and restore [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Export chosen task definitions, notebook data, settings or palettes with a manifest and conflict preview.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Exclude secrets by default; validate schema, paths and sizes; restore copies or explicitly reviewed changes only.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "095",
+      "title": "Storage usage and revision management [P1]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Show per-task revision count and disk usage; optional selective export and deletion with a clear impact preview.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "No automatic eviction or arbitrary ceilings; confirm irreversible deletion and preserve current accepted text.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "096",
+      "title": "Performance health panel [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "On-demand local measurements for notebook save latency, preview refresh and rendering; show last measured sample and conditions.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "No background activity tracking; use reproducible metrics, not unsupported speed claims.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "097",
+      "title": "Local offline readiness [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Show which explicitly selected local resources, icons and soundscapes are available offline and offer intentional retry.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Do not prefetch private websites or bypass restrictions; failures cannot delay puzzle skipping or recovery.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "098",
+      "title": "Puzzle difficulty calibration [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Optional per-family difficulty preferences based on documented generator parameters; show example before selection.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep balanced category sampling where configured; no performance-based escalation or mandatory puzzles.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "099",
+      "title": "Accessible game rulebook [P2]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Searchable rule references for each family, supported sigils, keyboard controls and examples; accessible text board alternative.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tie explanations to actual implemented rules; distinguish recognized from supported sigils and disclose limitations.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    },
+    {
+      "id": "100",
+      "title": "Puzzle sandbox and regression viewer [P3]",
+      "status": "unassessed",
+      "criteria": [
+        {
+          "requirement": "Inspect deterministic fixtures, step through expected/actual outcomes and replay counterexamples independently of sessions.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Use reviewed local fixtures and no external execution; label model-only observations, never gate exit.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "sourceLocations": "",
+      "remaining": "Assess implementation overlap and applicable checks."
+    }
+  ]
+}
