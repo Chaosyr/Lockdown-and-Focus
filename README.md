@@ -12,13 +12,13 @@ Lockdown and Focus is a voluntary commitment device: it gives you a reason to pa
 | --- | --- |
 | Configuration | Create tasks in a tabbed editor, add websites and discover or browse executables, validate drafts, search local task names and preview the selected task. |
 | Task home | Quiet overview of the next action, resume target, intention, goal, checklist and break. Dedicated Planning, Research & resources, Notebook & notes and Session & settings pages keep advanced controls discoverable without displaying them all at once. |
-| All tasks | Review configured tasks, saved progress, checklists, next actions, objectives and deadlines without starting another session. Search, filter or open the existing agenda; review a task before confirming it. |
+| All tasks | Review configured tasks, saved progress, checklists, next actions, objectives and deadlines without starting another session. Search, filter, copy checklist details, review read problems or open the existing agenda; review a task before confirming it. |
 | Focus desk | Work with a larger timer, optional preset or custom sprints, prominent voluntary timer reminders, milestones, and quick progress actions. |
 | Websites | Cached WebView2 tabs, dark rendering, local ad filtering, optional unpacked uBlock Origin/Lite integration, navigation, zoom, mute, page information, editable MLA 9 drafts, Markdown links and copyable page references and external-browser access. |
 | Desktop applications | Launch or select compatible windows and choose among four presentation modes. |
 | Task checkpoints | Retain goals, checklist ticks, next actions, definitions of done and independent parked thoughts across sessions. |
 | Writer's notebook | Multiple uncapped Markdown pages, opt-in formatted editing, split views, counts, local mixed-English spelling, bookmarks, find/replace, incremental autosaves, unlimited retained revisions and portable backups. |
-| Appearance | Browse 10,032 theme presets (1,254 named families; 2,508 per permanent phase and 1,254 per subdivision; 8,512 historical automatic companions awaiting individual design) in sortable 24-card pages, including 168 Researcher palettes (21 named families), with optional five-role typography, personal overrides, task palettes, favorites and theme exchange; optional workspace reading tint and blue-light reduction. |
+| Appearance | Browse 10,320 theme presets (1,290 named families; 2,580 per permanent phase and 1,290 per subdivision; 6,860 historical automatic companions awaiting individual design) in sortable 24-card pages, including 168 Researcher palettes (21 named families), with optional five-role typography, personal overrides, task palettes, favorites and theme exchange; optional workspace reading tint and blue-light reduction. |
 | Session tools | Voluntary breaks, contextual exit reflection, distraction parking, scratchpad, eleven account-free recorded downloads, a CC0 vinyl import, seven factory soundscapes, saved mixes, channel/master controls, session-local mixer drafts, Windows media-session controls, custom local audio, optional Windows TTS reminders and opt-in session history. |
 | Workspace | Searchable tab manager with independent view and visibility filters, bulk hide/show, retained tab order, widths, groups, pinned resources and restorable addresses; explicit URL entry, reopening and layout profiles. |
 
@@ -33,6 +33,36 @@ Right-click or use Shift+F10 on workspace resource buttons, supported result row
 The header offers a local clock, with optional Windows regional formatting, 12/24-hour time, seconds and date, plus date/time-zone details and copyable local timestamps. Click the clock for the local calendar, or the read-only system status area for workspace quick settings. **Emoji and more** provides a local character picker with memory-only recents, compact tiles and direct insertion through notebook and Markdown-draft context menus.
 
 The notification button opens a local drawer for voluntary reminders and optional explicitly requested, read-only Windows notification snapshots, with search and source filtering. Windows Do Not Disturb remains a user-controlled OS setting; Windows access may require a notification-listener-capable package.
+
+### Deadlines and objectives
+
+Open Deadline & objectives on Task home → Planning, Plan on Focus desk or Tools & actions → Planning and progress to track extra counters independently of the primary checkpoint. The calendar agenda filters configured tasks by local due dates. Selecting a task opens a preview for confirmation. See the [user guide](docs/USER_GUIDE.md#3-record-work-and-take-breaks).
+
+### Focus retention and optional reading
+
+In Workspace settings → Visibility, enable the optional break-return card to see the next action and a link to the previous notebook page when you resume. Continue hides it once, and Dismiss for session silences it until the next session.
+
+Workspace settings include a working-time intention reminder interval and an opt-in default for local Windows spoken reminders in future sessions. The browser's Read aloud menu supports page text, selection, pause/resume and stop. Speech is local and explicit; navigating away or hiding a tab cancels reading. Optional puzzles are organized into nine equally represented categories with 315 selectable families (35 per category). Inscryption cabinet sliders count as one Minigames family, with retained internal variants. Puzzle skips and existing recovery remain available.
+
+The optional cabinet automatically retrieves mapped vanilla sigil and variable-stat PNGs from https://ingoh.net/inscryption/textures/all/ into a per-user cache; it works with text labels offline and does not require manual asset export. Game artwork remains the property of its respective rights holders and is not bundled. Local override and text-only modes remain available.
+
+Recorded session history supports inclusive date and duration filters, break-based filtering and sorting, adjustable page sizes, targeted copy actions and direct navigation to the current opted-in session.
+
+The personal dictionary editor includes case-sensitive and whole-line search, invalid and duplicate line navigation, addition/removal review, draft-only cleanup and an explicit clipboard word-list preview. Save commits accepted vocabulary; Cancel leaves the saved list unchanged.
+
+Notebook templates provide five built-in study/writing structures and explicit task-local snapshots with exact Markdown previews, new page titles, and a reading journal. **Link reading progress** displays a live primary or extra counter on the current page. Progress remains self-reported. Notification review adds independent sender/body filtering and targeted local copy actions.
+
+Optional notebook writing targets use the existing page statistics, with signed session change and explicit reset. Reusable checklists support editable previews, duplicate review and non-destructive merge/append. The [feature roadmap status](docs/FEATURE_ROADMAP_STATUS.md) distinguishes implemented source from owner-run validation and pending proposals.
+
+**Source review.** In Groups, open the research table to draft web citations in five formats, record edition, revision, access date and an optional local checksum, or compare possible duplicate resources. See [source review](docs/USER_GUIDE.md#draft-and-compare-sources-in-groups) for review and export steps. Read-only reports can now preview filtered excerpts before copying.
+
+**Reading queue.** Use Groups → Reading queue to prioritize retained resources, resume one tab and mark reading complete manually. Use Find & review queue for non-destructive navigation and group summaries. The clock calendar also includes a date range and workload planner with weekday presets, exclusion management and minimum daily capacity.
+
+**Research in Groups.** Choose Research table and bibliography to classify existing resources, record reading status, link a notebook page and edit private notes. Review each citation explicitly before exporting the group to a new text file. No page contents are fetched. See the user guide for identity and retention details.
+
+### Quoting sources
+
+Select website text and use Page → Quote selection to notebook. Review the Markdown and destination before appending. Groups research details now support entered locators. Shared reports have Ctrl+F and selective copying. See the [user guide](docs/USER_GUIDE.md) and [pending validation](TESTING.md).
 
 ## Getting started
 
@@ -135,33 +165,3 @@ The source repository hosts the extended guides; distributed ZIPs include this R
 ## License
 
 Licensed under [SML-1.0.0](https://stoatgames.icu/license-repository/licenses/sml-1-0-0/#content). See [LICENSE.md](LICENSE.md).
-
-### Deadlines and objectives
-
-Open Deadline & objectives on Task home → Planning, Plan on Focus desk or Tools & actions → Planning and progress to track extra counters independently of the primary checkpoint. The calendar agenda filters configured tasks by local due dates. Selecting a task opens a preview for confirmation. See the [user guide](docs/USER_GUIDE.md#3-record-work-and-take-breaks).
-
-### Focus retention and optional reading
-
-In Workspace settings → Visibility, enable the optional break-return card to see the next action and a link to the previous notebook page when you resume. Continue hides it once, and Dismiss for session silences it until the next session.
-
-Workspace settings include a working-time intention reminder interval and an opt-in default for local Windows spoken reminders in future sessions. The browser's Read aloud menu supports page text, selection, pause/resume and stop. Speech is local and explicit; navigating away or hiding a tab cancels reading. Optional puzzles are organized into nine equally represented categories with 243 selectable families. Inscryption cabinet sliders count as one Minigames family, with retained internal variants. Puzzle skips and existing recovery remain available.
-
-The optional cabinet automatically retrieves mapped vanilla sigil and variable-stat PNGs from https://ingoh.net/inscryption/textures/all/ into a per-user cache; it works with text labels offline and does not require manual asset export. Game artwork remains the property of its respective rights holders and is not bundled. Local override and text-only modes remain available.
-
-Recorded session history supports inclusive date and duration filters, break-based filtering and sorting, adjustable page sizes, targeted copy actions and direct navigation to the current opted-in session.
-
-The personal dictionary editor includes case-sensitive and whole-line search, invalid and duplicate line navigation, addition/removal review, draft-only cleanup and an explicit clipboard word-list preview. Save commits accepted vocabulary; Cancel leaves the saved list unchanged.
-
-Notebook templates provide five built-in study/writing structures and explicit task-local snapshots with exact Markdown previews, new page titles, and a reading journal. **Link reading progress** displays a live primary or extra counter on the current page. Progress remains self-reported. Notification review adds independent sender/body filtering and targeted local copy actions.
-
-Optional notebook writing targets use the existing page statistics, with signed session change and explicit reset. Reusable checklists support editable previews, duplicate review and non-destructive merge/append. The [feature roadmap status](docs/FEATURE_ROADMAP_STATUS.md) distinguishes implemented source from owner-run validation and pending proposals.
-
-**Source review.** In Groups, open the research table to draft web citations in five formats, record edition, revision, access date and an optional local checksum, or compare possible duplicate resources. See [source review](docs/USER_GUIDE.md#draft-and-compare-sources-in-groups) for review and export steps. Read-only reports can now preview filtered excerpts before copying.
-
-**Reading queue.** Use Groups → Reading queue to prioritize retained resources, resume one tab and mark reading complete manually. The clock calendar also includes a date range and workload planner.
-
-**Research in Groups.** Choose Research table and bibliography to classify existing resources, record reading status, link a notebook page and edit private notes. Review each citation explicitly before exporting the group to a new text file. No page contents are fetched. See the user guide for identity and retention details.
-
-### Quoting sources
-
-Select website text and use Page → Quote selection to notebook. Review the Markdown and destination before appending. Groups research details now support entered locators. Shared reports have Ctrl+F and selective copying. See the [user guide](docs/USER_GUIDE.md) and [pending validation](TESTING.md).

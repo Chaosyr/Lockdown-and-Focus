@@ -11,10 +11,10 @@ Prepared against review/native-titlebar-compatibility, published baseline d457a6
 
 ## Prepare the pinned data once
 
-Copy the accompanying `UnicodeCharacterCatalog.cs.txt` to the project root as `UnicodeCharacterCatalog.cs`. The text extension deliberately prevents SDK automatic compilation before integration. In a network-enabled environment, execute from this handoff directory:
+Copy the accompanying `UnicodeCharacterCatalog.cs.txt` to the project root as `UnicodeCharacterCatalog.cs`. The text extension deliberately prevents SDK automatic compilation before integration. The standalone C# preparation tool lives under `Tools/UnicodePreparation/`, excluded from application compilation by the existing project rule. From the repository root, in a network-enabled environment with the .NET 10 SDK, execute:
 
 ```
-python prepare_catalogue.py --output /path/to/repository/Resources
+dotnet run --project Tools/UnicodePreparation -- --output Resources --kaomoji docs/unicode-catalogue/kaomoji.tsv
 ```
 
 Alternatively download the three exact blobs manually to a directory, then use `--sources /path/to/data`. The generator verifies the Git blob SHA-1 of each source before use; it refuses silently changed files. The source paths and immutable IDs were verified through the upstream GitHub repository. Official references:
@@ -25,7 +25,7 @@ Alternatively download the three exact blobs manually to a directory, then use `
 * https://github.com/unicode-org/unicodetools/blob/main/unicodetools/data/emoji/18.0/emoji-test.txt
 * https://github.com/unicode-org/unicodetools/blob/main/unicodetools/data/ucd/18.0.0/UnicodeData.txt
 
-The generated resources, manifest and Unicode license belong in the published source. Include the license in distribution as associated documentation. The generator is a one-off preparation tool, not an application dependency, and need not be added to the repository if the existing data-vendoring pipeline is preferred. No runtime downloads, telemetry, new package dependencies or network permissions are required.
+The generated resources, manifest and Unicode license belong in the published source. Include the license in distribution as associated documentation. The generator is a one-off preparation tool, not an application dependency, and uses only the .NET base class library; no Python tooling is required. No runtime downloads, telemetry, new package dependencies or network permissions are required.
 
 Add these items to the existing SDK project's ItemGroup (no change to target framework or platform configurations):
 
@@ -84,7 +84,7 @@ Ensure `System.IO` and `System.Text` are in scope; the project may use implicit 
 
 ## Verification and acceptance
 
-Source evidence: authoritative dataset accessed through GitHub, 3,963 fully qualified + 9 component counts confirmed; 8,418 additional unique symbol/punctuation scalars confirmed; no invalid source row patterns, duplicate accepted emoji sequences, or symbol ranges requiring expansion found. The generator's local full execution is blocked by network access in the preparation environment. Before publishing, run the generator from the exact blobs and verify its manifest (12,498 total generated entries) and included Unicode license.
+Source evidence: authoritative dataset accessed through GitHub, 3,963 fully qualified + 9 component counts confirmed; 8,418 additional unique symbol/punctuation scalars confirmed; no invalid source row patterns, duplicate accepted emoji sequences, or symbol ranges requiring expansion found. The C# port is source-only and has not been compiled or executed. The original preparation environment could not run the full network-dependent generation. Before publishing, run the generator from the exact blobs and verify its manifest (12,498 total generated entries) and included Unicode license.
 
 Add source-level tests to the existing test harness as appropriate: load the actual embedded resource; count the full emoji set and components; assert uniqueness by ordinal value; check known multi-scalar entries (rainbow flag, black bird, country/subdivision flags, mixed-skin-tone handshake, keycap and family sequences); check existing labels remain searchable; confirm a missing-resource state fails visibly without losing the old catalogue. Test all supported architectures in the owner-run Windows build, not during source-only preparation.
 
@@ -92,4 +92,4 @@ Manual Windows acceptance: open global copy-only picker and from each editor ent
 
 ## Publication boundary
 
-This handoff includes actual loader and data-preparation code, not a generated full resource or a tested Windows implementation. The owner explicitly requested publication of this handoff before the interrupted worker resumes. It is a documentation-only checkpoint; no compiled application behavior is changed. The ordinary per-commit tax requirements have not been fulfilled for this checkpoint and no exemption or accepted pass is claimed. Reconcile the branch and saved pass; integrate the loader, generate the actual resource, complete all applicable outstanding acceptance and tax obligations, and publish with an expected-head fast-forward and `[skip ci]`. Do not clear or replace the interrupted worker's lock.
+The owner requires C# only for preparation and application code. Remove the superseded Python utility. This handoff includes actual loader and data-preparation code, not a generated full resource or a tested Windows implementation. The owner explicitly requested publication of this handoff before the interrupted worker resumes. It is a documentation-only checkpoint; no compiled application behavior is changed. The ordinary per-commit tax requirements have not been fulfilled for this checkpoint and no exemption or accepted pass is claimed. Reconcile the branch and saved pass; integrate the loader, generate the actual resource, complete all applicable outstanding acceptance and tax obligations, and publish with an expected-head fast-forward and `[skip ci]`. Do not clear or replace the interrupted worker's lock.

@@ -1080,3 +1080,61 @@ Long diagnostic reports previously required manual scanning or copying the whole
 FocusExitPrompts.cs adds IDs 286–294 for weighted checksum, end weave, paired base six, seats between guests, border tiles, article before a spoken letter, cut deck tracking, offset word and recharge jumps. Stable IDs grow from 286 to 295, selectable families from 270 to 279 and each of nine categories from 30 to 31. Inscryption remains one family. The 30 curated banks grow from 46 to 48 each (1,380 to 1,440). Repeated punctuation variants get distinct clues, including cannonball and ball bearing for the duplicated ball prompt. Five-letter words grow from 67 to 69, general words and clues from 150 to 152, symbols, people, objects, memory symbols and colors from 50 to 52 each, context and instrument pairs from 56 to 58 each. Classification grows from 46 × 46 to 48 × 48 with minerals and dinosaur genera. Slider attackers grow from 32 to 34, reflection templates from 88 to 90 and the procedural route maximum from 78 to 84. These are source counts. Semantic uniqueness across every generated question remains unverified.
 
 FocusCompanion.cs adds eight appearances each for Lupine porcelain and Juniper ember. Authored palettes grow from 1,648 to 1,664, families from 1,280 to 1,282 and appearances from 10,240 to 10,256. Seven companions apiece were individually specified for Cypress daylight, Citrus leaf, Birch morning, Watercress, Orchard vellum, Willow paper, Honey parchment, Apricot cream, Terracotta plaster, Vanilla custard, Caramel paper and Peach sorbet. Reviewed companions rise from 1,172 to 1,256. The legacy queue drops from 7,420 to 7,336. Earlier formula review remains separate. Text and accent against background, toolbar and selection had a minimum calculated contrast of 4.98 to 1 across the 100 changed palettes. Windows rendering remains pending.
+
+## Owner-directed doubled-tax continuation · Unicode checkpoint
+
+Parent: 2cf07c913c052042d929e2043d73f79a380eb1a0. This independent source update settles the source obligations of the earlier owner-requested Unicode handoff using the doubled amounts requested by the owner. It preserves the interrupted popup worker's lock and artifacts; that worker must reconcile the actual remote head before publishing. It neither changes the picker layout nor claims its Unicode integration is complete. The preparation utility is now a standalone C# .NET 10 project under Tools/UnicodePreparation, with pinned Git blob verification, strict UTF-8, exact Unicode scalar sequences and a manifest. Remove the obsolete Python file; the main application's existing Tools exclusion keeps the utility out of WPF compilation. The owner-directed C# requirement is recorded in AGENTS.md.
+
+### UX-TAX-DOUBLE-001 · independent source changes
+
+All tasks (MainWindow.TaskOverview.cs):
+1. Recover an available next action from a partial saved snapshot and align the action filter with that availability.
+2. Filter tomorrow's deadlines.
+3. Filter deadlines in the current month.
+4. Filter out the active task.
+5. Reset user-selected column sorting as part of filter reset.
+6. Review a selected task with Enter, without starting it.
+7. Copy just the selected next action.
+8. Copy the selected unchecked checklist.
+9. Inspect the complete selected read-error text.
+10. Copy the complete selected task details.
+11. Distinguish an empty configuration from a filter with no matches.
+
+Notebook page finder and recently closed websites (MainWindow.WorkspaceFinders.cs):
+12. Sort a completed page-result snapshot by title or source match count, without a new source scan.
+13. Review full selected page source without navigating.
+14. Copy the displayed page titles.
+15. Copy the displayed per-page source match counts.
+16. Restrict closed-site search to names or hosts.
+17. Sort closed websites by host.
+18. Copy visible closed-site addresses.
+19. Copy the selected website host.
+
+Date planning (MainWindow.DateRange.cs):
+20. Report minimum daily capacity for the available days.
+21. Identify exclusions that are outside the selected range.
+22. Report first and last available dates.
+23. Set the start to today and keep the end valid.
+24. Set the end to year end.
+25. Choose weekday, weekend or all-day presets in one action.
+26. Append the parent calendar's selected date to the scratch exclusions.
+27. Clear scratch exclusions.
+
+Reading queue (MainWindow.ReadingQueue.cs):
+28. Search forward/backward within a group by name/target without filtering or mutating order.
+29. Display group totals by reading stage.
+30. Copy the selected resource's target.
+31. Copy the full group queue summary.
+32. Navigate directly to the first Next or Reading resource.
+33. Resume a selected resource with Enter through the existing explicit action.
+
+Menus and expanders retain progressive disclosure; the extra host-search shortcut is not counted as a separate feature. Existing task selection confirmation, notes, checkpoints, review status, exit stages and emergency recovery are untouched. Inspected the workspace settings and gallery source alongside these review surfaces; no additional settings changes required for this slice. Windows layout, accessibility and behavior remain owner-run checks (TESTING.md).
+
+### Doubled catalogue obligations
+
+- 18 genuinely distinct stable generator IDs 313–330 (two per each of nine existing categories): 313→331 stable IDs, 297→315 selectable families, 33→35 per category. Inscryption internal variants remain one family. Named families cover fraction addition, vowel positions, ternary decoding, weighted votes, blocked routes, comparative adverbs, median card rank, vowel signatures, misère takeaway, box volume, first occurrences, digit substitution, exact inventory, lattice points, pronoun agreement, rank parity, repeated-letter positions and heap traversal.
+- All 30 curated banks 52→56 (1,560→1,680 pairs). The 26 literal banks were checked for distinct question/answer pairs; grammar, adjective, tense and negative-prefix pools each gained four entries. Five-letter words 73→77; visual/assignment/memory/color pools 56→60; contextual and instrument pairs 62→66; broad definitions 156→160. Classification 52→56 groups and 2,700→3,116 literal entries (48 old expandable domains gain four each, four new 56-entry domains); complete US states/capitals and card/piano domains keep their exact 50/52 sizes. No new literal cross-category duplicates; inherited semantic aliases remain separate review debt. Practice cards 38→42, using four already-supported local utility cards without expanding the vanilla allowlist. Exit templates 94→98. Route domain maximum 96→108. Seeded test source updated; no C# suite executed.
+- Four new eight-appearance families: Raven inkwell, Porcelain koi, Crocus glass and Cedar terrarium (32 distinct manually specified palettes). 24 historical families completed: Blue hour granite, Glacier linen, Moss at dusk, Eucalyptus shadow, Olive twilight, Sage stone, Seafoam slate, Lichen vellum, Juniper fog, Pale olive stone, Ivy ash, Misted willow, Fernstone dusk, Soft moss linen, Copper dusk, Ember ash, Spiced cocoa, Caramel stone, Dusty peach, Muted goldenrod, Russet smoke, Amber sandstone, Chestnut haze and Faded ochre. 168 distinct individually specified companions; preserve seed/typography and generated aliases.
+- 1,696→1,728 authored palettes; 1,286→1,290 families; 10,288→10,320 total appearances, with 1,290 in each of eight fixed subphases. Historical replacements 1,564→1,732, leaving 6,860 of 8,592. All 1,200 changed-palette text/accent versus surface comparisons pass 4.5:1; minimum 4.50280753. Independent reconstruction of the complete C# colour algorithm from source found no invalid/duplicate generated or reviewed keys, no changed historical generated keys and exact phase equality. Formula-authored design review remains separate.
+- Static Unicode source inventory: 12,498 unique entries, including 3,963 qualified emoji, nine components, 8,418 symbol/punctuation scalars and 108 curated kaomoji. The C# utility is prepared, not executed; no vendored resource or picker integration claimed here.
+- Evidence boundary: static source inspections and independent data calculations only. No restore, compilation, C# tests, package or CI. Windows verification, runtime sampling, accessibility, semantic question review and final picker integration remain pending. README living counts and misplaced feature sections, user guide, testing matrix and instructions updated.

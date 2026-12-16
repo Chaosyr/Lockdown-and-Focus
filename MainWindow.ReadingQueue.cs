@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace Lockdown_and_Focus;
 
@@ -31,6 +32,15 @@ public partial class MainWindow
         body.Children.Add(list);
         var detail = new TextBlock { TextWrapping = TextWrapping.Wrap };
         body.Children.Add(detail);
+        var groupSummary = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        body.Children.Add(groupSummary);
+        var reviewBody = new StackPanel();
+        var search = new TextBox();
+        reviewBody.Children.Add(new Label { Content = "Find by resource name or target (does not filter reading order)", Target = search });
+        reviewBody.Children.Add(search);
+        var reviewActions = new WrapPanel();
+        reviewBody.Children.Add(reviewActions);
+        body.Children.Add(new Expander { Header = "Find & review queue", Content = reviewBody });
         var controls = new WrapPanel();
         body.Children.Add(controls);
         body.Children.Add(new TextBlock { Text = "Changes save immediately. Move within a stage. Clearing the reading state keeps other details.",
@@ -95,6 +105,61 @@ public partial class MainWindow
             dialog.DialogResult = true;
         };
         WorkspacePicker.Action(actions, "Done", "Close", () => dialog.DialogResult = false).IsCancel = true;
+        void SelectIndex(int index)
+        {
+            if (index < 0 || index >= rows.Length) { feedback.Text = "No matching resource in this group."; return; }
+            list.SelectedIndex = index;
+            if (list.SelectedItem is { } item) list.ScrollIntoView(item);
+            list.Focus();
+        }
+        void FindNext(bool reverse)
+        {
+            if (string.IsNullOrWhiteSpace(search.Text)) { feedback.Text = "Enter a resource name or target."; search.Focus(); return; }
+            if (rows.Length == 0) { feedback.Text = "No resources in this group."; return; }
+            int origin = list.SelectedIndex >= 0 ? list.SelectedIndex : reverse ? 0 : -1;
+            for (int step = 1; step <= rows.Length; step++)
+            {
+                int index = (origin + (reverse ? -step : step) + rows.Length) % rows.Length;
+                if (!FocusCompanion.ResourceSearchMatches(rows[index].Resource + " " + rows[index].Tab.Target, search.Text)) continue;
+                SelectIndex(index);
+                feedback.Text = $"Match at position {index + 1} of {rows.Length}.";
+                return;
+            }
+            feedback.Text = "No matching resource in this group.";
+        }
+        WorkspacePicker.Action(reviewActions, "Find next", "Search", () => FindNext(false));
+        WorkspacePicker.Action(reviewActions, "Find previous", "Search", () => FindNext(true));
+        search.KeyDown += (_, args) =>
+        {
+            if (args.Key != Key.Enter) return;
+            FindNext(Keyboard.Modifiers == ModifierKeys.Shift);
+            args.Handled = true;
+        };
+        void Copy(string value) => WorkspacePicker.CopyText(value, message => feedback.Text = message);
+        WorkspacePicker.RowMenu(list, menu =>
+        {
+            if (list.SelectedIndex < 0 || list.SelectedIndex >= rows.Length) return;
+            var row = rows[list.SelectedIndex];
+            WorkspacePicker.MenuAction(menu, "Copy selected target", () => Copy(row.Tab.Target.ToString() ?? ""), glyph: "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy queue summary", () =>
+                Copy(groupSummary.Text + Environment.NewLine + string.Join(Environment.NewLine,
+                    rows.Select(item => (item.Note.QueueStage.Length == 0 ? "Outside queue" : item.Note.QueueStage) + " · " + item.Resource))), glyph: "Copy");
+            WorkspacePicker.MenuAction(menu, "Locate first Next resource", () =>
+                SelectIndex(Array.FindIndex(rows, item => item.Note.QueueStage == "Next")),
+                rows.Any(item => item.Note.QueueStage == "Next"), "Search");
+            WorkspacePicker.MenuAction(menu, "Locate first Reading resource", () =>
+                SelectIndex(Array.FindIndex(rows, item => item.Note.QueueStage == "Reading")),
+                rows.Any(item => item.Note.QueueStage == "Reading"), "Search");
+            WorkspacePicker.MenuButton(menu, resume);
+        });
+        list.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None && resume.IsEnabled)
+            {
+                resume.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, resume));
+                args.Handled = true;
+            }
+        };
         void Describe()
         {
             int index = list.SelectedIndex;
@@ -113,6 +178,7 @@ public partial class MainWindow
         {
             list.ItemsSource = null;
             rows = Array.Empty<ResearchRow>();
+            groupSummary.Text = "";
             Describe();
             if (!Current() || group.SelectedIndex < 0) { feedback.Text = "Resources changed. Reopen Groups."; return; }
             try
@@ -127,6 +193,9 @@ public partial class MainWindow
                 int index = key is null ? Array.FindIndex(rows, row => row.Note.QueueStage == "Reading") : Array.FindIndex(rows, row => row.Key == key);
                 list.SelectedIndex = Math.Max(0, index);
                 if (list.SelectedItem is { } value) list.ScrollIntoView(value);
+                groupSummary.Text = $"{rows.Length} resources · {rows.Count(row => row.Note.QueueStage == "Next")} next · " +
+                    $"{rows.Count(row => row.Note.QueueStage == "Reading")} reading · {rows.Count(row => row.Note.QueueStage == "Reviewed")} reviewed · " +
+                    $"{rows.Count(row => row.Note.QueueStage == "")} outside queue";
                 feedback.Text = message;
             }
             catch (Exception error) { feedback.Text = "Cannot reload reading details. Reopen Groups. " + error.Message; }

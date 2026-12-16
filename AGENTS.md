@@ -58,6 +58,8 @@ This file is the current operational policy. Read [detailed operating requiremen
 
 ## Build, delivery and documentation
 
+- Owner requirement: keep new executable application and development-tool source in C#. Do not introduce Python scripts or a Python dependency. Use standalone .NET projects under Tools when preparation utilities are needed; preserve existing XAML, project files, data and the original build entry point.
+
 - Retain the Windows .NET 10 target, stable dependencies, x64/x86/ARM64 publish support and original architecture-specific ZIP filenames and release directories. Do not hardcode developer-specific paths. Preserve the existing Build.bat entry point; avoid introducing new helper scripts when the existing C# or build pipeline suffices.
 
 - Keep README.md, TESTING.md, docs/USER_GUIDE.md and docs/DEVELOPMENT.md current. Revise living sections in place; reconcile superseded descriptions rather than continually appending release notes. Preserve historical author notes and examples while clearly distinguishing original behavior from the revised implementation. Maintain an explicit parity/difference record for any intentional behavioral changes.

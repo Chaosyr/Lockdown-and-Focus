@@ -27,8 +27,8 @@ public partial class MainWindow
         /// <summary>Sorts deadlines chronologically, with undated tasks last.</summary>
         public DateTime DeadlineOrder => Plan?.Due is DateOnly day ? day.ToDateTime(Plan?.Time ?? TimeOnly.MaxValue) : DateTime.MaxValue;
         /// <summary>Explicit next action, falling back to the first unchecked step.</summary>
-        public string Next => Goal is null || Steps is null ? "Unavailable" : string.IsNullOrWhiteSpace(Goal.NextAction) ?
-            Steps.FirstOrDefault(step => !step.Completed)?.Text ?? "Not set" : Goal.NextAction;
+        public string Next => Goal is { } recordedGoal && !string.IsNullOrWhiteSpace(recordedGoal.NextAction) ? recordedGoal.NextAction :
+            Steps?.FirstOrDefault(step => !step.Completed)?.Text ?? (Goal is null || Steps is null ? "Unavailable" : "Not set");
         /// <summary>Separates live session state from saved task snapshots and read failures.</summary>
         public string State => Issue.Length > 0 ? "Read incomplete" : Active ? "Active session" : "Configured task";
     }
@@ -47,7 +47,7 @@ public partial class MainWindow
         var search = new TextBox { Margin = new Thickness(0, 4, 0, 6) };
         heading.Children.Add(new Label { Content = "Search task names or next actions", Target = search });
         heading.Children.Add(search);
-        var filter = new ComboBox { ItemsSource = new[] { "All tasks", "Past due", "Next seven days", "No deadline", "Active task", "Needs review", "Due today", "No read problems" }, SelectedIndex = 0 };
+        var filter = new ComboBox { ItemsSource = new[] { "All tasks", "Past due", "Next seven days", "No deadline", "Active task", "Needs review", "Due today", "No read problems", "Due tomorrow", "Due this month", "Not the active task" }, SelectedIndex = 0 };
         heading.Children.Add(new Label { Content = "Show", Target = filter });
         heading.Children.Add(filter);
         var filterBody = new StackPanel();
@@ -130,6 +130,8 @@ public partial class MainWindow
         {
             search.Clear(); filter.SelectedIndex = goalFilter.SelectedIndex = stepFilter.SelectedIndex = nextFilter.SelectedIndex = sort.SelectedIndex = 0;
             additional.IsChecked = searchAll.IsChecked = false;
+            grid.Items.SortDescriptions.Clear();
+            foreach (var column in grid.Columns) column.SortDirection = null;
             search.Focus();
         });
         WorkspacePicker.Action(secondaryActions, "Locate active task", "Search", () =>
@@ -166,6 +168,9 @@ public partial class MainWindow
                 5 => row.Issue.Length > 0,
                 6 => row.Plan?.Due == today,
                 7 => row.Issue.Length == 0,
+                8 => row.Plan?.Due is DateOnly tomorrow && tomorrow.DayNumber == today.DayNumber + 1,
+                9 => row.Plan?.Due is DateOnly month && month.Year == today.Year && month.Month == today.Month,
+                10 => !row.Active,
                 _ => true
             }) && (goalFilter.SelectedIndex switch
             {
@@ -183,9 +188,9 @@ public partial class MainWindow
                 _ => true
             }) && (nextFilter.SelectedIndex switch
             {
-                1 => row.Goal is not null && row.Steps is not null && (!string.IsNullOrWhiteSpace(row.Goal.NextAction) || row.Unchecked > 0),
+                1 => !string.IsNullOrWhiteSpace(row.Goal?.NextAction) || row.Unchecked > 0,
                 2 => row.Goal is not null && row.Steps is not null && string.IsNullOrWhiteSpace(row.Goal.NextAction) && row.Unchecked == 0,
-                3 => row.Goal is null || row.Steps is null,
+                3 => (row.Goal is null || row.Steps is null) && string.IsNullOrWhiteSpace(row.Goal?.NextAction) && !(row.Unchecked > 0),
                 _ => true
             }) && (additional.IsChecked != true || row.Plan is { Objectives.Length: > 0 }) &&
                 FocusCompanion.ResourceSearchMatches(row.Name + " " + row.Next + (searchAll.IsChecked == true ?
@@ -204,7 +209,7 @@ public partial class MainWindow
             int filterCount = new[] { goalFilter, stepFilter, nextFilter, sort }.Count(item => item.SelectedIndex > 0) +
                 (additional.IsChecked == true ? 1 : 0) + (searchAll.IsChecked == true ? 1 : 0);
             options.Header = filterCount == 0 ? "More task filters & sorting" : $"More task filters & sorting ({filterCount} active)";
-            feedback.Text = loading ? "Reading saved task summaries…" : $"{visibleRows.Length} of {rows.Length} tasks · {visibleRows.Count(row => row.Issue.Length > 0)} visible need review" +
+            feedback.Text = loading ? "Reading saved task summaries…" : rows.Length == 0 ? "No configured tasks are available." : $"{visibleRows.Length} of {rows.Length} tasks · {visibleRows.Count(row => row.Issue.Length > 0)} visible need review" +
                 (visibleRows.Length == 0 && rows.Length > 0 ? " · No matches; reset filters to see all tasks." : "");
             Select();
         }
@@ -263,6 +268,41 @@ public partial class MainWindow
             { _ = Reload(); args.Handled = true; }
         };
         grid.SelectionChanged += (_, _) => Select();
+        grid.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None && review.IsEnabled)
+            {
+                review.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, review));
+                args.Handled = true;
+            }
+        };
+        var taskMenu = new ContextMenu();
+        taskMenu.Items.Add(new MenuItem { Header = "Task actions", IsEnabled = false });
+        grid.ContextMenu = taskMenu;
+        grid.ContextMenuOpening += (_, args) =>
+        {
+            bool keyboard = args.CursorLeft < 0 && args.CursorTop < 0;
+            DependencyObject? hit = keyboard ? Keyboard.FocusedElement as DependencyObject :
+                grid.InputHitTest(Mouse.GetPosition(grid)) as DependencyObject;
+            var hitRow = hit is null ? null : ItemsControl.ContainerFromElement(grid, hit) as DataGridRow;
+            if (!keyboard && hitRow is null) { args.Handled = true; return; }
+            if (hitRow is not null) grid.SelectedItem = hitRow.Item;
+            var menu = taskMenu;
+            menu.Items.Clear();
+            if (loading || grid.SelectedItem is not TaskOverviewRow row) { args.Handled = true; return; }
+            WorkspacePicker.MenuButton(menu, review);
+            WorkspacePicker.MenuAction(menu, "Copy next action", () =>
+                WorkspacePicker.CopyText(row.Next, message => feedback.Text = message),
+                row.Next != "Not set" && row.Next != "Unavailable", "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy unchecked steps", () =>
+                WorkspacePicker.CopyText(string.Join(Environment.NewLine, row.Steps?.Where(step => !step.Completed).Select(step => step.Text) ?? Enumerable.Empty<string>()),
+                    message => feedback.Text = message), row.Unchecked > 0, "Copy");
+            WorkspacePicker.MenuAction(menu, "Review read problems…", () =>
+                WorkspaceDialog.ShowReport(dialog, "Read problems · " + row.Name, row.Issue), row.Issue.Length > 0, "Search");
+            WorkspacePicker.MenuAction(menu, "Copy full task details", () =>
+                WorkspacePicker.CopyText(details.Text, message => feedback.Text = message), glyph: "Copy");
+        };
+        System.Windows.Automation.AutomationProperties.SetHelpText(grid, "Press Enter to review a selected task, or Shift+F10 for task actions.");
         search.PreviewKeyDown += (_, args) =>
         {
             if (args.Key == Key.Escape && search.Text.Length > 0) { search.Clear(); args.Handled = true; }

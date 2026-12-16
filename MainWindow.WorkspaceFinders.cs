@@ -36,6 +36,9 @@ public partial class MainWindow
         header.Children.Add(mode);
         var matchCase = new CheckBox { Content = "Match case (source only)", Margin = new Thickness(0, 6, 0, 6) };
         header.Children.Add(matchCase);
+        var pageOrder = new ComboBox { ItemsSource = new[] { "Notebook order", "Title A–Z", "Most source matches" }, SelectedIndex = 0 };
+        header.Children.Add(new Label { Content = "Result order", Target = pageOrder });
+        header.Children.Add(pageOrder);
         var tools = new WrapPanel();
         header.Children.Add(tools);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
@@ -77,8 +80,16 @@ public partial class MainWindow
             scanProgress.Visibility = Visibility.Collapsed;
         }
 
+        NotebookPageResult[] lastResults = Array.Empty<NotebookPageResult>();
         void Publish(NotebookPageResult[] results, bool focusResults)
         {
+            lastResults = results;
+            results = (pageOrder.SelectedIndex switch
+            {
+                1 => results.OrderBy(row => row.Title, StringComparer.OrdinalIgnoreCase),
+                2 => results.OrderByDescending(row => row.Matches).ThenBy(row => row.Title, StringComparer.OrdinalIgnoreCase),
+                _ => results.AsEnumerable()
+            }).ToArray();
             var previous = list.SelectedItem as NotebookPageResult;
             list.ItemsSource = results;
             list.SelectedItem = previous is null ? null : results.FirstOrDefault(row => row.Page.Id == previous.Page.Id && row.Query == previous.Query);
@@ -112,6 +123,7 @@ public partial class MainWindow
             scanCancellation = cancellation;
             int generation = scanGeneration;
             scanProgress.Visibility = Visibility.Visible;
+            lastResults = Array.Empty<NotebookPageResult>();
             list.ItemsSource = null;
             open.IsEnabled = copyFull.IsEnabled = copyMatch.IsEnabled = false;
             status.Text = "Searching notebook source…";
@@ -155,6 +167,7 @@ public partial class MainWindow
             if (mode.SelectedIndex == 0) _ = SearchAsync();
             else
             {
+                lastResults = Array.Empty<NotebookPageResult>();
                 list.ItemsSource = null;
                 open.IsEnabled = copyFull.IsEnabled = copyMatch.IsEnabled = false;
                 status.Text = "Press Enter or choose Search to scan the current page snapshot.";
@@ -176,6 +189,10 @@ public partial class MainWindow
         });
         query.TextChanged += (_, _) => QueryChanged();
         mode.SelectionChanged += (_, _) => QueryChanged();
+        pageOrder.SelectionChanged += (_, _) =>
+        {
+            if (mode.SelectedIndex == 0 || lastResults.Length > 0) Publish(lastResults, false);
+        };
         matchCase.Checked += (_, _) => QueryChanged();
         matchCase.Unchecked += (_, _) => QueryChanged();
         dialog.Closed += (_, _) => CancelScan();
@@ -204,6 +221,14 @@ public partial class MainWindow
             WorkspacePicker.MenuButton(menu, copyMatch);
             WorkspacePicker.MenuAction(menu, "Copy page title", () => WorkspacePicker.CopyText(result.Page.Title, message => status.Text = message), glyph: "Copy");
             WorkspacePicker.MenuAction(menu, "Copy full page Markdown", () => WorkspacePicker.CopyText(result.Page.Text, message => status.Text = message), glyph: "Copy");
+            WorkspacePicker.MenuAction(menu, "Read complete page source…", () =>
+                WorkspaceDialog.ShowReport(dialog, result.Page.Title, result.Page.Text), glyph: "Note");
+            WorkspacePicker.MenuAction(menu, "Copy all result titles", () =>
+                WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.Items.OfType<NotebookPageResult>().Select(row => row.Title)),
+                    message => status.Text = message), glyph: "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy match counts", () =>
+                WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.Items.OfType<NotebookPageResult>().Select(row => $"{row.Matches:N0} · {row.Title}")),
+                    message => status.Text = message), result.Offset >= 0, "Copy");
         });
         WorkspacePicker.EnableActionArrows(root);
         dialog.Content = root;
@@ -246,7 +271,10 @@ public partial class MainWindow
         var list = new ListBox();
         WorkspacePicker.Describe(list, nameof(ClosedWebsiteChoice.Name), nameof(ClosedWebsiteChoice.Detail), nameof(ClosedWebsiteChoice.Detail));
         var search = WorkspacePicker.Search(header, "Search names or addresses", list);
-        var sort = new ComboBox { ItemsSource = new[] { "Most recently closed", "Oldest first", "Name A–Z" }, SelectedIndex = 0 };
+        var sort = new ComboBox { ItemsSource = new[] { "Most recently closed", "Oldest first", "Name A–Z", "Website host A–Z" }, SelectedIndex = 0 };
+        var scope = new ComboBox { ItemsSource = new[] { "Names and addresses", "Names only", "Hosts only" }, SelectedIndex = 0 };
+        header.Children.Add(new Label { Content = "Search scope", Target = scope });
+        header.Children.Add(scope);
         header.Children.Add(new Label { Content = "Sort closed websites", Target = sort });
         header.Children.Add(sort);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
@@ -271,8 +299,11 @@ public partial class MainWindow
         void Refresh()
         {
             var previous = list.SelectedItem as ClosedWebsiteChoice;
-            var matches = rows.Where(row => FocusCompanion.ResourceSearchMatches(row.Name + " " + row.Detail, search.Text));
-            var visible = (sort.SelectedIndex switch { 1 => matches.Reverse(), 2 => matches.OrderBy(row => row.Name, StringComparer.OrdinalIgnoreCase), _ => matches }).ToArray();
+            var matches = rows.Where(row => FocusCompanion.ResourceSearchMatches(scope.SelectedIndex switch
+            {
+                1 => row.Name, 2 => row.Address.Host, _ => row.Name + " " + row.Detail
+            }, search.Text));
+            var visible = (sort.SelectedIndex switch { 1 => matches.Reverse(), 2 => matches.OrderBy(row => row.Name, StringComparer.OrdinalIgnoreCase), 3 => matches.OrderBy(row => row.Address.Host, StringComparer.OrdinalIgnoreCase), _ => matches }).ToArray();
             if (!displayed.SequenceEqual(visible))
             {
                 displayed = visible;
@@ -284,6 +315,7 @@ public partial class MainWindow
         }
         search.TextChanged += (_, _) => Refresh();
         sort.SelectionChanged += (_, _) => Refresh();
+        scope.SelectionChanged += (_, _) => Refresh();
         list.SelectionChanged += (_, _) => open.IsEnabled = copy.IsEnabled = list.SelectedItem is ClosedWebsiteChoice;
         list.PreviewKeyDown += (_, args) =>
         {
@@ -304,6 +336,17 @@ public partial class MainWindow
             WorkspacePicker.MenuButton(menu, copy);
             WorkspacePicker.MenuAction(menu, "Copy title and address", () =>
                 WorkspacePicker.CopyText(item.Name + Environment.NewLine + item.Address.AbsoluteUri, message => status.Text = message), glyph: "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy visible addresses", () =>
+                WorkspacePicker.CopyText(string.Join(Environment.NewLine, displayed.Select(row => row.Address.AbsoluteUri)), message => status.Text = message),
+                displayed.Length > 0, "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy website host", () =>
+                WorkspacePicker.CopyText(item.Address.Host, message => status.Text = message), item.Address.Host.Length > 0, "Copy");
+            WorkspacePicker.MenuAction(menu, "Filter to this host", () =>
+            {
+                scope.SelectedIndex = 2;
+                search.Text = item.Address.Host;
+                search.Focus();
+            }, item.Address.Host.Length > 0, "Search");
         });
         WorkspacePicker.EnableActionArrows(root);
         dialog.Content = root;

@@ -44,6 +44,8 @@ public partial class MainWindow
         Field("Days from start · signed calendar offset", shift);
         var offsets = new WrapPanel();
         body.Children.Add(offsets);
+        var additionalTools = new WrapPanel();
+        body.Children.Add(new Expander { Header = "Calendar shortcuts & draft options", Content = additionalTools });
         var detailed = new CheckBox { Content = "Include weekday breakdown", Margin = new Thickness(4) };
         body.Children.Add(detailed);
         var report = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, MinLines = 3, MaxLines = 9,
@@ -87,7 +89,18 @@ public partial class MainWindow
             report.Text = FormattableString.Invariant($"{first:yyyy-MM-dd} ({Week(first)}) → {last:yyyy-MM-dd} ({Week(last)})") +
                 $"\n{length} calendar days · {slots} available · {removed} extra exclusions" +
                 $"\n{work} units · {pace}\nLimit {rate} per day · {outcome}" +
-                $"\nMinimum days at that limit · {((long)work + rate - 1) / rate}";
+                $"\nMinimum days at that limit · {((long)work + rate - 1) / rate}" +
+                (slots > 0 ? $"\nMinimum daily capacity · {((long)work + slots - 1) / slots}" : "");
+            int outside = excluded.Count(date => date < first.Date || date > last.Date);
+            if (outside > 0) report.Text += $"\n{outside} exclusion(s) outside the selected range.";
+            if (slots > 0)
+            {
+                DateTime availableStart = first.Date, availableEnd = last.Date;
+                bool Available(DateTime date) => enabled[(int)date.DayOfWeek].IsChecked == true && !excluded.Contains(date);
+                while (!Available(availableStart) && availableStart < last.Date) availableStart = availableStart.AddDays(1);
+                while (!Available(availableEnd) && availableEnd > first.Date) availableEnd = availableEnd.AddDays(-1);
+                report.Text += FormattableString.Invariant($"\nFirst available · {availableStart:yyyy-MM-dd}\nLast available · {availableEnd:yyyy-MM-dd}");
+            }
             if (detailed.IsChecked == true)
             {
                 for (int i = 0; i < enabled.Length; i++)
@@ -125,6 +138,32 @@ public partial class MainWindow
                 end.SelectedDate = date.AddDays(delta);
             else feedback.Text = "Choose a start and an offset inside the supported calendar.";
         });
+        WorkspacePicker.Action(additionalTools, "Start today", "Calendar", () =>
+        {
+            start.SelectedDate = DateTime.Today;
+            if (end.SelectedDate is not DateTime last || last < DateTime.Today) end.SelectedDate = DateTime.Today;
+        });
+        WorkspacePicker.Action(additionalTools, "Through year end", "Calendar", () =>
+        {
+            if (start.SelectedDate is DateTime date) end.SelectedDate = new DateTime(date.Year, 12, 31);
+        });
+        void SetWeekdays(Func<int, bool> predicate)
+        {
+            for (int i = 0; i < enabled.Length; i++) enabled[i].IsChecked = predicate(i);
+            Update();
+        }
+        WorkspacePicker.Action(additionalTools, "Weekdays", "Calendar", () => SetWeekdays(i => i is > 0 and < 6));
+        WorkspacePicker.Action(additionalTools, "Weekends", "Calendar", () => SetWeekdays(i => i is 0 or 6));
+        WorkspacePicker.Action(additionalTools, "Every day", "Calendar", () => SetWeekdays(_ => true));
+        WorkspacePicker.Action(additionalTools, "Exclude selected calendar date", "Calendar", () =>
+        {
+            if (calendar.SelectedDate is not DateTime date) { feedback.Text = "Select a date in the parent calendar first."; return; }
+            string token = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            if (skip.Text.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Contains(token))
+            { feedback.Text = "That date is already excluded."; return; }
+            skip.Text = string.IsNullOrWhiteSpace(skip.Text) ? token : skip.Text.TrimEnd() + ", " + token;
+        });
+        WorkspacePicker.Action(additionalTools, "Clear exclusions", "Close", () => skip.Clear());
         detailed.Click += (_, _) => Update();
         WorkspacePicker.Action(offsets, "Through next available day", "Next", () =>
         {

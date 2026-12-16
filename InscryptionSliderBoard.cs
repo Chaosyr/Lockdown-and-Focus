@@ -140,15 +140,18 @@ internal sealed class InscryptionSliderBoard
         return true;
     }
 
-    /// <summary>Creates a solvable introductory board with movable attackers and no blockers.</summary>
+    /// <summary>Supported movable practice cards, including zero-power utility cards.</summary>
+    internal static IReadOnlyList<string> PracticeCards { get; } = Array.AsReadOnly(new[] { "Coyote", "Wolf", "Raven", "Sparrow", "Vulture", "MantisGod", "Automaton", "Adder", "Stoat_Talking", "Bullfrog", "Porcupine", "Mantis", "Cuckoo", "Elk", "Otter", "MudTurtle", "Bloodhound", "RatKing", "Cockroach", "Shieldbot", "Moose", "Skink", "ElkCub", "DireWolf", "Pronghorn", "Beaver", "Hodag", "Wolverine", "SwapBot", "Skeleton", "DireWolfCub", "Bombbot", "Alpha", "Ant", "AntFlying", "AntQueen", "SquidBell", "RingWorm", "Mole", "MoleMan", "Skunk", "LeapBot" });
+
+    /// <summary>Creates a solvable introductory board with movable cards and no blockers.</summary>
     /// <param name="random">Seedable source for cards and initial row positions.</param>
     /// <returns>An independent cabinet board.</returns>
     internal static InscryptionSliderBoard Practice(Random random)
     {
         var slots = new SliderTile?[16];
-        string[] attackers = { "Coyote", "Wolf", "Raven", "Sparrow", "Vulture", "MantisGod", "Automaton", "Adder", "Stoat_Talking", "Bullfrog", "Porcupine", "Mantis", "Cuckoo", "Elk", "Otter", "MudTurtle", "Bloodhound", "RatKing", "Cockroach", "Shieldbot", "Moose", "Skink", "ElkCub", "DireWolf", "Pronghorn", "Beaver", "Hodag", "Wolverine", "SwapBot", "Skeleton", "DireWolfCub", "Bombbot", "Alpha", "Ant", "AntFlying", "AntQueen", "SquidBell", "RingWorm" };
+
         for (int col = 0; col < Size; col++)
-            slots[random.Next(2,4)*Size+col] = new SliderTile(attackers[random.Next(attackers.Length)]);
+            slots[random.Next(2,4)*Size+col] = new SliderTile(PracticeCards[random.Next(PracticeCards.Count)]);
         for (int index = 8; index < slots.Length && slots.OfType<SliderTile>().Sum(tile => Cards[tile.Id].Attack) < Goal; index++)
             if (slots[index] is not null) slots[index] = new SliderTile("Wolf");
         return new(slots);
