@@ -24,6 +24,87 @@ internal sealed class FocusProgressWindow : Window
     /// <summary>Accepted session companion settings.</summary>
     internal FocusCompanion CompanionResult { get; private set; }
 
+    /// <summary>Previews and edits incoming steps without changing the parent draft until explicit acceptance.</summary>
+    /// <param name="task">Current configured task name.</param>
+    /// <param name="saved">Existing task-local template, if any.</param>
+    /// <param name="draft">Current draft including completed steps.</param>
+    /// <returns>New draft after the selected operation, or null for cancellation.</returns>
+    private FocusStep[]? PreviewChecklistTemplate(string task, FocusStep[] saved, FocusStep[] draft)
+    {
+        List<(string Name, string Text)> templates = new();
+        if (saved.Length > 0)
+            templates.Add(("Saved for " + task, string.Join(Environment.NewLine, saved.Select(step => step.Text))));
+        templates.Add(("Reading", "Identify the chapter or section\nRead the selected material\nRecord a summary in my own words\nNote open questions\nChoose a next reading action"));
+        templates.Add(("Writing", "Review the intended audience and goal\nOutline the next section\nWrite a first draft\nReview clarity and evidence\nRecord the next revision action"));
+        templates.Add(("Research", "Define the research question\nIdentify candidate sources\nReview the source and locator\nSeparate quotations from interpretation\nRecord remaining uncertainties"));
+        templates.Add(("Meeting", "Review agenda\nRecord decisions\nIdentify action items\nConfirm follow-up"));
+
+        Window dialog = new() { Title = "Checklist templates", Width = 620, MinWidth = 350 };
+        StackPanel body = new();
+        ComboBox picker = new() { ItemsSource = templates.Select(item => item.Name).ToArray(), SelectedIndex = 0 };
+        TextBox incoming = new()
+        {
+            Text = templates[0].Text, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
+            Height = 170, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, UndoLimit = -1
+        };
+        ComboBox mode = new() { ItemsSource = new[] { "Merge new labels (keep existing ticks)", "Append all incoming steps", "Replace entire draft (unchecked)" }, SelectedIndex = 0 };
+        TextBlock summary = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 4) };
+        ListBox duplicates = new() { MaxHeight = 115, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+        System.Windows.Automation.AutomationProperties.SetName(duplicates, "Incoming labels repeated within the template or already present in the draft");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(summary, System.Windows.Automation.AutomationLiveSetting.Polite);
+        body.Children.Add(new Label { Content = "Template", Target = picker });
+        body.Children.Add(picker);
+        body.Children.Add(new Label { Content = "Incoming steps (one per line; editable copy)", Target = incoming });
+        body.Children.Add(incoming);
+        body.Children.Add(new Label { Content = "Apply to existing draft", Target = mode });
+        body.Children.Add(mode);
+        body.Children.Add(summary);
+        body.Children.Add(new Label { Content = "Duplicate review", Target = duplicates });
+        body.Children.Add(duplicates);
+        var actions = WorkspaceDialog.Actions();
+        FocusStep[]? accepted = null;
+        Button apply = WorkspacePicker.Action(actions, "Apply to draft", "Check", Apply);
+        WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
+        void Refresh()
+        {
+            FocusStep[] steps = FocusCompanion.ParseSteps(incoming.Text);
+            ChecklistTemplateMode selected = (ChecklistTemplateMode)Math.Clamp(mode.SelectedIndex, 0, 2);
+            HashSet<string> labels = new(draft.Select(step => step.Text.Trim()), StringComparer.OrdinalIgnoreCase);
+            List<string> repeated = new();
+            foreach (FocusStep step in steps)
+                if (!labels.Add(step.Text.Trim()))
+                    repeated.Add(step.Text);
+            duplicates.ItemsSource = repeated.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            FocusStep[] result = FocusCompanion.ApplyChecklistTemplate(draft, steps, selected);
+            summary.Text = $"{steps.Length:N0} incoming · {repeated.Count:N0} repeated label(s) · resulting draft: {result.Length:N0} steps, {result.Count(step => step.Completed):N0} checked.";
+            apply.IsEnabled = steps.Length > 0;
+        }
+        void Apply()
+        {
+            FocusStep[] steps = FocusCompanion.ParseSteps(incoming.Text);
+            if (steps.Length == 0)
+                return;
+            ChecklistTemplateMode selected = (ChecklistTemplateMode)Math.Clamp(mode.SelectedIndex, 0, 2);
+            if (selected == ChecklistTemplateMode.Replace && draft.Length > 0 &&
+                !FocusDialog.Confirm(dialog, "Replace the entire draft, including its existing completion marks? Cancel keeps your draft.", "Replace checklist draft"))
+                return;
+            accepted = FocusCompanion.ApplyChecklistTemplate(draft, steps, selected);
+            dialog.DialogResult = true;
+        }
+        picker.SelectionChanged += (_, _) =>
+        {
+            if (picker.SelectedIndex >= 0)
+                incoming.Text = templates[picker.SelectedIndex].Text;
+        };
+        incoming.TextChanged += (_, _) => Refresh();
+        mode.SelectionChanged += (_, _) => Refresh();
+        dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading(dialog.Title, "List",
+            "Preview and edit a copy. Existing duplicate steps are never silently removed. Save the parent checkpoint to retain changes."), body, actions);
+        dialog.Loaded += (_, _) => picker.Focus();
+        Refresh();
+        return WorkspaceDialog.Show(dialog, this) == true ? accepted : null;
+    }
+
     /// <summary>Creates the optional progress and next-action editor.</summary>
     /// <param name="task">Visible task name.</param>
     /// <param name="current">Existing session checkpoint.</param>
@@ -224,28 +305,24 @@ internal sealed class FocusProgressWindow : Window
         checklist.Children.Add(reset);
         checklist.Children.Add(new TextBlock { Text = "Reset clears the draft's ticks, not its steps. Save checkpoint to retain the reset; Cancel discards it.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
         checklist.Children.Add(WorkspaceDialog.Heading("Reusable checklist template", "List"));
-        checklist.Children.Add(new TextBlock { Text = "Templates store step descriptions only. Load one to replace the draft with an unchecked copy, then save the checkpoint.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) });
+        checklist.Children.Add(new TextBlock { Text = "Templates store step descriptions only. Preview a saved or built-in template, edit the incoming steps, then merge, append or explicitly replace the draft. Save checkpoint to accept the result.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) });
         var templateStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        var loadTemplate = new Button { Content = "Load reusable template…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 0, 4) };
+        var loadTemplate = new Button { Content = "Browse checklist templates…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 0, 4) };
         WorkspaceIcons.SetGlyph(loadTemplate, "Refresh");
         loadTemplate.Click += (_, _) =>
         {
             try
             {
-                var saved = store.LoadTemplate(task);
-                if (saved.Length == 0)
-                {
-                    templateStatus.Text = "No nonempty reusable template is saved for this task.";
-                    return;
-                }
-                if (!FocusDialog.Confirm(this, "Replace the draft checklist with the saved template, with every step unchecked? Save checkpoint to retain this replacement.", "Load checklist template"))
+                FocusStep[] currentDraft = ReadSteps();
+                FocusStep[]? accepted = PreviewChecklistTemplate(task, store.LoadTemplate(task), currentDraft);
+                if (accepted is null)
                     return;
                 steps.Children.Clear();
                 orderingButtons.Clear();
-                foreach (var step in saved)
+                foreach (FocusStep step in accepted)
                     AddStep(step);
                 UpdateOrdering();
-                templateStatus.Text = "Template loaded into the draft. Save checkpoint to retain it.";
+                templateStatus.Text = $"Template applied to draft ({accepted.Length:N0} steps). Save checkpoint to retain it.";
             }
             catch (Exception exception) { templateStatus.Text = "Could not load template: " + exception.Message; }
         };

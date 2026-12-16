@@ -10,6 +10,14 @@ namespace Lockdown_and_Focus;
 /// <param name="Completed">Whether the operator marked it complete.</param>
 internal sealed record FocusStep(string Text, bool Completed);
 
+/// <summary>Explicit template application modes. Merge never removes existing duplicates or completion marks.</summary>
+internal enum ChecklistTemplateMode
+{
+    Merge,
+    Append,
+    Replace
+}
+
 /// <summary>Optional focus tools for the current session, including retained task content.</summary>
 /// <param name="Steps">Current task checklist.</param>
 /// <param name="Parked">Locally retained thoughts for the configured task.</param>
@@ -121,6 +129,28 @@ internal sealed record FocusCompanion(FocusStep[] Steps, string Parked, int Work
             return this;
         string combined = string.IsNullOrWhiteSpace(Parked) ? thought.Trim() : Parked + Environment.NewLine + thought.Trim();
         return this with { Parked = combined };
+    }
+
+    /// <summary>Combines explicitly selected unchecked template steps with the current draft.</summary>
+    /// <param name="existing">Current accepted draft steps and completion marks.</param>
+    /// <param name="incoming">Previewed template steps; any completion marks are ignored.</param>
+    /// <param name="mode">Replace, append including duplicates, or merge distinct new labels.</param>
+    /// <returns>New checklist array. Merge and append preserve every existing step and its tick.</returns>
+    internal static FocusStep[] ApplyChecklistTemplate(FocusStep[] existing, FocusStep[] incoming, ChecklistTemplateMode mode)
+    {
+        FocusStep[] fresh = incoming.Select(step => step with { Completed = false }).ToArray();
+        switch (mode)
+        {
+            case ChecklistTemplateMode.Replace:
+                return fresh;
+            case ChecklistTemplateMode.Append:
+                return existing.Concat(fresh).ToArray();
+            case ChecklistTemplateMode.Merge:
+                HashSet<string> labels = new(existing.Select(step => step.Text.Trim()), StringComparer.OrdinalIgnoreCase);
+                return existing.Concat(fresh.Where(step => labels.Add(step.Text.Trim()))).ToArray();
+            default:
+                throw new ArgumentOutOfRangeException(nameof(mode));
+        }
     }
 
     /// <summary>Parses one unchecked step per nonempty line without imposing a count ceiling.</summary>
@@ -1861,6 +1891,22 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Sea glass violet late dawn", "Sea glass violet", Default with { Background = "#D0CDE5", Toolbar = "#E5E2F3", Selection = "#F5F3FC", TextColor = "#332E48", Accent = "#554D7E", Separator = "#A8A4C7", Typography = new WorkspaceTypography("Segoe UI", "Quicksand", "Fira Mono", "Constantia", "Fira Code") }),
             ("Sea glass violet late dusk", "Sea glass violet", Default with { Background = "#53516F", Toolbar = "#3D3A54", Selection = "#2D2940", TextColor = "#F9F6FF", Accent = "#EDEAFF", Separator = "#9995B9", Typography = new WorkspaceTypography("Segoe UI", "Quicksand", "Fira Mono", "Constantia", "Fira Code") }),
             ("Sea glass violet early dusk", "Sea glass violet", Default with { Background = "#706D8C", Toolbar = "#504C69", Selection = "#3C3850", TextColor = "#FFFFFF", Accent = "#F8F5FF", Separator = "#B8B3D1", Typography = new WorkspaceTypography("Segoe UI", "Quicksand", "Fira Mono", "Constantia", "Fira Code") }),
+            ("Rosewater graphite soft daylight", "Rosewater graphite", Default with { Background = "#F1E7EA", Toolbar = "#FCF2F5", Selection = "#E8D7DE", TextColor = "#3E3038", Accent = "#75475A", Separator = "#BFA5AE", Typography = new WorkspaceTypography("Aptos", "Libre Baskerville", "Cascadia Mono", "Literata", "Fira Code") }),
+            ("Rosewater graphite brilliant daylight", "Rosewater graphite", Default with { Background = "#FFFCFE", Toolbar = "#F9EFF3", Selection = "#F1E3E9", TextColor = "#392B34", Accent = "#704355", Separator = "#D1B6C1", Typography = new WorkspaceTypography("Aptos", "Libre Baskerville", "Cascadia Mono", "Literata", "Fira Code") }),
+            ("Rosewater graphite deep night", "Rosewater graphite", Default with { Background = "#130C11", Toolbar = "#090609", Selection = "#34242D", TextColor = "#FFF3F7", Accent = "#F4C8DB", Separator = "#9C7489", Typography = new WorkspaceTypography("Aptos", "Libre Baskerville", "Cascadia Mono", "Literata", "Fira Code") }),
+            ("Rosewater graphite soft night", "Rosewater graphite", Default with { Background = "#3C2C34", Toolbar = "#2B1F28", Selection = "#503D48", TextColor = "#FCF2F6", Accent = "#F9D6E4", Separator = "#A17F91", Typography = new WorkspaceTypography("Aptos", "Libre Baskerville", "Cascadia Mono", "Literata", "Fira Code") }),
+            ("Rosewater graphite early dawn", "Rosewater graphite", Default with { Background = "#B9A4AE", Toolbar = "#D4BFC9", Selection = "#EADCE3", TextColor = "#32252F", Accent = "#4D3240", Separator = "#A78E9F", Typography = new WorkspaceTypography("Aptos", "Libre Baskerville", "Cascadia Mono", "Literata", "Fira Code") }),
+            ("Rosewater graphite late dawn", "Rosewater graphite", Default with { Background = "#E0CBD5", Toolbar = "#F2E2EB", Selection = "#FCF3F8", TextColor = "#3D3039", Accent = "#70485D", Separator = "#C0A6B3", Typography = new WorkspaceTypography("Aptos", "Libre Baskerville", "Cascadia Mono", "Literata", "Fira Code") }),
+            ("Rosewater graphite late dusk", "Rosewater graphite", Default with { Background = "#614E59", Toolbar = "#493A45", Selection = "#332730", TextColor = "#FFF6FA", Accent = "#FFE1EE", Separator = "#B198A7", Typography = new WorkspaceTypography("Aptos", "Libre Baskerville", "Cascadia Mono", "Literata", "Fira Code") }),
+            ("Rosewater graphite early dusk", "Rosewater graphite", Default with { Background = "#7B6572", Toolbar = "#594552", Selection = "#41323C", TextColor = "#FFFFFB", Accent = "#FFEFF7", Separator = "#C7ACBB", Typography = new WorkspaceTypography("Aptos", "Libre Baskerville", "Cascadia Mono", "Literata", "Fira Code") }),
+            ("Glacial copper soft daylight", "Glacial copper", Default with { Background = "#E4F0F1", Toolbar = "#F5FBFA", Selection = "#D0E5E6", TextColor = "#22393D", Accent = "#6E412E", Separator = "#99B6B5", Typography = new WorkspaceTypography("Candara", "Exo 2", "IBM Plex Mono", "Source Sans 3", "IBM Plex Mono") }),
+            ("Glacial copper brilliant daylight", "Glacial copper", Default with { Background = "#FAFFFE", Toolbar = "#E9F7F6", Selection = "#DCF0EF", TextColor = "#20373B", Accent = "#70442F", Separator = "#AFCBC7", Typography = new WorkspaceTypography("Candara", "Exo 2", "IBM Plex Mono", "Source Sans 3", "IBM Plex Mono") }),
+            ("Glacial copper deep night", "Glacial copper", Default with { Background = "#081316", Toolbar = "#04090C", Selection = "#21373A", TextColor = "#EBF9FA", Accent = "#FFD1B0", Separator = "#6F9696", Typography = new WorkspaceTypography("Candara", "Exo 2", "IBM Plex Mono", "Source Sans 3", "IBM Plex Mono") }),
+            ("Glacial copper soft night", "Glacial copper", Default with { Background = "#20383D", Toolbar = "#12262C", Selection = "#324B4E", TextColor = "#F0FCFD", Accent = "#FFDDC4", Separator = "#759A99", Typography = new WorkspaceTypography("Candara", "Exo 2", "IBM Plex Mono", "Source Sans 3", "IBM Plex Mono") }),
+            ("Glacial copper early dawn", "Glacial copper", Default with { Background = "#94B1B2", Toolbar = "#B9D0D0", Selection = "#D9E8E7", TextColor = "#172F32", Accent = "#4C2B1F", Separator = "#83A2A1", Typography = new WorkspaceTypography("Candara", "Exo 2", "IBM Plex Mono", "Source Sans 3", "IBM Plex Mono") }),
+            ("Glacial copper late dawn", "Glacial copper", Default with { Background = "#C4DADC", Toolbar = "#DFEEED", Selection = "#F1F9F8", TextColor = "#253C40", Accent = "#69412F", Separator = "#A2C0BF", Typography = new WorkspaceTypography("Candara", "Exo 2", "IBM Plex Mono", "Source Sans 3", "IBM Plex Mono") }),
+            ("Glacial copper late dusk", "Glacial copper", Default with { Background = "#3E565B", Toolbar = "#2C4045", Selection = "#203137", TextColor = "#F5FFFF", Accent = "#FFE5CF", Separator = "#85AAA8", Typography = new WorkspaceTypography("Candara", "Exo 2", "IBM Plex Mono", "Source Sans 3", "IBM Plex Mono") }),
+            ("Glacial copper early dusk", "Glacial copper", Default with { Background = "#587579", Toolbar = "#3D5358", Selection = "#2A4044", TextColor = "#FFFFFB", Accent = "#FFFDF5", Separator = "#A7C5C1", Typography = new WorkspaceTypography("Candara", "Exo 2", "IBM Plex Mono", "Source Sans 3", "IBM Plex Mono") }),
         });
 
 
@@ -2232,6 +2278,90 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ["Winter library · late dawn"] = Default with { Background = "#C3D3D3", Toolbar = "#E5EEEB", Selection = "#F4F8F5", TextColor = "#2B3A3D", Accent = "#344D57", Separator = "#A5B9BA", Typography = new WorkspaceTypography("Aptos", "Cormorant", "Aptos", "Literata", "Inconsolata") },
             ["Winter library · late dusk"] = Default with { Background = "#47565C", Toolbar = "#344248", Selection = "#263337", TextColor = "#F8F9F4", Accent = "#E3F4F5", Separator = "#8C9FA4", Typography = new WorkspaceTypography("Aptos", "Cormorant", "Aptos", "Literata", "Inconsolata") },
             ["Winter library · early dusk"] = Default with { Background = "#607479", Toolbar = "#44565B", Selection = "#304146", TextColor = "#FFFFF8", Accent = "#EFFBFA", Separator = "#ADC1C2", Typography = new WorkspaceTypography("Aptos", "Cormorant", "Aptos", "Literata", "Inconsolata") },
+            ["OLED cobalt · soft daylight"] = Default with { Background = "#E7ECFC", Toolbar = "#F5F7FF", Selection = "#D8E1F8", TextColor = "#222C49", Accent = "#364C91", Separator = "#A0AED3", Typography = new WorkspaceTypography("Roboto", "Bahnschrift", "Cascadia Mono", "Roboto", "Cascadia Code") },
+            ["OLED cobalt · brilliant daylight"] = Default with { Background = "#FBFDFF", Toolbar = "#EDF2FF", Selection = "#E3EBFE", TextColor = "#1A2946", Accent = "#314A89", Separator = "#B2C0E4", Typography = new WorkspaceTypography("Roboto", "Bahnschrift", "Cascadia Mono", "Roboto", "Cascadia Code") },
+            ["OLED cobalt · soft night"] = Default with { Background = "#232F50", Toolbar = "#161E38", Selection = "#374970", TextColor = "#F2F5FF", Accent = "#C7DAFF", Separator = "#7186B2", Typography = new WorkspaceTypography("Roboto", "Bahnschrift", "Cascadia Mono", "Roboto", "Cascadia Code") },
+            ["OLED cobalt · early dawn"] = Default with { Background = "#9DAACF", Toolbar = "#BEC9E5", Selection = "#DDE4F8", TextColor = "#192541", Accent = "#263B6C", Separator = "#8194C1", Typography = new WorkspaceTypography("Roboto", "Bahnschrift", "Cascadia Mono", "Roboto", "Cascadia Code") },
+            ["OLED cobalt · late dawn"] = Default with { Background = "#CAD4ED", Toolbar = "#E1E8FB", Selection = "#F3F6FF", TextColor = "#26324E", Accent = "#354C83", Separator = "#A5B4D7", Typography = new WorkspaceTypography("Roboto", "Bahnschrift", "Cascadia Mono", "Roboto", "Cascadia Code") },
+            ["OLED cobalt · late dusk"] = Default with { Background = "#3C4D71", Toolbar = "#2B3A5E", Selection = "#202C49", TextColor = "#F7F9FF", Accent = "#D8E7FF", Separator = "#899BC1", Typography = new WorkspaceTypography("Roboto", "Bahnschrift", "Cascadia Mono", "Roboto", "Cascadia Code") },
+            ["OLED cobalt · early dusk"] = Default with { Background = "#566B8E", Toolbar = "#3C4F73", Selection = "#2D3D5D", TextColor = "#FFFFFF", Accent = "#EAF1FF", Separator = "#A6B6DA", Typography = new WorkspaceTypography("Roboto", "Bahnschrift", "Cascadia Mono", "Roboto", "Cascadia Code") },
+            ["OLED copper · soft daylight"] = Default with { Background = "#F5E9DF", Toolbar = "#FFF5EC", Selection = "#ECD7C6", TextColor = "#402C22", Accent = "#733F25", Separator = "#C6A28A", Typography = new WorkspaceTypography("IBM Plex Sans", "Oswald", "IBM Plex Mono", "IBM Plex Sans", "IBM Plex Mono") },
+            ["OLED copper · brilliant daylight"] = Default with { Background = "#FFFCF9", Toolbar = "#F9EFE5", Selection = "#F2E1D3", TextColor = "#38281F", Accent = "#6E3C23", Separator = "#D4B79E", Typography = new WorkspaceTypography("IBM Plex Sans", "Oswald", "IBM Plex Mono", "IBM Plex Sans", "IBM Plex Mono") },
+            ["OLED copper · soft night"] = Default with { Background = "#3C291E", Toolbar = "#2A1B13", Selection = "#50392B", TextColor = "#FFF2E6", Accent = "#FFCEAC", Separator = "#A77D62", Typography = new WorkspaceTypography("IBM Plex Sans", "Oswald", "IBM Plex Mono", "IBM Plex Sans", "IBM Plex Mono") },
+            ["OLED copper · early dawn"] = Default with { Background = "#BEA18C", Toolbar = "#D9BFA9", Selection = "#EDD9C8", TextColor = "#32241C", Accent = "#4B2C1D", Separator = "#AC8F78", Typography = new WorkspaceTypography("IBM Plex Sans", "Oswald", "IBM Plex Mono", "IBM Plex Sans", "IBM Plex Mono") },
+            ["OLED copper · late dawn"] = Default with { Background = "#E0CCB9", Toolbar = "#F0DFD1", Selection = "#FCF0E6", TextColor = "#3D2D25", Accent = "#6B3E24", Separator = "#C2A58F", Typography = new WorkspaceTypography("IBM Plex Sans", "Oswald", "IBM Plex Mono", "IBM Plex Sans", "IBM Plex Mono") },
+            ["OLED copper · late dusk"] = Default with { Background = "#624A3B", Toolbar = "#49372B", Selection = "#34271E", TextColor = "#FFF6EE", Accent = "#FFE0CA", Separator = "#B28F76", Typography = new WorkspaceTypography("IBM Plex Sans", "Oswald", "IBM Plex Mono", "IBM Plex Sans", "IBM Plex Mono") },
+            ["OLED copper · early dusk"] = Default with { Background = "#806251", Toolbar = "#5E4535", Selection = "#443125", TextColor = "#FFFCF7", Accent = "#FFEFE4", Separator = "#CBA992", Typography = new WorkspaceTypography("IBM Plex Sans", "Oswald", "IBM Plex Mono", "IBM Plex Sans", "IBM Plex Mono") },
+            ["Midnight quill · soft daylight"] = Default with { Background = "#EBEDF6", Toolbar = "#F7F7FC", Selection = "#DDE0F0", TextColor = "#302F43", Accent = "#494F7D", Separator = "#A4A9C6", Typography = new WorkspaceTypography("Corbel", "Vollkorn", "Source Sans 3", "Vollkorn", "Fira Code") },
+            ["Midnight quill · brilliant daylight"] = Default with { Background = "#FCFDFF", Toolbar = "#F1F2FA", Selection = "#E7E9F5", TextColor = "#2A2C42", Accent = "#4B507C", Separator = "#B5B9D1", Typography = new WorkspaceTypography("Corbel", "Vollkorn", "Source Sans 3", "Vollkorn", "Fira Code") },
+            ["Midnight quill · deep night"] = Default with { Background = "#0D0E1A", Toolbar = "#07080E", Selection = "#282A41", TextColor = "#F7F2EB", Accent = "#D1DEFF", Separator = "#7E83AA", Typography = new WorkspaceTypography("Corbel", "Vollkorn", "Source Sans 3", "Vollkorn", "Fira Code") },
+            ["Midnight quill · early dawn"] = Default with { Background = "#A2A6C1", Toolbar = "#C0C4DA", Selection = "#E0E3F2", TextColor = "#27283E", Accent = "#33395D", Separator = "#8F96B9", Typography = new WorkspaceTypography("Corbel", "Vollkorn", "Source Sans 3", "Vollkorn", "Fira Code") },
+            ["Midnight quill · late dawn"] = Default with { Background = "#C8CCE2", Toolbar = "#E5E7F4", Selection = "#F4F5FC", TextColor = "#323249", Accent = "#3D426F", Separator = "#A8ADCA", Typography = new WorkspaceTypography("Corbel", "Vollkorn", "Source Sans 3", "Vollkorn", "Fira Code") },
+            ["Midnight quill · late dusk"] = Default with { Background = "#494E68", Toolbar = "#34394F", Selection = "#252A3E", TextColor = "#FAF7FF", Accent = "#E3E9FF", Separator = "#8F98BA", Typography = new WorkspaceTypography("Corbel", "Vollkorn", "Source Sans 3", "Vollkorn", "Fira Code") },
+            ["Midnight quill · early dusk"] = Default with { Background = "#666D87", Toolbar = "#484F6B", Selection = "#343B56", TextColor = "#FFFFFF", Accent = "#F1F2FF", Separator = "#AFB8D3", Typography = new WorkspaceTypography("Corbel", "Vollkorn", "Source Sans 3", "Vollkorn", "Fira Code") },
+            ["Sepia manuscript · soft daylight"] = Default with { Background = "#F3E9D9", Toolbar = "#FFF6E5", Selection = "#EBD9BD", TextColor = "#392B21", Accent = "#67482D", Separator = "#C1A689", Typography = new WorkspaceTypography("Gill Sans MT", "Crimson Text", "Aptos", "Crimson Text", "Courier Prime") },
+            ["Sepia manuscript · brilliant daylight"] = Default with { Background = "#FFFDF7", Toolbar = "#F9F0DD", Selection = "#F1E2C8", TextColor = "#382A20", Accent = "#62472B", Separator = "#D3B99B", Typography = new WorkspaceTypography("Gill Sans MT", "Crimson Text", "Aptos", "Crimson Text", "Courier Prime") },
+            ["Sepia manuscript · deep night"] = Default with { Background = "#150D07", Toolbar = "#0A0704", Selection = "#33261C", TextColor = "#FFF4DD", Accent = "#EED0A3", Separator = "#9B7D5F", Typography = new WorkspaceTypography("Gill Sans MT", "Crimson Text", "Aptos", "Crimson Text", "Courier Prime") },
+            ["Sepia manuscript · early dawn"] = Default with { Background = "#B7A087", Toolbar = "#D2BBA0", Selection = "#EADAC1", TextColor = "#34271D", Accent = "#3D2B1B", Separator = "#A79074", Typography = new WorkspaceTypography("Gill Sans MT", "Crimson Text", "Aptos", "Crimson Text", "Courier Prime") },
+            ["Sepia manuscript · late dawn"] = Default with { Background = "#DDCBB0", Toolbar = "#EFE2CA", Selection = "#FBF3E1", TextColor = "#392D23", Accent = "#5F462E", Separator = "#BDA88D", Typography = new WorkspaceTypography("Gill Sans MT", "Crimson Text", "Aptos", "Crimson Text", "Courier Prime") },
+            ["Sepia manuscript · late dusk"] = Default with { Background = "#5C4B39", Toolbar = "#423629", Selection = "#30271F", TextColor = "#FFF8E8", Accent = "#FFE4B8", Separator = "#B39B80", Typography = new WorkspaceTypography("Gill Sans MT", "Crimson Text", "Aptos", "Crimson Text", "Courier Prime") },
+            ["Sepia manuscript · early dusk"] = Default with { Background = "#7B6650", Toolbar = "#574632", Selection = "#433327", TextColor = "#FFFDF2", Accent = "#FFF0D5", Separator = "#C8AF93", Typography = new WorkspaceTypography("Gill Sans MT", "Crimson Text", "Aptos", "Crimson Text", "Courier Prime") },
+            ["OLED jade · soft daylight"] = Default with { Background = "#E4F1EA", Toolbar = "#F3FBF5", Selection = "#D3E9DB", TextColor = "#20382D", Accent = "#306047", Separator = "#98B9A5", Typography = new WorkspaceTypography("Manrope", "Manrope", "JetBrains Mono", "Manrope", "JetBrains Mono") },
+            ["OLED jade · brilliant daylight"] = Default with { Background = "#FAFFF9", Toolbar = "#EAF7EE", Selection = "#DCF0E4", TextColor = "#1B372A", Accent = "#285C44", Separator = "#A9CDB8", Typography = new WorkspaceTypography("Manrope", "Manrope", "JetBrains Mono", "Manrope", "JetBrains Mono") },
+            ["OLED jade · soft night"] = Default with { Background = "#1F382D", Toolbar = "#13291F", Selection = "#304D3D", TextColor = "#EFFFF5", Accent = "#C1F5D9", Separator = "#719B84", Typography = new WorkspaceTypography("Manrope", "Manrope", "JetBrains Mono", "Manrope", "JetBrains Mono") },
+            ["OLED jade · early dawn"] = Default with { Background = "#92B19F", Toolbar = "#B6D0BF", Selection = "#D8EBDD", TextColor = "#172E23", Accent = "#193B2A", Separator = "#7FA38C", Typography = new WorkspaceTypography("Manrope", "Manrope", "JetBrains Mono", "Manrope", "JetBrains Mono") },
+            ["OLED jade · late dawn"] = Default with { Background = "#C4DCCA", Toolbar = "#DCEDE0", Selection = "#F0F9EE", TextColor = "#233D30", Accent = "#335F46", Separator = "#A1C0A9", Typography = new WorkspaceTypography("Manrope", "Manrope", "JetBrains Mono", "Manrope", "JetBrains Mono") },
+            ["OLED jade · late dusk"] = Default with { Background = "#3C594A", Toolbar = "#2B4135", Selection = "#1D3127", TextColor = "#F4FFF8", Accent = "#D4F8E4", Separator = "#83AB96", Typography = new WorkspaceTypography("Manrope", "Manrope", "JetBrains Mono", "Manrope", "JetBrains Mono") },
+            ["OLED jade · early dusk"] = Default with { Background = "#557463", Toolbar = "#3A5346", Selection = "#2A4034", TextColor = "#FFFFFB", Accent = "#EAFDF0", Separator = "#A4C2B0", Typography = new WorkspaceTypography("Manrope", "Manrope", "JetBrains Mono", "Manrope", "JetBrains Mono") },
+            ["OLED amethyst · soft daylight"] = Default with { Background = "#EEE7F8", Toolbar = "#F9F4FF", Selection = "#E3D7F3", TextColor = "#372447", Accent = "#634287", Separator = "#B7A2D0", Typography = new WorkspaceTypography("Poppins", "Space Grotesk", "Fira Mono", "Poppins", "Fira Code") },
+            ["OLED amethyst · brilliant daylight"] = Default with { Background = "#FFFCFF", Toolbar = "#F6EEFC", Selection = "#EEE3F9", TextColor = "#32213F", Accent = "#603F83", Separator = "#CAB6DE", Typography = new WorkspaceTypography("Poppins", "Space Grotesk", "Fira Mono", "Poppins", "Fira Code") },
+            ["OLED amethyst · soft night"] = Default with { Background = "#33243F", Toolbar = "#23182F", Selection = "#4A3459", TextColor = "#F8F1FF", Accent = "#E9CFFF", Separator = "#9B83B0", Typography = new WorkspaceTypography("Poppins", "Space Grotesk", "Fira Mono", "Poppins", "Fira Code") },
+            ["OLED amethyst · early dawn"] = Default with { Background = "#ADA0C4", Toolbar = "#CABBDD", Selection = "#E8DBF5", TextColor = "#322342", Accent = "#432854", Separator = "#9C8AB5", Typography = new WorkspaceTypography("Poppins", "Space Grotesk", "Fira Mono", "Poppins", "Fira Code") },
+            ["OLED amethyst · late dawn"] = Default with { Background = "#D7CBEA", Toolbar = "#ECE2F7", Selection = "#F9F1FD", TextColor = "#372746", Accent = "#654589", Separator = "#B9A8D3", Typography = new WorkspaceTypography("Poppins", "Space Grotesk", "Fira Mono", "Poppins", "Fira Code") },
+            ["OLED amethyst · late dusk"] = Default with { Background = "#594967", Toolbar = "#40354E", Selection = "#2E263A", TextColor = "#FDF6FF", Accent = "#EEDFFF", Separator = "#A48FB7", Typography = new WorkspaceTypography("Poppins", "Space Grotesk", "Fira Mono", "Poppins", "Fira Code") },
+            ["OLED amethyst · early dusk"] = Default with { Background = "#745E85", Toolbar = "#523F65", Selection = "#3C2D4A", TextColor = "#FFFAFF", Accent = "#FFF0FF", Separator = "#C2ADCF", Typography = new WorkspaceTypography("Poppins", "Space Grotesk", "Fira Mono", "Poppins", "Fira Code") },
+            ["Scriptorium · soft daylight"] = Default with { Background = "#F4EBDD", Toolbar = "#FFF7E9", Selection = "#E9DAC1", TextColor = "#3C2C20", Accent = "#69472A", Separator = "#C5AA8B", Typography = new WorkspaceTypography("Aptos", "IM FELL English", "Aptos", "EB Garamond", "Courier Prime") },
+            ["Scriptorium · brilliant daylight"] = Default with { Background = "#FFFDF8", Toolbar = "#FAF0E0", Selection = "#F1E3CB", TextColor = "#392A1D", Accent = "#684427", Separator = "#D2B99B", Typography = new WorkspaceTypography("Aptos", "IM FELL English", "Aptos", "EB Garamond", "Courier Prime") },
+            ["Scriptorium · deep night"] = Default with { Background = "#160E08", Toolbar = "#0B0704", Selection = "#33251C", TextColor = "#FFF5E1", Accent = "#F3D6AA", Separator = "#9D8063", Typography = new WorkspaceTypography("Aptos", "IM FELL English", "Aptos", "EB Garamond", "Courier Prime") },
+            ["Scriptorium · early dawn"] = Default with { Background = "#B5A08C", Toolbar = "#D3BEA6", Selection = "#EBDDCA", TextColor = "#32261B", Accent = "#4E3421", Separator = "#A88F78", Typography = new WorkspaceTypography("Aptos", "IM FELL English", "Aptos", "EB Garamond", "Courier Prime") },
+            ["Scriptorium · late dawn"] = Default with { Background = "#DBCCB6", Toolbar = "#EDE2CE", Selection = "#FCF4E5", TextColor = "#392D23", Accent = "#65472F", Separator = "#C0AC94", Typography = new WorkspaceTypography("Aptos", "IM FELL English", "Aptos", "EB Garamond", "Courier Prime") },
+            ["Scriptorium · late dusk"] = Default with { Background = "#5E4C3C", Toolbar = "#44382A", Selection = "#34281E", TextColor = "#FFF7E8", Accent = "#FFE3BD", Separator = "#B19B83", Typography = new WorkspaceTypography("Aptos", "IM FELL English", "Aptos", "EB Garamond", "Courier Prime") },
+            ["Scriptorium · early dusk"] = Default with { Background = "#7A654F", Toolbar = "#574532", Selection = "#403126", TextColor = "#FFFFF5", Accent = "#FFF0D6", Separator = "#C6AC91", Typography = new WorkspaceTypography("Aptos", "IM FELL English", "Aptos", "EB Garamond", "Courier Prime") },
+            ["Editorial slate · soft daylight"] = Default with { Background = "#E7EEF5", Toolbar = "#F7FAFE", Selection = "#D6E3F0", TextColor = "#243443", Accent = "#385B7D", Separator = "#9AAFC5", Typography = new WorkspaceTypography("Source Sans 3", "Newsreader", "Source Sans 3", "Newsreader", "Source Code Pro") },
+            ["Editorial slate · brilliant daylight"] = Default with { Background = "#FCFEFF", Toolbar = "#EDF5FC", Selection = "#E1ECF7", TextColor = "#203343", Accent = "#33597A", Separator = "#B0C4D8", Typography = new WorkspaceTypography("Source Sans 3", "Newsreader", "Source Sans 3", "Newsreader", "Source Code Pro") },
+            ["Editorial slate · deep night"] = Default with { Background = "#08111B", Toolbar = "#040A10", Selection = "#233448", TextColor = "#F0F7FF", Accent = "#C7E3FF", Separator = "#6F8EAB", Typography = new WorkspaceTypography("Source Sans 3", "Newsreader", "Source Sans 3", "Newsreader", "Source Code Pro") },
+            ["Editorial slate · early dawn"] = Default with { Background = "#9DAEC1", Toolbar = "#BDCCDD", Selection = "#DDE7F1", TextColor = "#203141", Accent = "#26394F", Separator = "#899EB7", Typography = new WorkspaceTypography("Source Sans 3", "Newsreader", "Source Sans 3", "Newsreader", "Source Code Pro") },
+            ["Editorial slate · late dawn"] = Default with { Background = "#CCD9E7", Toolbar = "#E3ECF4", Selection = "#F3F8FD", TextColor = "#253747", Accent = "#385B7B", Separator = "#A7BAD0", Typography = new WorkspaceTypography("Source Sans 3", "Newsreader", "Source Sans 3", "Newsreader", "Source Code Pro") },
+            ["Editorial slate · late dusk"] = Default with { Background = "#414F60", Toolbar = "#303E50", Selection = "#232F3E", TextColor = "#F5FAFF", Accent = "#E0EBFC", Separator = "#819AB2", Typography = new WorkspaceTypography("Source Sans 3", "Newsreader", "Source Sans 3", "Newsreader", "Source Code Pro") },
+            ["Editorial slate · early dusk"] = Default with { Background = "#5A7185", Toolbar = "#40536A", Selection = "#2D3F55", TextColor = "#FFFFFF", Accent = "#EDF7FF", Separator = "#A9C0D5", Typography = new WorkspaceTypography("Source Sans 3", "Newsreader", "Source Sans 3", "Newsreader", "Source Code Pro") },
+            ["OLED terminal · soft daylight"] = Default with { Background = "#E6F0E8", Toolbar = "#F5FBF5", Selection = "#D7E9DA", TextColor = "#21362A", Accent = "#395C43", Separator = "#9CB7A1", Typography = new WorkspaceTypography("IBM Plex Sans", "Bahnschrift", "Consolas", "IBM Plex Sans", "Cascadia Code") },
+            ["OLED terminal · brilliant daylight"] = Default with { Background = "#FBFFFB", Toolbar = "#EDF7EF", Selection = "#E2F0E4", TextColor = "#203326", Accent = "#335B3E", Separator = "#B2C9B4", Typography = new WorkspaceTypography("IBM Plex Sans", "Bahnschrift", "Consolas", "IBM Plex Sans", "Cascadia Code") },
+            ["OLED terminal · soft night"] = Default with { Background = "#253A2C", Toolbar = "#172A1F", Selection = "#3B5140", TextColor = "#F0F9F2", Accent = "#C4F3D0", Separator = "#779C81", Typography = new WorkspaceTypography("IBM Plex Sans", "Bahnschrift", "Consolas", "IBM Plex Sans", "Cascadia Code") },
+            ["OLED terminal · early dawn"] = Default with { Background = "#A1B49F", Toolbar = "#C0D2C0", Selection = "#E0EDE0", TextColor = "#233225", Accent = "#283D2C", Separator = "#8CA48C", Typography = new WorkspaceTypography("IBM Plex Sans", "Bahnschrift", "Consolas", "IBM Plex Sans", "Cascadia Code") },
+            ["OLED terminal · late dawn"] = Default with { Background = "#CCDCCB", Toolbar = "#E2EEE1", Selection = "#F3F9F0", TextColor = "#273B2A", Accent = "#3D5D41", Separator = "#A4BDA4", Typography = new WorkspaceTypography("IBM Plex Sans", "Bahnschrift", "Consolas", "IBM Plex Sans", "Cascadia Code") },
+            ["OLED terminal · late dusk"] = Default with { Background = "#455641", Toolbar = "#314332", Selection = "#233223", TextColor = "#F6FFF3", Accent = "#DAF7D9", Separator = "#87A58A", Typography = new WorkspaceTypography("IBM Plex Sans", "Bahnschrift", "Consolas", "IBM Plex Sans", "Cascadia Code") },
+            ["OLED terminal · early dusk"] = Default with { Background = "#5E7459", Toolbar = "#40563E", Selection = "#2E402D", TextColor = "#FFFFF7", Accent = "#EBFDE9", Separator = "#A5BFA6", Typography = new WorkspaceTypography("IBM Plex Sans", "Bahnschrift", "Consolas", "IBM Plex Sans", "Cascadia Code") },
+            ["OLED indigo ink · soft daylight"] = Default with { Background = "#EAEAF8", Toolbar = "#F8F8FF", Selection = "#DFDFF3", TextColor = "#2C2D46", Accent = "#494882", Separator = "#A4A5CB", Typography = new WorkspaceTypography("Inter", "Constantia", "JetBrains Mono", "Constantia", "JetBrains Mono") },
+            ["OLED indigo ink · brilliant daylight"] = Default with { Background = "#FDFDFF", Toolbar = "#F1F1FC", Selection = "#E8E8FA", TextColor = "#282941", Accent = "#494882", Separator = "#B7B8D9", Typography = new WorkspaceTypography("Inter", "Constantia", "JetBrains Mono", "Constantia", "JetBrains Mono") },
+            ["OLED indigo ink · soft night"] = Default with { Background = "#2A2A42", Toolbar = "#1B1B30", Selection = "#3F3F5C", TextColor = "#F5F2FF", Accent = "#D7D8FF", Separator = "#8C8DB5", Typography = new WorkspaceTypography("Inter", "Constantia", "JetBrains Mono", "Constantia", "JetBrains Mono") },
+            ["OLED indigo ink · early dawn"] = Default with { Background = "#A4A4C5", Toolbar = "#C1C1DD", Selection = "#E2E2F4", TextColor = "#25253E", Accent = "#34335C", Separator = "#8D8EB5", Typography = new WorkspaceTypography("Inter", "Constantia", "JetBrains Mono", "Constantia", "JetBrains Mono") },
+            ["OLED indigo ink · late dawn"] = Default with { Background = "#D0D1E9", Toolbar = "#E4E4F6", Selection = "#F6F6FD", TextColor = "#303047", Accent = "#4F4D80", Separator = "#A9A9D0", Typography = new WorkspaceTypography("Inter", "Constantia", "JetBrains Mono", "Constantia", "JetBrains Mono") },
+            ["OLED indigo ink · late dusk"] = Default with { Background = "#4B4C6A", Toolbar = "#35374F", Selection = "#28293E", TextColor = "#FAF7FF", Accent = "#E7E6FF", Separator = "#9597BF", Typography = new WorkspaceTypography("Inter", "Constantia", "JetBrains Mono", "Constantia", "JetBrains Mono") },
+            ["OLED indigo ink · early dusk"] = Default with { Background = "#696C8B", Toolbar = "#484C6C", Selection = "#343753", TextColor = "#FFFFFF", Accent = "#F4F2FF", Separator = "#B0B2D4", Typography = new WorkspaceTypography("Inter", "Constantia", "JetBrains Mono", "Constantia", "JetBrains Mono") },
+            ["Quill and vellum · soft daylight"] = Default with { Background = "#F1E9DB", Toolbar = "#FCF6E8", Selection = "#E7D9BE", TextColor = "#3B3023", Accent = "#684A2A", Separator = "#C0A888", Typography = new WorkspaceTypography("Candara", "Alegreya SC", "Candara", "Alegreya", "Courier Prime") },
+            ["Quill and vellum · brilliant daylight"] = Default with { Background = "#FFFDF5", Toolbar = "#F9F0DF", Selection = "#F0E3C9", TextColor = "#382D20", Accent = "#64482C", Separator = "#D0B798", Typography = new WorkspaceTypography("Candara", "Alegreya SC", "Candara", "Alegreya", "Courier Prime") },
+            ["Quill and vellum · deep night"] = Default with { Background = "#130D07", Toolbar = "#090603", Selection = "#33281E", TextColor = "#FFF4DC", Accent = "#F4D5A2", Separator = "#9D7D5C", Typography = new WorkspaceTypography("Candara", "Alegreya SC", "Candara", "Alegreya", "Courier Prime") },
+            ["Quill and vellum · early dawn"] = Default with { Background = "#B3A18C", Toolbar = "#D1BDA5", Selection = "#E8DCC6", TextColor = "#30271E", Accent = "#3E2D1D", Separator = "#A59177", Typography = new WorkspaceTypography("Candara", "Alegreya SC", "Candara", "Alegreya", "Courier Prime") },
+            ["Quill and vellum · late dawn"] = Default with { Background = "#DCCBB5", Toolbar = "#EEE2CE", Selection = "#FBF3E5", TextColor = "#3B3024", Accent = "#63482C", Separator = "#BFA990", Typography = new WorkspaceTypography("Candara", "Alegreya SC", "Candara", "Alegreya", "Courier Prime") },
+            ["Quill and vellum · late dusk"] = Default with { Background = "#5B4C3B", Toolbar = "#43372A", Selection = "#30261D", TextColor = "#FFF7E6", Accent = "#FFE5B9", Separator = "#AC9679", Typography = new WorkspaceTypography("Candara", "Alegreya SC", "Candara", "Alegreya", "Courier Prime") },
+            ["Quill and vellum · early dusk"] = Default with { Background = "#79664F", Toolbar = "#574634", Selection = "#403327", TextColor = "#FFFFF3", Accent = "#FFF0D1", Separator = "#C4AF90", Typography = new WorkspaceTypography("Candara", "Alegreya SC", "Candara", "Alegreya", "Courier Prime") },
+            ["OLED heather · soft daylight"] = Default with { Background = "#F1E8F6", Toolbar = "#FCF5FD", Selection = "#E8D9F0", TextColor = "#392D47", Accent = "#67497F", Separator = "#BCA5CF", Typography = new WorkspaceTypography("Lato", "Josefin Sans", "Inconsolata", "Lato", "Inconsolata") },
+            ["OLED heather · brilliant daylight"] = Default with { Background = "#FFFCFF", Toolbar = "#F7EFFA", Selection = "#EFE2F6", TextColor = "#342641", Accent = "#64447A", Separator = "#CBB6D8", Typography = new WorkspaceTypography("Lato", "Josefin Sans", "Inconsolata", "Lato", "Inconsolata") },
+            ["OLED heather · soft night"] = Default with { Background = "#33283F", Toolbar = "#251B31", Selection = "#493853", TextColor = "#FFF1FF", Accent = "#E8D4F8", Separator = "#9C86AD", Typography = new WorkspaceTypography("Lato", "Josefin Sans", "Inconsolata", "Lato", "Inconsolata") },
+            ["OLED heather · early dawn"] = Default with { Background = "#B0A4C1", Toolbar = "#CDBDD8", Selection = "#E8DDF0", TextColor = "#32263F", Accent = "#4B345D", Separator = "#9E8BB0", Typography = new WorkspaceTypography("Lato", "Josefin Sans", "Inconsolata", "Lato", "Inconsolata") },
+            ["OLED heather · late dawn"] = Default with { Background = "#D9CFE6", Toolbar = "#EEE4F4", Selection = "#FAF3FC", TextColor = "#3A2C46", Accent = "#684D7C", Separator = "#B9A8CB", Typography = new WorkspaceTypography("Lato", "Josefin Sans", "Inconsolata", "Lato", "Inconsolata") },
+            ["OLED heather · late dusk"] = Default with { Background = "#5C4D68", Toolbar = "#43354F", Selection = "#30263C", TextColor = "#FFF5FF", Accent = "#F0DDFF", Separator = "#A78FB7", Typography = new WorkspaceTypography("Lato", "Josefin Sans", "Inconsolata", "Lato", "Inconsolata") },
+            ["OLED heather · early dusk"] = Default with { Background = "#786587", Toolbar = "#574768", Selection = "#40334D", TextColor = "#FFFBFF", Accent = "#FFF1FF", Separator = "#C4B2CF", Typography = new WorkspaceTypography("Lato", "Josefin Sans", "Inconsolata", "Lato", "Inconsolata") },
     };
 
     // Keep old saved colors resolvable even after their gallery companion receives individual design.
@@ -3211,6 +3341,29 @@ internal sealed class FocusLocalStore
             templates.Any(item => NotebookTemplates.BuiltIn.Any(factory => factory.Id == item.Id)))
             throw new ArgumentException("Invalid saved notebook templates.", nameof(templates));
         Write(TaskPath(task, "notebook-templates-v1"), templates);
+    }
+
+    /// <summary>Reads independent per-page writing goals for the configured task; old tasks need no migration.</summary>
+    /// <param name="task">Existing configured task name.</param>
+    /// <returns>Validated stored goals, or an empty collection when none have been saved.</returns>
+    internal NotebookWritingTarget[] LoadNotebookWritingTargets(string task)
+    {
+        string path = TaskPath(task, "notebook-writing-targets-v1");
+        if (!File.Exists(path))
+            return Array.Empty<NotebookWritingTarget>();
+        NotebookWritingTarget[]? goals = JsonSerializer.Deserialize<NotebookWritingTarget[]>(File.ReadAllText(path));
+        return goals is not null && NotebookWritingTarget.ValidCatalogue(goals) ? goals :
+            throw new FormatException("Invalid notebook writing targets.");
+    }
+
+    /// <summary>Atomically stores only explicitly accepted writing goals, independent of progress, source and revision history.</summary>
+    /// <param name="task">Existing configured task name.</param>
+    /// <param name="goals">Validated goals, including original notes and any recoverable page identities.</param>
+    internal void SaveNotebookWritingTargets(string task, NotebookWritingTarget[] goals)
+    {
+        if (!NotebookWritingTarget.ValidCatalogue(goals))
+            throw new ArgumentException("Invalid notebook writing targets.", nameof(goals));
+        Write(TaskPath(task, "notebook-writing-targets-v1"), goals);
     }
 
     /// <summary>Loads validated task defaults, or null when absent.</summary>

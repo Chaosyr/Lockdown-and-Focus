@@ -1574,6 +1574,7 @@ public partial class MainWindow : Window
                 notebookCountSource = source;
             }
             var total = notebookTotalCounts;
+            RefreshNotebookWritingTarget(source, total);
             string tooltip = $"Whole note: {total.Words:N0} words · {total.Characters:N0} characters ({total.NonWhitespaceCharacters:N0} excluding whitespace) · {total.Paragraphs:N0} paragraphs.";
             if (ActiveNotebookSource.SelectionLength > 0)
             {
@@ -1592,6 +1593,8 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             NotebookCounts.Text = "Text counts unavailable.";
+            if (NotebookWritingTargetStatus is not null)
+                NotebookWritingTargetStatus.Visibility = Visibility.Collapsed;
             NotebookCounts.ToolTip = exception.Message;
         }
     }
@@ -2489,6 +2492,9 @@ public partial class MainWindow : Window
                 historyProblem = (historyProblem is null ? "" : historyProblem + " ") + "Could not load task preferences: " + exception.Message;
             }
             lastSavedNotebookPages = NotebookWorkspace.Pages(companion);
+            string? writingTargetError = InitializeNotebookWritingTargets(task.TaskName, lastSavedNotebookPages);
+            if (writingTargetError is not null)
+                historyProblem = (historyProblem is null ? "" : historyProblem + " ") + writingTargetError;
             if (retained?.DefinitionOfDone != stoppingPoint)
                 SaveTaskCheckpoint();
             try { taskPalette = focusStore.LoadTaskPalette(task.TaskName); }

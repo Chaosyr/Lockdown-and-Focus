@@ -611,3 +611,39 @@ IDs 187–195: Weighted mean, Alternating letter extraction, Binary ASCII decodi
 Twelve historical families receive seven manually specified companions each: Drafting blueprint, Ink & parchment, OLED neutral/cyan/amber/orchid/rose/moss, Candlelit vellum, Rainy windows, Fountain pen and Winter library. Saffron porcelain and Sea glass violet supply 16 independent new appearances. Historical companions 248→332 reviewed (8,344→8,260 remaining); named families 1,258→1,260; authored presets 1,472→1,488; total gallery 10,064→10,080. All 100 new/replacement palettes pass source-level appearance and six foreground/background contrast checks (minimum 4.5222:1); full WPF rendering and generated-catalogue initialization remain unexecuted.
 
 No compilation/runtime checks performed by this pass, per owner handoff. The independent tax is not counted toward backlog feature completion. The optional progress association in 030 and other everyday-study proposals remain separate work.
+
+## Everyday-study continuation: 006 and 025
+
+Proposal 006 extends existing notebook statistics with one optional persistent whole-page goal per page (words, parsed prose paragraphs, or parsed outline headings as sections), current/target/remaining count, target-reached feedback, and signed net session change. Goal editing is available in the page menu, editor context and command centre. Selecting text does not alter goal counts. Session entry captures immutable source references; baseline counts are cached lazily per page/unit. New pages start from zero, including explicitly created template content. A separate task-local writing-targets-v1 record is atomically written only when accepted; zero removes the goal. Optional goal errors are nonfatal; cancellation and goal editing never change notebook source, revisions, accepted progress or exit/recovery. Retain goals keyed by page identity so deleting/recovering a page does not silently change the goal. No automatic goal is copied on duplication.
+
+Proposal 025 extends the existing checklist template storage and parent draft. Browse the saved task template or built-in Reading, Writing, Research and Meeting descriptions; edit an incoming copy and inspect repeated labels and resulting checked/total counts. Merge is the default: append only new case-insensitive trimmed labels, preserving all existing items, order and completion marks (even existing duplicates). Append includes repeated incoming steps, all unchecked; explicit replacement is confirmed. No template completion marks are copied, and cancel leaves the parent draft unchanged. Save the parent checkpoint to accept the result. The existing independent Save reusable checklist action remains explicit. No parallel checklist system or implicit task launch.
+
+See [feature roadmap status](FEATURE_ROADMAP_STATUS.md) for the proposal ledger. Source implementation is separate from owner validation.
+
+### Unrelated UX tax: Manage tabs
+
+1. Unpinned-only view state filter.
+2. Current-tab-only filter.
+3. Reverse alphabetical list sort.
+4. Group then name sort.
+5. Hidden-first sort.
+6. Pinned-first sort.
+7. Clear search without changing filters.
+8. Ctrl+F focuses and selects search from anywhere in the dialog.
+9. F5 refresh from anywhere in the dialog, extending the existing results-only shortcut.
+10. Jump to first visible result.
+11. Jump to last visible result.
+12. Select only shown results.
+13. Select only hidden results.
+14. Copy full details of selected resources.
+15. Copy the entire visible resource report.
+
+Review actions are available from an explicit action menu and the existing row context menu. Filters, sorting, navigation, selection and reports do not load, close, reorder or change visibility of resources. Selection filters apply only to visible results; copy reports use existing local resource metadata and explicit clipboard actions. No new input restrictions or recovery changes.
+
+### Content and theme ledger
+
+IDs 196–204 introduce Arithmetic sequence sum, Outer letter exchange, Vigenere key stream, Symmetric difference membership, Grid line of sight, Verb tense identification, Card color and rank removal, Required-letter candidate deduction, and Nonogram row minimum length. Nine equally populated categories at 21 selectable families each (189 total; 205 stable IDs). Inscryption remains one selectable family. Historical 26 banks and the grammar/adjective banks grow from 26 to 28; the new tense bank starts at 28 (812 total curated entries, +84). Five-letter words 47→49; visual symbols, assignment names/objects, memory labels and Mastermind colors 30→32; contextual/instrument banks 36→38; shared definitions 130→132 distinct pairs. The prior HOURGLASS duplicate answer word is corrected (the original entry remains); 132 distinct words now. Classification 26×26→28×28 (676→784 unique items, +108), adding pasta shapes and punctuation marks. Interruption pool was actually 25 distinct letters, now complete at 26, correcting the preceding count label. Route length domains +2 each; reflective prompts 54→56; practice attackers 12→14. Existing fixed alphabets/deck/board rules remain unchanged.
+
+Fourth historical family batch: OLED cobalt/copper/jade/amethyst/terminal/indigo ink/heather, Midnight quill, Sepia manuscript, Scriptorium, Editorial slate and Quill and vellum. Seven individually designed replacements each; 84 historical companions, 416 reviewed cumulative and 8,176 outstanding. Rosewater graphite and Glacial copper supply 16 separately authored appearances. Authored presets 1,488→1,504; families 1,260→1,262; gallery appearances 10,080→10,096. All 100 new/replacement six-role palettes passed literal color identity, brightness subdivision and six required contrast checks (minimum 4.5570:1). The formula-derived authored backlog is tracked separately; no claim of full WPF or compiler validation.
+
+Owner-run compilation, seeded tests, WPF visuals and runtime interaction remain outstanding.

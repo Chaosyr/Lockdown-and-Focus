@@ -405,7 +405,7 @@ Workspace settings show separate draft-change and operation feedback. Individual
 Every named theme now has all eight appearance variants (10,032 presets, 1,254 families). Use **All phases of current theme** or the equivalent theme-card context menu to show its exact eight companions. Existing names and favorites still resolve unchanged; generated companions inherit the original category and typography. Use Clear theme family or Clear filters to return to the full gallery. Browsing only changes the gallery projection; choosing a card previews a draft and Save applies it.
 
 
-Card puzzles, Word deduction and Minigames are separate categories, each with twenty selectable families. The complete nine-category catalogue contains 180 selectable families. Cards use a standard deck and explicit rules (Ace low when numeric rank is used); no wagering or external services. Wordle-style feedback is G = exact, Y = misplaced, X = absent or exhausted, consuming duplicate letters only once after exact matches. Minigame puzzles are self-contained snapshots, not full game sessions. Skip, hint, solution and independent emergency exit remain available immediately. Tab Manager now filters by resource type, sorts the list independently of toolbar order, finds the current tab, inverts selection, copies names, moves a selected tab to either edge and removes grouping without closing views.
+Card puzzles, Word deduction and Minigames are separate categories, each with twenty-one selectable families. The complete nine-category catalogue contains 189 selectable families. Cards use a standard deck and explicit rules (Ace low when numeric rank is used); no wagering or external services. Wordle-style feedback is G = exact, Y = misplaced, X = absent or exhausted, consuming duplicate letters only once after exact matches. Minigame puzzles are self-contained snapshots, not full game sessions. Skip, hint, solution and independent emergency exit remain available immediately. Tab Manager now filters by resource type, sorts the list independently of toolbar order, finds the current tab, inverts selection, copies names, moves a selected tab to either edge and removes grouping without closing views.
 
 
 ### Inscryption puzzles and local SliderPuzzlesAPI files
@@ -444,3 +444,11 @@ Use Save active page as template to explicitly snapshot the current page for reu
 ### Notification review tools
 
 The notification drawer's More menu and result context menu can jump to the first/last result, open a complete read-only message, copy individual fields or visible titles/messages/senders/counts, filter an exact sender, and restrict results to messages with a body. Clear search leaves other filters intact; clear the sender independently or reset all filters. Ctrl+F focuses search. No action launches or dismisses Windows notifications.
+
+### Page writing targets and checklist templates
+
+Choose Writing target in the notebook page options or command centre. Set a whole-page word, prose paragraph or section-heading target; zero removes it. The notebook shows current/target and signed net change, independently of selected text. Reset the baseline explicitly in the same editor. Goals belong to their page and task; editing or reaching a goal never changes numerical focus progress or prevents taking a break or ending a session.
+
+In Focus tools → Checklist, Browse checklist templates opens the task's saved descriptions and built-in Reading, Writing, Research and Meeting templates. Edit the incoming copy, review duplicates and the proposed checked/total counts, then choose Merge (keep existing marks; add new labels), Append (keep all incoming duplicates unchecked), or explicit Replace. Save the parent checkpoint to retain the draft. Cancel keeps the prior draft.
+
+In Manage tabs, expand the state/visibility/group filter section for Unpinned or Current tab only and the additional sorts. Review actions lets you select shown/hidden matching results, jump to boundaries, or copy selected and visible reports without changing the actual resources. Ctrl+F focuses search and F5 refreshes throughout the dialog.

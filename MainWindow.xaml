@@ -520,6 +520,9 @@
                         <TextBlock x:Name="NotebookCounts" Text="0 words · 0 chars · 0 paragraphs" TextWrapping="Wrap" Margin="0,0,0,3"
                                    FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
                                    AutomationProperties.Name="Notebook text statistics"/>
+                        <TextBlock x:Name="NotebookWritingTargetStatus" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,3"
+                                   FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
+                                   AutomationProperties.Name="Current notebook page writing target"/>
                         <TextBlock x:Name="NotebookStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,6"/>
                         <WrapPanel>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Save" Content="Save now" Click="NotebookSave_Click" Padding="8,5" Margin="0,0,6,4"/>

@@ -71,6 +71,60 @@ internal static class NotebookTemplates
     });
 }
 
+/// <summary>Independent whole-page writing goal units using the notebook's existing counting semantics.</summary>
+internal enum NotebookWritingUnit
+{
+    Words,
+    Paragraphs,
+    Sections
+}
+
+/// <summary>Optional persistent page goal; the empty page identifier denotes the original notes.</summary>
+/// <param name="PageId">Stable notebook page identity.</param>
+/// <param name="Unit">Which whole-source count is compared.</param>
+/// <param name="Target">Positive target; a missing record represents no goal.</param>
+internal sealed record NotebookWritingTarget(Guid PageId, NotebookWritingUnit Unit, int Target)
+{
+    /// <summary>Checks the supported count unit and positive target, without imposing an arbitrary ceiling.</summary>
+    internal bool IsValid => Enum.IsDefined(Unit) && Target > 0;
+
+    /// <summary>Measures complete authoritative Markdown with the same counting rules as notebook statistics.</summary>
+    /// <param name="source">Exact whole-page source.</param>
+    /// <param name="unit">Selected goal unit.</param>
+    /// <param name="counts">Optional existing whole-page statistics for this same source.</param>
+    /// <returns>The current count; section count is the number of parsed outline headings.</returns>
+    internal static int Measure(string source, NotebookWritingUnit unit, NotebookMarkup.TextCounts? counts = null)
+    {
+        return unit switch
+        {
+            NotebookWritingUnit.Words => (counts ?? NotebookMarkup.CountText(source)).Words,
+            NotebookWritingUnit.Paragraphs => (counts ?? NotebookMarkup.CountText(source)).Paragraphs,
+            NotebookWritingUnit.Sections => NotebookMarkdownParser.Outline(source).Length,
+            _ => throw new ArgumentOutOfRangeException(nameof(unit))
+        };
+    }
+
+    /// <summary>Checks every goal and disallows multiple stored goals for the same page.</summary>
+    /// <param name="goals">Candidate persisted goals.</param>
+    /// <returns>True for a complete, valid collection with distinct page identities.</returns>
+    internal static bool ValidCatalogue(NotebookWritingTarget[]? goals) =>
+        goals is not null && goals.All(goal => goal is { IsValid: true }) &&
+        goals.Select(goal => goal.PageId).Distinct().Count() == goals.Length;
+
+    /// <summary>Returns a new collection with only the selected page's goal changed or removed.</summary>
+    /// <param name="goals">Current accepted collection.</param>
+    /// <param name="page">Selected page identity.</param>
+    /// <param name="replacement">New validated goal for that page, or null to remove it.</param>
+    /// <returns>Independent collection retaining all other page goals.</returns>
+    internal static NotebookWritingTarget[] Set(NotebookWritingTarget[] goals, Guid page, NotebookWritingTarget? replacement)
+    {
+        if (!ValidCatalogue(goals) || (replacement is not null && (!replacement.IsValid || replacement.PageId != page)))
+            throw new ArgumentException("Invalid writing target.");
+        IEnumerable<NotebookWritingTarget> others = goals.Where(goal => goal.PageId != page);
+        return (replacement is null ? others : others.Append(replacement)).ToArray();
+    }
+}
+
 /// <summary>Immutable notebook page and revision operations; no automatic history eviction.</summary>
 internal static class NotebookWorkspace
 {
