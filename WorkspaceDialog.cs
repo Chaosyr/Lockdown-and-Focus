@@ -221,6 +221,141 @@ internal static class WorkspaceDialog
         var text = new TextBox { Text = report, IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(8) };
         System.Windows.Automation.AutomationProperties.SetName(text, title);
+        var tools = new StackPanel();
+        var query = new TextBox();
+        tools.Children.Add(new Label { Content = "Find in report · Ctrl+F", Target = query });
+        tools.Children.Add(query);
+        var options = new WrapPanel();
+        tools.Children.Add(options);
+        var exact = new CheckBox { Content = "Match case", Margin = new Thickness(4) };
+        var whole = new CheckBox { Content = "Whole words", Margin = new Thickness(4) };
+        options.Children.Add(exact);
+        options.Children.Add(whole);
+        string original = text.Text;
+        int position = -1;
+        var matches = new List<int>();
+        var lines = new List<int> { 0 };
+        for (int i = 0; i < original.Length; i++)
+            if (original[i] == '\n' || (original[i] == '\r' && (i + 1 == original.Length || original[i + 1] != '\n'))) lines.Add(i + 1);
+        int CurrentLine()
+        {
+            int at = lines.BinarySearch(text.SelectionStart);
+            return at >= 0 ? at : ~at - 1;
+        }
+        string Line(int index) => original[lines[index]..(index + 1 < lines.Count ? lines[index + 1] : original.Length)].TrimEnd('\r', '\n');
+        void Reveal(int offset, int length)
+        {
+            text.Select(offset, length);
+            int row = text.GetLineIndexFromCharacterIndex(offset);
+            if (row >= 0) text.ScrollToLine(row);
+        }
+        void Move(int direction)
+        {
+            if (matches.Count == 0) { feedback.Text = "No matches. Check spelling or clear filters."; return; }
+            position = position < 0 ? (direction < 0 ? matches.Count - 1 : 0) : (position + direction + matches.Count) % matches.Count;
+            Reveal(matches[position], query.Text.Length);
+            feedback.Text = $"Match {position + 1} of {matches.Count} · Line {CurrentLine() + 1}";
+        }
+        var previous = WorkspacePicker.Action(options, "Previous", "Back", () => Move(-1));
+        var next = WorkspacePicker.Action(options, "Next", "Forward", () => Move(1));
+        var more = new WrapPanel();
+        tools.Children.Add(new Expander { Header = "Line navigation, display and copying", Content = more });
+        var number = new TextBox { MinWidth = 62, VerticalContentAlignment = VerticalAlignment.Center };
+        more.Children.Add(new Label { Content = "Line", Target = number });
+        more.Children.Add(number);
+        void Jump()
+        {
+            if (!int.TryParse(number.Text, out int index) || index < 1 || index > lines.Count)
+            { feedback.Text = $"Choose a line from 1 to {lines.Count}."; return; }
+            text.Focus();
+            Reveal(lines[index - 1], Line(index - 1).Length);
+        }
+        WorkspacePicker.Action(more, "Go to line", "Forward", Jump);
+        number.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) { e.Handled = true; Jump(); } };
+        var wrap = new CheckBox { Content = "Wrap", Margin = new Thickness(5), IsChecked = true };
+        more.Children.Add(wrap);
+        wrap.Click += (_, _) =>
+        {
+            text.TextWrapping = wrap.IsChecked == true ? TextWrapping.Wrap : TextWrapping.NoWrap;
+            text.HorizontalScrollBarVisibility = wrap.IsChecked == true ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+        };
+        var mono = new CheckBox { Content = "Monospace", Margin = new Thickness(5) };
+        more.Children.Add(mono);
+        mono.Click += (_, _) =>
+        {
+            if (mono.IsChecked == true) text.FontFamily = WorkspaceFonts.Resolve("Consolas");
+            else text.ClearValue(Control.FontFamilyProperty);
+        };
+        var zoom = new ComboBox { ItemsSource = new[] { "100%", "125%", "150%", "200%" }, SelectedIndex = 0 };
+        more.Children.Add(new Label { Content = "Text size", Target = zoom });
+        System.Windows.Automation.AutomationProperties.SetName(zoom, "Report text size");
+        more.Children.Add(zoom);
+        dialog.Loaded += (_, _) =>
+        {
+            double initial = text.FontSize;
+            zoom.SelectionChanged += (_, _) => { if (zoom.SelectedIndex >= 0) text.FontSize = initial * new[] { 1d, 1.25, 1.5, 2 }[zoom.SelectedIndex]; };
+        };
+        void Copy(string value)
+        {
+            if (value.Length == 0) { feedback.Text = "Nothing selected to copy."; return; }
+            WorkspacePicker.CopyText(value, message => feedback.Text = message);
+        }
+        WorkspacePicker.Action(more, "Copy selection", "Copy", () => Copy(text.SelectedText));
+        WorkspacePicker.Action(more, "Copy line", "Copy", () => Copy(Line(CurrentLine())));
+        var copyMatches = WorkspacePicker.Action(more, "Copy matching lines", "Copy", () =>
+        {
+            var hits = matches.Select(offset => lines.BinarySearch(offset)).Select(index => index >= 0 ? index : ~index - 1).Distinct();
+            Copy(string.Join(Environment.NewLine, hits.Select(Line)));
+        });
+        WorkspacePicker.Action(more, "Find selection", "Search", () =>
+        {
+            if (text.SelectionLength > 0) { query.Text = text.SelectedText; query.Focus(); }
+        });
+        var stats = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        tools.Children.Add(stats);
+        void Describe() => stats.Text = $"{lines.Count} lines · {original.Length} characters · Line {CurrentLine() + 1} · {text.SelectionLength} selected";
+        text.SelectionChanged += (_, _) => Describe();
+        text.IsInactiveSelectionHighlightEnabled = true;
+        static bool Word(char value) => char.IsLetterOrDigit(value) || value == '_';
+        void Search()
+        {
+            matches.Clear();
+            position = -1;
+            string term = query.Text;
+            if (term.Length > 0)
+            {
+                var comparison = exact.IsChecked == true ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+                for (int i = 0; (i = original.IndexOf(term, i, comparison)) >= 0; i += term.Length)
+                    if (whole.IsChecked != true || ((i == 0 || !Word(original[i - 1])) &&
+                        (i + term.Length == original.Length || !Word(original[i + term.Length])))) matches.Add(i);
+            }
+            copyMatches.IsEnabled = next.IsEnabled = previous.IsEnabled = matches.Count > 0;
+            if (term.Length > 0) Move(1);
+            else feedback.Text = "";
+        }
+        query.TextChanged += (_, _) => Search();
+        exact.Click += (_, _) => Search();
+        whole.Click += (_, _) => Search();
+        WorkspacePicker.Action(options, "Reset search", "Refresh", () =>
+        {
+            whole.IsChecked = exact.IsChecked = false;
+            query.Clear();
+            text.Select(0, 0);
+            text.ScrollToHome();
+            query.Focus();
+        });
+        dialog.PreviewKeyDown += (_, e) =>
+        {
+            var keys = System.Windows.Input.Keyboard.Modifiers;
+            if (e.Key == System.Windows.Input.Key.F && keys == System.Windows.Input.ModifierKeys.Control)
+            { query.Focus(); query.SelectAll(); e.Handled = true; }
+            else if (e.Key == System.Windows.Input.Key.F3 || (query.IsKeyboardFocused && e.Key == System.Windows.Input.Key.Enter))
+            { Move(keys.HasFlag(System.Windows.Input.ModifierKeys.Shift) ? -1 : 1); e.Handled = true; }
+        };
+        Describe();
+        Search();
+        root.Children.Add(Band(new ScrollViewer { Content = tools, MaxHeight = 180,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }, Dock.Top));
         root.Children.Add(Surface(text, 4));
         dialog.Content = root;
         Show(dialog, owner);

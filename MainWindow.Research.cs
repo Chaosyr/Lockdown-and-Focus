@@ -123,7 +123,7 @@ public partial class MainWindow
     private ResearchNote? EditResearch(Window owner, string task, string key, ResearchRow row, Func<bool> current)
     {
         var original = row.Note;
-        var dialog = WriterDialog("Research details", row.Resource + " · Local to this task. Only reviewed citation text can be exported.", out var body);
+        var dialog = WriterDialog("Research details", row.Resource + " · Local to this task. Review covers the citation and entered locator. Both appear in exports.", out var body);
         void Field(string title, Control input)
         {
             body.Children.Add(new Label { Content = title, Target = input });
@@ -146,6 +146,8 @@ public partial class MainWindow
         var citation = new TextBox { Text = original.Citation, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
             MinLines = 3, MaxLines = 8, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         Field("Citation draft", citation);
+        var locator = new TextBox { Text = original.Locator };
+        Field("Entered locator · chapter, page, section, timestamp or anchor", locator);
         var reviewed = new CheckBox { Content = "Reviewed for bibliography", IsChecked = original.Reviewed,
             IsEnabled = !string.IsNullOrWhiteSpace(citation.Text), Margin = new Thickness(0, 8, 0, 4) };
         citation.TextChanged += (_, _) => { reviewed.IsChecked = false; reviewed.IsEnabled = !string.IsNullOrWhiteSpace(citation.Text); };
@@ -154,6 +156,14 @@ public partial class MainWindow
         body.Children.Add(message);
         var actions = WriterActions(dialog);
         ResearchNote? saved = null;
+        var copyLocator = WorkspacePicker.Action(actions, "Copy locator", "Copy", () =>
+            WorkspacePicker.CopyText(locator.Text.Trim(), value => message.Text = value));
+        copyLocator.IsEnabled = !string.IsNullOrWhiteSpace(locator.Text);
+        locator.TextChanged += (_, _) =>
+        {
+            reviewed.IsChecked = false;
+            copyLocator.IsEnabled = !string.IsNullOrWhiteSpace(locator.Text);
+        };
         void Save(ResearchNote draft)
         {
             if (!current() || (draft.Page is Guid id && draft.Page != original.Page && !NotebookWorkspace.Pages(companion).Any(page => page.Id == id)))
@@ -167,7 +177,7 @@ public partial class MainWindow
         {
             if (status.SelectedIndex >= 0 && pageChoice.SelectedIndex >= 0)
                 Save(new ResearchNote(category.Text.Trim(), ResearchNote.States[status.SelectedIndex], annotation.Text,
-                    citation.Text, reviewed.IsChecked == true, ids[pageChoice.SelectedIndex]));
+                    citation.Text, reviewed.IsChecked == true, ids[pageChoice.SelectedIndex]) { Locator = locator.Text.Trim() });
         });
         WorkspacePicker.Action(actions, "Remove details…", "Delete", () =>
         {

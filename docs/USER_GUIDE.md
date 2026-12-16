@@ -502,3 +502,11 @@ Open a card menu with right-click or Shift+F10. Compare with the current draft, 
 ### Check the soundscape mix
 
 Channel gain settings explain mute, solo and zero-level silence independently of playback. Halve master for a quick reduction. Clear solos returns other channels to the mix, so check volume first. Restore opening levels returns all four faders without changing tracks, mutes or solos. Copy levels excludes track names and paths.
+
+## Web quotations and entered locators
+
+Choose the destination in Notebook first. Select article text on a website, then use Page → Quote selection to notebook. Check the destination, passage, title, full URL (including any private query parameters) and local capture date. Enter a chapter, page, section, timestamp or anchor if useful. Copy locator transfers just that field. Append quotation adds the preview as Markdown to the active page. Cancel leaves the notebook alone. Keep personal comments outside the quoted block. If the page or session changes, select again. Forms, editors, frames and ranges crossing hidden elements can be rejected. Review the text before saving, especially on pages with unusual styling.
+
+In Groups, open research details and choose Edit details. The optional entered locator belongs to that task's saved resource. Changing it clears review. Review the citation again before exporting a bibliography, which includes the entered locator. Quotation drafts and resource details are independent. Scroll position never supplies a page number.
+
+Open Application window diagnostics or Page information and press Ctrl+F. Use F3 or Shift+F3 to move between results. Expand Line navigation, display and copying to jump to a line, copy extracts or adjust the view. Check for sensitive content before sharing excerpts.

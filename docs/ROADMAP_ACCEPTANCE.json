@@ -270,7 +270,7 @@
     {
       "id": "012",
       "title": "Web quotation capture [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Explicitly capture selected text with title, URL, capture date and optional locator; preview destination page and insertion format.",
@@ -283,8 +283,124 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "Browser.xaml, Browser.Quotation.cs, ResearchNote.cs",
+      "remaining": "Run TESTING.md capture checks for 012 and common checks. Record independent revision-specific observations.",
+      "checks": [
+        {
+          "requirement": "Explicit selection only",
+          "sourceObservation": "Browser.xaml, Browser.Quotation.cs, ResearchNote.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Capture title",
+          "sourceObservation": "Browser.xaml, Browser.Quotation.cs, ResearchNote.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Capture full URL",
+          "sourceObservation": "Browser.xaml, Browser.Quotation.cs, ResearchNote.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Local capture date",
+          "sourceObservation": "Browser.xaml, Browser.Quotation.cs, ResearchNote.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Optional entered position",
+          "sourceObservation": "Browser.xaml, Browser.Quotation.cs, ResearchNote.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Preview destination",
+          "sourceObservation": "Browser.xaml, Browser.Quotation.cs, ResearchNote.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Preview exact insertion",
+          "sourceObservation": "Browser.xaml, Browser.Quotation.cs, ResearchNote.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Separate personal notes",
+          "sourceObservation": "Browser.xaml, Browser.Quotation.cs, ResearchNote.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Exclude editable fields",
+          "sourceObservation": "Browser.xaml, Browser.Quotation.cs, ResearchNote.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Exclude hidden text",
+          "sourceObservation": "Browser.xaml, Browser.Quotation.cs, ResearchNote.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Reject unrelated pages",
+          "sourceObservation": "Browser.xaml, Browser.Quotation.cs, ResearchNote.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Reject stale destinations",
+          "sourceObservation": "Browser.xaml, Browser.Quotation.cs, ResearchNote.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Persist once across restart",
+          "sourceObservation": "Browser.xaml, Browser.Quotation.cs, ResearchNote.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard access and focus return",
+          "sourceObservation": "Browser.xaml, Browser.Quotation.cs, ResearchNote.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Assistive labels and feedback",
+          "sourceObservation": "Browser.xaml, Browser.Quotation.cs, ResearchNote.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "High contrast and scaling",
+          "sourceObservation": "Browser.xaml, Browser.Quotation.cs, ResearchNote.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Cancel and recovery on failure",
+          "sourceObservation": "Browser.xaml, Browser.Quotation.cs, ResearchNote.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Compatibility with prior data",
+          "sourceObservation": "Browser.xaml, Browser.Quotation.cs, ResearchNote.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Task and session isolation",
+          "sourceObservation": "Browser.xaml, Browser.Quotation.cs, ResearchNote.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "013",
@@ -1480,7 +1596,7 @@
     {
       "id": "072",
       "title": "Source locator fields [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Add chapter, page, section, timestamp or anchor fields to saved citations and quotations; copy locator alone.",
@@ -1493,8 +1609,94 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "MainWindow.Research.cs, ResearchNote.cs, Browser.Quotation.cs",
+      "remaining": "Run TESTING.md capture checks for 072 and common checks. Record independent revision-specific observations.",
+      "checks": [
+        {
+          "requirement": "Citation locator persistence",
+          "sourceObservation": "MainWindow.Research.cs, ResearchNote.cs, Browser.Quotation.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Quotation locator persistence",
+          "sourceObservation": "MainWindow.Research.cs, ResearchNote.cs, Browser.Quotation.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Copy locator alone",
+          "sourceObservation": "MainWindow.Research.cs, ResearchNote.cs, Browser.Quotation.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Label entered positions",
+          "sourceObservation": "MainWindow.Research.cs, ResearchNote.cs, Browser.Quotation.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Never infer from scrolling",
+          "sourceObservation": "MainWindow.Research.cs, ResearchNote.cs, Browser.Quotation.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Invalidate review after edit",
+          "sourceObservation": "MainWindow.Research.cs, ResearchNote.cs, Browser.Quotation.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Filter export to reviewed entries",
+          "sourceObservation": "MainWindow.Research.cs, ResearchNote.cs, Browser.Quotation.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Protect stale records",
+          "sourceObservation": "MainWindow.Research.cs, ResearchNote.cs, Browser.Quotation.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard access and focus return",
+          "sourceObservation": "MainWindow.Research.cs, ResearchNote.cs, Browser.Quotation.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Assistive labels and feedback",
+          "sourceObservation": "MainWindow.Research.cs, ResearchNote.cs, Browser.Quotation.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "High contrast and scaling",
+          "sourceObservation": "MainWindow.Research.cs, ResearchNote.cs, Browser.Quotation.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Cancel and recovery on failure",
+          "sourceObservation": "MainWindow.Research.cs, ResearchNote.cs, Browser.Quotation.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Compatibility with prior data",
+          "sourceObservation": "MainWindow.Research.cs, ResearchNote.cs, Browser.Quotation.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Task and session isolation",
+          "sourceObservation": "MainWindow.Research.cs, ResearchNote.cs, Browser.Quotation.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "073",
@@ -2289,6 +2491,135 @@
         },
         {
           "requirement": "Explicit copies include only visible or chosen entries; no OS notification actions or disk persistence.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-REPORT-001",
+      "title": "Report navigation and copying",
+      "status": "awaiting-windows",
+      "sourceLocations": "WorkspaceDialog.ShowReport",
+      "remaining": "Verify each numbered action and common checks in TESTING.md.",
+      "criteria": [
+        {
+          "requirement": "Find text with Ctrl+F without exporting a report",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Match case to distinguish identifiers",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Match whole words to exclude substrings",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Cycle forward with F3 and wrap at the end",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Return to earlier results with Shift+F3",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Read match position and result total to judge coverage",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Jump to a one-based physical line with range feedback",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Copy one line without dragging",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Copy matching lines once per source line in source order",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Copy a selection via a visible action",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Reuse a selection as the search term",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Turn wrapping off for horizontal inspection",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Choose monospace to align columns",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Scale report text from 100% to 200% in four steps",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Read line and character totals to estimate report size",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Check the current logical line across soft wraps",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Check selection length before copying",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Retain the highlight while navigating controls",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Reset filters and return to the start",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard access and focus return",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Assistive labels and feedback",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "High contrast and scaling",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Cancel and recovery on failure",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Preserve original report",
           "result": "pending",
           "evidence": []
         }

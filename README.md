@@ -157,3 +157,7 @@ Notebook templates provide five built-in study/writing structures and explicit t
 Optional notebook writing targets use the existing page statistics, with signed session change and explicit reset. Reusable checklists support editable previews, duplicate review and non-destructive merge/append. The [feature roadmap status](docs/FEATURE_ROADMAP_STATUS.md) distinguishes implemented source from owner-run validation and pending proposals.
 
 **Research in Groups.** Choose Research table and bibliography to classify existing resources, record reading status, link a notebook page and edit private notes. Review each citation explicitly before exporting the group to a new text file. No page contents are fetched. See the user guide for identity and retention details.
+
+### Quoting sources
+
+Select website text and use Page → Quote selection to notebook. Review the Markdown and destination before appending. Groups research details now support entered locators. Shared reports have Ctrl+F and selective copying. See the [user guide](docs/USER_GUIDE.md) and [pending validation](TESTING.md).

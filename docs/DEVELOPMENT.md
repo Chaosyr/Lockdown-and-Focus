@@ -976,3 +976,37 @@ All secondary actions are disclosed in menus. Projection changes do not alter un
 Puzzle tax: nine optional families IDs 277–285, 286 stable IDs, 270 selectable families, 30 per category. Successive percentage growth, interleaved vowel positions, alphabet complement and reversal, strict ordering ranks, grid diagonal steps, combining-element base extraction, circular rank distance, reverse blank-pair clue and Reversi two-direction capture. Existing maximum route length 72→78. All 30 curated banks 44→46 (1,380 distinct pairs within their respective banks), five-letter words 65→67, visual/assignment/memory/color pools 48→50, contextual/instrument pairs 54→56, broad definitions 148→150, classification 44×44→46×46 (2,116 distinct literal members; adds US states and state capitals), practice attackers 30→32; reflective prompts 86→88. Existing stable IDs and curated pairs retained. Historical semantic aliases in pre-existing classification content remain a review item, separate from literal uniqueness.
 
 Theme tax: Blue hour glass and Apricot inkstone, 16 separately authored appearances, 1,648 authored / 1,280 families / 10,240 total. Twelve historical nature families completed: Fern folio, Olive grove, Pear orchard, Eucalyptus, Meadow dew, Bamboo leaf, Jade porcelain, Mint courtyard, Moss stone, Pistachio linen, Clover paper and Tea garden. 84 individual companions replaced, 1,172 cumulative, 7,420 outstanding; formula-authored debt separate. Preserve seeds, typography and saved aliases. All 600 contrast comparisons meet 4.5:1 (minimum 4.52401698), phases and uniqueness checked against literal baseline. Source-level validation only, no build, CI or Windows runtime claimed.
+
+## Research capture pass · 012 and 072
+
+The existing MLA page citation did not preserve an excerpt. Browser.Quotation.cs reuses navigation and session guards. ResearchNote.Quotation separates escaped lines from attribution. MainWindow.Research.cs extends the existing optional resource metadata instead of creating a second library. Older records default to an empty locator. Manual input avoids false page numbers. No automatic capture or clipboard write. The web document supplies its own title and selection. CSS occlusion, dynamic pages and editor synchronization still require Windows review.
+
+### UX-REPORT-001 · independent report improvements
+
+Long diagnostic reports previously required manual scanning or copying the whole snapshot. WorkspaceDialog.ShowReport now supports the following actions independently of research capture. View preferences last for the open report only.
+
+1. Find text with Ctrl+F without exporting a report.
+2. Match case to distinguish identifiers.
+3. Match whole words to exclude substrings.
+4. Cycle forward with F3 and wrap at the end.
+5. Return to earlier results with Shift+F3.
+6. Read match position and result total to judge coverage.
+7. Jump to a one-based physical line with range feedback.
+8. Copy one line without dragging.
+9. Copy matching lines once per source line in source order.
+10. Copy a selection via a visible action.
+11. Reuse a selection as the search term.
+12. Turn wrapping off for horizontal inspection.
+13. Choose monospace to align columns.
+14. Scale report text from 100% to 200% in four steps.
+15. Read line and character totals to estimate report size.
+16. Check the current logical line across soft wraps.
+17. Check selection length before copying.
+18. Retain the highlight while navigating controls.
+19. Reset filters and return to the start.
+
+### Puzzle and theme changes
+
+FocusExitPrompts.cs adds IDs 286–294 for weighted checksum, end weave, paired base six, seats between guests, border tiles, article before a spoken letter, cut deck tracking, offset word and recharge jumps. Stable IDs grow from 286 to 295, selectable families from 270 to 279 and each of nine categories from 30 to 31. Inscryption remains one family. The 30 curated banks grow from 46 to 48 each (1,380 to 1,440). Repeated punctuation variants get distinct clues, including cannonball and ball bearing for the duplicated ball prompt. Five-letter words grow from 67 to 69, general words and clues from 150 to 152, symbols, people, objects, memory symbols and colors from 50 to 52 each, context and instrument pairs from 56 to 58 each. Classification grows from 46 × 46 to 48 × 48 with minerals and dinosaur genera. Slider attackers grow from 32 to 34, reflection templates from 88 to 90 and the procedural route maximum from 78 to 84. These are source counts. Semantic uniqueness across every generated question remains unverified.
+
+FocusCompanion.cs adds eight appearances each for Lupine porcelain and Juniper ember. Authored palettes grow from 1,648 to 1,664, families from 1,280 to 1,282 and appearances from 10,240 to 10,256. Seven companions apiece were individually specified for Cypress daylight, Citrus leaf, Birch morning, Watercress, Orchard vellum, Willow paper, Honey parchment, Apricot cream, Terracotta plaster, Vanilla custard, Caramel paper and Peach sorbet. Reviewed companions rise from 1,172 to 1,256. The legacy queue drops from 7,420 to 7,336. Earlier formula review remains separate. Text and accent against background, toolbar and selection had a minimum calculated contrast of 4.98 to 1 across the 100 changed palettes. Windows rendering remains pending.
