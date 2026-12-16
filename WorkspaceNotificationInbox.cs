@@ -16,6 +16,9 @@ internal sealed record WorkspaceNotification(string Source, string Title, string
     public string TimeLabel => Time.ToLocalTime().ToString("g");
 }
 
+/// <summary>Optional, transient search scope in the notification review projection.</summary>
+internal enum NotificationSearchField { All, Sender, Title, Body }
+
 /// <summary>Retains voluntary workspace reminders in memory until explicitly cleared.</summary>
 internal sealed class WorkspaceNotificationInbox
 {
@@ -55,26 +58,41 @@ internal sealed class WorkspaceNotificationInbox
     /// <param name="snapshot">Existing snapshot to filter.</param>
     /// <param name="query">Whitespace-separated terms matched against source, title and body.</param>
     /// <param name="windowsOnly">Optional source restriction; null includes both sources.</param>
+    /// <param name="field">Field to search, or all three fields.</param>
+    /// <param name="matchCase">Whether matching is case-sensitive.</param>
+    /// <param name="phrase">Whether the trimmed query is a contiguous phrase.</param>
     /// <returns>Detached projection containing only matching entries.</returns>
-    internal static WorkspaceNotification[] Filter(IEnumerable<WorkspaceNotification> snapshot, string? query, bool? windowsOnly = null)
+    internal static WorkspaceNotification[] Filter(IEnumerable<WorkspaceNotification> snapshot, string? query, bool? windowsOnly = null,
+        NotificationSearchField field = NotificationSearchField.All, bool matchCase = false, bool phrase = false)
     {
         string[] terms = (query ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (phrase && !string.IsNullOrWhiteSpace(query)) terms = new[] { query.Trim() };
+        var comparison = matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         return snapshot.Where(item =>
         {
             if (windowsOnly.HasValue && item.IsWindows != windowsOnly.Value) return false;
-            string searchable = item.Source + " " + item.Title + " " + item.Body;
-            return terms.All(term => searchable.Contains(term, StringComparison.OrdinalIgnoreCase));
+            string searchable = field switch
+            {
+                NotificationSearchField.Sender => item.Source,
+                NotificationSearchField.Title => item.Title,
+                NotificationSearchField.Body => item.Body,
+                _ => item.Source + " " + item.Title + " " + item.Body
+            };
+            return terms.All(term => searchable.Contains(term, comparison));
         }).ToArray();
     }
 
     /// <summary>Returns a sorted projection without changing the retained notifications.</summary>
     /// <param name="entries">Existing filtered or complete projection.</param>
-    /// <param name="order">One for oldest first, two for source then newest, otherwise newest first.</param>
+    /// <param name="order">One for oldest first, two for source then newest, three for title, four for longest message, five for Windows first; otherwise newest first.</param>
     /// <returns>New array in the selected order.</returns>
     internal static WorkspaceNotification[] Sort(IEnumerable<WorkspaceNotification> entries, int order) => order switch
     {
         1 => entries.OrderBy(item => item.Time).ToArray(),
         2 => entries.OrderBy(item => item.Source, StringComparer.OrdinalIgnoreCase).ThenByDescending(item => item.Time).ToArray(),
+        3 => entries.OrderBy(item => item.Title, StringComparer.OrdinalIgnoreCase).ThenByDescending(item => item.Time).ToArray(),
+        4 => entries.OrderByDescending(item => item.Body.Length).ThenByDescending(item => item.Time).ToArray(),
+        5 => entries.OrderByDescending(item => item.IsWindows).ThenByDescending(item => item.Time).ToArray(),
         _ => entries.OrderByDescending(item => item.Time).ToArray()
     };
 

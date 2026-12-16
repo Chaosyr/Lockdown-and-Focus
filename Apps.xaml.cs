@@ -167,7 +167,8 @@ public partial class Apps : UserControl, IDisposable
         bool available = selected && !disposed && !releasingPermanently && !restarting &&
             discovery is null && mode == ApplicationPresentationMode.VirtualEmbedding &&
             virtualView is null && !host.IsAttached && preview is null && HasLiveSelection();
-        QuickRealignButton.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
+        QuickRealignButton.Visibility = available && PresentationPlaceholderPanel.Visibility != Visibility.Visible
+            ? Visibility.Visible : Visibility.Collapsed;
         PlaceholderRealignButton.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -255,7 +256,8 @@ public partial class Apps : UserControl, IDisposable
     {
         bool attached = host.IsAttached && host.HasLiveChild;
         TryVirtualButton.Visibility = attached ? Visibility.Visible : Visibility.Collapsed;
-        QuickReleaseButton.Visibility = attached || virtualView is not null ? Visibility.Visible : Visibility.Collapsed;
+        QuickReleaseButton.Visibility = attached || virtualView is not null || preview is not null ? Visibility.Visible : Visibility.Collapsed;
+        QuickReleaseButton.Content = preview is not null ? "Stop preview" : "Release to desktop";
         bool disabled = attached && process is not null && NativeWindowDiagnostics.IsDisabled(preferredWindow, process.Id);
         InputNotice.Visibility = disabled ? Visibility.Visible : Visibility.Collapsed;
         InputNotice.Text = disabled

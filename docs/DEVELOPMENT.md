@@ -944,3 +944,35 @@ Proposal 024 remains partial; no entered time estimates or productivity scoring.
 Puzzle tax: nine new optional families IDs 268–276 (277 stable IDs; 261 selectable; 29 per category). Compound ratio sharing, repeated bigram count, rotating key transposition, schedule intersection, diagonal boundary travel, negative-prefix transformation, rank-sum replacement, repeated-letter structure, and forced nonogram overlap. All 29 existing curated banks 42→44; new negative-prefix bank starts at 44, giving 30 × 44 = 1,320 distinct pairs within their respective banks. Shared five-letter words 63→65; visual/assignment/memory/color pools 46→48; contextual and instrument pairs 52→54; broad definitions 146→148; classification 42 × 42→44 × 44 (1,936 unique entries); practice attackers 28→30; maximum route length 66→72. All original stable IDs and literal pairs retained; no fixed semantic domains inflated.
 
 Theme tax: Cabinet brass and Lunar malachite add 16 separately authored appearances (1,632 authored; 1,278 families / 10,224 appearances). Twelve historical families completed: Glacial sapphire, Pacific foam, Hydrangea sky, Steel blue print, Polar lagoon, Iris morning, Sea salt, Electric denim, Harbor daylight, Winter estuary, Glacial stationery, Sage conservatory. 84 individually reviewed replacements, 1,088 cumulative, 7,504 generated companions outstanding. Existing seeds, typography, saved aliases and phase boundaries preserved; formula-derived debt remains separate. Independent validation of 600 contrast pairs meets 4.5:1, minimum 4.504999. Source-level checks and owner-run regression assertions only; no build, CI or Windows runtime execution.
+
+
+## Morning presentation and running-window review
+
+Primary scope: reduce application-pane chrome and restore a useful result viewport in the running-window selector. Default-collapse Application controls, group executable identity, secondary windows and recovery/diagnostics; expose launch, selection, cancel-wait and applicable release actions directly. Truncate the status line with its complete tooltip and retain diagnostic details. Avoid simultaneous direct realignment actions when the placeholder is visible. Larger picker default with bounded scrolling disclosures and a pinned confirmation band; existing refresh/filter/selection/clipboard routes retained. Preserve exact process/start-time/HWND identity and all native, preview, virtual and desktop compatibility rules. The reported 1912×590 versus 1912×600 Spotify refusal may benefit from the extra space; actual minimum-size behavior is not verified and geometry acceptance rules are unchanged.
+
+Independent notification-review UX ledger (not part of the primary application and picker changes):
+
+1. Search a chosen field rather than all fields (sender, title, body).
+2. Case-sensitive matching option.
+3. Contiguous phrase matching instead of separate terms.
+4. Filter empty messages as well as the existing with-body mode.
+5. Exclude the selected sender while retaining other results.
+6. Match the selected title exactly.
+7. Filter by the selected entry's workspace/Windows source type.
+8. Local-day and rolling-time filters (today, last hour, last 24 hours).
+9. Jump directly to the selected entry's local calendar day.
+10. Sort by title rather than sender.
+11. Sort by message length to review longer notices first.
+12. Prioritize Windows snapshot entries in sort order.
+13. Deselect without changing filters.
+14. Traverse previous/next visible messages from the same sender.
+15. Explicit visible ISO timestamp copy.
+16. Explicit sender-frequency summary copy.
+17. Explicit tab-separated visible data copy with flattened line breaks and formula-like cells retained as text.
+18. Reset advanced filters separately from the primary query and sort.
+
+All secondary actions are disclosed in menus. Projection changes do not alter unread state, dismiss OS entries or persist notification contents. Relevant paths: MainWindow.Notifications.cs, MainWindow.xaml, WorkspaceNotificationInbox.cs; owner-run regression assertions in Tests/Program.cs. Windows, accessibility and narrow-layout checks remain pending.
+
+Puzzle tax: nine optional families IDs 277–285, 286 stable IDs, 270 selectable families, 30 per category. Successive percentage growth, interleaved vowel positions, alphabet complement and reversal, strict ordering ranks, grid diagonal steps, combining-element base extraction, circular rank distance, reverse blank-pair clue and Reversi two-direction capture. Existing maximum route length 72→78. All 30 curated banks 44→46 (1,380 distinct pairs within their respective banks), five-letter words 65→67, visual/assignment/memory/color pools 48→50, contextual/instrument pairs 54→56, broad definitions 148→150, classification 44×44→46×46 (2,116 distinct literal members; adds US states and state capitals), practice attackers 30→32; reflective prompts 86→88. Existing stable IDs and curated pairs retained. Historical semantic aliases in pre-existing classification content remain a review item, separate from literal uniqueness.
+
+Theme tax: Blue hour glass and Apricot inkstone, 16 separately authored appearances, 1,648 authored / 1,280 families / 10,240 total. Twelve historical nature families completed: Fern folio, Olive grove, Pear orchard, Eucalyptus, Meadow dew, Bamboo leaf, Jade porcelain, Mint courtyard, Moss stone, Pistachio linen, Clover paper and Tea garden. 84 individual companions replaced, 1,172 cumulative, 7,420 outstanding; formula-authored debt separate. Preserve seeds, typography and saved aliases. All 600 contrast comparisons meet 4.5:1 (minimum 4.52401698), phases and uniqueness checked against literal baseline. Source-level validation only, no build, CI or Windows runtime claimed.

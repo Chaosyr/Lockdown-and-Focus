@@ -2239,6 +2239,60 @@
           "evidence": []
         }
       ]
+    },
+    {
+      "id": "UX-WINDOWPICKER-001",
+      "title": "Running-window selector layout and pinned confirmation",
+      "status": "awaiting-windows",
+      "remaining": "Source implementation; run Morning window review and independent inbox refinements in TESTING.md. Windows compilation and runtime evidence pending.",
+      "criteria": [
+        {
+          "requirement": "Narrow and wide layout retains selectable results, search, confirmation and cancellation with disclosed details.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Refresh and filtering preserve exact process, start time and HWND identity; no hidden selection or accidental attach.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-APPCHROME-001",
+      "title": "Application presentation controls and recovery layout",
+      "status": "awaiting-windows",
+      "remaining": "Source implementation; run Morning window review and independent inbox refinements in TESTING.md. Windows compilation and runtime evidence pending.",
+      "criteria": [
+        {
+          "requirement": "Collapsed chrome and grouped optional actions maximize available presentation area without removing controls.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Minimum-size rejection, exact virtual bounds, native and preview recovery remain truthful and independent.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-NOTIFY-001",
+      "title": "Notification review projections and explicit export",
+      "status": "awaiting-windows",
+      "remaining": "Source implementation; run Morning window review and independent inbox refinements in TESTING.md. Windows compilation and runtime evidence pending.",
+      "criteria": [
+        {
+          "requirement": "Scoped filters, sorting and selection navigation retain local entries and unread state; transient filters reset appropriately.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Explicit copies include only visible or chosen entries; no OS notification actions or disk persistence.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
     }
   ]
 }

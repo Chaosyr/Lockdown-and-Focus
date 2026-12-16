@@ -17,6 +17,26 @@ public partial class MainWindow
     private Button? notificationClearSearchButton;
     private string? notificationSenderFilter;
     private bool notificationWithBodyOnly;
+    private bool notificationWithoutBodyOnly, notificationMatchCase, notificationPhrase, notificationExcludeSender;
+    private NotificationSearchField notificationSearchField;
+    private DateTime? notificationLocalDay;
+    private TimeSpan? notificationAge;
+    private string? notificationTitleFilter;
+
+    /// <summary>Whether any transient advanced projection filter is active.</summary>
+    private bool AdvancedNotificationFilters => notificationSearchField != NotificationSearchField.All || notificationMatchCase ||
+        notificationPhrase || notificationWithoutBodyOnly || notificationExcludeSender || notificationLocalDay.HasValue ||
+        notificationAge.HasValue || notificationTitleFilter is not null;
+
+    /// <summary>Clears advanced filters without affecting the inbox or unread counts.</summary>
+    private void ClearAdvancedNotificationFilters()
+    {
+        notificationSearchField = NotificationSearchField.All;
+        notificationMatchCase = notificationPhrase = notificationWithoutBodyOnly = notificationExcludeSender = false;
+        notificationLocalDay = null;
+        notificationAge = null;
+        notificationTitleFilter = null;
+    }
 
     /// <summary>Creates explicitly invoked controls; neither receiving nor reading a notification activates a window.</summary>
     private void InitializeNotifications()
@@ -141,6 +161,7 @@ public partial class MainWindow
             notificationInbox.SetWindows(Array.Empty<WorkspaceNotification>());
             notificationSenderFilter = null;
             notificationWithBodyOnly = false;
+            ClearAdvancedNotificationFilters();
             NotificationFeedback.Text = "";
         }
         RefreshNotificationDrawer();
@@ -168,23 +189,34 @@ public partial class MainWindow
         NotificationButton.Content = notificationInbox.Unread > 0 ? $"Notifications ({notificationInbox.Unread})" : "Notifications";
         var all = notificationInbox.Snapshot();
         bool? source = NotificationSource.SelectedIndex switch { 1 => false, 2 => true, _ => null };
-        var filtered = WorkspaceNotificationInbox.Filter(all, NotificationSearch.Text, source)
-            .Where(item => (notificationSenderFilter is null || string.Equals(item.Source, notificationSenderFilter, StringComparison.OrdinalIgnoreCase)) &&
-                (!notificationWithBodyOnly || !string.IsNullOrWhiteSpace(item.Body))).ToArray();
+        DateTimeOffset now = DateTimeOffset.Now;
+        var filtered = WorkspaceNotificationInbox.Filter(all, NotificationSearch.Text, source, notificationSearchField, notificationMatchCase, notificationPhrase)
+            .Where(item => (notificationSenderFilter is null || (string.Equals(item.Source, notificationSenderFilter, StringComparison.OrdinalIgnoreCase) != notificationExcludeSender)) &&
+                (!notificationWithBodyOnly || !string.IsNullOrWhiteSpace(item.Body)) &&
+                (!notificationWithoutBodyOnly || string.IsNullOrWhiteSpace(item.Body)) &&
+                (notificationTitleFilter is null || string.Equals(item.Title, notificationTitleFilter, StringComparison.OrdinalIgnoreCase)) &&
+                (!notificationLocalDay.HasValue || item.Time.ToLocalTime().Date == notificationLocalDay.Value) &&
+                (!notificationAge.HasValue || item.Time >= now - notificationAge.Value)).ToArray();
         var entries = WorkspaceNotificationInbox.Sort(filtered, NotificationSort.SelectedIndex);
         NotificationSummary.Text = all.Length == 0 ? "No notifications in this inbox." :
             $"{entries.Length} of {all.Length} retained · {notificationInbox.Unread} new workspace reminders" +
             (entries.Length == 0 ? " · No matching notifications" : "");
         NotificationSourcesSummary.Text = $"{all.Count(item => !item.IsWindows)} workspace · {all.Count(item => item.IsWindows)} Windows snapshot" +
-            (notificationSenderFilter is null ? "" : $" · Sender: {notificationSenderFilter}") +
-            (notificationWithBodyOnly ? " · Messages with body only" : "");
+            (notificationSenderFilter is null ? "" : $" · {(notificationExcludeSender ? "Exclude" : "Sender")}: {notificationSenderFilter}") +
+            (notificationWithBodyOnly ? " · Messages with body only" : "") +
+            (notificationWithoutBodyOnly ? " · Empty messages only" : "") +
+            (notificationSearchField == NotificationSearchField.All ? "" : $" · Search {notificationSearchField}") +
+            (notificationMatchCase ? " · Match case" : "") + (notificationPhrase ? " · Exact phrase" : "") +
+            (notificationTitleFilter is null ? "" : $" · Title: {notificationTitleFilter}") +
+            (notificationLocalDay.HasValue ? $" · {notificationLocalDay.Value:d}" : "") +
+            (notificationAge.HasValue ? $" · Last {notificationAge.Value.TotalHours:g} h" : "");
         if (notificationClearSearchButton is not null)
             notificationClearSearchButton.IsEnabled = NotificationSearch.Text.Length > 0;
         if (notificationReadButton is not null) notificationReadButton.IsEnabled = !readingWindowsNotifications;
         if (notificationMarkReadButton is not null) notificationMarkReadButton.IsEnabled = notificationInbox.Unread > 0;
         if (notificationCopyButton is not null) notificationCopyButton.IsEnabled = entries.Length > 0;
         if (notificationResetButton is not null) notificationResetButton.IsEnabled = NotificationSearch.Text.Length > 0 || NotificationSource.SelectedIndex != 0 || NotificationSort.SelectedIndex != 0 ||
-            notificationSenderFilter is not null || notificationWithBodyOnly;
+            notificationSenderFilter is not null || notificationWithBodyOnly || AdvancedNotificationFilters;
         if (notificationDiscardButton is not null) notificationDiscardButton.IsEnabled = readingWindowsNotifications || all.Any(item => item.IsWindows);
         if (!displayedNotifications.SequenceEqual(entries))
         {
@@ -242,18 +274,82 @@ public partial class MainWindow
             if (selected is null)
                 return;
             notificationSenderFilter = selected.Source;
+            notificationExcludeSender = false;
             RefreshNotificationDrawer();
         }, selected is not null, "Search");
         WorkspacePicker.MenuAction(menu, "Clear sender filter", () =>
         {
             notificationSenderFilter = null;
+            notificationExcludeSender = false;
             RefreshNotificationDrawer();
         }, notificationSenderFilter is not null, "Close");
         WorkspacePicker.MenuAction(menu, notificationWithBodyOnly ? "Include notifications without message bodies" : "Only notifications with message bodies", () =>
         {
             notificationWithBodyOnly = !notificationWithBodyOnly;
+            notificationWithoutBodyOnly = false;
             RefreshNotificationDrawer();
         }, true, "Search");
+        var advanced = new MenuItem { Header = "Advanced filters" };
+        menu.Items.Add(advanced);
+        var fields = new MenuItem { Header = "Search field" };
+        advanced.Items.Add(fields);
+        foreach (var field in Enum.GetValues<NotificationSearchField>())
+            WorkspacePicker.MenuAction(fields, (notificationSearchField == field ? "✓ " : "") + field, () =>
+            { notificationSearchField = field; RefreshNotificationDrawer(); }, glyph: "Search");
+        WorkspacePicker.MenuAction(advanced, notificationMatchCase ? "Ignore capitalization" : "Match capitalization", () =>
+        { notificationMatchCase = !notificationMatchCase; RefreshNotificationDrawer(); });
+        WorkspacePicker.MenuAction(advanced, notificationPhrase ? "Match separate words" : "Match exact phrase", () =>
+        { notificationPhrase = !notificationPhrase; RefreshNotificationDrawer(); });
+        WorkspacePicker.MenuAction(advanced, notificationWithoutBodyOnly ? "Include messages with text" : "Only empty messages", () =>
+        { notificationWithoutBodyOnly = !notificationWithoutBodyOnly; notificationWithBodyOnly = false; RefreshNotificationDrawer(); });
+        WorkspacePicker.MenuAction(advanced, "Exclude selected sender", () =>
+        { if (selected is null) return; notificationSenderFilter = selected.Source; notificationExcludeSender = true; RefreshNotificationDrawer(); }, selected is not null);
+        WorkspacePicker.MenuAction(advanced, "Match selected title exactly", () =>
+        { if (selected is null) return; notificationTitleFilter = selected.Title; RefreshNotificationDrawer(); }, selected is not null);
+        WorkspacePicker.MenuAction(advanced, "Filter to selected source type", () =>
+        { if (selected is not null) NotificationSource.SelectedIndex = selected.IsWindows ? 2 : 1; }, selected is not null);
+        var dates = new MenuItem { Header = "Time range" };
+        advanced.Items.Add(dates);
+        void SetTime(DateTime? day, TimeSpan? age)
+        { notificationLocalDay = day; notificationAge = age; RefreshNotificationDrawer(); }
+        WorkspacePicker.MenuAction(dates, "Today", () => SetTime(DateTime.Today, null));
+        WorkspacePicker.MenuAction(dates, "Last hour", () => SetTime(null, TimeSpan.FromHours(1)));
+        WorkspacePicker.MenuAction(dates, "Last 24 hours", () => SetTime(null, TimeSpan.FromHours(24)));
+        WorkspacePicker.MenuAction(dates, "Selected notification's day", () =>
+        { if (selected is not null) SetTime(selected.Time.ToLocalTime().Date, null); }, selected is not null);
+        WorkspacePicker.MenuAction(dates, "All dates", () => SetTime(null, null));
+        WorkspacePicker.MenuAction(advanced, "Clear advanced filters", () =>
+        { if (notificationExcludeSender) notificationSenderFilter = null; ClearAdvancedNotificationFilters(); RefreshNotificationDrawer(); }, AdvancedNotificationFilters);
+        var review = new MenuItem { Header = "Review and export" };
+        menu.Items.Add(review);
+        WorkspacePicker.MenuAction(review, "Clear selection", () => NotificationList.SelectedIndex = -1, selected is not null);
+        void NextFromSender(int direction)
+        {
+            if (selected is null) return;
+            int index = Array.IndexOf(visible, selected);
+            for (int i = index + direction; i >= 0 && i < visible.Length; i += direction)
+                if (string.Equals(visible[i].Source, selected.Source, StringComparison.OrdinalIgnoreCase))
+                { NotificationList.SelectedIndex = i; WorkspacePicker.FocusResults(NotificationList); return; }
+            NotificationFeedback.Text = "No further visible notification from this sender.";
+        }
+        WorkspacePicker.MenuAction(review, "Previous from this sender", () => NextFromSender(-1), selected is not null);
+        WorkspacePicker.MenuAction(review, "Next from this sender", () => NextFromSender(1), selected is not null);
+        WorkspacePicker.MenuAction(review, "Copy visible timestamps (ISO)", () => Copy(string.Join(Environment.NewLine,
+            visible.Select(item => item.Time.ToString("O", System.Globalization.CultureInfo.InvariantCulture)))), visible.Length > 0, "Copy");
+        WorkspacePicker.MenuAction(review, "Copy visible sender counts", () => Copy(string.Join(Environment.NewLine,
+            visible.GroupBy(item => item.Source, StringComparer.OrdinalIgnoreCase).OrderByDescending(group => group.Count())
+                .Select(group => $"{group.Key}: {group.Count()}"))), visible.Length > 0, "Copy");
+        WorkspacePicker.MenuAction(review, "Copy visible table (tab-separated text)", () =>
+        {
+            static string Cell(string value)
+            {
+                string cell = value.Replace("\t", " ").Replace("\r", " ").Replace("\n", " ");
+                string trimmed = cell.TrimStart();
+                return trimmed.Length > 0 && "=+-@".Contains(trimmed[0]) ? "'" + cell : cell;
+            }
+            Copy("Time\tSource\tTitle\tMessage" + Environment.NewLine + string.Join(Environment.NewLine, visible.Select(item =>
+                string.Join("\t", item.Time.ToString("O", System.Globalization.CultureInfo.InvariantCulture), Cell(item.Source), Cell(item.Title), Cell(item.Body)))));
+        }, visible.Length > 0, "Copy");
     }
 
     /// <summary>Resets the local inbox projection in one operation without deleting entries.</summary>
@@ -267,6 +363,7 @@ public partial class MainWindow
             NotificationSort.SelectedIndex = 0;
             notificationSenderFilter = null;
             notificationWithBodyOnly = false;
+            ClearAdvancedNotificationFilters();
         }
         finally { resettingNotificationFilters = false; }
         RefreshNotificationDrawer();

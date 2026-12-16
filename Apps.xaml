@@ -11,7 +11,7 @@
                 <ContentControl x:Name="ApplicationIcon" DockPanel.Dock="Left" VerticalAlignment="Center"/>
                 <TextBlock x:Name="Title" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
             </DockPanel>
-            <Expander x:Name="ApplicationControls" IsExpanded="True" Margin="0,2,0,4">
+            <Expander x:Name="ApplicationControls" IsExpanded="False" Margin="0,2,0,4">
                 <Expander.Header>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Margin="0,0,6,0" VerticalAlignment="Center"/>
@@ -19,10 +19,12 @@
                     </StackPanel>
                 </Expander.Header>
                 <StackPanel Visibility="{Binding IsExpanded, ElementName=ApplicationControls, Converter={StaticResource ExpandedContentVisibility}}" Margin="8,0,8,0">
-                    <StackPanel Margin="0,4">
-                        <TextBlock x:Name="Target" TextWrapping="Wrap"/>
-                        <Button local:WorkspaceIcons.Glyph="Copy" Content="Copy executable path" Click="CopyExecutablePath_Click" Padding="8,4" Margin="0,4,0,0" HorizontalAlignment="Left"/>
-                    </StackPanel>
+                    <Expander Header="Executable identity" Margin="0,2,0,4">
+                        <StackPanel Margin="0,4">
+                            <TextBlock x:Name="Target" TextWrapping="Wrap"/>
+                            <Button local:WorkspaceIcons.Glyph="Copy" Content="Copy executable path" Click="CopyExecutablePath_Click" Padding="8,4" Margin="0,4,0,0" HorizontalAlignment="Left"/>
+                        </StackPanel>
+                    </Expander>
                     <WrapPanel Margin="0,4,0,8">
                         <TextBlock Text="Presentation" VerticalAlignment="Center" Margin="0,0,8,0"/>
                         <ComboBox x:Name="ModeBox" MinWidth="185" Margin="0,0,8,4" AutomationProperties.Name="Application presentation mode">
@@ -34,29 +36,35 @@
                         <Button local:WorkspaceIcons.Glyph="Save" x:Name="SaveModeButton" Content="Remember for this executable" Click="SaveMode_Click" Padding="12,6" Margin="0,0,8,4"/>
                     </WrapPanel>
                     <TextBlock x:Name="ModeHint" TextWrapping="Wrap" Margin="0,0,0,4"/>
-                    <WrapPanel Margin="0,4,0,8">
-                <Button local:WorkspaceIcons.Glyph="Play" x:Name="LaunchButton" Content="Launch and embed" Click="Launch_Click" Padding="12,6" Margin="0,0,6,0"/>
-                <Button local:WorkspaceIcons.Glyph="Search" x:Name="AttachButton" Content="Select application window…" Click="Attach_Click" Padding="12,6" Margin="0,0,6,0"/>
-                <Button local:WorkspaceIcons.Glyph="Add" x:Name="OtherWindowsButton" Content="Open another window…" Click="OtherWindows_Click" Padding="12,6" Margin="0,0,6,0"
+                    <Expander Header="Additional windows and links" Margin="0,4,0,4">
+                        <WrapPanel Margin="0,4,0,4">
+                            <Button local:WorkspaceIcons.Glyph="Add" x:Name="OtherWindowsButton" Content="Open another window…" Click="OtherWindows_Click" Padding="12,6" Margin="0,0,6,0"
                         ToolTip="Choose another document or running instance of this executable in a separate session tab."/>
-                <Button local:WorkspaceIcons.Glyph="Add" x:Name="AllWindowsButton" Content="Add open windows…" Click="AllWindows_Click" Padding="12,6" Margin="0,0,6,0"
+                            <Button local:WorkspaceIcons.Glyph="Add" x:Name="AllWindowsButton" Content="Add open windows…" Click="AllWindows_Click" Padding="12,6" Margin="0,0,6,0"
                         ToolTip="Review and add the remaining independent document windows of this exact executable without switching tabs."/>
-                <Button local:WorkspaceIcons.Glyph="App" x:Name="OwnedDialogButton" Content="Show application dialog" Click="OwnedDialog_Click" Padding="12,6" Margin="0,0,6,0" IsEnabled="False"
+                            <Button local:WorkspaceIcons.Glyph="App" x:Name="OwnedDialogButton" Content="Show application dialog" Click="OwnedDialog_Click" Padding="12,6" Margin="0,0,6,0" IsEnabled="False"
                         ToolTip="Bring a detected native dialog belonging to the selected document forward, if Windows permits."/>
-                <Button local:WorkspaceIcons.Glyph="Web" Content="Open web link…" Click="OpenWebLink_Click" Padding="12,6" Margin="0,0,6,0"
+                            <Button local:WorkspaceIcons.Glyph="Web" Content="Open web link…" Click="OpenWebLink_Click" Padding="12,6" Margin="0,0,6,0"
                         ToolTip="Paste a copied HTTP or HTTPS hyperlink into a temporary workspace browser tab."/>
-                <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="RefreshButton" Content="Refresh presentation" Click="Refresh_Click" Padding="12,6" Margin="0,0,6,0"/>
-                <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="RestartButton" Content="Close and relaunch…" Click="Restart_Click" Padding="12,6" Margin="0,0,6,0"/>
-                <Button local:WorkspaceIcons.Glyph="Close" x:Name="CancelRestartButton" Content="Cancel wait" Click="CancelRestart_Click" Padding="12,6" Margin="0,0,6,0" Visibility="Collapsed"/>
-                <Button local:WorkspaceIcons.Glyph="External" x:Name="DetachButton" Content="Release to desktop" Click="Detach_Click" Padding="12,6" Margin="0,0,6,0" IsEnabled="False"/>
-                <Button local:WorkspaceIcons.Glyph="Info" Content="View diagnostics…" Click="ViewDiagnostics_Click" Padding="12,6" Margin="0,0,6,0"/>
-                <Button local:WorkspaceIcons.Glyph="Copy" Content="Copy window diagnostics" Click="CopyDiagnostics_Click" Padding="12,6" Margin="0,0,6,0"/>
-                    </WrapPanel>
+                        </WrapPanel>
+                    </Expander>
+                    <Expander Header="Presentation recovery and diagnostics" Margin="0,0,0,4">
+                        <WrapPanel Margin="0,4,0,4">
+                            <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="RefreshButton" Content="Refresh presentation" Click="Refresh_Click" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="RestartButton" Content="Close and relaunch…" Click="Restart_Click" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button local:WorkspaceIcons.Glyph="External" x:Name="DetachButton" Content="Release to desktop" Click="Detach_Click" Padding="12,6" Margin="0,0,6,0" IsEnabled="False"/>
+                            <Button local:WorkspaceIcons.Glyph="Info" Content="View diagnostics…" Click="ViewDiagnostics_Click" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button local:WorkspaceIcons.Glyph="Copy" Content="Copy window diagnostics" Click="CopyDiagnostics_Click" Padding="12,6" Margin="0,0,6,0"/>
+                        </WrapPanel>
+                    </Expander>
                 </StackPanel>
             </Expander>
             <StackPanel Margin="0,0,0,4">
-                <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-                <WrapPanel Margin="0,4,0,0">
+                <TextBlock x:Name="Status" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" AutomationProperties.LiveSetting="Polite" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                <WrapPanel Margin="0,2,0,0">
+                    <Button local:WorkspaceIcons.Glyph="Play" x:Name="LaunchButton" Content="Launch and embed" Click="Launch_Click" Padding="8,2" Margin="0,0,6,0"/>
+                    <Button local:WorkspaceIcons.Glyph="Search" x:Name="AttachButton" Content="Select application window…" Click="Attach_Click" Padding="8,2" Margin="0,0,6,0"/>
+                    <Button local:WorkspaceIcons.Glyph="Close" x:Name="CancelRestartButton" Content="Cancel wait" Click="CancelRestart_Click" Padding="8,2" Margin="0,0,6,0" Visibility="Collapsed"/>
                 <Button local:WorkspaceIcons.Glyph="App" x:Name="TryVirtualButton" Content="Try virtual embedding" Click="TryVirtual_Click"
                         Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top"
                         ToolTip="Release native hosting and explicitly align the same document without reparenting it."/>
@@ -68,7 +76,7 @@
                 <Button local:WorkspaceIcons.Glyph="External" x:Name="QuickReleaseButton" Content="Release to desktop" Click="Detach_Click"
                         Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top"/>
                 </WrapPanel>
-                <TextBlock x:Name="CopyFeedback" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,2,0,0"/>
+                <TextBlock x:Name="CopyFeedback" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" AutomationProperties.LiveSetting="Polite" Margin="0,2,0,0" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
             </StackPanel>
             <TextBlock x:Name="InputNotice" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,4"/>
         </StackPanel>

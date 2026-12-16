@@ -347,6 +347,9 @@
                         <ComboBoxItem Content="Newest first"/>
                         <ComboBoxItem Content="Oldest first"/>
                         <ComboBoxItem Content="Sender, then newest"/>
+                        <ComboBoxItem Content="Title A–Z"/>
+                        <ComboBoxItem Content="Longest message first"/>
+                        <ComboBoxItem Content="Windows first"/>
                     </ComboBox>
                     <WrapPanel x:Name="NotificationActions" Margin="0,0,0,6"/>
                     <TextBlock x:Name="NotificationFeedback" TextWrapping="Wrap" Margin="0,0,0,6" AutomationProperties.LiveSetting="Polite"/>
