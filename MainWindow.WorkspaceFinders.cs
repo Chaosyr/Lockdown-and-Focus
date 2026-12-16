@@ -240,6 +240,7 @@ public partial class MainWindow
         if (current is null) { Status.Text = "The selected notebook page no longer exists."; return; }
         if (NotebookPanel.Visibility != Visibility.Visible)
             ParkThought_Click(this, new RoutedEventArgs());
+        RememberWritingPlace();
         if (splitNotebook && current.Id == secondNotebookPageId)
             SetNotebookTarget(true, false);
         else

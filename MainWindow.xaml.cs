@@ -1486,7 +1486,7 @@ public partial class MainWindow : Window
     {
         SynchronizeNotebook();
         NotebookPanel.Visibility = Visibility.Visible;
-        NotebookSplitter.Visibility = Visibility.Visible;
+        NotebookSplitter.Visibility = writingMode ? Visibility.Collapsed : Visibility.Visible;
         ResizeNotebook(notebookWidth);
         ApplyNotebookPaneLayout();
     }
@@ -1495,6 +1495,13 @@ public partial class MainWindow : Window
     /// <param name="width">Requested sidebar width in device-independent pixels.</param>
     private void ResizeNotebook(double width)
     {
+        if (writingMode)
+        {
+            NotebookColumn.MinWidth = 0;
+            NotebookColumn.MaxWidth = double.PositiveInfinity;
+            NotebookColumn.Width = new GridLength(5, GridUnitType.Star);
+            return;
+        }
         var bounds = NotebookLayoutMath.Bounds(WorkspaceContent.ActualWidth);
         NotebookColumn.MinWidth = 0;
         NotebookColumn.MaxWidth = bounds.Maximum;
@@ -1562,6 +1569,7 @@ public partial class MainWindow : Window
     /// <summary>Hides the notebook without modifying the accepted task text or the selected tool.</summary>
     private void HideNotebook()
     {
+        if (writingMode) SetWritingMode(false);
         notebookDragTarget = null;
         NotebookResizeHint.Visibility = Visibility.Collapsed;
         NotebookOutlinePanel.Visibility = Visibility.Collapsed;
@@ -1773,6 +1781,7 @@ public partial class MainWindow : Window
                 .FirstOrDefault(block => block.Tag is NotebookHeadingAnchor anchor && anchor.Line == heading.Line);
             if (paragraph is not null)
             {
+                RememberWritingPlace();
                 var pointer = paragraph.ContentStart.GetInsertionPosition(System.Windows.Documents.LogicalDirection.Forward);
                 rich.Selection.Select(pointer, pointer);
                 rich.Focus();
@@ -1783,6 +1792,7 @@ public partial class MainWindow : Window
             Status.Text = "Rendered heading unavailable; the outline did not change your editing mode.";
             return;
         }
+        RememberWritingPlace();
         ActiveNotebookSource.Select(offset, 0);
         RestoreNotebookSelection();
         if (NotebookPreview.IsVisible)
@@ -1831,6 +1841,7 @@ public partial class MainWindow : Window
             NotebookSearchStatus.Text = "No matching text.";
             return;
         }
+        RememberWritingPlace();
         ActiveNotebookSource.Select(match, query.Length);
         NotebookSearchStatus.Text = $"Match at line {ActiveNotebookSource.GetLineIndexFromCharacterIndex(match) + 1}.";
         RestoreNotebookSelection();

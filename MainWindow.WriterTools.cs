@@ -130,6 +130,7 @@ public partial class MainWindow
         if (synchronizingSecondNotebook || !splitNotebook || closing || activeTask is null ||
             NotebookSecondList.SelectedItem is not NotebookPage page)
             return;
+        RememberWritingPlace();
         secondNotebookPageId = page.Id;
         SetNotebookTarget(true, NotebookRichMode.IsChecked == true);
         RefreshSecondaryNotebook();

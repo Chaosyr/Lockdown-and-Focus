@@ -28,6 +28,45 @@ The project uses C#, WPF and WebView2. The app is a voluntary task-oriented focu
 
 The legacy WindowHostingHelper.cs is excluded from compilation by the current project file. The application uses the current host/presentation classes.
 
+## Notebook writing and review
+
+002 reuses NotebookColumn, WritingGrid and existing source and rich controls. ResizeNotebook gives the notebook a 5:1 allocation in either dock orientation. SetWritingMode hides auxiliary rows without rebuilding editors. The resource remains present. A hosted application can enforce a minimum width and requires Windows verification.
+
+065 reuses NotebookMarkdownParser.Outline for top-level headings and line offsets. NotebookReview.Scan compares normalized heading titles independent of case and depth. The literal pass uses UTF-16 offsets, preserves line endings and does not parse citations. Checks run on demand on a snapshot. Very large pages may pause during review. ShowDocumentReview checks session, page and source before selecting.
+
+068 adds explicit navigation to the existing page selectors, page finder, outline, Find and review. MainWindow.Writing.cs records page GUID, preferred pane and view, source selection, vertical offset, label and SHA-256 of the UTF-16 source. No per-keystroke recording. ClearNotebookWorkspace clears both stacks. Page changes still use existing synchronization and its undo semantics. An unmappable rendered selection retains the existing warning. No disk schema, exit sequence or recovery changes.
+
+### UX-AGENDA-001 · unrelated calendar improvements
+
+MainWindow.LocalClock.cs, ShowLocalCalendar. Reviewed clock shortcuts, agenda, date range planner, task selector and active-plan editor. The following changes are local to calendar review. Existing explicit task confirmation, errors for unavailable plans and time-zone reporting remain.
+
+1. Filter names by multiple terms without changing the task selector.
+2. Review deadlines in the selected Monday–Sunday week across year boundaries.
+3. Review the selected calendar month without mixing years.
+4. Isolate appointments with an explicit time.
+5. Find all-day deadlines with no time.
+6. Locate weekend commitments.
+7. Spot dates shared by multiple tasks across readable plans.
+8. Show work due strictly before the selected day.
+9. Show work scheduled after the selected day.
+10. Limit review to tasks with objectives.
+11. Find tasks with reading links.
+12. Reverse deadline order while leaving undated tasks last.
+13. Go directly to a validated ISO date.
+14. Move to the next or preceding distinct due date across all readable plans.
+15. Locate the selected task's deadline on the calendar.
+16. Pin and revisit a day until closing the calendar.
+17. Measure signed elapsed days from a pin.
+18. Read the ISO week number and week-year at New Year.
+19. Copy only the displayed agenda in displayed order.
+20. Reset the filters, title query and ordering together.
+
+### Writing pass catalogue
+
+FocusExitPrompts adds IDs 340–348 in existing group order. Stable IDs 340 → 349, selectable families 324 → 333, each group 36 → 37. The 30 curated banks grow 58 → 60. Classification 58 → 60 groups and 3,336 → 3,564 distinct literals, expanding May and June and adding July and August. The finite state, capital, playing card and white key sets retain their 50/50/52/52 members. Five-letter words 79 → 81, visual symbols, assignments, memory symbols and colours 62 → 64, long words 162 → 164, contextual and instrument pairs 68 → 70, comparative subjects and names and pronoun people and objects 10 → 12 each. Route ceiling 114 → 120. Invitations 44 → 52 and declarations 100 → 102. InscryptionSliderBoard adds Cat and Trap to practice, 44 → 46, still one slider family.
+
+FocusCompanion adds Amber binding and Fernarium, eight individually chosen appearances each. Authored 1,744 → 1,760. Families 1,292 → 1,294. Total appearances 10,336 → 10,352. Seven replacements each for Faded newsprint, Slate ash, Dove plaster, Ashen marble, Weathered limestone, Flint haze, Worn chalk, Harbor fog, Stormglass, Deep periwinkle haze, Rainwashed blue, Glacier smoke. Reviewed 1,816 → 1,900, generated companions outstanding 6,776 → 6,692. Seed identities, typography, legacy aliases and Researcher mapping retained. Earlier formula-derived design debt remains separate. Minimum across 600 changed contrast comparisons is 5.19:1.
+
 ## Dialog layout and local review
 
 See [the popup inventory](POPUP_AUDIT.md). WorkspaceDialog.Show bounds the requested size using owner monitor DIPs and root workspace size. Manual dock panels keep an unzoomed 360 × 380 floor when space allows. Character selection requests 760 × 650 with a 420 × 450 floor. Size preferences store unscaled DIPs only. ReserveBody shares 66% between multiple direct bands and caps a single band at 45%. Form uses a work-area ceiling to avoid a size-to-content feedback loop. No control reparenting on resize. Native and hosted surfaces retain their own layouts.

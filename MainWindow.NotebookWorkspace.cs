@@ -78,6 +78,8 @@ public partial class MainWindow
     /// <summary>Resets task-local notebook navigation, versions, timeline and reopening history.</summary>
     private void ClearNotebookWorkspace()
     {
+        writingBack.Clear();
+        writingForward.Clear();
         notebookPageId = Guid.Empty;
         notebookEditGeneration = 0;
         previewSource = null;
@@ -115,6 +117,7 @@ public partial class MainWindow
     {
         if (synchronizingNotebook || closing || activeTask is null || NotebookPageList.SelectedItem is not NotebookPage page || page.Id == notebookPageId)
             return;
+        RememberWritingPlace();
         notebookPageId = page.Id;
         SetNotebookTarget(false, NotebookRichMode.IsChecked == true && NotebookPreviewMode.IsChecked != true);
         NotebookSearchPanel.Visibility = NotebookOutlinePanel.Visibility = Visibility.Collapsed;
@@ -135,6 +138,13 @@ public partial class MainWindow
         void Add(string title, Action action, bool enabled = true) =>
             WorkspacePicker.MenuAction(group, title, () => { if (!closing && activeTask is not null && captured == focusSessionId) action(); }, enabled);
         Add("Find notebook pages…", ShowNotebookPageFinder);
+        Add("Document review…", ShowDocumentReview);
+        Group("Writing and navigation", "Edit");
+        Add("Writing mode · centred", () => SetWritingMode(true, true));
+        Add("Writing mode · wide", () => SetWritingMode(true));
+        Add("Back · " + (writingBack.TryPeek(out var prior) ? prior.Label : "no earlier location"), () => TravelWritingHistory(true), writingBack.Count > 0);
+        Add("Forward · " + (writingForward.TryPeek(out var later) ? later.Label : "no later location"), () => TravelWritingHistory(false), writingForward.Count > 0);
+        group = menu;
         Add("New page…", () => EditNotebookPageName(false));
         Add("New page from template…", ShowNotebookTemplates);
         Add("Save active page as template…", SaveActiveNotebookTemplate);

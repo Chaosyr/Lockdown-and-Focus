@@ -406,6 +406,7 @@
                 <DockPanel LastChildFill="True">
                     <StackPanel DockPanel.Dock="Top">
                         <DockPanel>
+                            <Button x:Name="WritingReturn" DockPanel.Dock="Right" Visibility="Collapsed" local:WorkspaceIcons.Glyph="Back" Content="Return" Padding="6,3" Click="WritingReturn_Click" ToolTip="Restore notebook sidebar"/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Close" Content="Hide" Click="ParkThought_Click"
                                     Padding="6,3" Margin="4,0,0,0" VerticalAlignment="Center" ToolTip="Hide the notebook without deleting its notes."/>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -423,8 +424,8 @@
                         </DockPanel>
                         <TextBlock x:Name="NotebookResizeHint" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,4"
                                    Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
-                        <TextBlock Text="Markdown notes are stored locally for this task." TextWrapping="Wrap" Margin="0,0,0,8"/>
-                        <WrapPanel Margin="0,0,0,4">
+                        <TextBlock x:Name="NotebookStorageHint" Text="Markdown notes are stored locally for this task." TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <WrapPanel x:Name="NotebookCommandRow" Margin="0,0,0,4">
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Search" Content="Find…" Click="NotebookFind_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Find text in the editable Markdown source."/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" Content="Outline…" Click="NotebookOutline_Click"
                                     Padding="6,2" Margin="0,0,4,4" ToolTip="Search and jump to headings in source or formatted mode."/>
@@ -463,7 +464,7 @@
                             </WrapPanel>
                             <TextBlock x:Name="NotebookSearchStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                         </StackPanel>
-                        <WrapPanel Margin="0,0,0,6">
+                        <WrapPanel x:Name="NotebookViewRow" Margin="0,0,0,6">
                             <CheckBox FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookPreviewMode" Content="Live preview" Click="NotebookMode_Click" Margin="0,0,8,4" ToolTip="Show formatted Markdown alongside the editable source."/>
                             <CheckBox x:Name="NotebookRichMode" IsChecked="False" Content="Edit formatted" Click="NotebookRichMode_Click" Margin="0,0,8,4"
                                       FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Type directly in rendered prose and table cells; source remains authoritative."/>
@@ -546,7 +547,7 @@
                                     ToolTip="Review distractions separately from your work notebook."/>
                         </WrapPanel>
                     </StackPanel>
-                    <Grid>
+                    <Grid x:Name="WritingGrid">
                         <Grid.RowDefinitions>
                             <RowDefinition x:Name="NotebookEditorRow" Height="*"/>
                             <RowDefinition x:Name="NotebookDividerRow" Height="Auto"/>

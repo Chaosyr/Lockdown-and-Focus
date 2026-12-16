@@ -24,7 +24,7 @@
     {
       "id": "002",
       "title": "Distraction-free writing mode [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Expand notebook into primary work surface with optional centered readable column, quiet toolbar and a one-action return to prior layout.",
@@ -37,8 +37,112 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "MainWindow.Writing.cs SetWritingMode, MainWindow.xaml WritingGrid and MainWindow.xaml.cs ResizeNotebook",
+      "remaining": "Verify 002 and shared checks in TESTING.md under Writing reliability.",
+      "checks": [
+        {
+          "requirement": "Expand notebook",
+          "sourceObservation": "MainWindow.Writing.cs SetWritingMode, MainWindow.xaml WritingGrid and MainWindow.xaml.cs ResizeNotebook",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Optional centred readable column",
+          "sourceObservation": "MainWindow.Writing.cs SetWritingMode, MainWindow.xaml WritingGrid and MainWindow.xaml.cs ResizeNotebook",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Wide layout",
+          "sourceObservation": "MainWindow.Writing.cs SetWritingMode, MainWindow.xaml WritingGrid and MainWindow.xaml.cs ResizeNotebook",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Quiet toolbar",
+          "sourceObservation": "MainWindow.Writing.cs SetWritingMode, MainWindow.xaml WritingGrid and MainWindow.xaml.cs ResizeNotebook",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Single-action return",
+          "sourceObservation": "MainWindow.Writing.cs SetWritingMode, MainWindow.xaml WritingGrid and MainWindow.xaml.cs ResizeNotebook",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Current resource retained",
+          "sourceObservation": "MainWindow.Writing.cs SetWritingMode, MainWindow.xaml WritingGrid and MainWindow.xaml.cs ResizeNotebook",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Both page identities retained",
+          "sourceObservation": "MainWindow.Writing.cs SetWritingMode, MainWindow.xaml WritingGrid and MainWindow.xaml.cs ResizeNotebook",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Undo through layout toggle",
+          "sourceObservation": "MainWindow.Writing.cs SetWritingMode, MainWindow.xaml WritingGrid and MainWindow.xaml.cs ResizeNotebook",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Recovery access",
+          "sourceObservation": "MainWindow.Writing.cs SetWritingMode, MainWindow.xaml WritingGrid and MainWindow.xaml.cs ResizeNotebook",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "No session change",
+          "sourceObservation": "MainWindow.Writing.cs SetWritingMode, MainWindow.xaml WritingGrid and MainWindow.xaml.cs ResizeNotebook",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Compatibility with older task files",
+          "sourceObservation": "MainWindow.Writing.cs SetWritingMode, MainWindow.xaml WritingGrid and MainWindow.xaml.cs ResizeNotebook",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Task isolation and stale rejection",
+          "sourceObservation": "MainWindow.Writing.cs SetWritingMode, MainWindow.xaml WritingGrid and MainWindow.xaml.cs ResizeNotebook",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Explicit consent and cancellation",
+          "sourceObservation": "MainWindow.Writing.cs SetWritingMode, MainWindow.xaml WritingGrid and MainWindow.xaml.cs ResizeNotebook",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard and focus traversal",
+          "sourceObservation": "MainWindow.Writing.cs SetWritingMode, MainWindow.xaml WritingGrid and MainWindow.xaml.cs ResizeNotebook",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Accessibility, high contrast and scaling",
+          "sourceObservation": "MainWindow.Writing.cs SetWritingMode, MainWindow.xaml WritingGrid and MainWindow.xaml.cs ResizeNotebook",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Visible failures and recovery",
+          "sourceObservation": "MainWindow.Writing.cs SetWritingMode, MainWindow.xaml WritingGrid and MainWindow.xaml.cs ResizeNotebook",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Independent emergency exit",
+          "sourceObservation": "MainWindow.Writing.cs SetWritingMode, MainWindow.xaml WritingGrid and MainWindow.xaml.cs ResizeNotebook",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "003",
@@ -1535,7 +1639,7 @@
     {
       "id": "065",
       "title": "Document review checklist [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "User-selectable checks for unresolved TODOs, placeholder references and duplicate headings; jump to issue.",
@@ -1548,8 +1652,100 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "NotebookReview.Scan, MainWindow.Writing.cs ShowDocumentReview, Tests/Program.cs",
+      "remaining": "Verify 065 and shared checks in TESTING.md under Writing reliability.",
+      "checks": [
+        {
+          "requirement": "Independent check selection",
+          "sourceObservation": "NotebookReview.Scan, MainWindow.Writing.cs ShowDocumentReview, Tests/Program.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "TODO candidates",
+          "sourceObservation": "NotebookReview.Scan, MainWindow.Writing.cs ShowDocumentReview, Tests/Program.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Placeholder references",
+          "sourceObservation": "NotebookReview.Scan, MainWindow.Writing.cs ShowDocumentReview, Tests/Program.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Repeated headings",
+          "sourceObservation": "NotebookReview.Scan, MainWindow.Writing.cs ShowDocumentReview, Tests/Program.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Jump to source",
+          "sourceObservation": "NotebookReview.Scan, MainWindow.Writing.cs ShowDocumentReview, Tests/Program.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Read-only local snapshot",
+          "sourceObservation": "NotebookReview.Scan, MainWindow.Writing.cs ShowDocumentReview, Tests/Program.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Nonjudgmental feedback",
+          "sourceObservation": "NotebookReview.Scan, MainWindow.Writing.cs ShowDocumentReview, Tests/Program.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Reject stale target",
+          "sourceObservation": "NotebookReview.Scan, MainWindow.Writing.cs ShowDocumentReview, Tests/Program.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Compatibility with older task files",
+          "sourceObservation": "NotebookReview.Scan, MainWindow.Writing.cs ShowDocumentReview, Tests/Program.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Task isolation and stale rejection",
+          "sourceObservation": "NotebookReview.Scan, MainWindow.Writing.cs ShowDocumentReview, Tests/Program.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Explicit consent and cancellation",
+          "sourceObservation": "NotebookReview.Scan, MainWindow.Writing.cs ShowDocumentReview, Tests/Program.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard and focus traversal",
+          "sourceObservation": "NotebookReview.Scan, MainWindow.Writing.cs ShowDocumentReview, Tests/Program.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Accessibility, high contrast and scaling",
+          "sourceObservation": "NotebookReview.Scan, MainWindow.Writing.cs ShowDocumentReview, Tests/Program.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Visible failures and recovery",
+          "sourceObservation": "NotebookReview.Scan, MainWindow.Writing.cs ShowDocumentReview, Tests/Program.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Independent emergency exit",
+          "sourceObservation": "NotebookReview.Scan, MainWindow.Writing.cs ShowDocumentReview, Tests/Program.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "066",
@@ -1592,7 +1788,7 @@
     {
       "id": "068",
       "title": "Editor navigation history [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Back/forward between explicit heading jumps, search results and page transitions; show destination label.",
@@ -1605,8 +1801,112 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "MainWindow.Writing.cs TravelWritingHistory, MainWindow.NotebookWorkspace.cs, MainWindow.WriterTools.cs, MainWindow.WorkspaceFinders.cs, MainWindow.xaml.cs",
+      "remaining": "Verify 068 and shared checks in TESTING.md under Writing reliability.",
+      "checks": [
+        {
+          "requirement": "Back and Forward after heading jumps",
+          "sourceObservation": "MainWindow.Writing.cs TravelWritingHistory, MainWindow.NotebookWorkspace.cs, MainWindow.WriterTools.cs, MainWindow.WorkspaceFinders.cs, MainWindow.xaml.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Search result history",
+          "sourceObservation": "MainWindow.Writing.cs TravelWritingHistory, MainWindow.NotebookWorkspace.cs, MainWindow.WriterTools.cs, MainWindow.WorkspaceFinders.cs, MainWindow.xaml.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Primary and second page transitions",
+          "sourceObservation": "MainWindow.Writing.cs TravelWritingHistory, MainWindow.NotebookWorkspace.cs, MainWindow.WriterTools.cs, MainWindow.WorkspaceFinders.cs, MainWindow.xaml.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Destination labels",
+          "sourceObservation": "MainWindow.Writing.cs TravelWritingHistory, MainWindow.NotebookWorkspace.cs, MainWindow.WriterTools.cs, MainWindow.WorkspaceFinders.cs, MainWindow.xaml.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Local session lifecycle",
+          "sourceObservation": "MainWindow.Writing.cs TravelWritingHistory, MainWindow.NotebookWorkspace.cs, MainWindow.WriterTools.cs, MainWindow.WorkspaceFinders.cs, MainWindow.xaml.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "No typed event tracking",
+          "sourceObservation": "MainWindow.Writing.cs TravelWritingHistory, MainWindow.NotebookWorkspace.cs, MainWindow.WriterTools.cs, MainWindow.WorkspaceFinders.cs, MainWindow.xaml.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Caret restoration",
+          "sourceObservation": "MainWindow.Writing.cs TravelWritingHistory, MainWindow.NotebookWorkspace.cs, MainWindow.WriterTools.cs, MainWindow.WorkspaceFinders.cs, MainWindow.xaml.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Vertical viewport restoration",
+          "sourceObservation": "MainWindow.Writing.cs TravelWritingHistory, MainWindow.NotebookWorkspace.cs, MainWindow.WriterTools.cs, MainWindow.WorkspaceFinders.cs, MainWindow.xaml.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Invalidate stale positions",
+          "sourceObservation": "MainWindow.Writing.cs TravelWritingHistory, MainWindow.NotebookWorkspace.cs, MainWindow.WriterTools.cs, MainWindow.WorkspaceFinders.cs, MainWindow.xaml.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Branch clears Forward",
+          "sourceObservation": "MainWindow.Writing.cs TravelWritingHistory, MainWindow.NotebookWorkspace.cs, MainWindow.WriterTools.cs, MainWindow.WorkspaceFinders.cs, MainWindow.xaml.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Compatibility with older task files",
+          "sourceObservation": "MainWindow.Writing.cs TravelWritingHistory, MainWindow.NotebookWorkspace.cs, MainWindow.WriterTools.cs, MainWindow.WorkspaceFinders.cs, MainWindow.xaml.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Task isolation and stale rejection",
+          "sourceObservation": "MainWindow.Writing.cs TravelWritingHistory, MainWindow.NotebookWorkspace.cs, MainWindow.WriterTools.cs, MainWindow.WorkspaceFinders.cs, MainWindow.xaml.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Explicit consent and cancellation",
+          "sourceObservation": "MainWindow.Writing.cs TravelWritingHistory, MainWindow.NotebookWorkspace.cs, MainWindow.WriterTools.cs, MainWindow.WorkspaceFinders.cs, MainWindow.xaml.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard and focus traversal",
+          "sourceObservation": "MainWindow.Writing.cs TravelWritingHistory, MainWindow.NotebookWorkspace.cs, MainWindow.WriterTools.cs, MainWindow.WorkspaceFinders.cs, MainWindow.xaml.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Accessibility, high contrast and scaling",
+          "sourceObservation": "MainWindow.Writing.cs TravelWritingHistory, MainWindow.NotebookWorkspace.cs, MainWindow.WriterTools.cs, MainWindow.WorkspaceFinders.cs, MainWindow.xaml.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Visible failures and recovery",
+          "sourceObservation": "MainWindow.Writing.cs TravelWritingHistory, MainWindow.NotebookWorkspace.cs, MainWindow.WriterTools.cs, MainWindow.WorkspaceFinders.cs, MainWindow.xaml.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Independent emergency exit",
+          "sourceObservation": "MainWindow.Writing.cs TravelWritingHistory, MainWindow.NotebookWorkspace.cs, MainWindow.WriterTools.cs, MainWindow.WorkspaceFinders.cs, MainWindow.xaml.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "069",
@@ -3469,6 +3769,150 @@
         },
         {
           "requirement": "Independent recovery and typed exit last",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-AGENDA-001",
+      "title": "Calendar agenda review and date navigation",
+      "status": "awaiting-windows",
+      "sourceLocations": "MainWindow.LocalClock.cs ShowLocalCalendar",
+      "remaining": "Verify the numbered calendar cases and common requirements in TESTING.md.",
+      "criteria": [
+        {
+          "requirement": "Filter names by multiple terms without changing the task selector.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Review deadlines in the selected Monday–Sunday week across year boundaries.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Review the selected calendar month without mixing years.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Isolate appointments with an explicit time.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Find all-day deadlines with no time.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Locate weekend commitments.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Spot dates shared by multiple tasks across readable plans.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Show work due strictly before the selected day.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Show work scheduled after the selected day.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Limit review to tasks with objectives.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Find tasks with reading links.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Reverse deadline order while leaving undated tasks last.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Go directly to a validated ISO date.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Move to the next or preceding distinct due date across all readable plans.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Locate the selected task's deadline on the calendar.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Pin and revisit a day until closing the calendar.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Measure signed elapsed days from a pin.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Read the ISO week number and week-year at New Year.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Copy only the displayed agenda in displayed order.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Reset the filters, title query and ordering together.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Compatibility with older task files",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task isolation and stale rejection",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Explicit consent and cancellation",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard and focus traversal",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Accessibility, high contrast and scaling",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Visible failures and recovery",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Independent emergency exit",
           "result": "pending",
           "evidence": []
         }

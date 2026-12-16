@@ -196,7 +196,7 @@ See [development guide: local storage](DEVELOPMENT.md#local-storage-and-compatib
 
 ## 7. Leaving, startup and recovery
 
-Normal exit, End session and normal close use five active-task stages. Review unfinished responsibilities, solve or skip the optional puzzle, confirm 1000%, confirm 10000%, then type the statement. The final button performs the requested action directly. Cancel remains available while typing. The review shows recorded progress, remaining steps, an optional resume note and alternatives to leaving. The declaration is selected from 100 templates, stays fixed during a dialog and avoids immediate repeats; the original wording remains available:
+Normal exit, End session and normal close use five active-task stages. Review unfinished responsibilities, solve or skip the optional puzzle, confirm 1000%, confirm 10000%, then type the statement. The final button performs the requested action directly. Cancel remains available while typing. The review shows recorded progress, remaining steps, an optional resume note and alternatives to leaving. The declaration is selected from 102 templates, stays fixed during a dialog and avoids immediate repeats; the original wording remains available:
 
 > I, {name}, confirm that I have completed my task "{task}", as well as I am able, and confirm that I am ready to exit.
 
@@ -411,6 +411,18 @@ Quick settings also links directly to Typography, Session behavior and Notebook 
 
 Local session history supports sorting by newest, oldest, longest elapsed or task name; sorting and searching only affect the view. Copy selected copies the displayed session summary, and action feedback is independent of periodic refresh. Focus tools distinguishes invalid counts from an unset goal, retains overflowing checklist entry text and asks you to add or clear pending checklist text before saving a checkpoint (Cancel remains available). Notebook recovery copies can be copied as raw Markdown without restoring them; task-theme controls and notebook edit menus have action icons.
 
+
+### Write and review a notebook page
+
+Open **Notebook → Page options…**. All three tools work on the current task.
+
+- **Writing and navigation → Writing mode · centred** limits the existing editing area to 840 DIPs. **Writing mode · wide** uses the expanded space, useful with two pages. The notebook takes five shares of the workspace and the resource keeps one. **Return** restores the sidebar. Hiding the notebook also leaves writing mode. No page, dock preference or active resource is replaced by the layout toggle.
+- **Document review…** checks the active page for TODO, placeholder references such as [ref], [citation needed], [source], [cite], [TK], [?] and {{cite}}, and repeated top-level Markdown heading titles. Uncheck any category. Select a candidate and **Jump**. Examples in code can trigger literal matches. Intentional headings can repeat. Nothing is rewritten. Use the source editor for positions the formatted view cannot represent.
+- **Writing and navigation → Back / Forward** shows the destination page and source position. Use after heading, search, review and page-picker jumps. A new jump clears Forward. Changed or deleted destinations are skipped with feedback. The trail ends with the task session. Ordinary typing and caret motion create no entries.
+
+### Explore the calendar agenda
+
+Click the clock. Choose a date and agenda scope, then type task-name terms. Shared deadline dates count all readable plans before name filtering. Expand **Date navigation and agenda copies** to enter yyyy-MM-dd, jump between due dates across all tasks, pin a local day, measure days from it, check the ISO week or copy the visible list. Pin, filters and ordering last until close. Navigation does not reschedule tasks. Use the existing explicit review and planning buttons to act.
 
 ### Characters and window sizing
 
