@@ -70,6 +70,16 @@ internal static class WorkspaceDashboard
         return scroll;
     }
 
+    /// <summary>Hosts one dedicated dashboard page with a bounded, scrollable work area.</summary>
+    /// <param name="content">Existing page controls, retained for the current session.</param>
+    /// <returns>A scrollable surface that does not recreate the page on resize.</returns>
+    internal static ScrollViewer ScrollPage(FrameworkElement content)
+    {
+        content.Margin = new Thickness(16);
+        return new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+    }
+
     /// <summary>Applies the shared breakpoint to an existing two-column grid without reparenting its controls.</summary>
     internal static void ConfigureColumns(ScrollViewer scroll, Grid grid, FrameworkElement secondary)
     {

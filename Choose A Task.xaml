@@ -41,6 +41,8 @@
                         <WrapPanel Margin="0,0,0,4">
                             <Button local:WorkspaceIcons.Glyph="Edit" Content="Edit or create tasks…" Click="EditTasks_Click"
                                     Padding="8,4" Margin="0,0,6,4" ToolTip="Open the interactive task manager. No session starts."/>
+                            <Button local:WorkspaceIcons.Glyph="Tasks" Content="All tasks overview…" Click="Overview_Click"
+                                    Padding="8,4" Margin="0,0,6,4" ToolTip="Review saved goals and deadlines without starting a session."/>
                             <Button local:WorkspaceIcons.Glyph="Check" x:Name="SelectCurrentButton" Content="Select current session task" Click="SelectCurrent_Click"
                                     Visibility="Collapsed" Padding="8,4" Margin="0,0,0,4"/>
                         </WrapPanel>

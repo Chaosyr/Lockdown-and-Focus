@@ -69,7 +69,7 @@ public partial class MainWindow : Window
     /// <summary>Most recently viewed cached tools, kept only for navigation within this session.</summary>
     private readonly List<UserControl> toolRecency = new();
     /// <summary>Current task overview, separate from the configuration selector and cached tools.</summary>
-    private ScrollViewer? sessionLanding;
+    private TabControl? sessionLanding;
     /// <summary>Refreshes the live task overview without rebuilding its controls or disturbing keyboard focus.</summary>
     private Action? refreshLanding;
     /// <summary>Quiet work surface retained within the current task.</summary>
@@ -316,7 +316,11 @@ public partial class MainWindow : Window
         // The objective and its actions remain available on the dashboard itself.
         EditNextActionButton.Visibility = QuickStepButton.Visibility = UndoStepButton.Visibility = Visibility.Collapsed;
         ParkDistractionButton.Visibility = ParkThoughtButton.Visibility = QuickProgressButton.Visibility = QuickDecrementButton.Visibility = Visibility.Collapsed;
-        BreakButton.Visibility = Visibility.Collapsed;
+        if (ReferenceEquals(view, focusDesk) || sessionLanding?.SelectedIndex == 0)
+        {
+            BreakButton.Visibility = Visibility.Collapsed;
+            NextActionText.Visibility = ProgressStrip.Visibility = Visibility.Collapsed;
+        }
     }
 
     /// <summary>Formats elapsed time without wrapping hours after a day.</summary>
@@ -326,18 +330,28 @@ public partial class MainWindow : Window
         FocusHistoryTotals.FormatDuration(duration);
 
     /// <summary>Shows a voluntary starting point without automatically opening any configured resource.</summary>
-    private void ShowSessionLanding()
+    private void ShowSessionLanding() => ShowTaskHomePage(0);
+
+    /// <summary>Opens a task-home page without replacing the live session or rebuilding its controls.</summary>
+    /// <param name="page">Index of the overview, planning, resources, notes or session page.</param>
+    private void ShowTaskHomePage(int page)
     {
         if (activeTask is null)
             return;
         if (sessionLanding is not null)
         {
             ShowView(sessionLanding);
+            if (ReferenceEquals(MainContentFrame.Content, sessionLanding))
+                sessionLanding.SelectedIndex = Math.Clamp(page, 0, sessionLanding.Items.Count - 1);
             return;
         }
         var primary = new StackPanel();
         var secondary = new StackPanel();
-        var panel = WorkspaceDashboard.Section(primary, "Ready to focus", "Choose one useful next action. Planning is optional.");
+        var planningPage = new StackPanel();
+        var resourcesPage = new StackPanel();
+        var notesPage = new StackPanel();
+        var sessionPage = new StackPanel();
+        var panel = WorkspaceDashboard.Section(primary, "Ready to focus");
         var instructions = new TextBlock { Text = Personalize(activeTask.Instructions), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) };
         panel.Children.Add(instructions);
         var actions = new WrapPanel();
@@ -352,7 +366,8 @@ public partial class MainWindow : Window
         var plan = new Button { Content = "Focus tools…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         WorkspaceIcons.SetGlyph(plan, "Tasks");
         plan.Click += (_, _) => OpenFocusTools(FocusToolsPage.Progress);
-        actions.Children.Add(plan);
+        var planningActions = new WrapPanel();
+        planningActions.Children.Add(plan);
         var quickNotebook = new Button { Content = "Notebook…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         WorkspaceIcons.SetGlyph(quickNotebook, "Note");
         quickNotebook.Click += ParkThought_Click;
@@ -360,11 +375,12 @@ public partial class MainWindow : Window
         var taskThemeButton = new Button { Content = "Task theme…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         WorkspaceIcons.SetGlyph(taskThemeButton, "Appearance");
         taskThemeButton.Click += (_, _) => ShowTaskPalette();
-        actions.Children.Add(taskThemeButton);
+        var sessionActions = new WrapPanel();
+        sessionActions.Children.Add(taskThemeButton);
         var timelineButton = new Button { Content = "Session timeline…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         WorkspaceIcons.SetGlyph(timelineButton, "History");
         timelineButton.Click += (_, _) => ShowSessionTimeline();
-        actions.Children.Add(timelineButton);
+        sessionActions.Children.Add(timelineButton);
         var desk = new Button { Content = "Open focus desk", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         WorkspaceIcons.SetGlyph(desk, "Desk");
         desk.Click += FocusDesk_Click;
@@ -373,7 +389,7 @@ public partial class MainWindow : Window
 
         var nextLabel = new TextBlock { FontSize = 30, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 12) };
         panel.Children.Insert(1, nextLabel);
-        var intentionCard = WorkspaceDashboard.Section(primary, "Intention & stopping point");
+        var intentionCard = WorkspaceDashboard.Section(secondary, "Intention & stopping point");
         var intentionText = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         intentionCard.Children.Add(intentionText);
         var intentionEdit = new Button { Content = "Edit intention & done…", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left };
@@ -401,15 +417,15 @@ public partial class MainWindow : Window
         five.Click += (_, _) => AdjustQuickProgress(5);
         counts.Children.Add(minus);
         counts.Children.Add(plus);
-        counts.Children.Add(five);
+        planningActions.Children.Add(five);
         var editGoal = new Button { Content = "Edit goal…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         WorkspaceIcons.SetGlyph(editGoal, "Edit");
         editGoal.Click += (_, _) => OpenFocusTools(FocusToolsPage.Progress);
-        counts.Children.Add(editGoal);
+        planningActions.Children.Add(editGoal);
         var planSummary = new TextBlock { TextWrapping = TextWrapping.Wrap };
         checkpoint.Children.Add(planSummary);
-        WorkspacePicker.Action(counts, "Plan…", "Tasks", () => ShowStudyPlan(this));
-        WorkspacePicker.Action(counts, "Agenda…", "Calendar", ShowLocalCalendar);
+        WorkspacePicker.Action(planningActions, "Deadline & objectives…", "Tasks", () => ShowStudyPlan(this));
+        WorkspacePicker.Action(planningActions, "Agenda…", "Calendar", ShowLocalCalendar);
         checkpoint.Children.Add(counts);
 
         var checklistCard = WorkspaceDashboard.Section(primary, "Checklist");
@@ -431,7 +447,7 @@ public partial class MainWindow : Window
         editChecklist.Click += (_, _) => OpenFocusTools(FocusToolsPage.Checklist);
         checklistActions.Children.Add(complete);
         checklistActions.Children.Add(undo);
-        checklistActions.Children.Add(editChecklist);
+        planningActions.Children.Add(editChecklist);
         checklistCard.Children.Add(checklistActions);
 
         var breakCard = WorkspaceDashboard.Section(secondary, "Breaks & check-ins");
@@ -450,14 +466,18 @@ public partial class MainWindow : Window
         WorkspaceIcons.SetGlyph(parking, "Note");
         parking.Click += (_, _) => OpenFocusTools(FocusToolsPage.ParkingLot);
         support.Children.Add(breakAction);
-        support.Children.Add(breakSettings);
+        sessionActions.Children.Add(breakSettings);
         breakCard.Children.Add(support);
-        var notesCard = WorkspaceDashboard.Section(secondary, "Notebook, parking lot & resume note", "Keep work notes separate from distractions and your next-session handoff.");
+        var notesCard = WorkspaceDashboard.Section(notesPage, "Notebook & notes", "Work notes and parked distractions remain independent.");
         var notesActions = new WrapPanel();
         var capture = new Button { Content = "Notebook…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         WorkspaceIcons.SetGlyph(capture, "Note");
         capture.Click += ParkThought_Click;
         notesActions.Children.Add(capture);
+        WorkspacePicker.Action(notesActions, "Find notebook pages…", "Search", ShowNotebookPageFinder);
+        WorkspacePicker.Action(notesActions, "New page from template…", "Add", ShowNotebookTemplates);
+        WorkspacePicker.Action(notesActions, "Add notebook note…", "Note", () => CaptureThought(false));
+        WorkspacePicker.Action(notesActions, "Session scratchpad…", "Note", ShowScratchpad);
         var distraction = new Button { Content = "Park distraction…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         WorkspaceIcons.SetGlyph(distraction, "Note");
         distraction.Click += ParkDistraction_Click;
@@ -469,8 +489,18 @@ public partial class MainWindow : Window
         notesActions.Children.Add(resumeNote);
         notesCard.Children.Add(notesActions);
 
-        var refreshSessionDetails = BuildDashboardSessionDetails(secondary, true);
-        var refreshPlanning = BuildDashboardPlanning(primary);
+        WorkspaceDashboard.Section(planningPage, "Plan and review progress").Children.Add(planningActions);
+        WorkspaceDashboard.Section(sessionPage, "Session settings and history").Children.Add(sessionActions);
+        WorkspacePicker.Action(sessionActions, "Workspace layouts…", "Appearance", ShowLayoutProfiles);
+        WorkspacePicker.Action(sessionActions, "Sound & reminders…", "Volume", ShowReminderSpeech);
+        WorkspacePicker.Action(sessionActions, "Local history…", "History", () => History_Click(this, new RoutedEventArgs()));
+        var refreshSessionDetails = BuildDashboardSessionDetails(sessionPage, true);
+        var refreshPlanning = BuildDashboardPlanning(planningPage);
+        var taskNavigation = WorkspaceDashboard.Section(secondary, "Other tasks");
+        var taskActions = new WrapPanel();
+        taskNavigation.Children.Add(taskActions);
+        WorkspacePicker.Action(taskActions, "All tasks…", "Tasks", ShowAllTasksOverview);
+        WorkspacePicker.Action(taskActions, "Agenda…", "Calendar", ShowLocalCalendar);
         refreshLanding = () =>
         {
             refreshSessionDetails();
@@ -515,7 +545,7 @@ public partial class MainWindow : Window
             instructions.Text = Personalize(activeTask?.Instructions ?? "");
         };
         refreshLanding();
-        var resourceCard = WorkspaceDashboard.Section(secondary, "Task resources", "Resources are organized by assigned group. Search names, groups, targets or status; opening a result uses the original tab.");
+        var resourceCard = WorkspaceDashboard.Section(resourcesPage, "Task resources", "Search your groups and retained resources. Opening a result uses its original tab.");
         var resourceSearch = new TextBox { Margin = new Thickness(0, 0, 0, 8), Padding = new Thickness(8, 6, 8, 6) };
         System.Windows.Automation.AutomationProperties.SetName(resourceSearch, "Search task resources");
         resourceCard.Children.Add(resourceSearch);
@@ -619,6 +649,7 @@ public partial class MainWindow : Window
         });
         var manage = WorkspacePicker.Action(resourceActions, "Manage tabs…", "List", () => TabManager_Click(this, new RoutedEventArgs()));
         WorkspacePicker.Action(resourceActions, "Open URL…", "Web", () => PromptWorkspaceUrl());
+        WorkspacePicker.Action(resourceActions, "Groups & research…", "List", ShowResourceGroups);
         expandGroups = WorkspacePicker.Action(resourceActions, "Expand groups", "Add", () =>
         {
             ActiveCollapsedGroups().Clear();
@@ -760,7 +791,7 @@ public partial class MainWindow : Window
             }
             manage.IsEnabled = resourceRows.Count > 0;
             FilterResources();
-            if (IsActive && ReferenceEquals(MainContentFrame.Content, sessionLanding))
+            if (IsActive && ReferenceEquals(MainContentFrame.Content, sessionLanding) && resourceSearch.IsVisible)
             {
                 var visible = VisibleResourceControls();
                 var restore = focused is not null ? resourceRows.FirstOrDefault(row => ReferenceEquals(row.Entry.Button, focused)).Shortcut :
@@ -770,7 +801,25 @@ public partial class MainWindow : Window
             }
         };
         refreshLandingResources();
-        sessionLanding = WorkspaceDashboard.Create(primary, secondary);
+        var pages = new TabControl();
+        System.Windows.Automation.AutomationProperties.SetName(pages, "Task home pages");
+        void Page(string label, FrameworkElement content)
+        {
+            pages.Items.Add(new TabItem { Header = label, Content = content });
+            WorkspacePicker.EnableActionArrows(content);
+        }
+        Page("Overview", WorkspaceDashboard.Create(primary, secondary));
+        Page("Planning", WorkspaceDashboard.ScrollPage(planningPage));
+        Page("Research & resources", WorkspaceDashboard.ScrollPage(resourcesPage));
+        Page("Notebook & notes", WorkspaceDashboard.ScrollPage(notesPage));
+        Page("Session & settings", WorkspaceDashboard.ScrollPage(sessionPage));
+        pages.SelectedIndex = Math.Clamp(page, 0, pages.Items.Count - 1);
+        sessionLanding = pages;
+        pages.SelectionChanged += (_, args) =>
+        {
+            if (ReferenceEquals(args.Source, pages) && ReferenceEquals(MainContentFrame.Content, pages))
+                RefreshSessionIndicators();
+        };
         ShowView(sessionLanding);
     }
 
@@ -2421,6 +2470,7 @@ public partial class MainWindow : Window
         var selector = new Choose_A_Task(tasks, preferred, activeName, activeTask?.TaskName);
         selector.OnTaskConfirmed += StartSession;
         selector.OnEditTasksRequested += () => EditTasks_Click(this, new RoutedEventArgs());
+        selector.OnOverviewRequested += ShowAllTasksOverview;
         ShowView(selector);
     }
 

@@ -642,13 +642,21 @@ public partial class MainWindow
         if (MoreFocusButton is null)
             return;
         bool active = activeTask is not null;
-        bool narrow = ActualWidth / workspacePreferences.WorkspaceZoomFactor < 1450 || workspacePreferences.FooterSize >= 18;
         bool dashboard = ReferenceEquals(MainContentFrame.Content, sessionLanding) || ReferenceEquals(MainContentFrame.Content, focusDesk);
-        PreviousToolButton.Visibility = active && PreviousTool() is not null && !narrow ? Visibility.Visible : Visibility.Collapsed;
-        ParkDistractionButton.Visibility = active && workspacePreferences.ShowQuickCapture && !dashboard && !narrow ? Visibility.Visible : Visibility.Collapsed;
-        QuickDecrementButton.Visibility = active && progress.Target > 0 && !dashboard && !narrow ? Visibility.Visible : Visibility.Collapsed;
+        // Keep the direct break, notebook, progress and recovery actions. Secondary tools share the menu at every width.
+        PreviousToolButton.Visibility = Visibility.Collapsed;
+        ParkDistractionButton.Visibility = Visibility.Collapsed;
+        QuickDecrementButton.Visibility = Visibility.Collapsed;
+        CommandCenterButton.Visibility = Visibility.Collapsed;
         MoreFocusButton.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
-        CommandCenterButton.Visibility = active && !narrow ? Visibility.Visible : Visibility.Collapsed;
+        RefocusButton.Visibility = Visibility.Collapsed;
+        AudioConsoleButton.Visibility = Visibility.Collapsed;
+        ComfortButton.Visibility = active ? Visibility.Collapsed : Visibility.Visible;
+        QuickSprintButton.Visibility = Visibility.Collapsed;
+        PlanButton.Visibility = Visibility.Collapsed;
+        if (active && historyError is null) HistoryButton.Visibility = Visibility.Collapsed;
+        if (dashboard) ProgressButton.Visibility = Visibility.Collapsed;
+        else ProgressButton.Visibility = Visibility.Visible;
     }
 
     /// <summary>Exposes secondary actions and session utilities without hiding emergency exit or changing restrictions.</summary>
@@ -667,7 +675,16 @@ public partial class MainWindow
         Add("Previous tool", () => PreviousTool_Click(this, new RoutedEventArgs()), PreviousTool() is not null);
         Add("Park distraction…", () => ParkDistraction_Click(this, new RoutedEventArgs()), workspacePreferences.ShowQuickCapture);
         menu.Items.Add(new Separator());
+        Group("Task pages", "Tasks");
+        Add("Task home · overview", ShowSessionLanding);
+        Add("Planning", () => ShowTaskHomePage(1));
+        Add("Research & resources", () => ShowTaskHomePage(2));
+        Add("Notebook & notes", () => ShowTaskHomePage(3));
+        Add("Session & settings", () => ShowTaskHomePage(4));
+        Add("All tasks overview…", ShowAllTasksOverview);
         Group("Focus interval", "Clock");
+        Add("Refocus…", () => Refocus_Click(this, new RoutedEventArgs()));
+        Add(QuickSprintButton.Content?.ToString() ?? "2 min sprint", () => QuickSprint_Click(this, new RoutedEventArgs()), QuickSprintButton.IsEnabled);
         Add("Custom focus interval…", ShowCustomSprint, breaks.Started is null);
         foreach (int minutes in new[] { 5, 15, 25, 45, 60 })
         {
@@ -681,6 +698,7 @@ public partial class MainWindow
         Group("Planning and progress", "Focus");
         Add("Set next action…", () => EditNextAction_Click(this, new RoutedEventArgs()));
         Add("Edit goal…", () => OpenFocusTools(FocusToolsPage.Progress));
+        Add("Deadline & objectives…", () => ShowStudyPlan(this));
         Add("Checklist…", () => OpenFocusTools(FocusToolsPage.Checklist));
         Add("Correct progress (−1)", () => AdjustQuickProgress(-1), progress.Target > 0 && progress.Completed > 0);
         section.Items.Add(new Separator());
@@ -689,6 +707,7 @@ public partial class MainWindow
         Add("Reset & checkpoint…", ShowFocusCheckpoint);
         Group("Sound & reminders", "Volume");
         Add("Break and check-in settings…", () => OpenFocusTools(FocusToolsPage.BreaksAndHistory));
+        Add("Audio console…", () => AudioConsole_Click(this, new RoutedEventArgs()));
         Add("Soundscape mixer…", ShowAmbientMixer);
         Add("Show / hide media controls", ToggleMediaStrip);
         Add("Spoken focus reminders…", ShowReminderSpeech);
@@ -696,6 +715,7 @@ public partial class MainWindow
         Add("Parking lot…", () => OpenFocusTools(FocusToolsPage.ParkingLot));
         Add("Resume note…", () => OpenFocusTools(FocusToolsPage.ResumeNote));
         Add("Session timeline…", ShowSessionTimeline);
+        Add("Local history…", () => History_Click(this, new RoutedEventArgs()));
         Add("Session scratchpad…", ShowScratchpad);
         Group("Tabs and resources", "List");
         Add("Manage tabs…", () => ShowTabManager());
@@ -704,6 +724,7 @@ public partial class MainWindow
         Add("Resource groups…", ShowResourceGroups);
         Group("Workspace appearance", "Appearance");
         Add("Workspace layout…", ShowLayoutProfiles);
+        Add("Visual comfort…", () => Comfort_Click(this, new RoutedEventArgs()));
         Add("Task theme…", ShowTaskPalette);
         Add("Typography…", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Typography));
         Add("Notebook settings…", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Notebook));

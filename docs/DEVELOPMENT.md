@@ -880,3 +880,34 @@ IDs 250–258 add weighted remainder allocation, removal of every occurrence of 
 Persimmon linen and Moraine ink add eight separately specified appearances each (1,584 to 1,600 authored presets, 1,272 to 1,274 families). Alabaster, Frosted glass, Newsprint, Quartz, Chalkboard daylight, Cotton canvas, Titanium daylight, Pumice, Milk glass, Fogbound, Pencil sketch and Moonstone daylight each gain seven individually specified missing companions while preserving the original seed, typography and historical color aliases. Historical review increases 836 to 920, leaving 7,672 generated compatibility companions. The independent contrast calculation validates 600 foreground/surface pairs across all 100 new or revised palettes, with minimum 4.5156:1 and the expected eight appearance subdivisions. Historical formula-derived authored debt remains separate.
 
 Validation is source-only: exact curated-bank and classification data checks, independent puzzle calculations, explicit palette contrast and appearance checks, XML documentation inspection, JSON/XAML/project parsing, Git whitespace and source-tree integrity. New regression assertions are provided, not executed. No restore, compilation, CI or Windows runtime tests were run for this revision.
+
+
+## Task-home navigation, all-task overview and requirements consolidation
+
+Primary scope: five existing task-home workflows are presented as separate pages, with a focused Overview by default; existing resource, goal, notebook and session controls are retained. Secondary footer actions move into Tools & actions at all widths. All tasks reads live counters or a read-only projection of saved task counters and deadline/extra-objective plans. No manuscript cache clearing, speculative estimates or implicit task confirmation. Proposal 024 is partial; its entered estimates remain outstanding. AGENTS.md is reorganized into current operational rules, mandatory domain rules and historical checkpoint record; the original rule paragraphs are preserved verbatim. Owner-authorized branch updates must be expected-head fast-forwards and interrupted workers must reconcile before continuing.
+
+Independent executable-picker UX ledger (separate from the primary task-home work; source implementation, Windows verification pending):
+
+1. Optional case-sensitive result matching.
+2. Containing-folder-only path query.
+3. Filename-only path query (distinct from the full path).
+4. Discovery-source filtering, including dual-source matches.
+5. Descending alphabetical path sort.
+6. Containing-folder sort.
+7. Longest-path-first sort for identifying long installations.
+8. Copy all currently visible paths explicitly.
+9. Copy unique visible containing folders explicitly.
+10. Forget selected result without deleting the executable.
+11. Confirm and forget filtered-out results without touching disk.
+12. Explicit selected-file availability check without compatibility claims.
+13. Deselect result without clearing the query.
+14. Explicitly search the selected result's containing folder.
+15. Repeat the last explicitly selected folder search.
+16. Reopen folder picker at the last chosen directory, without persisting it.
+17. Browse executable from the selected result's directory.
+18. Selected result provenance and ordinal/count feedback.
+19. Keep result filters and secondary actions in separate disclosure sections.
+
+Tax checkpoint: nine optional families, IDs 259–267, 268 stable generator IDs, 252 selectable families, 28 per category. Interquartile range, alphabetical run length, indexed permutation decoding, exception override, joined rectangle perimeter, compound adjective hyphenation, ordered red-black draw, vowel and terminal clue, unblocked ship placements. Existing route length 3–60 → 3–66. Curated 29 × 40 → 29 × 42 = 1,218 unique question/answer pairs; shared five-letter words 61→63, visual/assignment/memory/color pools 44→46, contextual and instrument pools 50→52, broad definitions 144→146, classification 40 × 40→42 × 42 (1,764 unique entries), practice attackers 26→28, reflective prompts 68→70. Existing IDs and literal entries retained; source assertions updated.
+
+Theme tax: Saffron frost and Obsidian orchid, 16 individual authored appearances, 1,616 authored total, 1,276 families / 10,208 total appearances. Twelve historical families completed: Oat silk, Rice paper, Porcelain desk, Chalk and linen, Cerulean coast, Arctic morning, Rainwashed slate, Bluebell paper, Tidal pool, Aquamarine atlas, Cornflower cloud, Icelandic mist. 84 individual replacements, 1,004 cumulative reviewed companions, 7,588 outstanding. Formula-derived authored debt remains separate. All 600 new contrast comparisons met 4.5:1 (minimum 4.504189); appearance boundaries and uniqueness checked. Source inspection, independent calculations and XML/JSON checks only. Owner-run Windows compilation, regressions and runtime qualification are outstanding.

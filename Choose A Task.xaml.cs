@@ -14,6 +14,8 @@ public partial class Choose_A_Task : UserControl
     public event Action<FocusTask, string>? OnTaskConfirmed;
     /// <summary>Opens the existing interactive task editor without starting or replacing a session.</summary>
     public event Action? OnEditTasksRequested;
+    /// <summary>Requests the read-only cross-task overview.</summary>
+    public event Action? OnOverviewRequested;
     private readonly List<FocusTask> allTasks;
     private readonly string? activeTaskName;
     private bool updating;
@@ -162,6 +164,19 @@ public partial class Choose_A_Task : UserControl
 
     /// <summary>Routes the direct editor shortcut through the existing workspace task manager.</summary>
     private void EditTasks_Click(object sender, RoutedEventArgs e) => OnEditTasksRequested?.Invoke();
+
+    /// <summary>Opens the cross-task overview without confirming this selection.</summary>
+    private void Overview_Click(object sender, RoutedEventArgs e) => OnOverviewRequested?.Invoke();
+
+    /// <summary>Reviews an exact configured task while keeping the current name draft.</summary>
+    /// <param name="task">Previously reviewed configured task.</param>
+    internal void ReviewTask(FocusTask task)
+    {
+        if (!allTasks.Contains(task)) return;
+        ResetFilters();
+        TaskList.SelectedItem = task;
+        WorkspacePicker.FocusResults(TaskList);
+    }
 
     private void SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdatePreview();
     private void NameChanged(object sender, TextChangedEventArgs e) => UpdatePreview();

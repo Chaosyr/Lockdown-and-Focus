@@ -11,7 +11,8 @@ Lockdown and Focus is a voluntary commitment device: it gives you a reason to pa
 | Area | What you can do |
 | --- | --- |
 | Configuration | Create tasks in a tabbed editor, add websites and discover or browse executables, validate drafts, search local task names and preview the selected task. |
-| Task home | Review your objective, goal, checklist and notes; start an optional sprint, open the mixer or media controls, see separate elapsed durations and combine resource state, visibility and type filters. Includes focus-block completion, remaining planned time, a pace calculator, reset checkpoint, searchable Find actions and session-retained dashboard filters and collapsible resource groups. |
+| Task home | Quiet overview of the next action, resume target, intention, goal, checklist and break. Dedicated Planning, Research & resources, Notebook & notes and Session & settings pages keep advanced controls discoverable without displaying them all at once. |
+| All tasks | Review configured tasks, saved progress, checklists, next actions, objectives and deadlines without starting another session. Search, filter or open the existing agenda; review a task before confirming it. |
 | Focus desk | Work with a larger timer, optional preset or custom sprints, prominent voluntary timer reminders, milestones, and quick progress actions. |
 | Websites | Cached WebView2 tabs, dark rendering, local ad filtering, optional unpacked uBlock Origin/Lite integration, navigation, zoom, mute, page information, editable MLA 9 drafts, Markdown links and copyable page references and external-browser access. |
 | Desktop applications | Launch or select compatible windows and choose among four presentation modes. |
@@ -46,7 +47,7 @@ The notification button opens a local drawer for voluntary reminders and optiona
 1. Open Lockdown and Focus. If no task configuration exists, sample tasks are available.
 2. Choose **Edit or create tasks…** on the task selector, or **Configuration → Tasks → Edit tasks…**, to create or edit a task. Add any websites or desktop executable paths you need and save the configuration.
 3. Enter an optional display name in the fixed footer, search the task list, choose a configured task, review its instructions and icon-labeled tools (including full targets) and select **Start focus session**. On narrow layouts, use Show task preview / Show tasks to switch panes. Expand Filters and sorting only when needed.
-4. Use **Task home** to review your objective and resources, or **Focus desk** to work with a timer and progress controls. Open a configured tool from the toolbar or Task home.
+4. Use **Task home** to review your objective and resources, or **Focus desk** to work with a timer and progress controls. Open a configured tool from the toolbar or Task home → Research & resources.
 5. Record progress as you go. Quick actions save task content immediately; **Save checkpoint** applies edits made in Focus Tools.
 
 Returning to the same task during an active session preserves the session. Starting a different task opens a new session with that task's retained checkpoint. The last selected task is remembered, but a session never starts automatically on launch. During a session, **Find actions…** (Ctrl+Shift+F2 when the WPF workspace has focus) searches common terms such as browser, timer, and colors. **Configuration → Focus → Keyboard filter status…** explains the current registration and next-session preferences.
@@ -137,7 +138,7 @@ Licensed under [SML-1.0.0](https://stoatgames.icu/license-repository/licenses/sm
 
 ### Deadlines and objectives
 
-Open Plan on Task home, Focus desk or the footer to track extra counters independently of the primary checkpoint. The calendar agenda filters configured tasks by local due dates. Selecting a task opens a preview for confirmation. See the [user guide](docs/USER_GUIDE.md#3-record-work-and-take-breaks).
+Open Deadline & objectives on Task home → Planning, Plan on Focus desk or Tools & actions → Planning and progress to track extra counters independently of the primary checkpoint. The calendar agenda filters configured tasks by local due dates. Selecting a task opens a preview for confirmation. See the [user guide](docs/USER_GUIDE.md#3-record-work-and-take-breaks).
 
 ### Focus retention and optional reading
 

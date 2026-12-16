@@ -31,7 +31,12 @@ public partial class MainWindow
         bool CanStart() => breaks.Started is null && !sprint.IsRunning(session.Elapsed - breaks.TotalAt(session.Elapsed));
         void Add(string name, string category, string detail, Action invoke, Func<bool>? available = null, string aliases = "") =>
             commands.Add(new WorkspaceCommand(name, category, detail, invoke, available ?? (() => true), aliases));
-        Add("Task home", "Navigate", "Overview and resources", ShowSessionLanding, aliases: "dashboard homepage start overview");
+        Add("Task home", "Navigate", "Immediate objective and progress", ShowSessionLanding, aliases: "dashboard homepage start overview");
+        Add("All tasks overview", "Navigate", "Review saved goals, checklists and deadlines", ShowAllTasksOverview);
+        Add("Task planning page", "Navigate", "Planning and progress tools", () => ShowTaskHomePage(1));
+        Add("Research and resources page", "Navigate", "Browse retained task resources", () => ShowTaskHomePage(2));
+        Add("Notebook and notes page", "Navigate", "Notes and resume tools", () => ShowTaskHomePage(3));
+        Add("Session and settings page", "Navigate", "Timers, history and settings", () => ShowTaskHomePage(4));
         Add("Focus desk", "Navigate", "Quiet timer and progress", () => FocusDesk_Click(this, new RoutedEventArgs()));
         Add("Resume last tool", "Navigate", "Return to last resource", ResumeDashboardTool, () => DashboardResumeTarget() is not null);
         Add("Previous tool", "Navigate", "Previously viewed alternative", () => PreviousTool_Click(this, new RoutedEventArgs()), () => PreviousTool() is not null);

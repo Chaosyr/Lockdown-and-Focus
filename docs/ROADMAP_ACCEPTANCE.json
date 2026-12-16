@@ -498,7 +498,7 @@
     {
       "id": "024",
       "title": "Workload overview [P1]",
-      "status": "unassessed",
+      "status": "partial",
       "criteria": [
         {
           "requirement": "Agenda shows remaining self-reported units, due dates and entered time estimates; filters by task and date.",
@@ -511,8 +511,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "MainWindow.TaskOverview.cs; FocusCompanion.cs (LoadTaskOverview); StudyPlan.cs; MainWindow.LocalClock.cs",
+      "remaining": "Read-only cross-task counters and deadlines are implemented at source level. Entered estimates and integrated workload/date filters remain incomplete; run Windows and regression checks before acceptance."
     },
     {
       "id": "025",
@@ -2140,6 +2140,60 @@
         },
         {
           "requirement": "Keyboard access, live accessibility feedback and small-window layout are verified on Windows.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-TASKHOME-001",
+      "title": "Progressive-disclosure Task home pages and quiet footer",
+      "status": "awaiting-windows",
+      "remaining": "Source implementation present; run the navigation and discovery checks in TESTING.md. No Windows evidence or regression execution yet.",
+      "criteria": [
+        {
+          "requirement": "Overview keeps primary next action, progress, checklist, break and resume; page changes and responsive reflow preserve resource state.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "All secondary commands remain accessible by page or grouped menu; keyboard, theme and recovery behavior verified on Windows.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-ALLTASKS-001",
+      "title": "Read-only all-tasks overview",
+      "status": "awaiting-windows",
+      "remaining": "Source implementation present; run the navigation and discovery checks in TESTING.md. No Windows evidence or regression execution yet.",
+      "criteria": [
+        {
+          "requirement": "Review saved/live counters and deadlines without loading manuscript revision chains, writing state or implicitly confirming another task.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Search, filters, sorting, errors, selection, refresh and explicit review work at narrow and wide widths.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-EXECUTABLE-001",
+      "title": "Executable discovery result review",
+      "status": "awaiting-windows",
+      "remaining": "Source implementation present; run the navigation and discovery checks in TESTING.md. No Windows evidence or regression execution yet.",
+      "criteria": [
+        {
+          "requirement": "Scope and source filters, sorting, exact-path provenance and result-only removal preserve explicit executable selection and cancellation.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Clipboard actions, folder re-search, availability check and keyboard behavior do not launch programs, delete files or assert embedding compatibility.",
           "result": "pending",
           "evidence": []
         }
