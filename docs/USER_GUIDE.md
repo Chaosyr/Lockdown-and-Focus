@@ -405,7 +405,7 @@ Workspace settings show separate draft-change and operation feedback. Individual
 Every named theme now has all eight appearance variants (10,032 presets, 1,254 families). Use **All phases of current theme** or the equivalent theme-card context menu to show its exact eight companions. Existing names and favorites still resolve unchanged; generated companions inherit the original category and typography. Use Clear theme family or Clear filters to return to the full gallery. Browsing only changes the gallery projection; choosing a card previews a draft and Save applies it.
 
 
-Card puzzles, Word deduction and Minigames are separate categories, each with nineteen selectable families. The complete nine-category catalogue contains 171 selectable families. Cards use a standard deck and explicit rules (Ace low when numeric rank is used); no wagering or external services. Wordle-style feedback is G = exact, Y = misplaced, X = absent or exhausted, consuming duplicate letters only once after exact matches. Minigame puzzles are self-contained snapshots, not full game sessions. Skip, hint, solution and independent emergency exit remain available immediately. Tab Manager now filters by resource type, sorts the list independently of toolbar order, finds the current tab, inverts selection, copies names, moves a selected tab to either edge and removes grouping without closing views.
+Card puzzles, Word deduction and Minigames are separate categories, each with twenty selectable families. The complete nine-category catalogue contains 180 selectable families. Cards use a standard deck and explicit rules (Ace low when numeric rank is used); no wagering or external services. Wordle-style feedback is G = exact, Y = misplaced, X = absent or exhausted, consuming duplicate letters only once after exact matches. Minigame puzzles are self-contained snapshots, not full game sessions. Skip, hint, solution and independent emergency exit remain available immediately. Tab Manager now filters by resource type, sorts the list independently of toolbar order, finds the current tab, inverts selection, copies names, moves a selected tab to either edge and removes grouping without closing views.
 
 
 ### Inscryption puzzles and local SliderPuzzlesAPI files
@@ -434,3 +434,13 @@ Opening the Inscryption cabinet automatically checks the local icon cache and re
 ### Reviewing recorded sessions
 
 In Local focus history, expand Date, duration and page options for inclusive start-date filters, a minimum elapsed duration, a recorded-break filter and adjustable page sizes. Sort by recorded non-break time, break time or break count as well as the existing options. More history actions and the result context menu can copy the current page, matching time totals, selected task name or timing breakdown, or locate the current opted-in session (resetting filters). F5 refreshes the view and Ctrl+F focuses search. Filters and page presentation do not alter saved sessions.
+
+### Notebook templates and reading journals
+
+Open Notebook page options → New page from template, or find the same action in the command centre. Search template names and categories, select a template, review the read-only Markdown preview and enter the title for the new page. The reading comprehension journal contains fields for chapter or section, page range, summary, quotation and locator, questions, vocabulary, interpretation and next reading action; fill them in after creation. This does not record progress automatically.
+
+Use Save active page as template to explicitly snapshot the current page for reuse within its task. Name and categorize it before saving. You may delete saved templates from the picker without changing any pages created from them. Built-in templates remain available, and ordinary notebook exports do not implicitly include saved templates.
+
+### Notification review tools
+
+The notification drawer's More menu and result context menu can jump to the first/last result, open a complete read-only message, copy individual fields or visible titles/messages/senders/counts, filter an exact sender, and restrict results to messages with a body. Clear search leaves other filters intact; clear the sender independently or reset all filters. Ctrl+F focuses search. No action launches or dismisses Windows notifications.

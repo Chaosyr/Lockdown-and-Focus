@@ -14,6 +14,63 @@ internal sealed record NotebookRevision(NotebookPage Page, DateTimeOffset SavedA
     public string Label => $"{SavedAt.ToLocalTime():g} · {Page.Title} · {Page.Text.Length:N0} source units";
 }
 
+/// <summary>Reusable explicit Markdown snapshot; creating a page never edits the template or its source.</summary>
+/// <param name="Id">Stable identifier independent of notebook page identities.</param>
+/// <param name="Name">Display name used to find the template.</param>
+/// <param name="Category">User-entered or built-in classification.</param>
+/// <param name="Markdown">Exact source content, including whitespace and line endings.</param>
+internal sealed record NotebookTemplate(Guid Id, string Name, string Category, string Markdown)
+{
+    /// <summary>Checks identity and required labels without restricting document length or normalizing Markdown.</summary>
+    internal bool IsValid => Id != Guid.Empty && !string.IsNullOrWhiteSpace(Name) &&
+        !string.IsNullOrWhiteSpace(Category) && Markdown is not null;
+
+    /// <summary>Creates an independent page using the exact template source.</summary>
+    /// <param name="id">New page identifier, never a template identifier or an existing page.</param>
+    /// <param name="title">Explicitly chosen page title.</param>
+    /// <returns>A fresh notebook page, retaining every source character.</returns>
+    internal NotebookPage CreatePage(Guid id, string title)
+    {
+        if (!IsValid || id == Guid.Empty || id == Id || string.IsNullOrWhiteSpace(title))
+            throw new ArgumentException("A valid template, fresh page identity and title are required.");
+        return new NotebookPage(id, title.Trim(), Markdown);
+    }
+
+    /// <summary>Matches all search terms against the name and category, not hidden template content.</summary>
+    /// <param name="query">Whitespace-separated search terms.</param>
+    /// <returns>True when every term is found without case sensitivity.</returns>
+    internal bool Matches(string query) => (query ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+        .All(term => (Name + " " + Category).Contains(term, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Validates an entire stored catalogue before it is accepted or replaced.</summary>
+    /// <param name="templates">Candidate catalogue.</param>
+    /// <returns>True for valid records with unique IDs and case-insensitive names within each category.</returns>
+    internal static bool ValidCatalogue(NotebookTemplate[]? templates) =>
+        templates is not null && templates.All(item => item is { IsValid: true }) &&
+        templates.Select(item => item.Id).Distinct().Count() == templates.Length &&
+        templates.GroupBy(item => item.Category.Trim(), StringComparer.OrdinalIgnoreCase).All(group =>
+            group.Select(item => item.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() == group.Count());
+}
+
+/// <summary>Factory notebook templates, independent of the user's saved catalogue.</summary>
+internal static class NotebookTemplates
+{
+    /// <summary>Fixed identities allow deterministic selection and prevent accidental replacement of built-ins.</summary>
+    internal static IReadOnlyList<NotebookTemplate> BuiltIn { get; } = Array.AsReadOnly(new[]
+    {
+        new NotebookTemplate(Guid.Parse("75a4c7ad-75c0-45a3-a64e-e9b263d1e001"), "Essay plan", "Writing",
+            "# Essay plan\n\n## Research question\n\n## Thesis\n\n## Argument and evidence\n\n## Counterargument\n\n## Conclusion\n"),
+        new NotebookTemplate(Guid.Parse("75a4c7ad-75c0-45a3-a64e-e9b263d1e002"), "Research notes", "Research",
+            "# Research notes\n\n## Question\n\n## Source and locator\n\n## Quotation\n\n## Observations\n\n## Interpretation\n\n## Follow-up\n"),
+        new NotebookTemplate(Guid.Parse("75a4c7ad-75c0-45a3-a64e-e9b263d1e003"), "Reading comprehension journal", "Study",
+            "# Reading journal\n\nChapter / section: \n\nPage range: \n\n## Summary in my own words\n\n## Quotation and source locator\n\n## Questions\n\n## Vocabulary\n\n## Interpretation\n\n## Next reading action\n"),
+        new NotebookTemplate(Guid.Parse("75a4c7ad-75c0-45a3-a64e-e9b263d1e004"), "Session journal", "Reflection",
+            "# Session journal\n\n## Intention\n\n## Observations\n\n## Open questions\n\n## Next action\n"),
+        new NotebookTemplate(Guid.Parse("75a4c7ad-75c0-45a3-a64e-e9b263d1e005"), "Meeting notes", "Planning",
+            "# Meeting notes\n\n## Agenda\n\n## Discussion\n\n## Decisions\n\n## Action items\n\n## Follow-up\n")
+    });
+}
+
 /// <summary>Immutable notebook page and revision operations; no automatic history eviction.</summary>
 internal static class NotebookWorkspace
 {

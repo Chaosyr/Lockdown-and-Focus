@@ -65,6 +65,8 @@ public partial class MainWindow
         if (NotebookAvailable(MainContentFrame.Content))
             Add("Notebook sidebar", "Notes", "Show or hide work notes", () => ParkThought_Click(this, new RoutedEventArgs()));
         Add("Find notebook pages", "Notes", "Search page titles or literal Markdown content", ShowNotebookPageFinder, aliases: "find text document notes search");
+        Add("New page from template", "Notes", "Choose an exact Markdown template or reading journal", ShowNotebookTemplates, aliases: "essay study chapter research journal meeting");
+        Add("Save active page as template", "Notes", "Keep a separate reusable snapshot for this task", SaveActiveNotebookTemplate);
         Add("Add notebook note", "Notes", "Append to active page", () => CaptureThought(false));
         Add("Copy notebook Markdown", "Notes", "Copy exact active page source", CopyActiveNotebookMarkdown);
         Add("Duplicate notebook page", "Notes", "Create a separate copy of the active page", DuplicateNotebookPage);

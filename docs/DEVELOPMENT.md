@@ -575,3 +575,39 @@ Additional uncredited refinements: Escape clears an active search from the resul
 This pass improves source contracts in the history viewer and selected pure helper files, including parameters, return values, units, state ownership and failure cases. Full repository-wide formatting and documentation coverage are still outstanding; no generated boilerplate or claimed compiler-verified coverage. The existing Roslyn-based StyleAudit remains read-only. See the per-file documentation remediation record below.
 
 Reviewed helper files: FocusMilestones.cs, NotebookLayoutMath.cs, ToolbarScrollMath.cs, BrowserAppearance.cs, BrowserReadingSettings.cs, WebsiteCitation.cs, WorkspaceNotificationInbox.cs, FocusShortcutRules.cs. Added explicit parameter and return contracts to the previously underdocumented methods and positional records; documented private milestone and notification storage. Browser reading and appearance helpers also received local declaration/formatting cleanup. Shortcut-rule behavior is unchanged. These are source-level edits, not a successful StyleAudit execution.
+
+## Feature backlog implementation: first slice of Batch A (007 and 030)
+
+Source work based on the 100-proposal handoff dated 15 December 2026. Notebook page creation, duplication, revisions, and task-local checklist templates already existed; these are not counted as new features. Proposal 007 adds a searchable library of explicit task-local Markdown snapshots and five factory templates. Proposal 030 adds the reading journal template, with editable chapter/section and page-range fields in the generated document, distinct sections for quotations and personal interpretation, and no inferred completion. Optional progress associations, deadlines, multiple objectives, writing targets and checklist merge/append workflows are not included in this slice.
+
+The new notebook template catalogue is stored through FocusLocalStore in a separate versioned task-local JSON file using existing task hashing and atomic write infrastructure. It does not change the checkpoint schema, existing notebook pages, history, template source, or consent. Saved templates are explicitly named and categorized, with immutable IDs and validation; deletion requires confirmation and does not modify derived pages. Factory templates cannot be deleted. Creation copies the exact previewed source into a new notebook page ID, then uses the normal checkpoint pathway. There is no cross-task template discovery or implicit capture.
+
+This slice is admitted together with the separately scoped tax ledger below. Owner-run compile, regression and WPF validation remain outstanding.
+
+### Notebook-template batch: unrelated notification-inbox UX tax
+
+1. Clear notification search independently of source and sort.
+2. Ctrl+F in the drawer focuses and selects search.
+3. Jump to the first visible result.
+4. Jump to the last visible result.
+5. Open a selected notification in a read-only full-message report.
+6. Copy only the selected sender.
+7. Copy only the selected title.
+8. Copy the selected timestamp in round-trip ISO format.
+9. Copy visible titles.
+10. Copy visible message bodies.
+11. Copy distinct visible sender names.
+12. Copy the visible result and source-count summary.
+13. Filter by the selected exact sender.
+14. Remove the sender filter independently of search and source.
+15. Toggle a nonempty-message-body filter.
+
+Additional uncredited changes: polite count announcements, stale selection feedback clearing, accessible contextual access, and resetting transient sender/body filters when closing the interactive drawer. Windows notifications remain read-only, explicitly retrieved and not persisted. Review/copy/filter actions do not dismiss or launch notifications.
+
+### Content and palette tax
+
+IDs 187–195: Weighted mean, Alternating letter extraction, Binary ASCII decoding, Two-set union membership, Manhattan distance, Adjective degree comparison, Card rank interval count, Excluded-letter candidate deduction, and Tents adjacent-cell deduction. The nine categories have 20 selectable families each (180 total), preserving 196 stable generator IDs and one selectable Inscryption cabinet family. The 26 original curated banks each gain two distinct question/answer pairs (624→676); grammar 24→26; new adjective degrees 26. Together 28 comparable banks have 26 entries each (728 total). The shared five-letter vocabulary 45→47, symbol pool 28→30, assignment names and objects 28→30 each, memory labels and colors 28→30 each, contextual and instrument pairs 34→36 each, definition pairs 128→130, interruption characters 22→24, route domains +2 each, and prompts 52→54. Classification 24×24→26×26 (576→676), including two new categories (buildings and map projections). Practice attackers 10→12. Fixed rule constants remain unchanged.
+
+Twelve historical families receive seven manually specified companions each: Drafting blueprint, Ink & parchment, OLED neutral/cyan/amber/orchid/rose/moss, Candlelit vellum, Rainy windows, Fountain pen and Winter library. Saffron porcelain and Sea glass violet supply 16 independent new appearances. Historical companions 248→332 reviewed (8,344→8,260 remaining); named families 1,258→1,260; authored presets 1,472→1,488; total gallery 10,064→10,080. All 100 new/replacement palettes pass source-level appearance and six foreground/background contrast checks (minimum 4.5222:1); full WPF rendering and generated-catalogue initialization remain unexecuted.
+
+No compilation/runtime checks performed by this pass, per owner handoff. The independent tax is not counted toward backlog feature completion. The optional progress association in 030 and other everyday-study proposals remain separate work.

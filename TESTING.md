@@ -460,3 +460,16 @@ Run the repository's dotnet format verification and Tools/StyleAudit commands re
 - Verify all twelve second-batch historical families, the two new authored families, exact eight-way appearance coverage and historical color aliases. Cumulative reviewed companions are 248.
 - Open local history with empty, mixed, in-progress and finalized records. Test inclusive date ranges (including reversed/empty ranges), minimum duration, break filter, each added sort, page-size changes, page-specific and targeted copies, filter reset, locating the live record, F5 and Ctrl+F. Verify no record is changed by filtering or copying.
 - Run the existing compiler, regression and StyleAudit commands as appropriate. None were executed during the source-only implementation.
+
+### Feature backlog slice 007 / 030 (owner-run)
+
+- Search factory and saved templates using multiple terms and mixed case; select via keyboard, preview exact Markdown, edit the page title, and create only via the explicit action. Cancel must leave the page list and selection unchanged.
+- Save a page containing CRLF, blank lines, trailing spaces, fences and Unicode as a named template; reopen the same task and verify exact source, then create a new independent page. Confirm original page, template, bookmarks and revision history remain unchanged.
+- Reject duplicate names within the same category without modifying the stored catalogue. Delete a saved template after confirmation and verify existing derived pages persist. Built-ins cannot be removed. Another task cannot see task-local snapshots.
+- Create a reading journal with a custom page title and fill chapter/page-range fields. Confirm no progress counter or session state is implicitly modified. Inspect compact and high-contrast dialogs and the normal save/recovery path.
+
+### Notebook-template admission taxes (owner-run)
+
+- Verify all nine categories have 20 selectable families, 196 generator IDs, exactly one cabinet family share and nine added IDs. Verify 26 distinct pairs in each historical curated bank, 26 grammar and 26 adjective examples, 47 five-letter words, 30-symbol/name/object/memory/color pools, 36 contextual/instrument pairs, 130 shared definitions, 676 classification items and 12 practice attackers. Check new weighted means, union, coordinate distance, exclusions and Tents answers against independent calculations.
+- Verify 12 third-batch historical families and two new families, 8 appearances each, color identity, contrast, saved aliases and absence of automatic generated companions in the reviewed families.
+- Exercise all fifteen notification review actions documented in the developer guide with empty/filtered/mixed sources, duplicate sender names, multiline body, no selection, and canceled Windows permission. Confirm snapshots remain read-only and transient and no external application is launched or notification dismissed.
