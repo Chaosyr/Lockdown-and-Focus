@@ -137,6 +137,8 @@ Licensed under [SML-1.0.0](https://stoatgames.icu/license-repository/licenses/sm
 
 ### Focus retention and optional reading
 
-Workspace settings include a working-time intention reminder interval and an opt-in default for local Windows spoken reminders in future sessions. The browser's Read aloud menu supports page text, selection, pause/resume and stop. Speech is local and explicit; navigating away or hiding a tab cancels reading. Optional puzzles are organized into nine equally represented categories with 162 selectable families. Inscryption cabinet sliders count as one Minigames family, with retained internal variants. Puzzle skips and existing recovery remain available.
+Workspace settings include a working-time intention reminder interval and an opt-in default for local Windows spoken reminders in future sessions. The browser's Read aloud menu supports page text, selection, pause/resume and stop. Speech is local and explicit; navigating away or hiding a tab cancels reading. Optional puzzles are organized into nine equally represented categories with 171 selectable families. Inscryption cabinet sliders count as one Minigames family, with retained internal variants. Puzzle skips and existing recovery remain available.
 
 The optional cabinet automatically retrieves mapped vanilla sigil and variable-stat PNGs from https://ingoh.net/inscryption/textures/all/ into a per-user cache; it works with text labels offline and does not require manual asset export. Game artwork remains the property of its respective rights holders and is not bundled. Local override and text-only modes remain available.
+
+Recorded session history supports inclusive date and duration filters, break-based filtering and sorting, adjustable page sizes, targeted copy actions and direct navigation to the current opted-in session.

@@ -1,37 +1,61 @@
 namespace Lockdown_and_Focus;
 
 /// <summary>Local, memory-only notification entries. Windows entries are an explicitly requested read-only snapshot.</summary>
+/// <param name="Source">Displayed sender or workspace source.</param>
+/// <param name="Title">Notification heading text.</param>
+/// <param name="Body">Notification message text.</param>
+/// <param name="Time">Original notification timestamp.</param>
+/// <param name="IsWindows">True for a read-only Windows snapshot entry.</param>
 internal sealed record WorkspaceNotification(string Source, string Title, string Body, DateTimeOffset Time, bool IsWindows = false)
 {
+    /// <summary>Combined source and title for the inbox row.</summary>
     public string Heading => Source + " · " + Title;
+    /// <summary>Original message body displayed without interpretation.</summary>
     public string Detail => Body;
+    /// <summary>Timestamp displayed in the current local time zone and culture.</summary>
     public string TimeLabel => Time.ToLocalTime().ToString("g");
 }
 
 /// <summary>Retains voluntary workspace reminders in memory until explicitly cleared.</summary>
 internal sealed class WorkspaceNotificationInbox
 {
+    /// <summary>Session-owned voluntary workspace reminders.</summary>
     private readonly List<WorkspaceNotification> local = new();
+    /// <summary>Explicitly requested Windows snapshot, replaced rather than appended.</summary>
     private readonly List<WorkspaceNotification> windows = new();
+    /// <summary>Count of local reminders added since the last acknowledgement.</summary>
     internal int Unread { get; private set; }
 
+    /// <summary>Retains a new local reminder and increments the unread count.</summary>
+    /// <param name="item">Workspace reminder to append.</param>
     internal void Add(WorkspaceNotification item)
     {
         local.Add(item);
         Unread = checked(Unread + 1);
     }
 
+    /// <summary>Replaces the read-only Windows snapshot without affecting local reminders.</summary>
+    /// <param name="items">Current explicitly retrieved snapshot.</param>
     internal void SetWindows(IEnumerable<WorkspaceNotification> items)
     {
         windows.Clear();
         windows.AddRange(items);
     }
 
+    /// <summary>Returns a detached newest-first view of both in-memory sources.</summary>
+    /// <returns>Combined snapshot without changing unread state.</returns>
     internal WorkspaceNotification[] Snapshot() => local.Concat(windows).OrderByDescending(item => item.Time).ToArray();
     /// <summary>Filters the current in-memory snapshot without clearing it or modifying unread counts.</summary>
+    /// <param name="query">Whitespace-separated search terms; null or empty matches every entry.</param>
+    /// <param name="windowsOnly">Optional source restriction; true selects Windows, false selects local.</param>
+    /// <returns>Filtered snapshot with retained data and unread state unchanged.</returns>
     internal WorkspaceNotification[] Filter(string? query, bool? windowsOnly = null) => Filter(Snapshot(), query, windowsOnly);
 
     /// <summary>Filters an existing snapshot without repeatedly sorting the inbox.</summary>
+    /// <param name="snapshot">Existing snapshot to filter.</param>
+    /// <param name="query">Whitespace-separated terms matched against source, title and body.</param>
+    /// <param name="windowsOnly">Optional source restriction; null includes both sources.</param>
+    /// <returns>Detached projection containing only matching entries.</returns>
     internal static WorkspaceNotification[] Filter(IEnumerable<WorkspaceNotification> snapshot, string? query, bool? windowsOnly = null)
     {
         string[] terms = (query ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
@@ -44,6 +68,9 @@ internal sealed class WorkspaceNotificationInbox
     }
 
     /// <summary>Returns a sorted projection without changing the retained notifications.</summary>
+    /// <param name="entries">Existing filtered or complete projection.</param>
+    /// <param name="order">One for oldest first, two for source then newest, otherwise newest first.</param>
+    /// <returns>New array in the selected order.</returns>
     internal static WorkspaceNotification[] Sort(IEnumerable<WorkspaceNotification> entries, int order) => order switch
     {
         1 => entries.OrderBy(item => item.Time).ToArray(),
@@ -58,7 +85,9 @@ internal sealed class WorkspaceNotificationInbox
         Unread = 0;
     }
 
+    /// <summary>Acknowledges all local unread reminders without deleting them.</summary>
     internal void MarkRead() => Unread = 0;
+    /// <summary>Clears both session-local sources and the unread count during workspace cleanup.</summary>
     internal void Clear()
     {
         local.Clear();

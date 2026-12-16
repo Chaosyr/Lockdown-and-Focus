@@ -4,14 +4,27 @@ namespace Lockdown_and_Focus;
 internal static class NotebookLayoutMath
 {
     /// <summary>Converts a valid viewport offset to a bounded relative position.</summary>
+    /// <param name="offset">Current viewport offset in device-independent pixels.</param>
+    /// <param name="extent">Current maximum scroll offset in device-independent pixels.</param>
+    /// <returns>Clamped fraction from zero to one; zero for unavailable or nonfinite geometry.</returns>
     internal static double ScrollFraction(double offset, double extent) =>
         double.IsFinite(offset) && double.IsFinite(extent) && extent > 0 ? Math.Clamp(offset / extent, 0, 1) : 0;
 
     /// <summary>Maps a relative viewport position into a new scrollable extent.</summary>
+    /// <param name="fraction">Relative scroll position, clamped to zero through one.</param>
+    /// <param name="extent">New maximum scroll offset in device-independent pixels.</param>
+    /// <returns>Restored pixel offset, or zero for invalid geometry.</returns>
     internal static double ScrollOffset(double fraction, double extent) =>
         double.IsFinite(fraction) && double.IsFinite(extent) && extent > 0 ? Math.Clamp(fraction, 0, 1) * extent : 0;
 
     /// <summary>Preserves a visible caret; otherwise scrolls by only the distance required to reveal it.</summary>
+    /// <param name="offset">Current scroll offset.</param>
+    /// <param name="extent">Maximum legal scroll offset.</param>
+    /// <param name="top">Caret or target top in viewport coordinates.</param>
+    /// <param name="bottom">Caret or target bottom in viewport coordinates.</param>
+    /// <param name="viewportTop">Visible viewport top in the same coordinate space.</param>
+    /// <param name="viewportBottom">Visible viewport bottom in the same coordinate space.</param>
+    /// <returns>Nearest bounded offset that reveals the target; invalid target geometry preserves the bounded current offset.</returns>
     internal static double RevealOffset(double offset, double extent, double top, double bottom, double viewportTop, double viewportBottom)
     {
         if (!double.IsFinite(offset) || !double.IsFinite(extent) || extent <= 0) return 0;
@@ -23,6 +36,11 @@ internal static class NotebookLayoutMath
     }
 
     /// <summary>Checks that a nonempty correction lies wholly in one verified literal run.</summary>
+    /// <param name="runStart">Verified literal run start in UTF-16 code units.</param>
+    /// <param name="runLength">Verified literal run length.</param>
+    /// <param name="start">Requested replacement start.</param>
+    /// <param name="length">Requested nonzero replacement length.</param>
+    /// <returns>True only when the entire replacement lies within the verified run without integer-overflow ambiguity.</returns>
     internal static bool ContainsLiteralRange(int runStart, int runLength, int start, int length) =>
         runStart >= 0 && runLength >= 0 && start >= runStart && length > 0 &&
         (long)start + length <= (long)runStart + runLength;
@@ -43,6 +61,9 @@ internal static class NotebookLayoutMath
 
     /// <summary>Identifies a caret after exactly one space on an otherwise empty Markdown bullet line.</summary>
     /// <remarks>Includes a literal escaped marker and indentation; ordinary text, a bare marker and two spaces retain native caret rendering.</remarks>
+    /// <param name="source">Unmodified Markdown editor text.</param>
+    /// <param name="caret">Current UTF-16 caret offset.</param>
+    /// <returns>True for an otherwise empty bullet line with exactly one trailing space, including escaped markers and indentation.</returns>
     internal static bool NeedsMarkerCaretCue(string source, int caret)
     {
         if (caret < 2 || caret > source.Length || source[caret - 1] != ' ' ||
@@ -65,6 +86,9 @@ internal static class NotebookLayoutMath
     }
 
     /// <summary>Clamps the requested sidebar width to the current workspace bounds.</summary>
+    /// <param name="width">Requested notebook width in device-independent pixels.</param>
+    /// <param name="available">Current available workspace width.</param>
+    /// <returns>Width bounded by the current minimum and maximum.</returns>
     internal static double Clamp(double width, double available)
     {
         var bounds = Bounds(available);
@@ -81,6 +105,12 @@ internal static class NotebookLayoutMath
         Clamp(initialWidth + origin - current, available);
 
     /// <summary>Computes a mirrored drag target for the selected sidebar dock.</summary>
+    /// <param name="initialWidth">Notebook width at the start of dragging.</param>
+    /// <param name="origin">Initial pointer coordinate in the stationary workspace.</param>
+    /// <param name="current">Current pointer coordinate.</param>
+    /// <param name="available">Current available workspace width.</param>
+    /// <param name="dockLeft">Whether the notebook is docked on the left.</param>
+    /// <returns>Bounded width with the drag direction mirrored for the selected dock.</returns>
     internal static double DragWidth(double initialWidth, double origin, double current, double available, bool dockLeft) =>
         DragWidth(initialWidth, dockLeft ? current : origin, dockLeft ? origin : current, available);
 }

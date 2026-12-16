@@ -59,6 +59,8 @@ internal sealed class FocusExitPrompts
         "I have considered a practical place to resume my task \"{1}\". I choose to {2}.",
         "I can leave a clear next action for my task \"{1}\". Having considered that option, I choose to {2}.",
         "I have considered whether my current plan for my task \"{1}\" still suits my needs. I choose to {2}.",
+        "I have considered a useful next step for my task \"{1}\". I choose to {2}.",
+        "I have considered whether my current task \"{1}\" needs a change of approach. I choose to {2}.",
     };
 
     /// <summary>Shuffled indices remaining in the current cycle.</summary>
@@ -147,14 +149,15 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
         "Rank succession", "Wordle feedback deduction", "Suit tally", "Wordle duplicate scoring", "Highest rank", "Wordle missing guess", "Color majority", "Wordle green position", "Pair completion", "Codebreaker feedback", "Straight gap", "Mini Sudoku", "Flush completion", "Lights out toggle", "Rank frequency", "Nim last token", "Trick winner", "Sliding tile move", "Card memory removal", "Tic-tac-toe winning square", "Deck complement", "Connect-four drop", "Suit rotation", "Minesweeper count", "Card exchange", "Memory matching pairs", "Hand comparison", "Mastermind exact matches", "Card grid intersection", "Mini maze direction", "Card stack reversal", "2048 merge",
         "Cabinet sliders", "Direct damage", "Airborne bypass", "Mighty Leap interception", "Bifurcated lanes", "Ant colony power", "Sharp Quills retaliation", "Loose Tail positioning", "Sacrifice cost", "Bone accounting", "Energy recharge", "Gem requirement", "Hand draw accounting", "Scale difference", "Conduit interval", "Deck copy count",
         "Modular addition", "Middle-letter swap", "Rotated alphabet coordinates", "Exclusion seating", "Grid quarter-turn inverse", "Contextual definition recall", "Card rank distance", "Wordle repeated-letter audit", "Armored strike sequence",
-        "Fraction of a quantity", "Vowel-only reversal", "Hex alphabet indices", "Disjoint set cardinality", "Half-turn grid mapping", "Instrument terminology", "Suit complement count", "Exact feedback count", "Misplaced feedback count", "Absent feedback count", "First exact position", "Last exact position", "Exact-position mask", "Remaining guess letters", "Remaining answer letters", "Maximum matched multiplicity", "Two-guess exact intersection", "Two-guess exact union", "Feedback consistency", "Candidate filtering by two rows", "Domino end matching", "Othello line capture", "Tower of Hanoi minimum moves", "Peg solitaire jump", "Dots and boxes completion"
+        "Fraction of a quantity", "Vowel-only reversal", "Hex alphabet indices", "Disjoint set cardinality", "Half-turn grid mapping", "Instrument terminology", "Suit complement count", "Exact feedback count", "Misplaced feedback count", "Absent feedback count", "First exact position", "Last exact position", "Exact-position mask", "Remaining guess letters", "Remaining answer letters", "Maximum matched multiplicity", "Two-guess exact intersection", "Two-guess exact union", "Feedback consistency", "Candidate filtering by two rows", "Domino end matching", "Othello line capture", "Tower of Hanoi minimum moves", "Peg solitaire jump", "Dots and boxes completion",
+        "Median of an odd sample", "Two-word initial exchange", "Run-length message decoding", "Shared availability interval", "Knight legal destination", "Part of speech in context", "Blackjack soft ace valuation", "Hangman candidate inference", "Sokoban single-box push"
     });
 
     /// <summary>Original family count before the recurring two-family tax.</summary>
     internal const int TaxBaseline = 35;
 
     /// <summary>Recorded batch boundaries after the owner introduced the additive balance tax.</summary>
-    internal static IReadOnlyList<int> BalanceTaxBatchEnds { get; } = Array.AsReadOnly(new[] { 49, 53, 57, 90, 96, 128, 144, 153, 178 });
+    internal static IReadOnlyList<int> BalanceTaxBatchEnds { get; } = Array.AsReadOnly(new[] { 49, 53, 57, 90, 96, 128, 144, 153, 178, 187 });
 
     /// <summary>Historical variant count before the slider-family and word-deduction migration.</summary>
     internal const int TaxMigrationBaseline = 153;
@@ -199,7 +202,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
     /// <summary>Current group by stable variant ID, preserving historical checkpoint membership separately.</summary>
     internal static IReadOnlyList<string> FamilyGroups { get; } = Array.AsReadOnly(HistoricalFamilyGroups.Select((group, index) =>
         group == "Inscryption" ? "Minigames" : group == "Wordle & minigames" ? (Families[index].StartsWith("Wordle", StringComparison.Ordinal) ? "Word deduction" : "Minigames") : group)
-        .Concat(new[] { "Numerical", "Wordplay", "Ciphers", "Deduction & comprehension", "Patterns & spatial", "Vocabulary", "Card puzzles", "Word deduction", "Word deduction", "Word deduction", "Word deduction", "Word deduction", "Word deduction", "Word deduction", "Word deduction", "Word deduction", "Word deduction", "Word deduction", "Word deduction", "Word deduction", "Minigames", "Minigames", "Minigames", "Minigames", "Minigames" }).ToArray());
+        .Concat(new[] { "Numerical", "Wordplay", "Ciphers", "Deduction & comprehension", "Patterns & spatial", "Vocabulary", "Card puzzles", "Word deduction", "Word deduction", "Word deduction", "Word deduction", "Word deduction", "Word deduction", "Word deduction", "Word deduction", "Word deduction", "Word deduction", "Word deduction", "Word deduction", "Word deduction", "Minigames", "Minigames", "Minigames", "Minigames", "Minigames", "Numerical", "Wordplay", "Ciphers", "Deduction & comprehension", "Patterns & spatial", "Vocabulary", "Card puzzles", "Word deduction", "Minigames" }).ToArray());
 
     /// <summary>Whether a stable variant ID belongs to the single Inscryption slider family, including legacy combat-rule snapshots.</summary>
     /// <param name="id">Stable generator ID.</param>
@@ -286,6 +289,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
     /// <returns>The generated question without catalogue metadata.</returns>
     private static FocusExitPuzzleSpec GenerateCore(Random random, int family)
     {
+        if (family >= 178)
+            return GenerateEqualizedBatch(random, family);
         if (family >= TaxMigrationBaseline)
             return GenerateMigrationPuzzle(random, family);
         if (family is >= 144 and < 153)
@@ -375,11 +380,23 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
         }
     }
 
+    /// <summary>Shared five-letter vocabulary for word manipulation and deduction; every historical entry is retained.</summary>
+    private static readonly string[] FiveLetterWords = { "CRANE", "SLATE", "PLANT", "SHORE", "BRICK", "MANGO", "CLOUD", "FROST", "BERRY", "APPLE", "SHEEP", "LEVEL", "LEMON", "PEACH", "GRAPE", "STONE", "TRACE", "FRAME", "FLAME", "CHAIR", "WATER", "EARTH", "SPOON", "BLOOM", "GREEN", "SWEET", "WHEAT", "THORN", "SPICE", "ROAST", "ROBIN", "TIGER", "CEDAR", "PLUME", "FLINT", "CRESS", "BIRCH", "CLOVE", "CROWN", "QUILL", "AMBER", "TWINE", "IVORY", "FABLE", "QUEST" };
+
+    /// <summary>Shared visual-symbol vocabulary. Generators that shuffle must use an independent copy.</summary>
+    private static readonly string[] VisualSymbols = { "▲", "●", "■", "◆", "★", "○", "□", "◇", "△", "☆", "◉", "⬟", "⬢", "⬡", "✦", "✧", "✚", "✿", "✪", "✸", "✜", "✵", "☀", "☾", "✶", "☁", "☂", "☘" };
+
+    /// <summary>Number of distinct five-letter vocabulary entries available to every compatible generator.</summary>
+    internal static int FiveLetterPoolCount => FiveLetterWords.Length;
+
+    /// <summary>Number of distinct visual symbols available to every compatible generator.</summary>
+    internal static int VisualSymbolPoolCount => VisualSymbols.Length;
+
     /// <summary>Builds language, deduction and symbol puzzles without requiring numerical answers.</summary>
     private static FocusExitPuzzleSpec GenerateNonNumeric(Random random, int family)
     {
-        string[] words = { "LANTERN", "ORCHID", "CASTLE", "COMPASS", "BISCUIT", "JOURNAL", "VELVET", "FALCON", "ANCHOR", "PENCIL", "MARBLE", "THUNDER", "TELESCOPE", "SEAHORSE", "QUARTZ", "MONARCH", "PARCHMENT", "HARMONICA", "WATERFALL", "SUNDIAL", "BLUEBERRY", "PELICAN", "CROCHET", "MOSAIC", "OBSIDIAN", "FIREFLY", "GARGOYLE", "RAINBOW", "SAPPHIRE", "TURTLE", "CELLO", "WHISPER", "PENDULUM", "MAGNOLIA", "CAROUSEL", "TAPESTRY", "FOSSIL", "PENGUIN", "CINNAMON", "VOLCANO", "STARDUST", "KEYBOARD", "DRAGONFLY", "HOURGLASS", "WALRUS", "LAVENDER", "SNOWFLAKE", "WILLOW", "CHAMELEON", "AMETHYST", "OCTOPUS", "HONEYCOMB", "DRIFTWOOD", "MUSHROOM", "ORIGAMI", "MEADOW", "PEPPERMINT", "SANDSTONE", "LIGHTHOUSE", "WISTERIA", "ACORN", "BANYAN", "CARNATION", "DOLPHIN", "ECLIPSE", "FJORD", "GLACIER", "HEDGEHOG", "JASMINE", "KETTLE", "LAGOON", "NUTMEG", "OLIVE", "PAPYRUS", "QUILL", "ROSEMARY", "SATURN", "THIMBLE", "URCHIN", "VIOLIN", "WREN", "YARROW", "ZEBRA", "BAMBOO", "CORAL", "DIAMOND", "FERN", "GOBLET", "HIBISCUS", "ICICLE", "JIGSAW", "KOALA", "LUTE", "MARMOT", "NARWHAL", "OYSTER", "CORMORANT", "XYLOPHONE", "TAMARIND", "BASALT", "ARMADILLO", "NAUTILUS", "LIMESTONE", "MARIGOLD", "PENDANT", "CENTAUR", "PAPRIKA", "ABACUS", "SAXOPHONE", "BISON", "OCTAHEDRON", "MANGROVE", "TURQUOISE", "TULIP", "SUNDOWNER", "SEXTANT", "DAMSELFLY", "PERISCOPE", "IGUANA", "TERRARIUM", "CICADA", "LODESTONE", "TESSERACT", "CATKIN", "ASTROLABE", "KINGFISHER" };
-        string[] clues = { "a portable light", "a flowering plant", "a fortified building", "a navigation instrument", "a baked snack", "a book for personal notes", "a soft fabric", "a bird of prey", "holds a ship in place", "a writing instrument", "a polished stone or small glass ball", "sound heard during a storm", "an instrument for viewing distant objects", "a marine fish with a horse-shaped head", "a common crystalline mineral", "a sovereign or a butterfly", "a traditional writing material", "a small free-reed mouth instrument", "water flowing over a steep drop", "a timepiece using a shadow", "a small blue edible berry", "a bird with a large throat pouch", "making fabric with a hooked needle", "a picture made from small pieces", "dark volcanic glass", "an insect that produces light", "a carved architectural water spout", "a coloured arc in the sky", "a precious variety of corundum", "a reptile with a shell", "a large bowed string instrument", "very quiet speech", "a suspended swinging weight", "a tree with large flowers", "a rotating amusement ride", "a woven wall hanging", "preserved remains of ancient life", "a flightless aquatic bird", "a fragrant spice from bark", "a mountain that can erupt", "dust from stars", "a device with keys for typing", "an insect with two pairs of long wings", "a sand-filled timekeeper", "a marine mammal with tusks", "a fragrant purple flowering herb", "a single snow crystal", "a tree often associated with drooping branches", "a lizard known for changing colour", "a purple variety of quartz", "a marine animal with eight arms", "a wax structure made by bees", "wood washed ashore", "the fruiting body of a fungus", "the art of paper folding", "a grassy field", "a mint with a strong cool flavour", "a rock formed from sand grains", "a tower guiding ships with light", "a climbing plant with hanging flower clusters", "the nut of an oak", "a fig tree with aerial roots", "a fragrant flowering plant", "a marine mammal with a streamlined body", "one celestial body blocking light from another", "a long narrow inlet with steep sides", "a slowly moving mass of ice", "a small spiny mammal", "a plant with fragrant flowers", "a vessel for boiling water", "a shallow body of water separated from the sea", "a spice made from a seed", "a small fruit often pressed for oil", "an ancient writing material made from a reed", "a feather used as a pen", "an aromatic evergreen culinary herb", "a planet famous for its prominent rings", "a protective cap worn on a finger while sewing", "a spiny marine invertebrate", "a small bowed four-string instrument", "a small songbird", "a flowering herb with flat clusters of small blooms", "a striped African equid", "a tall woody grass", "a marine colonial animal that often forms reefs", "a crystalline form of carbon", "a plant with fronds and spores", "a drinking vessel with a stem", "a flowering plant with large trumpet-shaped blooms", "a hanging spike of frozen water", "a puzzle of interlocking pieces", "an Australian tree-dwelling marsupial", "a plucked string instrument with a rounded back", "a large ground squirrel", "an Arctic whale with a long tusk", "a bivalve mollusc often associated with pearls", "a long-necked diving seabird", "a percussion instrument with wooden bars", "a tropical fruit with sour pulp", "a dark fine-grained volcanic rock", "a mammal with protective armour", "a marine mollusc with a spiral chambered shell", "a sedimentary rock rich in calcium carbonate", "a flowering plant with orange or yellow blooms", "an ornament hanging from a necklace", "a mythical half-human half-horse creature", "a spice made from dried ground peppers", "a counting frame with sliding beads", "a single-reed instrument usually made of brass", "a large shaggy bovine", "a polyhedron with eight faces", "a salt-tolerant coastal tree", "a blue-green mineral", "a spring flower with a cup-shaped bloom", "a drink taken around sunset", "an instrument for measuring angles at sea", "a slender insect related to dragonflies that usually folds its wings at rest", "an instrument for seeing over obstacles", "a large tropical lizard with a prominent dewlap", "a glass enclosure for growing plants", "an insect known for its loud summer calls", "a naturally magnetized mineral", "a four-dimensional analogue of a cube", "a hanging cluster of small flowers", "a historical instrument for measuring the positions of celestial bodies", "a bird often found near water that dives for fish" };
+        string[] words = { "LANTERN", "ORCHID", "CASTLE", "COMPASS", "BISCUIT", "JOURNAL", "VELVET", "FALCON", "ANCHOR", "PENCIL", "MARBLE", "THUNDER", "TELESCOPE", "SEAHORSE", "QUARTZ", "MONARCH", "PARCHMENT", "HARMONICA", "WATERFALL", "SUNDIAL", "BLUEBERRY", "PELICAN", "CROCHET", "MOSAIC", "OBSIDIAN", "FIREFLY", "GARGOYLE", "RAINBOW", "SAPPHIRE", "TURTLE", "CELLO", "WHISPER", "PENDULUM", "MAGNOLIA", "CAROUSEL", "TAPESTRY", "FOSSIL", "PENGUIN", "CINNAMON", "VOLCANO", "STARDUST", "KEYBOARD", "DRAGONFLY", "HOURGLASS", "WALRUS", "LAVENDER", "SNOWFLAKE", "WILLOW", "CHAMELEON", "AMETHYST", "OCTOPUS", "HONEYCOMB", "DRIFTWOOD", "MUSHROOM", "ORIGAMI", "MEADOW", "PEPPERMINT", "SANDSTONE", "LIGHTHOUSE", "WISTERIA", "ACORN", "BANYAN", "CARNATION", "DOLPHIN", "ECLIPSE", "FJORD", "GLACIER", "HEDGEHOG", "JASMINE", "KETTLE", "LAGOON", "NUTMEG", "OLIVE", "PAPYRUS", "QUILL", "ROSEMARY", "SATURN", "THIMBLE", "URCHIN", "VIOLIN", "WREN", "YARROW", "ZEBRA", "BAMBOO", "CORAL", "DIAMOND", "FERN", "GOBLET", "HIBISCUS", "ICICLE", "JIGSAW", "KOALA", "LUTE", "MARMOT", "NARWHAL", "OYSTER", "CORMORANT", "XYLOPHONE", "TAMARIND", "BASALT", "ARMADILLO", "NAUTILUS", "LIMESTONE", "MARIGOLD", "PENDANT", "CENTAUR", "PAPRIKA", "ABACUS", "SAXOPHONE", "BISON", "OCTAHEDRON", "MANGROVE", "TURQUOISE", "TULIP", "SUNDOWNER", "SEXTANT", "DAMSELFLY", "PERISCOPE", "IGUANA", "TERRARIUM", "CICADA", "LODESTONE", "TESSERACT", "CATKIN", "ASTROLABE", "KINGFISHER", "KALEIDOSCOPE", "BAROMETER" };
+        string[] clues = { "a portable light", "a flowering plant", "a fortified building", "a navigation instrument", "a baked snack", "a book for personal notes", "a soft fabric", "a bird of prey", "holds a ship in place", "a writing instrument", "a polished stone or small glass ball", "sound heard during a storm", "an instrument for viewing distant objects", "a marine fish with a horse-shaped head", "a common crystalline mineral", "a sovereign or a butterfly", "a traditional writing material", "a small free-reed mouth instrument", "water flowing over a steep drop", "a timepiece using a shadow", "a small blue edible berry", "a bird with a large throat pouch", "making fabric with a hooked needle", "a picture made from small pieces", "dark volcanic glass", "an insect that produces light", "a carved architectural water spout", "a coloured arc in the sky", "a precious variety of corundum", "a reptile with a shell", "a large bowed string instrument", "very quiet speech", "a suspended swinging weight", "a tree with large flowers", "a rotating amusement ride", "a woven wall hanging", "preserved remains of ancient life", "a flightless aquatic bird", "a fragrant spice from bark", "a mountain that can erupt", "dust from stars", "a device with keys for typing", "an insect with two pairs of long wings", "a sand-filled timekeeper", "a marine mammal with tusks", "a fragrant purple flowering herb", "a single snow crystal", "a tree often associated with drooping branches", "a lizard known for changing colour", "a purple variety of quartz", "a marine animal with eight arms", "a wax structure made by bees", "wood washed ashore", "the fruiting body of a fungus", "the art of paper folding", "a grassy field", "a mint with a strong cool flavour", "a rock formed from sand grains", "a tower guiding ships with light", "a climbing plant with hanging flower clusters", "the nut of an oak", "a fig tree with aerial roots", "a fragrant flowering plant", "a marine mammal with a streamlined body", "one celestial body blocking light from another", "a long narrow inlet with steep sides", "a slowly moving mass of ice", "a small spiny mammal", "a plant with fragrant flowers", "a vessel for boiling water", "a shallow body of water separated from the sea", "a spice made from a seed", "a small fruit often pressed for oil", "an ancient writing material made from a reed", "a feather used as a pen", "an aromatic evergreen culinary herb", "a planet famous for its prominent rings", "a protective cap worn on a finger while sewing", "a spiny marine invertebrate", "a small bowed four-string instrument", "a small songbird", "a flowering herb with flat clusters of small blooms", "a striped African equid", "a tall woody grass", "a marine colonial animal that often forms reefs", "a crystalline form of carbon", "a plant with fronds and spores", "a drinking vessel with a stem", "a flowering plant with large trumpet-shaped blooms", "a hanging spike of frozen water", "a puzzle of interlocking pieces", "an Australian tree-dwelling marsupial", "a plucked string instrument with a rounded back", "a large ground squirrel", "an Arctic whale with a long tusk", "a bivalve mollusc often associated with pearls", "a long-necked diving seabird", "a percussion instrument with wooden bars", "a tropical fruit with sour pulp", "a dark fine-grained volcanic rock", "a mammal with protective armour", "a marine mollusc with a spiral chambered shell", "a sedimentary rock rich in calcium carbonate", "a flowering plant with orange or yellow blooms", "an ornament hanging from a necklace", "a mythical half-human half-horse creature", "a spice made from dried ground peppers", "a counting frame with sliding beads", "a single-reed instrument usually made of brass", "a large shaggy bovine", "a polyhedron with eight faces", "a salt-tolerant coastal tree", "a blue-green mineral", "a spring flower with a cup-shaped bloom", "a drink taken around sunset", "an instrument for measuring angles at sea", "a slender insect related to dragonflies that usually folds its wings at rest", "an instrument for seeing over obstacles", "a large tropical lizard with a prominent dewlap", "a glass enclosure for growing plants", "an insect known for its loud summer calls", "a naturally magnetized mineral", "a four-dimensional analogue of a cube", "a hanging cluster of small flowers", "a historical instrument for measuring the positions of celestial bodies", "a bird often found near water that dives for fish", "an optical tube producing shifting symmetrical patterns", "an instrument that measures atmospheric pressure" };
         if (family is >= 57 and < 90)
             return GenerateEqualization(random, family, words);
         if (family is >= 90 and < 96)
@@ -430,6 +447,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("Read the first letter of each word: Blue Rivers Invite Gentle Hikers Tonight.", "BRIGHT", "Consider the clue carefully.", "Answer: BRIGHT."),
                     new("Read the first letter of each word: Amber Reeds Catch Hail.", "ARCH", "Think about the stated relationship.", "The initials are A R C H."),
                     new("Read the first letter of each word: Gentle Owls Listen Deeply.", "GOLD", "Think about the stated relationship.", "The initials are G O L D."),
+                    new("Read the first letter of each word: Quiet Underwater Explorers Examine Nests.", "QUEEN", "Use the stated clue.", "Q U E E N."),
+                    new("Read the first letter of each word: Wild Ibises Nest Gracefully.", "WING", "Use the stated clue.", "W I N G."),
                 });
             case 19:
                 return Pick(random, new FocusExitPuzzleSpec[]
@@ -456,6 +475,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("Find the animal hidden across words in 'the browN EW Travel bag'. Ignore spaces and case.", "NEWT", "Consider the clue carefully.", "Answer: NEWT."),
                     new("Find the animal hidden across words in 'a musiC OWner'. Ignore spaces and case.", "COW", "Think about the stated relationship.", "musiC OWner contains COW."),
                     new("Find the animal hidden across words in 'a graSS WANderer'. Ignore spaces and case.", "SWAN", "Think about the stated relationship.", "grasS WANderer contains SWAN."),
+                    new("Find the animal hidden across words in 'a firM INK line'. Ignore spaces and case.", "MINK", "Use the stated clue.", "M INK spans words."),
+                    new("Find the animal hidden across words in 'a sliM OLEander'. Ignore spaces and case.", "MOLE", "Use the stated clue.", "M OLE spans words."),
                 });
             case 20:
                 return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
@@ -482,6 +503,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("Continue: ○ ◆ ◆ ○ ◆ ◆ ○ ?", "◆", "Consider the clue carefully.", "Answer: ◆.") { Choices = new[] { "◆", "○", "△", "★" } },
                     new("Continue: ✦ ○ □ ✦ ○ □ ✦ ○ ?", "□", "Think about the stated relationship.", "Repeat the three-symbol block.") { Choices = new[] { "□", "○", "✦", "◆" } },
                     new("Continue: B B D C B B D C B B D ?", "C", "Think about the stated relationship.", "Repeat B B D C.") { Choices = new[] { "C", "D", "B", "A" } },
+                    new("Continue: ☀ ☾ ☾ ★ ☀ ☾ ☾ ★ ☀ ☾ ?", "☾", "Use the stated clue.", "Repeat the four-symbol block.") { Choices = new[] { "☾", "☀", "★", "◆" } },
+                    new("Continue: P Q R S P Q R S P Q R ?", "S", "Use the stated clue.", "Repeat P Q R S.") { Choices = new[] { "S", "P", "Q", "R" } },
                 }));
             case 21:
                 return Pick(random, new FocusExitPuzzleSpec[]
@@ -508,6 +531,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("I have keys and pedals but no lock. What am I?", "piano", "Consider the clue carefully.", "Answer: piano.") { Alternatives = new[] { "a piano", "the piano" } },
                     new("I have two hands and a face, but no fingers or eyes. I can tell the hour. What am I?", "clock", "Think about the stated relationship.", "A clock can have hands and a face.") { Alternatives = new[] { "a clock", "the clock" } },
                     new("I have a spine and pages but no bones or skin. What am I?", "book", "Think about the stated relationship.", "A book has a spine and pages.") { Alternatives = new[] { "a book", "the book" } },
+                    new("I have a mouth and a bed, yet I flow instead of speaking or sleeping. What am I?", "river", "Use the stated clue.", "A river has a mouth and bed.") { Alternatives = new[] { "a river", "the river" } },
+                    new("I have teeth and a blade, but I cut wood instead of chewing food. What am I?", "saw", "Use the stated clue.", "A saw has a toothed blade.") { Alternatives = new[] { "a saw", "the saw" } },
                 });
             case 22:
                 return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
@@ -534,6 +559,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("Which word is closest in meaning to 'nimble'?", "agile", "Consider the clue carefully.", "Answer: agile.") { Choices = new[] { "agile", "heavy", "late", "dull" } },
                     new("Which word best matches 'assiduous'?", "diligent", "Think about the stated relationship.", "Assiduous means diligent and persistent.") { Choices = new[] { "diligent", "careless", "sleepy", "fragile" } },
                     new("Which word best matches 'laconic'?", "terse", "Think about the stated relationship.", "Laconic means using few words.") { Choices = new[] { "terse", "verbose", "noisy", "generous" } },
+                    new("Which word is closest in meaning to 'benevolent'?", "kind", "Use the stated clue.", "Benevolent means well-meaning or kind.") { Choices = new[] { "kind", "cruel", "weary", "rigid" } },
+                    new("Which word is closest in meaning to 'impartial'?", "unbiased", "Use the stated clue.", "Impartial means not favoring one side.") { Choices = new[] { "unbiased", "hostile", "careless", "fragile" } },
                 }));
             case 23:
                 return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
@@ -561,6 +588,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("A room may be occupied or ___. Which word contrasts with occupied?", "vacant", "Consider the meaning.", "Answer: vacant.") { Choices = new[] { "vacant", "crowded", "busy", "filled" } },
                     new("Which contrasts with 'parsimonious' in spending?", "generous", "Think about the stated relationship.", "Parsimonious means excessively unwilling to spend.") { Choices = new[] { "generous", "stingy", "frugal", "miserly" } },
                     new("Which is the opposite of 'dormant' in a volcano?", "active", "Think about the stated relationship.", "Dormant contrasts with active.") { Choices = new[] { "active", "sleeping", "inactive", "latent" } },
+                    new("Which is the opposite of 'concave'?", "convex", "Use the stated clue.", "Concave curves inward; convex outward.") { Choices = new[] { "convex", "hollow", "sunken", "recessed" } },
+                    new("Which is the opposite of 'explicit'?", "implicit", "Use the stated clue.", "Implicit means implied rather than directly stated.") { Choices = new[] { "implicit", "direct", "plain", "express" } },
                 }));
             case 24:
                 return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
@@ -587,6 +616,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("A baker is to an oven as a potter is to what?", "kiln", "Consider the clue carefully.", "Answer: kiln.") { Choices = new[] { "kiln", "freezer", "sink", "loom" } },
                     new("A tailor is to a needle as a painter is to what?", "brush", "Think about the stated relationship.", "Both are craft tools.") { Choices = new[] { "brush", "spade", "whistle", "ruler" } },
                     new("An odometer is to distance as a tachometer is to what?", "rotation speed", "Think about the stated relationship.", "A tachometer measures rotation speed.") { Choices = new[] { "rotation speed", "mass", "humidity", "pressure" } },
+                    new("A cartographer is to maps as a choreographer is to what?", "dance", "Use the stated clue.", "A choreographer plans dance movements.") { Choices = new[] { "dance", "clocks", "glass", "maps" } },
+                    new("A loom is to woven fabric as a kiln is to fired what?", "pottery", "Use the stated clue.", "A kiln fires ceramic pottery.") { Choices = new[] { "pottery", "paper", "wool", "water" } },
                 }));
             case 25:
                 return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
@@ -613,6 +644,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("Which item is not a planet?", "oak", "Consider the clue carefully.", "Answer: oak.") { Choices = new[] { "oak", "Mars", "Venus", "Neptune" } },
                     new("Which item is not a percussion instrument?", "clarinet", "Think about the stated relationship.", "A clarinet is a woodwind.") { Choices = new[] { "clarinet", "drum", "triangle", "xylophone" } },
                     new("Which item is not a metal element?", "neon", "Think about the stated relationship.", "Neon is a noble gas.") { Choices = new[] { "neon", "iron", "copper", "silver" } },
+                    new("Which item is not a type of cloud?", "granite", "Use the stated clue.", "Granite is rock.") { Choices = new[] { "granite", "cirrus", "stratus", "cumulus" } },
+                    new("Which item is not a punctuation mark?", "violin", "Use the stated clue.", "A violin is an instrument.") { Choices = new[] { "violin", "comma", "colon", "semicolon" } },
                 }));
             case 26:
                 return Pick(random, new FocusExitPuzzleSpec[]
@@ -639,6 +672,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("Complete FOOT + ___ = a path for walking.", "path", "Consider the clue carefully.", "Answer: path."),
                     new("Complete HONEY + ___ = a wax structure made by bees.", "comb", "Think about the stated relationship.", "Honeycomb is the compound word."),
                     new("Complete SHELL + ___ = an aquatic animal such as a clam.", "fish", "Think about the stated relationship.", "Shellfish is the compound word."),
+                    new("Complete FOOT + ___ = a print left by a foot.", "print", "Use the stated clue.", "Footprint is the compound word."),
+                    new("Complete FIRE + ___ = a building for firefighters.", "house", "Use the stated clue.", "Firehouse is the compound word."),
                 });
             case 27:
                 return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
@@ -665,6 +700,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("Change one letter at a time: BEAT → ? → BOOT. The middle word means a vessel that floats.", "BOAT", "Consider the clue carefully.", "Answer: BOAT.") { Choices = new[] { "BOAT", "BEAT", "BOOT", "BOLT" } },
                     new("Change one letter at a time: DUST → ? → JUST. The middle word means a strong flow of air.", "GUST", "Think about the stated relationship.", "DUST → GUST → JUST changes one letter each time.") { Choices = new[] { "GUST", "DUST", "JUST", "BUST" } },
                     new("Change one letter at a time: HEAT → ? → MEAL. The middle word means food eaten from animals.", "MEAT", "Think about the stated relationship.", "HEAT → MEAT → MEAL changes one letter each time.") { Choices = new[] { "MEAT", "HEAT", "MEAL", "SEAT" } },
+                    new("Change one letter at a time: SAND → ? → LAND. The middle word means a musical group.", "BAND", "Use the stated clue.", "SAND → BAND → LAND.") { Choices = new[] { "BAND", "SAND", "LAND", "HAND" } },
+                    new("Change one letter at a time: COAT → ? → GOAL. The middle word means a horned animal.", "GOAT", "Use the stated clue.", "COAT → GOAT → GOAL.") { Choices = new[] { "GOAT", "COAT", "GOAL", "BOAT" } },
                 }));
             case 28:
                 return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
@@ -691,6 +728,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("Choose the correctly spelled word.", "subterranean", "Consider the clue carefully.", "Answer: subterranean.") { Choices = new[] { "subterranean", "subteranean", "subterraneen", "subterranian" } },
                     new("Choose the correctly spelled word.", "fluorescent", "Think about the stated relationship.", "Notice the sequence fluor.") { Choices = new[] { "fluorescent", "flourescent", "fluorecent", "fluoresant" } },
                     new("Choose the correctly spelled word.", "chrysanthemum", "Think about the stated relationship.", "Notice chrys and anthemum.") { Choices = new[] { "chrysanthemum", "crysanthemum", "chrysanthemun", "chrysanthimum" } },
+                    new("Choose the correctly spelled word.", "conscientious", "Use the stated clue.", "The sequence scient occurs in conscientious.") { Choices = new[] { "conscientious", "concientious", "consciencious", "conscientous" } },
+                    new("Choose the correctly spelled word.", "entrepreneur", "Use the stated clue.", "Entrepreneur has the sequence pren.") { Choices = new[] { "entrepreneur", "entrepeneur", "entreprenuer", "entrapreneur" } },
                 }));
             case 29:
                 return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
@@ -717,6 +756,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("Uma arrives after Pia; Pia arrives after Kit. Who arrives last?", "Uma", "Consider the clue carefully.", "Answer: Uma.") { Choices = new[] { "Uma", "Pia", "Kit", "Neither" } },
                     new("A bronze box is above silver; silver is above jade. Which is lowest?", "jade", "Think about the stated relationship.", "Jade is below both.") { Choices = new[] { "jade", "silver", "bronze", "Cannot determine" } },
                     new("Tari finishes before Noor; Noor finishes before Ivo. Who finishes in the middle?", "Noor", "Think about the stated relationship.", "Tari, Noor, Ivo.") { Choices = new[] { "Noor", "Tari", "Ivo", "Cannot determine" } },
+                    new("A violet ribbon is longer than gold; gold is longer than teal. Which is shortest?", "teal", "Use the stated clue.", "Teal is shorter than both.") { Choices = new[] { "teal", "violet", "gold", "Cannot determine" } },
+                    new("Ren enters after Uma but before Zed. Who enters second?", "Ren", "Use the stated clue.", "The order is Uma, Ren, Zed.") { Choices = new[] { "Ren", "Uma", "Zed", "Cannot determine" } },
                 }));
             case 30:
                 return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
@@ -743,6 +784,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("No paper maps here are torn. This paper map is from here. What follows?", "It is not torn", "Consider the clue carefully.", "Answer: It is not torn.") { Choices = new[] { "It is not torn", "It is torn", "It is leather", "It is metal" } },
                     new("All ceramic tiles in this box are hexagonal. This tile is ceramic and from this box. What follows?", "It is hexagonal", "Think about the stated relationship.", "The rule covers every ceramic tile in the box.") { Choices = new[] { "It is hexagonal", "It is round", "It is wooden", "It is blue" } },
                     new("No glass beads in this pouch are striped. This is a glass bead from the pouch. What follows?", "It is not striped", "Think about the stated relationship.", "Striped glass beads are excluded.") { Choices = new[] { "It is not striped", "It is striped", "It is green", "It is metal" } },
+                    new("Every copper token in this bag is square. This is a copper token from the bag. What follows?", "It is square", "Use the stated clue.", "Apply the rule to copper tokens in this bag.") { Choices = new[] { "It is square", "It is round", "It is wooden", "It is red" } },
+                    new("No wool scarves in this drawer are torn. This is a wool scarf from the drawer. What follows?", "It is not torn", "Use the stated clue.", "The rule excludes torn wool scarves.") { Choices = new[] { "It is not torn", "It is torn", "It is silk", "It is green" } },
                 }));
             case 31:
                 return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
@@ -769,6 +812,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("Exactly one claim is true. One says the fan is running; two say it is stopped. What follows?", "Running", "Consider the clue carefully.", "Answer: Running.") { Choices = new[] { "Running", "Stopped", "Both", "Neither" } },
                     new("Exactly one claim is true. Two say the switch is up; one says it is down. What follows?", "Down", "Think about the stated relationship.", "Only the down claim can be true.") { Choices = new[] { "Down", "Up", "Both", "Neither" } },
                     new("Exactly one claim is true. One says the kettle is empty; two say it is full. What follows?", "Empty", "Think about the stated relationship.", "Only empty makes one claim true.") { Choices = new[] { "Empty", "Full", "Both", "Neither" } },
+                    new("Exactly one claim is true. Two say a two-sided coin landed heads; one says tails. What follows?", "Tails", "Use the stated clue.", "The repeated heads claim must be false.") { Choices = new[] { "Tails", "Heads", "Both", "Neither" } },
+                    new("Exactly one claim is true. One says the switch is off; two say it is on. What follows?", "Off", "Use the stated clue.", "Only off makes exactly one claim true.") { Choices = new[] { "Off", "On", "Both", "Neither" } },
                 }));
             case 32:
                 return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
@@ -795,6 +840,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("Face west, turn right twice, then left. Which direction are you facing?", "north", "Consider the clue carefully.", "Answer: north.") { Choices = new[] { "north", "east", "south", "west" } },
                     new("Face east, turn right, left, left, then right. Which direction are you facing?", "east", "Think about the stated relationship.", "The net rotation is zero.") { Choices = new[] { "east", "west", "north", "south" } },
                     new("Face north, turn right three times, then left once. Which direction are you facing?", "south", "Think about the stated relationship.", "Net two right turns rotate 180 degrees.") { Choices = new[] { "south", "east", "west", "north" } },
+                    new("Face west, turn left twice, then right once. Which direction are you facing?", "south", "Use the stated clue.", "West plus a net left turn is south.") { Choices = new[] { "south", "east", "north", "west" } },
+                    new("Face south, turn right four times, then left once. Which direction are you facing?", "east", "Use the stated clue.", "A full turn cancels; left from south is east.") { Choices = new[] { "east", "north", "west", "south" } },
                 }));
             case 33:
                 return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
@@ -821,6 +868,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("The library opens Monday and Wednesday; the pool opens Wednesday and Friday. Which day do both open?", "Wednesday", "Consider the clue carefully.", "Answer: Wednesday.") { Choices = new[] { "Wednesday", "Monday", "Friday", "Neither" } },
                     new("The blue folder holds invoices; the green folder holds sketches. Which folder holds sketches?", "green", "Think about the stated relationship.", "The second assignment names the green folder.") { Choices = new[] { "green", "blue", "both", "neither" } },
                     new("A museum opens Tuesday and Saturday; a garden opens Saturday and Sunday. Which day do both open?", "Saturday", "Think about the stated relationship.", "Saturday occurs in both schedules.") { Choices = new[] { "Saturday", "Tuesday", "Sunday", "Neither" } },
+                    new("The red bus stops at Oak and Elm; the yellow bus stops at Elm and Ash. Which stop do they share?", "Elm", "Use the stated clue.", "Elm appears in both routes.") { Choices = new[] { "Elm", "Oak", "Ash", "Neither" } },
+                    new("A brass key opens the cabinet; a steel key opens the gate. Which opens the gate?", "steel", "Use the stated clue.", "The second assignment names steel.") { Choices = new[] { "steel", "brass", "both", "neither" } },
                 }));
             case 34:
                 return WithShuffledChoices(random, Pick(random, new FocusExitPuzzleSpec[]
@@ -847,6 +896,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("Which word links 'rain ___' and '___ hook'?", "coat", "Consider the clue carefully.", "Answer: coat.") { Choices = new[] { "coat", "drop", "bow", "water" } },
                     new("Which word links 'tea ___' and '___ handle'?", "cup", "Think about the stated relationship.", "Tea cup and cup handle.") { Choices = new[] { "cup", "leaf", "water", "bag" } },
                     new("Which word links 'book ___' and '___ life'?", "shelf", "Think about the stated relationship.", "Bookshelf and shelf life.") { Choices = new[] { "shelf", "cover", "mark", "page" } },
+                    new("Which word links 'sea ___' and '___ light'?", "star", "Use the stated clue.", "Sea star and starlight.") { Choices = new[] { "star", "weed", "salt", "shell" } },
+                    new("Which word links 'book ___' and '___ house'?", "light", "Use the stated clue.", "Book light and lighthouse.") { Choices = new[] { "light", "fork", "leg", "mat" } },
                 }));
             case 35:
                 string original = words[random.Next(words.Length)];
@@ -855,7 +906,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     original, "Replace each letter with its opposite in the alphabet.", $"Atbash is its own inverse; the decoded word is {original}.");
             case 36:
                 string[] directions = { "left", "right", "up", "down" };
-                string[] trail = Enumerable.Range(0, random.Next(3, 35)).Select(_ => directions[random.Next(directions.Length)]).ToArray();
+                string[] trail = Enumerable.Range(0, random.Next(3, 37)).Select(_ => directions[random.Next(directions.Length)]).ToArray();
                 string[] reflected = trail.Select(direction => direction == "left" ? "right" : direction == "right" ? "left" : direction).ToArray();
                 string solution = string.Join(", ", reflected);
                 var options = new List<string> { solution };
@@ -877,7 +928,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                 return new($"Decode the two-rail transposition: {firstRail} / {secondRail}. The first rail holds odd-position letters; the second holds even-position letters.",
                     railWord, "Alternate letters from the first and second rails, starting with the first.", $"Interleaving the two rails gives {railWord}.");
             case 38:
-                string[] tiles = { "▲", "●", "■", "◆", "★", "○", "□", "◇", "△", "☆", "◉", "⬟", "⬢", "⬡", "✦", "✧", "✚", "✿", "✪", "✸", "✜", "✵", "☀", "☾" };
+                string[] tiles = VisualSymbols.ToArray();
                 random.Shuffle(tiles.AsSpan());
                 string[] pattern = tiles.Take(4).ToArray();
                 int missingRow = random.Next(4), missingColumn = random.Next(4);
@@ -897,8 +948,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                 return new($"Decode the Morse letters (separated by /):\n{message}\n\nReference: {key}",
                     morseWord, "Match each group of dots and dashes to its letter in the reference.", $"Reading the groups in order gives {morseWord}.");
             case 40:
-                string[] people = { "Ari", "Bea", "Cy", "Dee", "Eli", "Fay", "Gia", "Hal", "Ivy", "Jo", "Kai", "Lin", "Mira", "Nia", "Ora", "Pax", "Quin", "Rae", "Sol", "Tess", "Uma", "Vera", "Wyn", "Zia" };
-                string[] objects = { "lantern", "book", "compass", "scarf", "pencil", "key", "mug", "map", "ring", "brush", "coin", "shell", "ribbon", "spoon", "button", "feather", "bead", "stamp", "buttonhook", "lantern wick", "tassel", "thimble", "whistle", "spindle" };
+                string[] people = { "Ari", "Bea", "Cy", "Dee", "Eli", "Fay", "Gia", "Hal", "Ivy", "Jo", "Kai", "Lin", "Mira", "Nia", "Ora", "Pax", "Quin", "Rae", "Sol", "Tess", "Uma", "Vera", "Wyn", "Zia", "Ada", "Bo", "Nell", "Rory" };
+                string[] objects = { "lantern", "book", "compass", "scarf", "pencil", "key", "mug", "map", "ring", "brush", "coin", "shell", "ribbon", "spoon", "button", "feather", "bead", "stamp", "buttonhook", "lantern wick", "tassel", "thimble", "whistle", "spindle", "spool", "magnifier", "ruler", "candle" };
                 random.Shuffle(people.AsSpan());
                 random.Shuffle(objects.AsSpan());
                 string[] given = objects.Take(3).ToArray();
@@ -923,7 +974,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                 int origin = random.Next(cells.Length);
                 int routePosition = origin;
                 var moves = new List<string>();
-                int routeLength = random.Next(3, 29);
+                int routeLength = random.Next(3, 31);
                 for (int step = 0; step < routeLength; step++)
                 {
                     var legal = new List<(int Offset, string Name)>();
@@ -943,20 +994,20 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     { Choices = routeChoices });
             case 43:
                 string hiddenWord = words[random.Next(words.Length)];
-                string noise = "XZQJVWKBFGHMPCTDNRLSY";
+                string noise = "XZQJVWKBFGHMPCTDNRLSYAO";
                 int noiseIndex = random.Next(noise.Length);
                 char marker = noise[noiseIndex];
                 string interrupted = string.Join(marker.ToString(), hiddenWord.Select(letter => letter.ToString()));
                 return new($"Decode the interrupted word: {interrupted}. Remove only the character inserted BETWEEN each pair of original letters (every second character).",
                     hiddenWord, "Keep the first, third, fifth and subsequent odd-position characters.", $"Reading the odd positions restores {hiddenWord}.");
             case 44:
-                string[][] categories = { new[] { "oak", "birch", "maple", "willow", "cedar", "pine", "beech", "elm", "aspen", "fir", "larch", "spruce", "hemlock", "cypress", "redwood", "sycamore", "ash", "poplar", "baobab", "ginkgo", "chestnut", "dogwood" }, new[] { "salmon", "trout", "cod", "tuna", "perch", "herring", "haddock", "carp", "pike", "sole", "mullet", "anchovy", "pollock", "bream", "sardine", "halibut", "mackerel", "bass", "hake", "grouper", "tilapia", "swordfish" },
-                    new[] { "violin", "cello", "harp", "guitar", "viola", "mandolin", "banjo", "lute", "ukulele", "zither", "sitar", "dulcimer", "mandola", "balalaika", "bouzouki", "erhu", "koto", "cavaquinho", "oud", "charango", "theorbo", "rebec" }, new[] { "ruby", "opal", "diamond", "emerald", "sapphire", "garnet", "amethyst", "topaz", "peridot", "tourmaline", "zircon", "spinel", "iolite", "tanzanite", "aquamarine", "citrine", "moonstone", "agate", "malachite", "sodalite", "labradorite", "chrysoberyl" },
-                    new[] { "flute", "clarinet", "oboe", "bassoon", "piccolo", "recorder", "saxophone", "cor anglais", "ocarina", "bass clarinet", "shawm", "dizi", "fife", "shakuhachi", "panpipes", "heckelphone", "contrabassoon", "bansuri", "duduk", "zurna", "quena", "bombarde" }, new[] { "wrench", "hammer", "pliers", "saw", "chisel", "file", "screwdriver", "mallet", "plane", "rasp", "trowel", "hacksaw", "awl", "vise", "clamp", "pruning shears", "crowbar", "punch", "caliper", "socket wrench", "spanner", "screw extractor" },
-                    new[] { "robin", "sparrow", "eagle", "owl", "crow", "wren", "finch", "falcon", "heron", "magpie", "kingfisher", "kestrel", "swallow", "starling", "pelican", "ibis", "albatross", "tern", "gannet", "puffin", "jay", "oriole" }, new[] { "carrot", "parsnip", "beetroot", "radish", "turnip", "rutabaga", "cassava", "salsify", "daikon", "celeriac", "jicama", "burdock", "yam", "taro", "sweet potato", "arracacha", "lotus root", "ginger", "horseradish", "kohlrabi", "skirret", "kudzu root" },
-                    new[] { "rose", "tulip", "daisy", "orchid", "iris", "lily", "poppy", "peony", "dahlia", "carnation", "zinnia", "aster", "geranium", "azalea", "freesia", "snapdragon", "lavender", "chrysanthemum", "cosmos", "anemone", "hollyhock", "begonia" },
-                    new[] { "shirt", "coat", "skirt", "trousers", "dress", "scarf", "glove", "sock", "vest", "jacket", "cape", "waistcoat", "poncho", "tunic", "cardigan", "blazer", "sweater", "overalls", "parka", "cloak", "apron", "sash" }, new[] { "cumin", "coriander", "nutmeg", "clove", "cinnamon", "turmeric", "cardamom", "paprika", "anise", "fenugreek", "allspice", "sumac", "mace", "saffron", "caraway", "star anise", "celery seed", "white pepper", "black pepper", "juniper berry", "ajwain", "asafoetida" }, new[] { "canoe", "kayak", "dinghy", "barge", "ferry", "yacht", "schooner", "sloop", "tugboat", "catamaran", "gondola", "raft", "punt", "coracle", "trimaran", "skiff", "outrigger", "lifeboat", "ketch", "barque", "dory", "pram" }, new[] { "screw", "bolt", "nut", "washer", "rivet", "nail", "pin", "clip", "staple", "anchor bolt", "cotter pin", "dowel", "eye bolt", "clevis pin", "split pin", "threaded rod", "hex bolt", "lock washer", "screw eye", "snap ring", "carriage bolt", "retaining clip" }, new[] { "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Ceres", "Pluto", "Haumea", "Makemake", "Eris", "Sedna", "Vesta", "Pallas", "Charon", "Europa", "Io", "Triton", "Titan", "Ganymede" }, new[] { "soccer", "rugby", "cricket", "tennis", "badminton", "squash", "volleyball", "basketball", "hockey", "baseball", "softball", "handball", "table tennis", "lacrosse", "water polo", "netball", "bowling", "fencing", "archery", "biathlon", "curling", "rowing" }, new[] { "granite", "basalt", "sandstone", "limestone", "slate", "marble", "shale", "obsidian", "pumice", "gneiss", "quartzite", "schist", "diorite", "gabbro", "rhyolite", "conglomerate", "chalk", "andesite", "peridotite", "tuff", "dacite", "phonolite" }, new[] { "mercury oxide", "sodium chloride", "calcium carbonate", "potassium nitrate", "magnesium sulfate", "copper sulfate", "sodium bicarbonate", "calcium chloride", "potassium chloride", "sodium acetate", "calcium sulfate", "zinc oxide", "iron oxide", "silicon dioxide", "aluminum oxide", "sodium carbonate", "potassium carbonate", "magnesium oxide", "ammonium chloride", "calcium hydroxide", "potassium iodide", "sodium fluoride" }, new[] { "circle", "square", "triangle", "rectangle", "pentagon", "hexagon", "heptagon", "octagon", "nonagon", "decagon", "ellipse", "trapezoid", "rhombus", "parallelogram", "semicircle", "crescent", "dodecagon", "hendecagon", "tridecagon", "icosagon", "tetradecagon", "pentadecagon" }, new[] { "cirrus", "cumulus", "stratus", "cirrocumulus", "cirrostratus", "altocumulus", "altostratus", "nimbostratus", "stratocumulus", "cumulonimbus", "lenticular cloud", "mammatus cloud", "pileus cloud", "wall cloud", "shelf cloud", "roll cloud", "noctilucent cloud", "polar stratospheric cloud", "contrail", "funnel cloud", "cap cloud", "wave cloud" }, new[] { "Finnish", "Swedish", "Norwegian", "Danish", "Icelandic", "Estonian", "Latvian", "Lithuanian", "Polish", "Czech", "Slovak", "Slovenian", "Greek", "Albanian", "Romanian", "Hungarian", "Welsh", "Irish", "Basque", "Maltese", "Portuguese", "Catalan" }, new[] { "helium", "neon", "argon", "krypton", "xenon", "radon", "oxygen", "nitrogen", "hydrogen", "carbon", "sulfur", "phosphorus", "boron", "silicon", "fluorine", "chlorine", "bromine", "iodine", "selenium", "tellurium", "astatine", "lithium" }, new[] { "teacup", "saucer", "plate", "bowl", "mug", "pitcher", "teapot", "sugar bowl", "creamer", "serving platter", "egg cup", "gravy boat", "ramekin", "tureen", "butter dish", "salad bowl", "soup cup", "dessert plate", "dinner plate", "side plate", "tea strainer", "toast rack" } };
-                string[] categoryNames = { "tree", "fish", "string instrument", "gemstone", "woodwind instrument", "hand tool", "bird", "root vegetable", "flower", "garment", "spice", "watercraft", "fastener", "named solar-system body", "sport", "rock type", "chemical compound", "plane shape", "cloud type", "language", "chemical element", "tableware" };
+                string[][] categories = { new[] { "oak", "birch", "maple", "willow", "cedar", "pine", "beech", "elm", "aspen", "fir", "larch", "spruce", "hemlock", "cypress", "redwood", "sycamore", "ash", "poplar", "baobab", "ginkgo", "chestnut", "dogwood", "hazel", "hornbeam" }, new[] { "salmon", "trout", "cod", "tuna", "perch", "herring", "haddock", "carp", "pike", "sole", "mullet", "anchovy", "pollock", "bream", "sardine", "halibut", "mackerel", "bass", "hake", "grouper", "tilapia", "swordfish", "catfish", "lamprey" },
+                    new[] { "violin", "cello", "harp", "guitar", "viola", "mandolin", "banjo", "lute", "ukulele", "zither", "sitar", "dulcimer", "mandola", "balalaika", "bouzouki", "erhu", "koto", "cavaquinho", "oud", "charango", "theorbo", "rebec", "psaltery", "cittern" }, new[] { "ruby", "opal", "diamond", "emerald", "sapphire", "garnet", "amethyst", "topaz", "peridot", "tourmaline", "zircon", "spinel", "iolite", "tanzanite", "aquamarine", "citrine", "moonstone", "agate", "malachite", "sodalite", "labradorite", "chrysoberyl", "kunzite", "rhodonite" },
+                    new[] { "flute", "clarinet", "oboe", "bassoon", "piccolo", "recorder", "saxophone", "cor anglais", "ocarina", "bass clarinet", "shawm", "dizi", "fife", "shakuhachi", "panpipes", "heckelphone", "contrabassoon", "bansuri", "duduk", "zurna", "quena", "bombarde", "bass flute", "oboe d'amore" }, new[] { "wrench", "hammer", "pliers", "saw", "chisel", "file", "screwdriver", "mallet", "plane", "rasp", "trowel", "hacksaw", "awl", "vise", "clamp", "pruning shears", "crowbar", "punch", "caliper", "socket wrench", "spanner", "screw extractor", "wire cutters", "nut driver" },
+                    new[] { "robin", "sparrow", "eagle", "owl", "crow", "wren", "finch", "falcon", "heron", "magpie", "kingfisher", "kestrel", "swallow", "starling", "pelican", "ibis", "albatross", "tern", "gannet", "puffin", "jay", "oriole", "woodpecker", "kinglet" }, new[] { "carrot", "parsnip", "beetroot", "radish", "turnip", "rutabaga", "cassava", "salsify", "daikon", "celeriac", "jicama", "burdock", "yam", "taro", "sweet potato", "arracacha", "lotus root", "ginger", "horseradish", "kohlrabi", "skirret", "kudzu root", "oca", "tiger nut" },
+                    new[] { "rose", "tulip", "daisy", "orchid", "iris", "lily", "poppy", "peony", "dahlia", "carnation", "zinnia", "aster", "geranium", "azalea", "freesia", "snapdragon", "lavender", "chrysanthemum", "cosmos", "anemone", "hollyhock", "begonia", "columbine", "foxglove" },
+                    new[] { "shirt", "coat", "skirt", "trousers", "dress", "scarf", "glove", "sock", "vest", "jacket", "cape", "waistcoat", "poncho", "tunic", "cardigan", "blazer", "sweater", "overalls", "parka", "cloak", "apron", "sash", "bolero", "kaftan" }, new[] { "cumin", "coriander", "nutmeg", "clove", "cinnamon", "turmeric", "cardamom", "paprika", "anise", "fenugreek", "allspice", "sumac", "mace", "saffron", "caraway", "star anise", "celery seed", "white pepper", "black pepper", "juniper berry", "ajwain", "asafoetida", "galangal", "dill seed" }, new[] { "canoe", "kayak", "dinghy", "barge", "ferry", "yacht", "schooner", "sloop", "tugboat", "catamaran", "gondola", "raft", "punt", "coracle", "trimaran", "skiff", "outrigger", "lifeboat", "ketch", "barque", "dory", "pram", "clipper", "junk" }, new[] { "screw", "bolt", "nut", "washer", "rivet", "nail", "pin", "clip", "staple", "anchor bolt", "cotter pin", "dowel", "eye bolt", "clevis pin", "split pin", "threaded rod", "hex bolt", "lock washer", "screw eye", "snap ring", "carriage bolt", "retaining clip", "dowel pin", "spring pin" }, new[] { "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Ceres", "Pluto", "Haumea", "Makemake", "Eris", "Sedna", "Vesta", "Pallas", "Charon", "Europa", "Io", "Triton", "Titan", "Ganymede", "Callisto", "Enceladus" }, new[] { "soccer", "rugby", "cricket", "tennis", "badminton", "squash", "volleyball", "basketball", "hockey", "baseball", "softball", "handball", "table tennis", "lacrosse", "water polo", "netball", "bowling", "fencing", "archery", "biathlon", "curling", "rowing", "judo", "swimming" }, new[] { "granite", "basalt", "sandstone", "limestone", "slate", "marble", "shale", "obsidian", "pumice", "gneiss", "quartzite", "schist", "diorite", "gabbro", "rhyolite", "conglomerate", "chalk", "andesite", "peridotite", "tuff", "dacite", "phonolite", "breccia", "serpentinite" }, new[] { "mercury oxide", "sodium chloride", "calcium carbonate", "potassium nitrate", "magnesium sulfate", "copper sulfate", "sodium bicarbonate", "calcium chloride", "potassium chloride", "sodium acetate", "calcium sulfate", "zinc oxide", "iron oxide", "silicon dioxide", "aluminum oxide", "sodium carbonate", "potassium carbonate", "magnesium oxide", "ammonium chloride", "calcium hydroxide", "potassium iodide", "sodium fluoride", "barium sulfate", "sodium phosphate" }, new[] { "circle", "square", "triangle", "rectangle", "pentagon", "hexagon", "heptagon", "octagon", "nonagon", "decagon", "ellipse", "trapezoid", "rhombus", "parallelogram", "semicircle", "crescent", "dodecagon", "hendecagon", "tridecagon", "icosagon", "tetradecagon", "pentadecagon", "hexadecagon", "heptadecagon" }, new[] { "cirrus", "cumulus", "stratus", "cirrocumulus", "cirrostratus", "altocumulus", "altostratus", "nimbostratus", "stratocumulus", "cumulonimbus", "lenticular cloud", "mammatus cloud", "pileus cloud", "wall cloud", "shelf cloud", "roll cloud", "noctilucent cloud", "polar stratospheric cloud", "contrail", "funnel cloud", "cap cloud", "wave cloud", "scud cloud", "fluctus cloud" }, new[] { "Finnish", "Swedish", "Norwegian", "Danish", "Icelandic", "Estonian", "Latvian", "Lithuanian", "Polish", "Czech", "Slovak", "Slovenian", "Greek", "Albanian", "Romanian", "Hungarian", "Welsh", "Irish", "Basque", "Maltese", "Portuguese", "Catalan", "Ukrainian", "Serbian" }, new[] { "helium", "neon", "argon", "krypton", "xenon", "radon", "oxygen", "nitrogen", "hydrogen", "carbon", "sulfur", "phosphorus", "boron", "silicon", "fluorine", "chlorine", "bromine", "iodine", "selenium", "tellurium", "astatine", "lithium", "beryllium", "sodium" }, new[] { "teacup", "saucer", "plate", "bowl", "mug", "pitcher", "teapot", "sugar bowl", "creamer", "serving platter", "egg cup", "gravy boat", "ramekin", "tureen", "butter dish", "salad bowl", "soup cup", "dessert plate", "dinner plate", "side plate", "tea strainer", "toast rack", "napkin ring", "salt cellar" }, new[] { "Orion", "Andromeda", "Cassiopeia", "Cepheus", "Draco", "Lyra", "Cygnus", "Aquila", "Pegasus", "Perseus", "Taurus", "Gemini", "Leo", "Virgo", "Libra", "Scorpius", "Sagittarius", "Capricornus", "Aquarius", "Pisces", "Aries", "Auriga", "Bootes", "Hercules" }, new[] { "denim", "velvet", "corduroy", "tweed", "chiffon", "organza", "satin", "taffeta", "muslin", "calico", "burlap", "gabardine", "poplin", "flannel", "damask", "brocade", "tulle", "georgette", "canvas", "seersucker", "jersey", "chambray", "voile", "sateen" } };
+                string[] categoryNames = { "tree", "fish", "string instrument", "gemstone", "woodwind instrument", "hand tool", "bird", "culinary root or stem vegetable", "flower", "garment", "spice", "watercraft", "fastener", "named solar-system body", "sport", "rock type", "chemical compound", "plane shape", "cloud type", "language", "chemical element", "tableware", "constellation", "textile fabric" };
                 int excludedGroup = random.Next(categories.Length);
                 int remainingGroup = (excludedGroup + random.Next(1, categories.Length)) % categories.Length;
                 string correctObject = categories[remainingGroup][random.Next(categories[remainingGroup].Length)];
@@ -1007,9 +1058,11 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("What does 'pre-' mean in preheat?", "before", "Consider the clue carefully.", "Answer: before.") { Choices = new[] { "before", "after", "under", "twice" } },
                     new("What does 'circum-' mean in circumnavigate?", "around", "Think about the stated relationship.", "Circum- means around.") { Choices = new[] { "around", "under", "before", "twice" } },
                     new("What does 'inter-' mean in intercontinental?", "between", "Think about the stated relationship.", "Inter- indicates between.") { Choices = new[] { "between", "above", "after", "again" } },
+                    new("What does the prefix 'peri-' mean in perimeter?", "around", "Use the stated clue.", "Peri- denotes around.") { Choices = new[] { "around", "under", "before", "twice" } },
+                    new("What does the prefix 'endo-' mean in endoskeleton?", "within", "Use the stated clue.", "An endoskeleton is internal.") { Choices = new[] { "within", "outside", "after", "twice" } },
                 }));
             case 48:
-                string[] parityTiles = { "▲", "●", "■", "◆", "★", "○", "□", "◇", "△", "☆", "◉", "⬟", "⬢", "⬡", "✦", "✧", "✚", "✿", "✪", "✸", "✜", "✵", "☀", "☾" };
+                string[] parityTiles = VisualSymbols.ToArray();
                 random.Shuffle(parityTiles.AsSpan());
                 int paritySize = random.Next(3, 6);
                 int parityRow = random.Next(paritySize), parityColumn = random.Next(paritySize);
@@ -1078,10 +1131,12 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("What does '-ology' mean in geology?", "study of", "Use the context and the stated clue.", "Geology studies Earth and its materials.") { Choices = new[] { "study of", "fear of", "without", "twice" } },
                     new("What does '-ism' denote in realism as an artistic movement?", "a doctrine or practice", "Use the context and the stated clue.", "Realism is an artistic approach.") { Choices = new[] { "a doctrine or practice", "a place", "a number", "a direction" } },
                     new("What does '-oid' mean in humanoid?", "resembling", "Use the context and the stated clue.", "A humanoid resembles a human.") { Choices = new[] { "resembling", "opposite of", "before", "without" } },
+                    new("What does '-phile' mean in bibliophile?", "lover of", "Use the stated clue.", "A bibliophile loves books.") { Choices = new[] { "lover of", "fear of", "before", "without" } },
+                    new("What does '-meter' indicate in speedometer?", "measuring instrument", "Use the stated clue.", "A speedometer measures speed.") { Choices = new[] { "measuring instrument", "a person", "a place", "a number" } },
                 }));
             case 54:
             {
-                string[] edgeSymbols = { "▲", "●", "■", "◆", "★", "○", "□", "◇", "△", "☆", "◉", "⬟", "⬢", "⬡", "✦", "✧", "✚", "✿", "✪", "✸", "✜", "✵", "☀", "☾" };
+                string[] edgeSymbols = VisualSymbols.ToArray();
                 random.Shuffle(edgeSymbols.AsSpan());
                 string[] edges = edgeSymbols.Take(4).ToArray();
                 int quarterTurns = random.Next(1, 4);
@@ -1108,7 +1163,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
             }
             case 56:
             {
-                string[] symbols = { "▲", "●", "■", "◆", "★", "○", "□", "◇", "△", "☆", "◉", "⬟", "⬢", "⬡", "✦", "✧", "✚", "✿", "✪", "✸", "✜", "✵", "☀", "☾" };
+                string[] symbols = VisualSymbols.ToArray();
                 random.Shuffle(symbols.AsSpan());
                 int size = random.Next(3, 7);
                 string[] half = Enumerable.Range(0, size).Select(_ => symbols[random.Next(symbols.Length)]).ToArray();
@@ -1198,6 +1253,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("The climber reached the mountain ___. (highest point)", "peak", "Use the context and the stated clue.", "Peak means summit.") { Choices = new[] { "peak", "peek", "pique" } },
                     new("The teacher asked the class to remain ___. (in one place)", "stationary", "Use the context and the stated clue.", "Stationary means not moving.") { Choices = new[] { "stationary", "stationery", "station" } },
                     new("The children heard the dog's ___. (plaintive sound)", "whine", "Use the context and the stated clue.", "A whine is a plaintive sound.") { Choices = new[] { "whine", "wine", "wind" } },
+                    new("The knight wore a suit of ___. (linked metal armor)", "mail", "Use the stated clue.", "Mail is armor made of linked rings.") { Choices = new[] { "mail", "male", "meal" } },
+                    new("The gardener planted a ___ of seeds. (a line)", "row", "Use the stated clue.", "A row is a line of objects.") { Choices = new[] { "row", "roe", "raw" } },
                 }));
             }
             case 64:
@@ -1252,6 +1309,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("Yesterday she ___ the jar. (shake)", "shook", "Use the context and the stated clue.", "Shake becomes shook.") { Choices = new[] { "shook", "shaken", "shaked" } },
                     new("Yesterday he ___ the door. (shut)", "shut", "Use the context and the stated clue.", "Shut is unchanged in the simple past.") { Choices = new[] { "shut", "shutted", "shutting" } },
                     new("Yesterday they ___ a bargain. (strike)", "struck", "Use the context and the stated clue.", "Strike becomes struck.") { Choices = new[] { "struck", "striked", "striking" } },
+                    new("Yesterday the ice ___. (freeze)", "froze", "Use the stated clue.", "Freeze becomes froze.") { Choices = new[] { "froze", "freezed", "frozen" } },
+                    new("Yesterday he ___ the blanket. (spread)", "spread", "Use the stated clue.", "Spread is unchanged in the simple past.") { Choices = new[] { "spread", "spreaded", "spreading" } },
                 }));
             }
             case 69:
@@ -1308,6 +1367,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("What does 'out of the blue' mean?", "unexpectedly", "Use the context and the stated clue.", "The idiom describes an unexpected occurrence.") { Choices = new[] { "unexpectedly", "in a blue coat", "at sea" } },
                     new("What does 'a blessing in disguise' mean?", "an apparent problem with an unexpected benefit", "Use the context and the stated clue.", "An unwelcome event turns out beneficial.") { Choices = new[] { "an apparent problem with an unexpected benefit", "a concealed costume", "an obvious disaster" } },
                     new("What does 'see eye to eye' mean about an issue?", "agree", "Use the context and the stated clue.", "The idiom means share a view.") { Choices = new[] { "agree", "stare at a mirror", "avoid discussion" } },
+                    new("What does 'get cold feet' mean before an event?", "lose courage", "Use the stated clue.", "The idiom means become apprehensive.") { Choices = new[] { "lose courage", "need socks", "walk in snow" } },
+                    new("What does 'keep your chin up' mean after a setback?", "remain hopeful", "Use the stated clue.", "The idiom encourages optimism.") { Choices = new[] { "remain hopeful", "look at the ceiling", "remain silent" } },
                 }));
             }
             case 74:
@@ -1332,7 +1393,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
             }
             case 77:
             {
-                string[] tiles = { "▲","●","■","◆","★","○","□","◇","△", "✦", "✧", "✚", "✿", "✪", "✸", "✜", "✵", "☀", "☾" };
+                string[] tiles = VisualSymbols.ToArray();
                 random.Shuffle(tiles.AsSpan());
                 int r = random.Next(3), c = random.Next(3);
                 string grid = string.Join("\n", Enumerable.Range(0,3).Select(row => string.Join("  ", tiles.Skip(row * 3).Take(3))));
@@ -1366,6 +1427,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("Give the classical plural of a single nucleus.", "nuclei", "Use the context and the stated clue.", "Nucleus takes the Latin-derived plural nuclei.") { Choices = new[] { "nuclei", "nucleuses", "nucleus" } },
                     new("Give the standard plural of a single parenthesis.", "parentheses", "Use the context and the stated clue.", "Parenthesis becomes parentheses.") { Choices = new[] { "parentheses", "parenthesises", "parenthesis" } },
                     new("Give the classical plural of a single alumnus.", "alumni", "Use the context and the stated clue.", "Alumnus takes the Latin plural alumni.") { Choices = new[] { "alumni", "alumnuses", "alumnus" } },
+                    new("Give the classical plural of a single radius.", "radii", "Use the stated clue.", "Radius takes the Latin plural radii.") { Choices = new[] { "radii", "radies", "radius" } },
+                    new("Give the standard plural of a single thesis.", "theses", "Use the stated clue.", "Thesis becomes theses.") { Choices = new[] { "theses", "thesises", "thesis" } },
                 }));
             }
             case 79:
@@ -1418,6 +1481,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("Expand 'I'm'.", "I am", "Use the context and the stated clue.", "The contraction combines I and am.") { Choices = new[] { "I am", "I have", "I will" } },
                     new("Expand 'you're'.", "you are", "Use the context and the stated clue.", "The contraction combines you and are.") { Choices = new[] { "you are", "you were", "you have" } },
                     new("Expand 'we'd' in 'we'd already eaten'.", "we had", "Use the context and the stated clue.", "The past perfect uses had.") { Choices = new[] { "we had", "we would", "we did" } },
+                    new("Expand 'doesn't'.", "does not", "Use the stated clue.", "Doesn't combines does and not.") { Choices = new[] { "does not", "did not", "do not" } },
+                    new("Expand 'aren't'.", "are not", "Use the stated clue.", "Aren't combines are and not.") { Choices = new[] { "are not", "were not", "is not" } },
                 }));
             }
             case 84:
@@ -1442,7 +1507,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
             }
             case 87:
             {
-                string[] tiles = { "▲","●","■","◆","★","○", "✦", "✧", "✚", "✿", "✪", "✸", "✜", "✵", "☀", "☾" };
+                string[] tiles = VisualSymbols.ToArray();
                 random.Shuffle(tiles.AsSpan());
                 string[] seq = tiles.Take(3).SelectMany(t => Enumerable.Repeat(t,3)).ToArray();
                 random.Shuffle(seq.AsSpan());
@@ -1477,6 +1542,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("Which collective noun describes a line of vehicles traveling together?", "convoy", "Use the context and the stated clue.", "A convoy is a traveling group of vehicles.") { Choices = new[] { "convoy", "choir", "bouquet" } },
                     new("Which collective noun describes people appointed to judge a trial?", "jury", "Use the context and the stated clue.", "A jury is a panel of jurors.") { Choices = new[] { "jury", "fleet", "swarm" } },
                     new("Which collective noun describes eggs laid in one nesting attempt?", "clutch", "Use the context and the stated clue.", "A clutch is a group of eggs laid together.") { Choices = new[] { "clutch", "flock", "herd" } },
+                    new("Which collective noun describes dancers performing together?", "troupe", "Use the stated clue.", "A troupe is a company of performers.") { Choices = new[] { "troupe", "shoal", "herd" } },
+                    new("Which noun describes stars forming a named pattern?", "constellation", "Use the stated clue.", "A constellation is a named star pattern.") { Choices = new[] { "constellation", "fleet", "clutch" } },
                 }));
             }
             case 89:
@@ -1550,6 +1617,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                     new("In 'the potter glazed the bowl', what does glazed mean?", "coated with a glasslike finish", "Use the context and the stated clue.", "Ceramic glaze forms a glasslike surface when fired.") { Choices = new[] { "coated with a glasslike finish", "fell asleep", "added window glass" } },
                     new("In 'the programmer inspected the thread', what does thread mean?", "sequence of execution", "Use the context and the stated clue.", "A program thread is a sequence of execution.") { Choices = new[] { "sequence of execution", "sewing fiber", "metal screw ridge" } },
                     new("In 'the map showed the contour', what does contour mean?", "line of equal elevation", "Use the context and the stated clue.", "A topographic contour connects points of equal elevation.") { Choices = new[] { "line of equal elevation", "facial expression", "musical chord" } },
+                    new("In 'the baker kneaded the dough', what does kneaded mean?", "worked by pressing and folding", "Use the stated clue.", "Kneading works dough by pressing and folding.") { Choices = new[] { "worked by pressing and folding", "measured", "froze" } },
+                    new("In 'the orchestra tuned to concert pitch', what does pitch mean?", "perceived highness or lowness of sound", "Use the stated clue.", "Musical pitch concerns perceived frequency.") { Choices = new[] { "perceived highness or lowness of sound", "playing field", "sales presentation" } },
                 }));
             case 95:
             {
@@ -1601,7 +1670,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
             { Choices = options.Append(answer).Distinct(StringComparer.OrdinalIgnoreCase).ToArray() });
         FocusExitPuzzleSpec Text(string question, string answer, string hint, string explanation) => new(question, answer, hint, explanation);
         string CardList(IEnumerable<PuzzleCard> cards) => string.Join(" | ", cards.Select(card => card.Name));
-        string[] wordBank = { "CRANE", "SLATE", "PLANT", "SHORE", "BRICK", "MANGO", "CLOUD", "FROST", "BERRY", "APPLE", "SHEEP", "LEVEL", "LEMON", "PEACH", "GRAPE", "STONE", "TRACE", "FRAME", "FLAME", "CHAIR", "WATER", "EARTH", "SPOON", "BLOOM", "GREEN", "SWEET", "WHEAT", "THORN", "SPICE", "ROAST", "ROBIN", "TIGER", "CEDAR", "PLUME", "FLINT", "CRESS", "BIRCH", "CLOVE" };
+        string[] wordBank = FiveLetterWords.ToArray();
         string[] suitNames = Enumerable.Range(0, 4).Select(SuitName).ToArray();
         string[] positions = Enumerable.Range(1, 9).Select(i => i.ToString()).ToArray();
         var hand = DrawCards(random, 7);
@@ -1770,7 +1839,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
             }
             case 121:
             {
-                string[] symbols={"SUN","MOON","STAR","LEAF","KEY","BELL","CUP","BOOK","KITE","RING","FISH","SHELL","ANCHOR","FEATHER","LANTERN","DRUM"};
+                string[] symbols={"SUN","MOON","STAR","LEAF","KEY","BELL","CUP","BOOK","KITE","RING","FISH","SHELL","ANCHOR","FEATHER","LANTERN","DRUM","CLOCK","BRUSH","LADDER","WHEEL","CROWN","BOAT","LOCK","SCARF","COIN","MAP","LAMP","BASKET"};
                 var chosen=symbols.OrderBy(_=>random.Next()).Take(4).ToArray();var board=chosen.Concat(chosen).OrderBy(_=>random.Next()).ToArray();int index=random.Next(8);
                 int match=Enumerable.Range(0,8).Single(i=>i!=index&&board[i]==board[index]);
                 return Choice($"Memory matching: {string.Join(" | ",board.Select((x,i)=>$"{i+1}:{x}"))}. Which other position matches tile {index+1}?",(match+1).ToString(),"Match the exact symbol.",$"Both positions show {board[index]}.",Enumerable.Range(1,8).Where(n=>n!=index+1).Select(n=>n.ToString()));
@@ -1784,7 +1853,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
             }
             case 123:
             {
-                string[] colors={"red","blue","green","gold","violet","orange","silver","teal","white","black","pink","brown"};var secret=Enumerable.Range(0,4).Select(_=>colors[random.Next(colors.Length)]).ToArray();var guess=Enumerable.Range(0,4).Select(_=>colors[random.Next(colors.Length)]).ToArray();
+                string[] colors={"red","blue","green","gold","violet","orange","silver","teal","white","black","pink","brown","navy","maroon","lime","indigo","coral","ochre","ivory","cyan","magenta","olive","plum","tan","mint","peach","lavender","burgundy"};var secret=Enumerable.Range(0,4).Select(_=>colors[random.Next(colors.Length)]).ToArray();var guess=Enumerable.Range(0,4).Select(_=>colors[random.Next(colors.Length)]).ToArray();
                 int count=Enumerable.Range(0,4).Count(i=>secret[i]==guess[i]);
                 return Choice($"Mastermind: secret {string.Join(" ",secret)}; guess {string.Join(" ",guess)}. How many pegs match both color and position?",count.ToString(),"Compare the two sequences position by position.",$"{count} exact matches.",Enumerable.Range(0,5).Select(n=>n.ToString()));
             }
@@ -1926,7 +1995,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                 return Answer($"On a {c+3}-position wheel numbered from zero, start at {a%(c+3)} and advance {b} positions. Where do you land?",((a+b)%(c+3)).ToString(),"Wrap after the last position.","Reduce the sum modulo the wheel size.");
             case 145:
             {
-                string[] words = { "CROWN", "PLANT", "SLATE", "BRICK", "FLAME", "SHORE", "GRAPE", "CLOUD", "STONE", "MANGO", "BIRCH", "CLOVE" };
+                string[] words = FiveLetterWords.ToArray();
                 string word = words[random.Next(words.Length)];
                 char[] letters = word.ToCharArray(); (letters[1],letters[3])=(letters[3],letters[1]);
                 return Answer($"Swap the second and fourth letters of {word}.",new string(letters),"Keep the other three positions unchanged.","Exchange positions two and four.");
@@ -1948,15 +2017,15 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
             }
             case 149:
             {
-                string[] words={"bank","bat","bark","spring","light","seal","pitch","draft","scale","crane","bloom","bowl"};
-                string[] clues={"land beside a river","flying mammal","outer covering of a tree","season after winter","visible illumination","marine mammal with flippers","highness or lowness of a note","preliminary text","weighing device","lifting machine","flower","round open container"};
+                string[] words={"bank","bat","bark","spring","light","seal","pitch","draft","scale","crane","bloom","bowl","springboard","flute","drafting","mortar","palette","spindle","quarry","tack","trunk","cell","folio","socket","plume","beam","cask","cleat","shuttle","reel","chisel","plinth","gauge","stave"};
+                string[] clues={"land beside a river","flying mammal","outer covering of a tree","season after winter","visible illumination","marine mammal with flippers","highness or lowness of a note","preliminary text","weighing device","lifting machine","flower","round open container","flexible diving platform","woodwind instrument played by blowing across an opening","technical drawing process","bowl used with a pestle","surface for mixing paint","rod used to spin fibers","open excavation for stone","small short nail","main stem of a tree","basic structural unit of life","sheet folded once to make two leaves","receptacle for a plug","large showy feather","long structural support","wooden barrel","fitting used to secure a rope","weaving tool carrying weft","cylinder for winding line","tool with a cutting edge","base supporting a column or statue","measuring instrument","curved wooden strip forming a barrel"};
                 int i=random.Next(words.Length);return Answer($"Which listed word fits this definition: {clues[i]}? Candidates: {string.Join(", ",words)}.",words[i],"Choose the word with the indicated meaning.","The definition uniquely selects the intended word.");
             }
             case 150:
                 return Answer($"Treat Ace as 1, Jack 11, Queen 12 and King 13. What is the absolute rank distance between {a} and {b}?",Math.Abs(a-b).ToString(),"Subtract the lower rank from the higher.","Suits are irrelevant.");
             case 151:
             {
-                string[] words={"APPLE","LEVEL","BERRY","SHEEP","GREEN","SWEET","BLOOM","SPOON","PLUME","CEDAR","FLINT","CRESS"};
+                string[] words = FiveLetterWords.ToArray();
                 string answer=words[random.Next(words.Length)],guess=words[random.Next(words.Length)];
                 return Answer($"Score the Wordle guess {guess} against {answer}. Use G for exact, Y for misplaced, X for absent.",ScoreWordGuess(answer,guess),"Allocate exact matches before remaining letter counts.","Each available letter may be matched once.");
             }
@@ -1975,7 +2044,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
         int a = random.Next(2, 10), b = random.Next(2, 10), c = random.Next(2, 8);
         FocusExitPuzzleSpec Answer(string question, object answer, string explanation) =>
             new(question, Convert.ToString(answer, System.Globalization.CultureInfo.InvariantCulture) ?? "", "Use the stated rule.", explanation);
-        string[] words = { "APPLE", "LEVEL", "BERRY", "SHEEP", "GREEN", "SWEET", "BLOOM", "SPOON", "PLUME", "CEDAR", "FLINT", "CRESS", "BRICK", "SHORE", "MANGO", "CLOUD", "TRACE", "WATER", "BIRCH", "CLOVE", "QUILL", "AMBER", "TWINE", "IVORY" };
+        string[] words = FiveLetterWords.ToArray();
         string target = words[random.Next(words.Length)], guess = words[random.Next(words.Length)], second = words[random.Next(words.Length)];
         string marks = ScoreWordGuess(target, guess), other = ScoreWordGuess(target, second);
         string pair = $"Against {target}, the guess {guess} has Wordle feedback {marks} (G exact, Y misplaced, X absent).";
@@ -2000,8 +2069,8 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                 return Answer($"On a 10×10 grid with zero-based rows and columns, a tile at ({a},{b}) rotates 180 degrees. Enter row,column.", $"{9 - a},{9 - b}", "Subtract each coordinate from nine.");
             case 158:
             {
-                string[] terms = { "barometer", "tachometer", "odometer", "hygrometer", "anemometer", "seismometer", "spectrometer", "micrometer" };
-                string[] uses = { "atmospheric pressure", "rotation speed", "distance traveled", "humidity", "wind speed", "ground motion", "a spectrum", "small lengths" };
+                string[] terms = { "barometer", "tachometer", "odometer", "hygrometer", "anemometer", "seismometer", "spectrometer", "micrometer", "altimeter", "thermometer", "voltmeter", "ammeter", "ohmmeter", "galvanometer", "dynamometer", "calorimeter", "densitometer", "pedometer", "speedometer", "chronometer", "sonometer", "lux meter", "rain gauge", "depth gauge", "flow meter", "pH meter", "clinometer", "manometer", "salinometer", "viscometer", "refractometer", "nephelometer", "radiometer", "torque wrench" };
+                string[] uses = { "atmospheric pressure", "rotation speed", "distance traveled", "humidity", "wind speed", "ground motion", "a spectrum", "small lengths", "altitude", "temperature", "electric potential difference", "electric current", "electrical resistance", "small electric currents", "force produced by a motor on a test stand", "heat transferred", "optical density", "steps walked", "speed of travel", "precise time", "vibrating-string frequency relationships", "illuminance", "rainfall", "depth", "fluid flow rate", "acidity or alkalinity", "inclination angle", "pressure difference using a liquid column", "salt concentration", "viscosity", "refractive index", "light scattering by suspended particles", "radiant power", "applied fastening torque" };
                 int index = random.Next(terms.Length);
                 return Answer($"Which instrument measures {uses[index]}? Options: {string.Join(", ", terms)}.", terms[index], "Match the instrument to its measured quantity.");
             }
@@ -2059,6 +2128,105 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                 return Answer($"A peg solitaire board has {a + b} pegs. After {b} legal jumps, each removing one jumped peg, how many pegs remain?", a, "Each jump reduces the total peg count by one.");
             case 177:
                 return Answer($"A player completes {a} previously unclaimed boxes in Dots and Boxes, then completes {b} more. How many boxes did the player claim?", a + b, "Each newly completed box contributes one point.");
+            default:
+                throw new ArgumentOutOfRangeException(nameof(family));
+        }
+    }
+
+    /// <summary>Generates the nine-family follow-up batch without altering historical generator IDs.</summary>
+    /// <param name="random">Seedable parameter source.</param>
+    /// <param name="family">Stable ID 178 through 186.</param>
+    /// <returns>A self-contained optional question and its answer.</returns>
+    private static FocusExitPuzzleSpec GenerateEqualizedBatch(Random random, int family)
+    {
+        FocusExitPuzzleSpec Answer(string question, object answer, string explanation) =>
+            new(question, Convert.ToString(answer, System.Globalization.CultureInfo.InvariantCulture) ?? "", "Use the stated rule.", explanation);
+
+        int a = random.Next(2, 20);
+        int b = random.Next(2, 20);
+        int c = random.Next(2, 20);
+        string first = FiveLetterWords[random.Next(FiveLetterWords.Length)];
+        string second = FiveLetterWords[random.Next(FiveLetterWords.Length)];
+
+        switch (family)
+        {
+            case 178:
+            {
+                int[] values = { a, b, c, random.Next(2, 20), random.Next(2, 20) };
+                return Answer($"Find the median of these five values: {string.Join(", ", values)}.", values.OrderBy(value => value).ElementAt(2), "Sort the five values and take the third, including repeated values.");
+            }
+            case 179:
+            {
+                string[] candidates = FiveLetterWords.Where(word => word[0] != first[0]).ToArray();
+                second = candidates[random.Next(candidates.Length)];
+                return Answer($"Exchange the FIRST letters of {first} and {second}. Preserve all other letters. Enter both resulting strings separated by one space; they need not be words.", $"{second[0]}{first[1..]} {first[0]}{second[1..]}", "Exchange only the initial letters of the two strings.");
+            }
+            case 180:
+            {
+                string message = string.Concat(first.Select(letter => new string(letter, random.Next(1, 5))));
+                var runs = new List<string>();
+                for (int i = 0; i < message.Length;)
+                {
+                    int end = i + 1;
+                    while (end < message.Length && message[end] == message[i])
+                        end++;
+                    runs.Add($"{message[i]}{end - i}");
+                    i = end;
+                }
+                return Answer($"Decode this run-length encoded message: {string.Join(" ", runs)}. Each letter is followed by its repetition count.", message, "Expand each run in order, including all repeated letters.");
+            }
+            case 181:
+            {
+                int start = a;
+                int end = start + b;
+                int otherStart = start + random.Next(1, b);
+                int otherEnd = otherStart + c;
+                return Answer($"Two rooms are available at integer time slots. Room A: {start} through {end}, inclusive. Room B: {otherStart} through {otherEnd}, inclusive. What is the LAST slot available in both?", Math.Min(end, otherEnd), "The overlap ends at the earlier of the two inclusive end slots.");
+            }
+            case 182:
+            {
+                int row = random.Next(2, 6);
+                int column = random.Next(2, 6);
+                int dr = random.Next(2) == 0 ? -2 : 2;
+                int dc = random.Next(2) == 0 ? -1 : 1;
+                if (random.Next(2) == 0)
+                    (dr, dc) = (dr / 2, dc * 2);
+                return Answer($"On an 8×8 board numbered zero through seven, a knight at ({row},{column}) makes a legal move {Math.Abs(dr)} row(s) {(dr < 0 ? "up" : "down")} and {Math.Abs(dc)} column(s) {(dc < 0 ? "left" : "right")}. Enter destination row,column.", $"{row + dr},{column + dc}", "Apply the two specified signed coordinate offsets.");
+            }
+            case 183:
+            {
+                string[] examples = { "The [owl] flew silently.", "A [lantern] lit the hall.", "The [river] winds north.", "Their [courage] impressed us.", "The children [laughed].", "She [writes] daily.", "They [built] a bridge.", "We [waited] outside.", "A [bright] lamp glowed.", "The [narrow] path curved.", "A [gentle] breeze blew.", "The [wooden] chair creaked.", "He walked [slowly].", "She answered [politely].", "They arrived [early].", "He spoke [quietly].", "The book is [under] the desk.", "She walked [through] the gate.", "He sat [beside] me.", "We stood [behind] the fence.", "Tea [and] coffee are available.", "I stayed [because] it rained.", "He left [although] it was early.", "I waited [until] she arrived." };
+                string[] parts = { "noun", "verb", "adjective", "adverb", "preposition", "conjunction" };
+                int index = random.Next(examples.Length);
+                string answer = parts[index / 4];
+                return WithShuffledChoices(random, new FocusExitPuzzleSpec($"Identify the part of speech of the bracketed word: {examples[index]}", answer, "Consider its role in this sentence.", $"In this sentence the word functions as a {answer}.") { Choices = parts });
+            }
+            case 184:
+            {
+                int[] values = { random.Next(2, 11), random.Next(2, 11), random.Next(2, 11) };
+                int total = values.Sum() + 1;
+                if (total + 10 <= 21)
+                    total += 10;
+                return Answer($"In blackjack, a hand has one ace and three other cards worth {string.Join(", ", values)} points. Ace counts as 1 or 11; choose the highest total not above 21 if possible, otherwise the lowest total. What is the hand total?", total, "Count the ace as eleven only when the resulting total is at most twenty-one.");
+            }
+            case 185:
+            {
+                string revealed = string.Concat(first.Select(letter => letter == first[0] ? letter : '_'));
+                char absent = Enumerable.Range('A', 26).Select(value => (char)value).First(letter => !first.Contains(letter));
+                string[] candidates = FiveLetterWords.OrderBy(_ => random.Next()).Take(7).Append(first).Distinct().OrderBy(word => word, StringComparer.Ordinal).ToArray();
+                string[] matches = candidates.Where(word => !word.Contains(absent) && string.Concat(word.Select(letter => letter == first[0] ? letter : '_')) == revealed).ToArray();
+                return Answer($"Hangman shows {revealed} after guessing {first[0]}; {absent} is confirmed absent. Candidates: {string.Join(", ", candidates)}. List ALL possible words alphabetically, separated by comma and space.", string.Join(", ", matches), "All occurrences of the guessed letter must appear at the displayed positions, and the missed letter cannot occur.");
+            }
+            case 186:
+            {
+                int row = random.Next(2, 5);
+                int column = random.Next(2, 5);
+                string[] directions = { "up", "right", "down", "left" };
+                (int Row, int Column)[] offsets = { (-1, 0), (0, 1), (1, 0), (0, -1) };
+                int direction = random.Next(4);
+                var offset = offsets[direction];
+                return Answer($"In Sokoban on an empty 7×7 grid (zero-based coordinates), a box is at ({row},{column}) and the player is at ({row - offset.Row},{column - offset.Column}). The player moves {directions[direction]} once, pushing the box. Enter the box's new row,column.", $"{row + offset.Row},{column + offset.Column}", "A push moves the box one square in the player's direction.");
+            }
             default:
                 throw new ArgumentOutOfRangeException(nameof(family));
         }

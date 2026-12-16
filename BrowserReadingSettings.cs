@@ -1,10 +1,28 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Globalization;
 
 namespace Lockdown_and_Focus;
 
 /// <summary>Opt-in webpage reading overrides. Defaults leave the document's authored CSS unchanged.</summary>
+/// <param name="DocumentFont">Optional local document font family name.</param>
+/// <param name="CodeFont">Optional local code font family name.</param>
+/// <param name="TextSize">Root text scale percentage, 100–200.</param>
+/// <param name="CodeSize">Code text scale percentage, 100–200.</param>
+/// <param name="LineHeight">Document line-height multiplier in tenths; zero leaves authored CSS unchanged.</param>
+/// <param name="LetterSpacing">Document letter spacing in tenths of a pixel; zero leaves authored CSS unchanged.</param>
+/// <param name="WordSpacing">Document word spacing in tenths of a pixel.</param>
+/// <param name="CodeLineHeight">Code line-height multiplier in tenths.</param>
+/// <param name="CodeLetterSpacing">Code letter spacing in tenths of a pixel.</param>
+/// <param name="CodeWordSpacing">Code word spacing in tenths of a pixel.</param>
+/// <param name="HeadingLineHeight">Heading line-height multiplier in tenths.</param>
+/// <param name="HeadingLetterSpacing">Heading letter spacing in tenths of a pixel.</param>
+/// <param name="HeadingWordSpacing">Heading word spacing in tenths of a pixel.</param>
+/// <param name="HighlightLinks">Whether links receive an explicit prominent underline.</param>
+/// <param name="ReduceMotion">Whether CSS animations and transitions are reduced.</param>
+/// <param name="HideImages">Whether image opacity is reduced to zero without changing layout.</param>
+/// <param name="StrongFocus">Whether visible keyboard focus receives a stronger outline.</param>
+/// <param name="LeftAlign">Whether document paragraphs use start alignment.</param>
 internal sealed record BrowserReadingSettings(string DocumentFont = "", string CodeFont = "", int TextSize = 100,
     int CodeSize = 100, int LineHeight = 0, int LetterSpacing = 0, int WordSpacing = 0,
     int CodeLineHeight = 0, int CodeLetterSpacing = 0, int CodeWordSpacing = 0,
@@ -13,9 +31,12 @@ internal sealed record BrowserReadingSettings(string DocumentFont = "", string C
     bool StrongFocus = false, bool LeftAlign = false)
 {
     /// <summary>Only permits bounded plain font family names, never CSS fragments or remote font URLs.</summary>
+    /// <param name="font">Candidate plain local font family name.</param>
+    /// <returns>Trimmed safe font name or an empty string for unsupported input.</returns>
     internal static string SafeFont(string? font) => font is not null && Regex.IsMatch(font, @"\A[\p{L}\p{N} _.,()-]{1,100}\z") ? font.Trim() : "";
 
     /// <summary>Normalizes settings from both local files and the editor.</summary>
+    /// <returns>A new bounded settings value suitable for persistence and CSS generation.</returns>
     internal BrowserReadingSettings Normalize() => this with
     {
         DocumentFont = SafeFont(DocumentFont), CodeFont = SafeFont(CodeFont),
@@ -26,15 +47,20 @@ internal sealed record BrowserReadingSettings(string DocumentFont = "", string C
     };
 
     /// <summary>Produces reversible CSS only for explicitly changed settings. Does not modify text, controls, or page data.</summary>
+    /// <returns>Reversible CSS rules for the non-default, normalized options, or an empty string.</returns>
     internal string Css()
     {
-        var v = Normalize();
-        var css = new StringBuilder();
+        BrowserReadingSettings v = Normalize();
+        StringBuilder css = new();
         string Number(int value, int divisor) => ((decimal)value / divisor).ToString("0.##", CultureInfo.InvariantCulture);
-        void Rule(string selector, string body) { if (body.Length > 0) css.Append(selector).Append(" { ").Append(body).Append(" }\n"); }
+        void Rule(string selector, string body)
+        {
+            if (body.Length > 0)
+                css.Append(selector).Append(" { ").Append(body).Append(" }\n");
+        }
         string Typography(string font, int size, int height, int letter, int word)
         {
-            var result = new StringBuilder();
+            StringBuilder result = new();
             if (font.Length > 0) result.Append("font-family: \"").Append(font).Append("\" !important;");
             if (size != 100) result.Append("font-size: ").Append(size).Append("% !important;");
             if (height > 0) result.Append("line-height: ").Append(Number(Math.Max(10, height), 10)).Append(" !important;");
@@ -62,7 +88,11 @@ internal sealed record BrowserReadingSettings(string DocumentFont = "", string C
 }
 
 /// <summary>An explicit saved origin profile; never stores paths, query strings, titles or browsing history.</summary>
+/// <param name="Origin">Exact normalized HTTP or HTTPS origin.</param>
+/// <param name="Appearance">Saved local appearance overrides.</param>
+/// <param name="Reading">Saved local reading overrides.</param>
 internal sealed record BrowserSiteProfile(string Origin, BrowserAppearance Appearance, BrowserReadingSettings Reading)
 {
+    /// <summary>Checks that the origin is canonical and both local override objects are present.</summary>
     internal bool IsValid => Origin is not null && BrowserAppearance.SiteKey(Origin) == Origin && Appearance is not null && Reading is not null;
 }

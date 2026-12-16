@@ -439,7 +439,7 @@ Owner supplied a Rider Release build log using SDK 11.0.100-rc.3 targeting .NET 
 ### Picker and category migration regression handoff
 
 - Exercise each of the thirty separately ledgered picker improvements in the developer guide, including keyboard shortcuts, no-result states, clipboard failures, search filtering, stale status, mixed groups and multi-select behavior. Verify that only explicit confirmation accepts an application or group change.
-- Run the existing test project. Verify the historical checkpoints and current 162-family/178-variant count independently; ensure category selection is uniform, and Inscryption occurs as one Minigames family. Verify old IDs still produce their original variant contracts and all new families have diverse valid answers.
+- Run the existing test project. Verify the historical checkpoints and current 171-family/187-variant count independently; ensure category selection is uniform, and Inscryption occurs as one Minigames family. Verify old IDs still produce their original variant contracts and all new families have diverse valid answers.
 - Verify the 26 enlarged banks, expanded procedural pools, every remediated family and both new theme families. Check persistence of legacy palette aliases.
 - Build, runtime checks and WPF manual testing are owner-executed and are not represented as passed by the source-only pass.
 
@@ -447,8 +447,16 @@ Owner supplied a Rider Release build log using SDK 11.0.100-rc.3 targeting .NET 
 
 - Fresh cache: enter a cabinet, verify it is usable before any PNG arrives; inspect automatic source requests and verify only mapped ability or variable-stat filenames are requested. Verify portraits and executable files are never fetched.
 - Cached/offline: reopen with network disabled, corrupt a cached PNG, and retry; valid cached images remain available, invalid assets fall back to text, and optional puzzle skipping and recovery remain independent. Test response size, invalid PNG, redirects and timeout. Verify cancel on view unload and explicit text-only selection, stale response handling, manual folder override, retry and retained keyboard focus.
-- Verify 26 existing curated banks each expose exactly 22 distinct question/answer pairs independent of answer order; sample the entire procedural symbol bank, not a four-entry prefix. Check that random Inscryption selection always yields an actual cabinet layout.
+- Verify 26 existing curated banks each expose exactly 24 distinct question/answer pairs independent of answer order; sample the entire procedural symbol bank, not a four-entry prefix. Check that random Inscryption selection always yields an actual cabinet layout.
 
 ### Source style and documentation checks (owner-run)
 
 Run the repository's dotnet format verification and Tools/StyleAudit commands recorded in docs/DEVELOPMENT.md. Review every reported contract for actual behavioral meaning, including private members, primary constructors, generic parameters and return values. The audit is read-only and does not establish runtime behavior or full semantic documentation quality.
+
+### Equalization follow-up (owner-run)
+
+- Verify all nine categories have nineteen selectable families and all 187 generator IDs remain addressable. Exercise every new generator, particularly duplicate-letter Hangman feedback, run-length counts, blackjack ace scoring, and legal coordinates.
+- Sample all 26 historical curated banks at 24 distinct pairs each and the new grammar bank at 24 examples. Verify 45 shared five-letter words, 28 visual symbols, 28-entry assignment/memory/color banks, 34-entry contextual/instrument banks and 24×24 classification content. Check independent shuffle copies and correct answer selection.
+- Verify all twelve second-batch historical families, the two new authored families, exact eight-way appearance coverage and historical color aliases. Cumulative reviewed companions are 248.
+- Open local history with empty, mixed, in-progress and finalized records. Test inclusive date ranges (including reversed/empty ranges), minimum duration, break filter, each added sort, page-size changes, page-specific and targeted copies, filter reset, locating the live record, F5 and Ctrl+F. Verify no record is changed by filtering or copying.
+- Run the existing compiler, regression and StyleAudit commands as appropriate. None were executed during the source-only implementation.

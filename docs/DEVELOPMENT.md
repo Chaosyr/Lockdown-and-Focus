@@ -527,3 +527,51 @@ dotnet run --project Tools/StyleAudit/StyleAudit.csproj -- .
 ```
 
 These checks were not executed in this source-only pass. XML contracts were added to the changed reminder, cabinet asset, and slider model paths. Existing repository-wide formatting and XML-documentation coverage are not represented as complete; the new audit reports remaining declarations for substantive review rather than inserting mechanical summaries. No canonical game rules, recovery controls or unrelated repositories were rewritten.
+
+## Equalization and remediation follow-up
+
+Primary work: reduce unequal procedural content banks, individually remediate historical theme appearances, and improve behavioral C# XML contracts. Compilation and runtime validation remain owner-executed. No changes to recovery, restrictions, puzzle optionality, or persistence formats.
+
+### Puzzle and pool ledger
+
+The nine-category migration remains stable: IDs 178–186 add Median of an odd sample, Two-word initial exchange, Run-length message decoding, Shared availability interval, Knight legal destination, Part of speech in context, Blackjack soft ace valuation, Hangman candidate inference, and Sokoban single-box push, respectively. The source catalogue reaches 171 independently selectable families, nineteen per category, and 187 generator IDs. Inscryption is still one selectable cabinet family.
+
+- Existing curated banks: 26 × 22 → 26 × 24 = 624 distinct question/answer pairs (+52). The new grammar family has 24 authored sentence examples, separate from the growth tax; combined curated rows including that family are 648. Choices are not counted as extra variants.
+- Four compatible five-letter banks (38, 12, 12, 24) → a shared union of 45 words, retaining all previous distinct words plus FABLE and QUEST. Generators use independent copies where applicable.
+- Six compatible visual-symbol banks (24, 24, 24, 24, 19, 16) → a shared 28-symbol bank; independent copies prevent shuffle mutation. Four new symbols added to the union.
+- Assignment people and objects: 24→28 each. Memory labels: 16→28. Mastermind colors: 12→28. Interruption markers: 20→22. Shared word/clue bank: 126→128.
+- Classification: 22×22 → 24×24, adding two entries per old category and two new 24-entry categories (constellations and textile fabrics). Total 484→576. The vegetable label now describes both culinary roots and stems.
+- Contextual word/clue recall: 12→34 pairs. Instrument terminology: 8→34 pairs. Practice attackers: 8→10. Reflective templates: 50→52.
+- Mirror-route and grid-route length domains each extend by two. Fixed deck ranks, suits, board rules, Morse alphabet and direction domains are preserved.
+- Pool-size targets are semantic: equalize comparable banks without replacing meaningful specialized content, and continue raising the shared targets. Source checks count literal content; seeded generator coverage and correctness tests are owner-run.
+
+### Historical theme remediation and new authored families
+
+The next twelve historical families (Aurora, Pine, Fern, Sage, Cedar, Amber, Terracotta, Mulberry, Amethyst, Rosewood, Library lamplight, Chalkboard) receive seven individually selected companion palettes each. Their existing authored appearance is untouched. Cumulative reviewed gap companions: 164→248; remaining 8,428→8,344. The previous formula-derived authored palette debt is tracked separately and not claimed as resolved. New families Juniper brass and Pearlescent plum each supply eight individually selected appearances; authored presets 1,456→1,472, named families 1,256→1,258, gallery 10,048→10,064. All 100 added/replacement six-role tuples passed independent contrast and appearance classification checks (minimum 4.5319:1) and literal color-key uniqueness checks. Full generated catalogue initialization and saved alias verification remain owner-run.
+
+### Unrelated UX tax: session history
+
+The following fifteen improvements are unrelated to the primary content and style remediation:
+1. Inclusive local start-date range filtering with explicit reversed-range feedback.
+2. Minimum elapsed-duration filtering.
+3. Filter for sessions with recorded breaks.
+4. Configurable page size (25, 50, 100, 200), preserving the approximate first visible record.
+5. Sort by longest non-break time.
+6. Sort by longest break duration.
+7. Sort by most recorded breaks.
+8. Independent search clearing without resetting the other filters.
+9. Copy the current visible page rather than all matching records.
+10. Copy matching elapsed/non-break/break totals.
+11. Copy only the selected task name.
+12. Copy only the selected timing breakdown.
+13. Locate the current opted-in session, explicitly resetting filters and selecting its actual page.
+14. F5 refreshes from anywhere in the history window.
+15. Ctrl+F focuses and selects the current search text.
+
+Additional uncredited refinements: Escape clears an active search from the results list, polite status announcements, contextual access to targeted actions, and a collapsed-by-default advanced filter section. Reset filters resets the new filtering controls; page size is an independent presentation choice. No change to stored records or deletion behavior.
+
+### C# documentation remediation
+
+This pass improves source contracts in the history viewer and selected pure helper files, including parameters, return values, units, state ownership and failure cases. Full repository-wide formatting and documentation coverage are still outstanding; no generated boilerplate or claimed compiler-verified coverage. The existing Roslyn-based StyleAudit remains read-only. See the per-file documentation remediation record below.
+
+Reviewed helper files: FocusMilestones.cs, NotebookLayoutMath.cs, ToolbarScrollMath.cs, BrowserAppearance.cs, BrowserReadingSettings.cs, WebsiteCitation.cs, WorkspaceNotificationInbox.cs, FocusShortcutRules.cs. Added explicit parameter and return contracts to the previously underdocumented methods and positional records; documented private milestone and notification storage. Browser reading and appearance helpers also received local declaration/formatting cleanup. Shortcut-rule behavior is unchanged. These are source-level edits, not a successful StyleAudit execution.

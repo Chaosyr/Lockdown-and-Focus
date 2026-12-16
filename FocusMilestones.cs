@@ -3,10 +3,14 @@ namespace Lockdown_and_Focus;
 /// <summary>Session-local baseline for self-reported progress comparisons, not measured activity.</summary>
 internal sealed class FocusMilestones
 {
+    /// <summary>Accepted progress checkpoint against which the current goal is compared.</summary>
     private FocusProgress baseline = FocusProgress.Empty;
+    /// <summary>Copied checklist structure and completion baseline for the current comparison.</summary>
     private FocusStep[] steps = Array.Empty<FocusStep>();
 
     /// <summary>Starts at the accepted checkpoint rather than assuming zero progress.</summary>
+    /// <param name="progress">Accepted self-reported goal state.</param>
+    /// <param name="companion">Session companion containing the accepted checklist.</param>
     internal void Reset(FocusProgress progress, FocusCompanion companion)
     {
         baseline = progress;
@@ -14,6 +18,8 @@ internal sealed class FocusMilestones
     }
 
     /// <summary>Resets incompatible comparison baselines when a goal or checklist structure changes.</summary>
+    /// <param name="progress">Current goal identity and progress.</param>
+    /// <param name="companion">Current checklist structure; changing its text invalidates the former comparison.</param>
     internal void Reconcile(FocusProgress progress, FocusCompanion companion)
     {
         if (progress.Target != baseline.Target || progress.Unit != baseline.Unit)
@@ -23,9 +29,12 @@ internal sealed class FocusMilestones
     }
 
     /// <summary>Describes net recorded gains and current newly crossed milestones; corrections can remove a milestone.</summary>
+    /// <param name="progress">Current self-reported progress, which may include corrections.</param>
+    /// <param name="companion">Current session checklist.</param>
+    /// <returns>Human-readable positive gains and newly crossed milestones, or an empty string.</returns>
     internal string Summary(FocusProgress progress, FocusCompanion companion)
     {
-        var result = new List<string>();
+        List<string> result = new();
         if (progress.Target > 0 && progress.Target == baseline.Target && progress.Unit == baseline.Unit)
         {
             int gain = progress.Completed - baseline.Completed;
@@ -49,6 +58,10 @@ internal sealed class FocusMilestones
     }
 
     /// <summary>Returns the highest newly crossed quarter of the recorded goal, or zero.</summary>
+    /// <param name="before">Baseline completed count.</param>
+    /// <param name="after">Current completed count.</param>
+    /// <param name="total">Positive target count; nonpositive targets have no milestones.</param>
+    /// <returns>Highest newly crossed percentage among 25, 50, 75 and 100, or zero.</returns>
     internal static int HighestNewQuarter(int before, int after, int total)
     {
         if (total <= 0 || after <= before)
