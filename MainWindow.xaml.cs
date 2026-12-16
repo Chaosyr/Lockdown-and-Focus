@@ -4080,7 +4080,7 @@ public partial class MainWindow : Window
 
     /// <summary>Displays the typed normal exit or session-end confirmation.</summary>
     /// <param name="exit">True to request closing the workspace; false to request ending the current session.</param>
-    /// <returns>True only after the normal declaration and final explicit confirmation (or the no-task declaration); false on cancellation or emergency routing.</returns>
+    /// <returns>True only after the final typed declaration. Cancellation and emergency routing return false.</returns>
     private bool ConfirmExitPrompt(bool exit)
     {
         string name = FocusTasks.ResolveDisplayName(activeName);
@@ -4131,14 +4131,14 @@ public partial class MainWindow : Window
             string firstInvitation = FocusExitPrompts.Certainty(progress, companion, onBreak, false, Random.Shared);
             string finalInvitation = FocusExitPrompts.Certainty(progress, companion, onBreak, true, Random.Shared);
             void ShowFinal() => dialog.Content = new FocusExitChallenge(true, onBreak, finalInvitation,
-                startSprint, Rest, () => dialog.DialogResult = true, Return, RequestEmergency, resumePausedSprint);
+                startSprint, Rest, ShowDeclaration, Return, RequestEmergency, resumePausedSprint);
             void ShowCertainty() => dialog.Content = new FocusExitChallenge(false, onBreak, firstInvitation,
                 startSprint, Rest, ShowFinal, Return, RequestEmergency, resumePausedSprint);
             void ShowCabinet()
             {
                 exitCabinet ??= InscryptionSliderBoard.Practice(Random.Shared);
                 var cabinet = new InscryptionSliderView(exitCabinet, ShowCertainty, Return, RequestEmergency,
-                    heading: "3 of 5 · Inscryption cabinet", continuationLabel: "Continue to certainty check");
+                    heading: "2 of 5 · Inscryption cabinet", continuationLabel: "Continue to certainty check");
                 cabinet.AddAlternativePuzzle(() =>
                 {
                     exitPuzzle ??= FocusExitPuzzleSpec.Generate(Random.Shared);
@@ -4147,11 +4147,11 @@ public partial class MainWindow : Window
                 });
                 dialog.Content = cabinet;
             }
-            void ShowDeclaration() => dialog.Content = new ConfirmExit(prompt, ShowCabinet, Return, RequestEmergency,
-                "2 of 5 · Declare your intent", "Continue to cabinet puzzle");
+            void ShowDeclaration() => dialog.Content = new ConfirmExit(prompt, () => dialog.DialogResult = true, Return, RequestEmergency,
+                "5 of 5 · Type the statement to confirm", exit ? "Exit workspace" : "End session");
             Action? micro = startSprint is { } start ? () => start(2) : null;
             dialog.Content = new FocusExitReview(task, progress, companion, studyPlan, session.Elapsed, breaks.TotalAt(session.Elapsed),
-                focusStore, ShowDeclaration, Return, RequestEmergency, onBreak, micro, Rest, resumePausedSprint);
+                focusStore, ShowCabinet, Return, RequestEmergency, onBreak, micro, Rest, resumePausedSprint);
         }
         else
             dialog.Content = new ConfirmExit(prompt, () => dialog.DialogResult = true, () => dialog.DialogResult = false, RequestEmergency);

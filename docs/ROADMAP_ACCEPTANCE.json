@@ -1720,7 +1720,7 @@
     {
       "id": "074",
       "title": "Reading queue within Groups [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Order chosen resources as Next, Reading or Reviewed with quick resume and manual completion.",
@@ -1733,8 +1733,118 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "MainWindow.ReadingQueue.cs, MainWindow.WriterTools.cs, ResearchNote.cs, MainWindow.Research.cs, FocusCompanion.cs",
+      "remaining": "Run reading queue checks in TESTING.md and document revision-specific results for each criterion.",
+      "checks": [
+        {
+          "requirement": "Choose existing group resources",
+          "sourceObservation": "MainWindow.ReadingQueue.cs, MainWindow.WriterTools.cs, ResearchNote.cs, MainWindow.Research.cs, FocusCompanion.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Map Next",
+          "sourceObservation": "MainWindow.ReadingQueue.cs, MainWindow.WriterTools.cs, ResearchNote.cs, MainWindow.Research.cs, FocusCompanion.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Map Reading",
+          "sourceObservation": "MainWindow.ReadingQueue.cs, MainWindow.WriterTools.cs, ResearchNote.cs, MainWindow.Research.cs, FocusCompanion.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Mark Reviewed manually",
+          "sourceObservation": "MainWindow.ReadingQueue.cs, MainWindow.WriterTools.cs, ResearchNote.cs, MainWindow.Research.cs, FocusCompanion.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Reorder inside each stage",
+          "sourceObservation": "MainWindow.ReadingQueue.cs, MainWindow.WriterTools.cs, ResearchNote.cs, MainWindow.Research.cs, FocusCompanion.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Resume selected tab explicitly",
+          "sourceObservation": "MainWindow.ReadingQueue.cs, MainWindow.WriterTools.cs, ResearchNote.cs, MainWindow.Research.cs, FocusCompanion.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Do not navigate in background",
+          "sourceObservation": "MainWindow.ReadingQueue.cs, MainWindow.WriterTools.cs, ResearchNote.cs, MainWindow.Research.cs, FocusCompanion.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Allow any sequence",
+          "sourceObservation": "MainWindow.ReadingQueue.cs, MainWindow.WriterTools.cs, ResearchNote.cs, MainWindow.Research.cs, FocusCompanion.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep citation approval separate",
+          "sourceObservation": "MainWindow.ReadingQueue.cs, MainWindow.WriterTools.cs, ResearchNote.cs, MainWindow.Research.cs, FocusCompanion.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Persist locally across restart",
+          "sourceObservation": "MainWindow.ReadingQueue.cs, MainWindow.WriterTools.cs, ResearchNote.cs, MainWindow.Research.cs, FocusCompanion.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Preserve legacy identities and Revisit",
+          "sourceObservation": "MainWindow.ReadingQueue.cs, MainWindow.WriterTools.cs, ResearchNote.cs, MainWindow.Research.cs, FocusCompanion.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Reject stale edits",
+          "sourceObservation": "MainWindow.ReadingQueue.cs, MainWindow.WriterTools.cs, ResearchNote.cs, MainWindow.Research.cs, FocusCompanion.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Isolate tasks",
+          "sourceObservation": "MainWindow.ReadingQueue.cs, MainWindow.WriterTools.cs, ResearchNote.cs, MainWindow.Research.cs, FocusCompanion.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard and focus return",
+          "sourceObservation": "MainWindow.ReadingQueue.cs, MainWindow.WriterTools.cs, ResearchNote.cs, MainWindow.Research.cs, FocusCompanion.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Accessible names and high contrast",
+          "sourceObservation": "MainWindow.ReadingQueue.cs, MainWindow.WriterTools.cs, ResearchNote.cs, MainWindow.Research.cs, FocusCompanion.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Compact and zoomed layouts",
+          "sourceObservation": "MainWindow.ReadingQueue.cs, MainWindow.WriterTools.cs, ResearchNote.cs, MainWindow.Research.cs, FocusCompanion.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Recovery and visible errors",
+          "sourceObservation": "MainWindow.ReadingQueue.cs, MainWindow.WriterTools.cs, ResearchNote.cs, MainWindow.Research.cs, FocusCompanion.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "No exit dependency",
+          "sourceObservation": "MainWindow.ReadingQueue.cs, MainWindow.WriterTools.cs, ResearchNote.cs, MainWindow.Research.cs, FocusCompanion.cs",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "075",
@@ -2620,6 +2730,130 @@
         },
         {
           "requirement": "Preserve original report",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-RANGE-001",
+      "title": "Calendar range and workload estimates",
+      "status": "awaiting-windows",
+      "sourceLocations": "MainWindow.DateRange.cs, MainWindow.LocalClock.cs, StudyPlan.cs",
+      "remaining": "Check the numbered calendar actions and common requirements on Windows.",
+      "criteria": [
+        {
+          "requirement": "Choose an inclusive calendar span to measure elapsed calendar days across clock changes",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Swap endpoints to recover a reversed range without retyping",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Jump to month end including February in leap years",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Align a plan with the current calendar quarter boundary",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Translate signed day offsets into an end date",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Locate the next available day after the start, skipping holidays",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Choose a personal workweek including optional weekends",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Exclude individual dates once even if repeated",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "See the net count of available days after exclusions",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Inspect a weekday breakdown for recurring commitments",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Identify ISO week and week-year at both ends across New Year",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Distribute whole units of work and see how many days need an extra unit",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Compare the workload with a daily limit to expose shortages or spare capacity",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Estimate the minimum number of days at the chosen pace",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Copy a self-contained estimate without task or notebook data",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Return the calculated end to the calendar without setting a deadline",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Clear stale estimates and disable copying for invalid workloads or exclusions",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard and focus return",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Accessible names and high contrast",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Compact and zoomed layouts",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Recovery and visible errors",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "No exit dependency",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "No task, deadline or reminder edits",
           "result": "pending",
           "evidence": []
         }

@@ -12,6 +12,19 @@ namespace Lockdown_and_Focus;
 /// <param name="Page">Optional notebook page identity.</param>
 internal sealed record ResearchNote(string Category, string Status, string Annotation, string Citation, bool Reviewed, Guid? Page)
 {
+    /// <summary>Manual ordering within a reading stage. Zero keeps legacy resources in tab order.</summary>
+    public int ReadingOrder { get; init; }
+
+    /// <summary>Maps stored reading states without confusing them with bibliography approval.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string QueueStage => Status switch
+    {
+        "To read" => "Next",
+        "Reading" => "Reading",
+        "Read" => "Reviewed",
+        _ => ""
+    };
+
     /// <summary>Optional source position typed by the reader. Older records have none.</summary>
     public string Locator { get; init; } = "";
 
@@ -40,7 +53,7 @@ internal sealed record ResearchNote(string Category, string Status, string Annot
     internal static readonly string[] States = { "", "To read", "Reading", "Read", "Revisit" };
 
     /// <summary>Whether all stored fields are consistent.</summary>
-    internal bool Valid => Locator is not null && Category is not null && States.Contains(Status) && Annotation is not null &&
+    internal bool Valid => ReadingOrder >= 0 && Locator is not null && Category is not null && States.Contains(Status) && Annotation is not null &&
         Citation is not null && (!Reviewed || !string.IsNullOrWhiteSpace(Citation)) && Page != Guid.Empty;
 
     /// <summary>Gets an explicit citation review indicator.</summary>

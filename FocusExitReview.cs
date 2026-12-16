@@ -15,7 +15,7 @@ internal sealed class FocusExitReview : UserControl
     /// <param name="elapsed">Elapsed session time.</param>
     /// <param name="breakTime">Voluntarily recorded break time.</param>
     /// <param name="store">Local resume-note store.</param>
-    /// <param name="continueExit">Proceeds to the typed verification.</param>
+    /// <param name="continueExit">Opens the skippable cabinet before the certainty checks.</param>
     /// <param name="returnToTask">Cancels exit.</param>
     /// <param name="emergency">Opens the independent emergency prompt.</param>
     /// <param name="onBreak">Whether a voluntary break is active.</param>
@@ -99,7 +99,7 @@ internal sealed class FocusExitReview : UserControl
             alternatives.Children.Add(rest);
         }
         panel.Children.Add(alternatives);
-        panel.Children.Add(new TextBlock { Text = "No progress, timer or saved note is required. Continue to your declaration of intent.",
+        panel.Children.Add(new TextBlock { Text = "No progress, timer or saved note is required. You can skip the next puzzle. The typed statement comes last.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
         var noteBody = new StackPanel();
         var note = new TextBox
@@ -145,7 +145,7 @@ internal sealed class FocusExitReview : UserControl
         var actions = WorkspaceDialog.Actions();
         var back = new Button { Content = onBreak ? "Return to break" : "Return to task", IsCancel = true, IsDefault = true, Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
         WorkspaceIcons.SetGlyph(back, "Back");
-        var next = new Button { Content = "Continue to declaration", Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
+        var next = new Button { Content = "Continue to optional puzzle", Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
         WorkspaceIcons.SetGlyph(next, "Check");
         var urgent = new Button { Content = "Emergency exit…", Margin = new Thickness(0, 0, 0, 4), Padding = WorkspaceDialog.ButtonPadding };
         WorkspaceIcons.SetGlyph(urgent, "Exit");

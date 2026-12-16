@@ -482,6 +482,12 @@ public partial class MainWindow
         var dialog = WriterDialog("Resource groups", "Assign groups in Tabs. Choose an existing resource here without reordering tabs.", out var panel, 620);
         WriterAction(panel, "Research table and bibliography…", () => ShowResearch(dialog));
         Button? chosen = null;
+        WriterAction(panel, "Reading queue…", () =>
+        {
+            if (ShowReadingQueue(dialog) is not { } resource) return;
+            chosen = resource;
+            dialog.DialogResult = true;
+        });
         foreach (var group in WhitelistIcons.Children.OfType<Button>().Where(button => retainedTabs.ContainsKey(button))
             .GroupBy(button => retainedTabs[button].Group, StringComparer.OrdinalIgnoreCase).OrderBy(group => group.Key))
         {

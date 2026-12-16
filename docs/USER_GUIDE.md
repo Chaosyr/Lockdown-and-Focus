@@ -78,6 +78,8 @@ Choose **Deadline & objectives** in Task home → Planning or Tools & actions �
 
 Use **Add** to track pages, problems, figures or any other unit. Leave a target blank for an open counter. Edit corrects a count directly, including beyond a target. The plus and minus buttons adjust only the selected row. Apply adds changes to the draft. **Save plan** commits all edits together. Cancelling the outer form discards them. Existing primary progress stays in Focus tools. Summary history continues to use that primary goal.
 
+**Plan a date range.** Open the clock calendar and select a starting date. Choose Plan a date range, set the inclusive end, choose weekdays and optionally exclude dates such as 2026-12-25. Enter whole units remaining and a positive daily capacity. Check the suggested distribution against the spare units or shortfall. For example, 11 units across five available days means two each and one extra on a day you choose. Copy estimate takes the current summary. Show end date only moves the calendar selection. Closing discards the scratch calculation and leaves tasks, deadlines and reminders unchanged.
+
 Open **Agenda** on Task home or the clock calendar. Filter by the selected date, overdue items, today plus six days, or tasks without deadlines. **Review selected task** previews that task in the ordinary selector. Confirm there to switch. **Use date for active task** edits the active task even when a different row is highlighted. Review the task name and time before saving. A sprint always starts immediately when explicitly requested. Refresh rereads stored plans. Unreadable plans are omitted with a count.
 
 
@@ -194,7 +196,7 @@ See [development guide: local storage](DEVELOPMENT.md#local-storage-and-compatib
 
 ## 7. Leaving, startup and recovery
 
-Normal exit, End session and normal close use the following five active-task stages: reflect on unfinished responsibilities; type a declaration of intent; visit the optional Inscryption cabinet (or choose another puzzle); explicitly confirm 1000% certainty; explicitly confirm 10000% certainty. The review shows recorded progress, remaining steps, an optional resume note and alternatives to leaving. The declaration is selected from 86 templates, stays fixed during a dialog and avoids immediate repeats; the original wording remains available:
+Normal exit, End session and normal close use five active-task stages. Review unfinished responsibilities, solve or skip the optional puzzle, confirm 1000%, confirm 10000%, then type the statement. The final button performs the requested action directly. Cancel remains available while typing. The review shows recorded progress, remaining steps, an optional resume note and alternatives to leaving. The declaration is selected from 92 templates, stays fixed during a dialog and avoids immediate repeats; the original wording remains available:
 
 > I, {name}, confirm that I have completed my task "{task}", as well as I am able, and confirm that I am ready to exit.
 
@@ -487,6 +489,14 @@ Choose Writing target in the notebook page options or command centre. Set a whol
 In Focus tools → Checklist, Browse checklist templates opens the task's saved descriptions and built-in Reading, Writing, Research and Meeting templates. Edit the incoming copy, review duplicates and the proposed checked/total counts, then choose Merge (keep existing marks; add new labels), Append (keep all incoming duplicates unchecked), or explicit Replace. Save the parent checkpoint to retain the draft. Cancel keeps the prior draft.
 
 In Manage tabs, expand the state/visibility/group filter section for Unpinned or Current tab only and the additional sorts. Review actions lets you select shown/hidden matching results, jump to boundaries, or copy selected and visible reports without changing the actual resources. Ctrl+F focuses search and F5 refreshes throughout the dialog.
+
+### Reading queue in Groups
+
+Choose **Groups → Reading queue**, then pick a group. Next, Reading and Reviewed correspond to To read, Reading and Read in the research table. Existing statuses appear automatically. Unset and Revisit remain outside the queue until you assign a stage. The first Reading row is selected when possible. Nothing opens on selection.
+
+Select an item and choose a stage, or use Move up and Move down inside the stage. Each action saves immediately. Clear reading state keeps annotations, citations and locators. Reviewed here only means you finished reading. Review for bibliography separately. New unranked entries follow ranked entries in tab order. Matching resource keys share their status and rank throughout a task, so moving a shared item may affect another group's order. Ties use tab order. Duplicate keys show the first matching tab per group. Temporary tabs are omitted.
+
+Choose **Resume selected** to activate that tab through the usual Groups action. A tab may have navigated since its original target was saved. Resume does not mark it read or force a sequence. Done closes without opening a resource. If saving fails, reopen Groups to check the saved version before retrying.
 
 ### Review sources in Groups
 

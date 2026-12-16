@@ -3,7 +3,7 @@ using System.Windows.Controls;
 
 namespace Lockdown_and_Focus;
 
-/// <summary>Playful final certainty checks after the declaration and optional cabinet stage.</summary>
+/// <summary>Certainty checks between the optional puzzle and final typed declaration.</summary>
 /// <remarks>Every action is explicit; no countdown, puzzle result or unfinished responsibility prevents leaving.</remarks>
 internal sealed class FocusExitChallenge : UserControl
 {
@@ -13,7 +13,7 @@ internal sealed class FocusExitChallenge : UserControl
     /// <param name="invitation">Stable reflection selected for this attempt.</param>
     /// <param name="sprint">Explicit short sprint action, or null when one already runs.</param>
     /// <param name="rest">Start or retain a break and cancel exit.</param>
-    /// <param name="proceed">Advance to the next check or finish exit.</param>
+    /// <param name="proceed">Advance to the next check or open the final typed declaration.</param>
     /// <param name="resume">Cancel exit without changing recorded state.</param>
     /// <param name="emergency">Independent emergency recovery.</param>
     /// <param name="resumePausedSprint">Explicitly resume an existing paused timer without resetting it, when available.</param>
@@ -39,10 +39,10 @@ internal sealed class FocusExitChallenge : UserControl
         var actions = WorkspaceDialog.Actions();
         var back = WorkspacePicker.Action(actions, onBreak ? "Return to break" : "Return to task", "Back", resume);
         back.IsCancel = true;
-        WorkspacePicker.Action(actions, final ? "Yes, 10000% sure — finish" : "Yes, 1000% sure — next check", "Check", proceed);
+        WorkspacePicker.Action(actions, final ? "Yes, 10000% sure — type statement" : "Yes, 1000% sure — next check", "Check", proceed);
         WorkspacePicker.Action(actions, "Emergency exit…", "Exit", emergency);
-        Content = WorkspaceDialog.Form(WorkspaceDialog.Heading(final ? "5 of 5 · 10000% sure?" : "4 of 5 · 1000% sure?", "Note",
-            final ? "Last chance to change course, if you want to." : "Still choosing to leave?"), body, actions);
+        Content = WorkspaceDialog.Form(WorkspaceDialog.Heading(final ? "4 of 5 · 10000% sure?" : "3 of 5 · 1000% sure?", "Note",
+            final ? "The final step is a typed statement. You can still cancel there." : "Still choosing to leave?"), body, actions);
         WorkspacePicker.EnableActionArrows(this);
         Loaded += (_, _) => back.Focus();
     }

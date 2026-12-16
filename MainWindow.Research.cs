@@ -177,7 +177,8 @@ public partial class MainWindow
         {
             if (status.SelectedIndex >= 0 && pageChoice.SelectedIndex >= 0)
                 Save(new ResearchNote(category.Text.Trim(), ResearchNote.States[status.SelectedIndex], annotation.Text,
-                    citation.Text, reviewed.IsChecked == true, ids[pageChoice.SelectedIndex]) { Locator = locator.Text.Trim() });
+                    citation.Text, reviewed.IsChecked == true, ids[pageChoice.SelectedIndex]) { Locator = locator.Text.Trim(),
+                        ReadingOrder = original.Status == ResearchNote.States[status.SelectedIndex] ? original.ReadingOrder : 0 });
         });
         WorkspacePicker.Action(actions, "Remove details…", "Delete", () =>
         {

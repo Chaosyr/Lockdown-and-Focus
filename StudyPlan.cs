@@ -76,3 +76,27 @@ internal sealed record StudyPlan(DateOnly? Due, TimeOnly? Time, StudyObjective[]
     internal string Summary => Objectives.All(item => item.Target == 0) ? $"{Objectives.Length} open-ended" :
         $"{Objectives.Count(item => item.Target > 0 && item.Completed >= item.Target)}/{Objectives.Count(item => item.Target > 0)} targets reached · {Objectives.Count(item => item.Target == 0)} open-ended";
 }
+
+/// <summary>Inclusive local calendar arithmetic independent of elapsed time and daylight saving transitions.</summary>
+internal static class ReadingCalendarMath
+{
+    /// <summary>Counts complete weeks in one step and ignores duplicate or out-of-range exceptions.</summary>
+    /// <param name="first">First local date.</param>
+    /// <param name="last">Last local date, inclusive.</param>
+    /// <param name="weekdays">Sunday through Saturday availability.</param>
+    /// <param name="exclusions">Manually supplied dates off.</param>
+    /// <returns>Calendar length, available workdays and additional excluded days.</returns>
+    internal static (int Length, int Slots, int Removed) Count(DateTime first, DateTime last,
+        IReadOnlyList<bool> weekdays, IEnumerable<DateTime> exclusions)
+    {
+        first = first.Date;
+        last = last.Date;
+        if (first > last || weekdays.Count != 7) throw new ArgumentException("Check dates and weekdays.");
+        int length = (last - first).Days + 1;
+        int slots = length / 7 * weekdays.Count(value => value) +
+            Enumerable.Range(0, length % 7).Count(i => weekdays[(int)first.AddDays(i).DayOfWeek]);
+        int removed = exclusions.Select(day => day.Date).Distinct()
+            .Count(day => day >= first && day <= last && weekdays[(int)day.DayOfWeek]);
+        return (length, slots - removed, removed);
+    }
+}

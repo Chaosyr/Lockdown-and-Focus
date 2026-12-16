@@ -198,6 +198,7 @@ public partial class MainWindow
         decrease.Click += (_, _) => RefreshSprint();
         increase.Click += (_, _) => RefreshSprint();
         var actions = WorkspaceDialog.Actions();
+        WorkspacePicker.Action(actions, "Plan a date range…", "Calendar", () => PlanRange(dialog, calendar));
         WorkspacePicker.Action(actions, "Today", "Refresh", () => { calendar.DisplayDate = DateTime.Today; calendar.SelectedDate = DateTime.Today; });
         WorkspacePicker.Action(actions, "Copy selected date", "Copy", () => WorkspacePicker.CopyText(
             (calendar.SelectedDate ?? DateTime.Today).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), message => feedback.Text = message));

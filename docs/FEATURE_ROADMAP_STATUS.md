@@ -1,6 +1,6 @@
 # Feature roadmap status
 
-The criterion ledger in [ROADMAP_ACCEPTANCE.json](ROADMAP_ACCEPTANCE.json) and [continuation rules](ROADMAP_WORKFLOW.md) govern completion. This table describes source implementation only. IDs refer to the original proposal numbering, not commit numbers. This ledger covers the Batch A and the Groups and quotation clusters in Batch B; the remaining roadmap proposals have not been individually assessed here and are not marked completed. Owner-run compilation, seeded regression execution and Windows interaction are pending for the entries below.
+The criterion ledger in [ROADMAP_ACCEPTANCE.json](ROADMAP_ACCEPTANCE.json) and [continuation rules](ROADMAP_WORKFLOW.md) govern completion. This table describes source implementation only. IDs refer to the original proposal numbering, not commit numbers. This ledger covers the Batch A and the Groups, quotation and reading queue clusters in Batch B; the remaining roadmap proposals have not been individually assessed here and are not marked completed. Owner-run compilation, seeded regression execution and Windows interaction are pending for the entries below.
 
 | ID | Proposal | Source status | Evidence and boundaries |
 | --- | --- | --- | --- |
@@ -15,6 +15,9 @@ The criterion ledger in [ROADMAP_ACCEPTANCE.json](ROADMAP_ACCEPTANCE.json) and [
 | 035 | Resume ritual | Awaiting Windows validation | Opt-in footer in MainWindow.xaml and MainWindow.xaml.cs. Break-start action with checklist fallback, stable page ID, Continue and session dismissal. Only an explicit page click opens the notebook. Windows interaction pending. |
 | 071 | Group metadata table | Awaiting Windows validation | Sortable projection over 011 records, with missing and unavailable states. Check keyboard sorting and identity on Windows. |
 | 072 | Source locators | Awaiting Windows validation | MainWindow.Research.cs and Browser.Quotation.cs. Entered positions with standalone copy. Check review, export and persistence. |
+| 074 | Reading queue | Awaiting Windows validation | MainWindow.ReadingQueue.cs, ResearchNote.cs and FocusLocalStore.OrderReading. Verify manual order, persistence, explicit activation and recovery. |
+
+UX-RANGE-001 and the owner change making typed confirmation the final normal exit stage await Windows evidence.
 
 Independent UX-REPORT-001 awaits Windows evidence for the numbered report controls in DEVELOPMENT.md. Proposal 024 remains partial. No proposals excluded. The five owner commits through b016433 reorganized the instructions. Preserve the original baseline, current domain rules, history and workflow together. Only the review/native-titlebar-compatibility branch has owner authorization for guarded incremental publication with `[skip ci]`. No merges, CI or main updates.
 

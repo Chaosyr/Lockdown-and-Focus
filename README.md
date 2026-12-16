@@ -54,7 +54,7 @@ Returning to the same task during an active session preserves the session. Start
 
 ### Leaving a session
 
-Use **Configuration → Session → End session…** to return to task selection, or **Exit…** to close the application. Ordinary close requests also open exit verification. The active-task flow reviews unfinished responsibilities, offers voluntary alternatives, asks you to type a reflective declaration, opens the optional Inscryption cabinet or another puzzle, then presents explicit 1000% and 10000% certainty confirmations. Completing a goal, solving a puzzle, saving a note or waiting out a timer is never required. Emergency recovery remains independent.
+Use **Configuration → Session → End session…** to return to task selection, or **Exit…** to close the application. Ordinary close requests also open exit verification. The active-task flow reviews unfinished responsibilities, offers voluntary alternatives, opens the optional Inscryption cabinet or another puzzle, then presents explicit 1000% and 10000% certainty confirmations. Type the declaration last and confirm to exit or end the session directly. Completing a goal, solving a puzzle, saving a note or waiting out a timer is never required. Emergency recovery remains independent.
 
 ## Embedded browser settings
 
@@ -155,6 +155,8 @@ The personal dictionary editor includes case-sensitive and whole-line search, in
 Notebook templates provide five built-in study/writing structures and explicit task-local snapshots with exact Markdown previews, new page titles, and a reading journal. **Link reading progress** displays a live primary or extra counter on the current page. Progress remains self-reported. Notification review adds independent sender/body filtering and targeted local copy actions.
 
 Optional notebook writing targets use the existing page statistics, with signed session change and explicit reset. Reusable checklists support editable previews, duplicate review and non-destructive merge/append. The [feature roadmap status](docs/FEATURE_ROADMAP_STATUS.md) distinguishes implemented source from owner-run validation and pending proposals.
+
+**Reading queue.** Use Groups → Reading queue to prioritize retained resources, resume one tab and mark reading complete manually. The clock calendar also includes a date range and workload planner.
 
 **Research in Groups.** Choose Research table and bibliography to classify existing resources, record reading status, link a notebook page and edit private notes. Review each citation explicitly before exporting the group to a new text file. No page contents are fetched. See the user guide for identity and retention details.
 

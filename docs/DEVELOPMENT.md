@@ -766,6 +766,38 @@ Claret and parchment and Coastal iris add 16 authored presets. Rainwashed study,
 
 Reviewed the README, user guide, testing matrix, plan persistence, notebook ownership, picker and catalogue contracts. Updated the workflow and acceptance records to preserve the owner's scope and branch instructions. No build or Windows execution was performed.
 
+## Reading queue · 074
+
+The sortable research table had status labels but no manual order or resume action. MainWindow.ReadingQueue.cs projects existing Group keys. MainWindow.WriterTools.cs uses the existing button dispatch only after explicit selection. ResearchNote.ReadingOrder defaults to zero. FocusLocalStore.OrderReading verifies each snapshot, backs up the file and writes one reordered set. MainWindow.Research.cs preserves ranks on unrelated edits. There is no parallel resource library, navigation observer, inferred completion or reading gate. Only stable resources in the selected group are shown. Shared resource positions are task-wide. The independent owner correction moves typed confirmation to stage five in MainWindow.ConfirmExitPrompt, FocusExitChallenge and FocusExitReview.
+
+### UX-RANGE-001 · independent calendar improvements
+
+The existing calendar could browse one day but could not estimate a workload between dates. MainWindow.LocalClock.cs opens MainWindow.DateRange.cs, with inclusive arithmetic in StudyPlan.cs (ReadingCalendarMath). All changes are local to this dialog except an explicit clipboard copy or calendar jump. Source observations follow. Windows evidence is pending.
+
+1. Choose an inclusive calendar span to measure elapsed calendar days across clock changes.
+2. Swap endpoints to recover a reversed range without retyping.
+3. Jump to month end including February in leap years.
+4. Align a plan with the current calendar quarter boundary.
+5. Translate signed day offsets into an end date.
+6. Locate the next available day after the start, skipping holidays.
+7. Choose a personal workweek including optional weekends.
+8. Exclude individual dates once even if repeated.
+9. See the net count of available days after exclusions.
+10. Inspect a weekday breakdown for recurring commitments.
+11. Identify ISO week and week-year at both ends across New Year.
+12. Distribute whole units of work and see how many days need an extra unit.
+13. Compare the workload with a daily limit to expose shortages or spare capacity.
+14. Estimate the minimum number of days at the chosen pace.
+15. Copy a self-contained estimate without task or notebook data.
+16. Return the calculated end to the calendar without setting a deadline.
+17. Clear stale estimates and disable copying for invalid workloads or exclusions.
+
+### Current puzzle and appearance accounting
+
+FocusExitPrompts.cs adds IDs 295–303 for square area change, center-out reading, Gray code, locker remainders, painted cube edges, agreement with a distracting noun, team dealing, missing letter totals and charge gates. Stable IDs grow from 295 to 304, selectable families from 279 to 288 and each category from 31 to 32. All Inscryption variants still count once. Thirty banks grow from 48 to 50 pairs each (1,440 to 1,500). Classification grows from 48 × 48 to 50 × 50 including dog and cat breeds. US states and state capitals now reach their natural limit. Other shared pools grow from 69 to 71 five-letter words, 152 to 154 general words and clues, 58 to 60 contextual words and instruments each, 52 to 54 each for visual symbols, people, objects, memory symbols and colors. Route maximum rises from 84 to 90. InscryptionSliderBoard practice options grow from 34 to 36. Declarations grow from 90 to 92 and certainty invitations from 20 to 28. Source checks cover literal diversity and arithmetic. Exhaustive semantic uniqueness and runtime sampling remain unverified.
+
+FocusCompanion.cs adds Glacier ink and Blackberry silk across eight subdivisions each. Authored palettes increase from 1,664 to 1,680, families from 1,282 to 1,284 and appearances from 10,256 to 10,272. Seven historical companions were specified individually for each of Sandstone, Marigold morning, Cinnamon milk, Lemon chiffon, Copper enamel, Toasted almond, Papaya frost, Coral clay, Golden vellum, Pumpkin latte, Amber ceramics and Biscuit parchment. Names, original seeds and fonts stay in place. Reviewed companions increase from 1,256 to 1,340 with 7,252 remaining. Earlier formula review is separate. The minimum calculated text or accent contrast on three surfaces across 100 additions is 5.40 to 1.
+
 ## Research in existing Groups · 011 and 071
 
 Groups already opened resources. WebsiteCitation already provided website snippets. Neither stored reviewed fields on group resources. MainWindow.WriterTools.cs now opens MainWindow.Research.cs from Groups. Its read-only table and private editor use one task-local group-research-v1 dictionary through FocusCompanion.cs. ResearchNote.cs hashes descriptor identity and projects reviewed bibliography entries. No duplicate library or crawl. Closing a tab does not delete its data. Blank and transient tabs cannot identify stable sources. Task and resource checks, latest-note comparison, backup and temporary replacement guard writes. The backup is local plaintext. Review is a manual decision. No quotation extraction or citation style validation is claimed.
@@ -914,7 +946,7 @@ Theme tax: Saffron frost and Obsidian orchid, 16 individual authored appearances
 
 ## Owner-directed reflective exit sequence and independent all-task review
 
-Active-task ordinary exit and End session now require the following explicit stages: review unfinished recorded responsibilities, type the declaration, visit the Inscryption cabinet (solve, reveal, skip, or choose a different optional puzzle), confirm 1000%, confirm 10000%, then perform the original requested action. The percentages are playful labels, not measured certainty. Real alternatives are available during reflection and both certainty screens: continue the task, take or keep a break, start a short sprint when no sprint is running, or explicitly resume an existing paused sprint. Cancel and independent emergency recovery remain available; no puzzle solution, timer, note, goal or completed work is an exit condition. No-task and emergency paths retain independent typed statements. Prompt bank 70→86, plus 20 context-aware certainty invitations. Cabinet source tools are disclosed on demand. Owner-directed order supersedes the previous challenge-before-declaration sequence; no extra mandatory stages are introduced.
+Active-task ordinary exit and End session now require the following explicit stages: review unfinished recorded responsibilities, visit the Inscryption cabinet (solve, reveal, skip, or choose a different optional puzzle), confirm 1000%, confirm 10000%, type the declaration last, then perform the original requested action. The percentages are playful labels, not measured certainty. Real alternatives are available during reflection and both certainty screens: continue the task, take or keep a break, start a short sprint when no sprint is running, or explicitly resume an existing paused sprint. Cancel and independent emergency recovery remain available; no puzzle solution, timer, note, goal or completed work is an exit condition. No-task and emergency paths retain independent typed statements. Current bank of 92 declarations and 28 contextual invitations. Cabinet source tools are disclosed on demand. The owner revision puts typing last and keeps all five stages.
 
 Independent all-task UX ledger (not part of exit changes):
 
