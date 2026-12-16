@@ -456,3 +456,74 @@ UX ledger (15+): 1 portrait-free tile layout; 2 vanilla stat texture lookup; 3 v
 Theme: 12 complete historical families remedied, 72 missing companions replaced, 80 cumulative reviewed, remaining 8,512 automatic companions (plus separate 128 formula-derived authored variants awaiting design audit). Amber cabinet and Violet astrolabe provide 16 explicitly specified new palettes. Independent reproduction of palette classification and uniqueness gives 10,032 active unique palettes, 1,254 families and each subdivision, 2,508 per permanent phase; minimum contrast new 4.6284:1, reviewed 4.5035:1. No automatic generation used for these designs.
 
 Puzzle: 144→153, nine categories 17 each; 26 curated banks +2 pairs each (406→458); vocabulary/clues 122→124, symbol banks +2, assignment people/objects +2, markers +2, route maxima +2, classification 18×18→20×20; Wordle words 34→36, memory symbols 12→14, Mastermind colors 8→10. Practice card pool expanded. Sigil reference covers 94 printed playable sigil names (33 local combat model, 50 other event dependencies, 11 unresolved combat cases); not a full simulation. Added multi-strike, armor, stinky, power modifiers, combined burrow/flight defense, gem and conditional power hooks. Source references: https://inscryption.fandom.com/wiki/Sigils ; https://inscryption.fandom.com/wiki/Card_Battle ; https://old.thunderstore.io/c/inscryption/p/MADH95Mods/JSON_and_CSV_Loader_Nightly/wiki/5858-vanilla-card-names/ ; https://github-wiki-see.page/m/Chaosyr/JSONCardLoaderWiki/wiki/Vanilla-Enums . Runtime parity and Windows build not verified. Remaining sigils require explicit event/choice modeling; coverage registry is not behavioral support.
+
+### Focus-retention implementation and owner-directed taxonomy correction
+
+Primary scope: working-time intention reminders; explicit saved default for local timed reminder speech; manual top-level website read-aloud with navigation and visibility cancellation. Existing emergency, restriction, task, and storage contracts remain unchanged. Added preference and reminder-flag regressions; Windows speech and WebView2 behavior require manual verification. These primary changes do not count toward the unrelated UX tax. The owner specified fifteen previous UX improvements owed in addition to fifteen unrelated current-pass improvements. The following independent ledger and migration record separate those from the primary focus-retention work. Build and Windows runtime qualification are intentionally left to the owner.
+
+#### Unrelated UX tax ledger
+
+Current pass (15):
+1. Application catalogue: independent search clear.
+2. Application catalogue: first-result navigation.
+3. Application catalogue: last-result navigation.
+4. Application catalogue: category coverage and pre-search counts.
+5. Application catalogue: copy selected name.
+6. Application catalogue: copy selected description.
+7. Application catalogue: Escape clears an active search before closing.
+8. Application catalogue: polite result count.
+9. Application catalogue: polite clipboard feedback.
+10. Application catalogue: clear stale operation feedback when selection changes.
+11. Running windows: copy executable path.
+12. Running windows: copy selected titles.
+13. Running windows: copy selected process IDs.
+14. Running windows: F5 refresh from results.
+15. Running windows: invert visible selection without adding hidden rows.
+
+Prior debt (15):
+1. Running windows: independent search clear.
+2. Running windows: Escape clears an active search.
+3. Running windows: accessible discovery and selection status.
+4. Running windows: accessible operation feedback.
+5. Running windows: clear stale feedback on selection change.
+6. Resource groups: reset sort and search filters.
+7. Resource groups: independently clear search.
+8. Resource groups: locate the current exact group.
+9. Resource groups: copy the selected group name.
+10. Resource groups: copy selected resource names.
+11. Resource groups: use a group name as an editable draft, without applying it.
+12. Resource groups: clear new-name draft independently.
+13. Resource groups: retain results and selection when filtering yields the same rows.
+14. Resource groups: announce selection impact and group counts politely.
+15. Resource groups: Escape clears active search before closing.
+
+Additional uncredited refinements: contextual access to the new copy actions, accessible draft-validation and copy feedback, and stale group feedback clearing.
+
+#### Puzzle and theme accounting
+
+At ID 153 the old category taxonomy is retained solely for historical checkpoint tests. Inscryption IDs 128–143 and 152 are one selectable family in Minigames, not seventeen independent families. Split Word deduction from Minigames. Effective pre-migration counts: seven categories at 17, Word deduction at 5 and Minigames at 13. Add 25 generator IDs: one per each of the seven categories, thirteen Word deduction families and five non-Inscryption minigame families. The active catalogue has 162 selectable families, exactly eighteen per each of nine categories, with 178 preserved generator IDs. Random selection is category → family. The single Inscryption family always opens a generated playable cabinet board; legacy text-rule snapshot IDs remain explicitly callable for regression testing, not independently sampled.
+
+All 26 curated banks gained two distinct question/answer rows (52 total; 458→510 distinct pairs). To meet the owner’s equalization goal, the suffix bank gained four additional rows, six smaller vocabulary banks gained eight each, and contextual sense gained ten, bringing every bank to 22 distinct pairs (572 total, +114 vs the prior checkpoint). One identical repeated pattern row was removed without losing any distinct content. Shared word/clue pairs 124→126; six symbol pools +2; assignment people/objects +2; interruption markers +2; mirror/grid route maxima +2; classification 20×20→22×22; Wordle words 36→38; memory symbols 14→16; Mastermind colors 10→12; practice attackers 6→8; the three previous nine-category word/definition banks each +2. Semantic constants such as the standard deck, Morse alphabet, directions and gem colors stay fixed. New migration families introduce their own banks. Counts checked by source inspection; the user will run tests.
+
+Theme work adds Porcelain tide and Copper quill (eight individually specified appearances each), separately from Moss, Sepia, Ember, Burgundy, Lavender dusk, Graphite gold, Ink, Pewter, Carbon mint, Glacier, Cobalt and Storm. The latter replace 84 generated companions; cumulative reviewed 164; historical gap backlog 8,428. Total authored presets 1,456, named families 1,256, total gallery presets 10,048, each subdivision 1,256. Independent six-role palette checks passed for 100 new/replacement tuples (minimum contrast 4.602:1), with explicit existing literal-key collision checks. Full C# catalogue initialization and Windows visual review are not run.
+
+#### Automatic cabinet icon provisioning
+
+`SliderIconPack` retrieves only fixed vanilla ability PNG filenames derived from its mapping and five named variable-stat PNGs from the publicly accessible reference at https://ingoh.net/inscryption/textures/all/. Original artwork belongs to the Inscryption rights holders; no downloaded artwork is bundled or represented as freely licensed. Numeric Power/Health retain readable numbers and text when no verified standalone texture is available. Asset lookup is independent of sigil simulation coverage.
+
+`InscryptionSliderView` opens immediately with local cached or text tiles, automatically fetches on loading, and replaces only the tile content, retaining arrangement, selection and keyboard focus. Explicit text-only and local-folder overrides remain. The cache is under the current user's LocalApplicationData/Lockdown and Focus/Cache/InscryptionIcons/v1; PNG signature, dimensions, bounded payload and decoding are checked before atomic cache replacement. No redirects, cookies, arbitrary remote URLs, portraits or executable content. A network outage leaves the cache usable. Per-request deadline: eight seconds; overall attempt budget: 45 seconds plus at most one in-flight request. Reopening a cabinet within 15 minutes of a completed attempt reuses the cache unless the user explicitly retries. Leaving the view cancels the fetch.
+
+The procedural mirrored-symbol generator now samples its actual expanded symbol array, not only the first four positions. Comparable procedural content counts remain an ongoing equalization goal, with fixed semantic domains exempt.
+
+#### C# style and XML documentation audit
+
+The root .editorconfig records the adapted JSONLoader 3 conventions: four spaces, explicit types, file-scoped namespaces, Allman braces, predictable spacing and readable multi-line blocks. Main-project documentation output is enabled. The standalone, read-only Tools/StyleAudit C# project uses the selected SDK's Roslyn parser rather than regex-only declaration matching or a separately versioned package. It reports source locations for missing/empty summaries, individual parameter and generic-parameter contracts, and non-void returns, including private/internal members. The main WPF project excludes its tool sources.
+
+Owner-run checks from the repository root:
+
+```text
+dotnet format "Lockdown and Focus.sln" --verify-no-changes
+dotnet run --project Tools/StyleAudit/StyleAudit.csproj -- .
+```
+
+These checks were not executed in this source-only pass. XML contracts were added to the changed reminder, cabinet asset, and slider model paths. Existing repository-wide formatting and XML-documentation coverage are not represented as complete; the new audit reports remaining declarations for substantive review rather than inserting mechanical summaries. No canonical game rules, recovery controls or unrelated repositories were rewritten.

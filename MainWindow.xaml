@@ -245,6 +245,13 @@
                         Padding="10,6" Margin="0,0,0,6">
                     <StackPanel>
                         <TextBlock Text="FOCUS REMINDERS" FontWeight="SemiBold" Foreground="{DynamicResource WorkspaceConfigurationBrush}" Margin="0,0,0,3"/>
+                        <StackPanel x:Name="IntentionReminderRow" Visibility="Collapsed" Margin="0,0,0,4">
+                            <TextBlock x:Name="IntentionReminderText" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,0,4"/>
+                            <WrapPanel>
+                                <Button local:WorkspaceIcons.Glyph="Check" Content="Continue working" Click="IntentionReminderContinue_Click" Padding="10,4" Margin="0,0,6,4" ToolTip="Acknowledge this reminder without switching tools."/>
+                                <Button local:WorkspaceIcons.Glyph="Edit" Content="Review intention &amp; done…" Click="IntentionReminderReview_Click" Padding="10,4" Margin="0,0,6,4"/>
+                            </WrapPanel>
+                        </StackPanel>
                         <WrapPanel x:Name="CheckInReminderRow" Visibility="Collapsed" VerticalAlignment="Center">
                             <TextBlock x:Name="CheckInReminderText" Text="Time to check in" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,4" AutomationProperties.LiveSetting="Polite"/>
                             <Button local:WorkspaceIcons.Glyph="Check" Content="Check in now" Click="QuickCheckIn_Click" Padding="10,4" Margin="0,0,6,4"/>

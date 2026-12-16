@@ -130,6 +130,7 @@ public partial class MainWindow
         Add(FocusReminderKind.BreakSuggested, "Optional break", "You can take a break whenever ready.");
         Add(FocusReminderKind.BreakElapsed, "Break elapsed", "Resume when you are ready.");
         Add(FocusReminderKind.SprintElapsed, "Sprint elapsed", "Continue or take a break whenever ready.");
+        Add(FocusReminderKind.Intention, "Intention reminder", "Review your current intention when ready.");
         if (due != FocusReminderKind.None) RefreshNotificationDrawer();
     }
 

@@ -368,6 +368,19 @@ internal sealed class WorkspacePreferencesWindow : Window
         behavior.Children.Add(historyDefault);
         behavior.Children.Add(new TextBlock { Text = "Optional persistent consent. History stays on this device; individual sessions can still opt out. No activity surveillance.", TextWrapping = TextWrapping.Wrap });
 
+        var spokenDefault = new CheckBox { Content = "Speak timed reminders by default in new sessions", IsChecked = current.SpokenRemindersByDefault, Margin = new Thickness(0, 12, 0, 4) };
+        behavior.Children.Add(spokenDefault);
+        behavior.Children.Add(new TextBlock { Text = "Uses an installed Windows voice. You can turn speech off for an individual session in Spoken reminders.", TextWrapping = TextWrapping.Wrap });
+        var intentionInterval = new Slider { Minimum = 0, Maximum = 120, TickFrequency = 5, SmallChange = 5, LargeChange = 15, Value = current.IntentionReminderMinutes };
+        var intentionIntervalLabel = new TextBlock { Margin = new Thickness(0, 12, 0, 4), TextWrapping = TextWrapping.Wrap };
+        void UpdateIntentionIntervalLabel() => intentionIntervalLabel.Text = intentionInterval.Value < 1 ? "Intention reminders: Off" : $"Intention reminders: every {(int)intentionInterval.Value} working minutes";
+        System.Windows.Automation.AutomationProperties.SetName(intentionInterval, "Intention reminder interval in working minutes; zero disables reminders");
+        UpdateIntentionIntervalLabel();
+        intentionInterval.ValueChanged += (_, _) => UpdateIntentionIntervalLabel();
+        behavior.Children.Add(intentionIntervalLabel);
+        behavior.Children.Add(intentionInterval);
+        behavior.Children.Add(new TextBlock { Text = "Breaks pause this interval. Acknowledge the reminder when ready; it never changes your selected tool, starts a timer, or blocks exit.", TextWrapping = TextWrapping.Wrap });
+
         string? ReadFont(ComboBox field) => field.SelectedItem is string family && family != follow ? family : null;
         WorkspaceFontOverrides ReadOverrides() => new(ReadFont(uiFont), ReadFont(headingFont), ReadFont(sourceFont), ReadFont(proseFont), ReadFont(codeFont));
         WorkspacePreferences Read() => new((int)heading.Value, (int)margin.Value, next.IsChecked == true, helper.IsChecked == true, clock.IsChecked == true)
@@ -383,6 +396,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             ShowLocalClock = localClock.IsChecked == true, LocalClock24Hour = local24.IsChecked == true, LocalClockSeconds = localSeconds.IsChecked == true,
             FollowWindowsClock = followWindowsClock.IsChecked == true, ShowLocalDate = localDate.IsChecked == true, ShowSystemStatus = systemStatus.IsChecked == true, ShowEmojiPicker = emojiPicker.IsChecked == true, CompactSystemStatus = compactStatus.IsChecked == true,
             ShowProgressStrip = strip.IsChecked == true, StartCompact = compact.IsChecked == true, ExtendedShortcuts = shortcuts.IsChecked == true, MaskWindowsKey = windowsKey.IsChecked == true, LegacyLocalKeys = legacyLocal.IsChecked == true, RecordHistoryByDefault = historyDefault.IsChecked == true,
+            SpokenRemindersByDefault = spokenDefault.IsChecked == true, IntentionReminderMinutes = (int)intentionInterval.Value,
             Background = background.Text, Toolbar = toolbar.Text, Selection = selection.Text, TextColor = textColor.Text, Accent = accent.Text, Separator = separator.Text,
             Typography = themeTypography, UseThemeTypography = useThemeFonts.IsChecked == true, FontOverrides = ReadOverrides(),
             ComfortMode = comfortMode.SelectedItem as string ?? "Off", ComfortStrength = (int)comfortStrength.Value, ComfortTint = tint.Text
@@ -605,6 +619,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         tint.TextChanged += (_, _) => QueuePreview();
         foreach (var field in colorFields) field.TextChanged += (_, _) => QueuePreview();
         foreach (var slider in sliders) slider.ValueChanged += (_, _) => QueuePreview();
+        intentionInterval.ValueChanged += (_, _) => QueuePreview();
         plainPreview.Checked += (_, _) => UpdatePreview();
         plainPreview.Unchecked += (_, _) => UpdatePreview();
         foreach (var check in new[] { next, helper, clock, localClock, followWindowsClock, local24, localSeconds, localDate, systemStatus, emojiPicker, compactStatus, icons, capture, strip, compactNow })
@@ -612,7 +627,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             check.Checked += (_, _) => UpdatePreview();
             check.Unchecked += (_, _) => UpdatePreview();
         }
-        foreach (var check in new[] { compact, historyDefault, shortcuts, windowsKey, legacyLocal, notebookSpelling })
+        foreach (var check in new[] { compact, historyDefault, shortcuts, windowsKey, legacyLocal, notebookSpelling, spokenDefault })
         {
             check.Checked += (_, _) => QueuePreview();
             check.Unchecked += (_, _) => QueuePreview();
@@ -667,6 +682,8 @@ internal sealed class WorkspacePreferencesWindow : Window
             UpdateClockControls();
             icons.IsChecked = value.ShowIcons; capture.IsChecked = value.ShowQuickCapture;
             strip.IsChecked = value.ShowProgressStrip; compactNow.IsChecked = value.StartCompact; compact.IsChecked = value.StartCompact; shortcuts.IsChecked = value.ExtendedShortcuts; windowsKey.IsChecked = value.MaskWindowsKey; legacyLocal.IsChecked = value.LegacyLocalKeys; historyDefault.IsChecked = value.RecordHistoryByDefault;
+            spokenDefault.IsChecked = value.SpokenRemindersByDefault;
+            intentionInterval.Value = value.IntentionReminderMinutes;
             UpdatePreview();
         };
         WorkspaceIcons.SetGlyph(save, "Save");

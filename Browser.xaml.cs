@@ -61,6 +61,8 @@ public partial class Browser : UserControl, IDisposable
         LoadWebsiteProfiles();
         RefreshAppearanceControls();
         AttachAddressMenu();
+        IsVisibleChanged += (_, _) => { if (!IsVisible) StopPageSpeech(); };
+        Unloaded += (_, _) => StopPageSpeech();
         Ready = InitializeBrowser();
         // Observe failures for configured tabs as well as popup callers.
         _ = ObserveInitialization();
@@ -147,6 +149,7 @@ public partial class Browser : UserControl, IDisposable
             }
             else
             {
+                StopPageSpeech();
                 visibleNavigationId = args.NavigationId;
                 LoadState.Text = "Loading…";
                 StopButton.IsEnabled = true;
@@ -156,11 +159,13 @@ public partial class Browser : UserControl, IDisposable
         };
         core.SourceChanged += (_, _) =>
         {
+            StopPageSpeech();
             Address.Text = core.Source;
             RefreshAdAddress(core.Source);
             RefreshAppearanceControls();
             RefreshRetainedIcon();
         };
+        core.ProcessFailed += (_, _) => StopPageSpeech();
         core.FaviconChanged += (_, _) => _ = RefreshFaviconAsync();
         core.HistoryChanged += (_, _) => UpdateNavigation();
         core.DocumentTitleChanged += (_, _) => Title.Text = core.DocumentTitle;
@@ -501,6 +506,7 @@ public partial class Browser : UserControl, IDisposable
         if (disposed)
             return;
         disposed = true;
+        StopPageSpeech();
         appearanceTimer?.Stop();
         ReleaseAdBlocking();
         Browse.Dispose();

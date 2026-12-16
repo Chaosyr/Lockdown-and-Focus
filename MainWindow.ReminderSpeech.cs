@@ -6,12 +6,17 @@ namespace Lockdown_and_Focus;
 
 public partial class MainWindow
 {
+    /// <summary>Session-owned local speech synthesizer; disposed before releasing the session.</summary>
     private SpeechSynthesizer? reminderSpeech;
+    /// <summary>Effective speech opt-in for the current session.</summary>
     private bool spokenReminders;
+    /// <summary>Current local voice volume as a percentage.</summary>
     private int reminderVolume = 50;
+    /// <summary>Explicit installed voice name; null selects the Windows default.</summary>
     private string? reminderVoice;
 
     /// <summary>Uses the installed Windows SAPI voice; no cloud service or notebook text is sent.</summary>
+    /// <returns>The session-owned synthesizer configured for the current voice and volume.</returns>
     private SpeechSynthesizer GetReminderSpeech()
     {
         if (reminderSpeech is null)
@@ -25,6 +30,7 @@ public partial class MainWindow
     }
 
     /// <summary>Announces newly due reminders only when explicitly enabled for this session.</summary>
+    /// <param name="newlyDue">Only flags that became due since the last announcement.</param>
     private void SpeakFocusReminders(FocusReminderKind newlyDue)
     {
         if (!spokenReminders || closing || activeTask is null || newlyDue == FocusReminderKind.None) return;
@@ -33,6 +39,7 @@ public partial class MainWindow
         if (newlyDue.HasFlag(FocusReminderKind.BreakSuggested)) messages.Add("Consider taking a break.");
         if (newlyDue.HasFlag(FocusReminderKind.BreakElapsed)) messages.Add("Your suggested break has elapsed.");
         if (newlyDue.HasFlag(FocusReminderKind.SprintElapsed)) messages.Add("Your focus sprint is complete.");
+        if (newlyDue.HasFlag(FocusReminderKind.Intention)) messages.Add("Remember your intention for this session.");
         try
         {
             var voice = GetReminderSpeech();
@@ -41,7 +48,7 @@ public partial class MainWindow
         }
         catch (Exception exception)
         {
-            spokenReminders = false;
+            StopReminderSpeech();
             Status.Text = "Spoken reminders unavailable: " + exception.Message;
         }
     }
@@ -50,16 +57,19 @@ public partial class MainWindow
     private void StopReminderSpeech()
     {
         spokenReminders = false;
-        try { reminderSpeech?.SpeakAsyncCancelAll(); reminderSpeech?.Dispose(); }
-        catch (Exception exception) { System.Diagnostics.Debug.WriteLine(exception.Message); }
+        var speech = reminderSpeech;
         reminderSpeech = null;
+        try { speech?.SpeakAsyncCancelAll(); }
+        catch (Exception exception) { System.Diagnostics.Debug.WriteLine(exception.Message); }
+        try { speech?.Dispose(); }
+        catch (Exception exception) { System.Diagnostics.Debug.WriteLine(exception.Message); }
     }
 
     /// <summary>Provides a local voice preview and explicit session-scoped opt-in.</summary>
     private void ShowReminderSpeech()
     {
         if (closing || activeTask is null) return;
-        var dialog = WriterDialog("Spoken focus reminders", "Optional local Windows text-to-speech for timed reminders. Off by default each session. No manuscript text or online service is used.", out var panel);
+        var dialog = WriterDialog("Spoken focus reminders", "Optional local Windows text-to-speech for timed reminders. The initial setting comes from Workspace settings → Session behavior. Changes here apply only to this session. No intention text or online service is used.", out var panel);
         try
         {
             // Keep the draft preview independent of live reminder speech.

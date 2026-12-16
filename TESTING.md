@@ -428,3 +428,27 @@ Owner supplied a Rider Release build log using SDK 11.0.100-rc.3 targeting .NET 
 - [ ] Inscryption: nine balanced groups, 16 each, all 26 existing curated banks expanded, .pdef import with CRLF, lock marker and empty cells, four original example boards, invalid/mod card rejection, local rule traces, reachable practice boards, keyboard movement, undo/reset, folder rejection report and stale-result isolation, immediate skip/emergency recovery. Verify actual game parity independently before advertising it. Theme: two explicit new eight-phase families, two historical families individually completed (eight companion replacements), old saved colors and favorites, backlog filter/clear, no newly auto-filled family, contrast/uniqueness and balance.
 
 - [ ] Per-commit tax: 153 puzzle families, 17 each, 26 curated banks +2, classification 20×20; 12 completed historical families and 72 replacements separately from 16 new presets. Verify WPF portrait-free stat/sigil display with local vanilla PNG exports, missing/corrupt icon fallback, dark/light contrast, optional names, preview toggle, scale progress, Home/End, copy original and selected ID, paste rejection, save round-trip, coverage report. Verify multi-strike, first-hit armor, power and interception cases, all prior upstream fixtures. Actual C# and Windows tests not executed here.
+
+### Intention reminders and local webpage reading (pending Windows verification)
+
+- Load older workspace JSON; verify the default 20-minute intention cadence and disabled spoken default. Save a different interval and speech default; restart and verify both persist. Zero disables intention cues. Restore defaults and cancel settings changes.
+- Start a task with a plan, shorten the interval and verify cues appear without selecting another tool. Acknowledge and check the next working interval. Start a voluntary break before a deadline and verify it pauses; resume and verify a pending cue is not announced twice. Switch tasks and end a session; no prior reminder speech may continue.
+- Enable local speech for a session and use Read aloud on a simple article and explicit selection; check pause/resume, stop, empty selection, form/editable content, rapid consecutive reads, navigation including same-document address changes, hidden tab, close tab, failed WebView2 process and emergency exit. Check absence of an installed voice fails visibly and does not impede normal navigation. Verify no speech starts without explicit action and no speech data is persisted.
+- Check high contrast, keyboard activation, polite live region, narrow workspace layouts, native/virtual application alignment and independent Windows recovery. Validate with the Windows runtime before marking qualified.
+
+### Picker and category migration regression handoff
+
+- Exercise each of the thirty separately ledgered picker improvements in the developer guide, including keyboard shortcuts, no-result states, clipboard failures, search filtering, stale status, mixed groups and multi-select behavior. Verify that only explicit confirmation accepts an application or group change.
+- Run the existing test project. Verify the historical checkpoints and current 162-family/178-variant count independently; ensure category selection is uniform, and Inscryption occurs as one Minigames family. Verify old IDs still produce their original variant contracts and all new families have diverse valid answers.
+- Verify the 26 enlarged banks, expanded procedural pools, every remediated family and both new theme families. Check persistence of legacy palette aliases.
+- Build, runtime checks and WPF manual testing are owner-executed and are not represented as passed by the source-only pass.
+
+### Automatic cabinet icons and pool equality
+
+- Fresh cache: enter a cabinet, verify it is usable before any PNG arrives; inspect automatic source requests and verify only mapped ability or variable-stat filenames are requested. Verify portraits and executable files are never fetched.
+- Cached/offline: reopen with network disabled, corrupt a cached PNG, and retry; valid cached images remain available, invalid assets fall back to text, and optional puzzle skipping and recovery remain independent. Test response size, invalid PNG, redirects and timeout. Verify cancel on view unload and explicit text-only selection, stale response handling, manual folder override, retry and retained keyboard focus.
+- Verify 26 existing curated banks each expose exactly 22 distinct question/answer pairs independent of answer order; sample the entire procedural symbol bank, not a four-entry prefix. Check that random Inscryption selection always yields an actual cabinet layout.
+
+### Source style and documentation checks (owner-run)
+
+Run the repository's dotnet format verification and Tools/StyleAudit commands recorded in docs/DEVELOPMENT.md. Review every reported contract for actual behavioral meaning, including private members, primary constructors, generic parameters and return values. The audit is read-only and does not establish runtime behavior or full semantic documentation quality.

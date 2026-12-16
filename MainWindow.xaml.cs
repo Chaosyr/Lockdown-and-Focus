@@ -2470,6 +2470,7 @@ public partial class MainWindow : Window
                 taskCheckpointPending = retained.Notebook is null;
             }
             companion = companion.WithSessionPlan(intention, stoppingPoint);
+            spokenReminders = workspacePreferences.SpokenRemindersByDefault;
             nextCheckIn = null;
             try
             {
@@ -3598,6 +3599,7 @@ public partial class MainWindow : Window
     /// <summary>Closes cached views, including WebView2 resources, without terminating other programs.</summary>
     private void ClearTabs()
     {
+        StopReminderSpeech();
         changingRetainedTabs = true;
         ClearNotebookWorkspace();
         retainedTabs.Clear();
@@ -3859,6 +3861,7 @@ public partial class MainWindow : Window
         string? taskProblem = taskCheckpointError ?? workspaceRetentionError;
         string? historyProblem = RecordFocusSession("Ended session");
         keyboardHook.Stop();
+        StopReminderSpeech();
         session.Reset();
         activeTask = null;
         taskPalette = null;

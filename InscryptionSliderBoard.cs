@@ -7,17 +7,34 @@ internal sealed record SliderTile(string Id, bool Locked = false);
 /// <summary>Frozen vanilla card stats and supported slider-relevant ability or variable power. References: Inscryption Wiki Cards, Sigils, Variable Stats, Loose Tail, Waterborne and Touch of Death. This is a local single-phase model, not the game engine.</summary>
 internal sealed record SliderCard(int Attack, int Health, string Ability = "")
 {
+    /// <summary>Variable-stat name when applicable; otherwise the printed attack value.</summary>
     internal string PowerLabel => Ability.Split(", ").FirstOrDefault(a => a is "Ants" or "Bell" or "Mirror") ?? Attack.ToString();
 }
 
 /// <summary>Four rows and four lanes. The middle two rows resolve one player attack phase.</summary>
 internal sealed class InscryptionSliderBoard
 {
+    /// <summary>Number of cabinet rows and opposing lanes.</summary>
     internal const int Size = 4;
+
+    /// <summary>Direct damage needed to satisfy the local cabinet scale.</summary>
     internal const int Goal = 5;
+
+    /// <summary>Row-major slot storage; null denotes an unoccupied slot.</summary>
     private readonly SliderTile?[] cells;
+
+    /// <summary>Creates a board with independently owned slot storage.</summary>
+    /// <param name="slots">Sixteen row-major slots to copy.</param>
     private InscryptionSliderBoard(SliderTile?[] slots) => cells = slots.ToArray();
+
+    /// <summary>Reads the immutable tile identity at a known-valid coordinate.</summary>
+    /// <param name="row">Zero-based row.</param>
+    /// <param name="column">Zero-based lane.</param>
+    /// <returns>The tile, or null for an empty slot.</returns>
     internal SliderTile? At(int row, int column) => cells[row * Size + column];
+
+    /// <summary>Creates a board that can be moved independently of this arrangement.</summary>
+    /// <returns>An independent board copy.</returns>
     internal InscryptionSliderBoard Copy() => new(cells);
 
     /// <summary>Exact, case-sensitive vanilla allowlist. No mod registry, DLLs or external card overrides are loaded.</summary>
@@ -52,8 +69,13 @@ internal sealed class InscryptionSliderBoard
 
     /// <summary>Coverage of the single-phase drawer model; recognition is not simulation.</summary>
     internal static IReadOnlyList<string> CombatSigils { get; } = Array.AsReadOnly(new[] { "Airborne", "Mighty Leap", "Loose Tail", "Sharp Quills", "Bifurcated Strike", "Touch of Death", "Waterborne", "Burrower", "Detonator", "Repulsive", "Attack Conduit", "Null Conduit", "Leader", "Brittle", "Gem Dependant", "Great Mox", "Trifurcated Strike", "Armored", "Stinky", "Double Strike", "Green Mox", "Orange Mox", "Blue Mox", "Steel Trap", "Nano Armor", "Annoying", "Made of Stone", "Blood Lust", "Swapper", "Ruby Heart", "Gem Animator", "Buff When Powered", "Trifurcated When Powered" });
+    /// <summary>Recognized sigils requiring events outside the local single-attack model.</summary>
     internal static IReadOnlyList<string> OutsidePhaseSigils { get; } = Array.AsReadOnly(new[] { "Rabbit Hole", "Bees Within", "Sprinter", "Fledgling", "Dam Builder", "Hoarder", "Fecundity", "Corpse Eater", "Bone King", "Unkillable", "Hefty", "Ant Spawner", "Guardian", "Many Lives", "Worthy Sacrifice", "Trinket Bearer", "Amorphous", "Tidal Lock", "Bellist", "Bone Digger", "Skeleton Crew", "Mental Gemnastics", "Handy", "Squirrel Shedder", "Spawn Conduit", "Battery Bearer", "Energy Conduit", "Bomb Spewer", "Power Dice", "Enlarge", "Disentomb", "Energy Gun", "Looter", "True Scholar", "Stimulate", "Bonehorn", "Overclocked", "Hostage File", "Transformer", "Gem Guardian", "Vessel Printer", "Gem Spawn Conduit", "Gift Bearer", "Gift When Powered", "Clinger", "Brood Parasite", "Rampager", "Morsel", "Scavenger", "Finical Hatchling" });
+    /// <summary>Combat-dependent sigils not yet modeled; affected cards are rejected during import.</summary>
     internal static IReadOnlyList<string> UnresolvedSigils { get; } = Array.AsReadOnly(new[] { "Frozen Away", "Omni Strike", "Sentry", "Double Death", "Kraken Waterborne", "Sniper", "Bomb Latch", "Brittle Latch", "Shield Latch", "Dead Byte", "Gem Detonator" });
+    /// <summary>Classifies a printed sigil or variable power by implemented local behavior.</summary>
+    /// <param name="name">Exact printed ability name.</param>
+    /// <returns>Human-readable coverage label, not a claim of game-engine equivalence.</returns>
     internal static string SigilCoverage(string name) =>
         CombatSigils.Contains(name) ? "Local combat model" :
         OutsidePhaseSigils.Contains(name) ? "Requires other game events; not simulated" :
@@ -61,6 +83,8 @@ internal sealed class InscryptionSliderBoard
         name is "Ants" or "Bell" ? "Variable power" : "Unrecognized";
 
     /// <summary>Parses four pipe-delimited rows. Rejects the entire puzzle if any card is not in the supported vanilla catalogue.</summary>
+    /// <param name="source">Portable cabinet text containing four pipe-delimited rows.</param>
+    /// <returns>Validated local board, or a format exception for unsupported input.</returns>
     internal static InscryptionSliderBoard Parse(string source)
     {
         var rows = source.TrimStart('\uFEFF').Split('\n').Where(line => line.Contains('|')).ToArray();
@@ -94,10 +118,20 @@ internal sealed class InscryptionSliderBoard
     internal string Export() => string.Join("\n", Enumerable.Range(0, Size).Select(row =>
         string.Join(" | ", Enumerable.Range(0, Size).Select(col => At(row,col) is { } tile ? (tile.Locked ? "!" : "") + tile.Id : ""))));
 
+    /// <summary>Checks a single vertical move without modifying board state.</summary>
+    /// <param name="row">Origin row.</param>
+    /// <param name="col">Origin lane.</param>
+    /// <param name="direction">One row up (-1) or down (1).</param>
+    /// <returns>True only when an unlocked tile can enter an adjacent empty slot.</returns>
     internal bool CanMove(int row, int col, int direction) =>
         row is >= 0 and < Size && col is >= 0 and < Size && direction is -1 or 1 &&
         row + direction is >= 0 and < Size && At(row,col) is { Locked: false } && At(row+direction,col) is null;
 
+    /// <summary>Applies one legal vertical move; invalid requests leave the arrangement unchanged.</summary>
+    /// <param name="row">Origin row.</param>
+    /// <param name="col">Origin lane.</param>
+    /// <param name="direction">One row up (-1) or down (1).</param>
+    /// <returns>Whether the move changed the arrangement.</returns>
     internal bool Move(int row, int col, int direction)
     {
         if (!CanMove(row,col,direction)) return false;
@@ -107,10 +141,12 @@ internal sealed class InscryptionSliderBoard
     }
 
     /// <summary>Creates a solvable introductory board with movable attackers and no blockers.</summary>
+    /// <param name="random">Seedable source for cards and initial row positions.</param>
+    /// <returns>An independent cabinet board.</returns>
     internal static InscryptionSliderBoard Practice(Random random)
     {
         var slots = new SliderTile?[16];
-        string[] attackers = { "Coyote", "Wolf", "Raven", "Sparrow", "Vulture", "MantisGod" };
+        string[] attackers = { "Coyote", "Wolf", "Raven", "Sparrow", "Vulture", "MantisGod", "Automaton", "Adder" };
         for (int col = 0; col < Size; col++)
             slots[random.Next(2,4)*Size+col] = new SliderTile(attackers[random.Next(attackers.Length)]);
         for (int index = 8; index < slots.Length && slots.OfType<SliderTile>().Sum(tile => Cards[tile.Id].Attack) < Goal; index++)
@@ -129,6 +165,7 @@ internal sealed class InscryptionSliderBoard
     }
 
     /// <summary>Evaluates the supported drawer rules without modifying the arrangement.</summary>
+    /// <returns>Direct damage and an ordered local combat trace.</returns>
     internal (int Damage, string[] Trace) Evaluate()
     {
         var player = Enumerable.Range(0,Size).Select(c => At(2,c) is { } t ? new CombatCard(Cards[t.Id]) : null).ToArray();
@@ -257,6 +294,7 @@ internal sealed class InscryptionSliderBoard
     }
 
     /// <summary>Searches reachable arrangements, with a finite lane-order-preserving state space.</summary>
+    /// <returns>An independently movable solved arrangement, or null when unreachable.</returns>
     internal InscryptionSliderBoard? FindSolution()
     {
         var queue = new Queue<InscryptionSliderBoard>();
@@ -279,6 +317,8 @@ internal sealed class InscryptionSliderBoard
     }
 
     /// <summary>Loads only a local data file, with exact card-ID validation and a reachable solution.</summary>
+    /// <param name="path">Explicitly selected local puzzle definition path.</param>
+    /// <returns>Validated board with a reachable local solution.</returns>
     internal static InscryptionSliderBoard LoadFile(string path)
     {
         if (!IsLoadablePath(path)) throw new FormatException("Choose a .pdef puzzle (not an _example.pdef template).");
@@ -289,6 +329,9 @@ internal sealed class InscryptionSliderBoard
         return board;
     }
 
+    /// <summary>Checks the expected puzzle extension and excludes example templates.</summary>
+    /// <param name="path">Candidate path; no filesystem operation is performed.</param>
+    /// <returns>Whether the name is eligible for explicit import.</returns>
     internal static bool IsLoadablePath(string path) => path.EndsWith(".pdef",StringComparison.OrdinalIgnoreCase) &&
         !path.EndsWith("_example.pdef",StringComparison.OrdinalIgnoreCase);
 }

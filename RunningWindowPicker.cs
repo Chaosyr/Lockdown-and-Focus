@@ -46,6 +46,7 @@ internal sealed class RunningWindowPicker : Window
         header.Children.Add(new Label { Content = "Sort windows", Target = sort, Padding = new Thickness(0, 0, 0, 4) });
         header.Children.Add(sort);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
         header.Children.Add(status);
         var tools = new WrapPanel();
         header.Children.Add(tools);
@@ -53,6 +54,7 @@ internal sealed class RunningWindowPicker : Window
         var details = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
         footer.Children.Add(new ScrollViewer { Content = details, MaxHeight = 100, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
         footer.Children.Add(feedback);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         footer.Children.Add(actions);
@@ -62,6 +64,9 @@ internal sealed class RunningWindowPicker : Window
         Choice[] displayed = Array.Empty<Choice>();
         var copy = WorkspacePicker.Action(actions, "Copy selected window details", "Copy", () =>
             WorkspacePicker.CopyText(string.Join(Environment.NewLine + Environment.NewLine, list.SelectedItems.Cast<Choice>().Select(choice => choice.Title + Environment.NewLine + choice.Detail)), message => feedback.Text = message));
+        var copyPath = WorkspacePicker.Action(actions, "Copy executable path", "Copy", () => WorkspacePicker.CopyText(path, message => feedback.Text = message));
+        var copyTitles = WorkspacePicker.Action(actions, "Copy window titles", "Copy", () => WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Choice>().Select(choice => choice.Title)), message => feedback.Text = message));
+        var copyIds = WorkspacePicker.Action(actions, "Copy process IDs", "Copy", () => WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Choice>().Select(choice => choice.Entry.Id).Distinct()), message => feedback.Text = message));
         void Confirm()
         {
             var selected = list.SelectedItems.Cast<Choice>().Select(choice => choice.Entry).ToArray();
@@ -74,7 +79,7 @@ internal sealed class RunningWindowPicker : Window
         cancel.IsCancel = true;
         void Update()
         {
-            accept.IsEnabled = copy.IsEnabled = list.SelectedItems.Count > 0;
+            accept.IsEnabled = copy.IsEnabled = copyTitles.IsEnabled = copyIds.IsEnabled = list.SelectedItems.Count > 0;
             status.Text = discoveryError ?? $"{list.Items.Count} of {candidates.Length} matching windows";
             if (list.Items.Count == 0 && discoveryError is null)
                 status.Text += candidates.Length == 0 ? ". Refresh after restoring or opening an application window." : ". Clear or change the search.";
@@ -112,7 +117,7 @@ internal sealed class RunningWindowPicker : Window
             finally { updating = false; }
             Update();
         }
-        WorkspacePicker.Action(tools, "Refresh windows", "Refresh", () =>
+        var refreshWindows = WorkspacePicker.Action(tools, "Refresh windows", "Refresh", () =>
         {
             try { candidates = discover().Select(entry => new Choice(entry)).ToArray(); discoveryError = null; Filter(); }
             catch (Exception exception) { discoveryError = "Refresh failed: " + exception.Message; Update(); }
@@ -124,6 +129,7 @@ internal sealed class RunningWindowPicker : Window
             finally { updating = false; }
             Filter(); search.Focus();
         });
+        var clearQuery = WorkspacePicker.Action(tools, "Clear search", "Close", () => { search.Clear(); search.Focus(); });
         if (multiple)
         {
             void ChangeSelection(Action change)
@@ -135,16 +141,19 @@ internal sealed class RunningWindowPicker : Window
             }
             WorkspacePicker.Action(tools, "Select visible", "Check", () => ChangeSelection(list.SelectAll));
             WorkspacePicker.Action(tools, "Clear selection", "Close", () => ChangeSelection(list.UnselectAll));
+            WorkspacePicker.Action(tools, "Invert visible selection", "Refresh", () => ChangeSelection(() => { var previous = list.SelectedItems.Cast<Choice>().ToHashSet(); list.UnselectAll(); foreach (Choice choice in list.Items) if (!previous.Contains(choice)) list.SelectedItems.Add(choice); }));
         }
-        list.SelectionChanged += (_, _) => { if (!updating) Update(); };
+        list.SelectionChanged += (_, _) => { if (!updating) { feedback.Text = ""; Update(); } };
         search.TextChanged += (_, _) => { if (!updating) Filter(); };
         sort.SelectionChanged += (_, _) => { if (!updating) Filter(); };
         list.PreviewKeyDown += (_, args) =>
         {
+            if (args.Key == System.Windows.Input.Key.F5) { refreshWindows.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, refreshWindows)); args.Handled = true; return; }
+            if (args.Key == System.Windows.Input.Key.Escape && search.Text.Length > 0) { search.Clear(); search.Focus(); args.Handled = true; return; }
             if (args.Key == System.Windows.Input.Key.Enter && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None && accept.IsEnabled)
             { args.Handled = true; Confirm(); }
         };
-        WorkspacePicker.RowMenu(list, menu => { WorkspacePicker.MenuButton(menu, accept); WorkspacePicker.MenuButton(menu, copy); });
+        WorkspacePicker.RowMenu(list, menu => { WorkspacePicker.MenuButton(menu, accept); WorkspacePicker.MenuButton(menu, copy); WorkspacePicker.MenuButton(menu, copyTitles); WorkspacePicker.MenuButton(menu, copyIds); WorkspacePicker.MenuButton(menu, copyPath); });
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         root.Children.Add(WorkspaceDialog.Surface(list, 4));

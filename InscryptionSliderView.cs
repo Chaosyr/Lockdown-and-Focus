@@ -18,7 +18,14 @@ internal sealed class InscryptionSliderView : UserControl
     private int selectedRow = -1, selectedColumn = -1;
     private bool solved;
     private static string? iconDirectory;
-    private SliderIconPack icons = new(iconDirectory);
+    /// <summary>Text-only mode is an explicit session choice; the default uses the automatic cache.</summary>
+    private static bool textOnlyIcons;
+    /// <summary>Current validated icon snapshot.</summary>
+    private SliderIconPack icons = new(textOnlyIcons ? null : iconDirectory ?? SliderIconPack.AutomaticDirectory);
+    /// <summary>Lifetime of the current optional asset request.</summary>
+    private CancellationTokenSource? iconFetch;
+    /// <summary>Status for the automatic asset operation, independent of puzzle progress.</summary>
+    private string? iconFetchStatus;
     private readonly TextBlock iconStatus = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock damagePreview = new() { TextWrapping = TextWrapping.Wrap };
     private readonly CheckBox previewEnabled = new() { Content = "Live damage preview (optional)" };
@@ -76,14 +83,37 @@ internal sealed class InscryptionSliderView : UserControl
             importedIndex=-1; sourceLabel.Text="Source: generated practice";
             Load(original, "New practice board.");
         });
+        WorkspacePicker.Action(sources, "Fetch / retry vanilla icons", "Refresh", () =>
+        {
+            textOnlyIcons = false;
+            iconDirectory = null;
+            _ = LoadAutomaticIconsAsync(forceRetry: true);
+        });
         WorkspacePicker.Action(sources, "Choose vanilla icon folder…", "Open", ChooseIcons);
         WorkspacePicker.Action(sources, "Sigil coverage…", "Info", ShowCoverage);
         WorkspacePicker.Action(sources, "Copy selected card ID", "Copy", () => { if(selectedRow>=0 && board.At(selectedRow,selectedColumn) is { } tile) WorkspacePicker.CopyText(tile.Id,message=>status.Text=message); });
-        WorkspacePicker.Action(sources, "Use text labels", "Close", () => { iconDirectory=null; icons=new(null); Render(); });
+        WorkspacePicker.Action(sources, "Use text labels", "Close", () =>
+        {
+            CancelIconFetch();
+            textOnlyIcons = true;
+            iconDirectory = null;
+            icons = new(null);
+            iconFetchStatus = "Text-only mode.";
+            RefreshTileIcons();
+        });
         WorkspacePicker.Action(sources, "Copy original layout", "Copy", () => WorkspacePicker.CopyText(original.Export(), message => status.Text=message));
         WorkspacePicker.Action(sources, "Paste .pdef", "Copy", PasteLayout);
         WorkspacePicker.Action(sources, "Save layout as .pdef…", "Save", SaveLayout);
-        Unloaded += (_, _) => importGeneration++;
+        Loaded += (_, _) =>
+        {
+            if (!textOnlyIcons && iconDirectory is null)
+                _ = LoadAutomaticIconsAsync();
+        };
+        Unloaded += (_, _) =>
+        {
+            importGeneration++;
+            CancelIconFetch();
+        };
         if (returnToPuzzle is not null)
             WorkspacePicker.Action(sources, "Return to previous puzzle", "Back", returnToPuzzle);
         body.Children.Add(sources);
@@ -131,11 +161,79 @@ internal sealed class InscryptionSliderView : UserControl
         UpdateMoves();
     }
 
+    /// <summary>Cancels the current optional download without blocking the board or its exit controls.</summary>
+    private void CancelIconFetch()
+    {
+        var pending = iconFetch;
+        iconFetch = null;
+        pending?.Cancel();
+    }
+
+    /// <summary>Populates the cache automatically on cabinet entry, preserving selection and current focus.</summary>
+    /// <param name="forceRetry">Whether the user explicitly requested another attempt.</param>
+    private async Task LoadAutomaticIconsAsync(bool forceRetry = false)
+    {
+        CancelIconFetch();
+        var request = new CancellationTokenSource();
+        iconFetch = request;
+        iconFetchStatus = "Fetching missing vanilla icons; the cabinet is ready to use.";
+        UpdateMoves();
+        try
+        {
+            var result = await SliderIconPack.FetchAutomaticAsync(request.Token, forceRetry);
+            if (!ReferenceEquals(iconFetch, request) || !IsLoaded)
+                return;
+            icons = result;
+            iconFetchStatus = $"{icons.Count} cached vanilla icons; unavailable assets use text.";
+            RefreshTileIcons();
+        }
+        catch (OperationCanceledException)
+        {
+            // Closed view or replaced request; never repopulate a stale view.
+        }
+        catch (Exception)
+        {
+            if (ReferenceEquals(iconFetch, request) && IsLoaded)
+            {
+                iconFetchStatus = "Automatic icons unavailable; cached icons and text remain usable.";
+                UpdateMoves();
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(iconFetch, request))
+                iconFetch = null;
+            request.Dispose();
+        }
+    }
+
+    /// <summary>Updates only the content of existing tile buttons, retaining keyboard focus and the arrangement.</summary>
+    private void RefreshTileIcons()
+    {
+        foreach (var button in grid.Children.OfType<Button>())
+        {
+            int row = Grid.GetRow(button) - 1, column = Grid.GetColumn(button) - 1;
+            var tile = board.At(row, column);
+            button.Content = TileContent(tile, tile is null ? null : InscryptionSliderBoard.Cards[tile.Id]);
+        }
+        UpdateMoves();
+    }
+
+    /// <summary>Explicitly overrides the automatic cache with a local vanilla texture export.</summary>
     private void ChooseIcons()
     {
         var picker=new Microsoft.Win32.OpenFolderDialog { Title="Select locally exported vanilla Inscryption PNG textures" };
         if(picker.ShowDialog(Window.GetWindow(this))!=true) return;
-        try { var candidate=new SliderIconPack(picker.FolderName); iconDirectory=picker.FolderName; icons=candidate; Render(); }
+        try
+        {
+            var candidate = new SliderIconPack(picker.FolderName);
+            CancelIconFetch();
+            textOnlyIcons = false;
+            iconDirectory = picker.FolderName;
+            icons = candidate;
+            iconFetchStatus = $"{icons.Count} local override icons; missing icons use text.";
+            RefreshTileIcons();
+        }
         catch(Exception ex) { status.Text="Icon folder not loaded: "+ex.Message; }
     }
 
@@ -211,7 +309,8 @@ internal sealed class InscryptionSliderView : UserControl
         undoButton.IsEnabled=undo.Count>0;
         copyTrace.IsEnabled=!string.IsNullOrWhiteSpace(trace.Text);
         nextHint.IsEnabled=!solved;
-        iconStatus.Text=icons.Count==0?"Vanilla icon export not selected. Text fallback is active.":$"{icons.Count} local icon files indexed; missing icons use text.";
+        iconStatus.Text = iconFetchStatus ?? (textOnlyIcons ? "Text-only mode." :
+            $"{icons.Count} cached/local vanilla icons; missing icons use text.");
         if (previewEnabled.IsChecked==true) { int damage=board.Evaluate().Damage; damagePreview.Text=$"Preview: {damage}/5"; scale.Value=Math.Min(5,damage); }
         else { damagePreview.Text="Live preview off."; if (!solved) scale.Value=0; }
         moveCount.Text=$"{undo.Count} undoable board change(s)";

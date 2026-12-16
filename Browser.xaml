@@ -92,6 +92,15 @@
                     </MenuItem>
                 </Menu>
 
+                <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Local webpage speech">
+                    <MenuItem Header="_Read aloud" HeaderTemplate="{StaticResource PageMenuLabel}" SubmenuOpened="PageSpeechMenu_Opened">
+                        <MenuItem local:WorkspaceIcons.Glyph="Volume" x:Name="ReadPageItem" Header="Read page text" Click="ReadPage_Click" IsEnabled="False"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Note" x:Name="ReadSelectionItem" Header="Read selected text" Click="ReadSelection_Click" IsEnabled="False"/>
+                        <Separator/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Pause" x:Name="PausePageSpeechItem" Header="Pause reading" Click="PausePageSpeech_Click" IsEnabled="False"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Close" x:Name="StopPageSpeechItem" Header="Stop reading" Click="StopPageSpeech_Click" IsEnabled="False"/>
+                    </MenuItem>
+                </Menu>
                 <Button local:WorkspaceIcons.Glyph="External" Content="Open externally" Click="External_Click" Padding="8,4" Margin="4,0,0,4"/>
             </WrapPanel>
             <DockPanel Margin="0,0,0,4">

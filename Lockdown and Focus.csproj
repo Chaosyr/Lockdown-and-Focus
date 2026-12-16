@@ -6,6 +6,7 @@
         <RuntimeIdentifiers>win-x64;win-arm64;win-x86</RuntimeIdentifiers>
         <RootNamespace>Lockdown_and_Focus</RootNamespace>
         <Nullable>enable</Nullable>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <ImplicitUsings>enable</ImplicitUsings>
         <UseWPF>true</UseWPF>
         <ApplicationIcon>icon.ico</ApplicationIcon>
@@ -16,6 +17,7 @@
         <PackageReference Include="NVorbis" Version="0.10.5" />
         <PackageReference Include="System.Speech" Version="10.0.0" />
         <Compile Remove="Tests/**/*.cs" />
+        <Compile Remove="Tools/**/*.cs" />
         <Compile Remove="WindowHostingHelper.cs" />
     </ItemGroup>
 </Project>
