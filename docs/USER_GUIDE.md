@@ -194,9 +194,9 @@ See [development guide: local storage](DEVELOPMENT.md#local-storage-and-compatib
 
 ## 7. Leaving, startup and recovery
 
-Normal exit, End session and normal close use a reflective typed statement. The ordinary exit review displays progress and remaining steps, with optional resume-note saving and return to task. The statement is selected from 48 templates, stays fixed during a dialog and avoids immediate repeats; the original wording remains available:
+Normal exit, End session and normal close use the following five active-task stages: reflect on unfinished responsibilities; type a declaration of intent; visit the optional Inscryption cabinet (or choose another puzzle); explicitly confirm 1000% certainty; explicitly confirm 10000% certainty. The review shows recorded progress, remaining steps, an optional resume note and alternatives to leaving. The declaration is selected from 86 templates, stays fixed during a dialog and avoids immediate repeats; the original wording remains available:
 
-> I, {name}, confirm that I have completed the given task; {task}, as well as I am able, and confirm that I am ready to exit.
+> I, {name}, confirm that I have completed my task "{task}", as well as I am able, and confirm that I am ready to exit.
 
 Emergency exit has its own task-independent statement:
 
@@ -352,7 +352,7 @@ Edit or reset a resource display name from its context menu. The alias is retain
 
 The work notebook is available beside resource tools only, not in Task home, Focus desk or Configuration. An open notebook temporarily hides on these surfaces and restores when you return to a resource; explicit closing cancels that preference. Parking distractions and resume notes remain available.
 
-Ordinary exit from an active task proceeds through the checkpoint review, One more thing?, a separate generated session puzzle, and typed verification. The encore menu offers voluntary one-, two- and five-minute sprints, a useful next step and a break. The encore offers a direct Skip to verification action. The optional puzzle has 153 families, equally distributed across nine broad categories (17 per category) (words, ciphers, riddles, patterns, reading, deduction and spatial reasoning), with typed or shuffled selectable answers, broad categories and family names, category-balanced random selection, an immediate hint and solution, an automatic hint after 15 seconds, keyboard submission, and an always-visible skip action. No timed action is required. Emergency exit remains independent. No puzzle, sprint, timer or progress is required to leave.
+Ordinary exit uses the five stages in [Leaving, startup and recovery](#7-leaving-startup-and-recovery). The cabinet is the default puzzle, with imports and advanced tools under a disclosure section; another puzzle can be selected without losing the cabinet view. Skip the puzzle or reveal its solution at any time. The two certainty checks offer one-, two- and five-minute sprints, a useful return to work, and a break. During an existing break, keeping it cancels exit without resetting its clock; a short sprint explicitly resumes work. An already running sprint is not replaced. Playful percentages are not measurements, and wording varies with break state and recorded progress. Cancel and emergency recovery stay available. The 261 selectable families in nine categories (29 each) remain available through the alternate puzzle route, including immediate hints, solutions and optional automatic hints after 15 seconds. No puzzle result, timer, progress or saved note is required.
 
 ### Work-surface utilities
 

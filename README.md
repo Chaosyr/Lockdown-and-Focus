@@ -54,7 +54,7 @@ Returning to the same task during an active session preserves the session. Start
 
 ### Leaving a session
 
-Use **Configuration → Session → End session…** to return to task selection, or **Exit…** to close the application. Ordinary close requests also open exit verification. The review summarizes your progress, offers an optional resume note and then asks you to type a reflective statement. Completing a goal, saving a note or waiting out a timer is never required.
+Use **Configuration → Session → End session…** to return to task selection, or **Exit…** to close the application. Ordinary close requests also open exit verification. The active-task flow reviews unfinished responsibilities, offers voluntary alternatives, asks you to type a reflective declaration, opens the optional Inscryption cabinet or another puzzle, then presents explicit 1000% and 10000% certainty confirmations. Completing a goal, solving a puzzle, saving a note or waiting out a timer is never required. Emergency recovery remains independent.
 
 ## Embedded browser settings
 

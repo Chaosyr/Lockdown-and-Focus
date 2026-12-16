@@ -2198,6 +2198,47 @@
           "evidence": []
         }
       ]
+    },
+    {
+      "id": "UX-EXIT-001",
+      "title": "Reflective exit declaration, cabinet and certainty sequence",
+      "status": "awaiting-windows",
+      "remaining": "Source implementation present; run the Exit sequence and all-task review refinements checks in TESTING.md. Compilation and regression execution pending.",
+      "criteria": [
+        {
+          "requirement": "Reflect, declare intent, cabinet, 1000%, 10000%, then ordinary close or end session; cancellation, emergency and optional puzzle bypass remain independent.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Real sprint and break alternatives preserve existing timers and task state; no false completion or coercive wording.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Prompt variation, keyboard access, cabinet navigation and small-window/high-contrast behavior verified.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-ALLTASKS-002",
+      "title": "All-task overview filters, ordering and explicit copies",
+      "status": "awaiting-windows",
+      "remaining": "Source implementation present; run the Exit sequence and all-task review refinements checks in TESTING.md. Compilation and regression execution pending.",
+      "criteria": [
+        {
+          "requirement": "Goal, checklist, action, deadline, read status and objective filters distinguish missing from unreadable data.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Numeric sorting, active selection, reset, keyboard and explicit scoped copies work without writes or implicit task confirmation.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
     }
   ]
 }

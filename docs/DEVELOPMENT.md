@@ -911,3 +911,36 @@ Independent executable-picker UX ledger (separate from the primary task-home wor
 Tax checkpoint: nine optional families, IDs 259–267, 268 stable generator IDs, 252 selectable families, 28 per category. Interquartile range, alphabetical run length, indexed permutation decoding, exception override, joined rectangle perimeter, compound adjective hyphenation, ordered red-black draw, vowel and terminal clue, unblocked ship placements. Existing route length 3–60 → 3–66. Curated 29 × 40 → 29 × 42 = 1,218 unique question/answer pairs; shared five-letter words 61→63, visual/assignment/memory/color pools 44→46, contextual and instrument pools 50→52, broad definitions 144→146, classification 40 × 40→42 × 42 (1,764 unique entries), practice attackers 26→28, reflective prompts 68→70. Existing IDs and literal entries retained; source assertions updated.
 
 Theme tax: Saffron frost and Obsidian orchid, 16 individual authored appearances, 1,616 authored total, 1,276 families / 10,208 total appearances. Twelve historical families completed: Oat silk, Rice paper, Porcelain desk, Chalk and linen, Cerulean coast, Arctic morning, Rainwashed slate, Bluebell paper, Tidal pool, Aquamarine atlas, Cornflower cloud, Icelandic mist. 84 individual replacements, 1,004 cumulative reviewed companions, 7,588 outstanding. Formula-derived authored debt remains separate. All 600 new contrast comparisons met 4.5:1 (minimum 4.504189); appearance boundaries and uniqueness checked. Source inspection, independent calculations and XML/JSON checks only. Owner-run Windows compilation, regressions and runtime qualification are outstanding.
+
+## Owner-directed reflective exit sequence and independent all-task review
+
+Active-task ordinary exit and End session now require the following explicit stages: review unfinished recorded responsibilities, type the declaration, visit the Inscryption cabinet (solve, reveal, skip, or choose a different optional puzzle), confirm 1000%, confirm 10000%, then perform the original requested action. The percentages are playful labels, not measured certainty. Real alternatives are available during reflection and both certainty screens: continue the task, take or keep a break, start a short sprint when no sprint is running, or explicitly resume an existing paused sprint. Cancel and independent emergency recovery remain available; no puzzle solution, timer, note, goal or completed work is an exit condition. No-task and emergency paths retain independent typed statements. Prompt bank 70→86, plus 20 context-aware certainty invitations. Cabinet source tools are disclosed on demand. Owner-directed order supersedes the previous challenge-before-declaration sequence; no extra mandatory stages are introduced.
+
+Independent all-task UX ledger (not part of exit changes):
+
+1. Due-today filter.
+2. Filter out unreadable task records.
+3. Filter by goal availability and completion.
+4. Filter by checklist availability and completion.
+5. Filter by next-action availability.
+6. Filter for additional objectives.
+7. Opt into expanded search of deadline, state and extra-objective labels.
+8. Sort by task name in either direction.
+9. Sort by numerical goal ratio rather than display text.
+10. Sort by remaining unchecked steps.
+11. Prioritize read problems in sort order.
+12. Sort checklist column by numeric ratio.
+13. Copy selected task summary on request.
+14. Copy visible task names in displayed order.
+15. Copy only visible deadlines on request.
+16. Clear selected row without clearing filters.
+17. Reset search and filters explicitly.
+18. Locate the active task within current filters.
+19. Keyboard Ctrl+F and F5 search/refresh.
+20. Disclose detailed filters, selected-task details and copy actions separately to reduce crowding.
+
+Proposal 024 remains partial; no entered time estimates or productivity scoring. Read-only storage and explicit task confirmation preserved. Both new independent acceptance entries await Windows evidence.
+
+Puzzle tax: nine new optional families IDs 268–276 (277 stable IDs; 261 selectable; 29 per category). Compound ratio sharing, repeated bigram count, rotating key transposition, schedule intersection, diagonal boundary travel, negative-prefix transformation, rank-sum replacement, repeated-letter structure, and forced nonogram overlap. All 29 existing curated banks 42→44; new negative-prefix bank starts at 44, giving 30 × 44 = 1,320 distinct pairs within their respective banks. Shared five-letter words 63→65; visual/assignment/memory/color pools 46→48; contextual and instrument pairs 52→54; broad definitions 146→148; classification 42 × 42→44 × 44 (1,936 unique entries); practice attackers 28→30; maximum route length 66→72. All original stable IDs and literal pairs retained; no fixed semantic domains inflated.
+
+Theme tax: Cabinet brass and Lunar malachite add 16 separately authored appearances (1,632 authored; 1,278 families / 10,224 appearances). Twelve historical families completed: Glacial sapphire, Pacific foam, Hydrangea sky, Steel blue print, Polar lagoon, Iris morning, Sea salt, Electric denim, Harbor daylight, Winter estuary, Glacial stationery, Sage conservatory. 84 individually reviewed replacements, 1,088 cumulative, 7,504 generated companions outstanding. Existing seeds, typography, saved aliases and phase boundaries preserved; formula-derived debt remains separate. Independent validation of 600 contrast pairs meets 4.5:1, minimum 4.504999. Source-level checks and owner-run regression assertions only; no build, CI or Windows runtime execution.

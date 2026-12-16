@@ -2579,6 +2579,7 @@ public partial class MainWindow : Window
             focusSessionId = Guid.NewGuid();
             recentWorkspaceCommands.Clear();
             exitPuzzle = FocusExitPuzzleSpec.Generate(Random.Shared);
+            exitCabinet = null;
             focusSessionStarted = DateTimeOffset.Now;
             focusExitOutcome = "Exited";
             taskCheckpointError = null;
@@ -4018,6 +4019,7 @@ public partial class MainWindow : Window
         focusSessionId = Guid.Empty;
         recentWorkspaceCommands.Clear();
         exitPuzzle = null;
+        exitCabinet = null;
         historySaved = null;
         historyError = historyProblem;
         nextCheckIn = null;
@@ -4073,9 +4075,12 @@ public partial class MainWindow : Window
     /// <summary>Retains the optional exit-review puzzle for the current session.</summary>
     private FocusExitPuzzleSpec? exitPuzzle;
 
+    /// <summary>Initial cabinet board retained for repeat attempts within the same session.</summary>
+    private InscryptionSliderBoard? exitCabinet;
+
     /// <summary>Displays the typed normal exit or session-end confirmation.</summary>
     /// <param name="exit">True to request closing the workspace; false to request ending the current session.</param>
-    /// <returns>True only when the operator explicitly confirms the normal verification statement; false on cancellation or emergency-exit routing.</returns>
+    /// <returns>True only after the normal declaration and final explicit confirmation (or the no-task declaration); false on cancellation or emergency routing.</returns>
     private bool ConfirmExitPrompt(bool exit)
     {
         string name = FocusTasks.ResolveDisplayName(activeName);
@@ -4099,56 +4104,69 @@ public partial class MainWindow : Window
             emergency = true;
             dialog.DialogResult = false;
         }
-        void ShowVerification()
-        {
-            dialog.Content = new ConfirmExit(prompt, () => dialog.DialogResult = true,
-                () => dialog.DialogResult = false, RequestEmergency);
-        }
         int resumeSprintMinutes = 0;
         bool resumeWithBreak = false;
+        bool resumeExistingSprint = false;
         Guid reviewSession = focusSessionId;
         if (activeTask is not null)
         {
             bool onBreak = breaks.Started is not null;
             TimeSpan nonBreak = session.Elapsed - breaks.TotalAt(session.Elapsed);
-            Action? micro = !onBreak && !sprint.IsRunning(nonBreak) ? () =>
+            void Return() => dialog.DialogResult = false;
+            Action<int>? startSprint = !sprint.IsRunning(nonBreak) ? minutes =>
             {
-                resumeSprintMinutes = 2;
-                dialog.DialogResult = false;
+                resumeSprintMinutes = minutes;
+                Return();
             } : null;
-            Action? rest = !onBreak ? () =>
+            Action? resumePausedSprint = onBreak && sprint.IsRunning(nonBreak) ? () =>
+            {
+                resumeExistingSprint = true;
+                Return();
+            } : null;
+            void Rest()
             {
                 resumeWithBreak = true;
-                dialog.DialogResult = false;
-            } : null;
-            exitPuzzle ??= FocusExitPuzzleSpec.Generate(Random.Shared);
-            void ShowPuzzle()
-            {
-                dialog.Content = new FocusExitPuzzle(exitPuzzle!, ShowVerification, () => dialog.DialogResult = false, RequestEmergency);
+                Return();
             }
-            void ShowChallenge()
+            string firstInvitation = FocusExitPrompts.Certainty(progress, companion, onBreak, false, Random.Shared);
+            string finalInvitation = FocusExitPrompts.Certainty(progress, companion, onBreak, true, Random.Shared);
+            void ShowFinal() => dialog.Content = new FocusExitChallenge(true, onBreak, finalInvitation,
+                startSprint, Rest, () => dialog.DialogResult = true, Return, RequestEmergency, resumePausedSprint);
+            void ShowCertainty() => dialog.Content = new FocusExitChallenge(false, onBreak, firstInvitation,
+                startSprint, Rest, ShowFinal, Return, RequestEmergency, resumePausedSprint);
+            void ShowCabinet()
             {
-                Action<int>? startSprint = micro is null ? null : minutes =>
+                exitCabinet ??= InscryptionSliderBoard.Practice(Random.Shared);
+                var cabinet = new InscryptionSliderView(exitCabinet, ShowCertainty, Return, RequestEmergency,
+                    heading: "3 of 5 · Inscryption cabinet", continuationLabel: "Continue to certainty check");
+                cabinet.AddAlternativePuzzle(() =>
                 {
-                    resumeSprintMinutes = minutes;
-                    dialog.DialogResult = false;
-                };
-                dialog.Content = new FocusExitChallenge(progress, companion, onBreak, startSprint, rest,
-                    ShowPuzzle, ShowVerification, () => dialog.DialogResult = false, RequestEmergency);
+                    exitPuzzle ??= FocusExitPuzzleSpec.Generate(Random.Shared);
+                    dialog.Content = new FocusExitPuzzle(exitPuzzle, ShowCertainty, Return, RequestEmergency,
+                        "Continue to certainty check", () => dialog.Content = cabinet);
+                });
+                dialog.Content = cabinet;
             }
-            dialog.Content = new FocusExitReview(task, progress, companion, session.Elapsed, breaks.TotalAt(session.Elapsed),
-                focusStore, ShowChallenge, () => dialog.DialogResult = false, RequestEmergency, onBreak, null, null);
+            void ShowDeclaration() => dialog.Content = new ConfirmExit(prompt, ShowCabinet, Return, RequestEmergency,
+                "2 of 5 · Declare your intent", "Continue to cabinet puzzle");
+            Action? micro = startSprint is { } start ? () => start(2) : null;
+            dialog.Content = new FocusExitReview(task, progress, companion, studyPlan, session.Elapsed, breaks.TotalAt(session.Elapsed),
+                focusStore, ShowDeclaration, Return, RequestEmergency, onBreak, micro, Rest, resumePausedSprint);
         }
         else
-            ShowVerification();
+            dialog.Content = new ConfirmExit(prompt, () => dialog.DialogResult = true, () => dialog.DialogResult = false, RequestEmergency);
         bool confirmed = WorkspaceDialog.Show(dialog, this) == true;
         if (!confirmed && !emergency && !closing && activeTask is not null && focusSessionId == reviewSession)
         {
-            if (resumeSprintMinutes > 0 && breaks.Started is null)
+            if (resumeSprintMinutes > 0)
             {
+                if (breaks.Started is not null)
+                    Break_Click(this, new RoutedEventArgs());
                 sprint.TryStart(session.Elapsed - breaks.TotalAt(session.Elapsed), resumeSprintMinutes);
                 RefreshSessionIndicators();
             }
+            else if (resumeExistingSprint && breaks.Started is not null)
+                Break_Click(this, new RoutedEventArgs());
             else if (resumeWithBreak && breaks.Started is null)
                 Break_Click(this, new RoutedEventArgs());
         }

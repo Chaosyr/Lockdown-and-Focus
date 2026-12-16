@@ -4,7 +4,7 @@
              xmlns:local="clr-namespace:Lockdown_and_Focus">
     <DockPanel Margin="16">
         <Border DockPanel.Dock="Top" Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,8">
-            <TextBlock Text="Type the following statement to confirm." FontFamily="{DynamicResource WorkspaceHeadingFont}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            <TextBlock x:Name="PromptHeading" Text="Type the following statement to confirm." FontFamily="{DynamicResource WorkspaceHeadingFont}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"/>
         </Border>
         <Border DockPanel.Dock="Bottom" Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}" BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,8,0,0">
             <WrapPanel HorizontalAlignment="Right">

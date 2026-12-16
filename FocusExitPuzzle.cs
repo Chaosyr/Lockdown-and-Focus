@@ -9,11 +9,18 @@ namespace Lockdown_and_Focus;
 internal sealed class FocusExitPuzzle : UserControl
 {
     /// <summary>Shows a session puzzle with optional hints and a solution, never a requirement to answer.</summary>
-    internal FocusExitPuzzle(FocusExitPuzzleSpec puzzle, Action verify, Action resume, Action emergency)
+    /// <param name="puzzle">Stable generated puzzle and canonical answer.</param>
+    /// <param name="verify">Next ordinary exit stage, independent of answer.</param>
+    /// <param name="resume">Cancel ordinary exit.</param>
+    /// <param name="emergency">Independent emergency exit.</param>
+    /// <param name="continuationLabel">Action label after completing or revealing the puzzle.</param>
+    /// <param name="returnToCabinet">Optional return to the existing cabinet view.</param>
+    internal FocusExitPuzzle(FocusExitPuzzleSpec puzzle, Action verify, Action resume, Action emergency,
+        string continuationLabel = "Continue", Action? returnToCabinet = null)
     {
         if (puzzle.SliderLayout is { } sliderLayout)
         {
-            Content = new InscryptionSliderView(InscryptionSliderBoard.Parse(sliderLayout), verify, resume, emergency);
+            Content = new InscryptionSliderView(InscryptionSliderBoard.Parse(sliderLayout), verify, resume, emergency, returnToCabinet, continuationLabel: continuationLabel);
             return;
         }
         var body = new StackPanel();
@@ -47,6 +54,7 @@ internal sealed class FocusExitPuzzle : UserControl
         var puzzleActions = new WrapPanel();
         var footer = WorkspaceDialog.Actions();
         var proceed = WorkspacePicker.Action(footer, "Skip puzzle & continue", "Check", verify);
+        if (returnToCabinet is not null) WorkspacePicker.Action(footer, "Return to cabinet", "Back", returnToCabinet);
         WorkspacePicker.Action(footer, "Return to task", "Back", resume).IsCancel = true;
         WorkspacePicker.Action(footer, "Emergency exit…", "Exit", emergency);
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
@@ -79,7 +87,7 @@ internal sealed class FocusExitPuzzle : UserControl
                 if (action is not null) action.IsEnabled = false;
             if (copySolutionButton is not null) copySolutionButton.IsEnabled = true;
             attemptLabel.Text = $"{attempts} checked attempt(s) · {status}";
-            proceed.Content = "Continue to verification";
+            proceed.Content = continuationLabel;
             proceed.Focus();
         }
 
@@ -147,7 +155,7 @@ internal sealed class FocusExitPuzzle : UserControl
         WorkspacePicker.Action(puzzleActions, "Inscryption sliders…", "Note", () =>
         {
             var previous = Content;
-            Content = new InscryptionSliderView(InscryptionSliderBoard.Practice(Random.Shared), verify, resume, emergency, () => Content = previous);
+            Content = new InscryptionSliderView(InscryptionSliderBoard.Practice(Random.Shared), verify, resume, emergency, () => Content = previous, continuationLabel: continuationLabel);
         });
         body.Children.Add(puzzleActions);
         body.Children.Add(copyStatus);

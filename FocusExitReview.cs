@@ -11,6 +11,7 @@ internal sealed class FocusExitReview : UserControl
     /// <param name="task">Current task name.</param>
     /// <param name="progress">Self-reported goal and next action.</param>
     /// <param name="companion">Current checklist and parking lot.</param>
+    /// <param name="studyPlan">Entered deadline and independent recorded objectives.</param>
     /// <param name="elapsed">Elapsed session time.</param>
     /// <param name="breakTime">Voluntarily recorded break time.</param>
     /// <param name="store">Local resume-note store.</param>
@@ -19,10 +20,11 @@ internal sealed class FocusExitReview : UserControl
     /// <param name="emergency">Opens the independent emergency prompt.</param>
     /// <param name="onBreak">Whether a voluntary break is active.</param>
     /// <param name="trySprint">Optional two-minute sprint alternative.</param>
-    /// <param name="takeBreak">Optional break alternative.</param>
-    internal FocusExitReview(string task, FocusProgress progress, FocusCompanion companion, TimeSpan elapsed,
+    /// <param name="takeBreak">Start or retain a break and cancel exit.</param>
+    /// <param name="resumePausedSprint">Explicitly resume an existing paused timer when available.</param>
+    internal FocusExitReview(string task, FocusProgress progress, FocusCompanion companion, StudyPlan studyPlan, TimeSpan elapsed,
         TimeSpan breakTime, FocusLocalStore store, Action continueExit, Action returnToTask, Action emergency,
-        bool onBreak, Action? trySprint, Action? takeBreak)
+        bool onBreak, Action? trySprint, Action? takeBreak, Action? resumePausedSprint)
     {
         var panel = new StackPanel();
         panel.Children.Add(new TextBlock { Text = task, FontSize = 18, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 12) });
@@ -32,7 +34,14 @@ internal sealed class FocusExitReview : UserControl
             summary += $"\nRecorded progress: {progress.Completed}/{progress.Target} {progress.Unit}";
         if (companion.Steps.Length > 0)
             summary += $"\nChecklist: {companion.CompletedSteps}/{companion.Steps.Length} completed";
+        if (studyPlan.Due is not null)
+            summary += "\nEntered deadline: " + studyPlan.Deadline + (studyPlan.Overdue(DateTime.Now) ? " · past due" : "");
+        if (studyPlan.Objectives.Length > 0)
+            summary += "\nAdditional objectives: " + studyPlan.Summary;
         panel.Children.Add(new TextBlock { Text = summary, TextWrapping = TextWrapping.Wrap });
+        if (studyPlan.Objectives.Length > 0)
+            panel.Children.Add(new Expander { Header = "Review additional objectives", Content = new TextBlock
+                { Text = string.Join(Environment.NewLine, studyPlan.Objectives.Select(item => item.Summary)), TextWrapping = TextWrapping.Wrap } });
         var summaryStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(summaryStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         var summaryActions = new WrapPanel();
@@ -75,29 +84,32 @@ internal sealed class FocusExitReview : UserControl
         var alternatives = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
         if (trySprint is not null)
         {
-            var micro = new Button { Content = "Try 2 more minutes", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+            var micro = new Button { Content = onBreak ? "Resume for 2 minutes" : "Try 2 more minutes", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
             WorkspaceIcons.SetGlyph(micro, "Play");
             micro.Click += (_, _) => trySprint();
             alternatives.Children.Add(micro);
         }
+        if (resumePausedSprint is not null)
+            WorkspacePicker.Action(alternatives, "Resume paused sprint", "Play", resumePausedSprint);
         if (takeBreak is not null)
         {
-            var rest = new Button { Content = "Take a break instead", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+            var rest = new Button { Content = onBreak ? "Keep taking your break" : "Take a break instead", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
             WorkspaceIcons.SetGlyph(rest, "Break");
             rest.Click += (_, _) => takeBreak();
             alternatives.Children.Add(rest);
         }
         panel.Children.Add(alternatives);
-        panel.Children.Add(new TextBlock { Text = "No progress, timer or saved note is required. Continue to review optional focus alternatives and verification.",
+        panel.Children.Add(new TextBlock { Text = "No progress, timer or saved note is required. Continue to your declaration of intent.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+        var noteBody = new StackPanel();
         var note = new TextBox
         {
             Text = string.IsNullOrWhiteSpace(progress.NextAction) ? remaining.FirstOrDefault() ?? "" : progress.NextAction,
             AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 100, MaxHeight = 260, UndoLimit = -1, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap)
         };
-        panel.Children.Add(new Label { Content = "Optional next step for a future session", Target = note });
-        panel.Children.Add(note);
+        noteBody.Children.Add(new Label { Content = "Optional next step for a future session", Target = note });
+        noteBody.Children.Add(note);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
         var save = new Button { Content = "Save resume note", HorizontalAlignment = HorizontalAlignment.Left, Padding = WorkspaceDialog.ButtonPadding };
         WorkspaceIcons.SetGlyph(save, "Save");
@@ -111,7 +123,7 @@ internal sealed class FocusExitReview : UserControl
         string suggestedNote = note.Text;
         WorkspacePicker.Action(noteActions, "Restore suggested note", "Undo", () => { note.Text = suggestedNote; note.Focus(); });
         WorkspacePicker.Action(noteActions, "Copy draft note", "Copy", () => WorkspacePicker.CopyText(note.Text, message => status.Text = message));
-        panel.Children.Add(noteActions);
+        noteBody.Children.Add(noteActions);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
         if (!string.IsNullOrWhiteSpace(companion.Parked))
         {
@@ -122,15 +134,18 @@ internal sealed class FocusExitReview : UserControl
                 try { Clipboard.SetText(companion.Parked); status.Text = "Parked thoughts copied."; }
                 catch (Exception exception) { status.Text = exception.Message; }
             };
-            panel.Children.Add(copy);
-            panel.Children.Add(new TextBlock { Text = "Parked thoughts are retained locally for this task when saved. Clear them in Focus Tools if you no longer need them.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+            noteBody.Children.Add(copy);
+            noteBody.Children.Add(new TextBlock { Text = "Parked thoughts are retained locally for this task when saved. Clear them in Focus Tools if you no longer need them.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
         }
-        panel.Children.Add(status);
+        noteBody.Children.Add(status);
+
+        panel.Children.Add(new Expander { Header = "Optional resume note & parked thoughts", Content = noteBody,
+            Margin = new Thickness(0, 8, 0, 4) });
 
         var actions = WorkspaceDialog.Actions();
-        var back = new Button { Content = "Return to task", IsCancel = true, IsDefault = true, Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
+        var back = new Button { Content = onBreak ? "Return to break" : "Return to task", IsCancel = true, IsDefault = true, Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
         WorkspaceIcons.SetGlyph(back, "Back");
-        var next = new Button { Content = "Continue to verification", Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
+        var next = new Button { Content = "Continue to declaration", Margin = new Thickness(0, 0, 8, 4), Padding = WorkspaceDialog.ButtonPadding };
         WorkspaceIcons.SetGlyph(next, "Check");
         var urgent = new Button { Content = "Emergency exit…", Margin = new Thickness(0, 0, 0, 4), Padding = WorkspaceDialog.ButtonPadding };
         WorkspaceIcons.SetGlyph(urgent, "Exit");
@@ -140,7 +155,7 @@ internal sealed class FocusExitReview : UserControl
         actions.Children.Add(back);
         actions.Children.Add(next);
         actions.Children.Add(urgent);
-        Content = WorkspaceDialog.Form(WorkspaceDialog.Heading("Before you go", "Exit", "Review your checkpoint or continue directly."), panel, actions);
+        Content = WorkspaceDialog.Form(WorkspaceDialog.Heading("1 of 5 · Before you go", "Exit", "Reflect on unfinished responsibilities, or choose a stopping point."), panel, actions);
         WorkspacePicker.EnableActionArrows(this);
         Loaded += (_, _) => back.Focus();
     }

@@ -38,9 +38,25 @@ internal sealed class InscryptionSliderView : UserControl
     private readonly TextBlock sourceLabel = new() { Text = "Source: generated practice", TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock moveCount = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Button previousFile, nextFile;
+    /// <summary>Continuation remains usable regardless of puzzle result.</summary>
+    private readonly Button proceed;
+    /// <summary>Label for advancing from this board to the next stage.</summary>
+    private readonly string continuationLabel;
+    /// <summary>Optional actions supplied by the calling exit flow.</summary>
+    private readonly WrapPanel alternativeActions = new();
 
-    internal InscryptionSliderView(InscryptionSliderBoard initial, Action verify, Action resume, Action emergency, Action? returnToPuzzle = null)
+    /// <summary>Builds the cabinet and independent continuation actions.</summary>
+    /// <param name="initial">Initial board snapshot.</param>
+    /// <param name="verify">Next ordinary exit stage, independent of solution.</param>
+    /// <param name="resume">Cancel exit.</param>
+    /// <param name="emergency">Independent emergency recovery.</param>
+    /// <param name="returnToPuzzle">Optional return to the previous puzzle.</param>
+    /// <param name="heading">Optional stage-specific heading.</param>
+    /// <param name="continuationLabel">Action label after solving or revealing the solution.</param>
+    internal InscryptionSliderView(InscryptionSliderBoard initial, Action verify, Action resume, Action emergency, Action? returnToPuzzle = null,
+        string heading = "Inscryption · cabinet sliders", string continuationLabel = "Continue")
     {
+        this.continuationLabel = continuationLabel;
         original = initial.Copy();
         board = initial.Copy();
         var body = new StackPanel();
@@ -116,20 +132,25 @@ internal sealed class InscryptionSliderView : UserControl
         };
         if (returnToPuzzle is not null)
             WorkspacePicker.Action(sources, "Return to previous puzzle", "Back", returnToPuzzle);
-        body.Children.Add(sources);
+        body.Children.Add(new Expander { Header = "Puzzle tools & imports", Content = sources, Margin = new Thickness(0, 8, 0, 4) });
+        body.Children.Add(alternativeActions);
         body.Children.Add(iconStatus);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
         body.Children.Add(status); body.Children.Add(trace);
         body.Children.Add(new TextBlock { Text = "Vanilla-only supported subset. Unknown or unsupported cards reject the entire file. No mod assemblies or card overrides are loaded.", TextWrapping = TextWrapping.Wrap });
         var footer = WorkspaceDialog.Actions();
-        WorkspacePicker.Action(footer, "Skip puzzle & continue", "Check", verify);
+        proceed = WorkspacePicker.Action(footer, "Skip puzzle & continue", "Check", verify);
         WorkspacePicker.Action(footer, "Return to task", "Back", resume).IsCancel = true;
         WorkspacePicker.Action(footer, "Emergency exit…", "Exit", emergency);
-        var layout = WorkspaceDialog.Form(WorkspaceDialog.Heading("Inscryption · cabinet sliders", "Note", "Optional local puzzle; no game installation required."), body, footer);
+        var layout = WorkspaceDialog.Form(WorkspaceDialog.Heading(heading, "Note", "Optional local puzzle; no game installation required."), body, footer);
         WorkspacePicker.EnableActionArrows(layout);
         Content = layout;
         Render();
     }
+
+    /// <summary>Offers an alternate puzzle without requiring the current board to be solved.</summary>
+    /// <param name="show">Explicit navigation to the alternative.</param>
+    internal void AddAlternativePuzzle(Action show) => WorkspacePicker.Action(alternativeActions, "Try another kind of puzzle…", "Note", show);
 
     /// <summary>Portrait-free stat/sigil tile with exact vanilla textures if available.</summary>
     private FrameworkElement TileContent(SliderTile? tile,SliderCard? card)
@@ -335,14 +356,14 @@ internal sealed class InscryptionSliderView : UserControl
     {
         if (!undo.TryPop(out string? previous)) return;
         importGeneration++;
-        board=InscryptionSliderBoard.Parse(previous); solved=false; selectedRow=selectedColumn=-1;
+        board=InscryptionSliderBoard.Parse(previous); solved=false; proceed.Content="Skip puzzle & continue"; selectedRow=selectedColumn=-1;
         status.Text="Move undone."; trace.Text=""; Render();
     }
 
     private void Load(InscryptionSliderBoard source,string message)
     {
         importGeneration++;
-        board=source.Copy(); undo.Clear(); solved=false; selectedRow=selectedColumn=-1;
+        board=source.Copy(); undo.Clear(); solved=false; proceed.Content="Skip puzzle & continue"; selectedRow=selectedColumn=-1;
         status.Text=message; trace.Text=""; Render();
     }
 
@@ -350,6 +371,7 @@ internal sealed class InscryptionSliderView : UserControl
     {
         var result=board.Evaluate();
         solved=result.Damage>=InscryptionSliderBoard.Goal;
+        proceed.Content = solved ? continuationLabel : "Skip puzzle & continue";
         status.Text=$"{result.Damage}/5 direct damage · "+(solved?"Solved! Continue whenever ready.":"Try another arrangement, or skip.");
         trace.Text=string.Join(Environment.NewLine,result.Trace);
         UpdateMoves();
