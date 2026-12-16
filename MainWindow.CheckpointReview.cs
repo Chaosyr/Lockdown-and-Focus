@@ -47,13 +47,21 @@ public partial class MainWindow
         top.Children.Add(navigation);
         NotebookDifference[] changes = Array.Empty<NotebookDifference>();
         int index = 0;
-        var previous = WorkspacePicker.Action(navigation, "Previous", "Back", () => ShowChange(index - 1));
-        var next = WorkspacePicker.Action(navigation, "Next", "Forward", () => ShowChange(index + 1));
+        Button? previous = null;
+        Button? next = null;
+        previous = WorkspacePicker.Action(navigation, "Previous", "Back", () => ShowChange(index - 1));
+        next = WorkspacePicker.Action(navigation, "Next", "Forward", () => ShowChange(index + 1));
         void ShowChange(int at)
         {
             index = Math.Clamp(at, 0, Math.Max(0, changes.Length - 1));
-            previous.IsEnabled = index > 0;
-            next.IsEnabled = index + 1 < changes.Length;
+            if (previous is not null)
+            {
+                previous.IsEnabled = index > 0;
+            }
+            if (next is not null)
+            {
+                next.IsEnabled = index + 1 < changes.Length;
+            }
             progress.Text = changes.Length == 0 ? "Identical text. Check page titles above." :
                 $"Change {index + 1} of {changes.Length} · − removed / + added";
             body.Text = changes.Length == 0 ? target.Page.Text : changes[index].Preview;
