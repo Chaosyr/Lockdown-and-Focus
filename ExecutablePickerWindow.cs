@@ -94,12 +94,14 @@ internal sealed class ExecutablePickerWindow : Window
         });
         var resultActions = new WrapPanel();
         resultsHeader.Children.Add(resultActions);
-        var clearResults = WorkspacePicker.Action(resultActions, "Clear discovered paths", "Delete", () =>
+        Button? clearResults = null;
+        Button? resetFilters = null;
+        clearResults = WorkspacePicker.Action(resultActions, "Clear discovered paths", "Delete", () =>
         {
             if (pending is not null) return;
             paths.Clear(); RefreshResults(); feedback.Text = "Discovered paths cleared; no files changed.";
         });
-        var resetFilters = WorkspacePicker.Action(resultActions, "Reset result filters", "Refresh", () =>
+        resetFilters = WorkspacePicker.Action(resultActions, "Reset result filters", "Refresh", () =>
         {
             resettingFilters = true;
             try { resultFilter.Clear(); pathSort.SelectedIndex = 0; }
@@ -113,8 +115,10 @@ internal sealed class ExecutablePickerWindow : Window
         {
             accept.IsEnabled = choices.SelectedItem is string && pending is null;
             copyPath.IsEnabled = copyFolder.IsEnabled = copyFilename.IsEnabled = choices.SelectedItem is string;
-            clearResults.IsEnabled = pending is null && paths.Count > 0;
-            resetFilters.IsEnabled = resultFilter.Text.Length > 0 || pathSort.SelectedIndex != 0;
+            if (clearResults is not null)
+                clearResults.IsEnabled = pending is null && paths.Count > 0;
+            if (resetFilters is not null)
+                resetFilters.IsEnabled = resultFilter.Text.Length > 0 || pathSort.SelectedIndex != 0;
             bool validName = ExecutableFileSearch.IsName(name.Text.Trim());
             registered.IsEnabled = folder.IsEnabled = drives.IsEnabled = validName && pending is null;
             selection.Text = choices.SelectedItem is string path ? "Selected executable:" + Environment.NewLine + path : "No executable selected.";

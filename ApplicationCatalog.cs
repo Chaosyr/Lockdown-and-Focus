@@ -47,6 +47,30 @@ internal static class ApplicationCatalog
         new("Audio", "VLC", "vlc.exe")
     });
 
+    /// <summary>Filters the static catalogue using an explicit name or executable match mode.</summary>
+    /// <param name="query">Entered search text, with surrounding whitespace ignored.</param>
+    /// <param name="category">Optional exact category.</param>
+    /// <param name="mode">0 for ordinary multi-term search, 1 for exact application name, 2 for exact filename, 3 for filename prefix.</param>
+    /// <returns>Catalogue entries in their original order; no filesystem or launch operation is performed.</returns>
+    internal static IEnumerable<ApplicationPreset> SearchByMode(string query, string? category, int mode)
+    {
+        string value = query.Trim();
+        if (mode == 0 || value.Length == 0) return Search(value, category);
+        return Search("", category).Where(item => mode switch
+        {
+            1 => item.Name.Equals(value, StringComparison.OrdinalIgnoreCase),
+            2 => item.Executable.Equals(value, StringComparison.OrdinalIgnoreCase),
+            3 => item.Executable.StartsWith(value, StringComparison.OrdinalIgnoreCase),
+            _ => false
+        });
+    }
+
+    /// <summary>Formats static catalogue values as a copyable table, without probing local installations.</summary>
+    /// <param name="items">Explicitly selected static entries.</param>
+    /// <returns>A header and tab-separated rows, in the supplied order.</returns>
+    internal static string CopyTable(IEnumerable<ApplicationPreset> items) =>
+        string.Join(Environment.NewLine, new[] { "Application\tCategory\tExecutable" }.Concat(items.Select(item => $"{item.Name}\t{item.Category}\t{item.Executable}")));
+
     /// <summary>Filters by category, application name or executable filename.</summary>
     /// <param name="query">Case-insensitive search text.</param>
     /// <returns>Matching presets in catalogue order.</returns>

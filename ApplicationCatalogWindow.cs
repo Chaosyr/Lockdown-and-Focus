@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace Lockdown_and_Focus;
 
@@ -19,15 +20,22 @@ internal sealed class ApplicationCatalogWindow : Window
         WorkspacePicker.Describe(list, "Name", "Description", "Executable");
         var header = WorkspaceDialog.Heading(Title, "App", "Choose a work application to locate its exact executable. Catalogue entries do not launch applications or certify native hosting.");
         var search = WorkspacePicker.Search(header, "Search applications, categories or filenames", list);
-        var category = new ComboBox { ItemsSource = new[] { "All categories" }.Concat(ApplicationCatalog.All.Select(item => item.Category).Distinct()).ToArray(),
+        var matchMode = new ComboBox { ItemsSource = new[] { "All search terms", "Exact application name", "Exact executable filename", "Executable filename prefix" }, SelectedIndex = 0 };
+        header.Children.Add(new Label { Content = "Match mode", Target = matchMode, Padding = new Thickness(0, 0, 0, 4) });
+        header.Children.Add(matchMode);
+        string[] categories = ApplicationCatalog.All.Select(item => item.Category).Distinct().ToArray();
+        var category = new ComboBox { ItemsSource = new[] { $"All categories ({ApplicationCatalog.All.Count})" }.Concat(categories.Select(value => $"{value} ({ApplicationCatalog.All.Count(item => item.Category == value)})")).ToArray(),
             SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6) };
         header.Children.Add(new Label { Content = "Category", Target = category, Padding = new Thickness(0, 0, 0, 4) });
         header.Children.Add(category);
-        var sort = new ComboBox { ItemsSource = new[] { "Best match", "Name A–Z", "Executable A–Z", "Catalogue order" },
+        var sort = new ComboBox { ItemsSource = new[] { "Best match", "Name A–Z", "Executable A–Z", "Catalogue order", "Name Z–A", "Executable Z–A", "Category then name" },
             SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6) };
         header.Children.Add(new Label { Content = "Sort results", Target = sort, Padding = new Thickness(0, 0, 0, 4) });
         header.Children.Add(sort);
         bool updating = false;
+        var shortlist = new HashSet<ApplicationPreset>();
+        bool shortlistOnly = false;
+        ApplicationPreset? rememberedSelection = null;
         var resetFilters = new Button { Content = "Reset filters", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4), HorizontalAlignment = HorizontalAlignment.Left };
         WorkspaceIcons.SetGlyph(resetFilters, "Refresh");
         header.Children.Add(resetFilters);
@@ -41,6 +49,13 @@ internal sealed class ApplicationCatalogWindow : Window
         var last = WorkspacePicker.Action(browseActions, "Last result", "Search", () => { if (list.Items.Count > 0) { list.SelectedIndex = list.Items.Count - 1; list.ScrollIntoView(list.SelectedItem); list.Focus(); } });
         var categoryCount = new TextBlock { TextWrapping = TextWrapping.Wrap };
         header.Children.Add(categoryCount);
+        var tools = new Menu { Margin = new Thickness(0, 4, 0, 0) };
+        var toolMenu = new MenuItem { Header = "Catalogue tools" };
+        tools.Items.Add(toolMenu);
+        header.Children.Add(tools);
+        var shortlistStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(shortlistStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
+        header.Children.Add(shortlistStatus);
         var footer = new StackPanel();
         var detail = new TextBlock { TextWrapping = TextWrapping.Wrap };
         footer.Children.Add(detail);
@@ -68,21 +83,27 @@ internal sealed class ApplicationCatalogWindow : Window
         WorkspacePicker.Action(actions, "Cancel", "Close", () => DialogResult = false).IsCancel = true;
         void Selection()
         {
+            if (list.SelectedItem is ApplicationPreset selected) rememberedSelection = selected;
             accept.IsEnabled = copyFilename.IsEnabled = copyDetails.IsEnabled = copyName.IsEnabled = copyDescription.IsEnabled = list.SelectedItem is ApplicationPreset;
-            detail.Text = list.SelectedItem is ApplicationPreset preset ? "Selected: " + preset.Name + " · " + preset.Executable :
+            detail.Text = list.SelectedItem is ApplicationPreset preset ? $"Selected {list.SelectedIndex + 1} of {list.Items.Count}: {preset.Name} · {preset.Category} · {preset.Executable}" + (shortlist.Contains(preset) ? " · Shortlisted" : "") :
                 "Select an application to search for its installation.";
         }
         ApplicationPreset[] displayed = Array.Empty<ApplicationPreset>();
         void Refresh()
         {
             if (updating) return;
-            var previous = list.SelectedItem as ApplicationPreset;
-            var candidates = ApplicationCatalog.Search(search.Text, category.SelectedIndex <= 0 ? null : category.SelectedItem as string);
+            var previous = list.SelectedItem as ApplicationPreset ?? rememberedSelection;
+            string? activeCategory = category.SelectedIndex > 0 ? categories[category.SelectedIndex - 1] : null;
+            IEnumerable<ApplicationPreset> candidates = ApplicationCatalog.SearchByMode(search.Text, activeCategory, matchMode.SelectedIndex);
+            if (shortlistOnly) candidates = candidates.Where(shortlist.Contains);
             var matches = (sort.SelectedIndex switch
             {
                 1 => candidates.OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase),
                 2 => candidates.OrderBy(item => item.Executable, StringComparer.OrdinalIgnoreCase),
                 3 => candidates,
+                4 => candidates.OrderByDescending(item => item.Name, StringComparer.OrdinalIgnoreCase),
+                5 => candidates.OrderByDescending(item => item.Executable, StringComparer.OrdinalIgnoreCase),
+                6 => candidates.OrderBy(item => item.Category, StringComparer.OrdinalIgnoreCase).ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase),
                 _ => candidates.OrderBy(item => FocusDashboardTools.CommandRank(item.Name, item.Description, search.Text))
             }).ToArray();
             if (!displayed.SequenceEqual(matches))
@@ -91,20 +112,84 @@ internal sealed class ApplicationCatalogWindow : Window
                 list.ItemsSource = matches;
                 list.SelectedItem = previous is not null && matches.Contains(previous) ? previous : null;
             }
-            resetFilters.IsEnabled = search.Text.Length > 0 || category.SelectedIndex != 0 || sort.SelectedIndex != 0;
-            count.Text = matches.Length == 0 ? "No matches. Change the category or clear the search." : $"{matches.Length} of {ApplicationCatalog.All.Count} catalogue entries";
+            resetFilters.IsEnabled = search.Text.Length > 0 || category.SelectedIndex != 0 || sort.SelectedIndex != 0 || matchMode.SelectedIndex != 0 || shortlistOnly;
+            count.Text = matches.Length == 0 ? "No matches. Change the search mode, category or shortlist filter." : $"{matches.Length} of {ApplicationCatalog.All.Count} catalogue entries";
             clearQuery.IsEnabled = search.Text.Length > 0;
             first.IsEnabled = last.IsEnabled = matches.Length > 0;
-            categoryCount.Text = category.SelectedIndex <= 0 ? $"{matches.Select(item => item.Category).Distinct().Count()} categories represented" : $"{ApplicationCatalog.All.Count(item => item.Category == category.SelectedItem as string)} entries in selected category before search";
+            categoryCount.Text = activeCategory is null ? $"{matches.Select(item => item.Category).Distinct().Count()} categories represented" : $"{ApplicationCatalog.All.Count(item => item.Category == activeCategory)} entries in selected category before search";
+            shortlistStatus.Text = $"{shortlist.Count} shortlisted · {(shortlistOnly ? "showing shortlist matches only" : "showing all matching entries")} · shortlist is private to this dialog";
             Selection();
         }
         resetFilters.Click += (_, _) =>
         {
             updating = true;
-            try { category.SelectedIndex = 0; sort.SelectedIndex = 0; search.Clear(); }
+            try { category.SelectedIndex = 0; sort.SelectedIndex = 0; matchMode.SelectedIndex = 0; shortlistOnly = false; search.Clear(); }
             finally { updating = false; }
             Refresh();
             search.Focus();
+        };
+        // Populate commands on opening so filters and selection cannot leave stale enabled states.
+        toolMenu.SubmenuOpened += (_, args) =>
+        {
+            if (!ReferenceEquals(args.Source, toolMenu)) return;
+            toolMenu.Items.Clear();
+            ApplicationPreset? selected = list.SelectedItem as ApplicationPreset;
+            var filterMenu = WorkspacePicker.MenuGroup(toolMenu, "Filters and selection", "Search");
+            WorkspacePicker.MenuAction(filterMenu, "Show selected category", () =>
+            {
+                if (list.SelectedItem is ApplicationPreset item) category.SelectedIndex = Array.IndexOf(categories, item.Category) + 1;
+            }, selected is not null, "Search");
+            WorkspacePicker.MenuAction(filterMenu, "Clear category only", () => category.SelectedIndex = 0, category.SelectedIndex > 0, "Refresh");
+            WorkspacePicker.MenuAction(filterMenu, "Use selected filename as exact query", () =>
+            {
+                if (list.SelectedItem is not ApplicationPreset item) return;
+                updating = true;
+                try { search.Text = item.Executable; matchMode.SelectedIndex = 2; }
+                finally { updating = false; }
+                Refresh(); search.Focus();
+            }, selected is not null, "Search");
+            WorkspacePicker.MenuAction(filterMenu, "Previous result", () =>
+            {
+                if (list.SelectedIndex > 0) { list.SelectedIndex--; WorkspacePicker.FocusResults(list); }
+            }, list.SelectedIndex > 0, "Search");
+            WorkspacePicker.MenuAction(filterMenu, "Next result", () =>
+            {
+                if (list.SelectedIndex + 1 < list.Items.Count) { list.SelectedIndex++; WorkspacePicker.FocusResults(list); }
+            }, list.SelectedIndex + 1 < list.Items.Count, "Search");
+            var shortlistMenu = WorkspacePicker.MenuGroup(toolMenu, "Temporary shortlist", "Note");
+            WorkspacePicker.MenuAction(shortlistMenu, selected is not null && shortlist.Contains(selected) ? "Remove selected from shortlist" : "Add selected to shortlist", () =>
+            {
+                if (list.SelectedItem is not ApplicationPreset item) return;
+                if (!shortlist.Add(item)) shortlist.Remove(item);
+                Refresh();
+            }, selected is not null, "Check");
+            WorkspacePicker.MenuAction(shortlistMenu, shortlistOnly ? "Show all matching entries" : "Show shortlisted entries only", () =>
+            {
+                shortlistOnly = !shortlistOnly; Refresh();
+            }, shortlistOnly || shortlist.Count > 0, "Search");
+            WorkspacePicker.MenuAction(shortlistMenu, "Copy complete shortlist", () =>
+                WorkspacePicker.CopyText(ApplicationCatalog.CopyTable(ApplicationCatalog.All.Where(shortlist.Contains)), message => feedback.Text = message), shortlist.Count > 0, "Copy");
+            WorkspacePicker.MenuAction(shortlistMenu, "Clear shortlist", () =>
+            {
+                shortlist.Clear(); shortlistOnly = false; Refresh();
+            }, shortlist.Count > 0, "Delete");
+            var copyMenu = WorkspacePicker.MenuGroup(toolMenu, "Copy results", "Copy");
+            WorkspacePicker.MenuAction(copyMenu, "Copy visible filenames", () =>
+                WorkspacePicker.CopyText(string.Join(Environment.NewLine, displayed.Select(item => item.Executable).Distinct(StringComparer.OrdinalIgnoreCase)), message => feedback.Text = message), displayed.Length > 0, "Copy");
+            WorkspacePicker.MenuAction(copyMenu, "Copy visible table", () =>
+                WorkspacePicker.CopyText(ApplicationCatalog.CopyTable(displayed), message => feedback.Text = message), displayed.Length > 0, "Copy");
+            WorkspacePicker.MenuAction(copyMenu, "Copy selected category", () =>
+            {
+                if (list.SelectedItem is ApplicationPreset item) WorkspacePicker.CopyText(item.Category, message => feedback.Text = message);
+            }, selected is not null, "Copy");
+        };
+        // A native submenu needs an initial item to expose its opening affordance.
+        toolMenu.Items.Add(new MenuItem { Header = "Catalogue tools", IsEnabled = false });
+        PreviewKeyDown += (_, args) =>
+        {
+            if (Keyboard.Modifiers != ModifierKeys.Control) return;
+            if (args.Key == Key.F) { search.Focus(); search.SelectAll(); args.Handled = true; }
+            else if (args.Key == Key.L && WorkspacePicker.FocusResults(list)) args.Handled = true;
         };
         list.PreviewKeyDown += (_, args) =>
         {
@@ -123,7 +208,10 @@ internal sealed class ApplicationCatalogWindow : Window
         search.TextChanged += (_, _) => Refresh();
         category.SelectionChanged += (_, _) => Refresh();
         sort.SelectionChanged += (_, _) => Refresh();
-        root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
+        matchMode.SelectionChanged += (_, _) => Refresh();
+        var headerScroll = new ScrollViewer { Content = header, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, MaxHeight = 350 };
+        SizeChanged += (_, _) => headerScroll.MaxHeight = Math.Max(100, ActualHeight * .43);
+        root.Children.Add(WorkspaceDialog.Band(headerScroll, Dock.Top));
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         root.Children.Add(WorkspaceDialog.Surface(list, 4));
         WorkspacePicker.EnableActionArrows(root);

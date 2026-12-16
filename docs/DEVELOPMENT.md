@@ -800,3 +800,44 @@ IDs 232–240 add partial packs, reversed prefix transfer, six-column coordinate
 All 29 curated banks grow 34 to 36 distinct pairs each (986 to 1,044). Five-letter words grow 55 to 57. Visual symbols, assignment people and objects, memory labels and colors each grow 38 to 40. Contextual and instrument pairs each grow 44 to 46. Broad definitions grow 138 to 140. Classification grows 34 × 34 to 36 × 36. Practice attackers grow 20 to 22, reflections 62 to 64 and maximum route length 46 to 50.
 
 Damson and flax and Tidal spruce each add eight individually specified appearances. Authored presets grow 1,552 to 1,568 and families 1,268 to 1,270. Researcher S07 through S18 retain original seeds and each gain seven individually reviewed companions. The historical review count grows 668 to 752 with 7,840 remaining. Earlier formula-derived authored debt remains separate. Source inspection covered 600 foreground and surface pairs across 100 new or revised palettes. Minimum calculated ratio was 5.1674 to 1. Tests/Program.cs adds model and storage cases and updates pool expectations. No builds, runtime execution or CI.
+
+## Corrective compiler repair and independent catalogue work
+
+The owner supplied a Release build log with seven C# errors and four nullable warnings on the research checkpoint. ExecutablePickerWindow, MainWindow.NotebookTemplates and MainWindow.Research now initialize captured controls before creating dependent callbacks and guard the transient nullable references. FocusExitPrompts uses distinct local identifiers in the affected cases without changing question or answer semantics. No warnings are suppressed. The fixes are source-inspected, not compiler-certified. No changes to roadmap acceptance criteria or native recovery were made.
+
+### Independent UX/UI/GUI/GUX ledger
+
+The following catalogue discovery changes are independent of the compiler repair, theme and puzzle taxes. ApplicationCatalog.cs provides static matching and copy-table contracts; ApplicationCatalogWindow.cs exposes them without probing installations or launching programs.
+
+1. Match an exact friendly application name rather than all words.
+2. Match an exact executable filename, including extension.
+3. Match an executable prefix for incomplete filename recall.
+4. See entry counts on category filter choices before selecting them.
+5. Sort application names in reverse alphabetical order.
+6. Sort executable filenames in reverse alphabetical order.
+7. Sort first by category, then by application name.
+8. Narrow to the currently selected application's category without retyping it.
+9. Clear just the category while retaining the search and sort.
+10. Convert the selected executable into an exact filename query.
+11. Move to the previous or next result from the catalogue tools menu.
+12. Maintain a temporary shortlist across search and sort changes.
+13. Show only shortlisted entries without deleting the other catalogue choices.
+14. Copy the entire shortlist as a table even if some entries are filtered out.
+15. Explicitly clear the shortlist without changing the underlying catalogue.
+16. Copy all visible executable filenames as a deduplicated newline list.
+17. Copy the visible application/category/filename table in current display order.
+18. Copy the selected category alone.
+19. See selected result ordinal, category, filename and shortlist membership together.
+20. Restore a previously selected application when a temporary filter is cleared.
+21. Use Ctrl+F to focus and select search text and Ctrl+L to return to results.
+22. Scroll the filter band separately on a small window to leave room for results.
+
+All actions are session-local to the catalogue dialog, and cancellation remains nonmutating. The new shortlist is not a new launch path, task history or persistent resource library. Native WPF menu, keyboard, high-contrast, and small-window behavior remain owner-run checks.
+
+### Per-commit catalogue and review
+
+IDs 241–249 add discount/fee calculation, center insertion, XOR decoding, false-statement identification, diagonal crossing, possessive punctuation, alternating suit deal, masked-position elimination and domino train matching. Selectable families grow 225 to 234 (25 to 26 per category); stable IDs 241 to 250. All 29 curated banks grow 36 to 38 distinct pairs (1,044 to 1,102); shared five-letter words 57 to 59; symbols, people, objects, memory labels and colors 40 to 42; contextual and instrument pools 46 to 48 each; broad definitions 140 to 142; classification 36 × 36 to 38 × 38; practice attackers 22 to 24; ordinary reflections 64 to 66; maximum route length 50 to 54. The quoted-title regression checks now verify the exact quoted task identity and action rather than requiring a particular introductory phrase, preserving the existing reflective wording. Existing questions and IDs are preserved, and skip/hint/solution and independent emergency recovery remain unchanged.
+
+Paprika ash and Kingfisher glass add sixteen independently specified appearances. Harbor parchment, Heather coal, Glacier vellum, Mulberry brass, Blue hour ink, Copper grove, Researcher S19, Researcher Mega Project, Researcher Appendices, Porcelain, Silver studio and Linen graphite each receive seven individually specified missing companions (84 replacements), retaining original typography and authored seeds. Authored presets 1,568 to 1,584, family count 1,270 to 1,272, reviewed historical companions 752 to 836; 7,756 remaining generated compatibility companions. All 600 independently calculated foreground/surface comparisons pass; minimum 4.6116:1. No new formula-generated designs count toward this tax. The separate historical formula-derived authored review remains outstanding.
+
+Source checks cover the repair diff, distinct new content, family counts, palette luminance and contrasts, documentation and tests. No restore, compile, C# test execution, CI or Windows verification was performed. Existing acceptance claims remain pending owner verification.

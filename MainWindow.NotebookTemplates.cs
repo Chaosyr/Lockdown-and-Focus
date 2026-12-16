@@ -46,7 +46,8 @@ public partial class MainWindow
         body.Children.Add(preview);
         var actions = WorkspaceDialog.Actions();
         Button create = WorkspacePicker.Action(actions, "Create page", "Add", () => dialog.DialogResult = true);
-        Button remove = WorkspacePicker.Action(actions, "Delete saved template…", "Delete", DeleteSelected);
+        Button? remove = null;
+        remove = WorkspacePicker.Action(actions, "Delete saved template…", "Delete", DeleteSelected);
         WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
         create.IsEnabled = remove.IsEnabled = false;
 
@@ -57,7 +58,8 @@ public partial class MainWindow
             title.Text = selected?.Name ?? "";
             details.Text = selected is null ? "Choose a template to preview." :
                 selected.Category + (saved.Any(item => item.Id == selected.Id) ? " · Saved for this task" : " · Built-in");
-            remove.IsEnabled = selected is not null && saved.Any(item => item.Id == selected.Id);
+            if (remove is not null)
+                remove.IsEnabled = selected is not null && saved.Any(item => item.Id == selected.Id);
             create.IsEnabled = selected is not null && !string.IsNullOrWhiteSpace(title.Text);
         }
 

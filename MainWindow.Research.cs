@@ -54,7 +54,9 @@ public partial class MainWindow
         ResearchRow[] rows = Array.Empty<ResearchRow>();
         bool Current(ResearchRow row) => !closing && focusSessionId == session && activeTask?.TaskName == task &&
             retainedTabs.TryGetValue(row.Button, out var tab) && tab.Group == row.Tab.Group && ResearchNote.Key(tab) == row.Key;
-        var edit = WorkspacePicker.Action(actions, "Edit details…", "Edit", () =>
+        Button? edit = null;
+        Button? export = null;
+        edit = WorkspacePicker.Action(actions, "Edit details…", "Edit", () =>
         {
             if (grid.SelectedItem is not ResearchRow { Key: { } key } row || !Current(row)) return;
             if (EditResearch(dialog, task, key, row, () => Current(row)) is not { } saved) return;
@@ -71,7 +73,7 @@ public partial class MainWindow
             }
             catch (Exception) { return false; }
         }
-        var export = WorkspacePicker.Action(actions, "Bibliography…", "Save", () =>
+        export = WorkspacePicker.Action(actions, "Bibliography…", "Save", () =>
         {
             if (!SnapshotCurrent()) { summary.Text = "Sources changed or unavailable. Reopen Groups."; return; }
             string text = ResearchNote.Bibliography(rows.Where(row => row.Key is not null)
@@ -82,7 +84,8 @@ public partial class MainWindow
         void Select()
         {
             var row = grid.SelectedItem as ResearchRow;
-            edit.IsEnabled = row?.Key is not null;
+            if (edit is not null)
+                edit.IsEnabled = row?.Key is not null;
             detail.Text = row is null ? "No selection." : row.Key is null ? "No stable identity for this tab." :
                 $"{row.Tab.Kind} · Original target · {row.Tab.Target}\nIdentical resource keys in this task share details.";
         }
@@ -101,7 +104,8 @@ public partial class MainWindow
             var unique = rows.Where(row => row.Key is not null).DistinctBy(row => row.Key).ToArray();
             int ready = unique.Count(row => row.Note.Reviewed);
             summary.Text = $"{rows.Length} tabs · {ready} reviewed citations · {unique.Length - ready} draft or missing entries excluded";
-            export.IsEnabled = ready > 0;
+            if (export is not null)
+                export.IsEnabled = ready > 0;
         }
         grid.SelectionChanged += (_, _) => Select();
         group.SelectionChanged += (_, _) => Refresh(null);

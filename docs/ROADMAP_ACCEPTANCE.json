@@ -2098,6 +2098,29 @@
           "evidence": []
         }
       ]
+    },
+    {
+      "id": "UX-CATALOGUE-001",
+      "title": "Catalogue search and temporary shortlist",
+      "status": "awaiting-windows",
+      "remaining": "Run catalogue discovery and shortlist checks in TESTING.md. Build and regression execution are also pending.",
+      "criteria": [
+        {
+          "requirement": "Exact name, filename, prefix, categories, sorting and selection remain correct.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Shortlist stays private to the dialog; filter, copy and clear never launch or persist an application.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Visible and shortlist copies match their stated scope; keyboard and responsive layout preserve explicit confirmation.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
     }
   ]
 }

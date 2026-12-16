@@ -451,7 +451,7 @@ var generatedPuzzles = Enumerable.Range(0, 300).Select(seed => FocusExitPuzzleSp
 Check(generatedPuzzles.Select(puzzle => puzzle.Question).Distinct().Count() > 60 &&
     generatedPuzzles.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
         puzzle.Hint.Length > 0), "generated session puzzles and answer verification");
-Check(FocusExitPuzzleSpec.Families.Count >= 241 && FocusExitPuzzleSpec.Families.Distinct().Count() == FocusExitPuzzleSpec.Families.Count &&
+Check(FocusExitPuzzleSpec.Families.Count >= 250 && FocusExitPuzzleSpec.Families.Distinct().Count() == FocusExitPuzzleSpec.Families.Count &&
     FocusExitPuzzleSpec.TaxIsBalanced() && FocusExitPuzzleSpec.BalanceTaxPaid(), "distinct puzzle families and least-populated category tax batches");
 for (int family = 0; family < FocusExitPuzzleSpec.Families.Count; family++)
 {
@@ -474,15 +474,15 @@ foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39
     var variants = Enumerable.Range(0, 512).Select(_ => FocusExitPuzzleSpec.Generate(variationRandom, family)).ToArray();
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
 }
-foreach (int family in Enumerable.Range(18, 17).Append(47))
+foreach (int family in Enumerable.Range(18, 17).Append(47).Append(94))
 {
     var poolRandom = new Random(7919 + family);
     var observed = Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family))
         .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count();
-    Check(observed == 36, "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
+    Check(observed == 38, "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
 }
 var suffixRandom = new Random(3571);
-Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 36, "equalized suffix curated pool");
+Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 38, "equalized suffix curated pool");
 foreach (int family in Enumerable.Range(57, 33))
 {
     var diversity = new Random(9901 + family);
@@ -491,7 +491,7 @@ foreach (int family in Enumerable.Range(57, 33))
 foreach (int family in new[] { 63, 68, 73, 78, 83, 88 })
 {
     var poolRandom = new Random(7171 + family);
-    Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 36,
+    Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 38,
         "equalized vocabulary bank: " + FocusExitPuzzleSpec.Families[family]);
 }
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(96).GroupBy(group => group).Count() == 6 &&
@@ -577,13 +577,13 @@ Check(InscryptionSliderBoard.Parse("|||\nSkunk|||\nWolf|||\n|||").Evaluate().Dam
 Check(InscryptionSliderBoard.Parse("|||\nMudTurtle|||\nDireWolf|||\n|||").Evaluate().Damage == 0, "first strike armor, second strike blocked");
 Check(InscryptionSliderBoard.Parse("|||\n|MoleMan||\nRaven|||\n|||").Evaluate().Damage == 0, "burrowing mighty leap");
 Check(InscryptionSliderBoard.CombatSigils.Concat(InscryptionSliderBoard.OutsidePhaseSigils).Concat(InscryptionSliderBoard.UnresolvedSigils).Distinct().Count() == 94, "playable sigil reference coverage");
-Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 25) &&
-    FocusExitPuzzleSpec.SelectableFamilyCount == 225 && FocusExitPuzzleSpec.Families.Count == 241 &&
+Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 26) &&
+    FocusExitPuzzleSpec.SelectableFamilyCount == 234 && FocusExitPuzzleSpec.Families.Count == 250 &&
     FocusExitPuzzleSpec.Groups.Single(group => group.Key == "Minigames").Count(id => id == 128) == 1 &&
     Enumerable.Range(128, 16).Append(152).All(id => FocusExitPuzzleSpec.FamilyIdentity(id) == 128 && FocusExitPuzzleSpec.FamilyGroups[id] == "Minigames") &&
     Enumerable.Range(0, FocusExitPuzzleSpec.Families.Count).Count(FocusExitPuzzleSpec.IsSliderVariant) == 17,
     "nine equally represented categories; Inscryption is exactly one selectable family with seventeen stable variants");
-Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 57 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 40,
+Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 59 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 42,
     "equalized shared five-letter and visual symbol pools");
 foreach (int family in Enumerable.Range(178, 9))
 {
@@ -596,15 +596,15 @@ foreach (int family in Enumerable.Range(178, 9))
 }
 var grammarPoolRandom = new Random(6423);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(grammarPoolRandom, 183))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 36,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 38,
     "part-of-speech bank reaches the common curated target");
 var instrumentPoolRandom = new Random(6424);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(instrumentPoolRandom, 158))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 46,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 48,
     "instrument terminology equalized with contextual definition recall");
 var contextPoolRandom = new Random(6425);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(contextPoolRandom, 149))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 46,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 48,
     "contextual definition recall reaches every entry");
 foreach (int family in Enumerable.Range(187, 9))
 {
@@ -616,9 +616,9 @@ foreach (int family in Enumerable.Range(187, 9))
 }
 var adjectivePoolRandom = new Random(5513);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(adjectivePoolRandom, 192))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 36,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 38,
     "adjective degree pool reaches the common target");
-foreach (int family in Enumerable.Range(196, 45))
+foreach (int family in Enumerable.Range(196, 54))
 {
     Random writingBatchRandom = new(7951 + family);
     FocusExitPuzzleSpec[] samples = Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(writingBatchRandom, family)).ToArray();
@@ -629,7 +629,7 @@ foreach (int family in Enumerable.Range(196, 45))
 }
 Random tensePoolRandom = new(5514);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(tensePoolRandom, 201))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 36,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 38,
     "new tense bank starts at the common target");
 var sliderSelectionRandom = new Random(8191);
 var sliderSelection = Enumerable.Range(0, 32400).Select(_ => FocusExitPuzzleSpec.Generate(sliderSelectionRandom)).ToArray();
@@ -646,7 +646,7 @@ Check(textPuzzle.Matches("  COMPUTER   Keyboard ") && textPuzzle.Matches("a keyb
 var integerPuzzle = new FocusExitPuzzleSpec("Math", 12, "Hint", "Explanation");
 Check(integerPuzzle.Matches("  +012 ") && !integerPuzzle.Matches("13") && !integerPuzzle.IsValidSubmission("twelve"), "original numeric parsing and wrong-answer rejection");
 var exitPrompts = new FocusExitPrompts();
-Check(FocusExitPrompts.Count == 64, "reflective exit template count");
+Check(FocusExitPrompts.Count == 66, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
 var firstCycle = Enumerable.Range(0, FocusExitPrompts.Count).Select(_ => cyclePrompts.Next("Raven", "Reading", "exit")).ToArray();
 Check(firstCycle.Distinct().Count() == FocusExitPrompts.Count &&
@@ -659,11 +659,11 @@ string lastPrompt = "";
 for (int index = 0; index < 100; index++)
 {
     string nextPrompt = exitPrompts.Next("Raven", "Reading {chapter}", "exit");
-    Check(nextPrompt != lastPrompt && nextPrompt.Contains("my task \"Reading {chapter}\"") && nextPrompt.Contains("exit"), "fresh personalized exit statement");
+    Check(nextPrompt != lastPrompt && nextPrompt.Contains("\"Reading {chapter}\"") && nextPrompt.Contains("exit"), "fresh personalized exit statement");
     lastPrompt = nextPrompt;
 }
 Check(exitPrompts.Next("Raven", "Reading", "end this session").Contains("end this session"), "session termination wording");
-Check(exitPrompts.Next("Raven", "Read Frankenstein by Mary Shelley", "exit").Contains("my task \"Read Frankenstein by Mary Shelley\""), "quoted imperative task title");
+Check(exitPrompts.Next("Raven", "Read Frankenstein by Mary Shelley", "exit").Contains("\"Read Frankenstein by Mary Shelley\""), "quoted imperative task title");
 
 var companion = FocusCompanion.Empty;
 Check(!companion.RecordHistory && companion.WorkMinutes == 0, "focus tools opt-in defaults");
@@ -873,6 +873,14 @@ finally
 }
 
 Check(ApplicationCatalog.All.All(item => ExecutableFileSearch.IsName(item.Executable)), "catalogue exact executable names");
+Check(ApplicationCatalog.SearchByMode("  Microsoft Word  ", null, 1).Single().Executable == "WINWORD.EXE" &&
+    !ApplicationCatalog.SearchByMode("Word", null, 1).Any(), "exact friendly-name matching");
+Check(ApplicationCatalog.SearchByMode("WINWORD.EXE", "Writing & Office", 2).Single().Name == "Microsoft Word" &&
+    !ApplicationCatalog.SearchByMode("WINWORD", null, 2).Any(), "exact filename matching");
+Check(ApplicationCatalog.SearchByMode("pycharm", "Coding", 3).Single().Executable == "pycharm64.exe" &&
+    !ApplicationCatalog.SearchByMode("pycharm", "Audio", 3).Any(), "filename prefix and category filter combine");
+Check(ApplicationCatalog.CopyTable(ApplicationCatalog.SearchByMode("WINWORD.EXE", null, 2)) ==
+    "Application\tCategory\tExecutable" + Environment.NewLine + "Microsoft Word\tWriting & Office\tWINWORD.EXE", "catalogue table copy contains static fields only");
 Check(ApplicationCatalog.Search("aseprite").Single() == new ApplicationPreset("Creative", "Aseprite", "aseprite.exe"), "Aseprite catalogue discovery");
 Check(ApplicationCatalog.Search("writing").Any(item => item.Executable == "WINWORD.EXE") && ApplicationCatalog.Search("RIDER64").Count() == 1, "catalogue category and filename search");
 Check(ApplicationCatalog.Search("word", "Writing & Office").Any(item => item.Executable == "WINWORD.EXE") &&
@@ -1339,14 +1347,14 @@ Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocea
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-Check(WorkspacePreferences.AuthoredPaletteCount >= 1568 && themeFamilies.Length >= 1270 &&
+Check(WorkspacePreferences.AuthoredPaletteCount >= 1584 && themeFamilies.Length >= 1272 &&
     WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
     themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");
 Check(WorkspacePreferences.ThemeFamilyName("Citrus enamel midnight", "Citrus enamel") == "Citrus enamel" &&
     WorkspacePreferences.ThemeFamilyName("Forest · early dusk", "Nature") == "Forest" &&
     WorkspacePreferences.ThemeFamilyName("Teal dusk", "Nature") == "Teal dusk", "explicit historical aliases and independent names");
-Check(WorkspacePreferences.ReviewedThemeCompanionCount >= 752 &&
+Check(WorkspacePreferences.ReviewedThemeCompanionCount >= 836 &&
     WorkspacePreferences.LegacyThemeCompanionCount == 8592 - WorkspacePreferences.ReviewedThemeCompanionCount,
     "historical design debt accounted separately from new themes");
 Check(!WorkspacePreferences.IsLegacyThemeCompanion("Lapis vellum · brilliant daylight") &&
@@ -1390,6 +1398,10 @@ Check(fourthRemediationFamilies.All(name => themeFamilies.Single(group => group.
     new[] { "Rosewater graphite", "Glacial copper" }.All(name => themeFamilies.Single(group => group.Key == name).Count() == 8 &&
         themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
     "fourth twelve-family historical remediation and two new authored families");
+string[] correctiveThemes = { "Harbor parchment", "Heather coal", "Glacier vellum", "Mulberry brass", "Blue hour ink", "Copper grove", "Researcher S19", "Researcher Mega Project", "Researcher Appendices", "Porcelain", "Silver studio", "Linen graphite", "Paprika ash", "Kingfisher glass" };
+Check(correctiveThemes.All(name => themeFamilies.Single(group => group.Key == name).Count() == 8 &&
+    themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "corrective pass: twelve historical families and two new eight-phase families");
 var forestFamily = themeFamilies.Single(group => group.Key == "Forest").ToArray();
 Check(forestFamily.Length == 8 && forestFamily.All(palette => palette.Colors.Typography == forestPalette.Typography && palette.Category == "Nature") &&
     forestFamily.Single(palette => palette.Name == "Forest · soft daylight").Colors.Background == "#EAECEB" &&
