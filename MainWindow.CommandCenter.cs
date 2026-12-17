@@ -52,6 +52,9 @@ public partial class MainWindow
         Add("Recently closed websites", "Navigate", "Choose a session-local closed website", ShowRecentlyClosed, () => closedWebsites.Count > 0);
         Add("Flashcard decks", "Study", "Create, capture, schedule and import/export cards", ShowFlashcardDecks, aliases: "flashcards cards spaced repetition due queue tags import export");
         Add("Study review mode", "Study", "Temporary read-only cards, notes and questions", ShowStudyReviewMode, aliases: "review study flashcards notes questions pause");
+        Add("Cloze exercises", "Study", "Hide spans in an exact passage and check answers", ShowClozeExercises, aliases: "cloze fill blank passage exercise study");
+        Add("Vocabulary notebook", "Study", "Store words, confirmed meanings and contextual excerpts", ShowVocabularyNotebook, aliases: "vocabulary words glossary meanings context study dictionary");
+        Add("Practice test builder", "Study", "Author questions and keys; run untimed review", ShowPracticeTests, aliases: "practice test quiz questions answer key study review");
         Add("Deadline and objectives", "Plan", "Set a due date or additional counters", () => ShowStudyPlan(this), aliases: "goals progress agenda");
         Add("Set next action", "Plan", "Edit immediate objective", () => EditNextAction_Click(this, new RoutedEventArgs()));
         Add("Focus block queue", "Plan", "Plan, order and mark blocks", ShowFocusBlocks);

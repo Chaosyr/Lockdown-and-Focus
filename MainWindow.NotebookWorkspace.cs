@@ -765,6 +765,9 @@ public partial class MainWindow
         Add("Reset & checkpoint…", ShowFocusCheckpoint);
         Add("Flashcard decks…", ShowFlashcardDecks);
         Add("Study review mode…", ShowStudyReviewMode);
+        Add("Cloze exercises…", ShowClozeExercises);
+        Add("Vocabulary notebook…", ShowVocabularyNotebook);
+        Add("Practice test builder…", ShowPracticeTests);
         Group("Sound & reminders", "Volume");
         Add("Break and check-in settings…", () => OpenFocusTools(FocusToolsPage.BreaksAndHistory));
         Add("Audio console…", () => AudioConsole_Click(this, new RoutedEventArgs()));

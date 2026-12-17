@@ -141,9 +141,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         preview.Margin = new Thickness(0, 12, 0, 0);
         var settingsHeading = WorkspaceDialog.Heading("Workspace settings", "Settings", "Adjust the appearance and behavior of your focus workspace.");
         var showPreview = new CheckBox { Content = "Show live preview", IsChecked = true, Margin = new Thickness(0, 4, 0, 0),
-            ToolTip = "Show or hide the live preview pane. Hiding it does not change the draft or saved settings." };
+            ToolTip = "Show or hide the live preview pane (Ctrl+Shift+P). Hiding it does not change the draft or saved settings." };
         System.Windows.Automation.AutomationProperties.SetName(showPreview, "Show live preview pane");
-        System.Windows.Automation.AutomationProperties.SetHelpText(showPreview, "Toggles the live preview pane that shows unsaved appearance changes. Changes remain in the draft until Save.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(showPreview, "Toggles the live preview pane that shows unsaved appearance changes without changing the draft. Shortcut: Ctrl+Shift+P.");
         settingsHeading.Children.Add(showPreview);
         root.Children.Add(WorkspaceDialog.Band(settingsHeading, Dock.Top));
 
@@ -227,14 +227,23 @@ internal sealed class WorkspacePreferencesWindow : Window
         var customActions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
         var revertColors = new Button { Content = "Revert to saved colors", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         WorkspaceIcons.SetGlyph(revertColors, "Undo");
+        System.Windows.Automation.AutomationProperties.SetName(revertColors, "Revert draft colors to saved colors");
+        System.Windows.Automation.AutomationProperties.SetHelpText(revertColors, "Restores the six draft color fields to the accepted saved palette without saving until Save is chosen.");
         var defaultColors = new Button { Content = "Reset colors only", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 0, 4) };
         WorkspaceIcons.SetGlyph(defaultColors, "Refresh");
+        System.Windows.Automation.AutomationProperties.SetName(defaultColors, "Reset draft colors to default colors");
+        System.Windows.Automation.AutomationProperties.SetHelpText(defaultColors, "Resets only the six draft color fields to the neutral default palette; other draft settings and accepted settings stay unchanged until Save.");
         customActions.Children.Add(revertColors);
         customActions.Children.Add(defaultColors);
-        var importTheme = new Button { Content = "Import palette…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
+        var importTheme = new Button { Content = "Import palette…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4),
+            ToolTip = "Import a validated palette JSON into the draft only; Save applies it to accepted settings." };
         var exportTheme = new Button { Content = "Export palette…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         WorkspaceIcons.SetGlyph(importTheme, "Add");
         WorkspaceIcons.SetGlyph(exportTheme, "Save");
+        System.Windows.Automation.AutomationProperties.SetName(importTheme, "Import palette JSON into draft");
+        System.Windows.Automation.AutomationProperties.SetHelpText(importTheme, "Opens a local palette JSON file and puts valid values into the draft only. Invalid files leave the draft unchanged; nothing applies until Save.");
+        System.Windows.Automation.AutomationProperties.SetName(exportTheme, "Export validated draft palette");
+        System.Windows.Automation.AutomationProperties.SetHelpText(exportTheme, "Saves the validated draft palette to local JSON. Requires valid colors and at least 4.5:1 contrast; does not save workspace settings.");
         custom.Children.Add(customActions);
         var paletteExchange = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
         paletteExchange.Children.Add(importTheme);
@@ -290,8 +299,21 @@ internal sealed class WorkspacePreferencesWindow : Window
         fontActions.Children.Add(resetFonts);
         fontActions.Children.Add(adoptPresetFonts);
         typographyPanel.Children.Add(fontActions);
-        var exportFonts = new CheckBox { Content = "Include effective typography when exporting a theme", IsChecked = true, Margin = new Thickness(0, 8, 0, 4) };
+        var exportFonts = new CheckBox { Content = "Include effective typography when exporting a theme", IsChecked = true, Margin = new Thickness(0, 8, 0, 4),
+            ToolTip = "Include the effective five-role typography in exported or copied palette JSON. Does not change colors or saved settings." };
+        System.Windows.Automation.AutomationProperties.SetName(exportFonts, "Include effective typography in theme export");
+        System.Windows.Automation.AutomationProperties.SetHelpText(exportFonts, "When checked, Export palette and Copy draft palette JSON include the effective typography. The draft typography and workspace settings stay unchanged.");
         colors.Children.Add(exportFonts);
+        var copyPalette = WorkspacePicker.Action(paletteExchange, "Copy draft palette JSON", "Copy", () =>
+        {
+            var draft = Read();
+            var palette = WorkspacePalette.From(draft with { Typography = draft.EffectiveTypography });
+            if (exportFonts.IsChecked != true) palette = palette with { Typography = null };
+            if (!palette.IsValid) { operationStatus.Text = "Choose a valid palette before copying."; return; }
+            WorkspacePicker.CopyText(System.Text.Json.JsonSerializer.Serialize(palette, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), message => operationStatus.Text = message);
+        });
+        System.Windows.Automation.AutomationProperties.SetName(copyPalette, "Copy draft palette JSON");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyPalette, "Copies the validated draft palette as JSON without saving workspace settings. Unavailable until draft colors and contrast are valid.");
         colors.Children.Add(picker);
         var notebook = WorkspaceDialog.Heading("Notebook preferences", "Note", "Adjust source and rendered notes independently of the surrounding workspace.");
 
@@ -367,14 +389,32 @@ internal sealed class WorkspacePreferencesWindow : Window
         var emojiPicker = Toggle("Show Emoji and more", current.ShowEmojiPicker);
         var compactStatus = Toggle("Use compact system status button", current.CompactSystemStatus);
         var clockDraft = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(clockDraft, "Local clock format summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(clockDraft, "Reports whether the local clock is hidden, follows Windows regional formatting or uses an explicit 12/24-hour draft format.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(clockDraft, System.Windows.Automation.AutomationLiveSetting.Polite);
         visibility.Children.Add(clockDraft);
         void UpdateClockControls()
         {
-            followWindowsClock.IsEnabled = localSeconds.IsEnabled = localDate.IsEnabled = localClock.IsChecked == true;
-            local24.IsEnabled = localClock.IsChecked == true && followWindowsClock.IsChecked != true;
-            clockDraft.Text = localClock.IsChecked != true ? "Local clock hidden; format preferences retained." :
-                followWindowsClock.IsChecked == true ? "Local clock uses Windows regional formatting." :
+            bool localShown = localClock.IsChecked == true;
+            bool windowsFormat = followWindowsClock.IsChecked == true;
+            followWindowsClock.IsEnabled = localSeconds.IsEnabled = localDate.IsEnabled = localShown;
+            local24.IsEnabled = localShown && !windowsFormat;
+            clockDraft.Text = !localShown ? "Local clock hidden; format preferences retained." :
+                windowsFormat ? "Local clock uses Windows regional formatting." :
                 "Local clock uses the explicit " + (local24.IsChecked == true ? "24-hour" : "12-hour") + " format.";
+            clockDraft.ToolTip = clockDraft.Text;
+            string hiddenHelp = "Disabled because Show real-world local time is unchecked. The choice is retained in the draft.";
+            followWindowsClock.ToolTip = localShown ? "Follow Windows regional time format for the local clock (draft)." : hiddenHelp;
+            System.Windows.Automation.AutomationProperties.SetHelpText(followWindowsClock, followWindowsClock.ToolTip);
+            localSeconds.ToolTip = localShown ? "Show seconds in the local clock (draft)." : hiddenHelp;
+            System.Windows.Automation.AutomationProperties.SetHelpText(localSeconds, localSeconds.ToolTip);
+            localDate.ToolTip = localShown ? "Show the local date beneath the clock (draft)." : hiddenHelp;
+            System.Windows.Automation.AutomationProperties.SetHelpText(localDate, localDate.ToolTip);
+            string hourHelp = !localShown ? hiddenHelp : windowsFormat ?
+                "Disabled while Follow Windows regional time format is checked. Uncheck it to choose explicit 24-hour format." :
+                "Use explicit 24-hour local time instead of 12-hour time (draft).";
+            local24.ToolTip = hourHelp;
+            System.Windows.Automation.AutomationProperties.SetHelpText(local24, hourHelp);
         }
         localClock.Checked += (_, _) => UpdateClockControls();
         localClock.Unchecked += (_, _) => UpdateClockControls();
@@ -383,7 +423,17 @@ internal sealed class WorkspacePreferencesWindow : Window
         local24.Checked += (_, _) => UpdateClockControls();
         local24.Unchecked += (_, _) => UpdateClockControls();
         UpdateClockControls();
-        void UpdateSystemStatusControls() => compactStatus.IsEnabled = systemStatus.IsChecked == true;
+        void UpdateSystemStatusControls()
+        {
+            bool statusShown = systemStatus.IsChecked == true;
+            compactStatus.IsEnabled = statusShown;
+            systemStatus.ToolTip = "Show local system status in the header (draft).";
+            System.Windows.Automation.AutomationProperties.SetHelpText(systemStatus, systemStatus.ToolTip);
+            string compactHelp = statusShown ? "Use the compact system status button in the header (draft)." :
+                "Disabled because Show system status is unchecked. The compact choice is retained in the draft.";
+            compactStatus.ToolTip = compactHelp;
+            System.Windows.Automation.AutomationProperties.SetHelpText(compactStatus, compactHelp);
+        }
         systemStatus.Checked += (_, _) => UpdateSystemStatusControls();
         systemStatus.Unchecked += (_, _) => UpdateSystemStatusControls();
         UpdateSystemStatusControls();
@@ -392,10 +442,20 @@ internal sealed class WorkspacePreferencesWindow : Window
         var strip = Toggle("Show recorded progress strip", current.ShowProgressStrip);
         visibility.Children.Add(WorkspaceDialog.Heading("Compact presentation", "Expand"));
         var compactNow = Toggle("Use compact view now (all workspace views)", compactView);
+        System.Windows.Automation.AutomationProperties.SetName(compactNow, "Use compact view now for all workspace views");
+        System.Windows.Automation.AutomationProperties.SetHelpText(compactNow, "Changes the current workspace presentation only when Save is chosen. It does not change the separate startup and new-session compact default.");
+        compactNow.ToolTip = "Apply compact view to the current workspace on Save. Independent of the startup/new-session default (draft).";
         var compact = Toggle("Start in compact view at launch and in new sessions", current.StartCompact);
+        System.Windows.Automation.AutomationProperties.SetName(compact, "Start in compact view at launch and in new sessions");
+        System.Windows.Automation.AutomationProperties.SetHelpText(compact, "Sets the startup and new-session compact default only when Save is chosen; the current workspace mode stays separate.");
+        compact.ToolTip = "Use compact view at launch and for new sessions on Save. Independent of the current workspace mode (draft).";
+        compactNow.Checked += (_, _) => operationStatus.Text = "Compact view now will change on Save only. The startup compact default is separate.";
+        compactNow.Unchecked += (_, _) => operationStatus.Text = "Compact view now will change on Save only. The startup compact default is separate.";
+        compact.Checked += (_, _) => operationStatus.Text = "Startup and new-session compact default will change on Save only; the current workspace mode is separate.";
+        compact.Unchecked += (_, _) => operationStatus.Text = "Startup and new-session compact default will change on Save only; the current workspace mode is separate.";
         visibility.Children.Add(new TextBlock { Text = "The current mode takes effect on Save and stays the same across Configuration, Task home and tools. The default is used at launch and when starting a new session.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) });
         var visibilityActions = new WrapPanel();
-        WorkspacePicker.Action(visibilityActions, "Restore saved visibility", "Undo", () =>
+        var restoreVisibility = WorkspacePicker.Action(visibilityActions, "Restore saved visibility", "Undo", () =>
         {
             returnCard.IsChecked = current.ShowBreakReturn;
             next.IsChecked = current.ShowNextAction;
@@ -416,7 +476,9 @@ internal sealed class WorkspacePreferencesWindow : Window
             UpdateClockControls();
             UpdateSystemStatusControls();
             UpdatePreview();
+            operationStatus.Text = "Visibility restored to saved settings in the draft. Save to apply.";
         });
+        System.Windows.Automation.AutomationProperties.SetHelpText(restoreVisibility, "Restores visibility options to accepted settings in the draft only. Disabled when they already match; Save to apply.");
         visibility.Children.Add(visibilityActions);
         var behavior = new StackPanel();
         behavior.Children.Add(WorkspaceDialog.Heading("Session preferences", "Focus"));
@@ -425,7 +487,10 @@ internal sealed class WorkspacePreferencesWindow : Window
         tabs.Items.Add(WorkspaceDialog.Page("Visual comfort", "Appearance", comfort));
         tabs.Items.Add(WorkspaceDialog.Page("Typography", "Edit", typographyPanel));
         tabs.Items.Add(WorkspaceDialog.Page("Notebook", "Note", notebook));
-        var comfortMode = new ComboBox { ItemsSource = new[] { "Off", "Reading tint", "Blue light reduction" }, SelectedItem = current.ComfortMode, Margin = new Thickness(0, 0, 0, 8) };
+        var comfortMode = new ComboBox { ItemsSource = new[] { "Off", "Reading tint", "Blue light reduction" }, SelectedItem = current.ComfortMode, Margin = new Thickness(0, 0, 0, 8),
+            ToolTip = "Choose Off, Reading tint or Blue light reduction for the draft. Windows high contrast suspends adjustment; Save applies it." };
+        System.Windows.Automation.AutomationProperties.SetName(comfortMode, "Visual comfort mode");
+        System.Windows.Automation.AutomationProperties.SetHelpText(comfortMode, "Chooses the draft visual comfort mode without applying a system-wide filter. Save applies it; Cancel leaves accepted settings unchanged.");
         comfort.Children.Add(new Label { Content = "Mode", Target = comfortMode });
         comfort.Children.Add(comfortMode);
         var comfortStrength = new Slider { Minimum = 0, Maximum = 60, TickFrequency = 1, IsSnapToTickEnabled = true, Value = current.ComfortStrength };
@@ -433,7 +498,10 @@ internal sealed class WorkspacePreferencesWindow : Window
         comfort.Children.Add(comfortLabel);
         comfort.Children.Add(comfortStrength);
         System.Windows.Automation.AutomationProperties.SetName(comfortStrength, "Visual comfort strength");
+        System.Windows.Automation.AutomationProperties.SetHelpText(comfortStrength, "Adjusts draft visual comfort strength with arrow keys. Disabled while visual comfort mode is Off; saved strength stays retained.");
         var tint = new TextBox { Text = current.ComfortTint, Width = 120 };
+        System.Windows.Automation.AutomationProperties.SetName(tint, "Reading tint color");
+        System.Windows.Automation.AutomationProperties.SetHelpText(tint, "Enter a valid #RRGGBB reading tint color. Enabled only when visual comfort mode is Reading tint; draft only until Save.");
         var tintSwatch = new Border { Width = 30, Height = 26, Margin = new Thickness(6, 0, 0, 0), BorderBrush = SystemColors.ControlDarkBrush, BorderThickness = new Thickness(1) };
         comfort.Children.Add(new Label { Content = "Reading tint color (#RRGGBB)", Target = tint });
         var tintRow = new StackPanel { Orientation = Orientation.Horizontal };
@@ -441,14 +509,21 @@ internal sealed class WorkspacePreferencesWindow : Window
         tintRow.Children.Add(tintSwatch);
         comfort.Children.Add(tintRow);
         var tintStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(tintStatus, "Reading tint preview status");
+        System.Windows.Automation.AutomationProperties.SetHelpText(tintStatus, "Reports whether the draft reading tint color is valid and whether it will apply after Save while mode is Reading tint.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(tintStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         comfort.Children.Add(tintStatus);
         var tintChoices = new WrapPanel();
+        System.Windows.Automation.AutomationProperties.SetName(tintChoices, "Reading tint color choices");
+        System.Windows.Automation.AutomationProperties.SetHelpText(tintChoices, "Preset tint colors fill the draft color field only. Enabled only when visual comfort mode is Reading tint.");
         foreach (var (label, color) in new[] { ("Amber", "#E6C890"), ("Rose", "#E8B6C9"), ("Mint", "#A9D9BF"), ("Blue", "#B3C8E9"), ("Lavender", "#C8B8E6"), ("Gray", "#BDBDBD") })
             WorkspacePicker.Action(tintChoices, label, "Appearance", () => tint.Text = color);
         comfort.Children.Add(tintChoices);
         comfort.Children.Add(new TextBlock { Text = "Contrast protection automatically reduces strength if necessary. Windows high contrast suspends this adjustment. Save applies it; Cancel leaves the accepted settings unchanged.", TextWrapping = TextWrapping.Wrap });
         var comfortResult = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(comfortResult, "Visual comfort effective result");
+        System.Windows.Automation.AutomationProperties.SetHelpText(comfortResult, "Reports effective visual comfort strength, the Off state or high-contrast suspension for the draft without saving.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(comfortResult, System.Windows.Automation.AutomationLiveSetting.Polite);
         comfort.Children.Add(comfortResult);
         var shortcuts = new CheckBox { Content = "Extended distraction shortcut filtering (next session)", IsChecked = current.ExtendedShortcuts, Margin = new Thickness(0, 4, 0, 8) };
         behavior.Children.Add(shortcuts);
@@ -493,7 +568,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         behavior.Children.Add(intentionInterval);
         behavior.Children.Add(new TextBlock { Text = "Breaks pause this interval. Acknowledge the reminder when ready; it never changes your selected tool, starts a timer, or blocks exit.", TextWrapping = TextWrapping.Wrap });
         var behaviorActions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-        WorkspacePicker.Action(behaviorActions, "Restore saved behavior", "Undo", () =>
+        var restoreBehavior = WorkspacePicker.Action(behaviorActions, "Restore saved behavior", "Undo", () =>
         {
             shortcuts.IsChecked = current.ExtendedShortcuts;
             windowsKey.IsChecked = current.MaskWindowsKey;
@@ -503,7 +578,9 @@ internal sealed class WorkspacePreferencesWindow : Window
             announcementLevel.SelectedItem = current.StatusAnnouncementLevel;
             intentionInterval.Value = current.IntentionReminderMinutes;
             UpdatePreview();
+            operationStatus.Text = "Session behavior restored to saved settings in the draft. Save to apply.";
         });
+        System.Windows.Automation.AutomationProperties.SetHelpText(restoreBehavior, "Restores session behavior options to accepted settings in the draft only. Disabled when they already match; Save to apply.");
         behavior.Children.Add(behaviorActions);
 
         string? ReadFont(ComboBox field) => field.SelectedItem is string family && family != follow ? family : null;
@@ -538,6 +615,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         }
         previewDelay.Tick += (_, _) => { previewDelay.Stop(); UpdatePreview(); };
         Closed += (_, _) => previewDelay.Stop();
+        Action<WorkspacePreferences> updateRestoreStates = _ => { };
         void UpdatePreview()
         {
             if (applyingColors)
@@ -553,8 +631,21 @@ internal sealed class WorkspacePreferencesWindow : Window
                 $"{value.PalettePhase} · minimum base contrast {minimumContrast:0.00}:1 (required 4.5:1)" :
                 "Contrast unavailable until all text and surface colors are valid.";
             comfortLabel.Text = "Strength: " + (int)comfortStrength.Value + "%";
-            tint.IsEnabled = tintChoices.IsEnabled = value.ComfortMode == "Reading tint";
+            bool tintMode = value.ComfortMode == "Reading tint";
+            tint.IsEnabled = tintChoices.IsEnabled = tintMode;
             comfortStrength.IsEnabled = value.ComfortMode != "Off";
+            string strengthHelp = value.ComfortMode == "Off"
+                ? "Visual comfort is Off. The strength value is retained but disabled until a mode is chosen in the draft."
+                : "Adjust draft visual comfort strength with arrow keys; changes stay in the draft until Save.";
+            comfortStrength.ToolTip = strengthHelp;
+            System.Windows.Automation.AutomationProperties.SetHelpText(comfortStrength, strengthHelp);
+            string tintHelp = tintMode
+                ? "Draft reading tint color. Enter #RRGGBB; applies only after Save while Reading tint is selected."
+                : "Disabled because visual comfort mode is not Reading tint. The value is retained for when Reading tint is chosen in the draft.";
+            tint.ToolTip = tintHelp;
+            System.Windows.Automation.AutomationProperties.SetHelpText(tint, tintHelp);
+            tintChoices.ToolTip = tintMode ? "Preset tint colors fill the draft tint field only." : "Disabled because visual comfort mode is not Reading tint. Choose Reading tint in the draft first.";
+            System.Windows.Automation.AutomationProperties.SetHelpText(tintChoices, tintChoices.ToolTip);
             bool valid = value.IsValid;
             WorkspacePicker.SetActionState(save, valid, "Validate the draft and save settings (Ctrl+S or Enter).",
                 "Fix invalid colors or font names before saving.");
@@ -575,14 +666,21 @@ internal sealed class WorkspacePreferencesWindow : Window
             tintStatus.Visibility = value.ComfortMode == "Reading tint" ? Visibility.Visible : Visibility.Collapsed;
             tintStatus.Text = tintValid ? $"Tint preview {tint.Text} · applied only after Save while visual comfort is set to Reading tint." :
                 "Reading tint needs a valid #RRGGBB value before Save.";
-            revertColors.IsEnabled = !value.MatchesPalette(current);
-            defaultColors.IsEnabled = !value.MatchesPalette(WorkspacePreferences.Default);
-            exportTheme.IsEnabled = value.MinimumTextContrast >= 4.5 && colorFields.All(field => WorkspacePreferences.IsColor(field.Text));
+            bool paletteReady = value.MinimumTextContrast >= 4.5 && colorFields.All(field => WorkspacePreferences.IsColor(field.Text));
+            WorkspacePicker.SetActionState(revertColors, !value.MatchesPalette(current),
+                "Revert the six draft colors to the saved palette.", "Draft colors already match the saved colors.");
+            WorkspacePicker.SetActionState(defaultColors, !value.MatchesPalette(WorkspacePreferences.Default),
+                "Reset the six draft colors to the neutral default palette.", "Draft colors already match the default colors.");
+            WorkspacePicker.SetActionState(exportTheme, paletteReady,
+                "Export the validated draft palette as JSON.", "Fix draft colors and reach 4.5:1 contrast before exporting.");
+            WorkspacePicker.SetActionState(copyPalette, paletteReady,
+                "Copy the validated draft palette as JSON.", "Fix draft colors and reach 4.5:1 contrast before copying.");
             WorkspacePicker.SetActionState(adoptPresetFonts, namedDraft, "Use the matching preset fonts for theme typography.",
                 "Choose a named theme before adopting matching preset fonts.");
             WorkspacePicker.SetActionState(resetFonts, value.FontOverrides != WorkspaceFontOverrides.Empty,
                 "Clear all personal font overrides so every role follows the theme.", "All font roles already follow the theme.");
             WorkspacePicker.SetActionState(keepFonts, true, "Pin the current effective fonts as personal overrides in the draft.", "");
+            updateRestoreStates(value);
             if (!valid)
             {
                 status.Text = "Cannot save draft. Use valid #RRGGBB colors with at least 4.5:1 contrast for text and accent on each surface, and valid local font-family names.";
@@ -692,12 +790,14 @@ internal sealed class WorkspacePreferencesWindow : Window
         }
         picker.PaletteChosen += SetTheme;
         keepFonts.Click += (_, _) => SetOverrides(WorkspaceFontOverrides.From(Read().EffectiveTypography));
-        WorkspacePicker.Action(fontActions, "Restore saved typography", "Undo", () =>
+        var restoreTypography = WorkspacePicker.Action(fontActions, "Restore saved typography", "Undo", () =>
         {
             themeTypography = current.Typography;
             useThemeFonts.IsChecked = current.UseThemeTypography;
             SetOverrides(current.FontOverrides);
+            operationStatus.Text = "Typography restored to saved settings in the draft. Save to apply.";
         });
+        System.Windows.Automation.AutomationProperties.SetHelpText(restoreTypography, "Restores theme typography mode and personal font overrides to accepted settings in the draft only. Disabled when they already match; Save to apply.");
         WorkspacePicker.Action(fontActions, "Copy effective fonts", "Copy", () =>
         {
             var fonts = Read().EffectiveTypography;
@@ -750,16 +850,16 @@ internal sealed class WorkspacePreferencesWindow : Window
             try { System.IO.File.WriteAllText(file.FileName, System.Text.Json.JsonSerializer.Serialize(palette, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })); operationStatus.Text = "Palette exported."; }
             catch (Exception exception) { operationStatus.Text = "Could not export palette: " + exception.Message; }
         };
-        WorkspacePicker.Action(paletteExchange, "Copy draft palette JSON", "Copy", () =>
+        revertColors.Click += (sender, args) =>
         {
-            var draft = Read();
-            var palette = WorkspacePalette.From(draft with { Typography = draft.EffectiveTypography });
-            if (exportFonts.IsChecked != true) palette = palette with { Typography = null };
-            if (!palette.IsValid) { operationStatus.Text = "Choose a valid palette before copying."; return; }
-            WorkspacePicker.CopyText(System.Text.Json.JsonSerializer.Serialize(palette, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), message => operationStatus.Text = message);
-        });
-        revertColors.Click += (sender, args) => SetColors(current);
-        defaultColors.Click += (sender, args) => SetColors(WorkspacePreferences.Default);
+            SetColors(current);
+            operationStatus.Text = "Draft colors reverted to the saved palette. Save to apply; Cancel keeps accepted settings.";
+        };
+        defaultColors.Click += (sender, args) =>
+        {
+            SetColors(WorkspacePreferences.Default);
+            operationStatus.Text = "Draft colors reset to defaults. Other draft settings remain; Save to apply.";
+        };
         autoFit.Checked += (_, _) => { minimumInstruction.IsEnabled = true; UpdatePreview(); };
         autoFit.Unchecked += (_, _) => { minimumInstruction.IsEnabled = false; UpdatePreview(); };
         minimumInstruction.IsEnabled = autoFit.IsChecked == true;
@@ -783,29 +883,51 @@ internal sealed class WorkspacePreferencesWindow : Window
         }
         announcementLevel.SelectionChanged += (_, _) => QueuePreview();
         var sizingActions = new WrapPanel();
-        WorkspacePicker.Action(sizingActions, "Restore saved sizing", "Undo", () =>
+        var restoreSizing = WorkspacePicker.Action(sizingActions, "Restore saved sizing", "Undo", () =>
         {
             foreach (var slider in sliders.Where(slider => slider != notebookSize && slider != notebookZoom)) slider.Value = sliderValues[slider];
             autoFit.IsChecked = current.AutoFitInstructions;
             UpdatePreview();
+            operationStatus.Text = "Sizing restored to saved settings in the draft. Save to apply.";
         });
+        System.Windows.Automation.AutomationProperties.SetHelpText(restoreSizing, "Restores sizing sliders and auto-fit to accepted settings in the draft only, leaving notebook settings intact. Disabled when they already match; Save to apply.");
         sizes.Children.Insert(1, sizingActions);
         var notebookActions = new WrapPanel();
-        WorkspacePicker.Action(notebookActions, "Restore saved notebook settings", "Undo", () =>
+        var restoreNotebook = WorkspacePicker.Action(notebookActions, "Restore saved notebook settings", "Undo", () =>
         {
             notebookSize.Value = current.NotebookFontSize; notebookZoom.Value = current.NotebookPreviewZoom;
             notebookSpelling.IsChecked = current.NotebookSpellCheck; plainPreview.IsChecked = current.PlainNotebookPreview;
             UpdatePreview();
+            operationStatus.Text = "Notebook settings restored to saved values in the draft. Save to apply.";
         });
+        System.Windows.Automation.AutomationProperties.SetHelpText(restoreNotebook, "Restores notebook source size, rendered zoom, spelling and plain-preview options to accepted values in the draft only. Disabled when they already match; Save to apply.");
         notebook.Children.Add(notebookActions);
         var comfortActions = new WrapPanel();
-        WorkspacePicker.Action(comfortActions, "Restore saved comfort", "Undo", () =>
+        var restoreComfort = WorkspacePicker.Action(comfortActions, "Restore saved comfort", "Undo", () =>
         {
             comfortMode.SelectedItem = current.ComfortMode; comfortStrength.Value = current.ComfortStrength; tint.Text = current.ComfortTint;
             UpdatePreview();
+            operationStatus.Text = "Visual comfort restored to saved settings in the draft. Save to apply.";
         });
+        System.Windows.Automation.AutomationProperties.SetHelpText(restoreComfort, "Restores visual comfort mode, strength and tint to accepted settings in the draft only. Disabled when they already match; Save to apply.");
         WorkspacePicker.Action(comfortActions, "Turn comfort off (draft)", "Close", () => { comfortMode.SelectedItem = "Off"; UpdatePreview(); });
         comfort.Children.Add(comfortActions);
+        updateRestoreStates = draft =>
+        {
+            var changed = ChangedSections(draft, current);
+            WorkspacePicker.SetActionState(restoreVisibility, changed.Contains("Visibility"),
+                "Restore visibility options to saved settings in the draft.", "Visibility options already match saved settings.");
+            WorkspacePicker.SetActionState(restoreBehavior, changed.Contains("Session behavior"),
+                "Restore session behavior options to saved settings in the draft.", "Session behavior options already match saved settings.");
+            WorkspacePicker.SetActionState(restoreTypography, changed.Contains("Typography"),
+                "Restore typography settings to saved values in the draft.", "Typography settings already match saved values.");
+            WorkspacePicker.SetActionState(restoreSizing, changed.Contains("Sizing & spacing"),
+                "Restore sizing options to saved settings in the draft.", "Sizing options already match saved settings.");
+            WorkspacePicker.SetActionState(restoreNotebook, changed.Contains("Notebook"),
+                "Restore notebook settings to saved values in the draft.", "Notebook settings already match saved values.");
+            WorkspacePicker.SetActionState(restoreComfort, changed.Contains("Visual comfort"),
+                "Restore visual comfort settings to saved values in the draft.", "Visual comfort settings already match saved values.");
+        };
         var reset = new Button { Content = "Restore all defaults (draft)", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         WorkspaceIcons.SetGlyph(reset, "Undo");
         reset.Click += (_, _) =>
@@ -878,10 +1000,22 @@ internal sealed class WorkspacePreferencesWindow : Window
         var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 0, 4) };
         WorkspaceIcons.SetGlyph(cancel, "Close");
         actions.Children.Add(cancel);
-        System.Windows.Automation.AutomationProperties.SetHelpText(tabs, "Switch settings sections with Ctrl+Tab or Ctrl+1 through Ctrl+7. Draft changes remain intact across sections; Save applies, Cancel discards.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(tabs, "Switch settings sections with Ctrl+Tab or Ctrl+1 through Ctrl+7. Ctrl+Shift+P toggles the live preview pane without changing the draft. Draft changes remain intact across sections; Save applies, Cancel discards.");
+        void AnnouncePreviewVisibility() => operationStatus.Text = showPreview.IsChecked == true
+            ? "Live preview shown for this dialog. Draft changes remain unsaved until Save."
+            : "Live preview hidden for this dialog. Draft changes remain intact until Save or Cancel.";
+        showPreview.Checked += (_, _) => AnnouncePreviewVisibility();
+        showPreview.Unchecked += (_, _) => AnnouncePreviewVisibility();
         PreviewKeyDown += (_, args) =>
         {
-            if (Keyboard.Modifiers != ModifierKeys.Control) return;
+            ModifierKeys modifiers = Keyboard.Modifiers;
+            if (modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && args.Key == Key.P)
+            {
+                showPreview.IsChecked = showPreview.IsChecked != true;
+                args.Handled = true;
+                return;
+            }
+            if (modifiers != ModifierKeys.Control) return;
             if (args.Key == Key.S)
             {
                 SaveDraft();

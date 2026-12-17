@@ -872,7 +872,7 @@ foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
 }
 int[] curatedPoolFamilies = Enumerable.Range(18, 17).Append(47).Append(94).ToArray();
-int[] curatedPoolCounts = { 86, 86, 86, 86, 84, 83, 85, 84, 85, 86, 82, 86, 86, 86, 84, 86, 84, 84, 86 };
+int[] curatedPoolCounts = { 88, 88, 88, 88, 86, 85, 87, 86, 87, 88, 84, 88, 88, 88, 86, 88, 86, 86, 88 };
 for (int index = 0; index < curatedPoolFamilies.Length; index++)
 {
     int family = curatedPoolFamilies[index];
@@ -882,7 +882,7 @@ for (int index = 0; index < curatedPoolFamilies.Length; index++)
     Check(observed == curatedPoolCounts[index], "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
 }
 var suffixRandom = new Random(3571);
-Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 84, "equalized suffix curated pool");
+Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 86, "equalized suffix curated pool");
 foreach (int family in Enumerable.Range(57, 33))
 {
     var diversity = new Random(9901 + family);
@@ -891,7 +891,7 @@ foreach (int family in Enumerable.Range(57, 33))
 foreach (int family in new[] { 63, 68, 73, 78, 83, 88 })
 {
     var poolRandom = new Random(7171 + family);
-    int expectedPool = family switch { 63 => 86, 68 => 86, 73 => 83, 78 => 84, 83 => 82, 88 => 82, _ => 74 };
+    int expectedPool = family switch { 63 => 88, 68 => 88, 73 => 85, 78 => 86, 83 => 84, 88 => 84, _ => 74 };
     Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() == expectedPool,
         "equalized vocabulary bank: " + FocusExitPuzzleSpec.Families[family]);
 }
@@ -930,6 +930,15 @@ foreach (int family in Enumerable.Range(466, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
         "study-cards-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
 }
+foreach (int family in Enumerable.Range(475, 9))
+{
+    var studyToolsTaxRandom = new Random(84201 + family);
+    var samples = Enumerable.Range(0, 2048).Select(_ => FocusExitPuzzleSpec.Generate(studyToolsTaxRandom, family)).ToArray();
+    Check(samples.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
+        (!puzzle.IsChoice || puzzle.Choices.Count(puzzle.Matches) == 1)) &&
+        samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
+        "study-tools-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
+}
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(96).GroupBy(group => group).Count() == 6 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(96).GroupBy(group => group).All(group => group.Count() == 16), "balanced six-family batch after equalization");
 foreach (int family in Enumerable.Range(90, 6))
@@ -939,7 +948,7 @@ foreach (int family in Enumerable.Range(90, 6))
         "new balanced batch diversity: " + FocusExitPuzzleSpec.Families[family]);
 }
 var expandedWordsRandom = new Random(11263);
-Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 192,
+Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 194,
     "expanded word-definition pool");
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).Count() == 8 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).All(group => group.Count() == 16), "eight categories exactly equal after card and minigame migration");
@@ -1070,8 +1079,8 @@ bool InvalidWorkshopCell()
     catch (ArgumentOutOfRangeException) { return true; }
 }
 Check(InvalidWorkshopCard() && InvalidWorkshopCell(), "workshop rejects unsupported cards and coordinates");
-Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 51) &&
-    FocusExitPuzzleSpec.SelectableFamilyCount == 459 && FocusExitPuzzleSpec.Families.Count == 475 &&
+Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 52) &&
+    FocusExitPuzzleSpec.SelectableFamilyCount == 468 && FocusExitPuzzleSpec.Families.Count == 484 &&
     FocusExitPuzzleSpec.Groups.Single(group => group.Key == "Minigames").Count(id => id == 128) == 1 &&
     Enumerable.Range(128, 16).Append(152).All(id => FocusExitPuzzleSpec.FamilyIdentity(id) == 128 && FocusExitPuzzleSpec.FamilyGroups[id] == "Minigames") &&
     Enumerable.Range(0, FocusExitPuzzleSpec.Families.Count).Count(FocusExitPuzzleSpec.IsSliderVariant) == 17,
@@ -1148,12 +1157,12 @@ foreach (int family in Enumerable.Range(430, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 28,
         "settings-guidance-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
 }
-Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 109 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 92,
+Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 111 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 94,
     "equalized shared five-letter and visual symbol pools");
 Check(FocusExitPuzzleSpec.ClassificationInventoryValid &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Length == 62 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 5308 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 88) == 58 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 5424 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 90) == 58 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 50) == 2 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 52) == 2,
     "classification expanded without fabricating members of complete finite domains");
@@ -1172,15 +1181,15 @@ foreach (int family in Enumerable.Range(178, 9))
 }
 var grammarPoolRandom = new Random(6423);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(grammarPoolRandom, 183))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 88,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 90,
     "part-of-speech bank reaches the doubled curated target");
 var instrumentPoolRandom = new Random(6424);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(instrumentPoolRandom, 158))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 98,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 100,
     "instrument terminology expanded with contextual definition recall");
 var contextPoolRandom = new Random(6425);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(contextPoolRandom, 149))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 98,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 100,
     "contextual definition recall reaches every expanded entry");
 foreach (int family in Enumerable.Range(187, 9))
 {
@@ -1192,7 +1201,7 @@ foreach (int family in Enumerable.Range(187, 9))
 }
 var adjectivePoolRandom = new Random(5513);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(adjectivePoolRandom, 192))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 83,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 85,
     "adjective degree pool reaches the doubled target");
 foreach (int family in Enumerable.Range(196, 162))
 {
@@ -1205,11 +1214,11 @@ foreach (int family in Enumerable.Range(196, 162))
 }
 Random prefixPoolRandom = new(5515);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(prefixPoolRandom, 273))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 88,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 90,
     "negative-prefix bank reaches the doubled target");
 Random tensePoolRandom = new(5514);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(tensePoolRandom, 201))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 84,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 86,
     "tense bank covers every example");
 var sliderSelectionRandom = new Random(8191);
 var sliderSelection = Enumerable.Range(0, 180 * FocusExitPuzzleSpec.SelectableFamilyCount).Select(_ => FocusExitPuzzleSpec.Generate(sliderSelectionRandom)).ToArray();
@@ -1226,7 +1235,7 @@ Check(textPuzzle.Matches("  COMPUTER   Keyboard ") && textPuzzle.Matches("a keyb
 var integerPuzzle = new FocusExitPuzzleSpec("Math", 12, "Hint", "Explanation");
 Check(integerPuzzle.Matches("  +012 ") && !integerPuzzle.Matches("13") && !integerPuzzle.IsValidSubmission("twelve"), "original numeric parsing and wrong-answer rejection");
 var exitPrompts = new FocusExitPrompts();
-Check(FocusExitPrompts.Count == 130, "reflective exit template count");
+Check(FocusExitPrompts.Count == 132, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
 var firstCycle = Enumerable.Range(0, FocusExitPrompts.Count).Select(_ => cyclePrompts.Next("Raven", "Reading", "exit")).ToArray();
 Check(firstCycle.All(statement => statement.Contains("\"Reading\"") && !statement.Contains("\"\"Reading\"\"")),
@@ -1243,7 +1252,7 @@ foreach (bool final in new[] { false, true })
     var certaintyRandom = new Random(8716);
     string[] invitations = Enumerable.Range(0, 1024).Select(_ => FocusExitPrompts.Certainty(
         FocusProgress.Empty, FocusCompanion.Empty, onBreak, final, certaintyRandom)).ToArray();
-    Check(invitations.Distinct().Count() == (onBreak ? 40 : 42) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
+    Check(invitations.Distinct().Count() == (onBreak ? 42 : 44) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
         "certainty reflection varies by stage and break state");
 }
 string lastPrompt = "";
@@ -2101,17 +2110,17 @@ Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocea
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-Check(WorkspacePreferences.AuthoredPaletteCount == 2216 && themeFamilies.Length == 1351 &&
-    WorkspacePreferences.Palettes.Count == 10808 &&
+Check(WorkspacePreferences.AuthoredPaletteCount == 2232 && themeFamilies.Length == 1353 &&
+    WorkspacePreferences.Palettes.Count == 10824 &&
     WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
     themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");
 Check(WorkspacePreferences.ThemeFamilyName("Citrus enamel midnight", "Citrus enamel") == "Citrus enamel" &&
     WorkspacePreferences.ThemeFamilyName("Forest · early dusk", "Nature") == "Forest" &&
     WorkspacePreferences.ThemeFamilyName("Teal dusk", "Nature") == "Teal dusk", "explicit historical aliases and independent names");
-Check(WorkspacePreferences.ReviewedThemeCompanionCount == 3076 &&
+Check(WorkspacePreferences.ReviewedThemeCompanionCount == 3160 &&
     WorkspacePreferences.LegacyThemeCompanionCount == 8592 - WorkspacePreferences.ReviewedThemeCompanionCount &&
-    WorkspacePreferences.LegacyThemeCompanionCount == 5516,
+    WorkspacePreferences.LegacyThemeCompanionCount == 5432,
     "historical design debt accounted separately from new themes");
 Check(themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").Count() == 2 &&
     themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").All(group => group.Count() == 8 &&
@@ -2328,6 +2337,17 @@ Check(studyCardsRemediations.Length == 12 && studyCardsRemediations.All(name => 
         themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
     "study-cards pass reviews twelve complete historical theme families");
+Check(new[] { "Amber recital notebook", "Peacock notation folio" }.All(name => themeFamilies.Single(group => group.Key == name).Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "study-tools pass adds two complete eight-phase theme families");
+string[] studyToolsRemediations = { "Mulberry fog dusk", "Eucalyptus clay dawn", "Copper rain dusk", "Storm lavender dusk",
+    "Lemon ice stationery", "Eucalyptus white porcelain", "Burnt cherry velvet", "Wheatfield parchment dawn",
+    "Beryl fog dawn", "Rosewater quartz dawn", "Petrol rain dusk", "Chestnut paper dusk" };
+Check(studyToolsRemediations.Length == 12 && studyToolsRemediations.All(name => themeFamilies.Single(group => group.Key == name).Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "study-tools pass reviews twelve complete historical theme families");
 var forestFamily = themeFamilies.Single(group => group.Key == "Forest").ToArray();
 Check(forestFamily.Length == 8 && forestFamily.All(palette => palette.Colors.Typography == forestPalette.Typography && palette.Category == "Nature" &&
     palette.Colors.IsValid && !WorkspacePreferences.IsLegacyThemeCompanion(palette.Name)) &&
@@ -2831,3 +2851,187 @@ Check(emptyReviewSession.Current is null && emptyReviewSession.PositionLabel == 
     ReferenceEquals(emptyReviewSession.Reveal(), emptyReviewSession) &&
     ReferenceEquals(emptyReviewSession.TogglePause(), emptyReviewSession),
     "empty review session is safe for every keyboard action");
+
+// Cloze exercises hide exact selected spans, preserve punctuation and keep editable alternatives.
+const string clozePassage = "Entropy always increases in an isolated system.\n  Cells store energy.";
+int increasesStart = clozePassage.IndexOf("increases", StringComparison.Ordinal);
+var clozeBlankOne = new ClozeBlank(0, 7, new[] { "Thermal disorder" });
+var clozeBlankTwo = new ClozeBlank(increasesStart, 9, Array.Empty<string>());
+ClozeExercise? clozeDraft = new(Guid.NewGuid(), "Entropy draft", clozePassage, "", "", Array.Empty<ClozeBlank>(), "");
+var clozeAdded = ClozeExercises.ToggleSelection(clozeDraft, 0, 7, out string clozeError) ?? throw new InvalidOperationException();
+var clozeDuplicateToggle = ClozeExercises.ToggleSelection(clozeAdded, 0, 7, out _) ?? throw new InvalidOperationException();
+var clozeOverlap = ClozeExercises.ToggleSelection(clozeAdded, 2, 8, out string overlapError);
+var clozeWhitespace = ClozeExercises.ToggleSelection(clozeAdded, 7, 1, out string whitespaceError);
+Check(clozeAdded.Blanks.Length == 1 && clozeAdded.Blanks[0].Start == 0 && clozeAdded.Blanks[0].Length == 7 &&
+    clozeDuplicateToggle.Blanks.Length == 0 && clozeOverlap is null && overlapError.Contains("overlaps", StringComparison.Ordinal) &&
+    clozeWhitespace is null && whitespaceError.Contains("nonblank", StringComparison.Ordinal) && clozeError.Length == 0,
+    "cloze selection toggles exact spans and rejects overlap or whitespace");
+var clozeManual = ClozeExercises.Create(Guid.NewGuid(), " Entropy cloze ", clozePassage, "", "",
+    new[] { clozeBlankOne, clozeBlankTwo }, " Study note ", out string clozeCreateError)
+    ?? throw new InvalidOperationException("cloze exercise should be valid");
+Check(clozeManual.IsValid && clozeManual.Title == "Entropy cloze" && !clozeManual.HasSource &&
+    clozeManual.SourceText == clozePassage && clozeManual.Blanks.Length == 2 && clozeManual.Notes == " Study note " &&
+    clozeCreateError.Length == 0 &&
+    ClozeExercises.Render(clozeManual).Contains("[Blank 1] always [Blank 2] in an isolated system.", StringComparison.Ordinal) &&
+    ClozeExercises.Render(clozeManual, true) == clozePassage &&
+    ClozeExercises.Render(clozeManual, false, new HashSet<int> { 0 }).Contains("Entropy always [Blank 2] in an isolated system.", StringComparison.Ordinal) &&
+    ClozeExercises.AnswerKey(clozeManual).Contains("Blank 1: Entropy · also accepts: Thermal disorder", StringComparison.Ordinal),
+    "cloze creation masks selected spans while revealing exact punctuation and answers");
+var clozeWithAlternatives = ClozeExercises.SetAlternatives(clozeManual, 1, "rises\n Increases \nrises", out string clozeAltError)
+    ?? throw new InvalidOperationException();
+Check(clozeWithAlternatives.Blanks[1].Alternatives.SequenceEqual(new[] { "rises", "Increases" }) &&
+    clozeAltError.Length == 0 && ClozeExercises.SetAlternatives(clozeManual, 9, "x", out _) is null &&
+    clozeWithAlternatives.IsValid, "cloze editable alternatives normalize duplicates without touching source");
+Check(ClozeExercises.Check(clozeManual, 0, " entropy ") == StudyAnswerState.Correct &&
+    ClozeExercises.Check(clozeManual, 0, "Thermal disorder") == StudyAnswerState.Correct &&
+    ClozeExercises.Check(clozeManual, 0, "Entropy!") == StudyAnswerState.Incorrect &&
+    ClozeExercises.Check(clozeManual, 1, "   ") == StudyAnswerState.Unanswered &&
+    ClozeExercises.Check(clozeManual, 1, "INCREASES") == StudyAnswerState.Correct &&
+    ClozeExercises.CheckAll(clozeManual, new[] { "wrong" }).SequenceEqual(new[] { StudyAnswerState.Incorrect, StudyAnswerState.Unanswered }) &&
+    ClozeExercises.StateLabel(StudyAnswerState.Unanswered) == "Unanswered",
+    "cloze answer checking preserves punctuation and distinguishes unanswered and incorrect");
+var clozeCaptured = ClozeExercises.Create(Guid.NewGuid(), "Captured cloze", clozePassage,
+    ClozeExercises.SourceKey(Guid.Empty), "Lecture <1> notes", new[] { clozeBlankOne }, "", out string clozeCaptureError)
+    ?? throw new InvalidOperationException();
+Check(clozeCaptured.HasSource && clozeCaptured.SourcePageKey == "00000000-0000-0000-0000-000000000000" &&
+    clozeCaptured.SourceTitle == "Lecture <1> notes" && clozeCaptured.SourceText == clozePassage && clozeCaptureError.Length == 0 &&
+    ClozeExercises.Create(Guid.NewGuid(), "Bad", clozePassage, "", "Orphan title", new[] { clozeBlankOne }, "", out _) is null &&
+    ClozeExercises.Create(Guid.NewGuid(), "Bad", clozePassage, "not-a-guid", "Title", new[] { clozeBlankOne }, "", out _) is null &&
+    ClozeExercises.Create(Guid.NewGuid(), "Bad", clozePassage, "", "", Array.Empty<ClozeBlank>(), "", out _) is null &&
+    ClozeExercises.Create(Guid.NewGuid(), "Bad", clozePassage, "", "",
+        new[] { clozeBlankOne, new ClozeBlank(5, 4, Array.Empty<string>()) }, "", out _) is null &&
+    ClozeExercises.SameDeck(new[] { clozeManual }, new[] { clozeManual }) &&
+    !ClozeExercises.SameDeck(new[] { clozeManual }, new[] { clozeWithAlternatives }) &&
+    !StudyTools.ValidClozeDeck(new[] { clozeManual, clozeManual }),
+    "cloze source validation preserves page identity and rejects invalid or duplicate exercises");
+var clozeRoundTrip = System.Text.Json.JsonSerializer.Deserialize<ClozeExercise[]>(
+    System.Text.Json.JsonSerializer.Serialize(new[] { clozeManual })) ?? Array.Empty<ClozeExercise>();
+Check(clozeRoundTrip.Length == 1 && ClozeExercises.SameExercise(clozeRoundTrip[0], clozeManual) &&
+    StudyTools.ValidClozeDeck(clozeRoundTrip), "cloze exercises round trip through local JSON shape");
+
+// Vocabulary notebook keeps exact context and citations separate from the spelling dictionary.
+StringBuilder vocabularySource = new();
+vocabularySource.Append("First line\n  Entropy is a measure of disorder. More text\nLast");
+string vocabularyText = vocabularySource.ToString();
+int wordStart = vocabularyText.IndexOf("Entropy", StringComparison.Ordinal);
+int multiStart = vocabularyText.IndexOf("line", StringComparison.Ordinal);
+int multiEnd = vocabularyText.IndexOf("Last", StringComparison.Ordinal) + 4;
+string multiSelected = vocabularyText.Substring(multiStart, multiEnd - multiStart);
+Check(VocabularyNotebook.SuggestWord("  Entropy ") == "Entropy" && VocabularyNotebook.SuggestWord("a phrase") == "" &&
+    VocabularyNotebook.ContextExcerpt(vocabularyText, wordStart, 7) == "  Entropy is a measure of disorder. More text" &&
+    VocabularyNotebook.ContextExcerpt(vocabularyText, multiStart, multiEnd - multiStart) == multiSelected &&
+    VocabularyNotebook.ContextExcerpt(vocabularyText, 999, 4) == "",
+    "vocabulary capture suggests single words and preserves exact line or multiline context");
+var vocabularyManual = VocabularyNotebook.CreateManual(Guid.NewGuid(), "  Entropy ", " Measure of disorder. ", "Context sentence.", "New", out string vocabularyError)
+    ?? throw new InvalidOperationException("manual vocabulary entry should be valid");
+Check(vocabularyManual.IsValid && vocabularyManual.Word == "Entropy" && vocabularyManual.Meaning == "Measure of disorder." &&
+    vocabularyManual.SourceKind == "Manual" && vocabularyManual.SourcePageKey.Length == 0 &&
+    vocabularyManual.SourceTitle.Length == 0 && vocabularyManual.ReviewStatus == "New" && vocabularyError.Length == 0 &&
+    VocabularyNotebook.CreateManual(Guid.NewGuid(), "Word", "", "Excerpt", "New", out string noMeaningError) is null &&
+    noMeaningError.Contains("meaning", StringComparison.Ordinal) &&
+    VocabularyNotebook.CreateManual(Guid.NewGuid(), "Word", "Meaning", " ", "New", out _) is null &&
+    VocabularyNotebook.CreateManual(Guid.NewGuid(), "Word", "Meaning", "Excerpt", "Mastered", out _) is null,
+    "manual vocabulary entries require a word, confirmed meaning, excerpt and valid status");
+var vocabularyNotebookEntry = VocabularyNotebook.CaptureNotebook(Guid.NewGuid(), "Entropy", "Measure of disorder",
+    Guid.Empty, "Lecture notes", "  Entropy is a measure of disorder. More text", "Learning", out string notebookCaptureError)
+    ?? throw new InvalidOperationException();
+var vocabularyEdited = VocabularyNotebook.Edit(vocabularyNotebookEntry, "Entropy", "Amount of disorder", "Changed excerpt", "Reviewing", out string vocabularyEditError)
+    ?? throw new InvalidOperationException();
+Check(vocabularyNotebookEntry.SourceKind == "Notebook" && vocabularyNotebookEntry.SourcePageKey == VocabularyNotebook.SourceKey(Guid.Empty) &&
+    vocabularyNotebookEntry.SourceTitle == "Lecture notes" && vocabularyNotebookEntry.ContextExcerpt == "  Entropy is a measure of disorder. More text" &&
+    notebookCaptureError.Length == 0 && vocabularyEdited.IsValid && vocabularyEdited.Meaning == "Amount of disorder" &&
+    vocabularyEdited.ReviewStatus == "Reviewing" && vocabularyEdited.ContextExcerpt == vocabularyNotebookEntry.ContextExcerpt &&
+    vocabularyEdited.SourceTitle == vocabularyNotebookEntry.SourceTitle && vocabularyEditError.Length == 0,
+    "vocabulary notebook capture and edit preserve exact citation and excerpt");
+var vocabularyWebsite = VocabularyNotebook.CaptureWebsite(Guid.NewGuid(), "Entropy", "Measure of disorder",
+    "Reading notes", "https://example.org/notes", "Selected page excerpt.", "New", out string websiteCaptureError)
+    ?? throw new InvalidOperationException();
+var vocabularyManualEdited = VocabularyNotebook.Edit(vocabularyManual, "Entropy", "Measure of disorder", "Updated manual context", "Known", out _)
+    ?? throw new InvalidOperationException();
+Check(vocabularyWebsite.SourceKind == "Website" && vocabularyWebsite.SourceLocator == "https://example.org/notes" &&
+    vocabularyWebsite.SourcePageKey.Length == 0 && vocabularyWebsite.ContextExcerpt == "Selected page excerpt." &&
+    websiteCaptureError.Length == 0 && vocabularyManualEdited.ContextExcerpt == "Updated manual context" &&
+    vocabularyManualEdited.ReviewStatus == "Known" &&
+    VocabularyNotebook.CaptureWebsite(Guid.NewGuid(), "Word", "Meaning", "Title", "ftp://example.org/file", "Excerpt", "New", out _) is null &&
+    VocabularyNotebook.CaptureWebsite(Guid.NewGuid(), "Word", "Meaning", "Title", "not a url", "Excerpt", "New", out _) is null &&
+    VocabularyNotebook.CaptureWebsite(Guid.NewGuid(), "Word", "Meaning", "", "https://example.org", "Excerpt", "New", out _) is null,
+    "website vocabulary capture requires verified address and title while manual context stays editable");
+var vocabularyStatusUpdated = VocabularyNotebook.SetStatus(vocabularyManual, "Reviewing", out string statusEditError) ?? throw new InvalidOperationException();
+Check(vocabularyStatusUpdated.ReviewStatus == "Reviewing" && vocabularyStatusUpdated.Word == vocabularyManual.Word &&
+    vocabularyStatusUpdated.Meaning == vocabularyManual.Meaning && statusEditError.Length == 0 &&
+    VocabularyNotebook.SetStatus(vocabularyManual, "mastered", out _) is null &&
+    VocabularyNotebook.Filter(new[] { vocabularyManual, vocabularyNotebookEntry, vocabularyWebsite }, "measure disorder", "Learning").Length == 1 &&
+    VocabularyNotebook.Filter(new[] { vocabularyManual, vocabularyNotebookEntry, vocabularyWebsite }, "example.org", "").Length == 1 &&
+    VocabularyNotebook.Filter(new[] { vocabularyManual, vocabularyNotebookEntry, vocabularyWebsite }, "", "All").Length == 3 &&
+    VocabularyNotebook.Summary(new[] { vocabularyManual, vocabularyNotebookEntry }) == "2 word(s) · 1 new · 1 learning · 0 reviewing · 0 known" &&
+    VocabularyNotebook.SameEntry(vocabularyManual, vocabularyManual) && !VocabularyNotebook.SameEntry(vocabularyManual, vocabularyManualEdited) &&
+    !StudyTools.ValidVocabularyDeck(new[] { vocabularyManual, vocabularyManual }),
+    "vocabulary status, filters, summary and uniqueness remain explicit");
+var vocabularyRoundTrip = System.Text.Json.JsonSerializer.Deserialize<VocabularyEntry[]>(
+    System.Text.Json.JsonSerializer.Serialize(new[] { vocabularyNotebookEntry, vocabularyWebsite })) ?? Array.Empty<VocabularyEntry>();
+Check(vocabularyRoundTrip.Length == 2 && VocabularyNotebook.SameEntry(vocabularyRoundTrip[0], vocabularyNotebookEntry) &&
+    VocabularyNotebook.SameEntry(vocabularyRoundTrip[1], vocabularyWebsite) &&
+    StudyTools.ValidVocabularyDeck(vocabularyRoundTrip), "vocabulary entries round trip through local JSON shape");
+
+// Practice tests keep editable answer keys separate, group feedback by section and distinguish unanswered from incorrect.
+var algebraCorrect = PracticeTests.CreateQuestion(Guid.NewGuid(), " Algebra ", " Solve x + 3 = 7. ", "4\n5\n6", " Subtract 3 from both sides. ", out string questionError)
+    ?? throw new InvalidOperationException("practice question should be valid");
+var algebraWrong = PracticeTests.CreateQuestion(Guid.NewGuid(), "Algebra", " Which number is even? ", "3\n8", " 8 is divisible by two. ", out _)
+    ?? throw new InvalidOperationException();
+var geometryQuestion = PracticeTests.CreateQuestion(Guid.NewGuid(), "", " How many sides does a triangle have? ", "3\n4\n5", " A triangle has three sides. ", out _)
+    ?? throw new InvalidOperationException();
+Check(algebraCorrect.IsValid && algebraCorrect.Section == "Algebra" && algebraCorrect.Prompt == "Solve x + 3 = 7." &&
+    algebraCorrect.Options.SequenceEqual(new[] { "4", "5", "6" }) && algebraCorrect.Explanation == "Subtract 3 from both sides." &&
+    geometryQuestion.Section == "General" && algebraCorrect.ListLabel == "Algebra · Solve x + 3 = 7." && questionError.Length == 0 &&
+    PracticeTests.CreateQuestion(Guid.NewGuid(), "S", "Prompt", "Same\nsame", "Explanation", out string duplicateOptionsError) is null &&
+    duplicateOptionsError.Contains("distinct", StringComparison.Ordinal) &&
+    PracticeTests.CreateQuestion(Guid.NewGuid(), "S", "Prompt", "Only one", "Explanation", out _) is null &&
+    PracticeTests.CreateQuestion(Guid.NewGuid(), "S", "Prompt", "A\nB", "", out _) is null,
+    "practice questions validate manual alternatives and explanation without choosing a key");
+var algebraKey = new PracticeAnswerKey(algebraCorrect.Id, 0);
+var wrongKey = new PracticeAnswerKey(algebraWrong.Id, 1);
+var geometryKey = new PracticeAnswerKey(geometryQuestion.Id, 0);
+var practiceTest = PracticeTests.CreateTest(Guid.NewGuid(), " Midterm ", new[] { algebraCorrect, algebraWrong, geometryQuestion },
+    new[] { algebraKey, wrongKey, geometryKey }, out string testError)
+    ?? throw new InvalidOperationException("practice test should be valid");
+var rekeyedTest = PracticeTests.SetAnswerKey(practiceTest, algebraCorrect.Id, 2, out string rekeyError) ?? throw new InvalidOperationException();
+Check(practiceTest.IsValid && practiceTest.Title == "Midterm" && practiceTest.Questions.Length == 3 &&
+    practiceTest.AnswerKeys.Length == 3 && testError.Length == 0 && rekeyedTest.AnswerKeys.Length == 3 &&
+    PracticeTests.CorrectIndex(rekeyedTest, algebraCorrect.Id) == 2 && PracticeTests.CorrectIndex(practiceTest, algebraCorrect.Id) == 0 &&
+    rekeyedTest.Questions[0].Prompt == algebraCorrect.Prompt && rekeyError.Length == 0 &&
+    PracticeTests.SetAnswerKey(practiceTest, algebraCorrect.Id, 9, out _) is null &&
+    PracticeTests.CreateTest(Guid.NewGuid(), "Bad", new[] { algebraCorrect, algebraWrong }, new[] { algebraKey }, out _) is null &&
+    !StudyTools.ValidPracticeTests(new[] { practiceTest, practiceTest }),
+    "practice test answer keys stay separately editable and validated");
+var unansweredReview = PracticeTests.Evaluate(practiceTest, Array.Empty<PracticeResponse>(), out string evaluateError)
+    ?? throw new InvalidOperationException();
+Check(unansweredReview.Questions.All(item => item.State == StudyAnswerState.Unanswered) &&
+    unansweredReview.Sections.Length == 2 && unansweredReview.Sections[0].Section == "Algebra" &&
+    unansweredReview.Sections[0].Total == 2 && unansweredReview.Sections[0].Unanswered == 2 &&
+    unansweredReview.Sections[1].Section == "General" && unansweredReview.Sections[1].Unanswered == 1 &&
+    evaluateError.Length == 0, "untimed review marks omitted answers as unanswered and groups sections");
+var reviewResult = PracticeTests.Evaluate(rekeyedTest,
+    new[] { new PracticeResponse(algebraCorrect.Id, 2), new PracticeResponse(algebraWrong.Id, 0) }, out string reviewError)
+    ?? throw new InvalidOperationException();
+Check(reviewResult.Questions.Length == 3 && reviewResult.Questions[0].State == StudyAnswerState.Correct &&
+    reviewResult.Questions[0].SelectedOption == "6" && reviewResult.Questions[0].CorrectOption == "6" &&
+    reviewResult.Questions[1].State == StudyAnswerState.Incorrect && reviewResult.Questions[1].SelectedOption == "3" &&
+    reviewResult.Questions[1].CorrectOption == "8" && reviewResult.Questions[1].Explanation == "8 is divisible by two." &&
+    reviewResult.Questions[2].State == StudyAnswerState.Unanswered && reviewResult.Questions[2].SelectedIndex is null &&
+    reviewResult.Sections[0].Correct == 1 && reviewResult.Sections[0].Incorrect == 1 && reviewResult.Sections[0].Unanswered == 0 &&
+    reviewResult.Sections[1].Unanswered == 1 && reviewResult.Sections[1].Correct == 0 && reviewError.Length == 0 &&
+    PracticeTests.SectionSummary(reviewResult.Sections[0]) == "Algebra: 1 correct · 1 incorrect · 0 unanswered · 2 total",
+    "practice review distinguishes correct, incorrect and unanswered with section totals and explanations");
+Check(PracticeTests.Evaluate(practiceTest, new[] { new PracticeResponse(Guid.NewGuid(), 0) }, out string unknownResponseError) is null &&
+    unknownResponseError.Contains("outside", StringComparison.Ordinal) &&
+    PracticeTests.Evaluate(practiceTest, new[] { new PracticeResponse(algebraCorrect.Id, 99) }, out _) is null &&
+    PracticeTests.Evaluate(practiceTest, new[] { new PracticeResponse(algebraCorrect.Id, 0), new PracticeResponse(algebraCorrect.Id, 1) }, out _) is null,
+    "practice review rejects unknown, out-of-range and duplicate responses");
+var practiceRoundTrip = System.Text.Json.JsonSerializer.Deserialize<PracticeTest[]>(
+    System.Text.Json.JsonSerializer.Serialize(new[] { rekeyedTest })) ?? Array.Empty<PracticeTest>();
+Check(practiceRoundTrip.Length == 1 && PracticeTests.SameTest(practiceRoundTrip[0], rekeyedTest) &&
+    StudyTools.ValidPracticeTests(practiceRoundTrip) && PracticeTests.SameDeck(new[] { rekeyedTest }, practiceRoundTrip) &&
+    !PracticeTests.SameDeck(new[] { rekeyedTest }, new[] { practiceTest }) &&
+    StudyTools.ValidWebsiteAddress("https://example.org/path") && !StudyTools.ValidWebsiteAddress("mailto:user@example.org") &&
+    StudyTools.NormalizeTextLines(" A \r\n\n B \nA").SequenceEqual(new[] { "A", "B", "A" }),
+    "practice tests round trip through local JSON shape and shared validation helpers");

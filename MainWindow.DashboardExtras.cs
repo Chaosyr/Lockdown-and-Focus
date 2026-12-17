@@ -102,6 +102,9 @@ public partial class MainWindow
         WorkspacePicker.Action(actions, "Reset & checkpoint…", "Refresh", ShowFocusCheckpoint);
         WorkspacePicker.Action(actions, "Flashcard decks…", "Note", ShowFlashcardDecks);
         WorkspacePicker.Action(actions, "Study review…", "Play", ShowStudyReviewMode);
+        WorkspacePicker.Action(actions, "Cloze exercises…", "Note", ShowClozeExercises);
+        WorkspacePicker.Action(actions, "Vocabulary notebook…", "Note", ShowVocabularyNotebook);
+        WorkspacePicker.Action(actions, "Practice test builder…", "Play", ShowPracticeTests);
         WorkspacePicker.Action(actions, "Task handoff…", "Copy", ShowTaskHandoff);
         WorkspacePicker.Action(actions, "Parking triage…", "Tasks", ShowParkingTriage);
         WorkspacePicker.Action(actions, "Session retrospective…", "Note", ShowSessionRetrospective);

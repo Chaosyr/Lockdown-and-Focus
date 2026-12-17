@@ -11,7 +11,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | Browser.AdExtensions.cs | 20 | 117 | 119 | – | 74, 85, 105 | – |
 | Browser.Appearance.cs | 97 | 219 | 222 | – | – | – |
 | Browser.Citations.cs | 21 | 84 | 90 | – | – | – |
-| Browser.Quotation.cs | – | 93 | 128 | – | – | – |
+| Browser.Quotation.cs | – | 100 | 135 | – | – | – |
 | Browser.Reading.cs | 56, 182 | – | 163, 218, 226, 241, 270 | – | – | – |
 | Browser.SettingsMenu.cs | – | – | 60, 71 | – | – | – |
 | Browser.xaml.cs | – | – | 473 | 74, 76, 343 | – | 190 |
@@ -24,7 +24,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | FocusProgressWindow.cs | 21, 43 | 131 | 135 | – | 579 | – |
 | InscryptionSliderView.cs | – | 145 | – | – | 247, 275, 404, 445 | – |
 | InteractiveTaskWindow.cs | 9, 308 | 348 | 296, 302, 350, 504, 547 | – | 112, 230, 356 | – |
-| MainWindow.CommandCenter.cs | 148 | – | 276 | – | – | – |
+| MainWindow.CommandCenter.cs | 151 | – | 279 | – | – | – |
 | MainWindow.Communication.cs | – | 239 | 293 | – | – | – |
 | MainWindow.DateRange.cs | – | 14 | 197 | – | – | – |
 | MainWindow.FocusPlanning.cs | – | 29, 218, 248 | 192, 239, 257 | – | – | – |
@@ -47,6 +47,8 @@ Static source review at the popup pass. Cells are source line numbers, including
 | MainWindow.SessionPlanning.cs | 19 | 63 | 65 | – | – | – |
 | MainWindow.SourceReview.cs | – | 21, 148 | 137, 165, 189 | – | 52 | – |
 | MainWindow.StudyCards.cs | – | 30, 137, 595, 708 | 110, 128, 558, 577, 590, 696, 887 | – | 446, 492 | – |
+| MainWindow.StudyTools.cs | – | 33, 345, 542, 803, 947, 1135, 1339, 1393 | 25, 324, 520, 537, 779, 885, 906, 919, 924, 942, 1116, 1330, 1385, 1504 | – | – | – |
+| CabinetWorkshopWindow.cs | 11 | 229 | – | – | 326, 345 | – |
 | MainWindow.StudyPlan.cs | 32, 67 | 96, 164 | 30, 97, 113, 166 | – | – | – |
 | MainWindow.SystemStatus.cs | 98, 212 | 155 | 65, 160, 349 | 79, 81 | – | – |
 | MainWindow.TaskOverview.cs | 42 | – | 301, 315 | 279, 281, 282 | – | – |
@@ -56,13 +58,13 @@ Static source review at the popup pass. Cells are source line numbers, including
 | MainWindow.xaml | 1, 8 | – | – | – | – | – |
 | MainWindow.xaml.cs | 17, 1151, 2064, 2482, 2735, 3207, 3515, 3815, 4090, 4211 | 1169, 2521, 2745, 3223, 3572, 3840 | 1171, 1195, 1398, 2117, 2137, 2251, 2524, 2540, 2747, 2891, 2921, 3142, 3224, 3232, 3576, 3834, 3841, 3871, 3918, 4158, 4224 | 1355, 2858, 2862, 3087 | 2552 | 3653 |
 | RunningWindowPicker.cs | 9 | – | – | – | – | – |
-| TaskConfigurationWindow.cs | 11 | – | – | – | – | – |
+| TaskConfigurationWindow.cs | 11 | – | 127 | – | – | – |
 | WorkspaceDialog.cs | 210, 644 | – | 632 | – | – | – |
 | WorkspaceGroupPicker.cs | 8 | – | – | – | – | – |
 | WorkspaceMarkdownEditor.cs | – | – | – | 39, 186, 189, 190, 192 | – | – |
 | WorkspacePalettePicker.cs | 668 | 776 | 779 | 793, 795 | – | – |
 | WorkspacePicker.cs | – | – | – | 169, 171, 173, 174 | – | – |
-| WorkspacePreferencesWindow.cs | 21 | – | 813 | – | 723, 748 | – |
+| WorkspacePreferencesWindow.cs | 21 | – | 935 | – | 822, 847 | – |
 | WorkspaceTabManager.cs | 8 | – | 369, 401 | 502, 504 | – | – |
 | WorkspaceTextEditors.cs | – | – | – | 65, 106, 146, 152, 189 | – | – |
 

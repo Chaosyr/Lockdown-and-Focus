@@ -1097,7 +1097,7 @@
     {
       "id": "029",
       "title": "Cloze exercises [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Select a passage and hide chosen spans with a preview, reveal controls and editable answer alternatives.",
@@ -1110,8 +1110,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "StudyTools.cs (ClozeBlank, ClozeExercise, ClozeExercises); StudyToolsStore.cs (LoadClozeExercises, SaveClozeExercises); MainWindow.StudyTools.cs (ShowClozeExercises, ShowClozeEditor); MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; MainWindow.NotebookWorkspace.cs; Tests/Program.cs",
+      "remaining": "Source-side exact-passage cloze editor, notebook-selection capture, nonoverlapping span blanks, editable alternatives, masked preview, reveal and answer checks, task-local storage with backup/stale checks and tests are implemented. Owner-run Windows/WPF interaction, long-passage, keyboard, high-contrast and regression checks remain required before acceptance."
     },
     {
       "id": "030",
@@ -1173,7 +1173,7 @@
     {
       "id": "031",
       "title": "Vocabulary notebook [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Store words, meanings, contextual excerpts and review status; quick capture from notebook or website.",
@@ -1186,8 +1186,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "StudyTools.cs (VocabularyStatuses, VocabularyEntry, VocabularyNotebook); StudyToolsStore.cs (LoadVocabulary, SaveVocabulary); MainWindow.StudyTools.cs (ShowVocabularyNotebook, ShowVocabularyEditor, CaptureVocabularyFromWebsite); Browser.Quotation.cs; Browser.Vocabulary.cs; Browser.xaml; MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; MainWindow.NotebookWorkspace.cs; Tests/Program.cs",
+      "remaining": "Source-side vocabulary notebook, manual and notebook-selection capture, explicit website Page-menu capture with confirmation, user-confirmed meanings, context excerpts, review statuses and task-local storage separate from the spelling dictionary are implemented. Owner-run Windows/WPF interaction, WebView2 selection capture, keyboard, high-contrast and regression checks remain required before acceptance."
     },
     {
       "id": "032",
@@ -1230,7 +1230,7 @@
     {
       "id": "034",
       "title": "Practice test builder [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Compose manually authored questions, answer alternatives, explanations and section-based feedback.",
@@ -1243,8 +1243,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "StudyTools.cs (PracticeQuestion, PracticeAnswerKey, PracticeTest, PracticeTests); StudyToolsStore.cs (LoadPracticeTests, SavePracticeTests); MainWindow.StudyTools.cs (ShowPracticeTests, ShowPracticeTestEditor, ShowPracticeQuestionEditor, ShowPracticeReview); MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; MainWindow.NotebookWorkspace.cs; Tests/Program.cs",
+      "remaining": "Source-side manual practice test builder, sections, alternatives, explanations, separate editable answer keys, untimed review, unanswered-versus-incorrect feedback and task-local storage are implemented. Owner-run Windows/WPF interaction, keyboard, high-contrast, stale-save and regression checks remain required before acceptance."
     },
     {
       "id": "035",
@@ -5899,6 +5899,155 @@
         },
         {
           "requirement": "Palette Find current theme and Previous preview expose stateful tooltips, disabled reasons and initial disabled state; Compare themes controls, report and status have accessible names/help/tooltips and report/status are live regions.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-STUDYTOOLS-001",
+      "title": "Cloze exercises, vocabulary notebook and practice test builder helpers plus workspace-settings, task-configuration and cabinet-workshop improvements",
+      "status": "awaiting-windows",
+      "sourceLocations": "StudyTools.cs; StudyToolsStore.cs; MainWindow.StudyTools.cs; Browser.Quotation.cs; Browser.Vocabulary.cs; Browser.xaml; MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; MainWindow.NotebookWorkspace.cs; WorkspacePreferencesWindow.cs; TaskConfigurationWindow.cs; CabinetWorkshopWindow.cs; Tests/Program.cs",
+      "remaining": "Verify cloze exercises, vocabulary notebook and practice test builder plus all 18 numbered workspace-settings, task-configuration and cabinet-workshop UX actions in TESTING.md and DEVELOPMENT.md on Windows.",
+      "criteria": [
+        {
+          "requirement": "Cloze exercise creation requires a fresh identity, trimmed title, nonempty exact passage, at least one in-range nonoverlapping blank, valid source reference only when a notebook page is supplied, and normalized distinct alternatives; invalid drafts and blank overlaps are rejected.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Cloze rendering hides unrevealed spans as numbered placeholders without changing original punctuation, line breaks or other text; reveal controls show exact source or selected blanks; typed answers trim outer whitespace and compare case-insensitively while preserving punctuation and internal spacing; CheckAll reports Unanswered, Incorrect and Correct separately.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Cloze draft add, remove and alternative editing keep exact source offsets and save only on explicit confirmation; notebook selection capture keeps exact passage, page title and page identity read-only; task-local storage uses cloze-exercises-v1 with backup and stale-snapshot checks; JSON round trips preserve all fields and reject invalid decks.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Vocabulary manual, notebook-capture and website-capture entries require a user-entered word, user-confirmed meaning, contextual excerpt, valid New/Learning/Reviewing/Known status and valid source fields; website capture requires an absolute http(s) address and notebook capture requires page identity and title; definitions are never generated automatically.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Vocabulary search, status filters, summary counts, status changes, edits that preserve captured citations and context excerpts, JSON round trips and vocabulary-notebook-v1 task-local storage with backup/stale checks preserve entries; the notebook remains separate from the personal spelling dictionary.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Browser Page menu adds an explicit Add selection to vocabulary item; capture requires an active task and current page guard, opens a confirmation editor with the suggested word and exact selected website excerpt, saves only on explicit user action and leaves the browser page unchanged.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Practice questions require trimmed section or General fallback, prompt, at least two distinct nonempty alternatives and explanation; tests keep separate editable answer keys validated against question identity and option range; invalid keys and duplicate questions fail loudly.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Practice review is untimed and session-local, labels omitted responses Unanswered rather than Incorrect, marks selected wrong alternatives Incorrect, reports Correct with exact selected and correct option text, explanations and section totals, supports Clear responses, writes no file and leaves saved tests unchanged until explicit Save.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Practice test editing keeps stable question identities, sections, alternatives, explanations and separate keys through add/edit/delete; task-local storage uses practice-tests-v1 with backup and stale-snapshot checks; JSON round trips preserve all fields and reject invalid tests or keys.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Workspace settings: Ctrl+Shift+P toggles the preview with explicit help and live show/hide feedback without altering the draft.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Workspace settings: Import, Export, Copy palette JSON, Revert colors and Reset colors show accessible names, help, stateful disabled reasons and action feedback for invalid or unchanged palette states.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Workspace settings: all six Restore saved section actions report why they are unavailable and confirm when already matching or restored.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Workspace settings: visual comfort mode, strength and tint controls provide names, help, disabled reasons and a polite live region for tint validity and effective strength/high-contrast suspension.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Workspace settings: clock and system-status controls provide state-aware help, disabled retained-choice explanations and a named live clock draft summary.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Workspace settings: compact presentation controls explain current-mode versus startup-default save scope through names, help, tooltips and feedback.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task configuration: live draft size/change summary reports matches or differs from loaded CSV with help and tooltip.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task configuration: Wrap long lines is view-only, supports Alt+Z, explains unchanged-draft behavior and never changes saved text.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task configuration: Copy validation provides stateful disabled reasons and copied-result feedback after validation or save check.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task configuration: validation status distinguishes nothing saved yet from validated/saving and not-saved failures.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task configuration: Ctrl+Shift+C copies, Ctrl+Shift+R performs confirmed restore, and footer actions include help, tooltips and Escape cancel help.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Cabinet workshop: card and lock slots provide accessible help and tooltips, with stateful lock help when a slot is Empty.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Cabinet workshop: preview surface and per-slot dynamic accessible names describe Empty and card/lock state.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Cabinet workshop: Undo, Reset and Clear provide stateful disabled reasons and feedback; Copy/Open/Save/Use board/Close provide help, subject-aware copy feedback and saved filename feedback without changing puzzle rules.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Cabinet workshop: Ctrl+Z undoes with explicit no-edits feedback instead of failing silently.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Cabinet workshop: Ctrl+Home and Ctrl+End move focus to the first and last slot with status announcements and description help.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Cabinet workshop: a polite live board summary reports filled and locked counts and difference from the start layout.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Cloze, vocabulary and practice dialogs expose accessible labels, help text, keyboard focus order, live status regions, Enter-to-check where documented, Escape cancellation, readable list/detail labels and long-text wrapping for high-contrast and screen-reader review.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "All three study tools open from Focus planning dashboard actions, Tools & actions under Planning and progress, and command search; they require no new persistent data outside the three task-local stores and add no exit, break, recovery or progress gates.",
           "result": "pending",
           "evidence": []
         }

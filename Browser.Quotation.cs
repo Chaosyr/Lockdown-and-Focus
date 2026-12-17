@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -6,8 +7,14 @@ namespace Lockdown_and_Focus;
 
 public partial class Browser
 {
-    /// <summary>Reads only an explicitly selected range from the current top-level page.</summary>
-    private async void QuoteSelection_Click(object sender, RoutedEventArgs e)
+    /// <summary>Reads an explicit visible page selection for the quotation action.</summary>
+    private async void QuoteSelection_Click(object sender, RoutedEventArgs e) =>
+        await CapturePageSelectionAsync((selection, title, address, current) =>
+            owner.ReviewQuotation(selection, title, address, current));
+
+    /// <summary>Reads only an explicitly selected range from the current top-level page and hands it to an explicit action.</summary>
+    /// <param name="capture">Handler receiving exact selected text, page title, verified address and navigation guard.</param>
+    private async Task CapturePageSelectionAsync(Action<string, string, string, Func<bool>> capture)
     {
         if (!CanReadPageSpeech() || Browse.CoreWebView2 is not { } core) return;
         string address = core.Source;
@@ -68,7 +75,7 @@ public partial class Browser
                 BrowserFeedback.Text = "Select visible article text outside forms, editors and frames.";
                 return;
             }
-            owner.ReviewQuotation(selection, core.DocumentTitle, address, Current);
+            capture(selection, core.DocumentTitle, address, Current);
         }
         catch (Exception error) { if (!disposed) BrowserFeedback.Text = "Quotation unavailable. " + error.Message; }
     }

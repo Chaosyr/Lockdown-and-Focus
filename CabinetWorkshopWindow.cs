@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace Lockdown_and_Focus;
@@ -15,7 +16,9 @@ internal sealed class CabinetWorkshopWindow : Window
     private readonly Stack<string> undo = new();
     private readonly ComboBox[,] cardBoxes = new ComboBox[InscryptionSliderBoard.Size, InscryptionSliderBoard.Size];
     private readonly CheckBox[,] lockBoxes = new CheckBox[InscryptionSliderBoard.Size, InscryptionSliderBoard.Size];
+    private readonly Border[,] previewTiles = new Border[InscryptionSliderBoard.Size, InscryptionSliderBoard.Size];
     private readonly TextBlock[,] previewCells = new TextBlock[InscryptionSliderBoard.Size, InscryptionSliderBoard.Size];
+    private readonly TextBlock boardSummary = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
     private readonly TextBox explanation = new()
     {
         IsReadOnly = true,
@@ -55,7 +58,7 @@ internal sealed class CabinetWorkshopWindow : Window
         var body = new StackPanel();
         body.Children.Add(new TextBlock
         {
-            Text = "Edit one slot at a time. The preview, validation and combat explanation use the same local vanilla subset as the cabinet. No mods, assemblies, wagering or compulsory play are involved.",
+            Text = "Edit one slot at a time. The preview, validation and combat explanation use the same local vanilla subset as the cabinet. No mods, assemblies, wagering or compulsory play are involved. Ctrl+Home moves focus to the first slot; Ctrl+End moves to the last slot; Ctrl+Z undoes the last edit.",
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 6)
         });
@@ -119,7 +122,11 @@ internal sealed class CabinetWorkshopWindow : Window
                 var lockBox = new CheckBox { Content = "Locked", FontSize = 11 };
                 lockBoxes[row, col] = lockBox;
                 System.Windows.Automation.AutomationProperties.SetName(cardBox, $"Row {row + 1}, lane {col + 1} card");
+                System.Windows.Automation.AutomationProperties.SetHelpText(cardBox, $"Choose a local vanilla card or Empty for row {row + 1}, lane {col + 1}. Changes stay in this workshop until Use this board or saving a .pdef file.");
+                cardBox.ToolTip = $"Row {row + 1}, lane {col + 1}: choose Empty or a supported vanilla card. Changes are local to this workshop.";
                 System.Windows.Automation.AutomationProperties.SetName(lockBox, $"Row {row + 1}, lane {col + 1} locked");
+                System.Windows.Automation.AutomationProperties.SetHelpText(lockBox, $"Lock the card in row {row + 1}, lane {col + 1} against movement. Disabled when the slot is Empty.");
+                lockBox.ToolTip = $"Lock the card in row {row + 1}, lane {col + 1} against movement.";
                 cardBox.SelectionChanged += (_, _) => ApplyCellEdit(r, lane);
                 lockBox.Checked += (_, _) => ApplyCellEdit(r, lane);
                 lockBox.Unchecked += (_, _) => ApplyCellEdit(r, lane);
@@ -137,6 +144,8 @@ internal sealed class CabinetWorkshopWindow : Window
         var previewSurface = new Border { BorderThickness = new Thickness(2), CornerRadius = new CornerRadius(3), Padding = new Thickness(5), Margin = new Thickness(0, 0, 0, 6) };
         previewSurface.SetResourceReference(Border.BackgroundProperty, "WorkspaceHeaderBrush");
         previewSurface.SetResourceReference(Border.BorderBrushProperty, "WorkspaceSeparatorBrush");
+        System.Windows.Automation.AutomationProperties.SetName(previewSurface, "Workshop board preview");
+        System.Windows.Automation.AutomationProperties.SetHelpText(previewSurface, "Read-only four-by-four preview of filled lanes, cards, stats and locks. Edit with the row and lane controls above.");
         var preview = new Grid();
         for (int col = 0; col < InscryptionSliderBoard.Size; col++)
             preview.ColumnDefinitions.Add(new ColumnDefinition());
@@ -165,7 +174,10 @@ internal sealed class CabinetWorkshopWindow : Window
                     FontSize = 10
                 };
                 tile.Child = label;
+                previewTiles[row, col] = tile;
                 previewCells[row, col] = label;
+                System.Windows.Automation.AutomationProperties.SetName(tile, $"Row {row + 1}, lane {col + 1} preview");
+                System.Windows.Automation.AutomationProperties.SetHelpText(tile, "Read-only board preview slot. Use the row and lane controls above to edit it.");
                 Grid.SetRow(tile, row);
                 Grid.SetColumn(tile, col);
                 preview.Children.Add(tile);
@@ -173,11 +185,17 @@ internal sealed class CabinetWorkshopWindow : Window
         }
         previewSurface.Child = preview;
         body.Children.Add(previewSurface);
+        System.Windows.Automation.AutomationProperties.SetName(boardSummary, "Workshop board summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(boardSummary, "Reports filled and locked slot counts and whether the board differs from the starting layout without saving.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(boardSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
+        body.Children.Add(boardSummary);
 
         body.Children.Add(new TextBlock { Text = "Combat explanation", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 2) });
         System.Windows.Automation.AutomationProperties.SetName(explanation, "Workshop combat explanation");
         explanation.SetResourceReference(TextBox.ForegroundProperty, "WorkspaceTextBrush");
         body.Children.Add(explanation);
+        System.Windows.Automation.AutomationProperties.SetName(status, "Workshop action status");
+        System.Windows.Automation.AutomationProperties.SetHelpText(status, "Reports workshop edits, undo, validation and local file feedback. No workshop action changes the puzzle until Use this board.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
         body.Children.Add(status);
         body.Children.Add(new TextBlock
@@ -192,17 +210,46 @@ internal sealed class CabinetWorkshopWindow : Window
         undoButton = WorkspacePicker.Action(footer, "Undo edit", "Undo", Undo);
         resetButton = WorkspacePicker.Action(footer, "Reset to start", "Refresh", Reset);
         clearButton = WorkspacePicker.Action(footer, "Clear board", "Delete", Clear);
-        WorkspacePicker.Action(footer, "Copy layout", "Copy", () => WorkspacePicker.CopyText(board.Export(), message => status.Text = message));
-        WorkspacePicker.Action(footer, "Open .pdef…", "Open", OpenFile);
-        WorkspacePicker.Action(footer, "Save .pdef…", "Save", SaveFile);
+        System.Windows.Automation.AutomationProperties.SetHelpText(undoButton, "Removes the last workshop edit from the current board without changing the starting layout. Shortcut: Ctrl+Z. Disabled when there is no edit to undo.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(resetButton, "Restores the starting layout in this workshop only. Disabled when the board already matches the start.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(clearButton, "Removes every card from this workshop board. Disabled when the board is already empty.");
+        var copyLayout = WorkspacePicker.Action(footer, "Copy layout", "Copy", () => WorkspacePicker.CopyText(board.Export(), message => status.Text = message, "Cabinet layout"));
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyLayout, "Copies the current workshop layout as local text without saving a file or changing the puzzle.");
+        var openPdef = WorkspacePicker.Action(footer, "Open .pdef…", "Open", OpenFile);
+        System.Windows.Automation.AutomationProperties.SetHelpText(openPdef, "Opens a local supported .pdef file only after validation. Unsupported or malformed files leave the current board unchanged.");
+        var savePdef = WorkspacePicker.Action(footer, "Save .pdef…", "Save", SaveFile);
+        System.Windows.Automation.AutomationProperties.SetHelpText(savePdef, "Saves the current workshop board to a local .pdef file. Does not apply it to the puzzle.");
         if (useBoard is not null)
-            WorkspacePicker.Action(footer, "Use this board", "Check", ApplyToPuzzle);
+        {
+            var useBoardButton = WorkspacePicker.Action(footer, "Use this board", "Check", ApplyToPuzzle);
+            System.Windows.Automation.AutomationProperties.SetHelpText(useBoardButton, "Applies the current board to the calling puzzle view and closes the workshop. Cancelling or closing leaves the puzzle unchanged.");
+        }
         WorkspacePicker.Action(footer, "Close", "Close", Close).IsCancel = true;
 
         var layout = WorkspaceDialog.Form(
             WorkspaceDialog.Heading("Cabinet puzzle workshop", "Edit", "Optional local four-by-four slider editor; no game installation is required."),
             body, footer);
         Content = layout;
+        PreviewKeyDown += (_, args) =>
+        {
+            if (Keyboard.Modifiers == ModifierKeys.Control && args.Key == Key.Z)
+            {
+                Undo();
+                args.Handled = true;
+            }
+            else if (Keyboard.Modifiers == ModifierKeys.Control && args.Key == Key.Home)
+            {
+                cardBoxes[0, 0].Focus();
+                status.Text = "Focused row 1, lane 1 card selector.";
+                args.Handled = true;
+            }
+            else if (Keyboard.Modifiers == ModifierKeys.Control && args.Key == Key.End)
+            {
+                cardBoxes[InscryptionSliderBoard.Size - 1, InscryptionSliderBoard.Size - 1].Focus();
+                status.Text = $"Focused row {InscryptionSliderBoard.Size}, lane {InscryptionSliderBoard.Size} card selector.";
+                args.Handled = true;
+            }
+        };
         RefreshAll("Workshop ready.");
     }
 
@@ -240,7 +287,10 @@ internal sealed class CabinetWorkshopWindow : Window
     private void Undo()
     {
         if (!undo.TryPop(out string? previous))
+        {
+            status.Text = "No workshop edits to undo. The board is unchanged.";
             return;
+        }
         board = InscryptionSliderBoard.Parse(previous);
         RefreshAll("Undid the last workshop edit.");
     }
@@ -297,7 +347,7 @@ internal sealed class CabinetWorkshopWindow : Window
         try
         {
             File.WriteAllText(picker.FileName, board.Export());
-            status.Text = "Layout saved locally.";
+            status.Text = $"Layout saved locally to {Path.GetFileName(picker.FileName)}. Use this board or Open to reuse it.";
         }
         catch (Exception ex)
         {
@@ -334,6 +384,10 @@ internal sealed class CabinetWorkshopWindow : Window
                     cardBoxes[row, col].SelectedItem = tile?.Id ?? EmptyLabel;
                     lockBoxes[row, col].IsChecked = tile?.Locked == true;
                     lockBoxes[row, col].IsEnabled = tile is not null;
+                    string lockHelp = tile is null ? "Disabled because this slot is Empty. Choose a card before locking it." :
+                        $"Lock the card in row {row + 1}, lane {col + 1} against movement.";
+                    lockBoxes[row, col].ToolTip = lockHelp;
+                    System.Windows.Automation.AutomationProperties.SetHelpText(lockBoxes[row, col], lockHelp);
                 }
             }
         }
@@ -355,13 +409,17 @@ internal sealed class CabinetWorkshopWindow : Window
                     previewCells[row, col].Text = "Empty";
                     previewCells[row, col].Opacity = .55;
                     previewCells[row, col].ToolTip = "Empty slot";
+                    System.Windows.Automation.AutomationProperties.SetName(previewTiles[row, col], $"Row {row + 1}, lane {col + 1} preview: Empty");
                     continue;
                 }
                 var card = InscryptionSliderBoard.Cards[tile.Id];
                 string abilities = card.Ability.Length == 0 ? "no printed sigils" : card.Ability;
-                previewCells[row, col].Text = $"{SliderPresentation.CardName(tile.Id)}\n{card.PowerLabel}/{card.Health}" + (tile.Locked ? "\nLocked" : "");
+                string cardName = SliderPresentation.CardName(tile.Id);
+                previewCells[row, col].Text = $"{cardName}\n{card.PowerLabel}/{card.Health}" + (tile.Locked ? "\nLocked" : "");
                 previewCells[row, col].Opacity = 1;
-                previewCells[row, col].ToolTip = $"{SliderPresentation.CardName(tile.Id)}: {card.PowerLabel}/{card.Health}; {abilities}";
+                previewCells[row, col].ToolTip = $"{cardName}: {card.PowerLabel}/{card.Health}; {abilities}";
+                System.Windows.Automation.AutomationProperties.SetName(previewTiles[row, col],
+                    $"Row {row + 1}, lane {col + 1} preview: {cardName}, {card.PowerLabel}/{card.Health}" + (tile.Locked ? ", locked" : ""));
             }
         }
     }
@@ -371,9 +429,26 @@ internal sealed class CabinetWorkshopWindow : Window
         RefreshEditors();
         RefreshPreview();
         explanation.Text = SliderReplay.Format(SliderReplay.Build(board));
-        undoButton.IsEnabled = undo.Count > 0;
-        resetButton.IsEnabled = board.Export() != original.Export();
-        clearButton.IsEnabled = board.Export() != SliderWorkshop.Empty().Export();
+        int filled = 0, locked = 0;
+        for (int row = 0; row < InscryptionSliderBoard.Size; row++)
+        {
+            for (int col = 0; col < InscryptionSliderBoard.Size; col++)
+            {
+                var tile = board.At(row, col);
+                if (tile is null)
+                    continue;
+                filled++;
+                if (tile.Locked)
+                    locked++;
+            }
+        }
+        bool matchesStart = board.Export() == original.Export();
+        boardSummary.Text = $"Board: {filled} of {InscryptionSliderBoard.Size * InscryptionSliderBoard.Size} slots filled · {locked} locked · " +
+            (matchesStart ? "matches the starting layout." : "differs from the starting layout.");
+        boardSummary.ToolTip = boardSummary.Text;
+        WorkspacePicker.SetActionState(undoButton, undo.Count > 0, "Undo the last workshop edit (Ctrl+Z).", "No workshop edits to undo.");
+        WorkspacePicker.SetActionState(resetButton, !matchesStart, "Reset the board to the starting layout.", "The board already matches the starting layout.");
+        WorkspacePicker.SetActionState(clearButton, filled > 0, "Clear every slot on the board.", "The board is already empty.");
         status.Text = message;
     }
 }
