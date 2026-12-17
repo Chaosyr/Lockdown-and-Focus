@@ -79,6 +79,8 @@ public partial class MainWindow
         Add("Copy notebook Markdown", "Notes", "Copy exact active page source", CopyActiveNotebookMarkdown);
         Add("Duplicate notebook page", "Notes", "Create a separate copy of the active page", DuplicateNotebookPage);
         Add("Notebook find and replace", "Notes", "Search and replace text in the notebook", ShowNotebookReplace, aliases: "edit text replace");
+        Add("Notebook document structure", "Notes", "Inspect headings, lists, tables, footnotes and fenced blocks; fold preview", ShowNotebookStructure, aliases: "outline fold tree structure");
+        Add("Notebook outline editor", "Notes", "Preview and move heading sections as one undoable edit", ShowNotebookOutlineMove, aliases: "reorder move section headings links");
         Add("Notebook bookmarks", "Notes", "Navigate saved notebook positions", ShowNotebookBookmarks);
         Add("Notebook revision history", "Notes", "Review saved page revisions", ShowNotebookRevisions, aliases: "restore recovery versions");
         if (MainContentFrame.Content is Browser currentBrowser)

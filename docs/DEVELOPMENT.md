@@ -2,7 +2,55 @@
 
 [README](../README.md) · [User guide](USER_GUIDE.md) · [Architecture](../APPLICATION_PRESENTATION.md) · [Testing](../TESTING.md) · [Project instructions](../AGENTS.md)
 
-## Cabinet presentation, workshop, replay and tax pass · proposals 055, 057 and 060
+## Notebook structure, folding and outline editing pass · proposals 009, 061 and 062
+
+This source-only pass follows `dedf980` on `review/native-titlebar-compatibility`. It implements P2 proposal 009 (Markdown folding), P2 proposal 061 (Structured outline editing) and P2 proposal 062 (Document structure inspector), all now awaiting Windows validation, plus independent feature UX-NOTEBOOK-003 for notebook structure helpers and the 18 related history, palette-gallery and picker UX improvements. It also pays the required balanced puzzle, theme and independent UX taxes (18 UX improvements). No .NET SDK, Windows/WPF runtime, restore, build, test execution, packaging, CI, PR or automation was available under this source-only mandate.
+
+### Parser-derived structure inspector · proposal 062
+
+`NotebookStructure.cs` parses exact original source through `MarkdownParser.ParseExact` and flattens `NotebookStructure.Node` entries for headings, lists, tables, footnotes and fenced blocks with exact original line spans, nesting depth, parent/child relationships and content labels. Parsing uses Markdig's original-source parser and reports only parser-derived spans; it invents no structure and never rewrites text. `MainWindow.NotebookStructure.cs` builds the `NotebookStructurePanel` tree, selects the exact source span on node selection when the captured source snapshot is current, and declines stale snapshots instead of jumping to moved offsets. The panel is optional, session-only, cleared on workspace reset, and adds no task-keyed file, checkpoint property or persisted field. `NotebookMarkdownParser.cs` adds exact-source and heading-label helpers. `MainWindow.xaml`, `MainWindow.xaml.cs`, `MainWindow.NotebookWorkspace.cs`, `MainWindow.WriterTools.cs` and `MainWindow.CommandCenter.cs` wire the toolbar, page-options, shortcut and command-center routes.
+
+### Presentation-only folding · proposal 009
+
+`NotebookStructure.FoldRegions` derives foldable heading-body and fenced-block regions; `FoldPreview` replaces hidden lines with read-only placeholders showing hidden-line counts and automatically reveals lines that match the active search query. `MainWindow.NotebookStructure.cs` keeps fold state per task page for the session, drives the read-only `NotebookFoldView` and `NotebookSecondFoldView` overlays, and provides Fold view, Fold selected, Unfold all and Escape close. Source text is never edited: caret, selection, undo history and search remain authoritative, switching to formatted mode hides the overlay without discarding folds, and task/page switches retain each page's own folds. No fold state is persisted.
+
+### Structured outline editing · proposal 061
+
+`NotebookOutlineMove.Sections` identifies heading sections; `Plan` swaps sibling sections only and preserves exact source spans and CRLF/LF line endings; `AffectedLinks` reports internal heading-anchor links inside moved sections and links elsewhere that point at moved slugs; `Slug` handles heading anchor normalization. `MainWindow.NotebookStructure.cs` provides `ShowNotebookOutlineMove`, which lists sections, supports Move up/Move down buttons and Alt+Up/Alt+Down preview, displays the resulting Markdown and affected links, and applies the replacement through `SelectAll`/`SelectedText` as one undoable source edit after rechecking the captured task, page, editor and source snapshot. Nested or ambiguous siblings, non-sibling moves and stale snapshots are declined without editing. `NotebookMarkdownParser.cs` supplies exact source parsing and heading labels; tests cover moves, line endings, affected links, ambiguity and slug handling.
+
+### Independent UX tax ledger · history, palette gallery and pickers
+
+All 18 entries are independent improvements in existing source, preserve exact records and task isolation, and add no stored data:
+
+1. History: selected-session detail summary with live-region announcement.
+2. History: actionable empty state with **Show all sessions** reset.
+3. History: Alt+Up/Alt+Down selects the previous/next visible record.
+4. History: row action **Copy matching sessions as CSV** copies all filtered rows with RFC 4180 quoting and preserved embedded line breaks.
+5. History: unit scope actions and right-click/Shift+F10/Menu-key scope reset.
+6. History: **Hide current session** filter excludes the in-progress recording.
+7. Palette gallery: **Closest brightness** draft-relative sort.
+8. Palette gallery: arrow-key card focus movement with wrap-around.
+9. Palette gallery: **Fallback fonts only** filter.
+10. Palette gallery: **Previous preview** history list.
+11. Palette gallery: compare role, size, sample text and **Changed roles only** persist across re-renders.
+12. Palette gallery: Alt+D toggles detailed/compact cards.
+13. Palette gallery: light controls keep correct text/background polarity.
+14. Palette gallery: summary exposes minimum text contrast.
+15. Workspace picker: accessible list-item names combine label and detail.
+16. Workspace picker: Shift+F10, Menu key and row right-click open row actions.
+17. Workspace picker: explicit copy feedback for empty or refused clipboard writes.
+18. Workspace picker: search/results accessibility names and help text.
+
+### Puzzle and theme tax accounting
+
+- Puzzle: 9 new families IDs 403–411 in category-balanced order: Numerical — Reversed-digit difference; Wordplay — Word insertion transform; Ciphers — Phone keypad code; Deduction & comprehension — Stack instruction trace; Patterns & spatial — Grid rectangle count; Vocabulary — Literary device term; Card puzzles — High-card point tally; Word deduction — Hangman miss tally; Minigames — Tower of Hanoi disk position. Stable IDs 403 → 412, selectable families 387 → 396, groups 43 → 44 each. All 26 curated banks grow 72 → 74 pairs; five-letter words 93 → 95; visual symbols 76 → 78; contextual and instrument banks 82 → 84; broad word definitions 176 → 178; classification grows to 4,496 literals across 62 categories (58 at 74; two 50 and two 52 finite domains unchanged); practice cards remain 58; declarations 114 → 116; certainty branches 24/26 → 26/28. Other expandable pools grow by two under existing rules, with fixed domains retained. Pre-existing duplicate literals in touched pools were corrected with one copy kept: `CALIPER`, an `ANCHOR`/`LANTERN` duplicate pair, a `Mira`/`Nell` duplicate pair and a duplicate `compass`; no answer semantics were removed.
+- Theme: 2 new complete eight-appearance families Linden bindery and Harbor lantern (16 authored palettes) and 12 historical families individually remediated with 7 companions each (84): Verdigris after hours, Mulberry archive vault, Saffron midnight ledger, Abyssal blueprint studio, Pistachio vellum dawn, Dusty petal dawn, Blue fog notebook dawn, Rainy graphite dusk, Burnished walnut dusk, Heather evening desk, Opaline sketchbook and Mint theorem paper. Authored palettes 2,088 → 2,104; named families 1,335 → 1,337; total appearances 10,680 → 10,696; each permanent phase 2,670 → 2,674; each fixed subdivision 1,335 → 1,337; reviewed companions 2,404 → 2,488; legacy companions 6,188 → 6,104. All 600 required foreground/surface comparisons pass 4.5:1 with minimum 4.652932:1; the complete catalogue minimum remains 4.502808:1; 100 new or changed palettes match their luminance/polarity subdivision; seed identities, order, fonts, aliases and Researcher mapping are unchanged.
+
+### Documentation review and source-only validation
+
+Updated in place: README feature rows and counts; TESTING current pass and manual qualification checklist; USER_GUIDE notebook structure/folding/outline instructions, theme and puzzle counts and latest family lists; FEATURE_ROADMAP_STATUS table and pending counts; ROADMAP_ACCEPTANCE items 009, 061 and 062 plus independent feature UX-NOTEBOOK-003; POPUP_AUDIT route for the new dialog. Source-only checks validated ledger invariants and counts, puzzle/theme counts, UTF-8 and conflict markers, delimiter balance, documentation totals and `git diff --check`. Compilation, tests and Windows/WPF interaction remain pending with the owner.
+
+## Cabinet presentation, workshop, replay and tax pass · proposals 055, 057 and 060 (previous pass)
 
 This source-only pass follows `17f5000` on `review/native-titlebar-compatibility`. It implements the source side of P3 proposal 055 (Cabinet puzzle workshop), P2 proposal 057 (Puzzle replay and explanation) and P2 proposal 060 (Puzzle presentation customization), all now awaiting Windows validation, and adds independent feature UX-CABINET-002 for the Act 2-inspired cabinet redesign. It also includes the required balanced puzzle, theme and independent UX taxes. The owner-reported compiler errors in FocusExitPrompts.cs at lines 5515–5516 were fixed in the same pass by changing the case 379 label array initializer to `new[]` before `OrderBy`. No .NET SDK, Windows/WPF runtime, restore, build, test execution, packaging, CI or automation was available under this source-only mandate.
 
@@ -53,7 +101,7 @@ All 21 entries are independent improvements in `FocusHistoryWindow.cs`, `Workspa
 
 `Tests/Program.cs` updates puzzle and theme counts, adds diversity contract coverage for IDs 394–402, and adds pure assertions for SliderPresentation, SliderReplay, SliderWorkshop and tile-edge click intent. Living sections were revised in README.md, TESTING.md, docs/USER_GUIDE.md, docs/DEVELOPMENT.md, docs/FEATURE_ROADMAP_STATUS.md and docs/ROADMAP_ACCEPTANCE.json. Proposal counts are 26 awaiting Windows, 0 partial and 74 unassessed; independent feature UX-CABINET-002 was added, bringing independent features to 25. Source-only checks cover JSON parse and ledger invariants, only proposals 055/057/060 plus the new independent feature changed, changed-file inventory, no conflict markers, balanced C# delimiters, puzzle counts/balance, theme counts/contrast, helper wiring and stale living-doc count checks. Debug/Release builds, the C# regression project and Windows/WPF interaction remain owner-run work.
 
-## Document minimap, template picker and tax pass · proposal 001 (previous pass)
+## Document minimap, template picker and tax pass · proposal 001 (earlier pass)
 
 This source-only pass follows `f3ceb9e` on `review/native-titlebar-compatibility`. It implements the source side of P2 proposal 001 (now awaiting Windows validation), adds independent template-picker review controls, and records the ordinary puzzle, theme and UX taxes. No new task-keyed persistent data kind was introduced; the existing ten-kind rename migration and its tests remain unchanged. No .NET SDK, Windows/WPF runtime, restore, build, test execution, packaging, CI or automation was available under this source-only mandate.
 

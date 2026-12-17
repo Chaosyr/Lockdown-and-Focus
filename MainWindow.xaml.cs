@@ -1573,9 +1573,11 @@ public partial class MainWindow : Window
         if (writingMode) SetWritingMode(false);
         notebookDragTarget = null;
         NotebookResizeHint.Visibility = Visibility.Collapsed;
+        CollapseNotebookStructurePanel();
         NotebookOutlinePanel.Visibility = Visibility.Collapsed;
         NotebookOutlineList.ItemsSource = null;
         NotebookPanel.Visibility = Visibility.Collapsed;
+        ApplyNotebookFoldPresentation();
         NotebookSplitter.Visibility = Visibility.Collapsed;
         NotebookColumn.MinWidth = 0;
         NotebookColumn.Width = new GridLength(0);
@@ -1601,6 +1603,8 @@ public partial class MainWindow : Window
         RefreshFormattedEditors();
         RefreshNotebookSpelling();
         RefreshNotebookMinimap(true);
+        if (notebookFoldViewVisible) RefreshNotebookFoldView();
+        else ApplyNotebookFoldPresentation();
         UpdateNotebookStatus();
     }
 
@@ -1610,12 +1614,14 @@ public partial class MainWindow : Window
         if (synchronizingNotebook || closing || activeTask is null || NotebookPanel.Visibility != Visibility.Visible ||
             NotebookText.Text == CurrentNotebookPage().Text)
             return;
+        CollapseNotebookStructurePanel();
         NotebookOutlinePanel.Visibility = Visibility.Collapsed;
         NotebookOutlineList.ItemsSource = null;
         companion = NotebookWorkspace.SetText(companion, notebookPageId, NotebookText.Text);
         MarkNotebookEdited();
         QueueNotebookAnalysis();
         UpdateNotebookStatus();
+        if (notebookFoldViewVisible) RefreshNotebookFoldView();
     }
 
     /// <summary>Updates selected-text statistics without saving notes or recreating the preview.</summary>
@@ -1679,13 +1685,16 @@ public partial class MainWindow : Window
         if (NotebookSearchPanel.Visibility == Visibility.Visible)
         {
             NotebookSearchPanel.Visibility = Visibility.Collapsed;
+            if (notebookFoldViewVisible) RefreshNotebookFoldView();
             RestoreNotebookSelection();
             return;
         }
+        CollapseNotebookStructurePanel();
         NotebookOutlinePanel.Visibility = Visibility.Collapsed;
         NotebookSearchPanel.Visibility = Visibility.Visible;
         if (PrepareActiveSourceSelection() && ActiveNotebookSource.SelectedText.Length > 0 && !ActiveNotebookSource.SelectedText.Contains('\n'))
             NotebookSearchInput.Text = ActiveNotebookSource.SelectedText;
+        if (notebookFoldViewVisible) RefreshNotebookFoldView();
         NotebookSearchStatus.Text = "";
         NotebookSearchInput.Focus();
         NotebookSearchInput.SelectAll();
@@ -3768,6 +3777,7 @@ public partial class MainWindow : Window
         try
         {
             NotebookText.Clear();
+            ResetNotebookStructureState();
             NotebookOutlinePanel.Visibility = Visibility.Collapsed;
             NotebookOutlineList.ItemsSource = null;
             NotebookSearchInput.Clear();

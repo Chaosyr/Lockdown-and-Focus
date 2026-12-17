@@ -429,6 +429,8 @@
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Search" Content="Find…" Click="NotebookFind_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Find text in the editable Markdown source."/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" Content="Outline…" Click="NotebookOutline_Click"
                                     Padding="6,2" Margin="0,0,4,4" ToolTip="Search and jump to headings in source or formatted mode."/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" Content="Structure…" Click="NotebookStructure_Click"
+                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Inspect parser-derived headings, lists, tables, footnotes and fenced blocks; fold sections and move headings."/>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="Source:" VerticalAlignment="Center" Margin="4,0,4,4"/>
                             <Button local:WorkspaceIcons.Glyph="Minus" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookSmallerButton" Content="A−" Tag="smaller" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease notebook text size" AutomationProperties.Name="Decrease notebook text size"/>
@@ -442,6 +444,18 @@
                             <Button local:WorkspaceIcons.Glyph="Add" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookZoomInButton" Content="+" Tag="in" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase preview and formatted editor zoom." AutomationProperties.Name="Increase rendered notebook zoom"/>
                             </StackPanel>
                         </WrapPanel>
+                        <StackPanel x:Name="NotebookStructurePanel" Visibility="Collapsed" Margin="0,0,0,6">
+                            <TreeView x:Name="NotebookStructureTree" Height="168" SelectedItemChanged="NotebookStructureTree_SelectedItemChanged"
+                                      AutomationProperties.Name="Document structure" AutomationProperties.HelpText="Headings, lists, tables, footnotes and fenced blocks with exact parser-derived source spans. Select a row to locate its source without rewriting."/>
+                            <WrapPanel Margin="0,4,0,0">
+                                <Button local:WorkspaceIcons.Glyph="Forward" Content="Locate" Click="NotebookStructureLocate_Click" Padding="6,2" Margin="0,0,4,4" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Select the chosen element's exact source span."/>
+                                <Button local:WorkspaceIcons.Glyph="Edit" Content="Fold / unfold" Click="NotebookFoldSelected_Click" Padding="6,2" Margin="0,0,4,4" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Fold or unfold the selected heading body or fenced code block."/>
+                                <CheckBox x:Name="NotebookFoldViewToggle" Content="Fold view" Click="NotebookFoldView_Click" Margin="0,0,8,4" VerticalAlignment="Center" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Show a read-only presentation with hidden-line counts; source, caret, undo and search stay intact." AutomationProperties.Name="Show folded source view"/>
+                                <Button local:WorkspaceIcons.Glyph="Close" Content="Unfold all" Click="NotebookFoldClear_Click" Padding="6,2" Margin="0,0,4,4" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Clear fold choices for the active page."/>
+                                <Button local:WorkspaceIcons.Glyph="Edit" Content="Outline editor…" Click="NotebookStructureOutline_Click" Padding="6,2" Margin="0,0,4,4" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Move heading sections with a Markdown and affected-link preview as one undoable edit."/>
+                            </WrapPanel>
+                            <TextBlock x:Name="NotebookStructureStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                        </StackPanel>
                         <StackPanel x:Name="NotebookOutlinePanel" Visibility="Collapsed" Margin="0,0,0,6">
                             <TextBox x:Name="NotebookOutlineSearch" TextChanged="NotebookOutlineSearch_Changed" PreviewKeyDown="NotebookOutline_KeyDown"
                                      AutomationProperties.Name="Search notebook headings" ToolTip="Search heading text, H1–H6 or line number." Margin="0,0,0,4"/>
@@ -569,6 +583,10 @@
                         <RichTextBox x:Name="NotebookRichPrimary" CaretBrush="{DynamicResource WorkspaceTextBrush}" IsInactiveSelectionHighlightEnabled="True" SnapsToDevicePixels="True" Visibility="Collapsed" IsReadOnly="True" IsReadOnlyCaretVisible="True"
                                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                      AutomationProperties.Name="Formatted primary notebook editor" Padding="4"/>
+                        <TextBox x:Name="NotebookFoldView" Visibility="Collapsed" IsReadOnly="True" SnapsToDevicePixels="True" FontSize="14" AcceptsReturn="True" TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Top" Padding="8"
+                                 PreviewKeyDown="NotebookFoldView_KeyDown" AutomationProperties.Name="Folded primary notebook source preview"
+                                 ToolTip="Presentation-only fold view. Escape hides it; toggling Fold view off returns to editing the unchanged source."/>
                         <Border x:Name="NotebookMinimapPanel" Grid.Row="0" Grid.Column="1" Visibility="Collapsed" Margin="4,0,0,0" Padding="2" CornerRadius="3"
                                 Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}" BorderThickness="1">
                             <DockPanel LastChildFill="True">
@@ -599,6 +617,10 @@
                                 <RichTextBox x:Name="NotebookRichSecond" CaretBrush="{DynamicResource WorkspaceTextBrush}" IsInactiveSelectionHighlightEnabled="True" SnapsToDevicePixels="True" Visibility="Collapsed" IsReadOnly="True" IsReadOnlyCaretVisible="True"
                                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                              AutomationProperties.Name="Formatted second notebook editor" Padding="4"/>
+                                <TextBox x:Name="NotebookSecondFoldView" Visibility="Collapsed" IsReadOnly="True" SnapsToDevicePixels="True" FontSize="14" AcceptsReturn="True" TextWrapping="Wrap"
+                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Top" Padding="8"
+                                         PreviewKeyDown="NotebookFoldView_KeyDown" AutomationProperties.Name="Folded second notebook source preview"
+                                         ToolTip="Presentation-only fold view for the second page. Escape hides it without changing source or folds."/>
                             </Grid>
                         </DockPanel>
                     </Grid>

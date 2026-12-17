@@ -253,6 +253,7 @@ public partial class MainWindow
             (formatted || (next ? !NotebookSecondText.IsVisible : !NotebookText.IsVisible));
         if (changed && NotebookSearchPanel is not null)
         {
+            CollapseNotebookStructurePanel();
             NotebookSearchPanel.Visibility = NotebookOutlinePanel.Visibility = Visibility.Collapsed;
             NotebookOutlineList.ItemsSource = null;
         }
@@ -1114,6 +1115,8 @@ public partial class MainWindow
     {
         if (!closing && notebookMinimapVisible)
             RefreshNotebookMinimap(true);
+        if (!closing && notebookFoldViewVisible)
+            RefreshNotebookFoldView();
     }
 
     private void NotebookMinimap_MouseDown(object sender, MouseButtonEventArgs e)

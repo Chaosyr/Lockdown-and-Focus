@@ -36,6 +36,8 @@ public partial class MainWindow
             WorkspacePicker.MenuAction(pageMenu, "Link reading progress…", ShowReadingLink, available, "Tasks");
             WorkspacePicker.MenuAction(pageMenu, "Writing target…", ShowNotebookWritingTarget, available, "Focus");
             WorkspacePicker.MenuAction(pageMenu, "Copy active page Markdown", CopyActiveNotebookMarkdown, available, "Copy");
+            WorkspacePicker.MenuAction(pageMenu, "Document structure…", () => ShowNotebookStructure(), available, "List");
+            WorkspacePicker.MenuAction(pageMenu, "Outline editor…", ShowNotebookOutlineMove, available, "Edit");
             WorkspacePicker.MenuAction(pageMenu, "Duplicate active page…", DuplicateNotebookPage, available, "Add");
             WorkspacePicker.MenuAction(pageMenu, "Rename active page…", () => EditNotebookPageName(true), available && ActiveNotebookPageId != Guid.Empty, "Edit");
             pageMenu.Items.Add(new Separator());
@@ -103,6 +105,7 @@ public partial class MainWindow
         sessionTimeline.Clear();
         ClearWriterTools();
         ResetNotebookMinimap();
+        ResetNotebookStructureState();
         StopReminderSpeech();
         synchronizingNotebook = true;
         try { NotebookPageList.ItemsSource = null; }
@@ -132,6 +135,7 @@ public partial class MainWindow
         RememberWritingPlace();
         notebookPageId = page.Id;
         SetNotebookTarget(false, NotebookRichMode.IsChecked == true && NotebookPreviewMode.IsChecked != true);
+        CollapseNotebookStructurePanel();
         NotebookSearchPanel.Visibility = NotebookOutlinePanel.Visibility = Visibility.Collapsed;
         NotebookOutlineList.ItemsSource = null;
         SynchronizeNotebook();
@@ -151,6 +155,8 @@ public partial class MainWindow
             WorkspacePicker.MenuAction(group, title, () => { if (!closing && activeTask is not null && captured == focusSessionId) action(); }, enabled);
         Add("Find notebook pages…", ShowNotebookPageFinder);
         Add("Document review…", ShowDocumentReview);
+        Add("Document structure…", ShowNotebookStructure);
+        Add("Outline editor…", ShowNotebookOutlineMove);
         Group("Writing and navigation", "Edit");
         Add("Writing mode · centred", () => SetWritingMode(true, true));
         Add("Writing mode · wide", () => SetWritingMode(true));

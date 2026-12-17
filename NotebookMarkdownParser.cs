@@ -40,6 +40,12 @@ internal static class NotebookMarkdownParser
         return (Markdown.Parse(presentation, Pipeline), presentation);
     }
 
+    /// <summary>Parses original source without presentation expansion so structural spans match the editor exactly.</summary>
+    /// <param name="source">Original editable Markdown.</param>
+    /// <returns>Parsed document and unchanged original source.</returns>
+    internal static (MarkdownDocument Document, string Source) ParseExact(string source) =>
+        (Markdown.Parse(source, Pipeline), source);
+
     /// <summary>Expands top-level Discord persistent quotes outside fenced code.</summary>
     /// <param name="source">Original editable Markdown.</param>
     /// <returns>Presentation-only quote representation.</returns>
@@ -167,6 +173,12 @@ internal static class NotebookMarkdownParser
             .Select(heading => new OutlineHeading(heading.Line, heading.Level, HeadingText(heading, parsed.Source)))
             .ToArray();
     }
+
+    /// <summary>Extracts readable heading text for structure labels without exposing parser types.</summary>
+    /// <param name="heading">Parsed heading block.</param>
+    /// <param name="source">Exact source used for inline spans.</param>
+    /// <returns>Readable heading text.</returns>
+    internal static string HeadingLabel(HeadingBlock heading, string source) => HeadingText(heading, source);
 
     /// <summary>Extracts readable inline content instead of Markdig container type names.</summary>
     private static string HeadingText(HeadingBlock heading, string source)

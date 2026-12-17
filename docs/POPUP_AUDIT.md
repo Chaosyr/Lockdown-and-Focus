@@ -30,6 +30,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | MainWindow.Keybindings.cs | 15 | 137 | 141 | – | – | – |
 | MainWindow.LocalClock.cs | 80 | 211 | 70, 205, 217 | 11, 13 | – | – |
 | MainWindow.NotebookDictionary.cs | – | 81 | 216, 234, 248, 290, 291, 331 | – | 300, 319 | – |
+| MainWindow.NotebookStructure.cs | – | 248 | 329 | – | – | – |
 | MainWindow.NotebookEditing.cs | – | 826 | 837 | 58, 77, 146, 147, 148, 149, 150, 151, 154, 787 | – | – |
 | MainWindow.NotebookTemplates.cs | 27, 132 | 106, 178 | 84, 111, 182 | – | – | – |
 | MainWindow.NotebookWorkspace.cs | 192, 217, 299, 484, 545 | 201, 241 | 203, 243, 262, 336, 344, 361, 536, 633 | 25, 27, 131, 667 | 285 | – |

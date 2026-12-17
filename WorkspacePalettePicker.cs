@@ -68,6 +68,13 @@ internal sealed class WorkspacePalettePicker : StackPanel
     private readonly HashSet<string> favorites = new(StringComparer.Ordinal);
     private readonly CheckBox favoritesOnly = new() { Content = "Favorites only", Margin = new Thickness(0, 0, 8, 8) };
     private readonly Button favorite = new() { Content = "Favorite current theme", IsEnabled = false, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+    private readonly Button previousPreview = new() { Content = "Previous preview", IsEnabled = false, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+    private readonly CheckBox fallbackFontsOnly = new() { Content = "Fallback fonts only", Margin = new Thickness(0, 0, 0, 4) };
+    private readonly List<(string Name, WorkspacePreferences Colors)> previewBack = new();
+    private bool restoringPreview;
+    private int compareRoleIndex, compareSizeIndex = 1;
+    private bool compareDifferencesOnly;
+    private string? compareSample;
     private Button? clearAllFilters;
 
     /// <summary>Creates the gallery from the shared, validated palette catalogue.</summary>
@@ -102,7 +109,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
         Children.Add(appearance);
         var counts = WorkspacePreferences.Palettes.GroupBy(item => item.Colors.PalettePhase).ToDictionary(group => group.Key, group => group.Count());
         Children.Add(new TextBlock { Text = string.Join(" · ", counts.OrderBy(item => item.Key, StringComparer.Ordinal).Select(item => $"{item.Key}: {item.Value}")), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
-        order.ItemsSource = new[] { "Catalogue order", "Name A–Z", "Darkest first", "Lightest first", "Highest contrast first", "Newest first", "Favorites first", "Heading font A–Z" };
+        order.ItemsSource = new[] { "Catalogue order", "Name A–Z", "Darkest first", "Lightest first", "Highest contrast first", "Newest first", "Favorites first", "Heading font A–Z", "Brightness closest to draft" };
         order.SelectedIndex = 0;
         order.Margin = new Thickness(0, 0, 0, 8);
         order.ToolTip = "Choose how theme cards are ordered.";
@@ -113,12 +120,16 @@ internal sealed class WorkspacePalettePicker : StackPanel
         System.Windows.Automation.AutomationProperties.SetName(contrastFilter, "Minimum text contrast");
         installedOnly.ToolTip = "Show only themes whose interface, heading, source, prose and code fonts are installed locally.";
         installedOnly.Margin = new Thickness(0, 0, 0, 4);
+        fallbackFontsOnly.ToolTip = "Show only themes that use at least one font not installed locally and therefore fall back.";
+        fallbackFontsOnly.Margin = new Thickness(0, 0, 0, 8);
+        System.Windows.Automation.AutomationProperties.SetHelpText(fallbackFontsOnly, "When checked, shows themes that need at least one local font fallback.");
         designDebtOnly.ToolTip = "Show only historical automatic companions that still need individual design.";
         designDebtOnly.Margin = new Thickness(0, 0, 0, 4);
         favoritesOnly.ToolTip = "Show only themes you marked as favorites on this device.";
         Children.Add(new Label { Content = "Minimum text contrast", Target = contrastFilter, Padding = new Thickness(0, 0, 0, 4) });
         Children.Add(contrastFilter);
         Children.Add(installedOnly);
+        Children.Add(fallbackFontsOnly);
         Children.Add(designDebtOnly);
         designDebtOnly.Checked += (_, _) => Filter();
         designDebtOnly.Unchecked += (_, _) => Filter();
@@ -134,6 +145,11 @@ internal sealed class WorkspacePalettePicker : StackPanel
         var filterActions = new WrapPanel();
         filterActions.Children.Add(clear);
         filterActions.Children.Add(clearSearch);
+        WorkspaceIcons.SetGlyph(previousPreview, "Back");
+        previousPreview.ToolTip = "No earlier theme preview in this picker yet.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(previousPreview, "Returns to the theme previewed before the current draft without saving.");
+        previousPreview.Click += (_, _) => PreviewPrevious();
+        filterActions.Children.Add(previousPreview);
         WorkspaceIcons.SetGlyph(locate, "Search");
         locate.Click += (_, _) => LocateCurrent();
         filterActions.Children.Add(locate);
@@ -157,6 +173,8 @@ internal sealed class WorkspacePalettePicker : StackPanel
         System.Windows.Automation.AutomationProperties.SetHelpText(clearSearch, "Clears only the search text and returns focus to the search box.");
         Children.Add(filterActions);
         Children.Add(familySummary);
+        detailedCards.ToolTip = "Show extra workspace tabs, progress, checklist and Markdown samples on each card (Alt+D).";
+        System.Windows.Automation.AutomationProperties.SetHelpText(detailedCards, "Toggles detailed and compact theme cards. Press Alt+D from the gallery.");
         Children.Add(detailedCards);
         detailedCards.Checked += (_, _) => RenderPage();
         detailedCards.Unchecked += (_, _) => RenderPage();
@@ -211,9 +229,14 @@ internal sealed class WorkspacePalettePicker : StackPanel
         Children.Add(bottomPaging);
         gallery.PreviewKeyDown += (_, args) =>
         {
-            if (System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.Control) return;
-            if (args.Key == System.Windows.Input.Key.PageDown && nextPage.IsEnabled) page++;
-            else if (args.Key == System.Windows.Input.Key.PageUp && previousPage.IsEnabled) page--;
+            if (Keyboard.Modifiers == ModifierKeys.None && (args.Key is Key.Left or Key.Right or Key.Up or Key.Down))
+            {
+                args.Handled = MoveCardFocus(args.Key);
+                return;
+            }
+            if (Keyboard.Modifiers != ModifierKeys.Control) return;
+            if (args.Key == Key.PageDown && nextPage.IsEnabled) page++;
+            else if (args.Key == Key.PageUp && previousPage.IsEnabled) page--;
             else return;
             args.Handled = true;
             RenderPage();
@@ -256,6 +279,13 @@ internal sealed class WorkspacePalettePicker : StackPanel
                 search.SelectAll();
                 args.Handled = true;
             }
+            else if (args.Key == Key.D && Keyboard.Modifiers == ModifierKeys.Alt &&
+                Keyboard.FocusedElement is not TextBoxBase && Keyboard.FocusedElement is not ComboBox)
+            {
+                detailedCards.IsChecked = detailedCards.IsChecked != true;
+                feedback.Text = detailedCards.IsChecked == true ? "Detailed theme cards shown." : "Compact theme cards shown.";
+                args.Handled = true;
+            }
             else if (args.Key == Key.Home && Keyboard.Modifiers == ModifierKeys.Control && firstPage.IsEnabled &&
                 Keyboard.FocusedElement is not TextBoxBase && Keyboard.FocusedElement is not ComboBox)
             {
@@ -281,6 +311,8 @@ internal sealed class WorkspacePalettePicker : StackPanel
         contrastFilter.SelectionChanged += (_, _) => Filter();
         installedOnly.Checked += (_, _) => Filter();
         installedOnly.Unchecked += (_, _) => Filter();
+        fallbackFontsOnly.Checked += (_, _) => Filter();
+        fallbackFontsOnly.Unchecked += (_, _) => Filter();
         Filter();
     }
 
@@ -297,9 +329,15 @@ internal sealed class WorkspacePalettePicker : StackPanel
     /// <param name="value">Current draft preferences.</param>
     internal void Synchronize(WorkspacePreferences value)
     {
+        if (!restoringPreview && currentDraft is { } previous && previous != value)
+        {
+            previewBack.Add((currentName ?? "Custom colors", previous));
+            if (previewBack.Count > 12) previewBack.RemoveAt(0);
+        }
         currentDraft = value;
         string? name = value.PaletteName();
         currentName = name;
+        UpdatePreviewBackState();
         locate.IsEnabled = name is not null;
         showFamily.IsEnabled = name is not null;
         favorite.IsEnabled = name is not null;
@@ -309,9 +347,72 @@ internal sealed class WorkspacePalettePicker : StackPanel
             value.Typography != WorkspacePreferences.Palettes.Single(palette => palette.Name == name).Colors.Typography);
         current.Text = "Current draft: " + (name ?? "Custom colors") + " · " + value.PaletteSubphase +
             (value.UsesLightControls ? " · Light controls" : " · Dark controls") +
+            $" · {value.MinimumTextContrast:0.00}:1 min contrast" +
             (!value.UseThemeTypography ? " · Theme fonts off" : customFonts ? " · Custom typography" : "");
         UpdateMarkers();
         surprise.IsEnabled = filtered.Any(item => item.Name != currentName);
+    }
+
+    /// <summary>Updates the previous-preview control from this picker's session-only preview history.</summary>
+    private void UpdatePreviewBackState()
+    {
+        previousPreview.IsEnabled = previewBack.Count > 0;
+        previousPreview.ToolTip = previewBack.Count == 0
+            ? "No earlier theme preview in this picker yet."
+            : "Preview " + previewBack[^1].Name + " again without saving.";
+    }
+
+    /// <summary>Restores the draft previewed before the current theme without saving or changing filters.</summary>
+    private void PreviewPrevious()
+    {
+        if (previewBack.Count == 0)
+            return;
+        var target = previewBack[^1];
+        previewBack.RemoveAt(previewBack.Count - 1);
+        restoringPreview = true;
+        try
+        {
+            PaletteChosen?.Invoke(target.Colors);
+            feedback.Text = "Returned to previous preview: " + target.Name;
+        }
+        finally { restoringPreview = false; }
+        if (!Equals(currentDraft, target.Colors))
+        {
+            restoringPreview = true;
+            try { Synchronize(target.Colors); }
+            finally { restoringPreview = false; }
+        }
+        UpdatePreviewBackState();
+    }
+
+    /// <summary>Moves focus to the adjacent realized theme card using wrapped grid navigation.</summary>
+    /// <param name="key">Arrow key direction.</param>
+    /// <returns>True when focus moved to a card.</returns>
+    private bool MoveCardFocus(Key key)
+    {
+        if (cards.Count == 0)
+            return false;
+        int current = cards.FindIndex(item => item.Button.IsKeyboardFocusWithin);
+        if (current < 0)
+            return false;
+        double pitch = cards[0].Button.ActualWidth + cards[0].Button.Margin.Left + cards[0].Button.Margin.Right;
+        int columns = pitch > 0 ? Math.Max(1, (int)Math.Floor(gallery.ActualWidth / pitch)) : 1;
+        int step = key switch
+        {
+            Key.Left => -1,
+            Key.Right => 1,
+            Key.Up => -columns,
+            Key.Down => columns,
+            _ => 0
+        };
+        if (step == 0)
+            return false;
+        int target = Math.Clamp(current + step, 0, cards.Count - 1);
+        if (target == current)
+            return true;
+        cards[target].Button.BringIntoView();
+        cards[target].Button.Focus();
+        return true;
     }
 
     /// <summary>Refreshes only realized cards without changing the draft or page.</summary>
@@ -379,7 +480,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
     private bool HasActiveFilters() =>
         !string.IsNullOrWhiteSpace(search.Text) || categories.SelectedIndex > 0 || appearance.SelectedIndex > 0 ||
         favoritesOnly.IsChecked == true || order.SelectedIndex > 0 || contrastFilter.SelectedIndex > 0 ||
-        installedOnly.IsChecked == true || designDebtOnly.IsChecked == true || familyFilter is not null;
+        installedOnly.IsChecked == true || fallbackFontsOnly.IsChecked == true || designDebtOnly.IsChecked == true || familyFilter is not null;
 
     /// <summary>Clears all filters as one operation instead of rebuilding several pages in sequence.</summary>
     private void ResetFilters()
@@ -396,6 +497,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
             order.SelectedIndex = 0;
             contrastFilter.SelectedIndex = 0;
             installedOnly.IsChecked = false;
+            fallbackFontsOnly.IsChecked = false;
             designDebtOnly.IsChecked = false;
         }
         finally { updatingFilters = false; }
@@ -417,6 +519,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
             order.SelectedIndex = 1;
             contrastFilter.SelectedIndex = 0;
             installedOnly.IsChecked = false;
+            fallbackFontsOnly.IsChecked = false;
             designDebtOnly.IsChecked = false;
         }
         finally { updatingFilters = false; }
@@ -441,6 +544,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
             palette.Colors.MatchesAppearance(appearanceFilter) && contrastByName[palette.Name] >= minimum &&
             (favoritesOnly.IsChecked != true || favorites.Contains(palette.Name)) &&
             (installedOnly.IsChecked != true || AllFontsInstalled(palette.Colors.Typography)) &&
+            (fallbackFontsOnly.IsChecked != true || !AllFontsInstalled(palette.Colors.Typography)) &&
             (designDebtOnly.IsChecked != true || WorkspacePreferences.IsLegacyThemeCompanion(palette.Name)) &&
             (string.IsNullOrWhiteSpace(query) || FocusCompanion.ResourceSearchMatches(SearchTextByName[palette.Name], query)));
         var next = (order.SelectedIndex switch
@@ -452,6 +556,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
             5 => matches.Reverse(),
             6 => matches.OrderByDescending(palette => favorites.Contains(palette.Name)).ThenBy(palette => palette.Name, StringComparer.OrdinalIgnoreCase),
             7 => matches.OrderBy(palette => palette.Colors.Typography.Heading, StringComparer.OrdinalIgnoreCase).ThenBy(palette => palette.Name, StringComparer.OrdinalIgnoreCase),
+            8 => matches.OrderBy(palette => Math.Abs(palette.Colors.PaletteBrightness - (currentDraft?.PaletteBrightness ?? 0.5))).ThenBy(palette => palette.Name, StringComparer.OrdinalIgnoreCase),
             _ => matches
         }).ToArray();
         filterSummary.Text = next.Length == 0 ? "No matching phases." : string.Join(" · ", next.GroupBy(item => item.Colors.PaletteSubphase).OrderBy(group => group.Key, StringComparer.Ordinal).Select(group => $"{group.Key}: {group.Count()}"));
@@ -513,9 +618,9 @@ internal sealed class WorkspacePalettePicker : StackPanel
         var dialog = new Window { Title = "Compare themes", Width = 820, Height = 640, MinWidth = 320 };
         var body = new StackPanel();
         var options = new WrapPanel();
-        var role = new ComboBox { ItemsSource = new[] { "Prose", "Interface", "Heading", "Source", "Code" }, SelectedIndex = 0 };
-        var size = new ComboBox { ItemsSource = new[] { 14, 16, 20, 24, 32 }, SelectedIndex = 1 };
-        var differences = new CheckBox { Content = "Changed roles only", Margin = new Thickness(8, 4, 0, 0) };
+        var role = new ComboBox { ItemsSource = new[] { "Prose", "Interface", "Heading", "Source", "Code" }, SelectedIndex = Math.Clamp(compareRoleIndex, 0, 4) };
+        var size = new ComboBox { ItemsSource = new[] { 14, 16, 20, 24, 32 }, SelectedIndex = Math.Clamp(compareSizeIndex, 0, 4) };
+        var differences = new CheckBox { Content = "Changed roles only", IsChecked = compareDifferencesOnly, Margin = new Thickness(8, 4, 0, 0) };
         options.Children.Add(new Label { Content = "Font role", Target = role });
         options.Children.Add(role);
         options.Children.Add(new Label { Content = "Sample size", Target = size });
@@ -523,7 +628,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
         options.Children.Add(differences);
         body.Children.Add(options);
         const string example = "Chapter 3 · Il1 O0  —  “Where next?”";
-        var sample = new TextBox { Text = example, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true,
+        var sample = new TextBox { Text = compareSample ?? example, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true,
             MaxLines = 4, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         body.Children.Add(new Label { Content = "Local sample text", Target = sample });
         body.Children.Add(sample);
@@ -578,16 +683,27 @@ internal sealed class WorkspacePalettePicker : StackPanel
         body.Children.Add(tools);
         WorkspacePicker.Action(tools, "Swap sides", "Refresh", () => { (reference, other) = (other, reference); Render(); });
         WorkspacePicker.Action(tools, "Copy comparison", "Copy", () => WorkspacePicker.CopyText(report.Text, value => message.Text = value));
-        WorkspacePicker.Action(tools, "Reset sample", "Refresh", () => { role.SelectedIndex = 0; size.SelectedIndex = 1; sample.Text = example; });
+        WorkspacePicker.Action(tools, "Reset sample", "Refresh", () =>
+        {
+            compareRoleIndex = 0;
+            compareSizeIndex = 1;
+            compareDifferencesOnly = false;
+            compareSample = example;
+            role.SelectedIndex = 0;
+            size.SelectedIndex = 1;
+            differences.IsChecked = false;
+            sample.Text = example;
+            Render();
+        });
         var actions = WorkspaceDialog.Actions();
         WorkspacePreferences? chosen = null;
         WorkspacePicker.Action(actions, "Preview first", "Appearance", () => { chosen = reference.Colors; dialog.DialogResult = true; });
         WorkspacePicker.Action(actions, "Preview second", "Appearance", () => { chosen = other.Colors; dialog.DialogResult = true; });
         WorkspacePicker.Action(actions, "Close", "Close", () => dialog.DialogResult = false).IsCancel = true;
-        sample.TextChanged += (_, _) => Render();
-        role.SelectionChanged += (_, _) => Render();
-        size.SelectionChanged += (_, _) => Render();
-        differences.Click += (_, _) => Render();
+        sample.TextChanged += (_, _) => { compareSample = sample.Text; Render(); };
+        role.SelectionChanged += (_, _) => { compareRoleIndex = Math.Max(0, role.SelectedIndex); Render(); };
+        size.SelectionChanged += (_, _) => { compareSizeIndex = Math.Max(0, size.SelectedIndex); Render(); };
+        differences.Click += (_, _) => { compareDifferencesOnly = differences.IsChecked == true; Render(); };
         body.SizeChanged += (_, args) => { if (args.WidthChanged) Render(); };
         dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading("Compare themes", "Appearance",
             "Samples use requested theme fonts. High contrast keeps system colors. Preview changes only the draft."), body, actions);
@@ -634,7 +750,8 @@ internal sealed class WorkspacePalettePicker : StackPanel
                 WorkspacePicker.MenuAction(menu, "Copy palette colors", () =>
                     WorkspacePicker.CopyText($"Background: {palette.Colors.Background}\\nToolbar: {palette.Colors.Toolbar}\\nSelection: {palette.Colors.Selection}\\nText: {palette.Colors.TextColor}\\nAccent: {palette.Colors.Accent}\\nSeparator: {palette.Colors.Separator}".Replace("\\n", Environment.NewLine), message => feedback.Text = message), glyph: "Copy");
             };
-            cards.Add((palette.Name, palette.Category + " · " + palette.Colors.PaletteSubphase, card, marker));
+            cards.Add((palette.Name, palette.Category + " · " + palette.Colors.PaletteSubphase +
+                (palette.Colors.UsesLightControls ? " · Light controls" : " · Dark controls"), card, marker));
             gallery.Children.Add(card);
         }
         firstPage.IsEnabled = bottomPrevious.IsEnabled = previousPage.IsEnabled = page > 0;
@@ -672,7 +789,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
     {
         var body = new StackPanel();
         body.Children.Add(new TextBlock { Text = name, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
-        marker = new TextBlock { Text = category, FontSize = 12, Margin = new Thickness(0, 2, 0, 6), TextWrapping = TextWrapping.Wrap };
+        marker = new TextBlock { Text = category + " · " + (palette.UsesLightControls ? "Light controls" : "Dark controls"), FontSize = 12, Margin = new Thickness(0, 2, 0, 6), TextWrapping = TextWrapping.Wrap };
         body.Children.Add(marker);
         if (WorkspacePreferences.IsLegacyThemeCompanion(name))
             body.Children.Add(new TextBlock { Text = "Historical automatic companion · design pending", TextWrapping = TextWrapping.Wrap, FontSize = 11 });

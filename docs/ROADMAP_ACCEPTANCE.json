@@ -409,7 +409,7 @@
     {
       "id": "009",
       "title": "Markdown folding [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Collapse heading sections or fenced code, show hidden-line counts and reveal search hits automatically.",
@@ -422,8 +422,40 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "NotebookStructure.cs (FoldRegions/FoldPreview); MainWindow.NotebookStructure.cs; MainWindow.xaml; MainWindow.NotebookEditing.cs; MainWindow.NotebookWorkspace.cs; MainWindow.WriterTools.cs; MainWindow.CommandCenter.cs; Tests/Program.cs",
+      "remaining": "Source-side presentation-only folding for heading bodies and fenced blocks, hidden-line counts, automatic search-hit reveal, per-page session state, read-only overlay controls and formatted/source handling are implemented with no task-keyed persisted data. Owner-run Windows/WPF interaction, split-pane, search, undo/caret, zoom and high-contrast checks remain required before acceptance.",
+      "checks": [
+        {
+          "requirement": "Collapse heading sections or fenced code, show hidden-line counts and reveal search hits automatically.",
+          "sourceObservation": "NotebookStructure.cs FoldRegions/FoldPreview with hidden-line placeholders and search-hit reveal; MainWindow.NotebookStructure.cs fold controls and search-query refresh; Tests/Program.cs fold and reveal assertions.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Folding is presentation-only, per page; test undo, caret, search and formatted/source transitions.",
+          "sourceObservation": "MainWindow.NotebookStructure.cs per-page session fold state, read-only NotebookFoldView/NotebookSecondFoldView overlays, Escape close and formatted-mode hide without source mutation; no FocusLocalStore or checkpoint changes.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Fold view and unfold controls keep source, caret and selection unchanged",
+          "sourceObservation": "MainWindow.xaml NotebookFoldView/NotebookSecondFoldView and NotebookStructurePanel controls; MainWindow.NotebookStructure.cs handlers never assign source text.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Search hits in hidden lines are revealed automatically",
+          "sourceObservation": "MainWindow.NotebookStructure.cs query refresh and NotebookStructure.FoldPreview; MainWindow.NotebookEditing.cs search refresh hook.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Folding state is session-only and adds no persisted task data",
+          "sourceObservation": "MainWindow.NotebookStructure.cs session dictionary with reset on workspace clear; no new persistence record, checkpoint property or rename migration.",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "010",
@@ -1887,7 +1919,7 @@
     {
       "id": "061",
       "title": "Structured outline editing [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Drag or keyboard-move heading sections with a preview of resulting Markdown and affected links.",
@@ -1900,13 +1932,45 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "NotebookStructure.cs (NotebookOutlineMove); NotebookMarkdownParser.cs (ParseExact/HeadingLabel); MainWindow.NotebookStructure.cs; MainWindow.xaml; MainWindow.WriterTools.cs; MainWindow.CommandCenter.cs; Tests/Program.cs",
+      "remaining": "Source-side sibling-section move preview, resulting Markdown, affected relative/in-page link reporting, exact CRLF/LF-preserving span swap, one undoable replacement and stale/ambiguous declines are implemented. Owner-run Windows/WPF dialog, keyboard, undo, line-ending, narrow-layout and high-contrast checks remain required before acceptance.",
+      "checks": [
+        {
+          "requirement": "Drag or keyboard-move heading sections with a preview of resulting Markdown and affected links.",
+          "sourceObservation": "MainWindow.NotebookStructure.cs ShowNotebookOutlineMove section list, Move up/down buttons and Alt+Up/Alt+Down preview, resulting Markdown and affected links; NotebookStructure.cs NotebookOutlineMove.Sections/Plan/AffectedLinks; Tests/Program.cs move and link assertions.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Move exact source spans as one undoable action; decline ambiguous structure or stale snapshots.",
+          "sourceObservation": "NotebookOutlineMove.Plan exact-CRLF/LF span swap; MainWindow.NotebookStructure.cs Apply uses SelectAll/SelectedText as one undoable replacement after task/page/editor/source recheck and declines ambiguous or stale states; Tests/Program.cs overlap/ambiguity assertions.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Affected internal heading-anchor and moved-section links are reported",
+          "sourceObservation": "NotebookOutlineMove.Slug/AffectedLinks; MainWindow.NotebookStructure.cs preview link list; Tests/Program.cs slug and link assertions.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Nested, ambiguous, non-sibling and stale moves decline without editing",
+          "sourceObservation": "NotebookOutlineMove.Plan and Slug ambiguity handling; MainWindow.NotebookStructure.cs snapshot recheck before replacement; Tests/Program.cs decline assertions.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Cancel and preview leave source unchanged; task/page isolation retained",
+          "sourceObservation": "MainWindow.NotebookStructure.cs preview works on strings and applies only after explicit Apply; captured task/page/source are rechecked; no persistence change.",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "062",
       "title": "Document structure inspector [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Optional tree for headings, lists, tables, footnotes and fenced blocks; click to locate exact source.",
@@ -1919,8 +1983,40 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "NotebookStructure.cs (Parse/Flatten); NotebookMarkdownParser.cs (ParseExact/HeadingLabel); MainWindow.NotebookStructure.cs; MainWindow.xaml; MainWindow.NotebookWorkspace.cs; MainWindow.WriterTools.cs; MainWindow.CommandCenter.cs; Tests/Program.cs",
+      "remaining": "Source-side parser-derived tree for headings, lists, tables, footnotes and fenced blocks with exact spans, hierarchy and labels, exact-source locate and stale-snapshot decline is implemented; inspection never rewrites and adds no persisted data. Owner-run Windows/WPF tree, keyboard, formatted/source, zoom, narrow-layout and high-contrast checks remain required before acceptance.",
+      "checks": [
+        {
+          "requirement": "Optional tree for headings, lists, tables, footnotes and fenced blocks; click to locate exact source.",
+          "sourceObservation": "NotebookStructure.cs Parse/Flatten and node kinds/spans; MainWindow.xaml NotebookStructurePanel/NotebookStructureTree; MainWindow.NotebookStructure.cs tree build and locate selection; Tests/Program.cs parser structure assertions.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Report parser-derived spans, not invented structure; never rewrite on inspection.",
+          "sourceObservation": "NotebookStructure.cs uses Markdig original-source ParseExact with exact line spans; MainWindow.NotebookStructure.cs selection only sets source selection and never assigns text; Tests/Program.cs span/fence/footnote assertions.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Stale source snapshots decline instead of locating moved offsets",
+          "sourceObservation": "MainWindow.NotebookStructure.cs captured source snapshot check and refresh feedback before locate.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Structure panel routes are available and reset with workspace",
+          "sourceObservation": "MainWindow.xaml Structure button; MainWindow.NotebookEditing.cs/NotebookWorkspace.cs/WriterTools.cs/CommandCenter.cs routes and reset hooks.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Inspection is session-only and adds no persisted task data or consent/recovery changes",
+          "sourceObservation": "MainWindow.NotebookStructure.cs in-memory panel state; no FocusLocalStore, checkpoint or rename migration changes.",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "063",
@@ -4857,6 +4953,120 @@
           "requirement": "Presentation and workshop choices remain session-only, add no task-keyed data and never change combat rules, skip, hint, solution or recovery.",
           "sourceObservation": "InscryptionSliderPresentation settings and workshop board snapshot are local to UI; no FocusLocalStore/checkpoint changes; exit controls and recovery paths unchanged.",
           "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-NOTEBOOK-003",
+      "title": "Notebook structure helpers and history, palette gallery and picker improvements",
+      "status": "awaiting-windows",
+      "sourceLocations": "NotebookStructure.cs; MainWindow.NotebookStructure.cs; FocusHistoryWindow.cs; WorkspacePalettePicker.cs; WorkspacePicker.cs; Tests/Program.cs",
+      "remaining": "Verify all 18 numbered UX actions, notebook structure helpers and common dialog requirements in TESTING.md.",
+      "criteria": [
+        {
+          "requirement": "Notebook structure helpers parse original-source spans, fold regions/previews and outline moves with link reporting and ambiguity declines",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Structure inspector locates exact spans without rewriting and declines stale snapshots",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Folding remains presentation-only per page and outline moves apply as one undoable replacement",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "History: selected-session summary with polite live announcement",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "History: actionable empty state with Show all sessions reset",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "History: Alt+Up/Alt+Down selects previous/next visible record",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "History: Copy matching sessions as CSV with RFC 4180 quoting and preserved embedded line breaks",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "History: Only this unit and All units scope actions",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "History: Hide current session filter",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Palette gallery: Closest brightness draft-relative sort",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Palette gallery: arrow-key card focus navigation",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Palette gallery: Fallback fonts only filter",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Palette gallery: Previous preview history",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Palette gallery: compare role, size, sample and Changed roles only persist across re-renders",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Palette gallery: Alt+D toggles detailed and compact cards",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Palette gallery: controls keep correct light/dark text polarity",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Palette gallery: summary exposes minimum text contrast",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Workspace picker: accessible list-item names combine label and detail",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Workspace picker: Shift+F10, Menu key and right-click open row actions",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Workspace picker: explicit feedback for empty or refused clipboard copy",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Workspace picker: search and results accessibility names and help text",
+          "result": "pending",
           "evidence": []
         }
       ]

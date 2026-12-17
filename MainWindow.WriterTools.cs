@@ -93,6 +93,8 @@ public partial class MainWindow
         NotebookPreview.Visibility = preview && NotebookRichMode.IsChecked != true ? Visibility.Visible : Visibility.Collapsed;
         NotebookSecondPanel.Visibility = splitNotebook ? Visibility.Visible : Visibility.Collapsed;
         ApplyFormattedLayout(preview);
+        if (notebookFoldViewVisible) RefreshNotebookFoldView();
+        else ApplyNotebookFoldPresentation();
         if (preview)
             RefreshNotebookPreview();
         RefreshFormattedEditors();
@@ -138,6 +140,7 @@ public partial class MainWindow
         RefreshFormattedEditors();
         RefreshNotebookCounts();
         RefreshNotebookSpelling();
+        if (notebookFoldViewVisible) RefreshNotebookFoldView();
     }
 
     /// <summary>Accepts second-page edits into the same checkpoint without overwriting the primary page.</summary>
@@ -146,6 +149,7 @@ public partial class MainWindow
         if (synchronizingSecondNotebook || !splitNotebook || closing || activeTask is null ||
             secondNotebookPageId == notebookPageId || NotebookPanel.Visibility != Visibility.Visible)
             return;
+        CollapseNotebookStructurePanel();
         if (secondNotebookTarget)
         {
             NotebookOutlinePanel.Visibility = Visibility.Collapsed;
@@ -155,6 +159,7 @@ public partial class MainWindow
         MarkNotebookEdited();
         QueueNotebookAnalysis();
         UpdateNotebookStatus();
+        if (notebookFoldViewVisible) RefreshNotebookFoldView();
     }
 
     /// <summary>Creates a palette-aware dialog with a standard scrolling form and explicit action row.</summary>

@@ -31,6 +31,7 @@ internal static class WorkspacePicker
         detail.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 3, 0, 0));
         stack.AppendChild(detail);
         stack.SetBinding(FrameworkElement.ToolTipProperty, new Binding(fullDetail ?? primary));
+        stack.SetBinding(System.Windows.Automation.AutomationProperties.NameProperty, new Binding(primary));
         list.ItemTemplate = new DataTemplate { VisualTree = stack };
     }
 
@@ -42,12 +43,15 @@ internal static class WorkspacePicker
             ToolTip = "Type to filter. Escape clears; Down or Enter moves to results." };
         System.Windows.Automation.AutomationProperties.SetName(search, label);
         System.Windows.Automation.AutomationProperties.SetHelpText(search, "Escape clears the filter. Down or Enter moves focus to results.");
+        if (string.IsNullOrWhiteSpace(System.Windows.Automation.AutomationProperties.GetName(results)))
+            System.Windows.Automation.AutomationProperties.SetName(results, label + " results");
         panel.Children.Add(new Label { Content = label, Target = search, Padding = new Thickness(0, 6, 0, 4) });
         var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
         var clear = new Button { Content = "Clear", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(6, 0, 0, 0) };
         WorkspaceIcons.SetGlyph(clear, "Close");
         clear.ToolTip = "Clear " + label.ToLowerInvariant();
         System.Windows.Automation.AutomationProperties.SetName(clear, clear.ToolTip.ToString());
+        System.Windows.Automation.AutomationProperties.SetHelpText(clear, "Clears " + label.ToLowerInvariant() + " and returns focus to the search box.");
         clear.IsEnabled = false;
         search.TextChanged += (_, _) => clear.IsEnabled = search.Text.Length > 0;
         DockPanel.SetDock(clear, Dock.Right);
@@ -180,9 +184,32 @@ internal static class WorkspacePicker
         var menu = new ContextMenu();
         menu.Items.Add(new MenuItem { Header = "Row actions", IsEnabled = false });
         list.ContextMenu = menu;
+        bool keyboardRequest = false;
+        menu.Closed += (_, _) => keyboardRequest = false;
+        list.PreviewKeyDown += (_, args) =>
+        {
+            bool menuKey = args.Key == Key.Apps || (args.Key == Key.F10 && Keyboard.Modifiers == ModifierKeys.Shift);
+            if (args.Handled || !menuKey || Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase || Keyboard.FocusedElement is ComboBox)
+                return;
+            if (list.Items.Count == 0)
+            {
+                args.Handled = true;
+                return;
+            }
+            if (list.SelectedIndex < 0)
+                list.SelectedIndex = 0;
+            var container = list.ItemContainerGenerator.ContainerFromItem(list.SelectedItem) as ListBoxItem;
+            if (container is not null)
+                container.Focus();
+            keyboardRequest = true;
+            menu.PlacementTarget = (UIElement?)container ?? list;
+            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            menu.IsOpen = true;
+            args.Handled = true;
+        };
         list.ContextMenuOpening += (_, args) =>
         {
-            bool keyboard = args.CursorLeft < 0 && args.CursorTop < 0;
+            bool keyboard = keyboardRequest || (args.CursorLeft < 0 && args.CursorTop < 0);
             DependencyObject? hit = keyboard ? Keyboard.FocusedElement as DependencyObject : list.InputHitTest(Mouse.GetPosition(list)) as DependencyObject;
             var row = hit is null ? null : ItemsControl.ContainerFromElement(list, hit) as ListBoxItem;
             if (row is null && !keyboard)
@@ -204,12 +231,17 @@ internal static class WorkspacePicker
             build(menu);
             if (menu.Items.Count == 0) args.Handled = true;
         };
-        System.Windows.Automation.AutomationProperties.SetHelpText(list, "Use Up and Down to move through rows. Right-click a row or press Shift+F10 for available actions.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(list, "Use Up and Down to move through rows. Right-click, press Shift+F10 or press the Menu key for available actions.");
     }
 
     /// <summary>Copies explicit local text and reports errors without replacing the original data.</summary>
     internal static void CopyText(string value, Action<string> feedback)
     {
+        if (string.IsNullOrEmpty(value))
+        {
+            feedback("Nothing to copy.");
+            return;
+        }
         try { Clipboard.SetText(value); feedback("Copied."); }
         catch (Exception exception) { feedback("Could not copy: " + exception.Message); }
     }
