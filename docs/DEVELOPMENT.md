@@ -2,6 +2,49 @@
 
 [README](../README.md) · [User guide](USER_GUIDE.md) · [Architecture](../APPLICATION_PRESENTATION.md) · [Testing](../TESTING.md) · [Project instructions](../AGENTS.md)
 
+## Workload overview and task-data rename pass · proposal 024
+
+This source-only pass follows `ea0a533dd44b8623b1c9a0783a16d3c7f6e940d1` on `review/native-titlebar-compatibility`. It completes the source side of P1 proposal 024 (now awaiting Windows validation) and adds explicit task-data migration for interactive task renames requested by the owner. Existing task CSV format, task-keyed storage paths, checkpoints, history consent, recovery, exit order, optional puzzle behavior and accessibility expectations are preserved. Windows builds, C# regressions and WPF interaction remain pending owner-run qualification.
+
+### Workload overview and estimates
+
+StudyPlan.cs adds nullable `EstimatedRemainingMinutes`, `EstimateSummary`, `HasEstimate` and `HasRemainingTarget`. Absent values load as no estimate, so existing study-plan files stay compatible; `Valid` rejects negative minutes and accepts zero. MainWindow.StudyPlan.cs adds an optional whole-minute field with explicit "entered estimate, not elapsed time" wording and Clear estimate; stale-draft comparison includes the estimate. MainWindow.TaskOverview.cs adds Remaining and Estimate columns, task and estimate filters, deadline range, estimate sorting, workload detail copying and estimate totals. MainWindow.LocalClock.cs agenda adds explicit task choice, estimate/remaining/estimate-size filters (15–19), estimate labels, workload totals, measured active-session elapsed separate from entered estimates, and Copy workload summary. Read-only cross-task review still does not start a task.
+
+### Task rename data migration
+
+FocusLocalStore.ValidateTaskDataRename preflights all ten task-keyed JSON kinds plus `.bak` files and the notebook revision directory; existing destination data blocks the rename before configuration is written. MigrateTaskData moves every existing record, backup and revision batch under the existing task-name hash, updates `last-task.json` when it names the renamed task, clears checkpoint memory, rolls back partial moves and reports incomplete rollback. Case-only renames keep the same hash paths and update only the remembered name. Session history is not rewritten. InteractiveTaskWindow tracks original names through add, delete, duplicate and move, blocks non-case-only rename of the active task, validates conflicts before saving, and reports a saved configuration with stopped migration until the error is resolved. The raw Configuration editor does not infer renames. Tests/Program.cs adds file-migration, backup/journal, case-only, conflict, empty-name and stale-estimate assertions.
+
+### UX tax ledger · history review controls
+
+All entries are independent source improvements in FocusHistoryWindow.cs; filters and copy remain local and do not alter stored history.
+
+1. Choose a search field (task and outcome, task only, outcome only, or progress and unit).
+2. Match case in search.
+3. Match whole words in search.
+4. Filter by exact task from observed names.
+5. Filter start time of day (morning, afternoon, evening, night).
+6. Filter start day of week (weekdays, weekends or an individual day).
+7. Filter by unit label.
+8. Filter by minimum recorded break count.
+9. Filter by maximum non-break duration.
+10. Sort by latest checkpoint end.
+11. Sort by most unchecked checklist steps.
+12. Sort by task name Z–A.
+13. Page with Ctrl+PageUp/PageDown and jump with Ctrl+Home/End outside text fields, with tooltips and help text.
+14. Copy the selected row as tab-separated text with flattened line breaks.
+15. Read average recorded elapsed time and recorded-break counts in totals.
+16. Reset advanced filters separately from primary search, state and sort.
+17. Show the active advanced-filter count in the disclosure header.
+
+### Puzzle and theme tax accounting
+
+- Puzzle: 9 new families IDs 376–384 in category-balanced order (Divisor exclusion count, Rotate then reverse word, Three-rail fence cipher, Blocked pair ordering, Turn and move grid trace, Greek and Latin root meaning, Deck suit guarantee, Remove-and-sort letter, Nim zero reduction). Stable IDs 376→385, selectable families 360→369, 40→41 per category, Inscryption still one family with 17 variants. BalanceTaxBatchEnds ends at 385. 30 curated banks 66→68 pairs with 6 duplicate rows replaced; shared five-letter words 89, visual symbols 72, assignment/memory/color pools 72, comparative subjects/names 20, pronoun 20, context/instrument 78, definitions 172, classification 4,032→4,148 (58×68 plus 50/50/52/52), route maximum 136, practice cards 52→54, declarations 108→110, certainty 18/20→20/22. Existing IDs and literal entries retained.
+- Theme: 2 new complete eight-appearance families Basalt observatory and Saffron atelier (16 authored), 12 historical families individually remediated with 7 companions each (84): Orbit midnight, Maple morning, Pebble mist, Rose stationery, Winter archive, Citrus paper, Sea salt studio, Orchard paper, Amethyst stationery, Cotton drafting board, Black tea terminal, Boreal ink. Authored 2,040→2,056, families 1,329→1,331, total appearances 10,632→10,648, each permanent phase 2,658→2,662, each subdivision 1,329→1,331. Reviewed companions 2,152→2,236, legacy 6,440→6,356. 100 new or changed palettes validated: 600 foreground/surface comparisons, minimum 4.536943:1; uniqueness and untouched legacy keys preserved.
+
+### Documentation review and source-only validation
+
+Revised living sections in README.md, TESTING.md, docs/USER_GUIDE.md, docs/DEVELOPMENT.md, docs/FEATURE_ROADMAP_STATUS.md and docs/ROADMAP_ACCEPTANCE.json; proposal counts are 22 awaiting Windows, 0 partial, 78 unassessed. Existing task format, stored task data and estimate backward compatibility are documented. Source-only checks inspect exact counts, JSON validity, contrast, renamed-file migration behavior and C# structure. No restore, compile, C# tests, package build, CI or Windows automation was run; owner-run Windows evidence remains required before acceptance.
+
 ## Corrective double-tax pass · checkpoint review build repair
 
 This cumulative pass follows the published checkpoint-review definite-assignment repair at `e1f483a`. History is not rewritten: the compensating commit deliberately carries double ordinary tax while retaining that parent and every Builder change. Source-only evidence is recorded here; Debug/Release, C# regressions, WPF/WebView2 behavior and packaging remain owner-run qualification gates.
@@ -1189,7 +1232,7 @@ Independent all-task UX ledger (not part of exit changes):
 19. Keyboard Ctrl+F and F5 search/refresh.
 20. Disclose detailed filters, selected-task details and copy actions separately to reduce crowding.
 
-Proposal 024 remains partial; no entered time estimates or productivity scoring. Read-only storage and explicit task confirmation preserved. Both new independent acceptance entries await Windows evidence.
+At that earlier checkpoint proposal 024 was partial; entered time estimates were still outstanding and are completed in the workload pass above. Read-only storage and explicit task confirmation were preserved. That pass's independent acceptance entries await Windows evidence.
 
 Puzzle tax: nine new optional families IDs 268–276 (277 stable IDs; 261 selectable; 29 per category). Compound ratio sharing, repeated bigram count, rotating key transposition, schedule intersection, diagonal boundary travel, negative-prefix transformation, rank-sum replacement, repeated-letter structure, and forced nonogram overlap. All 29 existing curated banks 42→44; new negative-prefix bank starts at 44, giving 30 × 44 = 1,320 distinct pairs within their respective banks. Shared five-letter words 63→65; visual/assignment/memory/color pools 46→48; contextual and instrument pairs 52→54; broad definitions 146→148; classification 42 × 42→44 × 44 (1,936 unique entries); practice attackers 28→30; maximum route length 66→72. All original stable IDs and literal pairs retained; no fixed semantic domains inflated.
 

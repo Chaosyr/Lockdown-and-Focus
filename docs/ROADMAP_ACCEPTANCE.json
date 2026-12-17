@@ -902,7 +902,7 @@
     {
       "id": "024",
       "title": "Workload overview [P1]",
-      "status": "partial",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Agenda shows remaining self-reported units, due dates and entered time estimates; filters by task and date.",
@@ -915,8 +915,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "MainWindow.TaskOverview.cs; FocusCompanion.cs (LoadTaskOverview); StudyPlan.cs; MainWindow.LocalClock.cs",
-      "remaining": "Read-only cross-task counters and deadlines are implemented at source level. Entered estimates and integrated workload/date filters remain incomplete; run Windows and regression checks before acceptance."
+      "sourceLocations": "MainWindow.TaskOverview.cs; FocusCompanion.cs (LoadTaskOverview, SaveStudyPlan, ValidateTaskDataRename, MigrateTaskData); StudyPlan.cs; MainWindow.StudyPlan.cs; MainWindow.LocalClock.cs; InteractiveTaskWindow.cs; Tests/Program.cs",
+      "remaining": "Source-level remaining self-reported units, entered remaining-minute estimates, task/date/estimate filters, workload copy/totals and explicit measured-elapsed separation are implemented. Owner-run Windows interaction and regression checks remain required before acceptance."
     },
     {
       "id": "025",
@@ -4368,6 +4368,159 @@
         },
         {
           "requirement": "Independent emergency exit",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-RENAME-001",
+      "title": "Task rename data persistence",
+      "status": "awaiting-windows",
+      "sourceLocations": "FocusCompanion.cs FocusLocalStore.ValidateTaskDataRename/MigrateTaskData; InteractiveTaskWindow.cs; MainWindow.xaml.cs OpenTaskEditor; Tests/Program.cs migration assertions",
+      "remaining": "Verify migration, conflicts, rollback, active-task block, raw-editor boundary and Windows file behavior from TESTING.md.",
+      "criteria": [
+        {
+          "requirement": "Explicit non-case rename in the structured task manager moves all ten task-local JSON kinds, their backups and the notebook revision directory to the new task key",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Update the remembered task preference only when it names the renamed task and leave session history unchanged",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Refuse a rename before configuration save when destination task data exists, with visible feedback and no data overwritten",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Roll back completed moves on partial failure and report incomplete rollback visibly",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Block non-case-only rename of the active task; allow case-only rename without changing hashed paths",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Raw CSV editor does not infer renames and legacy task data loads without migration",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard, focus, accessibility, high contrast and responsive dialog behavior",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "No exit dependency or change to recovery routes",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-HISTORY-001",
+      "title": "History advanced filters, sorting and keyboard review",
+      "status": "awaiting-windows",
+      "sourceLocations": "FocusHistoryWindow.cs; Tests/Program.cs history coverage",
+      "remaining": "Verify all numbered history actions and common dialog requirements in TESTING.md.",
+      "criteria": [
+        {
+          "requirement": "Choose search fields: task and outcome, task only, outcome only, progress and unit",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Match case in search",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Match whole words in search",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Filter by exact observed task",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Filter start time of day into morning, afternoon, evening or night",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Filter start day of week by weekdays, weekends or one day",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Filter by unit label",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Filter by minimum recorded break count",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Filter by maximum non-break duration",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Sort by latest checkpoint end",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Sort by most unchecked checklist steps",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Sort by task name Z to A",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Page with Ctrl+PageUp/PageDown and jump with Ctrl+Home/End outside text fields",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Copy the selected history row as tab-separated text with flattened line breaks",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Show recorded break count and average recorded elapsed time in totals",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Reset advanced filters separately from primary search, state and sort",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Show the active advanced-filter count in the disclosure header",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Existing history storage, opt-in consent, current-session merge and targeted copies remain unchanged",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard and focus return, accessible names, high contrast, scaling and visible errors",
           "result": "pending",
           "evidence": []
         }

@@ -10,9 +10,20 @@ public partial class MainWindow
     private StudyPlan studyPlan = StudyPlan.Empty;
 
     /// <summary>Short text for the dashboard and footer, independent of the primary goal.</summary>
-    private string PlanLabel => (studyPlan.Due.HasValue ? (studyPlan.Overdue(DateTime.Now) ? "Past due " : "Due ") + studyPlan.Deadline : "") +
-        (studyPlan.Due.HasValue && studyPlan.Objectives.Length > 0 ? " · " : "") +
-        (studyPlan.Objectives.Length > 0 ? studyPlan.Summary : "");
+    private string PlanLabel
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (studyPlan.Due.HasValue)
+                parts.Add((studyPlan.Overdue(DateTime.Now) ? "Past due " : "Due ") + studyPlan.Deadline);
+            if (studyPlan.Objectives.Length > 0)
+                parts.Add(studyPlan.Summary);
+            if (studyPlan.HasEstimate)
+                parts.Add("Estimate " + studyPlan.EstimateSummary);
+            return string.Join(" · ", parts);
+        }
+    }
 
     /// <summary>Opens the current task's extra objectives from the footer.</summary>
     private void StudyPlan_Click(object sender, RoutedEventArgs e) => ShowStudyPlan(this);
@@ -45,6 +56,12 @@ public partial class MainWindow
         WorkspacePicker.Action(dates, "Today", "Calendar", () => date.SelectedDate = DateTime.Today);
         WorkspacePicker.Action(dates, "Tomorrow", "Calendar", () => date.SelectedDate = DateTime.Today.AddDays(1));
         WorkspacePicker.Action(dates, "No deadline", "Close", () => { date.SelectedDate = null; date.Text = ""; time.Clear(); invalidDate = false; });
+        var estimate = new TextBox { Text = original.EstimatedRemainingMinutes?.ToString(CultureInfo.InvariantCulture) ?? "" };
+        body.Children.Add(new Label { Content = "Estimated remaining minutes (optional · entered estimate, not elapsed time)", Target = estimate });
+        body.Children.Add(estimate);
+        var estimateActions = new WrapPanel();
+        body.Children.Add(estimateActions);
+        WorkspacePicker.Action(estimateActions, "Clear estimate", "Close", () => estimate.Clear());
         var list = new ListBox { DisplayMemberPath = nameof(StudyObjective.Summary), MinHeight = 84, MaxHeight = 200 };
         body.Children.Add(new Label { Content = "Additional objectives · the primary goal stays in Focus tools", Target = list });
         body.Children.Add(list);
@@ -146,11 +163,22 @@ public partial class MainWindow
                 }
                 clock = parsed;
             }
+            int? estimatedMinutes = null;
+            if (!string.IsNullOrWhiteSpace(estimate.Text))
+            {
+                if (!int.TryParse(estimate.Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int parsedEstimate) || parsedEstimate < 0)
+                {
+                    feedback.Text = "Enter the time estimate as nonnegative whole minutes, or leave it blank.";
+                    return;
+                }
+                estimatedMinutes = parsedEstimate;
+            }
             var updated = original with
             {
                 Due = date.SelectedDate is DateTime day ? DateOnly.FromDateTime(day) : null,
                 Time = clock,
-                Objectives = draft.ToArray()
+                Objectives = draft.ToArray(),
+                EstimatedRemainingMinutes = estimatedMinutes
             };
             try
             {

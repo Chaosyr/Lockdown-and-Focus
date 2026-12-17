@@ -3927,7 +3927,7 @@ public partial class MainWindow : Window
             string text = original ?? FocusTasks.Example;
             Window editor = raw || FocusTasks.Parse(text).Problems.Count > 0
                 ? new TaskConfigurationWindow(configPath, original, text)
-                : new InteractiveTaskWindow(configPath, original, text);
+                : new InteractiveTaskWindow(configPath, original, text, focusStore, activeTask?.TaskName);
             if (WorkspaceDialog.Show(editor, this) == true)
             {
                 ReloadTasks();

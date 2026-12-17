@@ -12,7 +12,9 @@ internal sealed class InteractiveTaskWindow : Window
     /// <param name="configPath">Configuration file path.</param>
     /// <param name="original">Original contents, or null if absent.</param>
     /// <param name="source">Original CSV or initial sample.</param>
-    internal InteractiveTaskWindow(string configPath, string? original, string source)
+    /// <param name="store">Local task store whose task-keyed data follows an explicit rename.</param>
+    /// <param name="activeTaskName">Currently active task, which cannot be renamed until its session ends.</param>
+    internal InteractiveTaskWindow(string configPath, string? original, string source, FocusLocalStore store, string? activeTaskName = null)
     {
         Title = "Task manager";
         Width = 1120;
@@ -21,6 +23,7 @@ internal sealed class InteractiveTaskWindow : Window
         MinHeight = 380;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var tasks = FocusTasks.Parse(source).Tasks;
+        var originalNames = tasks.Select(task => (string?)task.TaskName).ToList();
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var heading = WorkspaceDialog.Heading("Manage focus tasks", "Tasks", "Edit instructions, appearance and work tools. Changes are drafts until you save all tasks.");
         root.Children.Add(WorkspaceDialog.Band(heading, Dock.Top));
@@ -471,8 +474,11 @@ internal sealed class InteractiveTaskWindow : Window
                 return;
             Capture();
             var task = tasks[selected];
+            var originalName = originalNames[selected];
             tasks.RemoveAt(selected);
+            originalNames.RemoveAt(selected);
             tasks.Insert(destination, task);
+            originalNames.Insert(destination, originalName);
             Refresh(destination);
             DraftChanged();
         }
@@ -490,6 +496,7 @@ internal sealed class InteractiveTaskWindow : Window
             string label = "New task";
             for (int i = 2; tasks.Any(task => task.TaskName.Equals(label, StringComparison.OrdinalIgnoreCase)); i++) label = "New task " + i;
             tasks.Add(new FocusTask(label, Array.Empty<FocusTool>(), "", ""));
+            originalNames.Add(null);
             updating = true;
             taskSearch.Clear();
             updating = false;
@@ -503,6 +510,7 @@ internal sealed class InteractiveTaskWindow : Window
         {
             if (selected < 0 || !FocusDialog.Confirm(this, "Remove this task from the edited configuration?", "Delete task")) return;
             tasks.RemoveAt(selected);
+            originalNames.RemoveAt(selected);
             Refresh(-1);
             DraftChanged();
         });
@@ -514,6 +522,7 @@ internal sealed class InteractiveTaskWindow : Window
             var copy = FocusTasks.DuplicateDraft(tasks[selected], tasks);
             int destination = selected + 1;
             tasks.Insert(destination, copy);
+            originalNames.Insert(destination, null);
             updating = true;
             try { taskSearch.Clear(); }
             finally { updating = false; }
@@ -551,13 +560,51 @@ internal sealed class InteractiveTaskWindow : Window
             {
                 Capture();
                 if (tasks.Count == 0) throw new FormatException("Add at least one task.");
-                string? problem = FocusTasks.SaveConfiguration(configPath, original, FocusTasks.Serialize(tasks));
-                if (problem is null)
-                    DialogResult = true;
-                else
+                string csv = FocusTasks.Serialize(tasks);
+                var renames = new List<(int Index, string OldName, string NewName)>();
+                for (int index = 0; index < tasks.Count; index++)
+                {
+                    string? oldName = originalNames[index];
+                    string newName = tasks[index].TaskName;
+                    if (oldName is null || string.Equals(oldName, newName, StringComparison.Ordinal))
+                        continue;
+                    if (!string.Equals(oldName, newName, StringComparison.OrdinalIgnoreCase) &&
+                        activeTaskName is not null && string.Equals(oldName, activeTaskName, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException("End the active session before renaming its task. No changes were saved.");
+                    renames.Add((index, oldName, newName));
+                }
+                foreach (var rename in renames)
+                    store.ValidateTaskDataRename(rename.OldName, rename.NewName);
+                string? problem = FocusTasks.SaveConfiguration(configPath, original, csv);
+                if (problem is not null)
+                {
                     status.Text = problem;
+                    return;
+                }
+                original = csv;
+                int migrated = 0;
+                string? migrateProblem = null;
+                foreach (var rename in renames)
+                {
+                    try
+                    {
+                        store.MigrateTaskData(rename.OldName, rename.NewName);
+                        originalNames[rename.Index] = rename.NewName;
+                        migrated++;
+                    }
+                    catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+                    {
+                        migrateProblem = error.Message;
+                        break;
+                    }
+                }
+                if (migrateProblem is not null)
+                    status.Text = $"Task configuration was saved, but task data migration stopped after {migrated} rename(s): {migrateProblem}";
+                else
+                    DialogResult = true;
             }
-            catch (FormatException exception) { status.Text = exception.Message; }
+            catch (Exception exception) when (exception is FormatException or InvalidOperationException or IOException or UnauthorizedAccessException or ArgumentException)
+            { status.Text = exception.Message; }
         });
         // Enter in a text field must not unexpectedly persist the entire draft.
         saveTasks.ToolTip = "Validate and save every configured task (Ctrl+S).";

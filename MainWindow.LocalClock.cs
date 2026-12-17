@@ -90,12 +90,16 @@ public partial class MainWindow
         System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
         var filter = new ComboBox { ItemsSource = new[] { "All tasks", "Selected day", "Past due", "Next seven days", "No deadline",
             "Selected week (Mon–Sun)", "Selected month", "Timed deadlines", "Date only", "Weekends", "Shared deadline dates",
-            "Before selected day", "After selected day", "With objectives", "With reading links" }, SelectedIndex = 0 };
-        body.Children.Add(new Label { Content = "Task agenda · local dates", Target = filter });
+            "Before selected day", "After selected day", "With objectives", "With reading links", "With entered time estimate",
+            "No entered time estimate", "Has remaining recorded work", "Estimate up to 60 minutes", "Estimate over 60 minutes" }, SelectedIndex = 0 };
+        body.Children.Add(new Label { Content = "Task agenda · local dates and workload", Target = filter });
         body.Children.Add(filter);
         var titleQuery = new TextBox();
         body.Children.Add(new Label { Content = "Filter task names", Target = titleQuery });
         body.Children.Add(titleQuery);
+        var taskChoice = new ComboBox { ItemsSource = new[] { "Any task" }.Concat(tasks.Select(task => task.TaskName)).ToArray(), SelectedIndex = 0 };
+        body.Children.Add(new Label { Content = "Specific task", Target = taskChoice });
+        body.Children.Add(taskChoice);
         var agenda = new ListBox { MinHeight = 70, MaxHeight = 150, DisplayMemberPath = "Label" };
         System.Windows.Automation.AutomationProperties.SetName(agenda, "Task deadlines");
         body.Children.Add(agenda);
@@ -107,11 +111,13 @@ public partial class MainWindow
         body.Children.Add(new Expander { Header = "Date navigation and agenda copies", Content = helpers });
         var reverse = new CheckBox { Content = "Latest deadlines first", Margin = new Thickness(4) };
         helpers.Children.Add(reverse);
-        var plans = new List<(FocusTask Task, StudyPlan Plan)>();
+        var plans = new List<(FocusTask Task, StudyPlan Plan, TaskOverviewCheckpoint? Summary)>();
         int unreadable = 0;
         FocusTask? suggested = null;
         DateTime lastCheck = DateTime.MinValue;
         string visibleAgenda = "";
+        string visibleWorkload = "";
+        Guid captured = focusSessionId;
         void RenderAgenda()
         {
             var previous = agenda.SelectedValue as FocusTask;
@@ -121,7 +127,8 @@ public partial class MainWindow
             int monday = day.DayNumber - ((int)day.DayOfWeek + 6) % 7;
             var shared = plans.Where(row => row.Plan.Due.HasValue).GroupBy(row => row.Plan.Due)
                 .Where(group => group.Count() > 1).Select(group => group.Key).ToHashSet();
-            var rows = plans.Where(row => FocusCompanion.ResourceSearchMatches(row.Task.TaskName, titleQuery.Text))
+            var visiblePlans = plans.Where(row => FocusCompanion.ResourceSearchMatches(row.Task.TaskName, titleQuery.Text))
+                .Where(row => taskChoice.SelectedIndex <= 0 || string.Equals(row.Task.TaskName, taskChoice.SelectedItem as string, StringComparison.OrdinalIgnoreCase))
                 .Where(row => filter.SelectedIndex switch
             {
                 1 => row.Plan.Due == day,
@@ -138,13 +145,21 @@ public partial class MainWindow
                 12 => row.Plan.Due > day,
                 13 => row.Plan.Objectives.Length > 0,
                 14 => row.Plan.ReadingLinks.Count > 0,
+                15 => row.Plan.HasEstimate,
+                16 => !row.Plan.HasEstimate,
+                17 => WorkloadHasRemaining(row.Summary?.Progress, row.Plan),
+                18 => row.Plan.EstimatedRemainingMinutes is int shortEstimate && shortEstimate <= 60,
+                19 => row.Plan.EstimatedRemainingMinutes is int longEstimate && longEstimate > 60,
                 _ => true
-            }).OrderBy(row => !row.Plan.Due.HasValue).ThenBy(row => row.Plan.Due).ThenBy(row => row.Plan.Time ?? TimeOnly.MaxValue)
+            }).ToArray();
+            var rows = visiblePlans.OrderBy(row => !row.Plan.Due.HasValue).ThenBy(row => row.Plan.Due).ThenBy(row => row.Plan.Time ?? TimeOnly.MaxValue)
                 .ThenBy(row => row.Task.TaskName).Select(row => new
                 {
                     row.Task,
                     row.Plan.Due,
-                    Label = $"{row.Task.TaskName} · {row.Plan.Deadline}" + (row.Plan.Overdue(lastCheck) ? " · past due" : "")
+                    Label = $"{row.Task.TaskName} · {row.Plan.Deadline}" + (row.Plan.Overdue(lastCheck) ? " · past due" : "") +
+                        " · " + WorkloadRemaining(row.Summary?.Progress, row.Plan) +
+                        (row.Plan.HasEstimate ? " · estimate " + row.Plan.EstimateSummary : " · no estimate")
                 }).ToArray();
             if (reverse.IsChecked == true)
             {
@@ -152,9 +167,16 @@ public partial class MainWindow
                 Array.Reverse(rows, 0, dated);
             }
             visibleAgenda = string.Join(Environment.NewLine, rows.Select(row => row.Label));
+            int estimatedCount = visiblePlans.Count(row => row.Plan.HasEstimate);
+            long estimatedTotal = visiblePlans.Where(row => row.Plan.EstimatedRemainingMinutes is not null).Sum(row => (long)row.Plan.EstimatedRemainingMinutes!.Value);
+            bool activeHere = activeTask is not null && captured == focusSessionId;
+            string elapsedText = activeHere ? WorkloadDuration(session.Elapsed) : "none";
+            visibleWorkload = $"{visiblePlans.Length} matching tasks{Environment.NewLine}Entered time estimate total: {estimatedTotal} min across {estimatedCount} task(s) (entered, not elapsed time){Environment.NewLine}Actual active session elapsed: {elapsedText}" + (activeHere ? " (measured)" : "");
             agenda.ItemsSource = rows;
             agenda.SelectedValue = previous;
-            summary.Text = $"{rows.Length} matching tasks" + (unreadable == 0 ? "" : $" · {unreadable} unreadable plans omitted");
+            summary.Text = $"{rows.Length} matching tasks · {estimatedCount} entered estimate(s), {estimatedTotal} min total (not elapsed)" +
+                (activeHere ? $" · active session elapsed {WorkloadDuration(session.Elapsed)} (measured)" : "") +
+                (unreadable == 0 ? "" : $" · {unreadable} unreadable plans omitted");
         }
         agenda.SelectedValuePath = "Task";
         void ReloadAgenda()
@@ -163,8 +185,13 @@ public partial class MainWindow
             unreadable = 0;
             foreach (var task in tasks)
             {
-                try { plans.Add((task, focusStore.LoadStudyPlan(task.TaskName))); }
-                catch (Exception) { unreadable++; }
+                StudyPlan plan;
+                try { plan = focusStore.LoadStudyPlan(task.TaskName); }
+                catch (Exception) { unreadable++; continue; }
+                TaskOverviewCheckpoint? overview = null;
+                try { overview = focusStore.LoadTaskOverview(task.TaskName); }
+                catch (Exception) { overview = null; }
+                plans.Add((task, plan, overview));
             }
             RenderAgenda();
         }
@@ -188,6 +215,7 @@ public partial class MainWindow
             body.Children.Add(new TextBlock { Text = "Active task · " + activeTask.TaskName, TextWrapping = TextWrapping.Wrap });
         }
         titleQuery.TextChanged += (_, _) => RenderAgenda();
+        taskChoice.SelectionChanged += (_, _) => RenderAgenda();
         reverse.Click += (_, _) => RenderAgenda();
         DateOnly? pinned = null;
         var entry = new TextBox { MinWidth = 110, VerticalAlignment = VerticalAlignment.Center };
@@ -246,9 +274,16 @@ public partial class MainWindow
             if (lines.Length == 0) feedback.Text = "No visible tasks to copy.";
             else WorkspacePicker.CopyText(lines, message => feedback.Text = message);
         });
+        WorkspacePicker.Action(helpers, "Copy workload summary", "Copy", () =>
+        {
+            string lines = visibleWorkload;
+            if (lines.Length == 0) feedback.Text = "No visible workload to copy.";
+            else WorkspacePicker.CopyText(lines, message => feedback.Text = message);
+        });
         WorkspacePicker.Action(helpers, "Reset filters", "Refresh", () =>
         {
             filter.SelectedIndex = 0;
+            taskChoice.SelectedIndex = 0;
             titleQuery.Clear();
             reverse.IsChecked = false;
             RenderAgenda();
@@ -276,7 +311,6 @@ public partial class MainWindow
         body.Children.Add(sprintPanel);
         int duration = 30;
         int requested = 0;
-        Guid captured = focusSessionId;
         var durationText = new TextBlock { Text = "30 mins", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0) };
         var decrease = WorkspacePicker.Action(sprintPanel, "−5 min", "Minus", () => { duration = Math.Max(5, duration - 5); durationText.Text = duration + " mins"; });
         sprintPanel.Children.Add(durationText);

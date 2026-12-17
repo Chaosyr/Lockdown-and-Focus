@@ -141,7 +141,7 @@ internal sealed class InscryptionSliderBoard
     }
 
     /// <summary>Supported movable practice cards, including zero-power utility cards.</summary>
-    internal static IReadOnlyList<string> PracticeCards { get; } = Array.AsReadOnly(new[] { "Coyote", "Wolf", "Raven", "Sparrow", "Vulture", "MantisGod", "Automaton", "Adder", "Stoat_Talking", "Bullfrog", "Porcupine", "Mantis", "Cuckoo", "Elk", "Otter", "MudTurtle", "Bloodhound", "RatKing", "Cockroach", "Shieldbot", "Moose", "Skink", "ElkCub", "DireWolf", "Pronghorn", "Beaver", "Hodag", "Wolverine", "SwapBot", "Skeleton", "DireWolfCub", "Bombbot", "Alpha", "Ant", "AntFlying", "AntQueen", "SquidBell", "RingWorm", "Mole", "MoleMan", "Skunk", "LeapBot", "Warren", "Goat", "Cat", "Trap", "Squirrel", "Rabbit", "MoxEmerald", "MoxRuby", "MoxSapphire", "MoxTriple" });
+    internal static IReadOnlyList<string> PracticeCards { get; } = Array.AsReadOnly(new[] { "Coyote", "Wolf", "Raven", "Sparrow", "Vulture", "MantisGod", "Automaton", "Adder", "Stoat_Talking", "Bullfrog", "Porcupine", "Mantis", "Cuckoo", "Elk", "Otter", "MudTurtle", "Bloodhound", "RatKing", "Cockroach", "Shieldbot", "Moose", "Skink", "ElkCub", "DireWolf", "Pronghorn", "Beaver", "Hodag", "Wolverine", "SwapBot", "Skeleton", "DireWolfCub", "Bombbot", "Alpha", "Ant", "AntFlying", "AntQueen", "SquidBell", "RingWorm", "Mole", "MoleMan", "Skunk", "LeapBot", "Warren", "Goat", "Cat", "Trap", "Squirrel", "Rabbit", "MoxEmerald", "MoxRuby", "MoxSapphire", "MoxTriple", "ForceMage", "AttackConduit" });
 
     /// <summary>Creates a solvable introductory board with movable cards and no blockers.</summary>
     /// <param name="random">Seedable source for cards and initial row positions.</param>

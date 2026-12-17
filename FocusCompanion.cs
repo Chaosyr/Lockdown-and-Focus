@@ -2455,6 +2455,22 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ("Blueglass marginalia late dawn", "Blueglass marginalia", Default with { Background = "#C1CDD5", Toolbar = "#CED9DF", Selection = "#DAE2E8", TextColor = "#1E2D39", Accent = "#2A495A", Separator = "#779AAE", Typography = new WorkspaceTypography("Georgia", "EB Garamond", "Courier Prime", "EB Garamond", "Courier Prime") }),
             ("Blueglass marginalia late dusk", "Blueglass marginalia", Default with { Background = "#315469", Toolbar = "#284658", Selection = "#203746", TextColor = "#F5F6F6", Accent = "#D2E2EA", Separator = "#7A9BAF", Typography = new WorkspaceTypography("Georgia", "EB Garamond", "Courier Prime", "EB Garamond", "Courier Prime") }),
             ("Blueglass marginalia early dusk", "Blueglass marginalia", Default with { Background = "#496E83", Toolbar = "#355B73", Selection = "#2B4C5F", TextColor = "#F8F8F9", Accent = "#E8EFF4", Separator = "#8BA8B9", Typography = new WorkspaceTypography("Georgia", "EB Garamond", "Courier Prime", "EB Garamond", "Courier Prime") }),
+            ("Basalt observatory soft daylight", "Basalt observatory", Default with { Background = "#E7EAE8", Toolbar = "#F3F5F4", Selection = "#D6DCD9", TextColor = "#1F2A2A", Accent = "#294C54", Separator = "#8FA3A3", Typography = new WorkspaceTypography("Bahnschrift", "Rockwell", "Cascadia Mono", "Literata", "Cascadia Code") }),
+            ("Basalt observatory brilliant daylight", "Basalt observatory", Default with { Background = "#FBFCFB", Toolbar = "#EFF3F1", Selection = "#E2E8E5", TextColor = "#1C2727", Accent = "#24464F", Separator = "#98ABAA", Typography = new WorkspaceTypography("Bahnschrift", "Rockwell", "Cascadia Mono", "Literata", "Cascadia Code") }),
+            ("Basalt observatory deep night", "Basalt observatory", Default with { Background = "#090E12", Toolbar = "#05090C", Selection = "#1B2A32", TextColor = "#F2F7FA", Accent = "#BFD9E6", Separator = "#637B88", Typography = new WorkspaceTypography("Bahnschrift", "Rockwell", "Cascadia Mono", "Literata", "Cascadia Code") }),
+            ("Basalt observatory soft night", "Basalt observatory", Default with { Background = "#17232B", Toolbar = "#0E171D", Selection = "#263A45", TextColor = "#F3F8FB", Accent = "#CDE4EF", Separator = "#6E8794", Typography = new WorkspaceTypography("Bahnschrift", "Rockwell", "Cascadia Mono", "Literata", "Cascadia Code") }),
+            ("Basalt observatory early dawn", "Basalt observatory", Default with { Background = "#8199A3", Toolbar = "#94AAB3", Selection = "#A8BAC2", TextColor = "#142127", Accent = "#192F3A", Separator = "#5B7D8B", Typography = new WorkspaceTypography("Bahnschrift", "Rockwell", "Cascadia Mono", "Literata", "Cascadia Code") }),
+            ("Basalt observatory late dawn", "Basalt observatory", Default with { Background = "#C3D2D9", Toolbar = "#D2DEE3", Selection = "#DFE7EA", TextColor = "#1D2B31", Accent = "#294C5C", Separator = "#7D9AA7", Typography = new WorkspaceTypography("Bahnschrift", "Rockwell", "Cascadia Mono", "Literata", "Cascadia Code") }),
+            ("Basalt observatory late dusk", "Basalt observatory", Default with { Background = "#364C58", Toolbar = "#293B45", Selection = "#1F2E37", TextColor = "#F7FAFB", Accent = "#D6E8F1", Separator = "#7893A1", Typography = new WorkspaceTypography("Bahnschrift", "Rockwell", "Cascadia Mono", "Literata", "Cascadia Code") }),
+            ("Basalt observatory early dusk", "Basalt observatory", Default with { Background = "#4E6675", Toolbar = "#3D5463", Selection = "#304553", TextColor = "#FAFDFD", Accent = "#E4F1F7", Separator = "#88A2AF", Typography = new WorkspaceTypography("Bahnschrift", "Rockwell", "Cascadia Mono", "Literata", "Cascadia Code") }),
+            ("Saffron atelier soft daylight", "Saffron atelier", Default with { Background = "#F0E7DC", Toolbar = "#FAF4EC", Selection = "#E4D4BF", TextColor = "#33271B", Accent = "#684319", Separator = "#B59B7D", Typography = new WorkspaceTypography("Candara", "Palatino Linotype", "Courier Prime", "Baskerville", "Courier Prime") }),
+            ("Saffron atelier brilliant daylight", "Saffron atelier", Default with { Background = "#FEFCF9", Toolbar = "#F6EDE1", Selection = "#EBDCC8", TextColor = "#2E2218", Accent = "#5D3B14", Separator = "#B7A084", Typography = new WorkspaceTypography("Candara", "Palatino Linotype", "Courier Prime", "Baskerville", "Courier Prime") }),
+            ("Saffron atelier deep night", "Saffron atelier", Default with { Background = "#120D09", Toolbar = "#0A0705", Selection = "#302218", TextColor = "#FFF6EA", Accent = "#F2CD9F", Separator = "#917453", Typography = new WorkspaceTypography("Candara", "Palatino Linotype", "Courier Prime", "Baskerville", "Courier Prime") }),
+            ("Saffron atelier soft night", "Saffron atelier", Default with { Background = "#2A1F17", Toolbar = "#1C140F", Selection = "#423020", TextColor = "#FFF7EE", Accent = "#F6D8B6", Separator = "#9D8368", Typography = new WorkspaceTypography("Candara", "Palatino Linotype", "Courier Prime", "Baskerville", "Courier Prime") }),
+            ("Saffron atelier early dawn", "Saffron atelier", Default with { Background = "#B09678", Toolbar = "#C4AC90", Selection = "#D5C0A5", TextColor = "#2E2115", Accent = "#452B13", Separator = "#8C6E4E", Typography = new WorkspaceTypography("Candara", "Palatino Linotype", "Courier Prime", "Baskerville", "Courier Prime") }),
+            ("Saffron atelier late dawn", "Saffron atelier", Default with { Background = "#D6C3A8", Toolbar = "#E3D2BB", Selection = "#EDE0CC", TextColor = "#332518", Accent = "#593B1D", Separator = "#A18767", Typography = new WorkspaceTypography("Candara", "Palatino Linotype", "Courier Prime", "Baskerville", "Courier Prime") }),
+            ("Saffron atelier late dusk", "Saffron atelier", Default with { Background = "#604A37", Toolbar = "#36281D", Selection = "#291E15", TextColor = "#FFF9F1", Accent = "#F8DCB8", Separator = "#947B60", Typography = new WorkspaceTypography("Candara", "Palatino Linotype", "Courier Prime", "Baskerville", "Courier Prime") }),
+            ("Saffron atelier early dusk", "Saffron atelier", Default with { Background = "#755A41", Toolbar = "#4F3B29", Selection = "#3D2D1F", TextColor = "#FFFBF5", Accent = "#FFE8C9", Separator = "#A88D6E", Typography = new WorkspaceTypography("Candara", "Palatino Linotype", "Courier Prime", "Baskerville", "Courier Prime") }),
         });
 
 
@@ -4647,6 +4663,90 @@ internal sealed record WorkspacePreferences(int HeadingSize, int ContentMargin, 
             ["Juniper trail · late dawn"] = Default with { Background = "#C7CDCA", Toolbar = "#D2D9D5", Selection = "#DBE2DE", TextColor = "#2A2D2A", Accent = "#3A493E", Separator = "#7C9D87", Typography = new WorkspaceTypography("Karla", "Bitter", "IBM Plex Mono", "Alegreya", "IBM Plex Mono") },
             ["Juniper trail · late dusk"] = Default with { Background = "#40544D", Toolbar = "#32473C", Selection = "#29382F", TextColor = "#EAFAEE", Accent = "#B9EBC8", Separator = "#7E9E88", Typography = new WorkspaceTypography("Karla", "Bitter", "IBM Plex Mono", "Alegreya", "IBM Plex Mono") },
             ["Juniper trail · early dusk"] = Default with { Background = "#5B6C66", Toolbar = "#425D4F", Selection = "#394C40", TextColor = "#ECFCF1", Accent = "#D8F6E1", Separator = "#89AD94", Typography = new WorkspaceTypography("Karla", "Bitter", "IBM Plex Mono", "Alegreya", "IBM Plex Mono") },
+            ["Orbit midnight · soft daylight"] = Default with { Background = "#E6ECF5", Toolbar = "#F1F5FB", Selection = "#D6E0F0", TextColor = "#1D2A3F", Accent = "#2A4A7A", Separator = "#8DA1BC", Typography = new WorkspaceTypography("Atkinson Hyperlegible", "Orbitron", "Geist Mono", "Atkinson Hyperlegible", "Geist Mono") },
+            ["Orbit midnight · brilliant daylight"] = Default with { Background = "#FAFCFF", Toolbar = "#EDF3FC", Selection = "#E0E9F7", TextColor = "#172338", Accent = "#234273", Separator = "#94A9C4", Typography = new WorkspaceTypography("Atkinson Hyperlegible", "Orbitron", "Geist Mono", "Atkinson Hyperlegible", "Geist Mono") },
+            ["Orbit midnight · soft night"] = Default with { Background = "#1A2235", Toolbar = "#111827", Selection = "#2B3852", TextColor = "#F3F7FF", Accent = "#C5DDFF", Separator = "#6E7E98", Typography = new WorkspaceTypography("Atkinson Hyperlegible", "Orbitron", "Geist Mono", "Atkinson Hyperlegible", "Geist Mono") },
+            ["Orbit midnight · early dawn"] = Default with { Background = "#8FA2BD", Toolbar = "#A2B4CF", Selection = "#B8C8DF", TextColor = "#172338", Accent = "#1D365A", Separator = "#5E7493", Typography = new WorkspaceTypography("Atkinson Hyperlegible", "Orbitron", "Geist Mono", "Atkinson Hyperlegible", "Geist Mono") },
+            ["Orbit midnight · late dawn"] = Default with { Background = "#C8D5E5", Toolbar = "#D8E2EF", Selection = "#E5ECF5", TextColor = "#1B2A40", Accent = "#2A4A75", Separator = "#8699B3", Typography = new WorkspaceTypography("Atkinson Hyperlegible", "Orbitron", "Geist Mono", "Atkinson Hyperlegible", "Geist Mono") },
+            ["Orbit midnight · late dusk"] = Default with { Background = "#40526E", Toolbar = "#29364E", Selection = "#1F2A3D", TextColor = "#F8FAFF", Accent = "#D9E8FF", Separator = "#7A8BA6", Typography = new WorkspaceTypography("Atkinson Hyperlegible", "Orbitron", "Geist Mono", "Atkinson Hyperlegible", "Geist Mono") },
+            ["Orbit midnight · early dusk"] = Default with { Background = "#4F6282", Toolbar = "#3D4E6C", Selection = "#2E3D56", TextColor = "#FAFCFF", Accent = "#E6F0FF", Separator = "#8FA0BC", Typography = new WorkspaceTypography("Atkinson Hyperlegible", "Orbitron", "Geist Mono", "Atkinson Hyperlegible", "Geist Mono") },
+            ["Maple morning · brilliant daylight"] = Default with { Background = "#FFFBF6", Toolbar = "#F5EADF", Selection = "#EBDCCB", TextColor = "#33261D", Accent = "#6C3A22", Separator = "#A38976", Typography = new WorkspaceTypography("Cabin", "Rockwell", "Monaspace Argon", "Lora", "Monaspace Argon") },
+            ["Maple morning · deep night"] = Default with { Background = "#120E0A", Toolbar = "#0A0806", Selection = "#2E231A", TextColor = "#FFF7EC", Accent = "#F0CEAA", Separator = "#8F7762", Typography = new WorkspaceTypography("Cabin", "Rockwell", "Monaspace Argon", "Lora", "Monaspace Argon") },
+            ["Maple morning · soft night"] = Default with { Background = "#2B2119", Toolbar = "#1E1610", Selection = "#423427", TextColor = "#FFF8EF", Accent = "#F5D6B4", Separator = "#9E866F", Typography = new WorkspaceTypography("Cabin", "Rockwell", "Monaspace Argon", "Lora", "Monaspace Argon") },
+            ["Maple morning · early dawn"] = Default with { Background = "#B69E86", Toolbar = "#C7B09A", Selection = "#D8C5AF", TextColor = "#2D2016", Accent = "#522D18", Separator = "#8F745E", Typography = new WorkspaceTypography("Cabin", "Rockwell", "Monaspace Argon", "Lora", "Monaspace Argon") },
+            ["Maple morning · late dawn"] = Default with { Background = "#D9C8B5", Toolbar = "#E6D7C7", Selection = "#EFE4D6", TextColor = "#34251A", Accent = "#6B3D24", Separator = "#A38A73", Typography = new WorkspaceTypography("Cabin", "Rockwell", "Monaspace Argon", "Lora", "Monaspace Argon") },
+            ["Maple morning · late dusk"] = Default with { Background = "#5E4836", Toolbar = "#3A2B1F", Selection = "#2D2117", TextColor = "#FFF9F1", Accent = "#F8D8B6", Separator = "#977D65", Typography = new WorkspaceTypography("Cabin", "Rockwell", "Monaspace Argon", "Lora", "Monaspace Argon") },
+            ["Maple morning · early dusk"] = Default with { Background = "#7A5D45", Toolbar = "#55402E", Selection = "#423123", TextColor = "#FFFBF6", Accent = "#FFE5C7", Separator = "#AB9077", Typography = new WorkspaceTypography("Cabin", "Rockwell", "Monaspace Argon", "Lora", "Monaspace Argon") },
+            ["Pebble mist · soft daylight"] = Default with { Background = "#E8E6E1", Toolbar = "#F3F1ED", Selection = "#D9D6D0", TextColor = "#26282A", Accent = "#344B58", Separator = "#98958F", Typography = new WorkspaceTypography("Figtree", "Manrope", "Commit Mono", "Figtree", "Commit Mono") },
+            ["Pebble mist · brilliant daylight"] = Default with { Background = "#FCFBF9", Toolbar = "#F1F0EC", Selection = "#E4E2DD", TextColor = "#242627", Accent = "#304754", Separator = "#9D9A94", Typography = new WorkspaceTypography("Figtree", "Manrope", "Commit Mono", "Figtree", "Commit Mono") },
+            ["Pebble mist · deep night"] = Default with { Background = "#0E1012", Toolbar = "#07080A", Selection = "#24282D", TextColor = "#F3F5F7", Accent = "#C5D5E2", Separator = "#687076", Typography = new WorkspaceTypography("Figtree", "Manrope", "Commit Mono", "Figtree", "Commit Mono") },
+            ["Pebble mist · soft night"] = Default with { Background = "#212528", Toolbar = "#15181B", Selection = "#343A3F", TextColor = "#F5F7F9", Accent = "#D2DFE8", Separator = "#778087", Typography = new WorkspaceTypography("Figtree", "Manrope", "Commit Mono", "Figtree", "Commit Mono") },
+            ["Pebble mist · late dawn"] = Default with { Background = "#CECBC5", Toolbar = "#DCDAD5", Selection = "#E8E6E2", TextColor = "#26282A", Accent = "#334953", Separator = "#96948F", Typography = new WorkspaceTypography("Figtree", "Manrope", "Commit Mono", "Figtree", "Commit Mono") },
+            ["Pebble mist · late dusk"] = Default with { Background = "#454E55", Toolbar = "#363E44", Selection = "#2A3136", TextColor = "#FAFCFD", Accent = "#D9E7F0", Separator = "#859199", Typography = new WorkspaceTypography("Figtree", "Manrope", "Commit Mono", "Figtree", "Commit Mono") },
+            ["Pebble mist · early dusk"] = Default with { Background = "#646E77", Toolbar = "#505A62", Selection = "#3F484F", TextColor = "#FCFDFE", Accent = "#E7F1F7", Separator = "#98A3AB", Typography = new WorkspaceTypography("Figtree", "Manrope", "Commit Mono", "Figtree", "Commit Mono") },
+            ["Rose stationery · brilliant daylight"] = Default with { Background = "#FFFBFD", Toolbar = "#FAEDF4", Selection = "#F0DCE8", TextColor = "#35232F", Accent = "#69304D", Separator = "#A9899A", Typography = new WorkspaceTypography("Corbel", "Fraunces", "Victor Mono", "Spectral", "Victor Mono") },
+            ["Rose stationery · deep night"] = Default with { Background = "#130C12", Toolbar = "#0A060A", Selection = "#301E2D", TextColor = "#FFF4FA", Accent = "#F3C8E1", Separator = "#917489", Typography = new WorkspaceTypography("Corbel", "Fraunces", "Victor Mono", "Spectral", "Victor Mono") },
+            ["Rose stationery · soft night"] = Default with { Background = "#2A1B27", Toolbar = "#1C111A", Selection = "#402B3C", TextColor = "#FFF5FB", Accent = "#F7D2E6", Separator = "#9E8297", Typography = new WorkspaceTypography("Corbel", "Fraunces", "Victor Mono", "Spectral", "Victor Mono") },
+            ["Rose stationery · early dawn"] = Default with { Background = "#B096AB", Toolbar = "#C3ABC0", Selection = "#D4BFD0", TextColor = "#2F1C2B", Accent = "#51243D", Separator = "#8F728A", Typography = new WorkspaceTypography("Corbel", "Fraunces", "Victor Mono", "Spectral", "Victor Mono") },
+            ["Rose stationery · late dawn"] = Default with { Background = "#D9C6D4", Toolbar = "#E6D8E2", Selection = "#F0E5ED", TextColor = "#36222F", Accent = "#66314E", Separator = "#A48A9C", Typography = new WorkspaceTypography("Corbel", "Fraunces", "Victor Mono", "Spectral", "Victor Mono") },
+            ["Rose stationery · late dusk"] = Default with { Background = "#60425B", Toolbar = "#3C2638", Selection = "#2E1C2B", TextColor = "#FFF8FC", Accent = "#F6D3E8", Separator = "#9B7F93", Typography = new WorkspaceTypography("Corbel", "Fraunces", "Victor Mono", "Spectral", "Victor Mono") },
+            ["Rose stationery · early dusk"] = Default with { Background = "#805875", Toolbar = "#583B51", Selection = "#452D40", TextColor = "#FFFAFD", Accent = "#FFE2F2", Separator = "#B193A8", Typography = new WorkspaceTypography("Corbel", "Fraunces", "Victor Mono", "Spectral", "Victor Mono") },
+            ["Winter archive · brilliant daylight"] = Default with { Background = "#FAFCFE", Toolbar = "#EDF4F9", Selection = "#DFEAF2", TextColor = "#233443", Accent = "#204764", Separator = "#8CA4B7", Typography = new WorkspaceTypography("Aptos", "Cambria", "Cascadia Mono", "Cambria", "Cascadia Code") },
+            ["Winter archive · deep night"] = Default with { Background = "#0B1117", Toolbar = "#05090D", Selection = "#1E2B36", TextColor = "#F2F8FC", Accent = "#C0DCEB", Separator = "#617888", Typography = new WorkspaceTypography("Aptos", "Cambria", "Cascadia Mono", "Cambria", "Cascadia Code") },
+            ["Winter archive · soft night"] = Default with { Background = "#1B2833", Toolbar = "#101A22", Selection = "#2B3F4E", TextColor = "#F4F9FC", Accent = "#CBE4F2", Separator = "#6E8596", Typography = new WorkspaceTypography("Aptos", "Cambria", "Cascadia Mono", "Cambria", "Cascadia Code") },
+            ["Winter archive · early dawn"] = Default with { Background = "#91A8B9", Toolbar = "#A4B9C8", Selection = "#B8CAD7", TextColor = "#172734", Accent = "#1C3B53", Separator = "#617D91", Typography = new WorkspaceTypography("Aptos", "Cambria", "Cascadia Mono", "Cambria", "Cascadia Code") },
+            ["Winter archive · late dawn"] = Default with { Background = "#C5D6E2", Toolbar = "#D4E1EB", Selection = "#E1EAF1", TextColor = "#1F303E", Accent = "#234C68", Separator = "#7F9AAF", Typography = new WorkspaceTypography("Aptos", "Cambria", "Cascadia Mono", "Cambria", "Cascadia Code") },
+            ["Winter archive · late dusk"] = Default with { Background = "#39566B", Toolbar = "#263B4A", Selection = "#1D2E3B", TextColor = "#F7FBFD", Accent = "#D2E8F5", Separator = "#718C9F", Typography = new WorkspaceTypography("Aptos", "Cambria", "Cascadia Mono", "Cambria", "Cascadia Code") },
+            ["Winter archive · early dusk"] = Default with { Background = "#4B677D", Toolbar = "#3A5367", Selection = "#2C4152", TextColor = "#FAFDFF", Accent = "#E1F1FB", Separator = "#88A4B8", Typography = new WorkspaceTypography("Aptos", "Cambria", "Cascadia Mono", "Cambria", "Cascadia Code") },
+            ["Citrus paper · brilliant daylight"] = Default with { Background = "#FFFDF3", Toolbar = "#F7F1CE", Selection = "#EAE0B4", TextColor = "#2F2814", Accent = "#5C420F", Separator = "#A69B6C", Typography = new WorkspaceTypography("Trebuchet MS", "Fraunces", "Courier Prime", "Lora", "Courier Prime") },
+            ["Citrus paper · deep night"] = Default with { Background = "#100F08", Toolbar = "#080704", Selection = "#2B2817", TextColor = "#FFFBE8", Accent = "#F2DE9D", Separator = "#8B825C", Typography = new WorkspaceTypography("Trebuchet MS", "Fraunces", "Courier Prime", "Lora", "Courier Prime") },
+            ["Citrus paper · soft night"] = Default with { Background = "#292515", Toolbar = "#1B190D", Selection = "#403A21", TextColor = "#FFFCEB", Accent = "#F6E5AF", Separator = "#9A906A", Typography = new WorkspaceTypography("Trebuchet MS", "Fraunces", "Courier Prime", "Lora", "Courier Prime") },
+            ["Citrus paper · early dawn"] = Default with { Background = "#B0A26E", Toolbar = "#C3B585", Selection = "#D3C69B", TextColor = "#29230F", Accent = "#47340A", Separator = "#88784B", Typography = new WorkspaceTypography("Trebuchet MS", "Fraunces", "Courier Prime", "Lora", "Courier Prime") },
+            ["Citrus paper · late dawn"] = Default with { Background = "#D7CBA1", Toolbar = "#E5DBB7", Selection = "#EFE7C9", TextColor = "#302911", Accent = "#62470F", Separator = "#9E9062", Typography = new WorkspaceTypography("Trebuchet MS", "Fraunces", "Courier Prime", "Lora", "Courier Prime") },
+            ["Citrus paper · late dusk"] = Default with { Background = "#59502C", Toolbar = "#3A331C", Selection = "#2C2715", TextColor = "#FFFCEF", Accent = "#F8E8B2", Separator = "#958B66", Typography = new WorkspaceTypography("Trebuchet MS", "Fraunces", "Courier Prime", "Lora", "Courier Prime") },
+            ["Citrus paper · early dusk"] = Default with { Background = "#6A5D35", Toolbar = "#554A29", Selection = "#42391F", TextColor = "#FFFDF4", Accent = "#FFECBE", Separator = "#A99D74", Typography = new WorkspaceTypography("Trebuchet MS", "Fraunces", "Courier Prime", "Lora", "Courier Prime") },
+            ["Sea salt studio · soft daylight"] = Default with { Background = "#E4F1F0", Toolbar = "#F0F8F8", Selection = "#D1E5E4", TextColor = "#1E3435", Accent = "#23575A", Separator = "#83A09F", Typography = new WorkspaceTypography("Karla", "Sora", "Monaspace Neon", "Karla", "Monaspace Neon") },
+            ["Sea salt studio · deep night"] = Default with { Background = "#071214", Toolbar = "#030A0B", Selection = "#1A2D30", TextColor = "#F0FAFA", Accent = "#BDE9EA", Separator = "#618385", Typography = new WorkspaceTypography("Karla", "Sora", "Monaspace Neon", "Karla", "Monaspace Neon") },
+            ["Sea salt studio · soft night"] = Default with { Background = "#16282A", Toolbar = "#0C191B", Selection = "#264044", TextColor = "#F2FAFA", Accent = "#C9ECEC", Separator = "#6C8D8F", Typography = new WorkspaceTypography("Karla", "Sora", "Monaspace Neon", "Karla", "Monaspace Neon") },
+            ["Sea salt studio · early dawn"] = Default with { Background = "#83ABA9", Toolbar = "#97BCBA", Selection = "#ACCCCA", TextColor = "#112728", Accent = "#163D40", Separator = "#5A807F", Typography = new WorkspaceTypography("Karla", "Sora", "Monaspace Neon", "Karla", "Monaspace Neon") },
+            ["Sea salt studio · late dawn"] = Default with { Background = "#BCD8D6", Toolbar = "#CEE5E3", Selection = "#DDEEEC", TextColor = "#1B3233", Accent = "#245759", Separator = "#7B9E9C", Typography = new WorkspaceTypography("Karla", "Sora", "Monaspace Neon", "Karla", "Monaspace Neon") },
+            ["Sea salt studio · late dusk"] = Default with { Background = "#33595D", Toolbar = "#213C3F", Selection = "#192F31", TextColor = "#F5FCFC", Accent = "#CFF0F0", Separator = "#6D9294", Typography = new WorkspaceTypography("Karla", "Sora", "Monaspace Neon", "Karla", "Monaspace Neon") },
+            ["Sea salt studio · early dusk"] = Default with { Background = "#456A6C", Toolbar = "#355557", Selection = "#284345", TextColor = "#F7FEFE", Accent = "#DDF6F6", Separator = "#86A7A8", Typography = new WorkspaceTypography("Karla", "Sora", "Monaspace Neon", "Karla", "Monaspace Neon") },
+            ["Orchard paper · brilliant daylight"] = Default with { Background = "#FCFEF8", Toolbar = "#EFF6E4", Selection = "#E0EDCD", TextColor = "#24321A", Accent = "#36521D", Separator = "#97A987", Typography = new WorkspaceTypography("Candara", "Bree Serif", "IBM Plex Mono", "Literata", "IBM Plex Mono") },
+            ["Orchard paper · deep night"] = Default with { Background = "#0B1008", Toolbar = "#060904", Selection = "#1F2B18", TextColor = "#F5FCED", Accent = "#C9E8AB", Separator = "#6C8161", Typography = new WorkspaceTypography("Candara", "Bree Serif", "IBM Plex Mono", "Literata", "IBM Plex Mono") },
+            ["Orchard paper · soft night"] = Default with { Background = "#1C2717", Toolbar = "#11180E", Selection = "#2C3C23", TextColor = "#F7FDEF", Accent = "#D2EDB7", Separator = "#778D6C", Typography = new WorkspaceTypography("Candara", "Bree Serif", "IBM Plex Mono", "Literata", "IBM Plex Mono") },
+            ["Orchard paper · early dawn"] = Default with { Background = "#97AC82", Toolbar = "#A9BC95", Selection = "#BBCDA9", TextColor = "#1D2B14", Accent = "#283F15", Separator = "#687E58", Typography = new WorkspaceTypography("Candara", "Bree Serif", "IBM Plex Mono", "Literata", "IBM Plex Mono") },
+            ["Orchard paper · late dawn"] = Default with { Background = "#CBD9B8", Toolbar = "#D9E5C9", Selection = "#E5EED8", TextColor = "#26351B", Accent = "#3B5820", Separator = "#8A9E79", Typography = new WorkspaceTypography("Candara", "Bree Serif", "IBM Plex Mono", "Literata", "IBM Plex Mono") },
+            ["Orchard paper · late dusk"] = Default with { Background = "#445B35", Toolbar = "#29381F", Selection = "#1F2B17", TextColor = "#F8FDF1", Accent = "#D8EFBD", Separator = "#7A9066", Typography = new WorkspaceTypography("Candara", "Bree Serif", "IBM Plex Mono", "Literata", "IBM Plex Mono") },
+            ["Orchard paper · early dusk"] = Default with { Background = "#50663E", Toolbar = "#405231", Selection = "#324227", TextColor = "#FAFEF5", Accent = "#E5F7CF", Separator = "#92A77E", Typography = new WorkspaceTypography("Candara", "Bree Serif", "IBM Plex Mono", "Literata", "IBM Plex Mono") },
+            ["Amethyst stationery · brilliant daylight"] = Default with { Background = "#FEFCFF", Toolbar = "#F4EEFB", Selection = "#E7DBF3", TextColor = "#31233C", Accent = "#532E73", Separator = "#9C8AB0", Typography = new WorkspaceTypography("Outfit", "Crimson Pro", "Victor Mono", "Spectral", "Victor Mono") },
+            ["Amethyst stationery · deep night"] = Default with { Background = "#0F0A14", Toolbar = "#07040A", Selection = "#291B35", TextColor = "#FBF6FF", Accent = "#DEC4F5", Separator = "#817191", Typography = new WorkspaceTypography("Outfit", "Crimson Pro", "Victor Mono", "Spectral", "Victor Mono") },
+            ["Amethyst stationery · soft night"] = Default with { Background = "#24172F", Toolbar = "#170E1F", Selection = "#392647", TextColor = "#FCF7FF", Accent = "#E5CFF8", Separator = "#8E7A9F", Typography = new WorkspaceTypography("Outfit", "Crimson Pro", "Victor Mono", "Spectral", "Victor Mono") },
+            ["Amethyst stationery · early dawn"] = Default with { Background = "#A38BB8", Toolbar = "#B7A1C9", Selection = "#CAB7D9", TextColor = "#251832", Accent = "#3B1E51", Separator = "#7F6C92", Typography = new WorkspaceTypography("Outfit", "Crimson Pro", "Victor Mono", "Spectral", "Victor Mono") },
+            ["Amethyst stationery · late dawn"] = Default with { Background = "#D3C2E2", Toolbar = "#E2D5ED", Selection = "#EDE4F5", TextColor = "#2F213A", Accent = "#5A347A", Separator = "#9784AA", Typography = new WorkspaceTypography("Outfit", "Crimson Pro", "Victor Mono", "Spectral", "Victor Mono") },
+            ["Amethyst stationery · late dusk"] = Default with { Background = "#5F4A77", Toolbar = "#372945", Selection = "#2A1F36", TextColor = "#FBF7FF", Accent = "#E6CFF9", Separator = "#8A799D", Typography = new WorkspaceTypography("Outfit", "Crimson Pro", "Victor Mono", "Spectral", "Victor Mono") },
+            ["Amethyst stationery · early dusk"] = Default with { Background = "#76608E", Toolbar = "#514063", Selection = "#3F314F", TextColor = "#FDFAFF", Accent = "#F6E6FF", Separator = "#A090B3", Typography = new WorkspaceTypography("Outfit", "Crimson Pro", "Victor Mono", "Spectral", "Victor Mono") },
+            ["Cotton drafting board · soft daylight"] = Default with { Background = "#E8E8E4", Toolbar = "#F3F3F0", Selection = "#D7D7D2", TextColor = "#272A2D", Accent = "#364A5D", Separator = "#979A99", Typography = new WorkspaceTypography("Atkinson Hyperlegible", "Figtree", "Commit Mono", "Atkinson Hyperlegible", "Commit Mono") },
+            ["Cotton drafting board · deep night"] = Default with { Background = "#0C0E10", Toolbar = "#060708", Selection = "#20252A", TextColor = "#F3F5F6", Accent = "#C1D1DE", Separator = "#646C73", Typography = new WorkspaceTypography("Atkinson Hyperlegible", "Figtree", "Commit Mono", "Atkinson Hyperlegible", "Commit Mono") },
+            ["Cotton drafting board · soft night"] = Default with { Background = "#1F2327", Toolbar = "#14171A", Selection = "#30363C", TextColor = "#F5F7F8", Accent = "#CEDCE7", Separator = "#747D85", Typography = new WorkspaceTypography("Atkinson Hyperlegible", "Figtree", "Commit Mono", "Atkinson Hyperlegible", "Commit Mono") },
+            ["Cotton drafting board · early dawn"] = Default with { Background = "#989D9F", Toolbar = "#ABAFB1", Selection = "#BEC1C3", TextColor = "#202427", Accent = "#243442", Separator = "#6C7377", Typography = new WorkspaceTypography("Atkinson Hyperlegible", "Figtree", "Commit Mono", "Atkinson Hyperlegible", "Commit Mono") },
+            ["Cotton drafting board · late dawn"] = Default with { Background = "#D2D3D0", Toolbar = "#E1E2DF", Selection = "#EAEAE8", TextColor = "#25282B", Accent = "#374C60", Separator = "#8F9393", Typography = new WorkspaceTypography("Atkinson Hyperlegible", "Figtree", "Commit Mono", "Atkinson Hyperlegible", "Commit Mono") },
+            ["Cotton drafting board · late dusk"] = Default with { Background = "#4D545A", Toolbar = "#30353A", Selection = "#252A2E", TextColor = "#FAFBFC", Accent = "#D6E4EF", Separator = "#7E888F", Typography = new WorkspaceTypography("Atkinson Hyperlegible", "Figtree", "Commit Mono", "Atkinson Hyperlegible", "Commit Mono") },
+            ["Cotton drafting board · early dusk"] = Default with { Background = "#59616A", Toolbar = "#485057", Selection = "#394148", TextColor = "#FBFCFD", Accent = "#E2EEF8", Separator = "#919CA5", Typography = new WorkspaceTypography("Atkinson Hyperlegible", "Figtree", "Commit Mono", "Atkinson Hyperlegible", "Commit Mono") },
+            ["Black tea terminal · soft daylight"] = Default with { Background = "#ECE4D8", Toolbar = "#F7F1E8", Selection = "#DDD0BE", TextColor = "#2D241B", Accent = "#604321", Separator = "#A7937D", Typography = new WorkspaceTypography("Bahnschrift", "Rockwell", "Consolas", "Georgia", "Consolas") },
+            ["Black tea terminal · brilliant daylight"] = Default with { Background = "#FEFAF4", Toolbar = "#F5EEE4", Selection = "#E7DACA", TextColor = "#281F17", Accent = "#563B1C", Separator = "#AC9B88", Typography = new WorkspaceTypography("Bahnschrift", "Rockwell", "Consolas", "Georgia", "Consolas") },
+            ["Black tea terminal · soft night"] = Default with { Background = "#29221C", Toolbar = "#1B1612", Selection = "#3F342B", TextColor = "#FAF3E9", Accent = "#F5D9B7", Separator = "#978575", Typography = new WorkspaceTypography("Bahnschrift", "Rockwell", "Consolas", "Georgia", "Consolas") },
+            ["Black tea terminal · early dawn"] = Default with { Background = "#B49D82", Toolbar = "#C6B098", Selection = "#D6C3AE", TextColor = "#291F16", Accent = "#493114", Separator = "#886E55", Typography = new WorkspaceTypography("Bahnschrift", "Rockwell", "Consolas", "Georgia", "Consolas") },
+            ["Black tea terminal · late dawn"] = Default with { Background = "#D9C7B1", Toolbar = "#E6D6C3", Selection = "#F0E3D2", TextColor = "#2F241A", Accent = "#63421E", Separator = "#9E876F", Typography = new WorkspaceTypography("Bahnschrift", "Rockwell", "Consolas", "Georgia", "Consolas") },
+            ["Black tea terminal · late dusk"] = Default with { Background = "#604D3B", Toolbar = "#352A20", Selection = "#281F17", TextColor = "#FDF7EF", Accent = "#F6DCBC", Separator = "#8D7B69", Typography = new WorkspaceTypography("Bahnschrift", "Rockwell", "Consolas", "Georgia", "Consolas") },
+            ["Black tea terminal · early dusk"] = Default with { Background = "#755F48", Toolbar = "#503F2F", Selection = "#3E3024", TextColor = "#FFFBF5", Accent = "#FFE6C7", Separator = "#A38F7C", Typography = new WorkspaceTypography("Bahnschrift", "Rockwell", "Consolas", "Georgia", "Consolas") },
+            ["Boreal ink · soft daylight"] = Default with { Background = "#E3EFE7", Toolbar = "#F0F8F2", Selection = "#CFE2D6", TextColor = "#1B3027", Accent = "#235340", Separator = "#7F9C8E", Typography = new WorkspaceTypography("Source Sans 3", "Alegreya", "Fira Code", "Alegreya", "Fira Code") },
+            ["Boreal ink · brilliant daylight"] = Default with { Background = "#F9FEFB", Toolbar = "#EBF6EF", Selection = "#DBEBE1", TextColor = "#172C23", Accent = "#1D4E3B", Separator = "#8BA89A", Typography = new WorkspaceTypography("Source Sans 3", "Alegreya", "Fira Code", "Alegreya", "Fira Code") },
+            ["Boreal ink · deep night"] = Default with { Background = "#07110D", Toolbar = "#030906", Selection = "#172A21", TextColor = "#EFFAF4", Accent = "#BCEAD0", Separator = "#5C7E6F", Typography = new WorkspaceTypography("Source Sans 3", "Alegreya", "Fira Code", "Alegreya", "Fira Code") },
+            ["Boreal ink · early dawn"] = Default with { Background = "#89A99A", Toolbar = "#9DBAAD", Selection = "#B3CBBF", TextColor = "#12261D", Accent = "#173D2D", Separator = "#587C6C", Typography = new WorkspaceTypography("Source Sans 3", "Alegreya", "Fira Code", "Alegreya", "Fira Code") },
+            ["Boreal ink · late dawn"] = Default with { Background = "#C1D8CC", Toolbar = "#D1E4DA", Selection = "#DFEDE5", TextColor = "#182E24", Accent = "#20523E", Separator = "#79998A", Typography = new WorkspaceTypography("Source Sans 3", "Alegreya", "Fira Code", "Alegreya", "Fira Code") },
+            ["Boreal ink · late dusk"] = Default with { Background = "#345849", Toolbar = "#223A31", Selection = "#192D25", TextColor = "#F5FCF8", Accent = "#CDEFE0", Separator = "#6B8F80", Typography = new WorkspaceTypography("Source Sans 3", "Alegreya", "Fira Code", "Alegreya", "Fira Code") },
+            ["Boreal ink · early dusk"] = Default with { Background = "#45685B", Toolbar = "#355348", Selection = "#284039", TextColor = "#F7FDFA", Accent = "#DBF5E9", Separator = "#85A597", Typography = new WorkspaceTypography("Source Sans 3", "Alegreya", "Fira Code", "Alegreya", "Fira Code") },
     };
 
     // Keep old saved colors resolvable even after their gallery companion receives individual design.
@@ -5798,6 +5898,136 @@ internal sealed class FocusLocalStore
         Write(Path.Combine(DirectoryPath, "ambient-mixes.json"), mixes);
     }
 
+    /// <summary>Task-local file categories that follow a renamed task identity.</summary>
+    private static readonly string[] TaskDataKinds =
+    {
+        "task-checkpoint", "task-workspace", "task-palette", "notebook-templates-v1",
+        "notebook-writing-targets-v1", "preset", "handoff", "checklist", "group-research-v1", "study-plan-v1"
+    };
+
+    /// <summary>Checks that a task rename can move all task-local data without overwriting existing files.</summary>
+    /// <param name="oldTask">Original configured task name.</param>
+    /// <param name="newTask">New configured task name.</param>
+    /// <exception cref="ArgumentException">Either name is empty.</exception>
+    /// <exception cref="IOException">Data for the new task name already exists in the local store.</exception>
+    internal void ValidateTaskDataRename(string oldTask, string newTask)
+    {
+        string oldName = oldTask.Trim(), newName = newTask.Trim();
+        if (oldName.Length == 0 || newName.Length == 0)
+            throw new ArgumentException("Both task names are required.");
+        if (string.Equals(oldName, newName, StringComparison.Ordinal) ||
+            string.Equals(oldName, newName, StringComparison.OrdinalIgnoreCase))
+            return;
+        lock (checkpointGate)
+            _ = TaskDataMoves(oldName, newName);
+    }
+
+    /// <summary>Moves every task-local record and recovery backup to the renamed task identity and updates the remembered task when it matches.</summary>
+    /// <param name="oldTask">Original configured task name.</param>
+    /// <param name="newTask">New configured task name.</param>
+    /// <remarks>Case-only renames keep the same hash paths and update only the remembered name. Opt-in session history keeps the task name recorded at the time. No destination existing data is overwritten; partial move failures are rolled back.</remarks>
+    /// <exception cref="ArgumentException">Either name is empty.</exception>
+    /// <exception cref="IOException">Destination data exists, or a move failed after rollback.</exception>
+    /// <exception cref="UnauthorizedAccessException">Access to a task-local path was denied.</exception>
+    internal void MigrateTaskData(string oldTask, string newTask)
+    {
+        string oldName = oldTask.Trim(), newName = newTask.Trim();
+        if (oldName.Length == 0 || newName.Length == 0)
+            throw new ArgumentException("Both task names are required.");
+        if (string.Equals(oldName, newName, StringComparison.Ordinal))
+            return;
+        lock (checkpointGate)
+        {
+            if (string.Equals(oldName, newName, StringComparison.OrdinalIgnoreCase))
+            {
+                UpdateRememberedTask(oldName, newName);
+                return;
+            }
+            var moves = TaskDataMoves(oldName, newName);
+            var completed = new List<(string Source, string Destination, bool IsDirectory)>();
+            checkpointCache.Clear();
+            try
+            {
+                foreach (var move in moves)
+                {
+                    if (move.IsDirectory)
+                        Directory.Move(move.Source, move.Destination);
+                    else
+                        File.Move(move.Source, move.Destination);
+                    completed.Add(move);
+                }
+                UpdateRememberedTask(oldName, newName);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+            {
+                var rollbackErrors = new List<string>();
+                for (int index = completed.Count - 1; index >= 0; index--)
+                {
+                    var move = completed[index];
+                    try
+                    {
+                        if (move.IsDirectory)
+                            Directory.Move(move.Destination, move.Source);
+                        else
+                            File.Move(move.Destination, move.Source);
+                    }
+                    catch (Exception rollback) when (rollback is IOException or UnauthorizedAccessException)
+                    {
+                        rollbackErrors.Add(rollback.Message);
+                    }
+                }
+                if (rollbackErrors.Count > 0)
+                    throw new IOException($"Task data migration failed and rollback was incomplete: {exception.Message} Rollback: {string.Join("; ", rollbackErrors)}", exception);
+                throw new IOException($"Task data migration failed and was rolled back: {exception.Message}", exception);
+            }
+            finally { checkpointCache.Clear(); }
+        }
+    }
+
+    /// <summary>Builds the task-local file and revision-directory moves for one rename after checking destinations.</summary>
+    /// <param name="oldName">Original trimmed task name.</param>
+    /// <param name="newName">New trimmed task name with a different invariant hash.</param>
+    /// <returns>Existing sources paired with their renamed destinations.</returns>
+    /// <exception cref="IOException">A destination file, backup or revision directory already exists.</exception>
+    private List<(string Source, string Destination, bool IsDirectory)> TaskDataMoves(string oldName, string newName)
+    {
+        var moves = new List<(string Source, string Destination, bool IsDirectory)>();
+        foreach (string kind in TaskDataKinds)
+        {
+            string oldPath = TaskPath(oldName, kind), newPath = TaskPath(newName, kind);
+            EnsureTaskDataDestinationAvailable(newPath);
+            EnsureTaskDataDestinationAvailable(newPath + ".bak");
+            if (File.Exists(oldPath)) moves.Add((oldPath, newPath, false));
+            if (File.Exists(oldPath + ".bak")) moves.Add((oldPath + ".bak", newPath + ".bak", false));
+        }
+        string oldRevisions = RevisionDirectory(oldName), newRevisions = RevisionDirectory(newName);
+        if (Directory.Exists(newRevisions))
+            throw new IOException($"Task data for \"{newName}\" already exists. No task data was moved.");
+        if (Directory.Exists(oldRevisions)) moves.Add((oldRevisions, newRevisions, true));
+        return moves;
+    }
+
+    /// <summary>Rejects a rename that would overwrite existing task-local data for the new identity.</summary>
+    /// <param name="path">Candidate destination path.</param>
+    /// <exception cref="IOException">The destination already exists.</exception>
+    private static void EnsureTaskDataDestinationAvailable(string path)
+    {
+        if (File.Exists(path) || Directory.Exists(path))
+            throw new IOException($"Task data for the new name already exists ({Path.GetFileName(path)}). No task data was moved.");
+    }
+
+    /// <summary>Updates the remembered task preference when it refers to the renamed task.</summary>
+    /// <param name="oldName">Original trimmed task name.</param>
+    /// <param name="newName">New trimmed task name.</param>
+    private void UpdateRememberedTask(string oldName, string newName)
+    {
+        string path = Path.Combine(DirectoryPath, "last-task.json");
+        if (!File.Exists(path)) return;
+        string? stored = JsonSerializer.Deserialize<string>(File.ReadAllText(path));
+        if (stored is not null && string.Equals(stored.Trim(), oldName, StringComparison.OrdinalIgnoreCase))
+            Write(path, newName);
+    }
+
     /// <summary>Derives an isolated filename without embedding the task name.</summary>
     /// <param name="task">Task name.</param>
     /// <param name="kind">Internal record category.</param>
@@ -5885,7 +6115,8 @@ internal sealed class FocusLocalStore
     internal void SaveStudyPlan(string task, StudyPlan original, StudyPlan updated)
     {
         var current = LoadStudyPlan(task);
-        if (current.Due != original.Due || current.Time != original.Time || !current.Objectives.SequenceEqual(original.Objectives) ||
+        if (current.Due != original.Due || current.Time != original.Time ||
+            current.EstimatedRemainingMinutes != original.EstimatedRemainingMinutes || !current.Objectives.SequenceEqual(original.Objectives) ||
             current.ReadingLinks.Count != original.ReadingLinks.Count ||
             current.ReadingLinks.Any(pair => !original.ReadingLinks.TryGetValue(pair.Key, out Guid saved) || saved != pair.Value))
             throw new IOException("This plan changed. Reopen it to see the latest version.");

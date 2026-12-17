@@ -15,6 +15,7 @@ UX-DIALOG-001 and UX-LINES-001 are independent source changes awaiting Windows c
 | 013 | Citation extensions | Awaiting Windows validation | SourceFields.Draft and MainWindow.SourceReview.cs. Verify all formats, review gates and bibliography order. |
 | 019 | Deadlines and agenda | Awaiting Windows validation | MainWindow.LocalClock.cs and MainWindow.StudyPlan.cs. Date-only, timed or unset, five filters and explicit task preview. |
 | 021 | Multiple progress objectives | Awaiting Windows validation | StudyPlan.cs and MainWindow.StudyPlan.cs. Extra counters on three surfaces using separate versioned storage. Primary checkpoint unchanged. |
+| 024 | Workload overview [P1] | Awaiting Windows validation | All tasks and Agenda show remaining self-reported units, entered remaining-minute estimates, task/date/estimate filters and totals; measured elapsed time stays distinct. StudyPlan.cs, MainWindow.StudyPlan.cs, MainWindow.TaskOverview.cs, MainWindow.LocalClock.cs, FocusLocalStore. Explicit rename migration moves task-local data after preflight. |
 | 025 | Reusable checklist enhancements | Awaiting Windows validation | Existing saved description plus built-in templates, editable preview, duplicate review, merge/append and confirmed replace in the private draft. No implicit completion; merge/append preserve all existing steps and marks. `FocusProgressWindow.cs`, `FocusCompanion.ApplyChecklistTemplate`. |
 | 030 | Reading comprehension journal | Awaiting Windows validation | Editable chapter/section and page-range fields plus summary, quote/source locator, questions, vocabulary, interpretation and next reading action. Exact ordinary Markdown, no inferred reading completion. MainWindow.ReadingLinks.cs associates pages with the primary slot or an additional objective by ID. Windows restart, split editing and missing-link checks remain pending. First admitted in 69f2c4e. |
 | 035 | Resume ritual | Awaiting Windows validation | Opt-in footer in MainWindow.xaml and MainWindow.xaml.cs. Break-start action with checklist fallback, stable page ID, Continue and session dismissal. Only an explicit page click opens the notebook. Windows interaction pending. |
@@ -28,7 +29,7 @@ UX-DIALOG-001 and UX-LINES-001 are independent source changes awaiting Windows c
 | 077 | Version labels | Awaiting Windows validation | SourceEditor and ResearchNote.Source. Verify local file consent, bytes, cancellation and legacy persistence. |
 | 088 | Checkpoint integrity | Awaiting Windows validation | Independent read of the checkpoint and linked history. Verify malformed records and explicit export. |
 
-UX-MANUSCRIPT-001 awaits Windows checks for the additional Writer family. UX-GLYPH-001 awaits Windows checks for the picker controls in DEVELOPMENT.md. Across 100 candidates, 21 await Windows, 024 remains partial and 78 await assessment. None accepted, blocked, deferred or excluded.
+UX-MANUSCRIPT-001 awaits Windows checks for the additional Writer family. UX-GLYPH-001 awaits Windows checks for the picker controls in DEVELOPMENT.md. Across 100 candidates, 22 await Windows, no proposal remains partial and 78 await assessment. None accepted, blocked, deferred or excluded. Independent features UX-RENAME-001 (task rename data migration) and UX-HISTORY-001 (history advanced filters and keyboard review) also await Windows validation.
 
 UX-AGENDA-001 awaits independent Windows review. See the numbered calendar actions in DEVELOPMENT.md.
 
@@ -36,7 +37,7 @@ UX-AGENDA-001 awaits independent Windows review. See the numbered calendar actio
 
 UX-RANGE-001 and the owner change making typed confirmation the final normal exit stage await Windows evidence.
 
-Independent UX-REPORT-001 awaits Windows evidence for the numbered report controls in DEVELOPMENT.md. Proposal 024 remains partial. No proposals excluded. The five owner commits through b016433 reorganized the instructions. Preserve the original baseline, current domain rules, history and workflow together. Only the review/native-titlebar-compatibility branch has owner authorization for guarded incremental publication with `[skip ci]`. No merges, CI or main updates.
+Independent UX-REPORT-001 awaits Windows evidence for the numbered report controls in DEVELOPMENT.md. Proposal 024 now awaits Windows validation; the source-side workload, estimate and rename-migration work is implemented. No proposals excluded. The five owner commits through b016433 reorganized the instructions. Preserve the original baseline, current domain rules, history and workflow together. Only the review/native-titlebar-compatibility branch has owner authorization for guarded incremental publication with `[skip ci]`. No merges, CI or main updates.
 
 ## Implementation approach
 
