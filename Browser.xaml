@@ -51,7 +51,7 @@
                 <CheckBox x:Name="ForceDarkToggle" Content="Force dark" ContentTemplate="{StaticResource DarkModeLabel}" AutomationProperties.Name="Force dark website rendering" IsChecked="True" IsEnabled="False" Click="ForceDark_Click" VerticalAlignment="Center" Margin="6,0,6,4" ToolTip="Force dark rendering on websites, including those without a native dark theme. Turn off for a site that renders poorly."/>
                 <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Website settings">
                     <MenuItem Header="_Website settings" HeaderTemplate="{StaticResource PageMenuLabel}" SubmenuOpened="WebsiteSettings_Opened">
-                        <MenuItem local:WorkspaceIcons.Glyph="Info" x:Name="WebsiteSettingsSummary" Header="Tab defaults" IsEnabled="False"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Info" x:Name="WebsiteSettingsSummary" Header="Tab defaults" IsEnabled="False" AutomationProperties.Name="Website settings summary" AutomationProperties.HelpText="Shows the current tab defaults before website-specific settings."/>
                         <Separator/>
                         <MenuItem local:WorkspaceIcons.Glyph="Appearance" x:Name="DarkOptionsButton" Header="Dark and light appearance…" Click="DarkOptions_Click" IsEnabled="False" AutomationProperties.Name="Dark and light appearance options" AutomationProperties.HelpText="Open website appearance choices without changing unrelated tabs."/>
                         <MenuItem local:WorkspaceIcons.Glyph="Note" x:Name="ReadingOptionsButton" Header="Reading accessibility…" Click="ReadingOptions_Click" IsEnabled="False" AutomationProperties.Name="Reading accessibility options" AutomationProperties.HelpText="Open local text sizing, spacing and reading options for the webpage."/>
@@ -65,7 +65,7 @@
                           Click="AdQuickToggle_Click" VerticalAlignment="Center" Margin="6,0,6,4"
                           AutomationProperties.Name="Enable built-in ad blocking across tabs"/>
                 <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Advertising controls">
-                    <MenuItem x:Name="AdMenu" Header="Ad settings…" HeaderTemplate="{StaticResource AdMenuLabel}" IsEnabled="False" SubmenuOpened="AdMenu_Opened">
+                    <MenuItem x:Name="AdMenu" Header="Ad settings…" HeaderTemplate="{StaticResource AdMenuLabel}" IsEnabled="False" SubmenuOpened="AdMenu_Opened" AutomationProperties.Name="Ad settings" AutomationProperties.HelpText="Open built-in request blocking, cosmetic hiding and site exception options.">
                         <MenuItem x:Name="AdEnabled" Header="Built-in request blocking" HeaderTemplate="{StaticResource BlockRequestsLabel}" IsCheckable="True" Click="AdEnabled_Click" AutomationProperties.Name="Built-in request blocking" AutomationProperties.HelpText="Toggle the local request blocking switch for this website session."/>
                         <MenuItem x:Name="AdCosmetic" Header="Hide recognizable ad slots" HeaderTemplate="{StaticResource HideAdSlotsLabel}" IsCheckable="True" Click="AdCosmetic_Click" AutomationProperties.Name="Hide recognizable ad slots" AutomationProperties.HelpText="Toggle visual hiding of recognizable ad containers without blocking page content."/>
                         <MenuItem local:WorkspaceIcons.Glyph="Web" x:Name="AdException" Header="Pause built-in blocking on this site" Click="AdException_Click" AutomationProperties.Name="Pause blocking on this site" AutomationProperties.HelpText="Allow built-in blocking to pause for this website only."/>
@@ -78,11 +78,11 @@
                 </Menu>
                 <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Page controls">
                     <MenuItem Header="_Page" HeaderTemplate="{StaticResource PageMenuLabel}">
-                        <MenuItem local:WorkspaceIcons.Glyph="Mute" x:Name="MuteItem" Header="Mute this tab" Click="Mute_Click" IsEnabled="False"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Mute" x:Name="MuteItem" Header="Mute this tab" Click="Mute_Click" IsEnabled="False" ToolTip="Mute or unmute this website tab." AutomationProperties.Name="Mute this tab" AutomationProperties.HelpText="Toggle audio for this website tab without changing system volume."/>
                         <Separator/>
-                        <MenuItem local:WorkspaceIcons.Glyph="Add" x:Name="ZoomInItem" Header="Zoom in" Click="ZoomIn_Click" IsEnabled="False"/>
-                        <MenuItem local:WorkspaceIcons.Glyph="Minus" x:Name="ZoomOutItem" Header="Zoom out" Click="ZoomOut_Click" IsEnabled="False"/>
-                        <MenuItem local:WorkspaceIcons.Glyph="Refresh" x:Name="ZoomResetItem" Header="Reset zoom" Click="ZoomReset_Click" IsEnabled="False"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Add" x:Name="ZoomInItem" Header="Zoom in" Click="ZoomIn_Click" IsEnabled="False" ToolTip="Increase webpage zoom in bounded steps." AutomationProperties.Name="Zoom in webpage" AutomationProperties.HelpText="Increase webpage zoom in bounded steps."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Minus" x:Name="ZoomOutItem" Header="Zoom out" Click="ZoomOut_Click" IsEnabled="False" ToolTip="Decrease webpage zoom in bounded steps." AutomationProperties.Name="Zoom out webpage" AutomationProperties.HelpText="Decrease webpage zoom in bounded steps."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Refresh" x:Name="ZoomResetItem" Header="Reset zoom" Click="ZoomReset_Click" IsEnabled="False" ToolTip="Return webpage zoom to the default level." AutomationProperties.Name="Reset webpage zoom" AutomationProperties.HelpText="Return webpage zoom to the default level."/>
                         <Separator/>
                         <MenuItem local:WorkspaceIcons.Glyph="Copy" Header="Copy page address" Click="CopyAddress_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Copy" Header="Copy page title and address" Click="CopyPageReference_Click"/>
@@ -97,7 +97,7 @@
                 <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Local webpage speech">
                     <MenuItem Header="_Read aloud" HeaderTemplate="{StaticResource PageMenuLabel}" SubmenuOpened="PageSpeechMenu_Opened">
                         <MenuItem local:WorkspaceIcons.Glyph="Volume" x:Name="ReadPageItem" Header="Read page text" Click="ReadPage_Click" IsEnabled="False"/>
-                        <MenuItem local:WorkspaceIcons.Glyph="Note" x:Name="ReadSelectionItem" Header="Read selected text" Click="ReadSelection_Click" IsEnabled="False"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Note" x:Name="ReadSelectionItem" Header="Read selected text" Click="ReadSelection_Click" IsEnabled="False" ToolTip="Read the selected text with local Windows speech." AutomationProperties.Name="Read selected text aloud" AutomationProperties.HelpText="Start local Windows speech for the selected page text."/>
                         <Separator/>
                         <MenuItem local:WorkspaceIcons.Glyph="Pause" x:Name="PausePageSpeechItem" Header="Pause reading" Click="PausePageSpeech_Click" IsEnabled="False"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Close" x:Name="StopPageSpeechItem" Header="Stop reading" Click="StopPageSpeech_Click" IsEnabled="False"/>

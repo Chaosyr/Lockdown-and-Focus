@@ -62,8 +62,8 @@
             <StackPanel Margin="0,0,0,4">
                 <TextBlock x:Name="Status" AutomationProperties.Name="Application status" AutomationProperties.HelpText="Reports the current presentation and attachment state." TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" AutomationProperties.LiveSetting="Polite" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                 <WrapPanel Margin="0,2,0,0">
-                    <Button local:WorkspaceIcons.Glyph="Play" x:Name="LaunchButton" Content="Launch and embed" Click="Launch_Click" Padding="8,2" Margin="0,0,6,0"/>
-                    <Button local:WorkspaceIcons.Glyph="Search" x:Name="AttachButton" Content="Select application window…" Click="Attach_Click" Padding="8,2" Margin="0,0,6,0"/>
+                    <Button local:WorkspaceIcons.Glyph="Play" x:Name="LaunchButton" Content="Launch and embed" Click="Launch_Click" Padding="8,2" Margin="0,0,6,0" ToolTip="Launch the selected application and embed it in the workspace." AutomationProperties.Name="Launch and embed application" AutomationProperties.HelpText="Launch the selected application in the chosen presentation mode."/>
+                    <Button local:WorkspaceIcons.Glyph="Search" x:Name="AttachButton" Content="Select application window…" Click="Attach_Click" Padding="8,2" Margin="0,0,6,0" ToolTip="Select an open compatible window to attach." AutomationProperties.Name="Select application window" AutomationProperties.HelpText="Choose a compatible open window and attach it in the chosen presentation mode."/>
                     <Button local:WorkspaceIcons.Glyph="Close" x:Name="CancelRestartButton" Content="Cancel wait" Click="CancelRestart_Click" Padding="8,2" Margin="0,0,6,0" Visibility="Collapsed"/>
                 <Button local:WorkspaceIcons.Glyph="App" x:Name="TryVirtualButton" Content="Try virtual embedding" Click="TryVirtual_Click"
                         Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top"
@@ -74,7 +74,7 @@
                         Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top"
                         ToolTip="Retry visual presentation without releasing or resizing the aligned application."/>
                 <Button local:WorkspaceIcons.Glyph="External" x:Name="QuickReleaseButton" Content="Release to desktop" Click="Detach_Click"
-                        Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top"/>
+                        Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top" ToolTip="Release the hosted application to the desktop without closing it." AutomationProperties.Name="Release to desktop" AutomationProperties.HelpText="Detach the hosted application to the desktop while leaving it running."/>
                 </WrapPanel>
                 <TextBlock x:Name="CopyFeedback" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" AutomationProperties.LiveSetting="Polite" Margin="0,2,0,0" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
             </StackPanel>

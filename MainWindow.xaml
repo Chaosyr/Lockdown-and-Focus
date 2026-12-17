@@ -102,7 +102,7 @@
                                 Visibility="Collapsed" Margin="0,0,4,0" AutomationProperties.Name="Pinned resource shortcuts"/>
                     <Button local:WorkspaceIcons.Glyph="Pin" x:Name="PinnedResourceMenu" DockPanel.Dock="Left" Content="Pinned" Visibility="Collapsed" VerticalAlignment="Top"
                             MinHeight="{DynamicResource WorkspaceTabHeight}" Padding="6,2" Margin="0,0,4,0" Click="PinnedResourceMenu_Click"
-                            ToolTip="Open a pinned resource without scrolling the tab strip."/>
+                            ToolTip="Open a pinned resource without scrolling the tab strip." AutomationProperties.Name="Pinned resources" AutomationProperties.HelpText="Open a pinned resource without scrolling the tab strip."/>
                     <ScrollViewer x:Name="TaskToolbarScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
                                   HorizontalContentAlignment="Center" Margin="0,0,8,0" PanningMode="HorizontalOnly" CanContentScroll="False"
                                   AutomationProperties.Name="Task resources" ToolTip="Scroll sideways with a touchpad, horizontal wheel, or Shift+mouse wheel." >
@@ -137,7 +137,7 @@
             </Border>
             <TextBlock x:Name="NextActionText" Visibility="Collapsed" TextAlignment="Center" TextWrapping="Wrap" FontSize="14" Margin="8,0,8,4" Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
             <WrapPanel HorizontalAlignment="Center">
-                <Button local:WorkspaceIcons.Glyph="Edit" x:Name="EditNextActionButton" Content="Set next action…" Click="EditNextAction_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,4,4" ToolTip="Set or clear your immediate objective without opening Focus Tools."/>
+                <Button local:WorkspaceIcons.Glyph="Edit" x:Name="EditNextActionButton" Content="Set next action…" Click="EditNextAction_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,4,4" ToolTip="Set or clear your immediate objective without opening Focus Tools." AutomationProperties.Name="Set next action" AutomationProperties.HelpText="Set or clear your immediate objective without opening Focus Tools."/>
                 <Button local:WorkspaceIcons.Glyph="Check" x:Name="QuickStepButton" Content="Complete checklist step" Click="QuickStep_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,4,4" ToolTip="Complete the next open checklist step." AutomationProperties.Name="Complete next checklist step" AutomationProperties.HelpText="Mark the next open checklist step complete without opening Focus Tools."/>
                 <Button local:WorkspaceIcons.Glyph="Undo" x:Name="UndoStepButton" Content="Undo" Click="UndoStep_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,0,4" ToolTip="Undo the most recent checklist change." AutomationProperties.Name="Undo last checklist change" AutomationProperties.HelpText="Reverse the most recent checklist edit without changing other task settings."/>
             </WrapPanel>
@@ -148,7 +148,7 @@
                 <ProgressBar x:Name="ProgressStripBar" Minimum="0" Maximum="100" Height="5" Foreground="{DynamicResource WorkspaceConfigurationBrush}" AutomationProperties.Name="Recorded task progress"/>
             </StackPanel>
             <WrapPanel x:Name="ConfigurationActions" HorizontalAlignment="Center" Margin="0,0,0,8">
-                <Button local:WorkspaceIcons.Glyph="Play" x:Name="ResumeToolButton" Content="Resume last tool" Click="ResumeTool_Click" Visibility="Collapsed" Padding="12,6" Margin="0,0,6,4"/>
+                <Button local:WorkspaceIcons.Glyph="Play" x:Name="ResumeToolButton" Content="Resume last tool" Click="ResumeTool_Click" Visibility="Collapsed" Padding="12,6" Margin="0,0,6,4" ToolTip="Reopen the last used tool without restarting the session." AutomationProperties.Name="Resume last tool" AutomationProperties.HelpText="Reopen the last used tool without restarting the session."/>
                 <Menu Background="Transparent" Foreground="{DynamicResource WorkspaceTextBrush}"
                       FontSize="{DynamicResource WorkspaceTabFontSize}" VerticalAlignment="Center" Margin="0,0,0,4"
                       AutomationProperties.Name="Configuration categories">
@@ -190,7 +190,7 @@
                         <MenuItem local:WorkspaceIcons.Glyph="Focus" Header="Session behavior…" Click="WorkspaceBehavior_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Info" Header="Keyboard filter status…" Click="KeyboardFilterStatus_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Exit" x:Name="ReleaseRestrictionsButton" Header="Disable focus restrictions…" Click="ReleaseRestrictions_Click"
-                                  IsEnabled="False" ToolTip="Release optional keyboard and browser restrictions for this session."/>
+                                  IsEnabled="False" ToolTip="Release optional keyboard and browser restrictions for this session." AutomationProperties.Name="Disable focus restrictions" AutomationProperties.HelpText="Release optional keyboard and browser restrictions for this session; this cannot be undone in the session."/>
                     </MenuItem>
                     <MenuItem Padding="6,3" AutomationProperties.Name="History">
                         <MenuItem.Header>
@@ -218,7 +218,7 @@
                         <Separator/>
                         <MenuItem local:WorkspaceIcons.Glyph="Search" Header="Windows Search &amp; Start menu… " Click="WindowsSearch_Click" ToolTip="Add, update or remove the current-user application shortcut; independent of startup." />
                         <MenuItem local:WorkspaceIcons.Glyph="App" x:Name="StartupButton" Header="Startup preference…" Click="Startup_Click"
-                                  ToolTip="Change optional launch at sign-in outside an active session."/>
+                                  ToolTip="Change optional launch at sign-in outside an active session." AutomationProperties.Name="Startup preference" AutomationProperties.HelpText="Change optional launch at sign-in outside an active session."/>
                     </MenuItem>
                     <MenuItem Padding="6,3" AutomationProperties.Name="Session">
                         <MenuItem.Header>
@@ -228,7 +228,7 @@
                                 <Path Data="M 0,0 L 3,3 L 6,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" StrokeThickness="1.3" Margin="6,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </MenuItem.Header>
-                        <MenuItem local:WorkspaceIcons.Glyph="Close" x:Name="EndSessionMenu" Header="End session…" Click="EndSession_Click" IsEnabled="False"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Close" x:Name="EndSessionMenu" Header="End session…" Click="EndSession_Click" IsEnabled="False" ToolTip="End the current session after the normal confirmation flow." AutomationProperties.Name="End session" AutomationProperties.HelpText="Open the normal end-session confirmation flow."/>
                         <Separator/>
                         <MenuItem local:WorkspaceIcons.Glyph="Exit" Header="Exit…" Click="Exit_Click" ToolTip="Open the ordinary typed exit confirmation."/>
                     </MenuItem>
@@ -237,7 +237,7 @@
         </StackPanel>
         <DockPanel x:Name="WorkspaceFooter" DockPanel.Dock="Bottom" Margin="16,10,16,16" TextElement.Foreground="{DynamicResource WorkspaceTextBrush}">
             <Button local:WorkspaceIcons.Glyph="Exit" x:Name="FooterEmergency" DockPanel.Dock="Right" VerticalAlignment="Top" Content="Emergency exit…" Click="EmergencyExit_Click" Margin="8,0,0,0"
-                    Padding="12,6" ToolTip="Open a task-independent typed emergency exit prompt. Windows recovery remains available."/>
+                    Padding="12,6" ToolTip="Open a task-independent typed emergency exit prompt. Windows recovery remains available." AutomationProperties.Name="Emergency exit" AutomationProperties.HelpText="Open the task-independent emergency exit prompt. Windows recovery remains available."/>
             <StackPanel x:Name="WorkspaceFooterStack">
                 <TextBlock x:Name="StatusAnnouncer" Opacity="0" Height="1" Width="1" IsHitTestVisible="False" Focusable="False"
                            AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Status announcements" TextWrapping="NoWrap" HorizontalAlignment="Left"/>
