@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace Lockdown_and_Focus;
@@ -67,6 +68,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
     private readonly HashSet<string> favorites = new(StringComparer.Ordinal);
     private readonly CheckBox favoritesOnly = new() { Content = "Favorites only", Margin = new Thickness(0, 0, 8, 8) };
     private readonly Button favorite = new() { Content = "Favorite current theme", IsEnabled = false, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+    private Button? clearAllFilters;
 
     /// <summary>Creates the gallery from the shared, validated palette catalogue.</summary>
     internal WorkspacePalettePicker()
@@ -77,6 +79,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
         Children.Add(current);
         try { favorites.UnionWith(favoritesStore.LoadThemeFavorites()); }
         catch (Exception exception) { current.ToolTip = "Could not load favorites: " + exception.Message; }
+        UpdateFavoritesLabel();
         var filters = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
         categories.ItemsSource = new[] { "All categories" }.Concat(WorkspacePreferences.Palettes.Select(palette => palette.Category).Distinct().OrderBy(category => category, StringComparer.OrdinalIgnoreCase)).ToArray();
         categories.SelectedIndex = 0;
@@ -89,7 +92,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
         search.ToolTip = "Search names, collections, font families, appearance phases or hex colors.";
         System.Windows.Automation.AutomationProperties.SetName(search, "Search themes");
         filters.Children.Add(search);
-        Children.Add(new TextBlock { Text = "Search names, collections, fonts or colors", Margin = new Thickness(0, 0, 0, 4) });
+        Children.Add(new Label { Content = "Search names, collections, fonts or colors", Target = search, Padding = new Thickness(0, 0, 0, 4) });
         Children.Add(filters);
         appearance.ItemsSource = new[] { "All appearances" }.Concat(WorkspacePreferences.Palettes.Select(item => item.Colors.PaletteAppearance).Distinct().OrderBy(value => value, StringComparer.Ordinal)).Concat(WorkspacePreferences.Palettes.Select(item => item.Colors.PalettePhase).Distinct().OrderBy(value => value, StringComparer.Ordinal)).Concat(WorkspacePreferences.Palettes.Select(item => item.Colors.PaletteSubphase).Distinct().OrderBy(value => value, StringComparer.Ordinal)).Distinct().ToArray();
         appearance.SelectedIndex = 0;
@@ -102,9 +105,18 @@ internal sealed class WorkspacePalettePicker : StackPanel
         order.ItemsSource = new[] { "Catalogue order", "Name A–Z", "Darkest first", "Lightest first", "Highest contrast first", "Newest first", "Favorites first", "Heading font A–Z" };
         order.SelectedIndex = 0;
         order.Margin = new Thickness(0, 0, 0, 8);
+        order.ToolTip = "Choose how theme cards are ordered.";
+        System.Windows.Automation.AutomationProperties.SetName(order, "Sort themes");
         Children.Add(new Label { Content = "Sort themes", Target = order, Padding = new Thickness(0, 0, 0, 4) });
         Children.Add(order);
-        Children.Add(new Label { Content = "Minimum text contrast", Target = contrastFilter });
+        contrastFilter.ToolTip = "Show only themes whose minimum text contrast meets the selected threshold (all listed values are 4.5:1 or higher).";
+        System.Windows.Automation.AutomationProperties.SetName(contrastFilter, "Minimum text contrast");
+        installedOnly.ToolTip = "Show only themes whose interface, heading, source, prose and code fonts are installed locally.";
+        installedOnly.Margin = new Thickness(0, 0, 0, 4);
+        designDebtOnly.ToolTip = "Show only historical automatic companions that still need individual design.";
+        designDebtOnly.Margin = new Thickness(0, 0, 0, 4);
+        favoritesOnly.ToolTip = "Show only themes you marked as favorites on this device.";
+        Children.Add(new Label { Content = "Minimum text contrast", Target = contrastFilter, Padding = new Thickness(0, 0, 0, 4) });
         Children.Add(contrastFilter);
         Children.Add(installedOnly);
         Children.Add(designDebtOnly);
@@ -117,6 +129,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
         clearSearch.IsEnabled = false;
         var clear = new Button { Content = "Clear filters", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
         WorkspaceIcons.SetGlyph(clear, "Refresh");
+        clearAllFilters = clear;
         clear.Click += (_, _) => ResetFilters();
         var filterActions = new WrapPanel();
         filterActions.Children.Add(clear);
@@ -140,6 +153,8 @@ internal sealed class WorkspacePalettePicker : StackPanel
         favoritesOnly.Checked += (_, _) => Filter();
         favoritesOnly.Unchecked += (_, _) => Filter();
         filterActions.Children.Add(favoritesOnly);
+        clearSearch.ToolTip = "Clear the search text only (Escape).";
+        System.Windows.Automation.AutomationProperties.SetHelpText(clearSearch, "Clears only the search text and returns focus to the search box.");
         Children.Add(filterActions);
         Children.Add(familySummary);
         Children.Add(detailedCards);
@@ -158,6 +173,16 @@ internal sealed class WorkspacePalettePicker : StackPanel
         WorkspaceIcons.SetGlyph(finalPage, "Forward");
         firstPage.Click += (_, _) => { page = 0; RenderPage(); FocusFirstCard(); };
         finalPage.Click += (_, _) => { page = WorkspacePreferences.ThemePageFor(filtered.Length - 1); RenderPage(); FocusFirstCard(); };
+        firstPage.ToolTip = "First page (Ctrl+Home)";
+        finalPage.ToolTip = "Last page (Ctrl+End)";
+        previousPage.ToolTip = "Previous page (Ctrl+PageUp)";
+        nextPage.ToolTip = "Next page (Ctrl+PageDown)";
+        bottomPrevious.ToolTip = previousPage.ToolTip;
+        bottomNext.ToolTip = nextPage.ToolTip;
+        jump.ToolTip = "Jump directly to a theme page.";
+        foreach (var (control, name) in new (Button, string)[] { (firstPage, "First page"), (finalPage, "Last page"),
+            (previousPage, "Previous page"), (nextPage, "Next page"), (bottomPrevious, "Previous page"), (bottomNext, "Next page") })
+            System.Windows.Automation.AutomationProperties.SetName(control, name);
         paging.Children.Add(firstPage);
         paging.Children.Add(previousPage);
         paging.Children.Add(pageLabel);
@@ -203,10 +228,17 @@ internal sealed class WorkspacePalettePicker : StackPanel
         };
         search.PreviewKeyDown += (_, args) =>
         {
-            if (args.Key == System.Windows.Input.Key.Escape && search.Text.Length > 0)
+            if (args.Key == System.Windows.Input.Key.Escape)
             {
-                search.Clear();
-                Filter();
+                if (search.Text.Length > 0)
+                {
+                    search.Clear();
+                    Filter();
+                }
+                else if (cards.Count > 0)
+                {
+                    FocusFirstCard();
+                }
                 args.Handled = true;
                 return;
             }
@@ -214,6 +246,32 @@ internal sealed class WorkspacePalettePicker : StackPanel
             if (searchDelay.IsEnabled) Filter();
             if (cards.Count > 0) cards[0].Button.Focus();
             args.Handled = true;
+        };
+        PreviewKeyDown += (_, args) =>
+        {
+            if (args.Handled) return;
+            if (args.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                search.Focus();
+                search.SelectAll();
+                args.Handled = true;
+            }
+            else if (args.Key == Key.Home && Keyboard.Modifiers == ModifierKeys.Control && firstPage.IsEnabled &&
+                Keyboard.FocusedElement is not TextBoxBase && Keyboard.FocusedElement is not ComboBox)
+            {
+                page = 0;
+                RenderPage();
+                FocusFirstCard();
+                args.Handled = true;
+            }
+            else if (args.Key == Key.End && Keyboard.Modifiers == ModifierKeys.Control && finalPage.IsEnabled &&
+                Keyboard.FocusedElement is not TextBoxBase && Keyboard.FocusedElement is not ComboBox)
+            {
+                page = WorkspacePreferences.ThemePageFor(filtered.Length - 1);
+                RenderPage();
+                FocusFirstCard();
+                args.Handled = true;
+            }
         };
         Unloaded += (_, _) => searchDelay.Stop();
         Loaded += (_, _) => Filter(preservePage: true);
@@ -301,6 +359,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
             favoritesStore.SaveThemeFavorites(draft);
             favorites.Clear();
             favorites.UnionWith(draft);
+            UpdateFavoritesLabel();
             if (currentDraft is { } value)
                 Synchronize(value);
             if (favoritesOnly.IsChecked == true || order.SelectedIndex == 6) Filter(preservePage: true);
@@ -308,6 +367,19 @@ internal sealed class WorkspacePalettePicker : StackPanel
         }
         catch (Exception exception) { feedback.Text = "Could not save favorites: " + exception.Message; }
     }
+
+    /// <summary>Updates the favorites toggle with the current locally stored favorite count.</summary>
+    private void UpdateFavoritesLabel()
+    {
+        favoritesOnly.Content = favorites.Count == 0 ? "Favorites only" : $"Favorites only ({favorites.Count})";
+        System.Windows.Automation.AutomationProperties.SetName(favoritesOnly, favoritesOnly.Content?.ToString() ?? "Favorites only");
+    }
+
+    /// <summary>Reports whether any gallery filter or ordering differs from catalogue defaults.</summary>
+    private bool HasActiveFilters() =>
+        !string.IsNullOrWhiteSpace(search.Text) || categories.SelectedIndex > 0 || appearance.SelectedIndex > 0 ||
+        favoritesOnly.IsChecked == true || order.SelectedIndex > 0 || contrastFilter.SelectedIndex > 0 ||
+        installedOnly.IsChecked == true || designDebtOnly.IsChecked == true || familyFilter is not null;
 
     /// <summary>Clears all filters as one operation instead of rebuilding several pages in sequence.</summary>
     private void ResetFilters()
@@ -383,6 +455,12 @@ internal sealed class WorkspacePalettePicker : StackPanel
             _ => matches
         }).ToArray();
         filterSummary.Text = next.Length == 0 ? "No matching phases." : string.Join(" · ", next.GroupBy(item => item.Colors.PaletteSubphase).OrderBy(group => group.Key, StringComparer.Ordinal).Select(group => $"{group.Key}: {group.Count()}"));
+        bool activeFilters = HasActiveFilters();
+        if (clearAllFilters is not null)
+        {
+            clearAllFilters.IsEnabled = activeFilters;
+            clearAllFilters.ToolTip = activeFilters ? "Clear the search, filters and ordering and return to the full catalogue." : "No filters are active; the full catalogue is showing.";
+        }
         if (filtered.SequenceEqual(next) && (cards.Count > 0 || results.Text.Length > 0)) { UpdateMarkers(); return; }
         filtered = next;
         if (!preservePage) page = 0;
@@ -571,8 +649,14 @@ internal sealed class WorkspacePalettePicker : StackPanel
             jump.IsEnabled = lastPage > 0;
         }
         finally { updatingPages = false; }
-        results.Text = filtered.Length == 0 ? "No matching themes. Change the search or category." :
+        string emptyMessage = filtered.Length == 0 ?
+            (favoritesOnly.IsChecked == true && favorites.Count == 0
+                ? "No favorite themes yet. Add one from a theme menu or with Favorite current theme."
+                : familyFilter is not null
+                    ? $"No themes in {familyFilter} match the current filters."
+                    : "No matching themes. Change the search or category, or use Clear filters.") :
             $"{filtered.Length} of {WorkspacePreferences.Palettes.Count} presets · Showing {page * WorkspacePreferences.ThemePageSize + 1}–{Math.Min(filtered.Length, (page + 1) * WorkspacePreferences.ThemePageSize)}";
+        results.Text = emptyMessage;
         UpdateMarkers();
         surprise.IsEnabled = filtered.Any(item => item.Name != currentName);
     }

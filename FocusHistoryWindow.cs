@@ -38,6 +38,13 @@ internal sealed class FocusHistoryWindow : Window
         header.Children.Add(status);
         var list = new ListBox();
         System.Windows.Automation.AutomationProperties.SetName(list, "Recorded session results");
+        var emptyState = new TextBlock { TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(24), Visibility = Visibility.Collapsed, IsHitTestVisible = false };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(emptyState, System.Windows.Automation.AutomationLiveSetting.Polite);
+        var listArea = new Grid();
+        listArea.Children.Add(list);
+        listArea.Children.Add(emptyState);
         WorkspacePicker.Describe(list, nameof(HistoryRow.Title), nameof(HistoryRow.Detail));
         var search = WorkspacePicker.Search(header, "Filter by task or outcome", list);
         var state = new ComboBox { ItemsSource = new[] { "All records", "In-progress checkpoints", "Finalized records" }, SelectedIndex = 0 };
@@ -110,7 +117,15 @@ internal sealed class FocusHistoryWindow : Window
         header.Children.Add(dateFeedback);
         var autoRefresh = new CheckBox { Content = "Automatically refresh every 5 seconds", IsChecked = true, Margin = new Thickness(0, 4, 0, 4) };
         header.Children.Add(autoRefresh);
+        var reverseOrder = new CheckBox { Content = "Reverse sort order", Margin = new Thickness(0, 4, 12, 4),
+            ToolTip = "Reverse the current sort result without changing the selected sort field." };
+        System.Windows.Automation.AutomationProperties.SetHelpText(reverseOrder, "Reverses the sorted result order only.");
+        header.Children.Add(reverseOrder);
         var pageLabel = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 8, 4) };
+        var pageJump = new ComboBox { MinWidth = 86, Margin = new Thickness(0, 4, 8, 4), ToolTip = "Jump directly to a history page." };
+        System.Windows.Automation.AutomationProperties.SetName(pageJump, "Jump to history page");
+        System.Windows.Automation.AutomationProperties.SetHelpText(pageJump, "Select a page number to show that page of results.");
+        bool updatingPageJump = false;
         var firstPage = new Button { Content = "First page", Padding = WorkspaceDialog.ButtonPadding };
         var lastPage = new Button { Content = "Last page", Padding = WorkspaceDialog.ButtonPadding };
         WorkspaceIcons.SetGlyph(firstPage, "Back");
@@ -134,6 +149,7 @@ internal sealed class FocusHistoryWindow : Window
         footer.Children.Add(firstPage);
         footer.Children.Add(previous);
         footer.Children.Add(pageLabel);
+        footer.Children.Add(pageJump);
         footer.Children.Add(next);
         footer.Children.Add(lastPage);
         firstPage.ToolTip = "First page (Ctrl+Home)";
@@ -157,7 +173,7 @@ internal sealed class FocusHistoryWindow : Window
         footerPanel.Children.Add(feedback);
         footerPanel.Children.Add(footer);
         root.Children.Add(WorkspaceDialog.Band(footerPanel, Dock.Bottom));
-        root.Children.Add(WorkspaceDialog.Surface(list, 4));
+        root.Children.Add(WorkspaceDialog.Surface(listArea, 4));
 
         FocusSessionRecord[] merged = Array.Empty<FocusSessionRecord>();
         FocusSessionRecord[] matchingRecords = Array.Empty<FocusSessionRecord>();
@@ -193,6 +209,7 @@ internal sealed class FocusHistoryWindow : Window
                 goal.SelectedIndex = checklist.SelectedIndex = maxTime.SelectedIndex = minimumWork.SelectedIndex = 0;
                 maximumWork.SelectedIndex = minimumBreaks.SelectedIndex = timeOfDay.SelectedIndex = dayOfWeek.SelectedIndex = unitFilter.SelectedIndex = taskSelect.SelectedIndex = searchScope.SelectedIndex = 0;
                 caseSensitive.IsChecked = wholeWord.IsChecked = false;
+                reverseOrder.IsChecked = false;
             }
             finally
             {
@@ -328,7 +345,9 @@ internal sealed class FocusHistoryWindow : Window
             _ => true
         };
         var reset = WorkspacePicker.Action(footer, "Reset filters", "Refresh", () => { });
+        reset.ToolTip = "Clear search, filters and sorting, then focus the search box (Alt+R).";
         var clearSearch = WorkspacePicker.Action(footer, "Clear search", "Close", () => { search.Clear(); search.Focus(); });
+        clearSearch.ToolTip = "Clear the search text only.";
         var copyMatching = WorkspacePicker.Action(footer, "Copy matching summaries", "Copy", () =>
             WorkspacePicker.CopyText(string.Join(Environment.NewLine + Environment.NewLine, matchingRecords.Select(record =>
                 $"{record.Task} · {record.Started.ToLocalTime():g} · {record.DisplayOutcome(record.Id == liveId ? true : record.Outcome == FocusSessionRecord.InProgress ? record.OwnerAlive() : null)} · Elapsed {FocusHistoryTotals.FormatDuration(record.ElapsedSeconds)} · Breaks {FocusHistoryTotals.FormatDuration(record.BreakSeconds)}")),
@@ -342,6 +361,7 @@ internal sealed class FocusHistoryWindow : Window
         footer.Children.Add(close);
         int skipped = 0, savedCount = 0;
         string? readError = null;
+        DateTime? lastRefresh = null;
         var swap = WorkspacePicker.Action(advancedBody, "Swap dates", "Refresh", () => { });
         WorkspacePicker.Action(advancedBody, "Today", "Calendar", () => Range(DateTime.Today, DateTime.Today));
         WorkspacePicker.Action(advancedBody, "Last 7 days", "Calendar", () => Range(DateTime.Today.AddDays(-6), DateTime.Today));
@@ -410,6 +430,8 @@ internal sealed class FocusHistoryWindow : Window
                 12 => matching.OrderByDescending(record => record.Task, StringComparer.OrdinalIgnoreCase).ThenByDescending(record => record.Started),
                 _ => matching.OrderByDescending(record => record.Started)
             }).ToArray();
+            if (reverseOrder.IsChecked == true)
+                Array.Reverse(filtered);
             matchingRecords = filtered;
             copyMatching.IsEnabled = filtered.Length > 0;
             clearSearch.IsEnabled = search.Text.Length > 0;
@@ -438,13 +460,37 @@ internal sealed class FocusHistoryWindow : Window
             }
             firstPage.IsEnabled = previous.IsEnabled = page > 0;
             lastPage.IsEnabled = next.IsEnabled = (long)(page + 1) * pageSize < filtered.Length;
-            pageLabel.Text = filtered.Length == 0 ? "No pages" : $"Page {page + 1} of {(filtered.Length - 1) / pageSize + 1}";
+            int pageCount = filtered.Length == 0 ? 0 : (filtered.Length - 1) / pageSize + 1;
+            pageLabel.Text = filtered.Length == 0 ? "No pages" : $"Page {page + 1} of {pageCount}";
+            updatingPageJump = true;
+            try
+            {
+                string[] pageItems = Enumerable.Range(1, pageCount).Select(number => number.ToString()).ToArray();
+                if (pageJump.ItemsSource is not string[] existingPages || !existingPages.SequenceEqual(pageItems))
+                    pageJump.ItemsSource = pageItems;
+                pageJump.SelectedIndex = pageCount == 0 ? -1 : Math.Min(page, pageCount - 1);
+                pageJump.IsEnabled = pageCount > 1;
+            }
+            finally { updatingPageJump = false; }
+            emptyState.Visibility = filtered.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            emptyState.Text = merged.Length == 0
+                ? "No recorded sessions yet. Enable recording in Focus tools."
+                : "No matching sessions. Adjust the filters or choose Reset filters to see all saved sessions.";
             int first = filtered.Length == 0 ? 0 : page * pageSize + 1;
-            status.Text = (exactTask is null ? "" : $"Task filter · {exactTask} · ") + $"{savedCount} saved sessions · {first}–{page * pageSize + visible.Length} of {filtered.Length} matching ({merged.Length} total) · {skipped} unreadable files skipped." +
+            var activeParts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(search.Text)) activeParts.Add($"search \"{search.Text}\"");
+            if (exactTask is not null) activeParts.Add("task " + exactTask);
+            if (state.SelectedIndex > 0) activeParts.Add(state.SelectedItem?.ToString() ?? "state filter");
+            if (advancedCount > 0) activeParts.Add($"{advancedCount} advanced filter(s)");
+            if (sort.SelectedIndex > 0) activeParts.Add("sort " + (sort.SelectedItem?.ToString() ?? "custom"));
+            if (reverseOrder.IsChecked == true) activeParts.Add("reversed order");
+            string activeSummary = activeParts.Count == 0 ? "" : "Active view: " + string.Join(" · ", activeParts) + " · ";
+            status.Text = activeSummary + $"{savedCount} saved sessions · {first}–{page * pageSize + visible.Length} of {filtered.Length} matching ({merged.Length} total) · {skipped} unreadable files skipped." +
                 "\nTotals exclude unrecorded time. Delete history applies to all records." +
                 (liveId is null ? "" : "\nCurrent opted-in session included once.") +
                 (readError is null ? "" : "\n" + readError) +
                 (error() is { } problem ? "\n" + problem : "") +
+                (lastRefresh is null ? "" : $"\nLast refreshed {lastRefresh.Value:t}.") +
                 (merged.Length > 0 && filtered.Length == 0 ? "\nNo matches. Try Reset filters to see all sessions." : "") +
                 (merged.Length == 0 ? "\nNo recorded sessions yet. Enable recording in Focus tools." : "");
         }
@@ -459,6 +505,7 @@ internal sealed class FocusHistoryWindow : Window
                 skipped = unreadable;
                 savedCount = records.Select(record => record.Id).Distinct().Count();
                 readError = null;
+                lastRefresh = DateTime.Now;
             }
             catch (Exception exception)
             {
@@ -610,6 +657,15 @@ internal sealed class FocusHistoryWindow : Window
             Render();
         };
         searchScope.SelectionChanged += (_, _) => FilterChanged();
+        reverseOrder.Checked += (_, _) => FilterChanged();
+        reverseOrder.Unchecked += (_, _) => FilterChanged();
+        pageJump.SelectionChanged += (_, _) =>
+        {
+            if (updatingPageJump || pageJump.SelectedIndex < 0)
+                return;
+            page = pageJump.SelectedIndex;
+            Render();
+        };
         timeOfDay.SelectionChanged += (_, _) => FilterChanged();
         dayOfWeek.SelectionChanged += (_, _) => FilterChanged();
         minimumBreaks.SelectionChanged += (_, _) => FilterChanged();
@@ -643,6 +699,17 @@ internal sealed class FocusHistoryWindow : Window
             {
                 search.Focus();
                 search.SelectAll();
+                args.Handled = true;
+            }
+            else if (args.Key == System.Windows.Input.Key.R && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Alt && reset.IsEnabled)
+            {
+                reset.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, reset));
+                args.Handled = true;
+            }
+            else if (args.Key == System.Windows.Input.Key.C && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control &&
+                System.Windows.Input.Keyboard.FocusedElement is not System.Windows.Controls.Primitives.TextBoxBase && copy.IsEnabled && list.IsKeyboardFocusWithin)
+            {
+                copy.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, copy));
                 args.Handled = true;
             }
             else if (System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control &&

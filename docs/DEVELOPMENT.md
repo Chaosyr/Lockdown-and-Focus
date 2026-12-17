@@ -2,7 +2,58 @@
 
 [README](../README.md) · [User guide](USER_GUIDE.md) · [Architecture](../APPLICATION_PRESENTATION.md) · [Testing](../TESTING.md) · [Project instructions](../AGENTS.md)
 
-## Document minimap, template picker and tax pass · proposal 001
+## Cabinet presentation, workshop, replay and tax pass · proposals 055, 057 and 060
+
+This source-only pass follows `17f5000` on `review/native-titlebar-compatibility`. It implements the source side of P3 proposal 055 (Cabinet puzzle workshop), P2 proposal 057 (Puzzle replay and explanation) and P2 proposal 060 (Puzzle presentation customization), all now awaiting Windows validation, and adds independent feature UX-CABINET-002 for the Act 2-inspired cabinet redesign. It also includes the required balanced puzzle, theme and independent UX taxes. The owner-reported compiler errors in FocusExitPrompts.cs at lines 5515–5516 were fixed in the same pass by changing the case 379 label array initializer to `new[]` before `OrderBy`. No .NET SDK, Windows/WPF runtime, restore, build, test execution, packaging, CI or automation was available under this source-only mandate.
+
+### Act 2-inspired cabinet and presentation customization · proposal 060
+
+`InscryptionSliderView.cs` now draws an Act 2-inspired tray with a themed board surface, labelled lanes and rows, stable card/stat/sigil regions and compact A/H captions when icons or width are limited instead of clipped Power/Health labels. `InscryptionSliderPresentation.cs` adds pure session-only settings (`SliderPresentationSettings`, `SliderPresentation`): independent Compact/Standard/Large tile scale, symbolic local icons with text fallback or always-text sigils, Slow/Normal/Fast/Off slide animation, explicit Reduce motion, high-contrast board override using Windows system colors, live damage preview and card-name visibility. Presentation never changes combat rules, task data, puzzle availability or recovery. Direct upper/lower tile-edge clicks call the same legal `CanMove`/`Move` path; middle click selects; Left/Right/Home/End change lanes; Up/Down slide. Tooltips, accessible names/help text, focus return, undo, reset, hint, solution and skip remain available.
+
+### Cabinet puzzle workshop · proposal 055
+
+`CabinetWorkshopWindow.cs` is a standalone modal editor opened from the cabinet's puzzle tools. It presents a four-by-four card/lock editor, read-only preview, combat explanation, validation status and actions for undo, reset, clear, copy layout, open/save `.pdef`, optional apply-to-puzzle and Close. `SliderWorkshop` provides `AllowedCards`, `Empty` and copy-safe `SetCell`, preserving unrelated cards and locks and validating every edit through `InscryptionSliderBoard.Parse`. Unknown, unsupported or malformed input is rejected with visible feedback and leaves the current board unchanged. No mods, assemblies, wagering or compulsory play are introduced; closing or cancelling never requires a solution and skip/emergency recovery remain independent.
+
+### Puzzle replay and explanation · proposal 057
+
+`SliderReplay.Build` produces deterministic ordered steps from a board snapshot: a Model step disclosing the local single-attack limits and any recognized outside-phase sigils, four lane setup steps, resolution trace lines from `Evaluate`, and a final direct-damage summary. `SliderReplay.Format` renders numbered plain text. The cabinet's Combat replay & explanation expander provides Previous/Next step navigation, live step detail and Copy explanation; unsupported cards remain rejected at import and outside-phase sigils are explicitly disclosed as not simulated.
+
+### Independent UX tax ledger · history, palette gallery and pickers
+
+All 21 entries are independent improvements in `FocusHistoryWindow.cs`, `WorkspacePalettePicker.cs` and `WorkspacePicker.cs`; they do not alter stored task data, history records or theme identities.
+
+1. History shows distinct no-session and no-match empty-state text in a polite live region.
+2. History adds reverse sort order without changing the selected sort field.
+3. History adds a direct page-jump combo with accessible name and help text.
+4. History summarizes active search, task, state, advanced filters, sort field and reverse order.
+5. History shows the last refresh time and keeps read errors visible.
+6. History adds tooltips/help text for Reset filters, Clear search and reverse sort.
+7. History adds Alt+R to reset filters and focus search.
+8. History adds Ctrl+C to copy matching summaries when the result list has focus.
+9. History disables the page jump when there are fewer than two pages and shows clear page counts.
+10. Theme gallery uses a labelled search target and adds names/tooltips/help text for sort, contrast, installed-font, design-debt and favorites controls.
+11. Theme gallery Clear search explains its narrow scope, and Escape with an empty search focuses the first card.
+12. Theme gallery paging buttons have names and tooltips; top/bottom previous and next mirror them.
+13. Theme gallery page jump has a tooltip.
+14. Theme gallery adds Ctrl+F to focus/select search and Ctrl+Home/Ctrl+End for first/last page outside text/combo focus.
+15. Theme gallery Clear filters is disabled when no filter is active and explains why.
+16. Theme gallery favorites toggle shows the current favorite count and updates its accessible name.
+17. Theme gallery empty states distinguish no favorites, an empty family filter and general no matches.
+18. Workspace picker list rows show the primary label as tooltip when detail is empty.
+19. Workspace picker search has tooltip/help text for filtering, Escape and Down/Enter.
+20. Workspace picker PageUp/PageDown moves the result selection by ten rows and focuses results.
+21. Workspace picker list help mentions Up/Down and action buttons add tooltips and activation help.
+
+### Puzzle and theme tax accounting
+
+- Puzzle: 9 new families IDs 394–402 in category-balanced order: Numerical — Valid triangle side count; Wordplay — Distinct letter count; Ciphers — Morse dot tally; Deduction & comprehension — Weekday offset deduction; Patterns & spatial — Diagonal edge endpoint; Vocabulary — Opposite prefix formation; Card puzzles — Higher rank suit exclusion; Word deduction — Wordle misplaced letter sequence; Minigames — Connect-four placement row. Stable IDs 394 → 403, selectable families 378 → 387, groups 42 → 43 each. All 26 curated banks grow 70 → 72 pairs; five-letter words 91 → 93; visual symbols 74 → 76; contextual and instrument banks 80 → 82; broad word definitions 174 → 176; classification grows to 4,380 literals across 62 groups (58 at 72; two 50 and two 52 finite domains unchanged); practice cards 56 → 58; declarations 112 → 114; certainty branches 22/24 → 24/26. Other expandable pools grow by two under the existing rules.
+- Theme: 2 new complete eight-appearance families Wisteria conservatory and Terracotta fernery (16 authored palettes) and 12 historical families individually remediated with 7 companions each (84): Pine needle, Blackberry ink, Morning tide, Apricot vellum, Lavender chalk, Iron blue dusk, Cypress shadow, Smoked amber, Ivory astrolabe, Frosted fjord porcelain, Marigold bookplate and Basalt ledger. Authored palettes 2,072 → 2,088; named families 1,333 → 1,335; total appearances 10,664 → 10,680; each permanent phase 2,666 → 2,670; each fixed subdivision 1,333 → 1,335; reviewed companions 2,320 → 2,404; legacy companions 6,272 → 6,188. All 600 required foreground/surface comparisons pass 4.5:1 with minimum 4.541384:1; the complete catalogue minimum remains 4.502808:1; 100 new or changed palettes match their luminance/polarity subdivision; seed identities, order, fonts, aliases and Researcher mapping are unchanged.
+
+### Documentation review and source-only validation
+
+`Tests/Program.cs` updates puzzle and theme counts, adds diversity contract coverage for IDs 394–402, and adds pure assertions for SliderPresentation, SliderReplay, SliderWorkshop and tile-edge click intent. Living sections were revised in README.md, TESTING.md, docs/USER_GUIDE.md, docs/DEVELOPMENT.md, docs/FEATURE_ROADMAP_STATUS.md and docs/ROADMAP_ACCEPTANCE.json. Proposal counts are 26 awaiting Windows, 0 partial and 74 unassessed; independent feature UX-CABINET-002 was added, bringing independent features to 25. Source-only checks cover JSON parse and ledger invariants, only proposals 055/057/060 plus the new independent feature changed, changed-file inventory, no conflict markers, balanced C# delimiters, puzzle counts/balance, theme counts/contrast, helper wiring and stale living-doc count checks. Debug/Release builds, the C# regression project and Windows/WPF interaction remain owner-run work.
+
+## Document minimap, template picker and tax pass · proposal 001 (previous pass)
 
 This source-only pass follows `f3ceb9e` on `review/native-titlebar-compatibility`. It implements the source side of P2 proposal 001 (now awaiting Windows validation), adds independent template-picker review controls, and records the ordinary puzzle, theme and UX taxes. No new task-keyed persistent data kind was introduced; the existing ten-kind rename migration and its tests remain unchanged. No .NET SDK, Windows/WPF runtime, restore, build, test execution, packaging, CI or automation was available under this source-only mandate.
 

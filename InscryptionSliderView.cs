@@ -2,15 +2,19 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 
 namespace Lockdown_and_Focus;
 
-/// <summary>Optional cabinet-style board. Uses local data only; leaving the puzzle never requires a solution.</summary>
+/// <summary>Optional cabinet-style board with an Act 2 inspired tray, presentation controls, replay and workshop access. Uses local data only; leaving the puzzle never requires a solution.</summary>
 internal sealed class InscryptionSliderView : UserControl
 {
     private InscryptionSliderBoard original, board;
     private readonly Stack<string> undo = new();
     private readonly Grid grid = new();
+    private readonly Border boardSurface = new();
     private readonly TextBlock status = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock trace = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock description = new() { TextWrapping = TextWrapping.Wrap };
@@ -20,6 +24,8 @@ internal sealed class InscryptionSliderView : UserControl
     private static string? iconDirectory;
     /// <summary>Text-only mode is an explicit session choice; the default uses the automatic cache.</summary>
     private static bool textOnlyIcons;
+    /// <summary>Session-local presentation choices shared by cabinet views. They never change rules, storage or recovery.</summary>
+    private static SliderPresentationSettings presentation = new();
     /// <summary>Current validated icon snapshot.</summary>
     private SliderIconPack icons = new(textOnlyIcons ? null : iconDirectory ?? SliderIconPack.AutomaticDirectory);
     /// <summary>Lifetime of the current optional asset request.</summary>
@@ -27,11 +33,17 @@ internal sealed class InscryptionSliderView : UserControl
     /// <summary>Status for the automatic asset operation, independent of puzzle progress.</summary>
     private string? iconFetchStatus;
     private readonly TextBlock iconStatus = new() { TextWrapping = TextWrapping.Wrap };
-    private readonly TextBlock damagePreview = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock damagePreview = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
     private readonly CheckBox previewEnabled = new() { Content = "Live damage preview (optional)" };
     private readonly CheckBox showNames = new() { Content = "Show card names on tiles" };
+    private readonly CheckBox reduceMotion = new() { Content = "Reduce motion (disable slide animation)" };
+    private readonly CheckBox highContrastBoard = new() { Content = "High-contrast board (Windows system colors)" };
+    private readonly ComboBox scaleBox = new();
+    private readonly ComboBox sigilBox = new();
+    private readonly ComboBox motionBox = new();
+    private readonly Expander displayExpander = new() { IsExpanded = false, Margin = new Thickness(0, 4, 0, 4) };
     private readonly Button copyTrace, copyLayout, nextHint;
-    private readonly ProgressBar scale = new() { Minimum=0,Maximum=5,Height=10,Margin=new Thickness(0,4,0,4) };
+    private readonly ProgressBar scale = new() { Minimum = 0, Maximum = 5, Height = 8, Margin = new Thickness(0, 2, 0, 2) };
     private readonly List<(string Path, InscryptionSliderBoard Board)> imported = new();
     private int importedIndex = -1;
     private int importGeneration;
@@ -40,6 +52,15 @@ internal sealed class InscryptionSliderView : UserControl
     private readonly Button previousFile, nextFile;
     /// <summary>Progressive disclosure for the current combat trace.</summary>
     private readonly Expander traceExpander = new() { Header = "Damage breakdown", IsExpanded = false, Margin = new Thickness(0, 8, 0, 4) };
+    /// <summary>Progressive disclosure for step-by-step explanation.</summary>
+    private readonly Expander replayExpander = new() { Header = "Combat replay & explanation", IsExpanded = false, Margin = new Thickness(0, 4, 0, 4) };
+    private readonly TextBlock replayStepLabel = new() { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 2) };
+    private readonly TextBlock replayTitle = new() { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold };
+    private readonly TextBlock replayDetail = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 4) };
+    private readonly Button replayPrevious, replayNext, replayCopy;
+    private IReadOnlyList<SliderReplayStep> replaySteps = Array.Empty<SliderReplayStep>();
+    private int replayIndex;
+    private int pendingMoveRow = -1, pendingMoveColumn = -1, pendingMoveDirection;
     /// <summary>Continuation remains usable regardless of puzzle result.</summary>
     private readonly Button proceed;
     /// <summary>Label for advancing from this board to the next stage.</summary>
@@ -62,22 +83,31 @@ internal sealed class InscryptionSliderView : UserControl
         original = initial.Copy();
         board = initial.Copy();
         var body = new StackPanel();
-        body.Children.Add(new TextBlock { Text = "Move sliders vertically into vacant spaces. Locked cards cannot move. The third row attacks the second row; outer rows are storage. Score at least five direct damage.", TextWrapping = TextWrapping.Wrap });
+        body.Children.Add(new TextBlock
+        {
+            Text = "Slide cards vertically into empty slots. Locked cards cannot move. Row 2 is enemy active; row 3 attacks it, and lanes resolve left to right. Ring the bell to score five direct damage. Click a card's middle to select it, or click its upper or lower edge to slide it directly.",
+            TextWrapping = TextWrapping.Wrap
+        });
         for (int i = 0; i < 5; i++)
         {
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition());
         }
-        grid.ColumnDefinitions[0].Width = new GridLength(112);
+        grid.ColumnDefinitions[0].Width = new GridLength(88);
         for (int column = 1; column < 5; column++)
             grid.ColumnDefinitions[column].Width = new GridLength(1, GridUnitType.Star);
-        grid.Margin = new Thickness(0, 8, 0, 8);
+        grid.Margin = new Thickness(4);
         grid.HorizontalAlignment = HorizontalAlignment.Stretch;
         System.Windows.Automation.AutomationProperties.SetName(grid, "Four lane cabinet board");
-        System.Windows.Automation.AutomationProperties.SetHelpText(grid, "Use left and right to move focus between lanes. Up and down move an unlocked selected card into an empty adjacent row.");
-        body.Children.Add(grid);
+        System.Windows.Automation.AutomationProperties.SetHelpText(grid, "Use left and right to move focus between lanes. Up and down slide the focused card into an empty adjacent row. Click the middle of a card to select it, or its upper and lower edge to slide it directly.");
+        boardSurface.Child = grid;
+        boardSurface.Margin = new Thickness(0, 8, 0, 6);
+        boardSurface.Padding = new Thickness(6);
+        boardSurface.CornerRadius = new CornerRadius(3);
+        body.Children.Add(boardSurface);
 
         description.FontWeight = FontWeights.SemiBold;
+        description.Margin = new Thickness(0, 2, 0, 4);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(description, System.Windows.Automation.AutomationLiveSetting.Polite);
         body.Children.Add(description);
 
@@ -91,51 +121,137 @@ internal sealed class InscryptionSliderView : UserControl
         boardStatus.Children.Add(moveCount);
         body.Children.Add(boardStatus);
 
+        var damageStrip = new Grid { Margin = new Thickness(0, 2, 0, 4) };
+        damageStrip.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        damageStrip.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(scale, 0);
+        Grid.SetColumn(damagePreview, 1);
         System.Windows.Automation.AutomationProperties.SetName(scale, "Cabinet damage scale");
         System.Windows.Automation.AutomationProperties.SetHelpText(scale, "Five direct damage solves the optional cabinet puzzle.");
-        body.Children.Add(scale);
-
-        var displayOptions = new StackPanel();
-        previewEnabled.Margin = new Thickness(0, 2, 0, 2);
-        showNames.Margin = new Thickness(0, 2, 0, 2);
-        displayOptions.Children.Add(previewEnabled);
-        displayOptions.Children.Add(showNames);
-        displayOptions.Children.Add(damagePreview);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(damagePreview, System.Windows.Automation.AutomationLiveSetting.Polite);
-        body.Children.Add(new Expander { Header = "Board display", Content = displayOptions, Margin = new Thickness(0, 4, 0, 4) });
-        previewEnabled.Checked += (_,_) => UpdateMoves();
-        previewEnabled.Unchecked += (_,_) => UpdateMoves();
-        showNames.Checked += (_,_) => Render();
-        showNames.Unchecked += (_,_) => Render();
+        damageStrip.Children.Add(scale);
+        damageStrip.Children.Add(damagePreview);
+        body.Children.Add(damageStrip);
 
         var movement = new WrapPanel();
         up = WorkspacePicker.Action(movement, "Move up", "Back", () => Move(-1));
         down = WorkspacePicker.Action(movement, "Move down", "Forward", () => Move(1));
         undoButton = WorkspacePicker.Action(movement, "Undo move", "Undo", Undo);
+        up.ToolTip = "Slide the selected card up into an empty adjacent slot (Up arrow).";
+        down.ToolTip = "Slide the selected card down into an empty adjacent slot (Down arrow).";
+        undoButton.ToolTip = "Undo the last board change (Ctrl+Z).";
         body.Children.Add(new TextBlock { Text = "Move selected card", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 2) });
         body.Children.Add(movement);
 
         var boardActions = new WrapPanel();
-        WorkspacePicker.Action(boardActions, "Ring bell / check", "Check", Check);
-        WorkspacePicker.Action(boardActions, "Reset board", "Refresh", () => Load(original, "Board reset."));
+        var checkButton = WorkspacePicker.Action(boardActions, "Ring bell / check", "Bell", Check);
+        checkButton.ToolTip = "Resolve the current arrangement using the local model and show direct damage.";
+        var resetButton = WorkspacePicker.Action(boardActions, "Reset board", "Refresh", () => Load(original, "Board reset."));
+        resetButton.ToolTip = "Return to the starting board for this puzzle.";
+        nextHint = WorkspacePicker.Action(boardActions, "Hint", "Info", Hint);
+        nextHint.ToolTip = "Show a lane-focused hint without revealing the solution.";
         body.Children.Add(boardActions);
 
+        previewEnabled.IsChecked = presentation.LivePreview;
+        showNames.IsChecked = presentation.ShowNames;
+        reduceMotion.IsChecked = presentation.ReduceMotion;
+        highContrastBoard.IsChecked = presentation.HighContrastBoard;
+        previewEnabled.Margin = new Thickness(0, 2, 0, 2);
+        showNames.Margin = new Thickness(0, 2, 0, 2);
+        reduceMotion.Margin = new Thickness(0, 2, 0, 2);
+        highContrastBoard.Margin = new Thickness(0, 2, 0, 2);
+        scaleBox.ItemsSource = new[] { "Compact tiles", "Standard tiles", "Large tiles" };
+        scaleBox.SelectedIndex = presentation.TileScale switch { SliderTileScale.Compact => 0, SliderTileScale.Large => 2, _ => 1 };
+        sigilBox.ItemsSource = new[] { "Symbol sigils (local icons, text fallback)", "Text sigils" };
+        sigilBox.SelectedIndex = presentation.Sigils == SliderSigilDisplay.Text ? 1 : 0;
+        motionBox.ItemsSource = new[] { "Slow motion", "Normal motion", "Fast motion", "Motion off" };
+        motionBox.SelectedIndex = presentation.Motion switch { SliderMotionSpeed.Slow => 0, SliderMotionSpeed.Fast => 2, SliderMotionSpeed.Off => 3, _ => 1 };
+        System.Windows.Automation.AutomationProperties.SetName(scaleBox, "Tile scale");
+        System.Windows.Automation.AutomationProperties.SetName(sigilBox, "Sigil display");
+        System.Windows.Automation.AutomationProperties.SetName(motionBox, "Action animation speed");
+        System.Windows.Automation.AutomationProperties.SetHelpText(scaleBox, "Change the independent cabinet tile height without changing workspace zoom or font size.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(sigilBox, "Choose symbolic local icons with text fallback, or always show printed sigil names.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(motionBox, "Choose slide animation speed after a legal move. Motion never changes combat rules.");
+        scaleBox.MinWidth = 170;
+        sigilBox.MinWidth = 210;
+        motionBox.MinWidth = 150;
+        var displayOptions = new StackPanel();
+        AddLabeledOption(displayOptions, "Tile scale", scaleBox);
+        AddLabeledOption(displayOptions, "Sigils", sigilBox);
+        AddLabeledOption(displayOptions, "Action animation", motionBox);
+        displayOptions.Children.Add(reduceMotion);
+        displayOptions.Children.Add(highContrastBoard);
+        displayOptions.Children.Add(previewEnabled);
+        displayOptions.Children.Add(showNames);
+        displayExpander.Content = displayOptions;
+        body.Children.Add(displayExpander);
+        scaleBox.SelectionChanged += (_, _) =>
+        {
+            if (scaleBox.SelectedIndex < 0) return;
+            presentation = presentation with { TileScale = scaleBox.SelectedIndex switch { 0 => SliderTileScale.Compact, 2 => SliderTileScale.Large, _ => SliderTileScale.Standard } };
+            OnPresentationChanged(rebuildBoard: true);
+        };
+        sigilBox.SelectionChanged += (_, _) =>
+        {
+            if (sigilBox.SelectedIndex < 0) return;
+            presentation = presentation with { Sigils = sigilBox.SelectedIndex == 1 ? SliderSigilDisplay.Text : SliderSigilDisplay.Symbols };
+            OnPresentationChanged(rebuildBoard: true);
+        };
+        motionBox.SelectionChanged += (_, _) =>
+        {
+            if (motionBox.SelectedIndex < 0) return;
+            presentation = presentation with { Motion = motionBox.SelectedIndex switch { 0 => SliderMotionSpeed.Slow, 2 => SliderMotionSpeed.Fast, 3 => SliderMotionSpeed.Off, _ => SliderMotionSpeed.Normal } };
+            OnPresentationChanged(rebuildBoard: false);
+        };
+        reduceMotion.Checked += (_, _) => { presentation = presentation with { ReduceMotion = true }; OnPresentationChanged(rebuildBoard: false); };
+        reduceMotion.Unchecked += (_, _) => { presentation = presentation with { ReduceMotion = false }; OnPresentationChanged(rebuildBoard: false); };
+        highContrastBoard.Checked += (_, _) => { presentation = presentation with { HighContrastBoard = true }; OnPresentationChanged(rebuildBoard: true); };
+        highContrastBoard.Unchecked += (_, _) => { presentation = presentation with { HighContrastBoard = false }; OnPresentationChanged(rebuildBoard: true); };
+        previewEnabled.Checked += (_, _) => { presentation = presentation with { LivePreview = true }; OnPresentationChanged(rebuildBoard: false); };
+        previewEnabled.Unchecked += (_, _) => { presentation = presentation with { LivePreview = false }; OnPresentationChanged(rebuildBoard: false); };
+        showNames.Checked += (_, _) => { presentation = presentation with { ShowNames = true }; OnPresentationChanged(rebuildBoard: true); };
+        showNames.Unchecked += (_, _) => { presentation = presentation with { ShowNames = false }; OnPresentationChanged(rebuildBoard: true); };
+
+        var replayPanel = new StackPanel();
+        replayPanel.Children.Add(new TextBlock
+        {
+            Text = "Step through the board using the same deterministic model as Ring bell / check. Recognized outside-phase sigils are listed but not simulated; unsupported cards are rejected at import.",
+            TextWrapping = TextWrapping.Wrap,
+            Opacity = .85
+        });
+        var replayActions = new WrapPanel();
+        replayPrevious = WorkspacePicker.Action(replayActions, "Previous step", "Back", () => StepReplay(-1));
+        replayNext = WorkspacePicker.Action(replayActions, "Next step", "Forward", () => StepReplay(1));
+        replayCopy = WorkspacePicker.Action(replayActions, "Copy explanation", "Copy", () =>
+        {
+            if (replaySteps.Count == 0) return;
+            WorkspacePicker.CopyText(SliderReplay.Format(replaySteps), message => status.Text = message);
+        });
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(replayDetail, System.Windows.Automation.AutomationLiveSetting.Polite);
+        replayPanel.Children.Add(replayStepLabel);
+        replayPanel.Children.Add(replayTitle);
+        replayPanel.Children.Add(replayDetail);
+        replayPanel.Children.Add(replayActions);
+        replayExpander.Content = replayPanel;
+        body.Children.Add(replayExpander);
+
         var helpActions = new WrapPanel();
-        nextHint = WorkspacePicker.Action(helpActions, "Hint", "Info", Hint);
         WorkspacePicker.Action(helpActions, "Show solution", "List", ShowSolution);
-        body.Children.Add(new Expander { Header = "Hints & solution", Content = helpActions, Margin = new Thickness(0, 4, 0, 4) });
+        body.Children.Add(new Expander { Header = "Hints & solution", Content = helpActions, IsExpanded = false, Margin = new Thickness(0, 4, 0, 4) });
+
         var sources = new WrapPanel();
+        WorkspacePicker.Action(sources, "Open cabinet workshop…", "Edit", OpenWorkshop);
         WorkspacePicker.Action(sources, "Open .pdef…", "Open", Import);
         WorkspacePicker.Action(sources, "Open puzzle folder…", "Open", ImportFolder);
-        previousFile = WorkspacePicker.Action(sources, "Previous imported puzzle", "Back", () => SelectImported(importedIndex-1));
-        nextFile = WorkspacePicker.Action(sources, "Next imported puzzle", "Forward", () => SelectImported(importedIndex+1));
+        previousFile = WorkspacePicker.Action(sources, "Previous imported puzzle", "Back", () => SelectImported(importedIndex - 1));
+        nextFile = WorkspacePicker.Action(sources, "Next imported puzzle", "Forward", () => SelectImported(importedIndex + 1));
         copyTrace = WorkspacePicker.Action(sources, "Copy damage breakdown", "Copy", () => WorkspacePicker.CopyText(trace.Text, message => status.Text = message));
         copyLayout = WorkspacePicker.Action(sources, "Copy board layout", "Copy", () => WorkspacePicker.CopyText(board.Export(), message => status.Text = message));
         WorkspacePicker.Action(sources, "New practice board", "Refresh", () =>
         {
             original = InscryptionSliderBoard.Practice(Random.Shared);
             importGeneration++;
-            importedIndex=-1; sourceLabel.Text="Source: generated practice";
+            importedIndex = -1; sourceLabel.Text = "Source: generated practice";
             Load(original, "New practice board.");
         });
         WorkspacePicker.Action(sources, "Fetch / retry vanilla icons", "Refresh", () =>
@@ -146,7 +262,7 @@ internal sealed class InscryptionSliderView : UserControl
         });
         WorkspacePicker.Action(sources, "Choose vanilla icon folder…", "Open", ChooseIcons);
         WorkspacePicker.Action(sources, "Sigil coverage…", "Info", ShowCoverage);
-        WorkspacePicker.Action(sources, "Copy selected card ID", "Copy", () => { if(selectedRow>=0 && board.At(selectedRow,selectedColumn) is { } tile) WorkspacePicker.CopyText(tile.Id,message=>status.Text=message); });
+        WorkspacePicker.Action(sources, "Copy selected card ID", "Copy", () => { if (selectedRow >= 0 && board.At(selectedRow, selectedColumn) is { } tile) WorkspacePicker.CopyText(tile.Id, message => status.Text = message); });
         WorkspacePicker.Action(sources, "Use text labels", "Close", () =>
         {
             CancelIconFetch();
@@ -156,7 +272,7 @@ internal sealed class InscryptionSliderView : UserControl
             iconFetchStatus = "Text-only mode.";
             RefreshTileIcons();
         });
-        WorkspacePicker.Action(sources, "Copy original layout", "Copy", () => WorkspacePicker.CopyText(original.Export(), message => status.Text=message));
+        WorkspacePicker.Action(sources, "Copy original layout", "Copy", () => WorkspacePicker.CopyText(original.Export(), message => status.Text = message));
         WorkspacePicker.Action(sources, "Paste .pdef", "Copy", PasteLayout);
         WorkspacePicker.Action(sources, "Save layout as .pdef…", "Save", SaveLayout);
         Loaded += (_, _) =>
@@ -171,7 +287,7 @@ internal sealed class InscryptionSliderView : UserControl
         };
         if (returnToPuzzle is not null)
             WorkspacePicker.Action(sources, "Return to previous puzzle", "Back", returnToPuzzle);
-        body.Children.Add(new Expander { Header = "Puzzle tools & imports", Content = sources, Margin = new Thickness(0, 8, 0, 4) });
+        body.Children.Add(new Expander { Header = "Puzzle tools & imports", Content = sources, IsExpanded = false, Margin = new Thickness(0, 8, 0, 4) });
         body.Children.Add(alternativeActions);
         body.Children.Add(iconStatus);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(iconStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
@@ -181,7 +297,7 @@ internal sealed class InscryptionSliderView : UserControl
         traceExpander.Content = trace;
         traceExpander.Visibility = Visibility.Collapsed;
         body.Children.Add(traceExpander);
-        body.Children.Add(new TextBlock { Text = "Vanilla-only supported subset. Unknown or unsupported cards reject the entire file. No mod assemblies or card overrides are loaded.", TextWrapping = TextWrapping.Wrap });
+        body.Children.Add(new TextBlock { Text = "Local vanilla-only subset. Unknown or unsupported cards reject the entire file. No mod assemblies, wagering or card overrides are loaded.", TextWrapping = TextWrapping.Wrap });
         var footer = WorkspaceDialog.Actions();
         proceed = WorkspacePicker.Action(footer, "Skip puzzle & continue", "Check", verify);
         WorkspacePicker.Action(footer, "Return to task", "Back", resume).IsCancel = true;
@@ -196,10 +312,68 @@ internal sealed class InscryptionSliderView : UserControl
     /// <param name="show">Explicit navigation to the alternative.</param>
     internal void AddAlternativePuzzle(Action show) => WorkspacePicker.Action(alternativeActions, "Try another kind of puzzle…", "Note", show);
 
-    /// <summary>Portrait-free card tile with stable stat, sigil and state regions.</summary>
-    private FrameworkElement TileContent(SliderTile? tile, SliderCard? card)
+    /// <summary>Adds a labeled option row while preserving native control behavior and keyboard focus.</summary>
+    private static void AddLabeledOption(StackPanel parent, string label, FrameworkElement control)
     {
-        var panel = new Grid { Margin = new Thickness(2), MinHeight = 74 };
+        var row = new Grid { Margin = new Thickness(0, 2, 0, 1) };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(132) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var text = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+        Grid.SetColumn(text, 0);
+        Grid.SetColumn(control, 1);
+        row.Children.Add(text);
+        row.Children.Add(control);
+        parent.Children.Add(row);
+    }
+
+    private bool BoardHighContrast => presentation.HighContrastBoard || SystemParameters.HighContrast;
+
+    private void SetDynamicBrush(FrameworkElement element, DependencyProperty property, string resourceKey, Brush systemBrush)
+    {
+        element.ClearValue(property);
+        if (BoardHighContrast)
+            element.SetValue(property, systemBrush);
+        else
+            element.SetResourceReference(property, resourceKey);
+    }
+
+    private void SetBoardText(TextBlock text, bool accent = false)
+    {
+        text.ClearValue(TextBlock.ForegroundProperty);
+        if (BoardHighContrast)
+            text.Foreground = SystemColors.WindowTextBrush;
+        else
+            text.SetResourceReference(TextBlock.ForegroundProperty, accent ? "WorkspaceConfigurationBrush" : "WorkspaceTextBrush");
+    }
+
+    private void ApplyBoardSurfaceAppearance()
+    {
+        SetDynamicBrush(boardSurface, Border.BackgroundProperty, "WorkspaceHeaderBrush", SystemColors.ControlBrush);
+        SetDynamicBrush(boardSurface, Border.BorderBrushProperty, "WorkspaceSeparatorBrush", SystemColors.ControlTextBrush);
+        boardSurface.BorderThickness = new Thickness(BoardHighContrast ? 3 : 2);
+        scale.ClearValue(Control.ForegroundProperty);
+        if (BoardHighContrast)
+            scale.Foreground = SystemColors.HighlightBrush;
+        else
+            scale.SetResourceReference(Control.ForegroundProperty, "WorkspaceConfigurationBrush");
+    }
+
+    private void OnPresentationChanged(bool rebuildBoard)
+    {
+        if (rebuildBoard)
+            Render();
+        UpdateMoves();
+    }
+
+    private void UpdatePresentationSummary()
+    {
+        displayExpander.Header = "Board display · " + presentation.Summary;
+    }
+
+    /// <summary>Portrait-free card tile with stable stat, sigil and state regions sized for the chosen tile scale.</summary>
+    private FrameworkElement TileContent(SliderTile? tile, SliderCard? card, int row)
+    {
+        var panel = new Grid { Margin = new Thickness(4, 2, 4, 2) };
         panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         panel.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -209,7 +383,8 @@ internal sealed class InscryptionSliderView : UserControl
             var empty = new TextBlock
             {
                 Text = "Empty",
-                Opacity = .7,
+                Opacity = .58,
+                FontSize = Math.Max(9, SliderPresentation.NameFontSize(presentation.TileScale)),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
                 TextAlignment = TextAlignment.Center
@@ -222,34 +397,12 @@ internal sealed class InscryptionSliderView : UserControl
         var stats = new Grid { HorizontalAlignment = HorizontalAlignment.Stretch };
         stats.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         stats.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-        var attack = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
-        if (int.TryParse(card.PowerLabel, out _))
-            attack.Children.Add(SliderIconPack.Display(icons.Stat("Attack"), "Power", 18));
-        else
-            attack.Children.Add(SliderIconPack.Display(icons.Stat(card.PowerLabel), card.PowerLabel, 20));
-        attack.Children.Add(new TextBlock
-        {
-            Text = card.PowerLabel,
-            FontWeight = FontWeights.Bold,
-            FontSize = 16,
-            Margin = new Thickness(4, 0, 0, 0),
-            VerticalAlignment = VerticalAlignment.Center
-        });
-        System.Windows.Automation.AutomationProperties.SetName(attack, "Power " + card.PowerLabel);
-
-        var health = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
-        health.Children.Add(SliderIconPack.Display(icons.Stat("Health"), "Health", 18));
-        health.Children.Add(new TextBlock
-        {
-            Text = card.Health.ToString(),
-            FontWeight = FontWeights.Bold,
-            FontSize = 16,
-            Margin = new Thickness(4, 0, 0, 0),
-            VerticalAlignment = VerticalAlignment.Center
-        });
-        System.Windows.Automation.AutomationProperties.SetName(health, "Health " + card.Health);
-
+        var attackIcon = int.TryParse(card.PowerLabel, out _) ? icons.Stat("Attack") : icons.Stat(card.PowerLabel);
+        var healthIcon = icons.Stat("Health");
+        var attack = StatDisplay(true, SliderPresentation.StatCaption(true, presentation.TileScale), card.PowerLabel, attackIcon);
+        var health = StatDisplay(false, SliderPresentation.StatCaption(false, presentation.TileScale), card.Health.ToString(), healthIcon);
+        attack.HorizontalAlignment = HorizontalAlignment.Left;
+        health.HorizontalAlignment = HorizontalAlignment.Right;
         Grid.SetColumn(attack, 0);
         Grid.SetColumn(health, 1);
         stats.Children.Add(attack);
@@ -261,24 +414,73 @@ internal sealed class InscryptionSliderView : UserControl
         {
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 4, 0, 4)
+            Margin = new Thickness(0, 1, 0, 1)
         };
         string[] abilities = card.Ability.Split(", ", StringSplitOptions.RemoveEmptyEntries);
         foreach (string ability in abilities)
         {
-            if (ability is not ("Ants" or "Bell" or "Mirror"))
-                sigils.Children.Add(SliderIconPack.Display(icons.Ability(ability), ability, 26));
+            if (ability is "Ants" or "Bell" or "Mirror")
+                continue;
+            var bitmap = icons.Ability(ability);
+            if (presentation.Sigils == SliderSigilDisplay.Symbols && bitmap is not null)
+            {
+                sigils.Children.Add(SliderIconPack.Display(bitmap, ability, SliderPresentation.IconSize(presentation.TileScale) + 3));
+            }
+            else
+            {
+                var label = new TextBlock
+                {
+                    Text = ability,
+                    FontSize = Math.Max(8.5, SliderPresentation.CaptionFontSize(presentation.TileScale) + 1),
+                    TextWrapping = TextWrapping.Wrap,
+                    TextAlignment = TextAlignment.Center,
+                    MaxWidth = SliderPresentation.SigilTextWidth(presentation.TileScale),
+                    Margin = new Thickness(1),
+                    ToolTip = ability + ": " + InscryptionSliderBoard.SigilCoverage(ability)
+                };
+                SetBoardText(label);
+                sigils.Children.Add(label);
+            }
         }
         if (sigils.Children.Count == 0)
-            sigils.Children.Add(new TextBlock { Text = "No combat sigil", Opacity = .6, FontSize = 10 });
+            sigils.Children.Add(new TextBlock
+            {
+                Text = "No sigil",
+                Opacity = .55,
+                FontSize = Math.Max(8.5, SliderPresentation.CaptionFontSize(presentation.TileScale)),
+                HorizontalAlignment = HorizontalAlignment.Center
+            });
         Grid.SetRow(sigils, 1);
         panel.Children.Add(sigils);
 
-        var state = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+        var state = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom };
         if (tile.Locked)
-            state.Children.Add(new TextBlock { Text = "Locked", FontWeight = FontWeights.SemiBold, FontSize = 10, TextAlignment = TextAlignment.Center });
-        if (showNames.IsChecked == true)
-            state.Children.Add(new TextBlock { Text = tile.Id, TextWrapping = TextWrapping.Wrap, FontSize = 10, TextAlignment = TextAlignment.Center });
+        {
+            var locked = new TextBlock
+            {
+                Text = "Locked",
+                FontWeight = FontWeights.SemiBold,
+                FontSize = Math.Max(8, SliderPresentation.CaptionFontSize(presentation.TileScale)),
+                TextAlignment = TextAlignment.Center
+            };
+            SetBoardText(locked, accent: true);
+            state.Children.Add(locked);
+        }
+        if (presentation.ShowNames)
+        {
+            var name = new TextBlock
+            {
+                Text = SliderPresentation.CardName(tile.Id),
+                TextWrapping = TextWrapping.NoWrap,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                FontSize = SliderPresentation.NameFontSize(presentation.TileScale),
+                TextAlignment = TextAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                ToolTip = tile.Id
+            };
+            SetBoardText(name);
+            state.Children.Add(name);
+        }
         Grid.SetRow(state, 2);
         panel.Children.Add(state);
 
@@ -287,12 +489,70 @@ internal sealed class InscryptionSliderView : UserControl
         return panel;
     }
 
+    private FrameworkElement StatDisplay(bool attack, string caption, string value, BitmapSource? image)
+    {
+        var panel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        double iconSize = SliderPresentation.IconSize(presentation.TileScale);
+        if (image is not null)
+        {
+            panel.Children.Add(SliderIconPack.Display(image, (attack ? "Power " : "Health ") + value, iconSize));
+            if (int.TryParse(value, out _))
+                panel.Children.Add(new TextBlock
+                {
+                    Text = value,
+                    FontWeight = FontWeights.Bold,
+                    FontSize = SliderPresentation.StatFontSize(presentation.TileScale),
+                    Margin = new Thickness(2, 0, 0, 0),
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+        }
+        else
+        {
+            panel.Children.Add(new TextBlock
+            {
+                Text = caption,
+                Opacity = .72,
+                FontSize = SliderPresentation.CaptionFontSize(presentation.TileScale),
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 2, 0)
+            });
+            panel.Children.Add(new TextBlock
+            {
+                Text = value,
+                FontWeight = FontWeights.Bold,
+                FontSize = SliderPresentation.StatFontSize(presentation.TileScale),
+                VerticalAlignment = VerticalAlignment.Center
+            });
+        }
+        panel.ToolTip = (attack ? "Power " : "Health ") + value;
+        System.Windows.Automation.AutomationProperties.SetName(panel, (attack ? "Power " : "Health ") + value);
+        return panel;
+    }
+
+    private void RefreshTileIcons()
+    {
+        foreach (var button in grid.Children.OfType<Button>())
+        {
+            int row = Grid.GetRow(button) - 1, column = Grid.GetColumn(button) - 1;
+            var tile = board.At(row, column);
+            button.Content = TileContent(tile, tile is null ? null : InscryptionSliderBoard.Cards[tile.Id], row);
+        }
+        UpdateMoves();
+    }
+
+    private void OpenWorkshop()
+    {
+        var owner = Window.GetWindow(this);
+        var workshop = new CabinetWorkshopWindow(board, updated => Load(updated, "Workshop board applied."), owner);
+        WorkspaceDialog.Show(workshop, owner);
+    }
+
     private void ShowCoverage()
     {
         var lines = InscryptionSliderBoard.CombatSigils.Concat(InscryptionSliderBoard.OutsidePhaseSigils).Concat(InscryptionSliderBoard.UnresolvedSigils)
-            .OrderBy(name=>name,StringComparer.Ordinal).Select(name=>name+": "+InscryptionSliderBoard.SigilCoverage(name));
-        trace.Text=string.Join(Environment.NewLine,lines);
-        status.Text="Coverage reference: outside-phase effects are not invoked; unresolved combat abilities are not supported.";
+            .OrderBy(name => name, StringComparer.Ordinal).Select(name => name + ": " + InscryptionSliderBoard.SigilCoverage(name));
+        trace.Text = string.Join(Environment.NewLine, lines);
+        status.Text = "Coverage reference: outside-phase effects are not invoked; unresolved combat abilities are not supported.";
         UpdateMoves();
     }
 
@@ -342,23 +602,11 @@ internal sealed class InscryptionSliderView : UserControl
         }
     }
 
-    /// <summary>Updates only the content of existing tile buttons, retaining keyboard focus and the arrangement.</summary>
-    private void RefreshTileIcons()
-    {
-        foreach (var button in grid.Children.OfType<Button>())
-        {
-            int row = Grid.GetRow(button) - 1, column = Grid.GetColumn(button) - 1;
-            var tile = board.At(row, column);
-            button.Content = TileContent(tile, tile is null ? null : InscryptionSliderBoard.Cards[tile.Id]);
-        }
-        UpdateMoves();
-    }
-
     /// <summary>Explicitly overrides the automatic cache with a local vanilla texture export.</summary>
     private void ChooseIcons()
     {
-        var picker=new Microsoft.Win32.OpenFolderDialog { Title="Select locally exported vanilla Inscryption PNG textures" };
-        if(picker.ShowDialog(Window.GetWindow(this))!=true) return;
+        var picker = new Microsoft.Win32.OpenFolderDialog { Title = "Select locally exported vanilla Inscryption PNG textures" };
+        if (picker.ShowDialog(Window.GetWindow(this)) != true) return;
         try
         {
             var candidate = new SliderIconPack(picker.FolderName);
@@ -369,31 +617,32 @@ internal sealed class InscryptionSliderView : UserControl
             iconFetchStatus = $"{icons.Count} local override icons; missing icons use text.";
             RefreshTileIcons();
         }
-        catch(Exception ex) { status.Text="Icon folder not loaded: "+ex.Message; }
+        catch (Exception ex) { status.Text = "Icon folder not loaded: " + ex.Message; }
     }
 
     private void PasteLayout()
     {
         try
         {
-            var candidate=InscryptionSliderBoard.Parse(Clipboard.GetText());
+            var candidate = InscryptionSliderBoard.Parse(Clipboard.GetText());
             if (candidate.FindSolution() is null) throw new FormatException("No reachable solution under local rules.");
-            importedIndex=-1; original=candidate; sourceLabel.Text="Source: clipboard"; Load(original,"Pasted layout.");
+            importedIndex = -1; original = candidate; sourceLabel.Text = "Source: clipboard"; Load(original, "Pasted layout.");
         }
-        catch(Exception ex) { status.Text="Paste rejected; board unchanged. "+ex.Message; }
+        catch (Exception ex) { status.Text = "Paste rejected; board unchanged. " + ex.Message; }
     }
 
     private void SaveLayout()
     {
-        var picker=new Microsoft.Win32.SaveFileDialog { Filter="Slider puzzle (*.pdef)|*.pdef",DefaultExt=".pdef",AddExtension=true };
-        if(picker.ShowDialog(Window.GetWindow(this))!=true) return;
-        try { File.WriteAllText(picker.FileName,board.Export()); status.Text="Layout saved."; }
-        catch(Exception ex) { status.Text="Save failed: "+ex.Message; }
+        var picker = new Microsoft.Win32.SaveFileDialog { Filter = "Slider puzzle (*.pdef)|*.pdef", DefaultExt = ".pdef", AddExtension = true };
+        if (picker.ShowDialog(Window.GetWindow(this)) != true) return;
+        try { File.WriteAllText(picker.FileName, board.Export()); status.Text = "Layout saved."; }
+        catch (Exception ex) { status.Text = "Save failed: " + ex.Message; }
     }
 
     private void Render()
     {
         grid.Children.Clear();
+        ApplyBoardSurfaceAppearance();
 
         void Add(UIElement element, int row, int col)
         {
@@ -402,59 +651,83 @@ internal sealed class InscryptionSliderView : UserControl
             grid.Children.Add(element);
         }
 
-        string[] rowNames = { "Enemy reserve", "Enemy active", "Your attack", "Your reserve" };
         for (int col = 0; col < InscryptionSliderBoard.Size; col++)
         {
-            Add(new TextBlock
+            var header = new Border { Margin = new Thickness(2), Padding = new Thickness(2, 3, 2, 3), BorderThickness = new Thickness(1) };
+            SetDynamicBrush(header, Border.BackgroundProperty, "WorkspaceToolbarBrush", SystemColors.ControlBrush);
+            SetDynamicBrush(header, Border.BorderBrushProperty, "WorkspaceSeparatorBrush", SystemColors.ControlTextBrush);
+            var laneLabel = new TextBlock
             {
-                Text = $"Lane {col + 1}",
+                Text = $"LANE {col + 1}",
                 TextAlignment = TextAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(2, 0, 2, 4)
-            }, 0, col + 1);
+                FontSize = 11,
+                Margin = new Thickness(1, 0, 1, 1)
+            };
+            SetBoardText(laneLabel);
+            header.Child = laneLabel;
+            Add(header, 0, col + 1);
         }
 
         for (int row = 0; row < InscryptionSliderBoard.Size; row++)
         {
-            Add(new TextBlock
+            var rowBorder = new Border { Margin = new Thickness(2), Padding = new Thickness(6, 3, 4, 3), BorderThickness = new Thickness(3, 0, 0, 0) };
+            SetDynamicBrush(rowBorder, Border.BorderBrushProperty, row is 1 or 2 ? "WorkspaceConfigurationBrush" : "WorkspaceSeparatorBrush", row is 1 or 2 ? SystemColors.HighlightBrush : SystemColors.ControlTextBrush);
+            var rowLabel = new TextBlock
             {
-                Text = rowNames[row],
+                Text = SliderPresentation.RowNames[row],
                 TextWrapping = TextWrapping.Wrap,
                 VerticalAlignment = VerticalAlignment.Center,
                 FontWeight = row is 1 or 2 ? FontWeights.SemiBold : FontWeights.Normal,
-                Margin = new Thickness(0, 2, 8, 2)
-            }, row + 1, 0);
+                FontSize = 12
+            };
+            SetBoardText(rowLabel);
+            rowBorder.Child = rowLabel;
+            Add(rowBorder, row + 1, 0);
 
             for (int col = 0; col < InscryptionSliderBoard.Size; col++)
             {
                 int r = row, lane = col;
                 var tile = board.At(r, lane);
                 var card = tile is null ? null : InscryptionSliderBoard.Cards[tile.Id];
-                string label = tile is null ? "Empty" :
-                    $"{(tile.Locked ? "Locked · " : "")}{tile.Id}; power {card!.PowerLabel}; health {card.Health}" +
+                string label = tile is null ? "Empty slot" :
+                    $"{(tile.Locked ? "Locked · " : "")}{SliderPresentation.CardName(tile.Id)}; power {card!.PowerLabel}; health {card.Health}" +
                     (card.Ability.Length > 0 ? "; " + card.Ability : "; no printed sigils");
                 bool selected = selectedRow == r && selectedColumn == lane;
                 var button = new Button
                 {
-                    Content = TileContent(tile, card),
-                    MinHeight = 96,
-                    Margin = new Thickness(3),
-                    Padding = new Thickness(4),
+                    Content = TileContent(tile, card, r),
+                    Height = presentation.TileHeight,
+                    Margin = new Thickness(2),
+                    Padding = new Thickness(0),
                     HorizontalContentAlignment = HorizontalAlignment.Stretch,
                     VerticalContentAlignment = VerticalAlignment.Stretch,
-                    FontWeight = selected ? FontWeights.Bold : FontWeights.Normal,
-                    BorderThickness = selected ? new Thickness(2) : new Thickness(1),
+                    BorderThickness = new Thickness(1),
                     TabIndex = r * InscryptionSliderBoard.Size + lane
                 };
-                if (selected)
-                    button.BorderBrush = SystemColors.HighlightBrush;
+                SetDynamicBrush(button, Control.BackgroundProperty,
+                    tile is null ? "WorkspaceHeaderBrush" : r is 1 or 2 ? "WorkspaceSelectionBrush" : "WorkspaceToolbarBrush",
+                    SystemColors.WindowBrush);
+                ApplyTileBorder(button, selected);
                 System.Windows.Automation.AutomationProperties.SetName(button, $"Row {r + 1}, lane {lane + 1}: {label}");
                 System.Windows.Automation.AutomationProperties.SetHelpText(button,
-                    tile?.Locked == true ? "Locked card. It cannot move." : "Select this slot. Up and Down move a legal card vertically.");
+                    tile?.Locked == true ? "Locked card. It cannot move." :
+                    "Click the middle to select. Click the upper or lower edge to slide when legal. Up and Down also slide a legal card.");
                 button.ToolTip = label;
                 button.Click += (_, _) =>
                 {
+                    if (button.IsMouseOver)
+                    {
+                        int direction = SliderPresentation.ClickDirection(Mouse.GetPosition(button).Y, button.ActualHeight);
+                        if (direction != 0 && board.CanMove(r, lane, direction))
+                        {
+                            selectedRow = r;
+                            selectedColumn = lane;
+                            Move(direction);
+                            return;
+                        }
+                    }
                     selectedRow = r;
                     selectedColumn = lane;
                     RenderSelection();
@@ -474,16 +747,32 @@ internal sealed class InscryptionSliderView : UserControl
                     if (args.Key is Key.Left or Key.Right)
                     {
                         int target = lane + (args.Key == Key.Left ? -1 : 1);
-                        grid.Children.OfType<Button>().FirstOrDefault(item =>
-                            Grid.GetRow(item) == r + 1 && Grid.GetColumn(item) == target + 1)?.Focus();
+                        var targetButton = grid.Children.OfType<Button>().FirstOrDefault(item =>
+                            Grid.GetRow(item) == r + 1 && Grid.GetColumn(item) == target + 1);
+                        if (targetButton is not null)
+                        {
+                            selectedRow = r;
+                            selectedColumn = target;
+                            RenderSelection();
+                            UpdateMoves();
+                            targetButton.Focus();
+                        }
                         args.Handled = true;
                         return;
                     }
                     if (args.Key is Key.Home or Key.End)
                     {
                         int target = args.Key == Key.Home ? 0 : InscryptionSliderBoard.Size - 1;
-                        grid.Children.OfType<Button>().FirstOrDefault(item =>
-                            Grid.GetRow(item) == r + 1 && Grid.GetColumn(item) == target + 1)?.Focus();
+                        var targetButton = grid.Children.OfType<Button>().FirstOrDefault(item =>
+                            Grid.GetRow(item) == r + 1 && Grid.GetColumn(item) == target + 1);
+                        if (targetButton is not null)
+                        {
+                            selectedRow = r;
+                            selectedColumn = target;
+                            RenderSelection();
+                            UpdateMoves();
+                            targetButton.Focus();
+                        }
                         args.Handled = true;
                         return;
                     }
@@ -491,13 +780,51 @@ internal sealed class InscryptionSliderView : UserControl
                         return;
                     selectedRow = r;
                     selectedColumn = lane;
-                    Move(args.Key == Key.Up ? -1 : 1);
+                    if ((args.Key is Key.Up or Key.Down) && board.CanMove(r, lane, args.Key == Key.Up ? -1 : 1))
+                        Move(args.Key == Key.Up ? -1 : 1);
+                    else
+                    {
+                        RenderSelection();
+                        UpdateMoves();
+                    }
                     args.Handled = true;
                 };
                 Add(button, r + 1, lane + 1);
             }
         }
         UpdateMoves();
+        replayIndex = 0;
+        RefreshReplay();
+        if (pendingMoveRow >= 0 && pendingMoveRow == selectedRow && pendingMoveColumn == selectedColumn)
+            AnimateMovedTile(pendingMoveDirection);
+        pendingMoveRow = pendingMoveColumn = -1;
+    }
+
+    private void ApplyTileBorder(Button button, bool selected)
+    {
+        button.BorderThickness = new Thickness(selected ? (BoardHighContrast ? 3 : 2) : 1);
+        SetDynamicBrush(button, Control.BorderBrushProperty,
+            selected ? "WorkspaceConfigurationBrush" : "WorkspaceSeparatorBrush",
+            selected ? SystemColors.HighlightBrush : SystemColors.ControlTextBrush);
+    }
+
+    private void AnimateMovedTile(int direction)
+    {
+        double duration = presentation.AnimationMilliseconds;
+        if (duration <= 0)
+            return;
+        var moved = grid.Children.OfType<Button>().FirstOrDefault(button =>
+            Grid.GetRow(button) == selectedRow + 1 && Grid.GetColumn(button) == selectedColumn + 1);
+        if (moved is null)
+            return;
+        double offset = (direction > 0 ? -1 : 1) * Math.Max(8, presentation.TileHeight * 0.18);
+        var transform = new TranslateTransform(0, offset);
+        moved.RenderTransform = transform;
+        var animation = new DoubleAnimation(offset, 0, TimeSpan.FromMilliseconds(duration))
+        {
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+        };
+        transform.BeginAnimation(TranslateTransform.YProperty, animation);
     }
 
     /// <summary>Updates selection emphasis without rebuilding card content.</summary>
@@ -506,52 +833,94 @@ internal sealed class InscryptionSliderView : UserControl
         foreach (var button in grid.Children.OfType<Button>())
         {
             bool selected = Grid.GetRow(button) == selectedRow + 1 && Grid.GetColumn(button) == selectedColumn + 1;
-            button.FontWeight = selected ? FontWeights.Bold : FontWeights.Normal;
-            button.BorderThickness = selected ? new Thickness(2) : new Thickness(1);
-            button.ClearValue(BorderBrushProperty);
-            if (selected)
-                button.BorderBrush = SystemColors.HighlightBrush;
+            ApplyTileBorder(button, selected);
         }
+    }
+
+    private void RefreshReplay()
+    {
+        replaySteps = SliderReplay.Build(board);
+        if (replaySteps.Count == 0)
+        {
+            replayStepLabel.Text = "No explanation available.";
+            replayTitle.Text = "";
+            replayDetail.Text = "";
+            replayPrevious.IsEnabled = replayNext.IsEnabled = replayCopy.IsEnabled = false;
+            return;
+        }
+        replayIndex = Math.Clamp(replayIndex, 0, replaySteps.Count - 1);
+        var step = replaySteps[replayIndex];
+        replayStepLabel.Text = $"Step {replayIndex + 1} of {replaySteps.Count}";
+        replayTitle.Text = step.Title;
+        replayDetail.Text = step.Detail;
+        replayPrevious.IsEnabled = replayIndex > 0;
+        replayNext.IsEnabled = replayIndex < replaySteps.Count - 1;
+        replayCopy.IsEnabled = true;
+    }
+
+    private void StepReplay(int delta)
+    {
+        if (replaySteps.Count == 0)
+            return;
+        replayIndex = Math.Clamp(replayIndex + delta, 0, replaySteps.Count - 1);
+        RefreshReplay();
     }
 
     private void UpdateMoves()
     {
-        up.IsEnabled=!solved&&board.CanMove(selectedRow,selectedColumn,-1);
-        down.IsEnabled=!solved&&board.CanMove(selectedRow,selectedColumn,1);
-        undoButton.IsEnabled=undo.Count>0;
-        copyTrace.IsEnabled=!string.IsNullOrWhiteSpace(trace.Text);
-        nextHint.IsEnabled=!solved;
+        up.IsEnabled = !solved && board.CanMove(selectedRow, selectedColumn, -1);
+        down.IsEnabled = !solved && board.CanMove(selectedRow, selectedColumn, 1);
+        undoButton.IsEnabled = undo.Count > 0;
+        copyTrace.IsEnabled = !string.IsNullOrWhiteSpace(trace.Text);
+        nextHint.IsEnabled = !solved;
         iconStatus.Text = iconFetchStatus ?? (textOnlyIcons ? "Text-only mode." :
             $"{icons.Count} cached/local vanilla icons; missing icons use text.");
-        if (previewEnabled.IsChecked==true) { int damage=board.Evaluate().Damage; damagePreview.Text=$"Preview: {damage}/5"; scale.Value=Math.Min(5,damage); }
-        else { damagePreview.Text="Live preview off."; if (!solved) scale.Value=0; }
-        moveCount.Text=$"{undo.Count} undoable board change(s)";
-        previousFile.IsEnabled=importedIndex>0;
-        nextFile.IsEnabled=imported.Count>0 && importedIndex<imported.Count-1;
-        traceExpander.Visibility = string.IsNullOrWhiteSpace(trace.Text) ? Visibility.Collapsed : Visibility.Visible;
-        if (selectedRow < 0)
+        if (presentation.LivePreview)
         {
-            description.Text = "Select a card or empty slot. Left/Right changes lane; Up/Down moves a legal card.";
+            int damage = board.Evaluate().Damage;
+            damagePreview.Text = $"Preview: {damage}/5";
+            scale.Value = Math.Min(5, damage);
         }
         else
         {
-            string identity = board.At(selectedRow, selectedColumn)?.Id ?? "Empty";
+            damagePreview.Text = "Live preview off.";
+            if (!solved) scale.Value = 0;
+        }
+        moveCount.Text = $"{undo.Count} undoable board change(s)";
+        previousFile.IsEnabled = importedIndex > 0;
+        nextFile.IsEnabled = imported.Count > 0 && importedIndex < imported.Count - 1;
+        traceExpander.Visibility = string.IsNullOrWhiteSpace(trace.Text) ? Visibility.Collapsed : Visibility.Visible;
+        if (selectedRow < 0)
+        {
+            description.Text = "Select a card or empty slot. Left/Right changes lane; Up/Down slides a legal card. Click a card's upper or lower edge to slide it directly.";
+        }
+        else
+        {
+            var tile = board.At(selectedRow, selectedColumn);
+            string identity = tile is null ? "Empty slot" : SliderPresentation.CardName(tile.Id) + (tile.Locked ? " · locked" : "");
             var directions = new List<string>();
             if (!solved && board.CanMove(selectedRow, selectedColumn, -1)) directions.Add("up");
             if (!solved && board.CanMove(selectedRow, selectedColumn, 1)) directions.Add("down");
             string movement = directions.Count == 0 ? "no legal vertical move" : "can move " + string.Join(" or ", directions);
-            description.Text = $"Selected row {selectedRow + 1}, lane {selectedColumn + 1}: {identity} · {movement}.";
+            description.Text = $"Row {selectedRow + 1} ({SliderPresentation.RowSide(selectedRow)}), lane {selectedColumn + 1}: {identity} · {movement}.";
         }
+        UpdatePresentationSummary();
     }
 
     private void Move(int direction)
     {
-        if (solved||!board.CanMove(selectedRow,selectedColumn,direction)) return;
+        if (solved || !board.CanMove(selectedRow, selectedColumn, direction)) return;
         importGeneration++;
         undo.Push(board.Export());
-        board.Move(selectedRow,selectedColumn,direction);
-        selectedRow+=direction; status.Text="Slider moved."; trace.Text=""; Render();
-        var focused=grid.Children.OfType<Button>().FirstOrDefault(b=>Grid.GetRow(b)==selectedRow+1&&Grid.GetColumn(b)==selectedColumn+1);
+        board.Move(selectedRow, selectedColumn, direction);
+        selectedRow += direction;
+        pendingMoveRow = selectedRow;
+        pendingMoveColumn = selectedColumn;
+        pendingMoveDirection = direction;
+        status.Text = "Slider moved.";
+        trace.Text = "";
+        Render();
+        var focused = grid.Children.OfType<Button>().FirstOrDefault(b => Grid.GetRow(b) == selectedRow + 1 && Grid.GetColumn(b) == selectedColumn + 1);
         focused?.Focus();
     }
 
@@ -559,45 +928,45 @@ internal sealed class InscryptionSliderView : UserControl
     {
         if (!undo.TryPop(out string? previous)) return;
         importGeneration++;
-        board=InscryptionSliderBoard.Parse(previous); solved=false; proceed.Content="Skip puzzle & continue"; selectedRow=selectedColumn=-1;
-        status.Text="Move undone."; trace.Text=""; Render();
+        board = InscryptionSliderBoard.Parse(previous); solved = false; proceed.Content = "Skip puzzle & continue"; selectedRow = selectedColumn = -1;
+        status.Text = "Move undone."; trace.Text = ""; Render();
     }
 
-    private void Load(InscryptionSliderBoard source,string message)
+    private void Load(InscryptionSliderBoard source, string message)
     {
         importGeneration++;
-        board=source.Copy(); undo.Clear(); solved=false; proceed.Content="Skip puzzle & continue"; selectedRow=selectedColumn=-1;
-        status.Text=message; trace.Text=""; Render();
+        board = source.Copy(); undo.Clear(); solved = false; proceed.Content = "Skip puzzle & continue"; selectedRow = selectedColumn = -1;
+        status.Text = message; trace.Text = ""; Render();
     }
 
     private void Check()
     {
-        var result=board.Evaluate();
-        solved=result.Damage>=InscryptionSliderBoard.Goal;
+        var result = board.Evaluate();
+        solved = result.Damage >= InscryptionSliderBoard.Goal;
         proceed.Content = solved ? continuationLabel : "Skip puzzle & continue";
-        status.Text=$"{result.Damage}/5 direct damage · "+(solved?"Solved! Continue whenever ready.":"Try another arrangement, or skip.");
-        trace.Text=string.Join(Environment.NewLine,result.Trace);
+        status.Text = $"{result.Damage}/{InscryptionSliderBoard.Goal} direct damage · " + (solved ? "Solved! Continue whenever ready." : "Try another arrangement, or skip.");
+        trace.Text = string.Join(Environment.NewLine, result.Trace);
         UpdateMoves();
-        scale.Value=Math.Min(5,result.Damage);
+        scale.Value = Math.Min(5, result.Damage);
     }
 
     private void Hint()
     {
-        var solution=board.FindSolution();
-        if (solution is null) { status.Text="No reachable solution under the supported local rules. Reset or skip."; return; }
-        for (int col=0;col<4;col++)
-            if (Enumerable.Range(0,4).Any(row=>board.At(row,col)!=solution.At(row,col)))
-            { status.Text=$"Try adjusting lane {col+1}. Keep the third row attacking."; return; }
-        status.Text="This layout already meets the goal. Ring the bell.";
+        var solution = board.FindSolution();
+        if (solution is null) { status.Text = "No reachable solution under the supported local rules. Reset or skip."; return; }
+        for (int col = 0; col < 4; col++)
+            if (Enumerable.Range(0, 4).Any(row => board.At(row, col) != solution.At(row, col)))
+            { status.Text = $"Try adjusting lane {col + 1}. Keep the third row attacking."; return; }
+        status.Text = "This layout already meets the goal. Ring the bell.";
     }
 
     private void ShowSolution()
     {
-        var solution=board.FindSolution();
-        if (solution is null) { status.Text="No reachable solution under the supported local rules. Reset or skip."; return; }
+        var solution = board.FindSolution();
+        if (solution is null) { status.Text = "No reachable solution under the supported local rules. Reset or skip."; return; }
         importGeneration++;
-        undo.Push(board.Export()); board=solution; selectedRow=selectedColumn=-1; Render(); Check();
-        status.Text="Solution revealed · "+status.Text;
+        undo.Push(board.Export()); board = solution; selectedRow = selectedColumn = -1; Render(); Check();
+        status.Text = "Solution revealed · " + status.Text;
     }
 
     /// <summary>Explicit, read-only folder scan. Skips templates, reports rejected files and preserves current board when none qualify.</summary>
@@ -620,37 +989,37 @@ internal sealed class InscryptionSliderView : UserControl
                     try { accepted.Add((file, InscryptionSliderBoard.LoadFile(file))); }
                     catch (Exception ex) { rejected.Add(Path.GetFileName(file) + ": " + ex.Message); }
                 }
-                return (accepted,rejected);
+                return (accepted, rejected);
             });
             if (!IsLoaded || generation != importGeneration) return;
             if (result.accepted.Count > 0)
             {
                 imported.Clear(); imported.AddRange(result.accepted); SelectImported(0);
             }
-            status.Text = $"{result.accepted.Count} accepted · {result.rejected.Count} rejected. " + (result.accepted.Count==0?"Existing board unchanged.":"Use previous/next to browse.");
-            trace.Text = string.Join(Environment.NewLine,result.rejected);
+            status.Text = $"{result.accepted.Count} accepted · {result.rejected.Count} rejected. " + (result.accepted.Count == 0 ? "Existing board unchanged." : "Use previous/next to browse.");
+            trace.Text = string.Join(Environment.NewLine, result.rejected);
         }
         catch (Exception ex) { if (IsLoaded && generation == importGeneration) status.Text = "Folder import failed; existing board unchanged. " + ex.Message; }
     }
 
     private void SelectImported(int index)
     {
-        if (index<0||index>=imported.Count) return;
+        if (index < 0 || index >= imported.Count) return;
         importGeneration++;
-        importedIndex=index; original=imported[index].Board.Copy();
-        sourceLabel.Text=$"Imported {index+1}/{imported.Count}: {Path.GetFileName(imported[index].Path)}";
-        Load(original,"Imported board ready.");
+        importedIndex = index; original = imported[index].Board.Copy();
+        sourceLabel.Text = $"Imported {index + 1}/{imported.Count}: {Path.GetFileName(imported[index].Path)}";
+        Load(original, "Imported board ready.");
     }
 
     private void Import()
     {
-        var picker=new Microsoft.Win32.OpenFileDialog { Filter="SliderPuzzlesAPI puzzle (*.pdef)|*.pdef", CheckFileExists=true, Multiselect=false };
-        if (picker.ShowDialog(Window.GetWindow(this))!=true) return;
+        var picker = new Microsoft.Win32.OpenFileDialog { Filter = "SliderPuzzlesAPI puzzle (*.pdef)|*.pdef", CheckFileExists = true, Multiselect = false };
+        if (picker.ShowDialog(Window.GetWindow(this)) != true) return;
         try
         {
-            var candidate=InscryptionSliderBoard.LoadFile(picker.FileName);
-            imported.Clear(); imported.Add((picker.FileName,candidate)); SelectImported(0);
+            var candidate = InscryptionSliderBoard.LoadFile(picker.FileName);
+            imported.Clear(); imported.Add((picker.FileName, candidate)); SelectImported(0);
         }
-        catch (Exception exception) { status.Text="Import failed; existing board unchanged. "+exception.Message; }
+        catch (Exception exception) { status.Text = "Import failed; existing board unchanged. " + exception.Message; }
     }
 }

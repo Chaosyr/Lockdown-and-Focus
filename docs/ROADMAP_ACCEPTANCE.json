@@ -1683,7 +1683,7 @@
     {
       "id": "055",
       "title": "Cabinet puzzle workshop [P3]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Standalone local slider layout editor with board preview, undo, reset and combat explanation.",
@@ -1696,8 +1696,40 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "CabinetWorkshopWindow.cs; InscryptionSliderPresentation.cs (SliderWorkshop); InscryptionSliderView.cs (OpenWorkshop and workshop apply); InscryptionSliderBoard.cs; Tests/Program.cs workshop assertions",
+      "remaining": "Source-side standalone workshop, portable validation, preview, undo/reset/clear, copy and .pdef open/save are implemented; optional apply-to-puzzle and copy-safe edits preserve unrelated cards and locks. Owner-run Debug/Release builds, C# regression execution and Windows/WPF interaction, keyboard, scaling, high-contrast, malformed-file and recovery checks remain required before acceptance.",
+      "checks": [
+        {
+          "requirement": "Standalone local slider layout editor with board preview, undo, reset and combat explanation.",
+          "sourceObservation": "CabinetWorkshopWindow.cs builds a four-by-four card/lock editor, preview grid, combat explanation, status and undo/reset/clear actions; SliderReplay.Build supplies the explanation; InscryptionSliderView.OpenWorkshop opens it from the cabinet.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Validate portable data against supported vanilla rules; no mod execution, wagering or compulsory play.",
+          "sourceObservation": "SliderWorkshop.SetCell copies other cells/locks via Export and validates the whole result through InscryptionSliderBoard.Parse; SliderWorkshop.AllowedCards filters to supported vanilla cards with recognized combat coverage; OpenFile uses LoadFile and rejected edits leave the current board unchanged.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Edit a card or lock in one cell without changing other cells or mutating the original board snapshot.",
+          "sourceObservation": "SliderWorkshop.SetCell, Empty and AllowedCards assertions in Tests/Program.cs; CabinetWorkshopWindow.ApplyCellEdit pushes undo and replaces board; SliderWorkshop.AllowedCards and Empty assertions in Tests/Program.cs.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Support copy layout, saved/opened .pdef, optional apply-to-puzzle and visible validation feedback.",
+          "sourceObservation": "CabinetWorkshopWindow actions Copy layout, Open .pdef, Save .pdef, Use this board and Close; SaveFile writes board.Export(); ApplyToPuzzle invokes useBoard(board.Copy()) then closes; catch blocks keep the existing board and show status.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep skip, hint, solution and independent emergency recovery available without a solution; add no mods, wagering or compulsory play.",
+          "sourceObservation": "Workshop is opened from secondary puzzle tools and closes via Close/Cancel or window close without touching proceed/verify/resume/emergency controls; InscryptionSliderBoard parser remains the same vanilla-only subset.",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "056",
@@ -1721,7 +1753,7 @@
     {
       "id": "057",
       "title": "Puzzle replay and explanation [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Step through answer reasoning, slider lanes, supported sigil resolution and damage calculations.",
@@ -1734,8 +1766,34 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "InscryptionSliderPresentation.cs (SliderReplayStep and SliderReplay); InscryptionSliderView.cs (replay expander, RefreshReplay, StepReplay); InscryptionSliderBoard.cs; Tests/Program.cs replay assertions",
+      "remaining": "Source-side deterministic lane setup, model/outside-phase disclosure, resolution trace and direct-damage steps are implemented with Previous/Next and Copy explanation. Owner-run builds, C# regression execution and Windows/WPF visual, keyboard, copy, high-contrast and recovery checks remain required before acceptance.",
+      "checks": [
+        {
+          "requirement": "Step through answer reasoning, slider lanes, supported sigil resolution and damage calculations.",
+          "sourceObservation": "SliderReplay.Build emits Model, Lane 1-4, Evaluate().Trace Resolution lines and Direct damage steps; SliderReplay.Format renders numbered text; InscryptionSliderView RefreshReplay/StepReplay update step label/title/detail and navigation.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Show unsupported mechanics explicitly; verify explanations against the same deterministic model.",
+          "sourceObservation": "SliderReplay.Build scans card abilities for OutsidePhaseSigils and states recognized but not simulated; InscryptionSliderBoard.Parse rejects unsupported cards/sigils; Build uses board.Evaluate() rather than a separate calculation; Tests/Program.cs compares repeated builds and outside-phase disclosure.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Provide Previous/Next step controls and explicit copy explanation.",
+          "sourceObservation": "InscryptionSliderView replayPrevious/replayNext/replayCopy actions call StepReplay and WorkspacePicker.CopyText(SliderReplay.Format(replaySteps)); buttons update enabled state in RefreshReplay.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Do not mutate board state or require a solution; preserve recovery and accessible presentation.",
+          "sourceObservation": "SliderReplay.Build only reads board.At and Evaluate(); replay panel is an expander in the optional cabinet alongside skip/return/emergency actions; replayDetail has polite live setting and accessible button labels.",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "058",
@@ -1778,7 +1836,7 @@
     {
       "id": "060",
       "title": "Puzzle presentation customization [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Independent tile scale, symbolic/textual sigils, animation speed, reduced motion and high-contrast options.",
@@ -1791,8 +1849,40 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "InscryptionSliderPresentation.cs (SliderTileScale, SliderSigilDisplay, SliderMotionSpeed, SliderPresentationSettings, SliderPresentation); InscryptionSliderView.cs (Act 2 tray, Board display, tile rendering, edge clicks, keyboard); Tests/Program.cs presentation assertions",
+      "remaining": "Source-side Act 2-inspired tray, independent tile scale, symbol/text sigils, motion/reduced motion, high-contrast board, live preview, card names, direct edge clicks and keyboard play are implemented. Owner-run builds, C# regression execution and Windows/WPF visual, keyboard, high-contrast, animation, scaling and recovery checks remain required before acceptance.",
+      "checks": [
+        {
+          "requirement": "Independent tile scale, symbolic/textual sigils, animation speed, reduced motion and high-contrast options.",
+          "sourceObservation": "SliderPresentationSettings fields TileScale, Sigils, Motion, ReduceMotion, HighContrastBoard, ShowNames, LivePreview; SliderPresentation switches heights/fonts/icons/motion durations; InscryptionSliderView Board display controls and ApplyBoardSurfaceAppearance/TileContent/AnimateMovedTile.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep existing local-icon fallbacks and keyboard play; settings do not modify combat semantics or recovery.",
+          "sourceObservation": "TileContent checks icons.Ability and falls back to text; SliderIconPack automatic/local icon paths remain; SliderPresentation.MoveAnimationMilliseconds returns 0 for reduced motion/Off; AnimateMovedTile only animates translate transform; presentation is a static session-only field and never changes InscryptionSliderBoard rules or exit actions.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Act 2-inspired tray with readable tiles and compact fallbacks instead of clipped Power/Health labels.",
+          "sourceObservation": "InscryptionSliderView.Render draws themed boardSurface, lane headers, row borders/labels and tile buttons; SliderPresentation.StatCaption returns A/H on Compact and ATK/HP otherwise; TileContent uses responsive Grid regions.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Direct upper/lower tile-edge click intent and keyboard lane/slide navigation.",
+          "sourceObservation": "SliderPresentation.ClickDirection tested in Tests/Program.cs; InscryptionSliderView button.Click checks Mouse.GetPosition Y and CanMove; PreviewKeyDown handles Left/Right/Home/End focus and Up/Down Move.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Settings are session-only and do not add persisted task data or alter recovery.",
+          "sourceObservation": "InscryptionSliderView static presentation field is not written to FocusLocalStore; no task checkpoint/store schema changed; exit/resume/emergency buttons and skip unchanged.",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "061",
@@ -4679,6 +4769,94 @@
         {
           "requirement": "Keyboard focus return, accessible names, high contrast, scaling and visible errors",
           "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-CABINET-002",
+      "title": "Act 2-inspired cabinet presentation, replay and workshop",
+      "status": "awaiting-windows",
+      "sourceLocations": "InscryptionSliderPresentation.cs; InscryptionSliderView.cs; CabinetWorkshopWindow.cs; Tests/Program.cs",
+      "remaining": "Verify the Act 2-inspired cabinet tray, Board display controls, direct edge clicks/keyboard, replay expander, workshop and 21 numbered history/palette/picker improvements in TESTING.md and DEVELOPMENT.md. Owner-run Debug/Release builds, C# regressions and Windows/WPF visual, keyboard, scaling, high-contrast, animation, malformed-file and recovery checks remain required.",
+      "criteria": [
+        {
+          "requirement": "Act 2-inspired optional cabinet tray with themed board, labelled lanes/rows and readable tile regions.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Independent tile scale, symbol/text sigils, motion speed, reduced motion, high-contrast board, live preview and card names.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Direct upper/lower tile-edge click intent, middle selection, keyboard lane/Up/Down/Home/End and focus return.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Step-by-step replay and explanation matches the deterministic model and discloses outside-phase sigils.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Standalone workshop entry with editing, preview, validation, undo/reset/clear, .pdef open/save/copy and optional apply.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Preserve local-icon text fallback, offline operation, keyboard access, accessible names/help, high contrast and responsive tile layout.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Presentation and workshop choices remain session-only, add no task-keyed data and never change combat rules, skip, hint, solution or recovery.",
+          "result": "pending",
+          "evidence": []
+        }
+      ],
+      "checks": [
+        {
+          "requirement": "Act 2-inspired optional cabinet tray with themed board, labelled lanes/rows and readable tile regions.",
+          "sourceObservation": "InscryptionSliderView.Render/ApplyBoardSurfaceAppearance and TileContent; dynamic palette resources with high-contrast system-color override; SliderPresentation.RowNames.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Independent tile scale, symbol/text sigils, motion speed, reduced motion, high-contrast board, live preview and card names.",
+          "sourceObservation": "InscryptionSliderPresentation.cs SliderPresentationSettings/SliderPresentation and tests in Tests/Program.cs; InscryptionSliderView Board display controls.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Direct upper/lower tile-edge click intent, middle selection, keyboard lane/Up/Down/Home/End and focus return.",
+          "sourceObservation": "SliderPresentation.ClickDirection test; InscryptionSliderView button.Click and PreviewKeyDown handlers; Move focuses moved tile; RenderSelection updates borders.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Step-by-step replay and explanation matches the deterministic model and discloses outside-phase sigils.",
+          "sourceObservation": "SliderReplay.Build/Format in InscryptionSliderPresentation.cs; InscryptionSliderView replayExpander; Tests/Program.cs deterministic/outside-phase assertions.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Standalone workshop entry with editing, preview, validation, undo/reset/clear, .pdef open/save/copy and optional apply.",
+          "sourceObservation": "CabinetWorkshopWindow.cs and SliderWorkshop; InscryptionSliderView.OpenWorkshop; Tests/Program.cs workshop assertions.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Preserve local-icon text fallback, offline operation, keyboard access, accessible names/help, high contrast and responsive tile layout.",
+          "sourceObservation": "InscryptionSliderView TileContent/SliderIconPack paths, automation names/help, BoardHighContrast and TileHeight scale values; no remote/download requirement for play.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Presentation and workshop choices remain session-only, add no task-keyed data and never change combat rules, skip, hint, solution or recovery.",
+          "sourceObservation": "InscryptionSliderPresentation settings and workshop board snapshot are local to UI; no FocusLocalStore/checkpoint changes; exit controls and recovery paths unchanged.",
+          "result": "awaiting-windows",
           "evidence": []
         }
       ]

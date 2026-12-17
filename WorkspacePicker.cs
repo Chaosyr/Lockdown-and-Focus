@@ -30,8 +30,7 @@ internal static class WorkspacePicker
         detail.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
         detail.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 3, 0, 0));
         stack.AppendChild(detail);
-        if (fullDetail is not null)
-            stack.SetBinding(FrameworkElement.ToolTipProperty, new Binding(fullDetail));
+        stack.SetBinding(FrameworkElement.ToolTipProperty, new Binding(fullDetail ?? primary));
         list.ItemTemplate = new DataTemplate { VisualTree = stack };
     }
 
@@ -39,8 +38,10 @@ internal static class WorkspacePicker
     internal static TextBox Search(Panel panel, string label, ListBox results, Func<bool>? submitQuery = null)
     {
         VirtualizingPanel.SetScrollUnit(results, ScrollUnit.Pixel);
-        var search = new TextBox { Padding = new Thickness(8, 6, 8, 6) };
+        var search = new TextBox { Padding = new Thickness(8, 6, 8, 6),
+            ToolTip = "Type to filter. Escape clears; Down or Enter moves to results." };
         System.Windows.Automation.AutomationProperties.SetName(search, label);
+        System.Windows.Automation.AutomationProperties.SetHelpText(search, "Escape clears the filter. Down or Enter moves focus to results.");
         panel.Children.Add(new Label { Content = label, Target = search, Padding = new Thickness(0, 6, 0, 4) });
         var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
         var clear = new Button { Content = "Clear", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(6, 0, 0, 0) };
@@ -94,6 +95,14 @@ internal static class WorkspacePicker
                 args.Handled = true;
                 search.Clear();
                 search.Focus();
+            }
+            else if (Keyboard.Modifiers == ModifierKeys.None && results.Items.Count > 0 && args.Key is Key.PageUp or Key.PageDown)
+            {
+                int current = results.SelectedIndex < 0 ? 0 : results.SelectedIndex;
+                int target = Math.Clamp(current + (args.Key == Key.PageDown ? 10 : -10), 0, results.Items.Count - 1);
+                results.SelectedIndex = target;
+                FocusResults(results);
+                args.Handled = true;
             }
         };
         return search;
@@ -195,7 +204,7 @@ internal static class WorkspacePicker
             build(menu);
             if (menu.Items.Count == 0) args.Handled = true;
         };
-        System.Windows.Automation.AutomationProperties.SetHelpText(list, "Right-click a row or press Shift+F10 for available actions.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(list, "Use Up and Down to move through rows. Right-click a row or press Shift+F10 for available actions.");
     }
 
     /// <summary>Copies explicit local text and reports errors without replacing the original data.</summary>
@@ -225,8 +234,9 @@ internal static class WorkspacePicker
     /// <returns>A fully initialized button with no click handler.</returns>
     internal static Button ActionButton(Panel panel, string label, string icon)
     {
-        var button = new Button { Content = label, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 6, 4) };
+        var button = new Button { Content = label, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 6, 4), ToolTip = label };
         System.Windows.Automation.AutomationProperties.SetName(button, label);
+        System.Windows.Automation.AutomationProperties.SetHelpText(button, "Activate " + label + ".");
         WorkspaceIcons.SetGlyph(button, icon);
         panel.Children.Add(button);
         return button;
