@@ -90,7 +90,16 @@ internal sealed class WorkspacePreferencesWindow : Window
         var previewPanel = WorkspaceDialog.Heading("Live preview", "Appearance", "Unsaved changes are shown here.");
         var contrastSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(contrastSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
+        var changedSectionStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(changedSectionStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
+        var copyPreviewStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(copyPreviewStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
+        var copyPreviewSummary = new Button { Content = "Copy live preview summary", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0) };
+        WorkspaceIcons.SetGlyph(copyPreviewSummary, "Copy");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyPreviewSummary, "Copies the current draft palette phase, control polarity, contrast, visual comfort, zoom and changed sections without saving.");
         previewPanel.Children.Add(contrastSummary);
+        previewPanel.Children.Add(copyPreviewSummary);
+        previewPanel.Children.Add(copyPreviewStatus);
         var previewMode = new ComboBox { ItemsSource = new[] { "Workspace and notebook", "Workspace only", "Notebook only" }, SelectedIndex = 0, Margin = new Thickness(0, 8, 0, 0) };
         previewPanel.Children.Add(new Label { Content = "Preview area", Target = previewMode });
         previewPanel.Children.Add(previewMode);
@@ -107,6 +116,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         root.Children.Add(WorkspaceDialog.Band(settingsHeading, Dock.Top));
 
         var footer = new StackPanel();
+        footer.Children.Add(changedSectionStatus);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
         footer.Children.Add(status);
@@ -172,6 +182,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         var textColor = ColorField("Text", current.TextColor);
         var accent = ColorField("Accent", current.Accent);
         var separator = ColorField("Separators", current.Separator);
+        string[] colorLabels = { "Workspace background", "Toolbar background", "Selected / hovered tab", "Text", "Accent", "Separators" };
+        var colorHealthStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(colorHealthStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         var customActions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
         var revertColors = new Button { Content = "Revert to saved colors", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         WorkspaceIcons.SetGlyph(revertColors, "Undo");
@@ -188,6 +201,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         paletteExchange.Children.Add(importTheme);
         paletteExchange.Children.Add(exportTheme);
         colors.Children.Add(paletteExchange);
+        colors.Children.Add(colorHealthStatus);
         colors.Children.Add(new Expander { Header = "Custom colors", Content = custom, IsExpanded = current.PaletteName() is null,
             Margin = new Thickness(0, 0, 0, 12) });
         var typographyPanel = WorkspaceDialog.Heading("Theme typography and optional overrides", "Edit");
@@ -327,6 +341,30 @@ internal sealed class WorkspacePreferencesWindow : Window
         var compactNow = Toggle("Use compact view now (all workspace views)", compactView);
         var compact = Toggle("Start in compact view at launch and in new sessions", current.StartCompact);
         visibility.Children.Add(new TextBlock { Text = "The current mode takes effect on Save and stays the same across Configuration, Task home and tools. The default is used at launch and when starting a new session.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) });
+        var visibilityActions = new WrapPanel();
+        WorkspacePicker.Action(visibilityActions, "Restore saved visibility", "Undo", () =>
+        {
+            returnCard.IsChecked = current.ShowBreakReturn;
+            next.IsChecked = current.ShowNextAction;
+            helper.IsChecked = current.ShowHelper;
+            clock.IsChecked = current.ShowClock;
+            localClock.IsChecked = current.ShowLocalClock;
+            followWindowsClock.IsChecked = current.FollowWindowsClock;
+            local24.IsChecked = current.LocalClock24Hour;
+            localSeconds.IsChecked = current.LocalClockSeconds;
+            localDate.IsChecked = current.ShowLocalDate;
+            systemStatus.IsChecked = current.ShowSystemStatus;
+            emojiPicker.IsChecked = current.ShowEmojiPicker;
+            compactStatus.IsChecked = current.CompactSystemStatus;
+            icons.IsChecked = current.ShowIcons;
+            capture.IsChecked = current.ShowQuickCapture;
+            strip.IsChecked = current.ShowProgressStrip;
+            compact.IsChecked = current.StartCompact;
+            UpdateClockControls();
+            UpdateSystemStatusControls();
+            UpdatePreview();
+        });
+        visibility.Children.Add(visibilityActions);
         var behavior = new StackPanel();
         behavior.Children.Add(WorkspaceDialog.Heading("Session preferences", "Focus"));
         tabs.Items.Add(WorkspaceDialog.Page("Session behavior", "Focus", behavior));
@@ -342,9 +380,16 @@ internal sealed class WorkspacePreferencesWindow : Window
         comfort.Children.Add(comfortLabel);
         comfort.Children.Add(comfortStrength);
         System.Windows.Automation.AutomationProperties.SetName(comfortStrength, "Visual comfort strength");
-        var tint = new TextBox { Text = current.ComfortTint };
+        var tint = new TextBox { Text = current.ComfortTint, Width = 120 };
+        var tintSwatch = new Border { Width = 30, Height = 26, Margin = new Thickness(6, 0, 0, 0), BorderBrush = SystemColors.ControlDarkBrush, BorderThickness = new Thickness(1) };
         comfort.Children.Add(new Label { Content = "Reading tint color (#RRGGBB)", Target = tint });
-        comfort.Children.Add(tint);
+        var tintRow = new StackPanel { Orientation = Orientation.Horizontal };
+        tintRow.Children.Add(tint);
+        tintRow.Children.Add(tintSwatch);
+        comfort.Children.Add(tintRow);
+        var tintStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(tintStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
+        comfort.Children.Add(tintStatus);
         var tintChoices = new WrapPanel();
         foreach (var (label, color) in new[] { ("Amber", "#E6C890"), ("Rose", "#E8B6C9"), ("Mint", "#A9D9BF"), ("Blue", "#B3C8E9"), ("Lavender", "#C8B8E6"), ("Gray", "#BDBDBD") })
             WorkspacePicker.Action(tintChoices, label, "Appearance", () => tint.Text = color);
@@ -381,6 +426,18 @@ internal sealed class WorkspacePreferencesWindow : Window
         behavior.Children.Add(intentionIntervalLabel);
         behavior.Children.Add(intentionInterval);
         behavior.Children.Add(new TextBlock { Text = "Breaks pause this interval. Acknowledge the reminder when ready; it never changes your selected tool, starts a timer, or blocks exit.", TextWrapping = TextWrapping.Wrap });
+        var behaviorActions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+        WorkspacePicker.Action(behaviorActions, "Restore saved behavior", "Undo", () =>
+        {
+            shortcuts.IsChecked = current.ExtendedShortcuts;
+            windowsKey.IsChecked = current.MaskWindowsKey;
+            legacyLocal.IsChecked = current.LegacyLocalKeys;
+            historyDefault.IsChecked = current.RecordHistoryByDefault;
+            spokenDefault.IsChecked = current.SpokenRemindersByDefault;
+            intentionInterval.Value = current.IntentionReminderMinutes;
+            UpdatePreview();
+        });
+        behavior.Children.Add(behaviorActions);
 
         string? ReadFont(ComboBox field) => field.SelectedItem is string family && family != follow ? family : null;
         WorkspaceFontOverrides ReadOverrides() => new(ReadFont(uiFont), ReadFont(headingFont), ReadFont(sourceFont), ReadFont(proseFont), ReadFont(codeFont));
@@ -430,7 +487,23 @@ internal sealed class WorkspacePreferencesWindow : Window
             comfortStrength.IsEnabled = value.ComfortMode != "Off";
             bool valid = value.IsValid;
             save.IsEnabled = valid;
-            draftStatus.Text = value == (current with { InstructionSize = current.InstructionSize ?? current.HeadingSize }) && (compactNow.IsChecked == true) == compactView ? "No changes to the accepted settings." : "Unsaved draft changes. Save applies them; Cancel discards them.";
+            string[] changedSectionNames = ChangedSections(value, current);
+            changedSectionStatus.Text = changedSectionNames.Length == 0 && (compactNow.IsChecked == true) == compactView
+                ? "Changed sections: none."
+                : "Changed sections: " + (changedSectionNames.Length == 0 ? "none" : string.Join(", ", changedSectionNames)) +
+                    ((compactNow.IsChecked == true) != compactView ? (changedSectionNames.Length == 0 ? "" : ", ") + "Compact presentation" : "") + ".";
+            draftStatus.Text = changedSectionNames.Length == 0 && (compactNow.IsChecked == true) == compactView ? "No changes to the accepted settings." : "Unsaved draft changes. Save applies them; Cancel discards them.";
+            bool[] colorValid = colorFields.Select(field => WorkspacePreferences.IsColor(field.Text)).ToArray();
+            string[] invalidColorLabels = colorLabels.Where((_, index) => index < colorValid.Length && !colorValid[index]).ToArray();
+            colorHealthStatus.Text = invalidColorLabels.Length == 0
+                ? "Draft colors: 6 of 6 fields use valid #RRGGBB values."
+                : $"Draft colors: {6 - invalidColorLabels.Length} of 6 fields valid. Fix: {string.Join(", ", invalidColorLabels)}.";
+            bool tintValid = WorkspacePreferences.IsColor(tint.Text);
+            tintSwatch.Background = tintValid ? Brush(tint.Text) : Brushes.Transparent;
+            tintSwatch.ToolTip = tintValid ? "Reading tint preview: " + tint.Text : "Enter #RRGGBB (six hexadecimal digits) for the tint preview.";
+            tintStatus.Visibility = value.ComfortMode == "Reading tint" ? Visibility.Visible : Visibility.Collapsed;
+            tintStatus.Text = tintValid ? $"Tint preview {tint.Text} · applied only after Save while visual comfort is set to Reading tint." :
+                "Reading tint needs a valid #RRGGBB value before Save.";
             revertColors.IsEnabled = !value.MatchesPalette(current);
             defaultColors.IsEnabled = !value.MatchesPalette(WorkspacePreferences.Default);
             exportTheme.IsEnabled = value.MinimumTextContrast >= 4.5 && colorFields.All(field => WorkspacePreferences.IsColor(field.Text));
@@ -689,6 +762,24 @@ internal sealed class WorkspacePreferencesWindow : Window
             intentionInterval.Value = value.IntentionReminderMinutes;
             UpdatePreview();
         };
+        copyPreviewSummary.Click += (_, _) =>
+        {
+            UpdatePreview();
+            var draft = Read();
+            var summary = new List<string>
+            {
+                $"Theme: {draft.PaletteName() ?? "Custom colors"} · {draft.PalettePhase} · {(draft.UsesLightControls ? "Light" : "Dark")} controls · minimum base contrast {draft.MinimumTextContrast:0.00}:1",
+                $"Visual comfort: {draft.ComfortMode} · requested {draft.ComfortStrength}% · {comfortResult.Text}",
+                $"Workspace zoom: {draft.WorkspaceZoom}% · Compact presentation: {(compactNow.IsChecked == true ? "on" : "off")} · Preview area: {previewMode.SelectedItem}",
+                changedSectionStatus.Text,
+                draftStatus.Text
+            };
+            WorkspacePicker.CopyText(string.Join(Environment.NewLine, summary), message =>
+            {
+                copyPreviewStatus.Text = message;
+                operationStatus.Text = message;
+            });
+        };
         WorkspaceIcons.SetGlyph(save, "Save");
         save.Click += (_, _) =>
         {
@@ -707,6 +798,47 @@ internal sealed class WorkspacePreferencesWindow : Window
         tabs.SelectedIndex = (int)page;
         WorkspacePicker.EnableActionArrows(root);
         UpdatePreview();
+    }
+
+    /// <summary>Lists the settings sections that differ between a draft and accepted preferences.</summary>
+    /// <param name="draft">Current settings draft.</param>
+    /// <param name="accepted">Last accepted settings.</param>
+    /// <returns>Ordered section names that contain at least one changed value.</returns>
+    internal static string[] ChangedSections(WorkspacePreferences draft, WorkspacePreferences accepted)
+    {
+        accepted = accepted with { InstructionSize = accepted.InstructionSize ?? accepted.HeadingSize };
+        var changed = new List<string>();
+        if (draft.Background != accepted.Background || draft.Toolbar != accepted.Toolbar || draft.Selection != accepted.Selection ||
+            draft.TextColor != accepted.TextColor || draft.Accent != accepted.Accent || draft.Separator != accepted.Separator)
+            changed.Add("Theme");
+        if (draft.HeadingSize != accepted.HeadingSize || draft.InstructionSize != accepted.InstructionSize ||
+            draft.AutoFitInstructions != accepted.AutoFitInstructions || draft.MinimumInstructionSize != accepted.MinimumInstructionSize ||
+            draft.ToolbarTextSize != accepted.ToolbarTextSize || draft.IconSize != accepted.IconSize ||
+            draft.TabSpacing != accepted.TabSpacing || draft.TabVerticalSpacing != accepted.TabVerticalSpacing ||
+            draft.DetailSize != accepted.DetailSize || draft.FooterSize != accepted.FooterSize ||
+            draft.WorkspaceZoom != accepted.WorkspaceZoom || draft.ContentMargin != accepted.ContentMargin)
+            changed.Add("Sizing & spacing");
+        if (draft.ShowBreakReturn != accepted.ShowBreakReturn || draft.ShowNextAction != accepted.ShowNextAction ||
+            draft.ShowHelper != accepted.ShowHelper || draft.ShowClock != accepted.ShowClock ||
+            draft.ShowLocalClock != accepted.ShowLocalClock || draft.FollowWindowsClock != accepted.FollowWindowsClock ||
+            draft.LocalClock24Hour != accepted.LocalClock24Hour || draft.LocalClockSeconds != accepted.LocalClockSeconds ||
+            draft.ShowLocalDate != accepted.ShowLocalDate || draft.ShowSystemStatus != accepted.ShowSystemStatus ||
+            draft.ShowEmojiPicker != accepted.ShowEmojiPicker || draft.CompactSystemStatus != accepted.CompactSystemStatus ||
+            draft.ShowIcons != accepted.ShowIcons || draft.ShowQuickCapture != accepted.ShowQuickCapture ||
+            draft.ShowProgressStrip != accepted.ShowProgressStrip || draft.StartCompact != accepted.StartCompact)
+            changed.Add("Visibility");
+        if (draft.ExtendedShortcuts != accepted.ExtendedShortcuts || draft.MaskWindowsKey != accepted.MaskWindowsKey ||
+            draft.LegacyLocalKeys != accepted.LegacyLocalKeys || draft.RecordHistoryByDefault != accepted.RecordHistoryByDefault ||
+            draft.SpokenRemindersByDefault != accepted.SpokenRemindersByDefault || draft.IntentionReminderMinutes != accepted.IntentionReminderMinutes)
+            changed.Add("Session behavior");
+        if (draft.ComfortMode != accepted.ComfortMode || draft.ComfortStrength != accepted.ComfortStrength || draft.ComfortTint != accepted.ComfortTint)
+            changed.Add("Visual comfort");
+        if (draft.Typography != accepted.Typography || draft.UseThemeTypography != accepted.UseThemeTypography || draft.FontOverrides != accepted.FontOverrides)
+            changed.Add("Typography");
+        if (draft.NotebookFontSize != accepted.NotebookFontSize || draft.NotebookPreviewZoom != accepted.NotebookPreviewZoom ||
+            draft.NotebookSpellCheck != accepted.NotebookSpellCheck || draft.PlainNotebookPreview != accepted.PlainNotebookPreview)
+            changed.Add("Notebook");
+        return changed.ToArray();
     }
 
     /// <summary>Creates a brush from an already validated RGB color.</summary>

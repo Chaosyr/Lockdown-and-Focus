@@ -2,6 +2,54 @@
 
 [README](../README.md) · [User guide](USER_GUIDE.md) · [Architecture](../APPLICATION_PRESENTATION.md) · [Testing](../TESTING.md) · [Project instructions](../AGENTS.md)
 
+## Notebook references, table editing and footnote management pass · proposals 004, 063 and 064
+
+This source-only pass follows `bae10d6` on `review/native-titlebar-compatibility`. It implements P2 proposal 004 (Internal notebook links and backlinks), P2 proposal 063 (Table editing assistant) and P2 proposal 064 (Footnote and reference manager), all now awaiting Windows validation, plus independent feature UX-REFERENCES-001 for notebook reference helpers and the 18 related progress, preferences and tab-manager UX improvements. It also pays the required balanced puzzle, theme and independent UX taxes (18 UX improvements). No .NET SDK, Windows/WPF runtime, restore, build, test execution, packaging, CI, PR or automation was available under this source-only mandate.
+
+### Internal notebook links and backlinks · proposal 004
+
+`NotebookReferences.cs` adds `NotebookInternalLinks` for stable `notebook://page/<guid:N>#<slug>` targets, page and heading search options, link scanning with exact source bounds, target resolution, backlink collection and broken-target counts. Page renames stay resolved by page identifier and never rewrite stored links. `MainWindow.NotebookReferences.cs` lists internal links and backlinks with broken badges, locates exact source spans only when captured snapshots still match, opens resolved pages or heading anchors, refreshes toolbar badges on analysis, and inserts a searched page or heading link at the verified selection as one undoable edit. External links are preserved and never treated as internal.
+
+### Table editing assistant · proposal 063
+
+`NotebookTableAssistant` detects simple GFM pipe tables with exact spans, escaped-pipe preservation and per-column alignments, and declines table-like syntax containing inline-code pipes or unequal columns. `NotebookTableModel` provides independent editable header and body cells, row add/remove/move, column add/remove/move with last-column protection, alignment controls and formatting that preserves original pipe style and line endings. The table dialog shows an editable grid, alignment selectors, row/column operations and an exact proposed Markdown preview; Apply rechecks the captured page, task, editor, source and table span, then replaces only the exact table span as one undoable edit.
+
+### Footnote and reference manager · proposal 064
+
+`NotebookFootnotes` scans parsed definition and use tokens while ignoring fenced code, inline code spans and escaped markers, summarizes labels with missing, duplicate and unused badges, generates unique labels, and plans insertion or explicit rename with exact token bounds. The manager lists definitions, uses and issue badges, navigates to exact definition or use tokens, inserts a reference at the selection plus an appended definition, and previews a full-source explicit rename before applying it as one undoable replacement. Unrelated Markdown is not normalized, and code spans or conflicts are declined.
+
+### Independent UX tax ledger · progress, preferences and tab manager
+
+All 18 entries are independent improvements in existing source, preserve exact records and task isolation, and add no stored data:
+
+1. Progress: draft summary of entered goal and next action.
+2. Progress: remove checked steps action.
+3. Progress: restore checklist template action.
+4. Progress: copy goal independently of saving.
+5. Progress: task-defaults preview.
+6. Progress: resume-note dirty-state feedback.
+7. Preferences: changed-sections summary.
+8. Preferences: invalid-color draft summary.
+9. Preferences: reading-tint swatch preview.
+10. Preferences: restore visibility independently.
+11. Preferences: restore behavior independently.
+12. Preferences: copy live preview summary.
+13. Tab manager: active-filter summary.
+14. Tab manager: empty-results recovery with Clear filters.
+15. Tab manager: disabled-action tooltips.
+16. Tab manager: Alt+Up/Alt+Down reorder.
+17. Tab manager: Ctrl+Shift+C copies selected tools.
+18. Tab manager: Ctrl+A selects visible results only.
+
+### Puzzle and theme tax accounting
+
+- Puzzle: 9 new families IDs 412–420 in category-balanced order: Numerical — Consecutive range sum; Wordplay — Cyclic letter rotation; Ciphers — Alphabet half code; Deduction & comprehension — Relative order last; Patterns & spatial — Grid rotation coordinate; Vocabulary — Classical root meaning; Card puzzles — Rank interval size; Word deduction — Hangman missing letter; Minigames — Lights Out corner press. Stable IDs 412 → 421, selectable families 396 → 405, groups 44 → 45 each. All 26 curated banks grow 74 → 76 pairs; five-letter words 95 → 97; visual symbols 78 → 80; contextual and instrument banks 84 → 86; broad word definitions 178 → 180; classification grows to 4,612 literals across 62 categories (58 at 76; two 50 and two 52 finite domains unchanged); practice cards remain 58; declarations 116 → 118; certainty branches 28/30 per stage. Other expandable pools grow by two under the existing rules.
+- Theme: 2 new complete eight-appearance families Alder colophon and Juniper teahouse (16 authored palettes) and 12 historical families individually remediated with 7 companions each (84): Peach lithograph, Carbon sextant, Deep moss codex, Claret observatory, Celadon mist dawn, Stormglass dusk, Pearl circuit paper, Snowdrop herbarium, Crimson charcoal press, Nocturne aubergine ledger, Blue linen dawn and Rose porcelain studio. Authored palettes 2,104 → 2,120; named families 1,337 → 1,339; total appearances 10,696 → 10,712; each permanent phase 2,674 → 2,678; each fixed subdivision 1,337 → 1,339; reviewed companions 2,488 → 2,572; legacy companions 6,104 → 6,020. All 600 required foreground/surface comparisons pass 4.5:1 with minimum 5.237346:1; the complete catalogue minimum remains 4.502808:1; 100 new or changed palettes match their luminance/polarity subdivision; generated companions remain 8,592; seed identities, order, fonts, aliases and Researcher mapping are unchanged.
+
+### Documentation review and source-only validation
+
+`Tests/Program.cs` updates puzzle, theme, declaration and certainty counts, adds diversity contract coverage for IDs 412–420, adds pure helper assertions for internal links, footnotes and tables, and covers the new changed-section summary and tab-filter recovery copy. Living sections were revised in README.md, TESTING.md, docs/USER_GUIDE.md, docs/DEVELOPMENT.md, docs/FEATURE_ROADMAP_STATUS.md, docs/POPUP_AUDIT.md and docs/ROADMAP_ACCEPTANCE.json. Proposal counts are 32 awaiting Windows, 0 partial and 68 unassessed; independent feature UX-REFERENCES-001 was added, bringing independent features to 27. Source-only checks cover JSON parse and ledger invariants, only proposals 004/063/064 plus the new independent feature changed, changed-file inventory, no conflict markers, balanced C# delimiters, puzzle counts/balance, theme counts/contrast, helper wiring and stale living-doc count checks. Debug/Release builds, the C# regression project and Windows/WPF interaction remain owner-run work.
+
 ## Notebook structure, folding and outline editing pass · proposals 009, 061 and 062
 
 This source-only pass follows `dedf980` on `review/native-titlebar-compatibility`. It implements P2 proposal 009 (Markdown folding), P2 proposal 061 (Structured outline editing) and P2 proposal 062 (Document structure inspector), all now awaiting Windows validation, plus independent feature UX-NOTEBOOK-003 for notebook structure helpers and the 18 related history, palette-gallery and picker UX improvements. It also pays the required balanced puzzle, theme and independent UX taxes (18 UX improvements). No .NET SDK, Windows/WPF runtime, restore, build, test execution, packaging, CI, PR or automation was available under this source-only mandate.

@@ -22,6 +22,32 @@ internal sealed class WorkspaceTabManager : Window
     /// <summary>Separates displayed group labels from actual group identity.</summary>
     private sealed record GroupChoice(string Label, string? Value);
 
+    /// <summary>Builds a readable summary of the active result filters and their result count.</summary>
+    /// <param name="query">Entered search text.</param>
+    /// <param name="state">Selected view-state filter label.</param>
+    /// <param name="visibility">Selected toolbar-visibility filter label.</param>
+    /// <param name="group">Selected group value, empty for ungrouped only, or null for all groups.</param>
+    /// <param name="kind">Selected resource type, or null for all types.</param>
+    /// <param name="sort">Selected list sort label.</param>
+    /// <param name="visible">Number of matching visible results.</param>
+    /// <param name="total">Total number of session tools.</param>
+    /// <returns>Accessible count summary naming every active filter.</returns>
+    internal static string FilterSummary(string query, string state, string visibility, string? group, string? kind,
+        string sort, int visible, int total)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(query)) parts.Add("search \"" + query.Trim() + "\"");
+        if (state != "All tools") parts.Add("state " + state);
+        if (visibility != "All visibility") parts.Add("visibility " + visibility);
+        if (group is not null) parts.Add(string.IsNullOrEmpty(group) ? "ungrouped only" : "group " + group);
+        if (kind is not null) parts.Add("type " + kind);
+        if (sort != "Toolbar order") parts.Add("sort " + sort);
+        if (visible == 0)
+            return parts.Count == 0 ? "No matching tools." : $"No matching tools. Clear {parts.Count} active filter(s): {string.Join(" · ", parts)}.";
+        return parts.Count == 0 ? $"{visible} of {total} tools · no filters applied" :
+            $"{visible} of {total} tools · {parts.Count} active filter(s): {string.Join(" · ", parts)}";
+    }
+
     /// <summary>Resource to activate after the dialog closes.</summary>
     internal Button? OpenButton { get; private set; }
     /// <summary>Explicitly selected cached views to close after the dialog closes.</summary>
@@ -86,6 +112,9 @@ internal sealed class WorkspaceTabManager : Window
         var count = new TextBlock { TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(count, System.Windows.Automation.AutomationLiveSetting.Polite);
         header.Children.Add(count);
+        var filterSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(filterSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
+        header.Children.Add(filterSummary);
         var clearFilters = new Button { Content = "Clear filters", Padding = new Thickness(8, 3, 8, 3),
             HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
         bool refreshing = false;
@@ -96,6 +125,7 @@ internal sealed class WorkspaceTabManager : Window
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         WorkspacePicker.Describe(list, "Name", "Summary", "Detail");
         System.Windows.Automation.AutomationProperties.SetName(list, "Workspace tabs in toolbar order");
+        System.Windows.Automation.AutomationProperties.SetHelpText(list, "Use Up and Down to move through results, Ctrl+A to select visible results, Ctrl+Shift+C to copy full details, Alt+Up or Alt+Down to reorder one selected tab, or Enter to open it.");
         var organization = new WrapPanel();
         var lifecycle = WorkspaceDialog.Actions();
         var visibilityActions = new WrapPanel();
@@ -148,7 +178,21 @@ internal sealed class WorkspaceTabManager : Window
         footer.Children.Add(advanced);
         footer.Children.Add(lifecycle);
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
-        root.Children.Add(WorkspaceDialog.Surface(list, 4));
+        var emptyPanel = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(24), Visibility = Visibility.Collapsed };
+        var emptyMessage = new TextBlock { Text = "No tools match the current search and filters.", TextWrapping = TextWrapping.Wrap,
+            TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(emptyMessage, System.Windows.Automation.AutomationLiveSetting.Polite);
+        var emptyClear = new Button { Content = "Clear search and filters", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Center };
+        WorkspaceIcons.SetGlyph(emptyClear, "Refresh");
+        System.Windows.Automation.AutomationProperties.SetHelpText(emptyClear, "Clears the search, state, visibility, group, type and sort filters and returns focus to the search box.");
+        emptyClear.Click += (_, _) => ClearFilters();
+        emptyPanel.Children.Add(emptyMessage);
+        emptyPanel.Children.Add(emptyClear);
+        var listArea = new Grid();
+        listArea.Children.Add(list);
+        listArea.Children.Add(emptyPanel);
+        root.Children.Add(WorkspaceDialog.Surface(listArea, 4));
         Content = root;
         WorkspacePicker.EnableActionArrows(root);
 
@@ -168,17 +212,31 @@ internal sealed class WorkspaceTabManager : Window
             open.IsEnabled = index >= 0;
             pin.IsEnabled = index >= 0 && (selected[0].IsPinned || all.Count(item => item.IsPinned) < RetainedWorkspaceTab.MaximumPins);
             pin.Content = index >= 0 && selected[0].IsPinned ? "Unpin selected" : "Pin selected";
-            pin.ToolTip = $"Up to {RetainedWorkspaceTab.MaximumPins} pinned resources per task. Hidden resources retain their pin but do not display a shortcut.";
+            pin.ToolTip = index < 0 ? "Select exactly one result to pin or unpin." :
+                selected[0].IsPinned || all.Count(item => item.IsPinned) < RetainedWorkspaceTab.MaximumPins
+                    ? $"Up to {RetainedWorkspaceTab.MaximumPins} pinned resources per task. Hidden resources retain their pin but do not display a shortcut."
+                    : $"Pin limit reached ({RetainedWorkspaceTab.MaximumPins}). Unpin another resource first.";
+            earlier.ToolTip = earlier.IsEnabled ? "Move selected tab one position earlier (Alt+Up)." : "Select exactly one result with an earlier toolbar position.";
+            later.ToolTip = later.IsEnabled ? "Move selected tab one position later (Alt+Down)." : "Select exactly one result with a later toolbar position.";
+            first.ToolTip = first.IsEnabled ? "Move selected tab to the toolbar start." : "Select exactly one result that is not already first.";
+            last.ToolTip = last.IsEnabled ? "Move selected tab to the toolbar end." : "Select exactly one result that is not already last.";
+            open.ToolTip = open.IsEnabled ? "Open the selected tab (Enter or double-click)." : "Select exactly one result to open.";
+            copyNames.ToolTip = copyNames.IsEnabled ? "Copy selected result names." : "Select at least one result to copy its name.";
+            copyTarget.IsEnabled = selected.Length > 0;
+            copyTarget.ToolTip = copyTarget.IsEnabled ? "Copy selected result targets or addresses." : "Select at least one result to copy its target.";
+            selectCurrent.ToolTip = selectCurrent.IsEnabled ? "Clear filters and select the current tab." : "No current tab is present in the session results.";
             hide.IsEnabled = selected.Any(item => !item.IsHidden);
             show.IsEnabled = selected.Any(item => item.IsHidden);
             showAll.IsEnabled = all.Any(item => item.IsHidden);
             selectAll.IsEnabled = list.Items.Count > 0;
             clearSelection.IsEnabled = selected.Length > 0;
             close.IsEnabled = selected.Any(item => item.IsOpen);
+            close.ToolTip = close.IsEnabled ? "Close selected loaded or retained views after confirmation." : "Select at least one loaded or retained view.";
             group.IsEnabled = selected.Length > 0;
+            group.ToolTip = group.IsEnabled ? "Assign selected results to a shared resource group." : "Select at least one result to assign a group.";
             group.Content = selected.Length > 1 ? $"Assign group ({selected.Length})…" : "Assign group…";
-            copyTarget.IsEnabled = selected.Length > 0;
             filterGroup.IsEnabled = selected.Length > 0 && selected.Select(item => item.Group).Distinct(StringComparer.Ordinal).Count() == 1;
+            filterGroup.ToolTip = filterGroup.IsEnabled ? "Filter results to the selected tab's group." : "Select one or more results that share the same group.";
             clearFilters.IsEnabled = search.Text.Length > 0 || filter.SelectedIndex > 0 || visibilityFilter.SelectedIndex > 0 || sort.SelectedIndex > 0 || (groupFilter.SelectedItem as GroupChoice)?.Value is not null || (kindFilter.SelectedItem as GroupChoice)?.Value is not null;
             selectionHint.Text = selected.Length == 0 ? "Choose a result to manage. Hidden tabs can always be restored here." :
                 selected.Length == 1 ? selected[0].Name + " · " + selected[0].Summary + "\n" + selected[0].Detail :
@@ -267,6 +325,12 @@ internal sealed class WorkspaceTabManager : Window
                     ? "State, visibility & group filters (active)" : "State, visibility & group filters";
                 count.Text = visible.Length == 0 ? "No matching tools. Clear the search or change the filters." :
                     $"{visible.Length} of {all.Length} tools · {all.Count(item => !item.IsHidden)} shown · {all.Count(item => item.IsHidden)} hidden · {all.Count(item => item.IsOpen && !item.IsRetained)} loaded · {all.Count(item => item.IsRetained)} retained · {all.Count(item => item.IsPinned)} pinned";
+                filterSummary.Text = FilterSummary(query, filter.SelectedItem as string ?? "All tools",
+                    visibilityFilter.SelectedItem as string ?? "All visibility", selectedGroup, selectedKind,
+                    sort.SelectedItem as string ?? "Toolbar order", visible.Length, all.Length);
+                emptyMessage.Text = all.Length == 0 ? "No session tools are available yet." : "No tools match the current search and filters.";
+                emptyClear.Visibility = all.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+                emptyPanel.Visibility = visible.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             }
             finally { refreshing = false; }
             UpdateActions();
@@ -282,7 +346,11 @@ internal sealed class WorkspaceTabManager : Window
             {
                 Refresh();
                 if (list.SelectedItem is not null)
+                {
                     list.ScrollIntoView(list.SelectedItem);
+                    WorkspacePicker.FocusResults(list);
+                }
+                feedback.Text = direction < 0 ? "Moved selected tab one position earlier." : "Moved selected tab one position later.";
             }
         }
 
@@ -428,6 +496,7 @@ internal sealed class WorkspaceTabManager : Window
         // These navigation shortcuts are local to this dialog; no global input rules are changed.
         PreviewKeyDown += (_, args) =>
         {
+            bool inTextControl = Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase || Keyboard.FocusedElement is ComboBox;
             if (args.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
             {
                 search.Focus();
@@ -438,6 +507,30 @@ internal sealed class WorkspaceTabManager : Window
             {
                 Refresh();
                 args.Handled = true;
+            }
+            else if (args.Key == Key.Up && Keyboard.Modifiers == ModifierKeys.Alt && !inTextControl && list.IsKeyboardFocusWithin)
+            {
+                if (list.SelectedItems.Count == 1) { Reorder(-1); args.Handled = true; }
+            }
+            else if (args.Key == Key.Down && Keyboard.Modifiers == ModifierKeys.Alt && !inTextControl && list.IsKeyboardFocusWithin)
+            {
+                if (list.SelectedItems.Count == 1) { Reorder(1); args.Handled = true; }
+            }
+            else if (args.Key == Key.C && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
+            {
+                if (list.SelectedItems.Count > 0)
+                {
+                    CopyReport(list.SelectedItems.Cast<Entry>().ToArray());
+                    args.Handled = true;
+                }
+            }
+            else if (args.Key == Key.A && Keyboard.Modifiers == ModifierKeys.Control && !inTextControl)
+            {
+                if (visibleEntries.Length > 0)
+                {
+                    SelectVisible(_ => true);
+                    args.Handled = true;
+                }
             }
         };
         search.TextChanged += (_, _) => Refresh(filtersOnly: true);

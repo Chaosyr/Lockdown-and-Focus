@@ -38,6 +38,10 @@ public partial class MainWindow
             WorkspacePicker.MenuAction(pageMenu, "Copy active page Markdown", CopyActiveNotebookMarkdown, available, "Copy");
             WorkspacePicker.MenuAction(pageMenu, "Document structure…", () => ShowNotebookStructure(), available, "List");
             WorkspacePicker.MenuAction(pageMenu, "Outline editor…", ShowNotebookOutlineMove, available, "Edit");
+            WorkspacePicker.MenuAction(pageMenu, "Insert internal link…", ShowNotebookInsertLink, available, "List");
+            WorkspacePicker.MenuAction(pageMenu, "Links and backlinks…", ShowNotebookLinks, available, "List");
+            WorkspacePicker.MenuAction(pageMenu, "Table editor…", ShowNotebookTableEditor, available, "Edit");
+            WorkspacePicker.MenuAction(pageMenu, "Footnotes and references…", ShowNotebookFootnotes, available, "Note");
             WorkspacePicker.MenuAction(pageMenu, "Duplicate active page…", DuplicateNotebookPage, available, "Add");
             WorkspacePicker.MenuAction(pageMenu, "Rename active page…", () => EditNotebookPageName(true), available && ActiveNotebookPageId != Guid.Empty, "Edit");
             pageMenu.Items.Add(new Separator());
@@ -106,6 +110,7 @@ public partial class MainWindow
         ClearWriterTools();
         ResetNotebookMinimap();
         ResetNotebookStructureState();
+        ResetNotebookReferenceState();
         StopReminderSpeech();
         synchronizingNotebook = true;
         try { NotebookPageList.ItemsSource = null; }
@@ -157,6 +162,11 @@ public partial class MainWindow
         Add("Document review…", ShowDocumentReview);
         Add("Document structure…", ShowNotebookStructure);
         Add("Outline editor…", ShowNotebookOutlineMove);
+        Group("Links, tables and footnotes", "Note");
+        Add("Insert internal link…", ShowNotebookInsertLink);
+        Add("Links and backlinks…", ShowNotebookLinks);
+        Add("Table editor…", ShowNotebookTableEditor);
+        Add("Footnotes and references…", ShowNotebookFootnotes);
         Group("Writing and navigation", "Edit");
         Add("Writing mode · centred", () => SetWritingMode(true, true));
         Add("Writing mode · wide", () => SetWritingMode(true));

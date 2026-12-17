@@ -431,6 +431,12 @@
                                     Padding="6,2" Margin="0,0,4,4" ToolTip="Search and jump to headings in source or formatted mode."/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" Content="Structure…" Click="NotebookStructure_Click"
                                     Padding="6,2" Margin="0,0,4,4" ToolTip="Inspect parser-derived headings, lists, tables, footnotes and fenced blocks; fold sections and move headings."/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" x:Name="NotebookLinksButton" Content="Links…" Click="NotebookLinks_Click"
+                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Insert stable page/heading links and review backlinks and broken targets."/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Edit" x:Name="NotebookTableButton" Content="Table…" Click="NotebookTable_Click"
+                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Edit a simple Markdown pipe table with row, column and alignment controls and an exact source preview."/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Note" x:Name="NotebookFootnotesButton" Content="Footnotes…" Click="NotebookFootnotes_Click"
+                                    Padding="6,2" Margin="0,0,4,4" ToolTip="List footnote definitions, uses, missing references and duplicates; insert or rename labels."/>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="Source:" VerticalAlignment="Center" Margin="4,0,4,4"/>
                             <Button local:WorkspaceIcons.Glyph="Minus" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookSmallerButton" Content="A−" Tag="smaller" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease notebook text size" AutomationProperties.Name="Decrease notebook text size"/>

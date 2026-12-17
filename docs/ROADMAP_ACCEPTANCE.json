@@ -314,7 +314,7 @@
     {
       "id": "004",
       "title": "Internal notebook links and backlinks [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Search page titles and headings during link insertion; provide backlinks and broken-target badges.",
@@ -327,8 +327,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "NotebookReferences.cs; MainWindow.NotebookReferences.cs; MainWindow.xaml; MainWindow.xaml.cs; MainWindow.NotebookWorkspace.cs; MainWindow.CommandCenter.cs; Tests/Program.cs",
+      "remaining": "Verify stable page-ID link insertion with page/heading search, backlinks, broken-target badges and rename resolution in TESTING.md."
     },
     {
       "id": "005",
@@ -2021,7 +2021,7 @@
     {
       "id": "063",
       "title": "Table editing assistant [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Editable grid preview for simple Markdown tables with row/column operations and alignment controls.",
@@ -2034,13 +2034,13 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "NotebookReferences.cs; MainWindow.NotebookReferences.cs; MainWindow.xaml; MainWindow.NotebookWorkspace.cs; MainWindow.CommandCenter.cs; Tests/Program.cs",
+      "remaining": "Verify simple pipe-table grid editing, row/column/alignment controls, escaped-pipe preservation, exact source preview and unsupported-syntax declines in TESTING.md."
     },
     {
       "id": "064",
       "title": "Footnote and reference manager [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "List definitions, uses, missing references and duplicates; navigate or insert with generated unique labels.",
@@ -2053,8 +2053,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "NotebookReferences.cs; MainWindow.NotebookReferences.cs; MainWindow.xaml; MainWindow.NotebookWorkspace.cs; MainWindow.CommandCenter.cs; Tests/Program.cs",
+      "remaining": "Verify footnote definition/use lists, missing/duplicate/unused badges, unique-label insertion, explicit rename preview/undo and preserved code in TESTING.md."
     },
     {
       "id": "065",
@@ -5066,6 +5066,105 @@
         },
         {
           "requirement": "Workspace picker: search and results accessibility names and help text",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-REFERENCES-001",
+      "title": "Notebook references helpers and progress, preferences and tab-manager improvements",
+      "status": "awaiting-windows",
+      "sourceLocations": "NotebookReferences.cs; MainWindow.NotebookReferences.cs; FocusProgressWindow.cs; WorkspacePreferencesWindow.cs; WorkspaceTabManager.cs; Tests/Program.cs",
+      "remaining": "Verify all 18 numbered UX actions and notebook link, table and footnote helpers in TESTING.md.",
+      "criteria": [
+        {
+          "requirement": "References: links review shows page/heading links, backlinks and broken-target badges",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "References: insert link dialog searches page titles and headings with exact Markdown preview",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "References: internal targets use stable page GUIDs and resolve page renames without source rewrites",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "References: locate source selects exact link span and declines stale snapshots",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "References: open target opens resolved page or heading anchor and reports missing targets",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Table: editable grid for simple GFM pipe tables with header and body cells",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Table: row add, remove, move up and move down controls",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Table: column add, remove, move left and move right controls with last-column protection",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Table: per-column default, left, center and right alignment controls",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Table: escaped pipes preserved and exact proposed Markdown preview shown",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Table: unsupported syntax, inline-code pipes and inconsistent columns declined without edits",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Footnotes: parsed definition and use inventory ignores inline code, escapes and fenced code",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Footnotes: missing, duplicate and unused badges with exact source navigation",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Footnotes: insert dialog generates unique labels and previews full proposed source",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Footnotes: explicit rename previews exact parsed token changes and applies as one undoable edit",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Progress: draft summary, remove checked steps, restore template, copy goal, task-defaults preview and resume-note dirty state",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Preferences: changed-sections summary, invalid-color summary, reading-tint swatch, restore visibility, restore behavior and copy preview summary",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tab manager: active-filter summary, empty-results recovery, disabled-action tooltips, Alt+Up/Down reorder, Ctrl+Shift+C copy selected and Ctrl+A visible-only",
           "result": "pending",
           "evidence": []
         }

@@ -81,6 +81,10 @@ public partial class MainWindow
         Add("Notebook find and replace", "Notes", "Search and replace text in the notebook", ShowNotebookReplace, aliases: "edit text replace");
         Add("Notebook document structure", "Notes", "Inspect headings, lists, tables, footnotes and fenced blocks; fold preview", ShowNotebookStructure, aliases: "outline fold tree structure");
         Add("Notebook outline editor", "Notes", "Preview and move heading sections as one undoable edit", ShowNotebookOutlineMove, aliases: "reorder move section headings links");
+        Add("Notebook insert internal link", "Notes", "Search pages and headings and insert a stable internal link", ShowNotebookInsertLink, aliases: "backlink reference page heading link target");
+        Add("Notebook links and backlinks", "Notes", "Review internal links, backlinks and broken targets", ShowNotebookLinks, aliases: "broken target backlinks unresolved");
+        Add("Notebook table editor", "Notes", "Edit a simple Markdown table with row, column and alignment controls", ShowNotebookTableEditor, aliases: "table grid alignment rows columns pipe");
+        Add("Notebook footnotes and references", "Notes", "List, insert and explicitly rename footnote definitions and uses", ShowNotebookFootnotes, aliases: "footnote reference missing duplicate unused");
         Add("Notebook bookmarks", "Notes", "Navigate saved notebook positions", ShowNotebookBookmarks);
         Add("Notebook revision history", "Notes", "Review saved page revisions", ShowNotebookRevisions, aliases: "restore recovery versions");
         if (MainContentFrame.Content is Browser currentBrowser)

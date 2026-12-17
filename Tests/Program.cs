@@ -254,6 +254,113 @@ Check(outlineSections.Select(section => section.Text).SequenceEqual(new[] { "Top
     !NotebookOutlineMove.Plan(moveSource, alphaSection.Key, "Up").Success &&
     !NotebookOutlineMove.Plan(moveSource, "stale", "Up").Success,
     "outline editor swaps exact heading spans with preview, affected links, stale and nesting declines");
+Guid referencePageId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+Guid secondPageId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+Guid missingPageId = Guid.Parse("33333333-3333-3333-3333-333333333333");
+string secondTarget = NotebookInternalLinks.FormatTarget(secondPageId);
+string headingTarget = NotebookInternalLinks.FormatTarget(referencePageId, "Second Heading");
+string referenceSource = "# First page\r\n\r\nRead [Second](" + secondTarget + ") and [Heading](" + headingTarget +
+    ") and [Broken](notebook://page/" + missingPageId.ToString("N") + "#gone) and [Web](https://example.org).\r\n\r\n## Second Heading\r\nBody\r\n";
+var referencePages = new[]
+{
+    new NotebookPage(referencePageId, "First page", referenceSource),
+    new NotebookPage(secondPageId, "Second page", "Back [first](" + NotebookInternalLinks.FormatTarget(referencePageId) + ")\r\n")
+};
+var referenceLinks = NotebookInternalLinks.FindLinks(referenceSource);
+var secondResolution = NotebookInternalLinks.Resolve(referenceLinks[0], referencePages);
+var headingResolution = NotebookInternalLinks.Resolve(referenceLinks[1], referencePages);
+var missingResolution = NotebookInternalLinks.Resolve(referenceLinks[2], referencePages);
+var externalResolution = NotebookInternalLinks.Resolve(referenceLinks[3], referencePages);
+var renamedReferencePages = new[]
+{
+    new NotebookPage(referencePageId, "Renamed page", referenceSource),
+    referencePages[1]
+};
+var renamedHeadingResolution = NotebookInternalLinks.Resolve(referenceLinks[1], renamedReferencePages);
+var referenceOptions = NotebookInternalLinks.LinkOptions(referencePages);
+var filteredOptions = NotebookInternalLinks.FilterOptions(referenceOptions, "second heading");
+string linkMarkdown = NotebookInternalLinks.BuildMarkdown("Second", secondPageId);
+Check(NotebookInternalLinks.TryParseTarget(secondTarget, out Guid parsedPage, out string? parsedAnchor) &&
+    parsedPage == secondPageId && parsedAnchor is null &&
+    NotebookInternalLinks.TryParseTarget(headingTarget, out parsedPage, out parsedAnchor) &&
+    parsedPage == referencePageId && parsedAnchor == "second-heading" &&
+    !NotebookInternalLinks.TryParseTarget("https://example.org", out _, out _) &&
+    !NotebookInternalLinks.TryParseTarget("notebook://page/not-a-guid", out _, out _) &&
+    NotebookInternalLinks.EscapeLabel("A]B") == "A\\]B" && NotebookInternalLinks.FormatTarget(Guid.Empty) == "notebook://page/00000000000000000000000000000000",
+    "stable internal-link target syntax, slug parsing, escaping and external preservation");
+Check(referenceLinks.Length == 4 && secondResolution is { IsInternal: true, Broken: false, PageTitle: "Second page" } &&
+    headingResolution is { IsInternal: true, Broken: false, HeadingText: "H2 Second Heading" } &&
+    missingResolution is { IsInternal: true, Broken: true } && !externalResolution.IsInternal && !externalResolution.Broken &&
+    renamedHeadingResolution is { Broken: false, PageTitle: "Renamed page" } &&
+    NotebookInternalLinks.BrokenCount(referenceSource, referencePages) == 1 &&
+    NotebookInternalLinks.Backlinks(referencePages, referencePageId).Length == 2 &&
+    NotebookInternalLinks.Backlinks(referencePages, secondPageId).Length == 1 &&
+    filteredOptions.Length == 1 && filteredOptions[0].Anchor == "second-heading" && filteredOptions[0].Markdown == NotebookInternalLinks.BuildMarkdown(filteredOptions[0].Display, referencePageId, "second-heading") &&
+    NotebookInternalLinks.Insert("abc def", 4, 3, linkMarkdown) == "abc " + linkMarkdown && NotebookInternalLinks.Insert("abc", 4, 0, linkMarkdown) is null,
+    "internal links resolve page and heading targets, survive page renames, list backlinks, flag broken targets and insert at exact selection");
+string footnoteSource = "Text[^a] and [^missing] and [^a] and \\[^escaped] and \x60[^a]\x60.\r\n\r\n\x60\x60\x60\r\n[^ignored]: Fenced\r\n[^a]: Fenced duplicate\r\n\x60\x60\x60\r\n\r\n[^a]: First definition\r\n[^a]: Second definition\r\n[^unused]: No uses\r\n";
+var footnoteReport = NotebookFootnotes.Scan(footnoteSource);
+var duplicateItem = footnoteReport.Items.Single(item => item.Label == "a");
+var missingItem = footnoteReport.Items.Single(item => item.Label == "missing");
+var unusedItem = footnoteReport.Items.Single(item => item.Label == "unused");
+var footnoteInsert = NotebookFootnotes.PlanInsert(footnoteSource, 0, 4, "Line one\r\nLine two", "Ref");
+var footnoteRename = NotebookFootnotes.PlanRename(footnoteSource, "a", "renamed");
+Check(footnoteReport.Definitions.Length == 3 && footnoteReport.Uses.Length == 3 && footnoteReport.Items.Length == 3 &&
+    footnoteReport.MissingCount == 1 && footnoteReport.DuplicateCount == 1 && footnoteReport.UnusedCount == 1 &&
+    duplicateItem is { Definitions: 2, Uses: 2, Duplicate: true, Missing: false, Badge: "DUPLICATE" } &&
+    missingItem is { Definitions: 0, Uses: 1, Missing: true, Badge: "MISSING" } &&
+    unusedItem is { Definitions: 1, Uses: 0, Unused: true, Badge: "UNUSED" } &&
+    NotebookFootnotes.UniqueLabel(footnoteSource, "a") == "a-2" && NotebookFootnotes.UniqueLabel(footnoteSource, "") == "note" &&
+    NotebookFootnotes.UniqueLabel(footnoteSource, "unused") == "unused-2",
+    "footnote scan lists parsed definitions and uses, ignores inline and fenced code, and flags missing duplicate and unused labels");
+Check(footnoteInsert.Success && footnoteInsert.Label == "Ref" && footnoteInsert.ReferenceOffset == 0 && footnoteInsert.ReferenceLength == 5 &&
+    footnoteInsert.Updated.StartsWith("[^Ref][^a] and", StringComparison.Ordinal) &&
+    footnoteInsert.Updated.Contains("[^Ref]: Line one Line two\r\n", StringComparison.Ordinal) &&
+    footnoteInsert.DefinitionOffset == footnoteInsert.Updated.IndexOf("[^Ref]:", StringComparison.Ordinal) &&
+    !NotebookFootnotes.PlanInsert(footnoteSource, 999, 0, "body", "x").Success &&
+    !NotebookFootnotes.PlanInsert(footnoteSource, 0, 0, "  ", "x").Success,
+    "footnote insertion previews exact source with generated unique label, appended definition and invalid-input declines");
+Check(footnoteRename.Success && footnoteRename.Replacements.Length == 4 &&
+    footnoteRename.Updated.Contains("Text[^renamed] and [^missing] and [^renamed]", StringComparison.Ordinal) &&
+    footnoteRename.Updated.Contains("[^renamed]: First definition", StringComparison.Ordinal) &&
+    footnoteRename.Updated.Contains("[^renamed]: Second definition", StringComparison.Ordinal) &&
+    footnoteRename.Updated.Contains("\x60[^a]\x60", StringComparison.Ordinal) &&
+    footnoteRename.Updated.Contains("[^a]: Fenced duplicate", StringComparison.Ordinal) &&
+    !NotebookFootnotes.PlanRename(footnoteSource, "a", "unused").Success &&
+    !NotebookFootnotes.PlanRename(footnoteSource, "a", "a").Success &&
+    !NotebookFootnotes.PlanRename(footnoteSource, "a", "bad label").Success &&
+    !NotebookFootnotes.PlanRename(footnoteSource, "absent", "renamed").Success,
+    "footnote rename previews exact parsed token replacements, preserves code and declines conflicts and invalid labels");
+string tableSource = "Intro\r\n\r\n| Name | Note |\r\n| :--- | ---: |\r\n| A \\| B | \x60code\x60 |\r\n| C | D |\r\n\r\nAfter\r\n";
+var foundTables = NotebookTableAssistant.FindTables(tableSource);
+var trackedTable = foundTables[0];
+var tableModel = trackedTable.Model.Clone();
+bool tableEdits = tableModel.SetCell(0, 0, "Title") && tableModel.SetCell(1, 0, "X \\| Y") &&
+    tableModel.SetAlignment(1, NotebookTableAlignment.Center) && tableModel.InsertRow(2) &&
+    tableModel.Rows.Count == 3 && tableModel.MoveRow(2, -1) && tableModel.Rows[1].All(string.IsNullOrEmpty) &&
+    tableModel.RemoveRow(1) && tableModel.Rows.Count == 2 && !tableModel.SetCell(0, 9, "bad");
+var columnModel = trackedTable.Model.Clone();
+bool columnEdits = columnModel.InsertColumn(1) && columnModel.Header.Count == 3 && columnModel.Alignments.Count == 3 &&
+    columnModel.MoveColumn(1, 1) && columnModel.MoveColumn(0, 1) && columnModel.RemoveColumn(1) && columnModel.Header.Count == 2 &&
+    columnModel.RemoveColumn(1) && columnModel.Header.Count == 1 && !columnModel.RemoveColumn(0);
+string formattedTable = tableModel.Format();
+string? tableUpdated = NotebookTableAssistant.ApplyModel(tableSource, trackedTable, tableModel);
+Check(foundTables.Length == 1 && trackedTable.Raw == "| Name | Note |\r\n| :--- | ---: |\r\n| A \\| B | \x60code\x60 |\r\n| C | D |" &&
+    trackedTable.Start == tableSource.IndexOf("| Name", StringComparison.Ordinal) && trackedTable.Length == trackedTable.Raw.Length &&
+    trackedTable.Model.Header.SequenceEqual(new[] { "Name", "Note" }) &&
+    trackedTable.Model.Rows.Count == 2 && trackedTable.Model.Rows[0][0] == "A \\| B" &&
+    trackedTable.Model.Alignments.SequenceEqual(new[] { NotebookTableAlignment.Left, NotebookTableAlignment.Right }) &&
+    NotebookTableAssistant.TableAt(foundTables, trackedTable.Start + 3)?.Index == 0 &&
+    NotebookTableAssistant.TableAt(foundTables, 0) is null && tableEdits && columnEdits,
+    "table detector finds exact simple pipe-table spans, preserves escaped pipes and aligns columns and rows in editable model");
+Check(formattedTable == "| Title | Note |\r\n| --- | :---: |\r\n| X \\| Y | \x60code\x60 |\r\n| C | D |" &&
+    tableUpdated == tableSource[..trackedTable.Start] + formattedTable + tableSource[(trackedTable.Start + trackedTable.Length)..] &&
+    trackedTable.Model.Header[0] == "Name" &&
+    NotebookTableAssistant.ApplyModel(tableSource.Replace("| C | D |", "| C | E |"), trackedTable, tableModel) is null &&
+    NotebookTableAssistant.FindTables("| A | B |\n| --- | --- |\n| 1 |\n").Length == 0 &&
+    NotebookTableAssistant.FindTables("| A | B |\n| --- | --- |\n| \x60x | y\x60 | z |\n").Length == 0 &&
+    NotebookTableAssistant.UnsupportedReason("| A | B |\n| --- | --- |\n| \x60x | y\x60 | z |\n", 0).Contains("inline code", StringComparison.Ordinal),
+    "table edits format with alignment and escaped pipes, apply as exact preview replacement and decline unsupported syntax");
 var intent = FocusCompanion.Empty with { Intention = "Read", DefinitionOfDone = "Finish chapter" };
 Check(FocusCompanion.NeedsSeriesPlan(null) && !FocusCompanion.NeedsSeriesPlan("Finish") &&
     FocusCompanion.ValidSessionPlan("Read", "Finish") && !FocusCompanion.ValidSessionPlan(" ", "Finish") &&
@@ -815,8 +922,8 @@ bool InvalidWorkshopCell()
     catch (ArgumentOutOfRangeException) { return true; }
 }
 Check(InvalidWorkshopCard() && InvalidWorkshopCell(), "workshop rejects unsupported cards and coordinates");
-Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 44) &&
-    FocusExitPuzzleSpec.SelectableFamilyCount == 396 && FocusExitPuzzleSpec.Families.Count == 412 &&
+Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 45) &&
+    FocusExitPuzzleSpec.SelectableFamilyCount == 405 && FocusExitPuzzleSpec.Families.Count == 421 &&
     FocusExitPuzzleSpec.Groups.Single(group => group.Key == "Minigames").Count(id => id == 128) == 1 &&
     Enumerable.Range(128, 16).Append(152).All(id => FocusExitPuzzleSpec.FamilyIdentity(id) == 128 && FocusExitPuzzleSpec.FamilyGroups[id] == "Minigames") &&
     Enumerable.Range(0, FocusExitPuzzleSpec.Families.Count).Count(FocusExitPuzzleSpec.IsSliderVariant) == 17,
@@ -866,12 +973,21 @@ foreach (int family in Enumerable.Range(403, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 28,
         "structure-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
 }
-Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 95 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 78,
+foreach (int family in Enumerable.Range(412, 9))
+{
+    var referencesTaxRandom = new Random(36901 + family);
+    var samples = Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(referencesTaxRandom, family)).ToArray();
+    Check(samples.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
+        (!puzzle.IsChoice || puzzle.Choices.Count(puzzle.Matches) == 1)) &&
+        samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 28,
+        "references-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
+}
+Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 97 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 80,
     "equalized shared five-letter and visual symbol pools");
 Check(FocusExitPuzzleSpec.ClassificationInventoryValid &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Length == 62 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 4496 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 74) == 58 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 4612 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 76) == 58 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 50) == 2 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 52) == 2,
     "classification expanded without fabricating members of complete finite domains");
@@ -944,7 +1060,7 @@ Check(textPuzzle.Matches("  COMPUTER   Keyboard ") && textPuzzle.Matches("a keyb
 var integerPuzzle = new FocusExitPuzzleSpec("Math", 12, "Hint", "Explanation");
 Check(integerPuzzle.Matches("  +012 ") && !integerPuzzle.Matches("13") && !integerPuzzle.IsValidSubmission("twelve"), "original numeric parsing and wrong-answer rejection");
 var exitPrompts = new FocusExitPrompts();
-Check(FocusExitPrompts.Count == 116, "reflective exit template count");
+Check(FocusExitPrompts.Count == 118, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
 var firstCycle = Enumerable.Range(0, FocusExitPrompts.Count).Select(_ => cyclePrompts.Next("Raven", "Reading", "exit")).ToArray();
 Check(firstCycle.All(statement => statement.Contains("\"Reading\"") && !statement.Contains("\"\"Reading\"\"")),
@@ -961,7 +1077,7 @@ foreach (bool final in new[] { false, true })
     var certaintyRandom = new Random(8716);
     string[] invitations = Enumerable.Range(0, 1024).Select(_ => FocusExitPrompts.Certainty(
         FocusProgress.Empty, FocusCompanion.Empty, onBreak, final, certaintyRandom)).ToArray();
-    Check(invitations.Distinct().Count() == (onBreak ? 26 : 28) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
+    Check(invitations.Distinct().Count() == (onBreak ? 28 : 30) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
         "certainty reflection varies by stage and break state");
 }
 string lastPrompt = "";
@@ -1819,17 +1935,17 @@ Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocea
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-Check(WorkspacePreferences.AuthoredPaletteCount == 2104 && themeFamilies.Length == 1337 &&
-    WorkspacePreferences.Palettes.Count == 10696 &&
+Check(WorkspacePreferences.AuthoredPaletteCount == 2120 && themeFamilies.Length == 1339 &&
+    WorkspacePreferences.Palettes.Count == 10712 &&
     WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
     themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");
 Check(WorkspacePreferences.ThemeFamilyName("Citrus enamel midnight", "Citrus enamel") == "Citrus enamel" &&
     WorkspacePreferences.ThemeFamilyName("Forest · early dusk", "Nature") == "Forest" &&
     WorkspacePreferences.ThemeFamilyName("Teal dusk", "Nature") == "Teal dusk", "explicit historical aliases and independent names");
-Check(WorkspacePreferences.ReviewedThemeCompanionCount == 2488 &&
+Check(WorkspacePreferences.ReviewedThemeCompanionCount == 2572 &&
     WorkspacePreferences.LegacyThemeCompanionCount == 8592 - WorkspacePreferences.ReviewedThemeCompanionCount &&
-    WorkspacePreferences.LegacyThemeCompanionCount == 6104,
+    WorkspacePreferences.LegacyThemeCompanionCount == 6020,
     "historical design debt accounted separately from new themes");
 Check(!WorkspacePreferences.IsLegacyThemeCompanion("Lapis vellum · brilliant daylight") &&
     !WorkspacePreferences.IsLegacyThemeCompanion("Pearl citrine · deep night") &&
@@ -1843,12 +1959,31 @@ Check(themeFamilies.Where(group => group.Key is "Linden bindery" or "Harbor lant
         group.Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         group.All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
     "two wholly explicit notebook-structure theme families");
+Check(themeFamilies.Where(group => group.Key is "Alder colophon" or "Juniper teahouse").Count() == 2 &&
+    themeFamilies.Where(group => group.Key is "Alder colophon" or "Juniper teahouse").All(group => group.Count() == 8 &&
+        group.Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        group.All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "two wholly explicit notebook-references theme families");
+string[] notebookReferenceRemediations = { "Peach lithograph", "Carbon sextant", "Deep moss codex", "Claret observatory",
+    "Celadon mist dawn", "Stormglass dusk", "Pearl circuit paper", "Snowdrop herbarium", "Crimson charcoal press",
+    "Nocturne aubergine ledger", "Blue linen dawn", "Rose porcelain studio" };
+Check(notebookReferenceRemediations.Length == 12 && notebookReferenceRemediations.All(name =>
+    themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 &&
+        !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))), "twelve notebook-references historical families individually remediated");
 string[] notebookStructureRemediations = { "Verdigris after hours", "Mulberry archive vault", "Saffron midnight ledger", "Abyssal blueprint studio",
     "Pistachio vellum dawn", "Dusty petal dawn", "Blue fog notebook dawn", "Rainy graphite dusk", "Burnished walnut dusk", "Heather evening desk",
     "Opaline sketchbook", "Mint theorem paper" };
 Check(notebookStructureRemediations.Length == 12 && notebookStructureRemediations.All(name =>
     themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 &&
         !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))), "twelve notebook-structure historical families individually remediated");
+var referencePreferences = WorkspacePreferences.Default with { InstructionSize = 20 };
+Check(WorkspacePreferencesWindow.ChangedSections(referencePreferences, referencePreferences).Length == 0 &&
+    WorkspacePreferencesWindow.ChangedSections(referencePreferences with { Accent = "#345678" }, referencePreferences)
+        .SequenceEqual(new[] { "Theme" }) &&
+    WorkspaceTabManager.FilterSummary("", "All tools", "All visibility", null, null, "Toolbar order", 4, 4).Contains("no filters applied", StringComparison.Ordinal) &&
+    WorkspaceTabManager.FilterSummary("read", "Active", "Visible", "Study", "Toggle", "Toolbar order", 0, 12).Contains("No matching tools. Clear 5 active filter(s)", StringComparison.Ordinal) &&
+    WorkspaceTabManager.FilterSummary("", "All tools", "All visibility", "", null, "Toolbar order", 3, 4).Contains("group ungrouped only", StringComparison.Ordinal),
+    "workspace preference changed-section summary and tab filter recovery copy");
 string[] currentDoubleTaxRemediations = { "Forest", "Heather silk", "Plum ash", "Muted orchid stone", "Evening lilac", "Orchid vellum",
     "Thistle fog", "Rose ash linen", "Midtone manuscript", "Evening index", "Inkwell fog", "Aged atlas", "Blueprint vellum", "Archivist's parchment",
     "Evening typesetter", "Aged ledger", "Scribe's dusk", "Parchment dust", "Ink-stained vellum", "Archive linen", "Vanilla parchment",

@@ -1675,6 +1675,7 @@ public partial class MainWindow : Window
                 NotebookWritingTargetStatus.Visibility = Visibility.Collapsed;
             NotebookCounts.ToolTip = exception.Message;
         }
+        RefreshNotebookReferenceBadges();
     }
 
     /// <summary>Shows or hides notebook search without changing the selected resource.</summary>
