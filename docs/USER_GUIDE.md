@@ -118,6 +118,12 @@ The footer clock shows the current working interval or break. Its tooltip distin
 
 A **Resume note** is separate and explicitly saved or deleted. A saved resume note supplies the next action at the start of the next task session, taking precedence over the retained objective. Reusable task defaults separately store goal and reminder/break preferences. Clocks, active break/sprint state and session history consent are not saved in the retained task checkpoint.
 
+**Parking triage…** opens from Task home → Planning, Focus desk, or Tools & actions → Notes. Choose a group for each parked item (Idea, Follow-up, Distraction, Future task, or Unsorted), search literal words, filter by group and save only this task's parking lot. Categories use hidden Markdown comments so original text and task identity stay intact. Select explicit items and choose another configured task to copy them after confirmation; each copy includes a visible source link and Future task marker, skips exact duplicates, keeps the source unchanged, preserves the destination's other checkpoint fields and never launches destination resources.
+
+**Task handoff…** shows a transition summary from accepted progress, checklist, next action, intention, stopping point and saved-note counts. Edit and save the resume note for this task, or explicitly select parked ideas and copy them to another configured task. Copy requires confirmation, changes only the destination parking lot and keeps the source unchanged. Cancelling or closing changes nothing; no destination resource starts.
+
+**Session retrospective…** is optional and uses only accepted task data plus what you type. It shows entered progress, optional minimum, checklist, next action, plan and saved-note counts, with optional obstacles and reflection fields, a live copy preview and **Copy summary**. It writes no file, starts no timer and performs no activity or attention tracking.
+
 ### What survives a new session?
 
 | Item | Behavior |

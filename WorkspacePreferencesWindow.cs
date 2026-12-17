@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace Lockdown_and_Focus;
@@ -90,10 +91,15 @@ internal sealed class WorkspacePreferencesWindow : Window
         TabControl? settingsTabs = null;
         var previewPanel = WorkspaceDialog.Heading("Live preview", "Appearance", "Unsaved changes are shown here.");
         var contrastSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(contrastSummary, "Live preview contrast and phase");
+        System.Windows.Automation.AutomationProperties.SetHelpText(contrastSummary, "Reports the draft palette phase and minimum base contrast for the live preview without saving.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(contrastSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
         var changedSectionStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(changedSectionStatus, "Changed settings sections");
+        System.Windows.Automation.AutomationProperties.SetHelpText(changedSectionStatus, "Lists the settings sections that differ from the accepted settings, including compact presentation when changed.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(changedSectionStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         var copyPreviewStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(copyPreviewStatus, "Live preview copy and section feedback");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(copyPreviewStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         var copyPreviewSummary = new Button { Content = "Copy live preview summary", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0) };
         WorkspaceIcons.SetGlyph(copyPreviewSummary, "Copy");
@@ -119,30 +125,43 @@ internal sealed class WorkspacePreferencesWindow : Window
         previewPanel.Children.Add(dependencyHeading);
         previewPanel.Children.Add(dependencySummary);
         previewPanel.Children.Add(dependencyRoutes);
-        var previewMode = new ComboBox { ItemsSource = new[] { "Workspace and notebook", "Workspace only", "Notebook only" }, SelectedIndex = 0, Margin = new Thickness(0, 8, 0, 0) };
+        var previewMode = new ComboBox { ItemsSource = new[] { "Workspace and notebook", "Workspace only", "Notebook only" }, SelectedIndex = 0, Margin = new Thickness(0, 8, 0, 0),
+            ToolTip = "Choose which part of the live draft preview is visible. Preview mode is not saved as a workspace setting." };
+        System.Windows.Automation.AutomationProperties.SetName(previewMode, "Live preview area");
+        System.Windows.Automation.AutomationProperties.SetHelpText(previewMode, "Shows workspace and notebook samples, workspace only or notebook only. Changing the preview area never changes the settings draft.");
         previewPanel.Children.Add(new Label { Content = "Preview area", Target = previewMode });
         previewPanel.Children.Add(previewMode);
         previewMode.SelectionChanged += (_, _) =>
         {
             workspaceSample.Visibility = previewMode.SelectedIndex == 2 ? Visibility.Collapsed : Visibility.Visible;
             notebookSample.Visibility = previewMode.SelectedIndex == 1 ? Visibility.Collapsed : Visibility.Visible;
+            copyPreviewStatus.Text = "Preview area: " + (previewMode.SelectedItem as string ?? "Workspace and notebook") + ".";
         };
         previewPanel.Children.Add(preview);
         preview.Margin = new Thickness(0, 12, 0, 0);
         var settingsHeading = WorkspaceDialog.Heading("Workspace settings", "Settings", "Adjust the appearance and behavior of your focus workspace.");
-        var showPreview = new CheckBox { Content = "Show live preview", IsChecked = true, Margin = new Thickness(0, 4, 0, 0) };
+        var showPreview = new CheckBox { Content = "Show live preview", IsChecked = true, Margin = new Thickness(0, 4, 0, 0),
+            ToolTip = "Show or hide the live preview pane. Hiding it does not change the draft or saved settings." };
+        System.Windows.Automation.AutomationProperties.SetName(showPreview, "Show live preview pane");
+        System.Windows.Automation.AutomationProperties.SetHelpText(showPreview, "Toggles the live preview pane that shows unsaved appearance changes. Changes remain in the draft until Save.");
         settingsHeading.Children.Add(showPreview);
         root.Children.Add(WorkspaceDialog.Band(settingsHeading, Dock.Top));
 
         var footer = new StackPanel();
         footer.Children.Add(changedSectionStatus);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(status, "Workspace settings validation status");
+        System.Windows.Automation.AutomationProperties.SetHelpText(status, "Reports palette polarity, high contrast and local font fallback status for the draft.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
         footer.Children.Add(status);
         var operationStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetName(operationStatus, "Settings action feedback");
+        System.Windows.Automation.AutomationProperties.SetHelpText(operationStatus, "Reports import, export, clipboard and section navigation feedback without changing the draft.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(operationStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         footer.Children.Add(operationStatus);
         var draftStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(draftStatus, "Settings draft change status");
+        System.Windows.Automation.AutomationProperties.SetHelpText(draftStatus, "Indicates whether the draft differs from accepted settings. Save applies the draft; Cancel discards it.");
         footer.Children.Add(draftStatus);
         var save = new Button { Content = "Save", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
@@ -239,8 +258,11 @@ internal sealed class WorkspacePreferencesWindow : Window
             if (value is not null && !families.Contains(value, StringComparer.OrdinalIgnoreCase))
                 choices = choices.Append(value);
             var field = new ComboBox { ItemsSource = choices.ToArray(), Margin = new Thickness(0, 0, 0, 6),
-                MaxDropDownHeight = 280, IsTextSearchEnabled = true };
+                MaxDropDownHeight = 280, IsTextSearchEnabled = true,
+                ToolTip = "Choose a locally installed font family or follow the theme/default. No fonts are downloaded." };
             field.SelectedItem = field.Items.Cast<string>().First(name => string.Equals(name, value ?? follow, StringComparison.OrdinalIgnoreCase));
+            System.Windows.Automation.AutomationProperties.SetName(field, label);
+            System.Windows.Automation.AutomationProperties.SetHelpText(field, "Choose a local font family for this role or follow the theme/default. Missing local families use documented fallbacks.");
             typographyPanel.Children.Add(new Label { Content = label, Target = field });
             typographyPanel.Children.Add(field);
             return field;
@@ -258,6 +280,12 @@ internal sealed class WorkspacePreferencesWindow : Window
         WorkspaceIcons.SetGlyph(keepFonts, "Pin");
         WorkspaceIcons.SetGlyph(resetFonts, "Undo");
         WorkspaceIcons.SetGlyph(adoptPresetFonts, "Appearance");
+        System.Windows.Automation.AutomationProperties.SetName(keepFonts, "Keep current fonts as personal overrides");
+        System.Windows.Automation.AutomationProperties.SetHelpText(keepFonts, "Pins the current effective five font roles as personal overrides in the draft.");
+        System.Windows.Automation.AutomationProperties.SetName(resetFonts, "Clear personal font overrides");
+        System.Windows.Automation.AutomationProperties.SetHelpText(resetFonts, "Returns all five font roles to follow the theme in the draft.");
+        System.Windows.Automation.AutomationProperties.SetName(adoptPresetFonts, "Use matching preset fonts");
+        System.Windows.Automation.AutomationProperties.SetHelpText(adoptPresetFonts, "Applies the selected named theme's typography to the theme draft; available only when the draft uses a named palette.");
         fontActions.Children.Add(keepFonts);
         fontActions.Children.Add(resetFonts);
         fontActions.Children.Add(adoptPresetFonts);
@@ -275,17 +303,22 @@ internal sealed class WorkspacePreferencesWindow : Window
             var slider = new Slider { Minimum = minimum, Maximum = maximum, Value = value, TickFrequency = 1, IsSnapToTickEnabled = true };
             slider.ValueChanged += (_, _) => text.Text = label + ": " + (int)slider.Value;
             System.Windows.Automation.AutomationProperties.SetName(slider, label);
+            System.Windows.Automation.AutomationProperties.SetHelpText(slider, "Use arrow keys to adjust " + label + ". Changes stay in the draft until Save; Revert restores the saved value.");
+            slider.ToolTip = "Adjust " + label + " with arrow keys. Draft changes apply only after Save.";
             var line = new DockPanel();
-            var resetValue = new Button { Content = "Revert", ToolTip = $"Restore saved {label}: {value}", IsEnabled = false, Margin = new Thickness(8, 0, 0, 0) };
+            var resetValue = new Button { Content = "Revert", Margin = new Thickness(8, 0, 0, 0) };
             WorkspaceIcons.SetGlyph(resetValue, "Undo");
             System.Windows.Automation.AutomationProperties.SetName(resetValue, "Revert " + label);
+            System.Windows.Automation.AutomationProperties.SetHelpText(resetValue, "Restore the saved " + label + " value. Arrow keys adjust the slider; changes remain in the draft until Save.");
             resetValue.Click += (_, _) => slider.Value = value;
-            slider.ValueChanged += (_, _) => resetValue.IsEnabled = (int)slider.Value != value;
+            slider.ValueChanged += (_, _) => WorkspacePicker.SetActionState(resetValue, (int)slider.Value != value,
+                $"Restore saved {label}: {value}", "Already at the saved value.");
             DockPanel.SetDock(resetValue, Dock.Right);
             line.Children.Add(resetValue);
             line.Children.Add(slider);
             (section ?? sizes).Children.Add(text);
             (section ?? sizes).Children.Add(line);
+            WorkspacePicker.SetActionState(resetValue, false, "Restore the saved value.", "Already at the saved value.");
             sliders.Add(slider);
             sliderValues.Add(slider, value);
             return slider;
@@ -523,7 +556,8 @@ internal sealed class WorkspacePreferencesWindow : Window
             tint.IsEnabled = tintChoices.IsEnabled = value.ComfortMode == "Reading tint";
             comfortStrength.IsEnabled = value.ComfortMode != "Off";
             bool valid = value.IsValid;
-            save.IsEnabled = valid;
+            WorkspacePicker.SetActionState(save, valid, "Validate the draft and save settings (Ctrl+S or Enter).",
+                "Fix invalid colors or font names before saving.");
             string[] changedSectionNames = ChangedSections(value, current);
             changedSectionStatus.Text = changedSectionNames.Length == 0 && (compactNow.IsChecked == true) == compactView
                 ? "Changed sections: none."
@@ -544,7 +578,11 @@ internal sealed class WorkspacePreferencesWindow : Window
             revertColors.IsEnabled = !value.MatchesPalette(current);
             defaultColors.IsEnabled = !value.MatchesPalette(WorkspacePreferences.Default);
             exportTheme.IsEnabled = value.MinimumTextContrast >= 4.5 && colorFields.All(field => WorkspacePreferences.IsColor(field.Text));
-            adoptPresetFonts.IsEnabled = namedDraft;
+            WorkspacePicker.SetActionState(adoptPresetFonts, namedDraft, "Use the matching preset fonts for theme typography.",
+                "Choose a named theme before adopting matching preset fonts.");
+            WorkspacePicker.SetActionState(resetFonts, value.FontOverrides != WorkspaceFontOverrides.Empty,
+                "Clear all personal font overrides so every role follows the theme.", "All font roles already follow the theme.");
+            WorkspacePicker.SetActionState(keepFonts, true, "Pin the current effective fonts as personal overrides in the draft.", "");
             if (!valid)
             {
                 status.Text = "Cannot save draft. Use valid #RRGGBB colors with at least 4.5:1 contrast for text and accent on each surface, and valid local font-family names.";
@@ -562,7 +600,6 @@ internal sealed class WorkspacePreferencesWindow : Window
             var typography = value.EffectiveTypography;
             themeFontSummary.Text = "Theme: " + value.Typography.Interface + " / " + value.Typography.Heading + " / " + value.Typography.Source + " / " + value.Typography.Prose + " / " + value.Typography.Code +
                 "\nEffective: " + typography.Interface + " / " + typography.Heading + " / " + typography.Source + " / " + typography.Prose + " / " + typography.Code;
-            adoptPresetFonts.IsEnabled = namedDraft;
             var missing = new[] { typography.Interface, typography.Heading, typography.Source, typography.Prose, typography.Code }
                 .Distinct().Where(name => !WorkspaceFonts.IsInstalled(name)).ToArray();
             if (missing.Length > 0)
@@ -821,19 +858,47 @@ internal sealed class WorkspacePreferencesWindow : Window
             });
         };
         WorkspaceIcons.SetGlyph(save, "Save");
-        save.Click += (_, _) =>
+        save.ToolTip = "Validate the draft and save settings (Ctrl+S or Enter).";
+        System.Windows.Automation.AutomationProperties.SetName(save, "Save workspace settings");
+        System.Windows.Automation.AutomationProperties.SetHelpText(save, "Validates the draft and applies it on Save. Ctrl+S activates the same validated save; Cancel or Escape discards the draft.");
+        void SaveDraft()
         {
             var value = Read();
             if (!value.IsValid) { UpdatePreview(); return; }
             Result = value;
             CompactViewResult = compactNow.IsChecked == true;
             DialogResult = true;
-        };
+        }
+        save.Click += (_, _) => SaveDraft();
+        reset.ToolTip = "Replace the draft with defaults after confirmation. Accepted settings stay unchanged until Save.";
+        System.Windows.Automation.AutomationProperties.SetName(reset, "Restore all settings defaults in draft");
+        System.Windows.Automation.AutomationProperties.SetHelpText(reset, "Replaces the draft with default settings after confirmation. No accepted setting changes until Save.");
         actions.Children.Add(reset);
         actions.Children.Add(save);
         var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 0, 4) };
         WorkspaceIcons.SetGlyph(cancel, "Close");
         actions.Children.Add(cancel);
+        System.Windows.Automation.AutomationProperties.SetHelpText(tabs, "Switch settings sections with Ctrl+Tab or Ctrl+1 through Ctrl+7. Draft changes remain intact across sections; Save applies, Cancel discards.");
+        PreviewKeyDown += (_, args) =>
+        {
+            if (Keyboard.Modifiers != ModifierKeys.Control) return;
+            if (args.Key == Key.S)
+            {
+                SaveDraft();
+                args.Handled = true;
+                return;
+            }
+            int section = args.Key switch
+            {
+                Key.D1 => 0, Key.D2 => 1, Key.D3 => 2, Key.D4 => 3, Key.D5 => 4, Key.D6 => 5, Key.D7 => 6, _ => -1
+            };
+            if (section >= 0 && section < tabs.Items.Count)
+            {
+                tabs.SelectedIndex = section;
+                operationStatus.Text = "Section: " + (((TabItem)tabs.SelectedItem).Header?.ToString() ?? "Settings") + ".";
+                args.Handled = true;
+            }
+        };
         Content = root;
         tabs.SelectedIndex = (int)page;
         WorkspacePicker.EnableActionArrows(root);

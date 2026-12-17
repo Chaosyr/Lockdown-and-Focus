@@ -106,8 +106,11 @@ public partial class MainWindow
         }
         Add("Park distraction", "Notes", "Capture a later item", () => CaptureThought(true));
         Add("Parking lot", "Notes", "Review distractions", () => OpenFocusTools(FocusToolsPage.ParkingLot));
+        Add("Parking triage", "Notes", "Group, search and copy parked items", ShowParkingTriage, aliases: "parking lot triage idea follow-up future task promote");
         Add("Session scratchpad", "Notes", "Temporary session text", ShowScratchpad);
         Add("Resume note", "Notes", "Prepare future-session handoff", () => OpenFocusTools(FocusToolsPage.ResumeNote));
+        Add("Task handoff", "Notes", "Summary, resume note and parked-idea copy", ShowTaskHandoff, aliases: "handoff switch task resume note copy parked");
+        Add("Session retrospective", "Review", "Optional progress and reflection summary", ShowSessionRetrospective, aliases: "retrospective reflection obstacles session review");
         Add("Session timeline", "Review", "Explicit session events", ShowSessionTimeline);
         Add("Local history", "Review", "Opted-in session records", () => History_Click(this, new RoutedEventArgs()));
         Add("Soundscape mixer", "Audio", "Mix local ambience", ShowAmbientMixer, aliases: "volume background music noise audio");

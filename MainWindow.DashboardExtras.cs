@@ -100,6 +100,9 @@ public partial class MainWindow
         WorkspacePicker.Action(actions, "Find notebook pages…", "Search", ShowNotebookPageFinder);
         WorkspacePicker.Action(actions, "Pace calculator…", "Info", ShowFocusPace);
         WorkspacePicker.Action(actions, "Reset & checkpoint…", "Refresh", ShowFocusCheckpoint);
+        WorkspacePicker.Action(actions, "Task handoff…", "Copy", ShowTaskHandoff);
+        WorkspacePicker.Action(actions, "Parking triage…", "Tasks", ShowParkingTriage);
+        WorkspacePicker.Action(actions, "Session retrospective…", "Note", ShowSessionRetrospective);
         WorkspacePicker.Action(actions, "Session scratchpad…", "Note", ShowScratchpad);
         WorkspacePicker.Action(actions, "Workspace layouts…", "Appearance", ShowLayoutProfiles);
         return () =>

@@ -5,7 +5,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | Source | Window or subclass | Form or factory | Modal route | Menu or popup | Native | Browser request |
 | --- | --- | --- | --- | --- | --- | --- |
 | MainWindow.CheckpointReview.cs | 31 | ShowReport | 17, 78 | – | – | – |
-| ApplicationCatalogWindow.cs | 8 | – | – | – | – | – |
+| ApplicationCatalogWindow.cs | 9 | – | – | – | – | – |
 | Apps.xaml.cs | – | – | 356, 425, 473, 954, 1062 | – | – | – |
 | Browser.AdBlocking.cs | 180 | – | 248 | – | 214 | – |
 | Browser.AdExtensions.cs | 20 | 117 | 119 | – | 74, 85, 105 | – |
@@ -24,7 +24,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | FocusProgressWindow.cs | 20, 42 | 101 | 89, 105, 335, 358, 425, 463 | – | 364 | – |
 | InscryptionSliderView.cs | – | 145 | – | – | 247, 275, 404, 445 | – |
 | InteractiveTaskWindow.cs | 9, 308 | 348 | 296, 302, 350, 504, 547 | – | 112, 230, 356 | – |
-| MainWindow.CommandCenter.cs | 126 | – | 254 | – | – | – |
+| MainWindow.CommandCenter.cs | 146 | – | 274 | – | – | – |
 | MainWindow.Communication.cs | – | 239 | 293 | – | – | – |
 | MainWindow.DateRange.cs | – | 14 | 197 | – | – | – |
 | MainWindow.FocusPlanning.cs | – | 29, 218, 248 | 192, 239, 257 | – | – | – |
@@ -50,17 +50,18 @@ Static source review at the popup pass. Cells are source line numbers, including
 | MainWindow.SystemStatus.cs | 98, 212 | 155 | 65, 160, 349 | 79, 81 | – | – |
 | MainWindow.TaskOverview.cs | 42 | – | 301, 315 | 279, 281, 282 | – | – |
 | MainWindow.WorkspaceFinders.cs | 24, 268 | – | 225, 237, 355 | – | – | – |
+| MainWindow.WrapUp.cs | – | 21, 230, 397 | 195, 386, 456 | – | – | – |
 | MainWindow.WriterTools.cs | 161, 379 | 159, 164, 208, 248, 411, 437, 482, 596 | 225, 230, 278, 339, 393, 424, 459, 501, 738, 824, 898, 910, 944, 953 | 542 | 313, 331, 737, 864 | – |
 | MainWindow.xaml | 1, 8 | – | – | – | – | – |
 | MainWindow.xaml.cs | 17, 1151, 2064, 2482, 2735, 3207, 3515, 3815, 4090, 4211 | 1169, 2521, 2745, 3223, 3572, 3840 | 1171, 1195, 1398, 2117, 2137, 2251, 2524, 2540, 2747, 2891, 2921, 3142, 3224, 3232, 3576, 3834, 3841, 3871, 3918, 4158, 4224 | 1355, 2858, 2862, 3087 | 2552 | 3653 |
 | RunningWindowPicker.cs | 9 | – | – | – | – | – |
-| TaskConfigurationWindow.cs | 10 | – | – | – | – | – |
+| TaskConfigurationWindow.cs | 11 | – | – | – | – | – |
 | WorkspaceDialog.cs | 210, 644 | – | 632 | – | – | – |
 | WorkspaceGroupPicker.cs | 8 | – | – | – | – | – |
 | WorkspaceMarkdownEditor.cs | – | – | – | 39, 186, 189, 190, 192 | – | – |
 | WorkspacePalettePicker.cs | 435 | 514 | 517 | 531, 533 | – | – |
 | WorkspacePicker.cs | – | – | – | 169, 171, 173, 174 | – | – |
-| WorkspacePreferencesWindow.cs | 20 | – | 665 | – | 576, 601 | – |
+| WorkspacePreferencesWindow.cs | 21 | – | 813 | – | 723, 748 | – |
 | WorkspaceTabManager.cs | 8 | – | 369, 401 | 502, 504 | – | – |
 | WorkspaceTextEditors.cs | – | – | – | 65, 106, 146, 152, 189 | – | – |
 

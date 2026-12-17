@@ -983,7 +983,7 @@
     {
       "id": "023",
       "title": "Task handoff [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Optional transition summary, save resume note and explicitly copy selected parked ideas to another task.",
@@ -996,8 +996,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "WrapUpNotes.cs (ParkingTriage, SessionRetrospectives, TaskHandoff); MainWindow.WrapUp.cs (ShowTaskHandoff, ShowParkingTriage); MainWindow.DashboardExtras.cs; MainWindow.CommandCenter.cs; FocusCompanion.cs (LoadHandoff, SaveHandoff, LoadTaskCheckpoint, SaveTaskCheckpoint); Tests/Program.cs; docs/POPUP_AUDIT.md",
+      "remaining": "Source-side transition summary, editable saved resume note through the existing handoff store, explicit confirmed copy of selected parked items to another configured task with visible source links, destination checkpoint field preservation, duplicate skipping, source retention and no destination resource launch are implemented. Owner-run Windows checks remain: modal layout/accessibility, confirmation and cancel paths, long text, task isolation, stale-task rejection, checkpoint preservation and no launch."
     },
     {
       "id": "024",
@@ -1040,7 +1040,7 @@
     {
       "id": "026",
       "title": "Parking lot triage [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Group parked items by idea, follow-up, distraction or future task; quick search and explicit promotion.",
@@ -1053,8 +1053,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "WrapUpNotes.cs (ParkingItem, ParkingTriage); MainWindow.WrapUp.cs (ShowParkingTriage); MainWindow.DashboardExtras.cs; MainWindow.CommandCenter.cs; FocusProgressWindow.cs (Parking lot tab); Tests/Program.cs; docs/POPUP_AUDIT.md",
+      "remaining": "Source-side explicit Idea, Follow-up, Distraction, Future task and Unsorted categories with hidden marker persistence, literal search, group filter, original-text retention, explicit confirmed copy to another configured task with visible source link and duplicate skipping are implemented. Owner-run Windows checks remain: row editing and filter focus, marker round trip in the existing Parking lot editor, confirmation/cancel, destination preservation, task isolation and stale-task rejection."
     },
     {
       "id": "027",
@@ -1287,7 +1287,7 @@
     {
       "id": "037",
       "title": "Session retrospective [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Optional summary of entered progress, notes and obstacles; editable reflection and copy action.",
@@ -1300,8 +1300,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "WrapUpNotes.cs (SessionRetrospective, SessionRetrospectives); MainWindow.WrapUp.cs (ShowSessionRetrospective); MainWindow.DashboardExtras.cs; MainWindow.CommandCenter.cs; Tests/Program.cs; docs/POPUP_AUDIT.md",
+      "remaining": "Source-side optional retrospective dialog with accepted progress, minimum, checklist, next action, plan and saved-note counts, explicit obstacles/reflection fields, live copy preview and Copy summary is implemented with no file writes, timers, activity or attention tracking. Owner-run Windows checks remain: modal layout/accessibility, live preview, copy feedback and failure handling, cancellation, long text and exit/history independence."
     },
     {
       "id": "038",
@@ -5631,6 +5631,145 @@
         },
         {
           "requirement": "Executable picker Ctrl+F focuses result search, Alt+R resets filters with feedback, and result row menu includes Check selected file, Remove selected result and Clear selection",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-WRAPUP-001",
+      "title": "Task handoff, parking triage and session retrospective helpers plus task-configuration, application-catalogue and workspace-settings improvements",
+      "status": "awaiting-windows",
+      "sourceLocations": "WrapUpNotes.cs; MainWindow.WrapUp.cs; MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; TaskConfigurationWindow.cs; ApplicationCatalogWindow.cs; WorkspacePreferencesWindow.cs; Tests/Program.cs",
+      "remaining": "Verify task handoff, parking lot triage and session retrospective behavior plus all 18 numbered task-configuration, application-catalogue and workspace-settings UX actions in TESTING.md and DEVELOPMENT.md on Windows.",
+      "criteria": [
+        {
+          "requirement": "Parking parser preserves original item text and continuation lines, normalizes only explicit categories, ignores unknown markers and round trips hidden category markers without changing task identity.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Parking search matches literal words across text and category; group filter supports Idea, Follow-up, Distraction, Future task, Unsorted and All; grouping retains display order and unknown filters return no items.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Promotion block keeps original text, marks Future task and adds a visible source-task link; append preserves existing destination text, skips exact duplicates and handles multiline items without changing the source item.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Handoff destination validation rejects blank, same-task and unconfigured destinations; copy validation requires at least one selected item and reports already-present duplicates without writing.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task handoff dialog shows an accepted-data transition summary, loads and explicitly saves an editable resume note through the existing handoff store, copies confirmed selected parked ideas to another configured task, preserves other destination checkpoint fields, keeps source unchanged and never launches destination resources.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Parking triage dialog exposes explicit category selection, literal search, group filtering, live status and stateful disabled reasons; Save writes only the current task parking lot; confirmed promotion adds source links and retains original text and task identity.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Session retrospective dialog shows accepted progress, minimum, checklist, next action, plan and saved-note counts plus user-entered obstacles and reflection with live preview and Copy summary; it writes no file and performs no timer, activity or attention tracking.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Handoff, parking triage and retrospective actions are discoverable from Task home, Focus desk and the command center; dialogs use shared bounded helpers, accessible names/help and polite live regions, preserve exit/breaks/recovery/consent and add no background tracking.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task configuration editor, validation results, action feedback and Validate/Save/Cancel actions have accessible names, help text and stateful tooltips.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task configuration header shows a polite live draft line and character count summary.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task configuration supports F5 and Ctrl+Enter validation without saving with shortcut help.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task configuration supports Ctrl+S validated save with failure feedback unchanged.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task configuration Restore loaded text confirms, resets the draft to loaded text, reports result, returns focus and explains why disabled when unchanged.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task configuration Copy source exposes stateful disabled reasons and subject-aware clipboard feedback without validating or saving.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Application catalogue search, match mode, category, result order and result count have accessible names, help text and tooltips.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Application catalogue Shortlist only checkbox stays synchronized with the temporary shortlist and explains why disabled when empty.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Application catalogue Escape clears search only from search or results, returns focus and reports that other filters remain.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Application catalogue Reset filters, Clear search, First and Last actions expose stateful tooltips, disabled reasons and result feedback.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Application catalogue clipboard actions use subject-aware feedback for application details, names, descriptions, executable filenames, visible tables and categories.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Application catalogue Ctrl+Home and Ctrl+End select and reveal the first or last result without changing filters.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Workspace settings preview-area selector has accessible name, help text, tooltip and selection feedback without changing the draft.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Workspace settings Show live preview checkbox has accessible name, help text and tooltip explaining draft persistence.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Workspace settings font override controls have accessible names, help text and stateful Keep current fonts/Clear overrides/Use matching preset fonts tooltips and disabled reasons.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Workspace settings Save has validation-aware stateful tooltip and disabled reason, while Reset explains confirmation and draft-only effect.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Workspace settings supports Ctrl+S save and Ctrl+1 through Ctrl+7 section shortcuts with tabs help text, operation feedback and unchanged draft behavior.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Workspace settings contrast, changed-section, copy and operation live regions and sliders have accessible names/help plus stateful Revert tooltips and disabled reasons.",
           "result": "pending",
           "evidence": []
         }

@@ -872,7 +872,7 @@ foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
 }
 int[] curatedPoolFamilies = Enumerable.Range(18, 17).Append(47).Append(94).ToArray();
-int[] curatedPoolCounts = { 82, 82, 82, 82, 80, 79, 81, 81, 81, 82, 78, 82, 82, 82, 80, 82, 80, 80, 82 };
+int[] curatedPoolCounts = { 84, 84, 84, 84, 82, 81, 83, 83, 83, 84, 80, 84, 84, 84, 82, 84, 82, 82, 84 };
 for (int index = 0; index < curatedPoolFamilies.Length; index++)
 {
     int family = curatedPoolFamilies[index];
@@ -882,7 +882,7 @@ for (int index = 0; index < curatedPoolFamilies.Length; index++)
     Check(observed == curatedPoolCounts[index], "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
 }
 var suffixRandom = new Random(3571);
-Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 80, "equalized suffix curated pool");
+Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 82, "equalized suffix curated pool");
 foreach (int family in Enumerable.Range(57, 33))
 {
     var diversity = new Random(9901 + family);
@@ -891,7 +891,7 @@ foreach (int family in Enumerable.Range(57, 33))
 foreach (int family in new[] { 63, 68, 73, 78, 83, 88 })
 {
     var poolRandom = new Random(7171 + family);
-    int expectedPool = family switch { 63 => 82, 68 => 82, 73 => 79, 78 => 80, 83 => 78, 88 => 78, _ => 74 };
+    int expectedPool = family switch { 63 => 84, 68 => 84, 73 => 81, 78 => 82, 83 => 80, 88 => 80, _ => 74 };
     Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() == expectedPool,
         "equalized vocabulary bank: " + FocusExitPuzzleSpec.Families[family]);
 }
@@ -912,6 +912,15 @@ foreach (int family in Enumerable.Range(448, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
         "session-planning-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
 }
+foreach (int family in Enumerable.Range(457, 9))
+{
+    var wrapUpTaxRandom = new Random(61201 + family);
+    var samples = Enumerable.Range(0, 2048).Select(_ => FocusExitPuzzleSpec.Generate(wrapUpTaxRandom, family)).ToArray();
+    Check(samples.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
+        (!puzzle.IsChoice || puzzle.Choices.Count(puzzle.Matches) == 1)) &&
+        samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
+        "wrap-up-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
+}
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(96).GroupBy(group => group).Count() == 6 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(96).GroupBy(group => group).All(group => group.Count() == 16), "balanced six-family batch after equalization");
 foreach (int family in Enumerable.Range(90, 6))
@@ -921,7 +930,7 @@ foreach (int family in Enumerable.Range(90, 6))
         "new balanced batch diversity: " + FocusExitPuzzleSpec.Families[family]);
 }
 var expandedWordsRandom = new Random(11263);
-Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 188,
+Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 190,
     "expanded word-definition pool");
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).Count() == 8 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).All(group => group.Count() == 16), "eight categories exactly equal after card and minigame migration");
@@ -1052,8 +1061,8 @@ bool InvalidWorkshopCell()
     catch (ArgumentOutOfRangeException) { return true; }
 }
 Check(InvalidWorkshopCard() && InvalidWorkshopCell(), "workshop rejects unsupported cards and coordinates");
-Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 49) &&
-    FocusExitPuzzleSpec.SelectableFamilyCount == 441 && FocusExitPuzzleSpec.Families.Count == 457 &&
+Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 50) &&
+    FocusExitPuzzleSpec.SelectableFamilyCount == 450 && FocusExitPuzzleSpec.Families.Count == 466 &&
     FocusExitPuzzleSpec.Groups.Single(group => group.Key == "Minigames").Count(id => id == 128) == 1 &&
     Enumerable.Range(128, 16).Append(152).All(id => FocusExitPuzzleSpec.FamilyIdentity(id) == 128 && FocusExitPuzzleSpec.FamilyGroups[id] == "Minigames") &&
     Enumerable.Range(0, FocusExitPuzzleSpec.Families.Count).Count(FocusExitPuzzleSpec.IsSliderVariant) == 17,
@@ -1130,12 +1139,12 @@ foreach (int family in Enumerable.Range(430, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 28,
         "settings-guidance-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
 }
-Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 105 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 88,
+Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 107 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 90,
     "equalized shared five-letter and visual symbol pools");
 Check(FocusExitPuzzleSpec.ClassificationInventoryValid &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Length == 62 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 5076 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 84) == 58 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 5192 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 86) == 58 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 50) == 2 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 52) == 2,
     "classification expanded without fabricating members of complete finite domains");
@@ -1154,15 +1163,15 @@ foreach (int family in Enumerable.Range(178, 9))
 }
 var grammarPoolRandom = new Random(6423);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(grammarPoolRandom, 183))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 84,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 86,
     "part-of-speech bank reaches the doubled curated target");
 var instrumentPoolRandom = new Random(6424);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(instrumentPoolRandom, 158))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 94,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 96,
     "instrument terminology expanded with contextual definition recall");
 var contextPoolRandom = new Random(6425);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(contextPoolRandom, 149))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 94,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 96,
     "contextual definition recall reaches every expanded entry");
 foreach (int family in Enumerable.Range(187, 9))
 {
@@ -1174,7 +1183,7 @@ foreach (int family in Enumerable.Range(187, 9))
 }
 var adjectivePoolRandom = new Random(5513);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(adjectivePoolRandom, 192))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 79,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 81,
     "adjective degree pool reaches the doubled target");
 foreach (int family in Enumerable.Range(196, 162))
 {
@@ -1187,12 +1196,12 @@ foreach (int family in Enumerable.Range(196, 162))
 }
 Random prefixPoolRandom = new(5515);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(prefixPoolRandom, 273))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 84,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 86,
     "negative-prefix bank reaches the doubled target");
 Random tensePoolRandom = new(5514);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(tensePoolRandom, 201))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 74,
-    "tense bank reaches the doubled target");
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 82,
+    "tense bank covers every example");
 var sliderSelectionRandom = new Random(8191);
 var sliderSelection = Enumerable.Range(0, 180 * FocusExitPuzzleSpec.SelectableFamilyCount).Select(_ => FocusExitPuzzleSpec.Generate(sliderSelectionRandom)).ToArray();
 int selectedSliderFamily = sliderSelection.Count(puzzle => puzzle.Category == "Inscryption cabinet sliders");
@@ -1208,7 +1217,7 @@ Check(textPuzzle.Matches("  COMPUTER   Keyboard ") && textPuzzle.Matches("a keyb
 var integerPuzzle = new FocusExitPuzzleSpec("Math", 12, "Hint", "Explanation");
 Check(integerPuzzle.Matches("  +012 ") && !integerPuzzle.Matches("13") && !integerPuzzle.IsValidSubmission("twelve"), "original numeric parsing and wrong-answer rejection");
 var exitPrompts = new FocusExitPrompts();
-Check(FocusExitPrompts.Count == 126, "reflective exit template count");
+Check(FocusExitPrompts.Count == 128, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
 var firstCycle = Enumerable.Range(0, FocusExitPrompts.Count).Select(_ => cyclePrompts.Next("Raven", "Reading", "exit")).ToArray();
 Check(firstCycle.All(statement => statement.Contains("\"Reading\"") && !statement.Contains("\"\"Reading\"\"")),
@@ -1225,7 +1234,7 @@ foreach (bool final in new[] { false, true })
     var certaintyRandom = new Random(8716);
     string[] invitations = Enumerable.Range(0, 1024).Select(_ => FocusExitPrompts.Certainty(
         FocusProgress.Empty, FocusCompanion.Empty, onBreak, final, certaintyRandom)).ToArray();
-    Check(invitations.Distinct().Count() == (onBreak ? 36 : 38) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
+    Check(invitations.Distinct().Count() == (onBreak ? 38 : 40) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
         "certainty reflection varies by stage and break state");
 }
 string lastPrompt = "";
@@ -2083,17 +2092,17 @@ Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocea
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-Check(WorkspacePreferences.AuthoredPaletteCount == 2184 && themeFamilies.Length == 1347 &&
-    WorkspacePreferences.Palettes.Count == 10776 &&
+Check(WorkspacePreferences.AuthoredPaletteCount == 2200 && themeFamilies.Length == 1349 &&
+    WorkspacePreferences.Palettes.Count == 10792 &&
     WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
     themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");
 Check(WorkspacePreferences.ThemeFamilyName("Citrus enamel midnight", "Citrus enamel") == "Citrus enamel" &&
     WorkspacePreferences.ThemeFamilyName("Forest · early dusk", "Nature") == "Forest" &&
     WorkspacePreferences.ThemeFamilyName("Teal dusk", "Nature") == "Teal dusk", "explicit historical aliases and independent names");
-Check(WorkspacePreferences.ReviewedThemeCompanionCount == 2908 &&
+Check(WorkspacePreferences.ReviewedThemeCompanionCount == 2992 &&
     WorkspacePreferences.LegacyThemeCompanionCount == 8592 - WorkspacePreferences.ReviewedThemeCompanionCount &&
-    WorkspacePreferences.LegacyThemeCompanionCount == 5684,
+    WorkspacePreferences.LegacyThemeCompanionCount == 5600,
     "historical design debt accounted separately from new themes");
 Check(themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").Count() == 2 &&
     themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").All(group => group.Count() == 8 &&
@@ -2288,6 +2297,17 @@ Check(cabinetRemediations.Length == 12 && cabinetRemediations.All(name => themeF
 Check(new[] { "Wisteria conservatory", "Terracotta fernery" }.All(name => themeFamilies.Single(group => group.Key == name).Count() == 8 &&
         themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
     "cabinet pass adds two complete eight-phase theme families");
+Check(new[] { "Copper fern workshop", "Indigo oat press" }.All(name => themeFamilies.Single(group => group.Key == name).Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "wrap-up pass adds two complete eight-phase theme families");
+string[] wrapUpRemediations = { "Iris paperstone dawn", "Rainfall harbor dusk", "Green tea slate dusk", "Mulled plum dusk",
+    "Milkglass compass", "Citrus fern paper", "Petal ivory stationery", "Nocturnal cartography", "Spruce ink archive",
+    "Garnet ink library", "Cobalt mist folio dawn", "Vanilla clay dawn" };
+Check(wrapUpRemediations.Length == 12 && wrapUpRemediations.All(name => themeFamilies.Single(group => group.Key == name).Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "wrap-up pass reviews twelve complete historical theme families");
 var forestFamily = themeFamilies.Single(group => group.Key == "Forest").ToArray();
 Check(forestFamily.Length == 8 && forestFamily.All(palette => palette.Colors.Typography == forestPalette.Typography && palette.Category == "Nature" &&
     palette.Colors.IsValid && !WorkspacePreferences.IsLegacyThemeCompanion(palette.Name)) &&
@@ -2508,3 +2528,85 @@ string[] navigationActionIds = { "focus-toolbar", "focus-resource", "focus-noteb
 Check(navigationActionIds.All(id => WorkspaceKeybindings.Actions.Any(action => action.Id == id && action.Scope == "Workspace" && action.Default.Length > 0)) &&
     WorkspaceKeybindings.Actions.Where(action => navigationActionIds.Contains(action.Id)).Select(action => action.Default).Distinct().Count() == 5,
     "five local focus-region and map shortcuts are registered");
+
+// Parking triage keeps original text and task identity while storing only explicit groups and source links.
+string triageSource = "- [ ] Later: Check references" + Environment.NewLine +
+    "- [ ] Later: Ask about lab" + Environment.NewLine + Environment.NewLine +
+    "- [ ] Later: Read chapter";
+var triageItems = ParkingTriage.Parse(triageSource);
+Check(triageItems.Length == 3 && triageItems[0].Text == "- [ ] Later: Check references" &&
+    triageItems.All(item => !item.IsCategorized), "parking triage parses saved items without changing text");
+var categorizedItems = triageItems.Select((item, index) => ParkingTriage.SetCategory(item, index == 0 ? "Idea" :
+    index == 1 ? "follow-up" : "unknown")).ToArray();
+Check(categorizedItems[1].Category == "Follow-up" && !categorizedItems[2].IsCategorized &&
+    triageItems[0].Category.Length == 0, "parking category normalization is explicit and immutable");
+string triageSaved = ParkingTriage.Serialize(categorizedItems);
+var reparsedItems = ParkingTriage.Parse(triageSaved);
+Check(reparsedItems.Select(item => item.Text).SequenceEqual(triageItems.Select(item => item.Text)) &&
+    reparsedItems.Select(item => item.Category).SequenceEqual(new[] { "Idea", "Follow-up", "" }) &&
+    triageSaved.Contains("<!-- triage:Idea -->", StringComparison.Ordinal) &&
+    triageSaved.Contains("<!-- triage:Follow-up -->", StringComparison.Ordinal),
+    "parking categories round trip through hidden markers and retain original text");
+Check(ParkingTriage.Filter(reparsedItems, "references", "All items").Length == 1 &&
+    ParkingTriage.Filter(reparsedItems, "lab", "Follow-up").Length == 1 &&
+    ParkingTriage.Filter(reparsedItems, "", "Unsorted").Single().Text.Contains("chapter", StringComparison.Ordinal) &&
+    ParkingTriage.Filter(reparsedItems, "", "Distraction").Length == 0 &&
+    ParkingTriage.Filter(reparsedItems, "", "unknown").Length == 0, "parking search and group filter");
+var groupedItems = ParkingTriage.Group(reparsedItems.Concat(new[]
+    { ParkingTriage.SetCategory(triageItems[0] with { Id = "extra" }, "Future task") }));
+Check(groupedItems.Select(group => group.Category).SequenceEqual(new[] { "Idea", "Follow-up", "Future task", "Unsorted" }) &&
+    groupedItems.Single(group => group.Category == "Unsorted").Items.Length == 1, "parking grouping order and unsorted handling");
+string promotedBlock = ParkingTriage.PromotionBlock("Study", triageItems[0]);
+Check(promotedBlock.StartsWith("- [ ] Later: Check references", StringComparison.Ordinal) &&
+    promotedBlock.Contains("promoted from task \"Study\"", StringComparison.Ordinal) &&
+    promotedBlock.Contains("<!-- triage:Future task -->", StringComparison.Ordinal), "promotion retains text with a clear source link");
+string destinationParked = "- [ ] Later: Existing note";
+string onceParked = ParkingTriage.AppendPromotion(destinationParked, "Study", triageItems[1], out bool firstAdded);
+string twiceParked = ParkingTriage.AppendPromotion(onceParked, "Study", triageItems[1], out bool secondAdded);
+Check(firstAdded && !secondAdded && onceParked.StartsWith(destinationParked, StringComparison.Ordinal) && onceParked == twiceParked,
+    "promotion appends once and retains existing destination text");
+string longPromoted = ParkingTriage.PromotionBlock("Study", new ParkingItem("multi", "First line" + Environment.NewLine + "  continuation", ""));
+Check(longPromoted.Contains("First line (promoted from task \"Study\")", StringComparison.Ordinal) &&
+    longPromoted.Contains("  continuation", StringComparison.Ordinal) && ParkingTriage.Parse(longPromoted).Length == 1 &&
+    ParkingTriage.Parse("- [ ] Later:" + Environment.NewLine + Environment.NewLine + "  first line" + Environment.NewLine +
+        "  - nested").Length == 1, "multiline promotion and blank-separated continuation stay in one item");
+Check(TaskHandoff.TryResolveDestination("Study", "Review", new[] { "Study", "Review" }, out string resolvedTask, out _) &&
+    resolvedTask == "Review" &&
+    !TaskHandoff.TryResolveDestination("Study", "study", new[] { "Study", "Review" }, out _, out string sameTaskError) &&
+    sameTaskError.Contains("different task", StringComparison.Ordinal) &&
+    !TaskHandoff.TryResolveDestination("Study", "Other", new[] { "Study" }, out _, out _) &&
+    !TaskHandoff.TryCopyParkedItems("", "Study", Array.Empty<ParkingItem>(), out _, out _, out _),
+    "handoff destination and selection validation");
+Check(TaskHandoff.TryCopyParkedItems("", "Study", new[] { triageItems[0] }, out string handoffParked, out int handoffCopied, out _) &&
+    handoffCopied == 1 && handoffParked.Contains("promoted from task \"Study\"", StringComparison.Ordinal) &&
+    !TaskHandoff.TryCopyParkedItems(handoffParked, "Study", new[] { triageItems[0] }, out _, out _, out string duplicateError) &&
+    duplicateError.Contains("already present", StringComparison.Ordinal), "handoff copy adds source link and skips duplicates");
+
+// Retrospective summaries use only accepted checkpoints and explicit text; they never measure activity or attention.
+var wrapUpProgress = new FocusProgress("pages", 10, 4, "Check citations", 0) { MinimumTarget = 3 };
+var wrapUpCompanion = FocusCompanion.Empty with
+{
+    Steps = new[] { new FocusStep("Read notes", true), new FocusStep("Draft outline", false) },
+    Parked = triageSaved, Notebook = "Work notes", Intention = "Finish the draft",
+    DefinitionOfDone = "One clear section"
+};
+var retrospective = SessionRetrospectives.Create("Study", wrapUpProgress, wrapUpCompanion, " Noise ", " Start earlier ");
+string retrospectiveText = retrospective.Compose();
+Check(retrospectiveText.Contains("Session retrospective · Study", StringComparison.Ordinal) &&
+    retrospectiveText.Contains("Recorded progress: 4/10 pages · 6 remaining", StringComparison.Ordinal) &&
+    retrospectiveText.Contains("Minimum viable progress: 3 pages · reached", StringComparison.Ordinal) &&
+    retrospectiveText.Contains("Checklist: 1/2 completed", StringComparison.Ordinal) &&
+    retrospectiveText.Contains("Next action: Check citations", StringComparison.Ordinal) &&
+    retrospectiveText.Contains("Intention: Finish the draft", StringComparison.Ordinal) &&
+    retrospectiveText.Contains("Stopping point: One clear section", StringComparison.Ordinal) &&
+    retrospectiveText.Contains("Notes saved: 1 notebook page(s), 3 parked item(s)", StringComparison.Ordinal) &&
+    retrospectiveText.Contains("Obstacles or friction:" + Environment.NewLine + "Noise", StringComparison.Ordinal) &&
+    retrospectiveText.Contains("Reflection:" + Environment.NewLine + "Start earlier", StringComparison.Ordinal) &&
+    retrospectiveText.Contains("no activity or attention tracking was performed", StringComparison.Ordinal) &&
+    !retrospectiveText.Contains("elapsed", StringComparison.OrdinalIgnoreCase),
+    "retrospective composes accepted progress, notes, obstacles and reflection without tracking claims");
+string handoffSummary = TaskHandoff.BuildTransitionSummary("Study", wrapUpProgress, wrapUpCompanion);
+Check(handoffSummary.Contains("Task handoff · Study", StringComparison.Ordinal) &&
+    handoffSummary.Contains("3 parked item(s)", StringComparison.Ordinal) &&
+    handoffSummary.Contains("Nothing starts automatically", StringComparison.Ordinal) &&
+    !handoffSummary.Contains("elapsed", StringComparison.OrdinalIgnoreCase), "handoff summary names explicit choices without activity claims");
