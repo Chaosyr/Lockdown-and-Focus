@@ -1439,7 +1439,7 @@
     {
       "id": "045",
       "title": "Contextual shortcut reference [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Show shortcuts for the focused editor or workspace; searchable keybinding sheet and quick settings link.",
@@ -1452,8 +1452,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "WorkspaceGuidance.cs (WorkspaceShortcutReference); MainWindow.Guidance.cs (ShowShortcutReference); MainWindow.CommandCenter.cs; WorkspaceKeybindings.cs; WorkspacePicker.cs; Tests/Program.cs",
+      "remaining": "Verify context detection for focused notebook editors versus workspace, scope switching and all-scopes mode, search by action/scope/chord, saved custom/unbound/conflict state, Keybindings… route, read-only behavior and unchanged native/recovery shortcuts on Windows."
     },
     {
       "id": "046",
@@ -1477,7 +1477,7 @@
     {
       "id": "047",
       "title": "Settings dependency indicators [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Explain unavailable controls with concise reason and direct navigation to related settings.",
@@ -1490,8 +1490,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "WorkspaceGuidance.cs (WorkspaceSettingsGuidance); WorkspacePreferencesWindow.cs (dependency summary, section route buttons, live preview); WorkspacePicker.cs; FocusHistoryWindow.cs; FocusProgressWindow.cs; Tests/Program.cs",
+      "remaining": "Verify dependency indicators update from the current unsaved draft, explain dormant/scoped controls (auto-fit minimum size, comfort tint/high contrast, theme fonts/personal overrides, next-session defaults, notebook preview and task themes), related-section navigation only selects tabs, and no automatic enabling or unrelated application occurs on Windows."
     },
     {
       "id": "048",
@@ -1696,7 +1696,7 @@
     {
       "id": "054",
       "title": "Accessibility overview [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Central index for contrast, typography, reduced motion, shortcuts and assistive technology guidance.",
@@ -1709,8 +1709,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "WorkspaceGuidance.cs (WorkspaceAccessibility); MainWindow.Guidance.cs (ShowAccessibilityOverview); MainWindow.CommandCenter.cs; WorkspacePreferencesWindow.cs; WorkspaceKeybindings.cs; Tests/Program.cs",
+      "remaining": "Verify six overview sections, current draft/saved state, Windows high contrast state, direct routes to contrast/typography/sizing/comfort/shortcuts/keybindings, keyboard focus and cancellation, honest reduced-motion and certification wording, and unchanged focus/recovery behavior on Windows."
     },
     {
       "id": "055",
@@ -5264,6 +5264,105 @@
         },
         {
           "requirement": "History: Yesterday quick date range, shortest non-break and earliest checkpoint sorts, Alt+A filter toggle and live result count tooltip",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-GUIDANCE-001",
+      "title": "Contextual shortcut reference, accessibility overview and settings dependency indicators plus picker, history and progress improvements",
+      "status": "awaiting-windows",
+      "sourceLocations": "WorkspaceGuidance.cs; MainWindow.Guidance.cs; WorkspacePreferencesWindow.cs; WorkspacePicker.cs; FocusHistoryWindow.cs; FocusProgressWindow.cs; Tests/Program.cs",
+      "remaining": "Verify all 18 numbered UX actions plus contextual shortcut, accessibility overview and settings dependency helpers in TESTING.md.",
+      "criteria": [
+        {
+          "requirement": "Shortcut reference detects focused editor versus workspace and switches scope or shows all scopes",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Shortcut reference searches action name, scope, chord and state with keyboard Escape clear and Down-to-list movement",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Shortcut reference reflects saved custom and unbound bindings, saved validation fallback and duplicate conflict status",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Shortcut reference provides Copy shortcuts and a quick Keybindings… settings link without rebinding or key interception",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Accessibility overview indexes contrast, typography, sizing/visibility, motion/comfort, shortcuts and assistive guidance",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Accessibility overview respects Windows high contrast and offers direct routes to matching settings and shortcuts",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Accessibility overview keeps native focus, Escape cancellation, clipboard copy and honest untested-certification wording",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Settings dependency indicators explain draft theme-font, personal-override, auto-fit limit, comfort tint/suspension and notebook-scope effects",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Settings dependency indicators explain next-session defaults, shortcut foreground/fail-open scope, task-theme overrides and related-section buttons",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Settings dependencies use current draft state only, include copy summary and never auto-enable or apply unrelated values",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Picker search Help text explains Escape clear/move-to-results, Down/Enter and Ctrl+F return from results",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Picker action helper keeps enabled tooltips and adds disabled-reason tooltips and automation help text",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Picker menu items expose disabled reasons and empty row context menus announce no visible rows",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Picker copy feedback identifies the copied subject and size, with stable clipboard failure handling",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "History auto-refresh help, manual F5 explanation, live refresh feedback, named paging controls and shortcut tooltips",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "History copy/clear/reset/advanced-reset/swap/page-jump controls and matching context-menu actions explain disabled states",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Progress step template apply/restore, reset-ticks, parking clear/export and saved break restore indicate disabled reasons",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Progress step entry supports Ctrl+Enter to add steps, with live subject-aware goal/plan copy feedback and restore availability",
           "result": "pending",
           "evidence": []
         }

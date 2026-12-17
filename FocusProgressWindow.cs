@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace Lockdown_and_Focus;
 
@@ -80,8 +81,9 @@ internal sealed class FocusProgressWindow : Window
             duplicates.ItemsSource = repeated.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             FocusStep[] result = FocusCompanion.ApplyChecklistTemplate(draft, steps, selected);
             summary.Text = $"{steps.Length:N0} incoming · {repeated.Count:N0} repeated label(s) · resulting draft: {result.Length:N0} steps, {result.Count(step => step.Completed):N0} checked.";
-            apply.IsEnabled = steps.Length > 0;
-            restoreTemplate.IsEnabled = !string.Equals(incoming.Text, templateBase, StringComparison.Ordinal);
+            WorkspacePicker.SetActionState(apply, steps.Length > 0, "Apply the incoming steps to the checklist draft.", "Enter at least one nonempty step before applying.");
+            WorkspacePicker.SetActionState(restoreTemplate, !string.Equals(incoming.Text, templateBase, StringComparison.Ordinal),
+                "Restore the selected template text without changing the checklist draft.", "Incoming steps already match the selected template.");
         }
         void Apply()
         {
@@ -176,11 +178,16 @@ internal sealed class FocusProgressWindow : Window
         void UpdateGoalDisplay()
         {
             bool valid = int.TryParse(completed.Text, out int count) && count is >= 0 and <= int.MaxValue;
-            decrement.IsEnabled = valid && count > 0;
-            increment.IsEnabled = valid && count < int.MaxValue;
             bool validTarget = int.TryParse(target.Text, out int goal) && goal is >= 0 and <= int.MaxValue;
-            resetCount.IsEnabled = !valid || count > 0;
-            resetGoal.IsEnabled = unit.Text != current.Unit || target.Text != current.Target.ToString() || completed.Text != current.Completed.ToString();
+            WorkspacePicker.SetActionState(decrement, valid && count > 0, "Decrease completed count by one.",
+                !valid ? "Enter a whole number from 0 to 2,147,483,647 first." : "Completed count is already zero.");
+            WorkspacePicker.SetActionState(increment, valid && count < int.MaxValue, "Increase completed count by one.",
+                !valid ? "Enter a whole number from 0 to 2,147,483,647 first." : "Maximum whole number reached.");
+            WorkspacePicker.SetActionState(resetCount, !valid || count > 0, "Reset completed count to zero in this draft.",
+                !valid ? "Enter a whole number from 0 to 2,147,483,647 first." : "Completed count is already zero.");
+            bool goalChanged = unit.Text != current.Unit || target.Text != current.Target.ToString() || completed.Text != current.Completed.ToString();
+            WorkspacePicker.SetActionState(resetGoal, goalChanged, "Restore saved unit, target and completed values.",
+                "Draft already matches the saved unit, target and completed count.");
             if (!valid || !validTarget)
             {
                 bar.Value = 0;
@@ -215,8 +222,14 @@ internal sealed class FocusProgressWindow : Window
         System.Windows.Automation.AutomationProperties.SetLiveSetting(goalCopyStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         var copyGoal = new Button { Content = "Copy goal summary", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(8, 0, 0, 0) };
         WorkspaceIcons.SetGlyph(copyGoal, "Copy");
-        System.Windows.Automation.AutomationProperties.SetHelpText(copyGoal, "Copies the current draft unit, progress, target and next action to the clipboard.");
         countActions.Children.Add(copyGoal);
+        void UpdateCopyGoalState()
+        {
+            bool validNumbers = int.TryParse(completed.Text, out int completedNow) && completedNow is >= 0 and <= int.MaxValue &&
+                int.TryParse(target.Text, out int targetNow) && targetNow is >= 0 and <= int.MaxValue;
+            WorkspacePicker.SetActionState(copyGoal, validNumbers, "Copy the current draft unit, progress, target and next action.",
+                "Enter whole numbers from 0 to 2,147,483,647 before copying the goal summary.");
+        }
         copyGoal.Click += (_, _) =>
         {
             if (!int.TryParse(completed.Text, out int completedNow) || completedNow is < 0 or > int.MaxValue ||
@@ -231,8 +244,11 @@ internal sealed class FocusProgressWindow : Window
                 : $"{label}: {completedNow:N0} recorded · no numerical target";
             if (!string.IsNullOrWhiteSpace(next.Text))
                 summary += Environment.NewLine + "Next action: " + next.Text.Trim();
-            WorkspacePicker.CopyText(summary, message => goalCopyStatus.Text = message);
+            WorkspacePicker.CopyText(summary, message => goalCopyStatus.Text = message, "goal summary");
         };
+        target.TextChanged += (_, _) => UpdateCopyGoalState();
+        completed.TextChanged += (_, _) => UpdateCopyGoalState();
+        UpdateCopyGoalState();
         panel.Children.Add(goalCopyStatus);
         var intervals = new[] { 0, 15, 25, 45, 60 };
         var reminders = new ComboBox { ItemsSource = intervals.Select(value => value == 0 ? "Off" : value + " minutes").ToArray(), SelectedIndex = Array.IndexOf(intervals, current.CheckInMinutes), Margin = new Thickness(0, 0, 0, 8) };
@@ -248,6 +264,7 @@ internal sealed class FocusProgressWindow : Window
         var steps = new StackPanel { Margin = new Thickness(0, 8, 0, 8) };
         var orderingButtons = new Dictionary<DockPanel, (Button Up, Button Down)>();
         Button? removeChecked = null;
+        Button? resetTicks = null;
         void UpdateOrdering()
         {
             for (int index = 0; index < steps.Children.Count; index++)
@@ -316,12 +333,17 @@ internal sealed class FocusProgressWindow : Window
                 ? "Draft checklist is empty. Add steps or apply a template preview."
                 : $"{draft.Length:N0} step(s) in draft · {checkedCount:N0} checked · {draft.Length - checkedCount:N0} unchecked. Save checkpoint to retain changes.";
             if (removeChecked is not null) removeChecked.IsEnabled = checkedCount > 0;
+            if (resetTicks is not null)
+                WorkspacePicker.SetActionState(resetTicks, checkedCount > 0, "Clear every completion mark in this draft while keeping all step rows.",
+                    "No draft steps are checked.");
         }
         foreach (var step in companion.Steps)
             AddStep(step);
         UpdateOrdering();
         UpdateDraftSummary();
-        var entry = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 56, MaxHeight = 180, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, UndoLimit = -1 };
+        var entry = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 56, MaxHeight = 180, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, UndoLimit = -1,
+            ToolTip = "Enter one step per line. Ctrl+Enter adds all steps; Enter starts a new line." };
+        System.Windows.Automation.AutomationProperties.SetHelpText(entry, "Type one or more steps, one per line. Press Ctrl+Enter to add them to the draft.");
         var entryStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(entryStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         checklist.Children.Add(new Label { Content = "Add steps (one per line)", Target = entry });
@@ -340,12 +362,21 @@ internal sealed class FocusProgressWindow : Window
             entryStatus.Text = $"Added {added.Length:N0} step(s) · {steps.Children.Count:N0} in draft.";
             entry.Focus();
         };
+        entry.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                add.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                args.Handled = true;
+            }
+        };
         checklist.Children.Add(add);
         checklist.Children.Add(entryStatus);
         checklist.Children.Add(WorkspaceDialog.Heading("Draft steps", "Check"));
         checklist.Children.Add(steps);
         var reset = new Button { Content = "Reset all ticks", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 0, 4) };
         WorkspaceIcons.SetGlyph(reset, "Undo");
+        resetTicks = reset;
         reset.Click += (_, _) =>
         {
             foreach (var row in steps.Children.OfType<DockPanel>())
@@ -438,7 +469,14 @@ internal sealed class FocusProgressWindow : Window
             try { System.IO.File.WriteAllText(file.FileName, notes.Text); noteStatus.Text = "Draft exported."; }
             catch (Exception exception) { noteStatus.Text = exception.Message; }
         });
-        void UpdateParkingActions() => clearNotes.IsEnabled = export.IsEnabled = notes.Text.Length > 0;
+        void UpdateParkingActions()
+        {
+            bool hasNotes = notes.Text.Length > 0;
+            WorkspacePicker.SetActionState(clearNotes, hasNotes, "Clear the parking lot draft after confirmation.",
+                "Parking lot is empty; nothing to clear.");
+            WorkspacePicker.SetActionState(export, hasNotes, "Export the parking lot draft as Markdown or plain text.",
+                "Parking lot is empty; nothing to export.");
+        }
         notes.TextChanged += (_, _) => UpdateParkingActions();
         UpdateParkingActions();
         DockPanel.SetDock(parkingFooter, Dock.Bottom);
@@ -458,16 +496,24 @@ internal sealed class FocusProgressWindow : Window
         options.Children.Add(new Label { Content = "Suggested break duration", Target = length });
         options.Children.Add(length);
         var breakSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
+        Button? restoreBreakButton = null;
         void UpdateBreakDraft()
         {
             breakSummary.Text = work.SelectedIndex <= 0 ? "No automatic break suggestion in this draft." : $"Draft: suggest a break after {workIntervals[work.SelectedIndex]} minutes of work, for {(length.SelectedIndex >= 0 ? breakIntervals[length.SelectedIndex] : 5)} minutes.";
+            if (restoreBreakButton is not null)
+            {
+                bool changed = work.SelectedIndex != Array.IndexOf(workIntervals, companion.WorkMinutes) ||
+                    length.SelectedIndex != Array.IndexOf(breakIntervals, companion.BreakMinutes);
+                WorkspacePicker.SetActionState(restoreBreakButton, changed, "Restore the saved break suggestion preferences.",
+                    "Break preferences already match the saved values.");
+            }
         }
         work.SelectionChanged += (_, _) => UpdateBreakDraft();
         length.SelectionChanged += (_, _) => UpdateBreakDraft();
-        UpdateBreakDraft();
         options.Children.Add(breakSummary);
         var restoreBreak = new WrapPanel();
-        WorkspacePicker.Action(restoreBreak, "Restore saved break preferences", "Undo", () => { work.SelectedIndex = Array.IndexOf(workIntervals, companion.WorkMinutes); length.SelectedIndex = Array.IndexOf(breakIntervals, companion.BreakMinutes); });
+        restoreBreakButton = WorkspacePicker.Action(restoreBreak, "Restore saved break preferences", "Undo", () => { work.SelectedIndex = Array.IndexOf(workIntervals, companion.WorkMinutes); length.SelectedIndex = Array.IndexOf(breakIntervals, companion.BreakMinutes); });
+        UpdateBreakDraft();
         options.Children.Add(restoreBreak);
         options.Children.Add(WorkspaceDialog.Heading("Local history & reusable defaults", "History"));
         var history = new CheckBox { Content = new TextBlock { Text = "Record this session locally (autosave)", TextWrapping = TextWrapping.Wrap }, IsChecked = companion.RecordHistory, Margin = new Thickness(0, 16, 0, 8) };
@@ -593,9 +639,29 @@ internal sealed class FocusProgressWindow : Window
         intentionPanel.Children.Add(definition);
         intentionPanel.Children.Add(new TextBlock { Text = "Example: Finish the current draft and mark sources for review. Clear either field and save to remove it.", TextWrapping = TextWrapping.Wrap });
         var planCopyStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(planCopyStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         var planActions = new WrapPanel();
-        WorkspacePicker.Action(planActions, "Restore saved intention and stopping point", "Undo", () => { intention.Text = companion.Intention; definition.Text = companion.DefinitionOfDone; });
-        WorkspacePicker.Action(planActions, "Copy plan draft", "Copy", () => WorkspacePicker.CopyText(intention.Text + Environment.NewLine + Environment.NewLine + definition.Text, message => planCopyStatus.Text = message));
+        var restorePlan = WorkspacePicker.Action(planActions, "Restore saved intention and stopping point", "Undo", () => { intention.Text = companion.Intention; definition.Text = companion.DefinitionOfDone; });
+        var copyPlan = WorkspacePicker.Action(planActions, "Copy plan draft", "Copy", () =>
+        {
+            var parts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(intention.Text)) parts.Add("Intention: " + intention.Text.Trim());
+            if (!string.IsNullOrWhiteSpace(definition.Text)) parts.Add("Stopping point: " + definition.Text.Trim());
+            WorkspacePicker.CopyText(string.Join(Environment.NewLine + Environment.NewLine, parts), message => planCopyStatus.Text = message,
+                "intention and stopping point draft");
+        });
+        void UpdatePlanActions()
+        {
+            bool changed = intention.Text != companion.Intention || definition.Text != companion.DefinitionOfDone;
+            WorkspacePicker.SetActionState(restorePlan, changed, "Restore the saved intention and stopping point.",
+                "Draft already matches the saved intention and stopping point.");
+            bool hasPlan = !string.IsNullOrWhiteSpace(intention.Text) || !string.IsNullOrWhiteSpace(definition.Text);
+            WorkspacePicker.SetActionState(copyPlan, hasPlan, "Copy the current intention and stopping point draft.",
+                "Enter an intention or stopping point before copying.");
+        }
+        intention.TextChanged += (_, _) => UpdatePlanActions();
+        definition.TextChanged += (_, _) => UpdatePlanActions();
+        UpdatePlanActions();
         intentionPanel.Children.Add(planActions);
         intentionPanel.Children.Add(planCopyStatus);
         tabs.Items.Add(WorkspaceDialog.Page("Intention & done", "Focus", intentionPanel));

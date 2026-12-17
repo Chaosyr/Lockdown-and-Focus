@@ -27,6 +27,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | MainWindow.CommandCenter.cs | 126 | – | 254 | – | – | – |
 | MainWindow.DateRange.cs | – | 14 | 197 | – | – | – |
 | MainWindow.FocusPlanning.cs | – | 29, 218, 248 | 192, 239, 257 | – | – | – |
+| MainWindow.Guidance.cs | – | 26, 105 | 93, 154 | – | – | – |
 | MainWindow.Keybindings.cs | 15 | 137 | 141 | – | – | – |
 | MainWindow.LocalClock.cs | 80 | 211 | 70, 205, 217 | 11, 13 | – | – |
 | MainWindow.NotebookDictionary.cs | – | 81 | 216, 234, 248, 290, 291, 331 | – | 300, 319 | – |

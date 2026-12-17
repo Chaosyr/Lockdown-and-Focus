@@ -127,7 +127,9 @@ internal sealed class FocusHistoryWindow : Window
         var dateFeedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(dateFeedback, System.Windows.Automation.AutomationLiveSetting.Polite);
         header.Children.Add(dateFeedback);
-        var autoRefresh = new CheckBox { Content = "Automatically refresh every 5 seconds", IsChecked = true, Margin = new Thickness(0, 4, 0, 4) };
+        var autoRefresh = new CheckBox { Content = "Automatically refresh every 5 seconds", IsChecked = true, Margin = new Thickness(0, 4, 0, 4),
+            ToolTip = "Re-read local history every 5 seconds without changing saved records or the current selection." };
+        System.Windows.Automation.AutomationProperties.SetHelpText(autoRefresh, "Automatic refresh only updates this view; manual Refresh remains available with F5.");
         header.Children.Add(autoRefresh);
         var reverseOrder = new CheckBox { Content = "Reverse sort order", Margin = new Thickness(0, 4, 12, 4),
             ToolTip = "Reverse the current sort result without changing the selected sort field." };
@@ -146,18 +148,30 @@ internal sealed class FocusHistoryWindow : Window
         SizeChanged += (_, _) => headerScroll.MaxHeight = Math.Max(120, ActualHeight * .52);
         root.Children.Add(WorkspaceDialog.Band(headerScroll, Dock.Top));
         var footer = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
-        var clear = new Button { Content = "Delete history…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4) };
+        var clear = new Button { Content = "Delete history…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4),
+            ToolTip = "Delete all stored local session summaries after confirmation." };
         WorkspaceIcons.SetGlyph(clear, "Delete");
+        System.Windows.Automation.AutomationProperties.SetHelpText(clear, "Deletes all stored history after confirmation; current recording stops and reusable checklists remain.");
         var close = new Button { Content = "Close", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 0, 4) };
         WorkspaceIcons.SetGlyph(close, "Close");
-        var refresh = new Button { Content = "Refresh", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4) };
+        var refresh = new Button { Content = "Refresh", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4),
+            ToolTip = "Read saved local history again (F5)." };
         WorkspaceIcons.SetGlyph(refresh, "Refresh");
+        System.Windows.Automation.AutomationProperties.SetHelpText(refresh, "Re-reads local history and announces how many saved sessions were read.");
         int page = 0;
         int pageSize = 50;
         var previous = new Button { Content = "Previous page", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4) };
         var next = new Button { Content = "Next page", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4) };
         WorkspaceIcons.SetGlyph(previous, "Back");
         WorkspaceIcons.SetGlyph(next, "Forward");
+        firstPage.ToolTip = "First page (Ctrl+Home)";
+        previous.ToolTip = "Previous page (Ctrl+PageUp)";
+        next.ToolTip = "Next page (Ctrl+PageDown)";
+        lastPage.ToolTip = "Last page (Ctrl+End)";
+        System.Windows.Automation.AutomationProperties.SetName(firstPage, "First page");
+        System.Windows.Automation.AutomationProperties.SetName(previous, "Previous page");
+        System.Windows.Automation.AutomationProperties.SetName(next, "Next page");
+        System.Windows.Automation.AutomationProperties.SetName(lastPage, "Last page");
         footer.Children.Add(firstPage);
         footer.Children.Add(previous);
         footer.Children.Add(pageLabel);
@@ -172,13 +186,15 @@ internal sealed class FocusHistoryWindow : Window
         footer.Children.Add(refresh);
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
+        const string copyEnabledTip = "Copy selected session details (Ctrl+C while the list is focused).";
         var copy = WorkspacePicker.Action(footer, "Copy selected", "Copy", () =>
         {
             if (list.SelectedItem is HistoryRow selectedRow)
-                WorkspacePicker.CopyText(selectedRow.Title + Environment.NewLine + selectedRow.Detail, message => feedback.Text = message);
+                WorkspacePicker.CopyText(selectedRow.Title + Environment.NewLine + selectedRow.Detail, message => feedback.Text = message, "selected session details");
         });
-        copy.IsEnabled = false;
-        list.SelectionChanged += (_, _) => copy.IsEnabled = list.SelectedItem is HistoryRow;
+        WorkspacePicker.SetActionState(copy, false, copyEnabledTip, "Select a session row to copy.");
+        list.SelectionChanged += (_, _) =>
+            WorkspacePicker.SetActionState(copy, list.SelectedItem is HistoryRow, copyEnabledTip, "Select a session row to copy.");
         footer.Children.Add(clear);
         footer.Children.Add(close);
         var selectedSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4),
@@ -390,10 +406,12 @@ internal sealed class FocusHistoryWindow : Window
         reset.ToolTip = "Clear search, filters and sorting, then focus the search box (Alt+R).";
         var clearSearch = WorkspacePicker.Action(footer, "Clear search", "Close", () => { search.Clear(); search.Focus(); });
         clearSearch.ToolTip = "Clear the search text only.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(reset, "Clears all active filters and sorting, then returns focus to search (Alt+R).");
+        System.Windows.Automation.AutomationProperties.SetHelpText(clearSearch, "Clears only the search text and returns focus to the search box.");
         var copyMatching = WorkspacePicker.Action(footer, "Copy matching summaries", "Copy", () =>
             WorkspacePicker.CopyText(string.Join(Environment.NewLine + Environment.NewLine, matchingRecords.Select(record =>
                 $"{record.Task} · {record.Started.ToLocalTime():g} · {record.DisplayOutcome(record.Id == liveId ? true : record.Outcome == FocusSessionRecord.InProgress ? record.OwnerAlive() : null)} · Elapsed {FocusHistoryTotals.FormatDuration(record.ElapsedSeconds)} · Breaks {FocusHistoryTotals.FormatDuration(record.BreakSeconds)}")),
-                message => feedback.Text = message));
+                message => feedback.Text = message, "matching session summaries"));
         var more = WorkspacePicker.Action(footer, "More history actions…", "Menu", () => { });
         var moreMenu = new ContextMenu();
         more.ContextMenu = moreMenu;
@@ -416,6 +434,8 @@ internal sealed class FocusHistoryWindow : Window
         WorkspacePicker.Action(advancedBody, "This month", "Calendar", () => ApplyQuickRange("This month"));
         WorkspacePicker.Action(advancedBody, "Clear dates", "Close", () => Range(null, null));
         var resetAdvanced = WorkspacePicker.Action(advancedBody, "Reset advanced filters", "Refresh", () => { });
+        resetAdvanced.ToolTip = "Reset only the advanced filters.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(resetAdvanced, "Resets only the expanded advanced filters while keeping basic search, state and sorting.");
         swap.Click += (_, _) => Range(throughDate.SelectedDate, fromDate.SelectedDate);
         reset.Click += (_, _) => ResetFilters();
         more.Click += (_, _) =>
@@ -428,9 +448,11 @@ internal sealed class FocusHistoryWindow : Window
         void UpdateSelectedSummary()
         {
             var record = list.SelectedItem is HistoryRow row ? merged.FirstOrDefault(item => item.Id == row.Id) : null;
+            string position = record is not null && list.Items.Count > 0
+                ? $"Row {list.SelectedIndex + 1:N0} of {list.Items.Count:N0} on this page · " : "";
             selectedSummary.Text = record is null
-                ? "Select a session to inspect exact timing, progress and outcome."
-                : $"{record.Task} · Start {record.Started.ToLocalTime():g} · End {record.Ended.ToLocalTime():g} · Elapsed {FocusHistoryTotals.FormatDuration(record.ElapsedSeconds)} · Non-break {FocusHistoryTotals.FormatDuration(Math.Max(0, record.ElapsedSeconds - record.BreakSeconds))} · Breaks {record.BreakCount} ({FocusHistoryTotals.FormatDuration(record.BreakSeconds)}) · Progress {record.Completed}/{record.Target} {record.Unit} · Checklist {record.CompletedSteps}/{record.Steps} · {record.DisplayOutcome(record.Id == liveId ? true : record.Outcome == FocusSessionRecord.InProgress ? record.OwnerAlive() : null)}";
+                ? (list.Items.Count == 0 ? "No session rows are visible. Adjust filters or refresh." : "Select a session to inspect exact timing, progress and outcome.")
+                : position + $"{record.Task} · Start {record.Started.ToLocalTime():g} · End {record.Ended.ToLocalTime():g} · Elapsed {FocusHistoryTotals.FormatDuration(record.ElapsedSeconds)} · Non-break {FocusHistoryTotals.FormatDuration(Math.Max(0, record.ElapsedSeconds - record.BreakSeconds))} · Breaks {record.BreakCount} ({FocusHistoryTotals.FormatDuration(record.BreakSeconds)}) · Progress {record.Completed}/{record.Target} {record.Unit} · Checklist {record.CompletedSteps}/{record.Steps} · {record.DisplayOutcome(record.Id == liveId ? true : record.Outcome == FocusSessionRecord.InProgress ? record.OwnerAlive() : null)}";
         }
         void Render()
         {
@@ -491,10 +513,14 @@ internal sealed class FocusHistoryWindow : Window
             if (reverseOrder.IsChecked == true)
                 Array.Reverse(filtered);
             matchingRecords = filtered;
-            copyMatching.IsEnabled = filtered.Length > 0;
-            clearSearch.IsEnabled = search.Text.Length > 0;
-            reset.IsEnabled = AdvancedFiltersActive() || search.Text.Length > 0 || state.SelectedIndex != 0 || sort.SelectedIndex != 0 || reverseOrder.IsChecked == true;
-            resetAdvanced.IsEnabled = AdvancedFiltersActive();
+            WorkspacePicker.SetActionState(copyMatching, filtered.Length > 0,
+                $"Copy all {filtered.Length:N0} matching session summaries as plain text.", "No matching sessions to copy.");
+            WorkspacePicker.SetActionState(clearSearch, search.Text.Length > 0, "Clear the search text only.", "Search text is empty.");
+            bool hasReset = AdvancedFiltersActive() || search.Text.Length > 0 || state.SelectedIndex != 0 || sort.SelectedIndex != 0 || reverseOrder.IsChecked == true;
+            WorkspacePicker.SetActionState(reset, hasReset, "Clear search, filters and sorting, then focus the search box (Alt+R).", "No search, filters or sorting to reset.");
+            WorkspacePicker.SetActionState(resetAdvanced, AdvancedFiltersActive(), "Reset only the advanced filters.", "No advanced filters are active.");
+            WorkspacePicker.SetActionState(swap, invalidDates, "Swap start and through dates.", "Available when the start date is later than the through date.");
+            WorkspacePicker.SetActionState(clear, merged.Length > 0, "Delete all stored local session summaries after confirmation.", "No saved history to delete.");
             int advancedCount = AdvancedFilterCount();
             advanced.Header = advancedCount == 0 ? "Dates, duration, progress and page options" : $"Dates, duration, progress and page options ({advancedCount} active)";
             page = FocusDashboardTools.ClampPage(page, filtered.Length, pageSize);
@@ -516,10 +542,16 @@ internal sealed class FocusHistoryWindow : Window
                 list.ItemsSource = rows;
                 list.SelectedItem = rows.FirstOrDefault(row => row.Id == selected);
             }
-            firstPage.IsEnabled = previous.IsEnabled = page > 0;
-            lastPage.IsEnabled = next.IsEnabled = (long)(page + 1) * pageSize < filtered.Length;
+            bool hasPreviousPage = page > 0;
+            bool hasNextPage = (long)(page + 1) * pageSize < filtered.Length;
+            WorkspacePicker.SetActionState(firstPage, hasPreviousPage, "First page (Ctrl+Home)", "Already on the first page.");
+            WorkspacePicker.SetActionState(previous, hasPreviousPage, "Previous page (Ctrl+PageUp)", "Already on the first page.");
+            WorkspacePicker.SetActionState(next, hasNextPage, "Next page (Ctrl+PageDown)", filtered.Length == 0 ? "No matching sessions to page through." : "Already on the last page.");
+            WorkspacePicker.SetActionState(lastPage, hasNextPage, "Last page (Ctrl+End)", filtered.Length == 0 ? "No matching sessions to page through." : "Already on the last page.");
             int pageCount = filtered.Length == 0 ? 0 : (filtered.Length - 1) / pageSize + 1;
             pageLabel.Text = filtered.Length == 0 ? "No pages" : $"Page {page + 1} of {pageCount}";
+            pageJump.ToolTip = pageCount <= 1 ? (pageCount == 0 ? "No results to page through." : "All matching sessions fit on one page.") : "Jump directly to a history page.";
+            System.Windows.Automation.AutomationProperties.SetHelpText(pageJump, pageJump.ToolTip.ToString());
             updatingPageJump = true;
             try
             {
@@ -557,6 +589,13 @@ internal sealed class FocusHistoryWindow : Window
             search.ToolTip = $"Type to filter. {filtered.Length:N0} matching session(s) of {merged.Length:N0}. Escape clears; Ctrl+Backspace clears; Alt+Down moves to results.";
             System.Windows.Automation.AutomationProperties.SetHelpText(search, search.ToolTip.ToString());
             UpdateSelectedSummary();
+        }
+        void RefreshFromUser()
+        {
+            Refresh();
+            feedback.Text = lastRefresh is null
+                ? "Could not refresh history." + (readError is null ? "" : " " + readError)
+                : $"Refreshed {lastRefresh.Value:t} · {merged.Length:N0} saved session(s)." + (readError is null ? "" : " " + readError);
         }
         void Refresh()
         {
@@ -617,7 +656,7 @@ internal sealed class FocusHistoryWindow : Window
             Render();
         }
         FocusSessionRecord? SelectedRecord() => list.SelectedItem is HistoryRow row ? merged.FirstOrDefault(record => record.Id == row.Id) : null;
-        void CopyHistory(string value) => WorkspacePicker.CopyText(value, message => feedback.Text = message);
+        void CopyHistory(string value, string subject = "history text") => WorkspacePicker.CopyText(value, message => feedback.Text = message, subject);
         void LocateCurrent()
         {
             if (liveId is not Guid id)
@@ -663,8 +702,8 @@ internal sealed class FocusHistoryWindow : Window
                     CopyHistory($"{selected.Task} · {selected.Completed} {selected.Unit} · target {(selected.Target == 0 ? "unset" : selected.Target.ToString())} · {selected.CompletedSteps}/{selected.Steps} checked");
             }, selected is not null, "Copy");
             WorkspacePicker.MenuAction(menu, "Copy current page", () => CopyHistory(string.Join(Environment.NewLine + Environment.NewLine, rows.Select(row => row.Title + Environment.NewLine + row.Detail))), rows.Length > 0, "Copy");
-            WorkspacePicker.MenuAction(menu, "Copy matching time totals", () => CopyHistory(totals.Text), matchingRecords.Length > 0, "Copy");
-            WorkspacePicker.MenuAction(menu, "Copy matching sessions as CSV", () => CopyHistory(Csv(matchingRecords, liveId)), matchingRecords.Length > 0, "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy matching time totals", () => CopyHistory(totals.Text, "matching time totals"), matchingRecords.Length > 0, "Copy", "No matching sessions to summarize.");
+            WorkspacePicker.MenuAction(menu, "Copy matching sessions as CSV", () => CopyHistory(Csv(matchingRecords, liveId), "matching sessions as CSV"), matchingRecords.Length > 0, "Copy", "No matching sessions to export.");
             WorkspacePicker.MenuAction(menu, "Copy selected task name", () => { if (selected is not null) CopyHistory(selected.Task); }, selected is not null, "Copy");
             WorkspacePicker.MenuAction(menu, "Copy selected time breakdown", () =>
             {
@@ -690,7 +729,7 @@ internal sealed class FocusHistoryWindow : Window
                 CopyHistory(string.Join("\t", headers) + Environment.NewLine + string.Join("\t", clean));
             }, selected is not null, "Copy");
             menu.Items.Add(new Separator());
-            WorkspacePicker.MenuAction(menu, "Locate current session (reset filters)", LocateCurrent, liveId.HasValue, "Search");
+            WorkspacePicker.MenuAction(menu, "Locate current session (reset filters)", LocateCurrent, liveId.HasValue, "Search", "No current recorded session to locate.");
         }
         void FilterChanged()
         {
@@ -758,12 +797,13 @@ internal sealed class FocusHistoryWindow : Window
         excludeLive.Checked += (_, _) => FilterChanged();
         excludeLive.Unchecked += (_, _) => FilterChanged();
         list.SelectionChanged += (_, _) => UpdateSelectedSummary();
-        WorkspacePicker.RowMenu(list, menu => { WorkspacePicker.MenuButton(menu, copy); menu.Items.Add(new Separator()); PopulateHistoryMenu(menu); });
+        WorkspacePicker.RowMenu(list, menu => { WorkspacePicker.MenuButton(menu, copy); menu.Items.Add(new Separator()); PopulateHistoryMenu(menu); },
+            () => feedback.Text = "No visible session rows to act on.");
         PreviewKeyDown += (_, args) =>
         {
             if (args.Key == System.Windows.Input.Key.F5 && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None)
             {
-                Refresh();
+                RefreshFromUser();
                 args.Handled = true;
             }
             else if (args.Key == System.Windows.Input.Key.F && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
@@ -839,7 +879,7 @@ internal sealed class FocusHistoryWindow : Window
             try { stopRecording(); store.ClearHistory(); page = 0; Refresh(); feedback.Text = "Local session history deleted; current recording stopped."; }
             catch (Exception exception) { feedback.Text = "Could not delete history: " + exception.Message; }
         };
-        refresh.Click += (_, _) => Refresh();
+        refresh.Click += (_, _) => RefreshFromUser();
         var refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         refreshTimer.Tick += (_, _) => { if (autoRefresh.IsChecked == true) Refresh(); };
         Closed += (_, _) => refreshTimer.Stop();

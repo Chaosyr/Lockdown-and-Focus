@@ -87,6 +87,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         var renderedSurface = new Border { Child = renderedPanel, BorderThickness = new Thickness(1), Margin = new Thickness(6, 0, 6, 6) };
         notebookSample.Children.Add(sourceSurface);
         notebookSample.Children.Add(renderedSurface);
+        TabControl? settingsTabs = null;
         var previewPanel = WorkspaceDialog.Heading("Live preview", "Appearance", "Unsaved changes are shown here.");
         var contrastSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(contrastSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
@@ -96,10 +97,28 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetLiveSetting(copyPreviewStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         var copyPreviewSummary = new Button { Content = "Copy live preview summary", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0) };
         WorkspaceIcons.SetGlyph(copyPreviewSummary, "Copy");
-        System.Windows.Automation.AutomationProperties.SetHelpText(copyPreviewSummary, "Copies the current draft palette phase, control polarity, contrast, visual comfort, zoom and changed sections without saving.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyPreviewSummary, "Copies the current draft palette phase, control polarity, contrast, visual comfort, zoom, dependencies and changed sections without saving.");
+        var dependencyHeading = new TextBlock { Text = "Settings dependencies", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 0), TextWrapping = TextWrapping.Wrap };
+        var dependencySummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(dependencySummary, System.Windows.Automation.AutomationLiveSetting.Polite);
+        System.Windows.Automation.AutomationProperties.SetHelpText(dependencySummary, "Current indirect or scoped effects of the draft settings, such as auto-fit limits, theme fonts, visual comfort suspension and next-session defaults.");
+        var dependencyRoutes = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(dependencyRoutes, "Related settings sections");
+        foreach (var (routeLabel, routeIndex) in new[] { ("Theme", 0), ("Sizing", 1), ("Visibility", 2), ("Behavior", 3), ("Comfort", 4), ("Typography", 5), ("Notebook", 6) })
+        {
+            var routeButton = new Button { Content = routeLabel, Padding = new Thickness(6, 1, 6, 1), Margin = new Thickness(0, 0, 4, 4), FontSize = 11 };
+            int targetSection = routeIndex;
+            System.Windows.Automation.AutomationProperties.SetName(routeButton, "Review " + routeLabel + " settings");
+            System.Windows.Automation.AutomationProperties.SetHelpText(routeButton, "Selects the " + routeLabel + " section without changing the draft.");
+            routeButton.Click += (_, _) => { if (settingsTabs is not null) settingsTabs.SelectedIndex = targetSection; };
+            dependencyRoutes.Children.Add(routeButton);
+        }
         previewPanel.Children.Add(contrastSummary);
         previewPanel.Children.Add(copyPreviewSummary);
         previewPanel.Children.Add(copyPreviewStatus);
+        previewPanel.Children.Add(dependencyHeading);
+        previewPanel.Children.Add(dependencySummary);
+        previewPanel.Children.Add(dependencyRoutes);
         var previewMode = new ComboBox { ItemsSource = new[] { "Workspace and notebook", "Workspace only", "Notebook only" }, SelectedIndex = 0, Margin = new Thickness(0, 8, 0, 0) };
         previewPanel.Children.Add(new Label { Content = "Preview area", Target = previewMode });
         previewPanel.Children.Add(previewMode);
@@ -130,6 +149,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         footer.Children.Add(actions);
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         var tabs = new TabControl();
+        settingsTabs = tabs;
         System.Windows.Automation.AutomationProperties.SetName(tabs, "Workspace settings sections");
         root.Children.Add(WorkspaceDialog.EditorWithPreview(tabs, WorkspaceDialog.Surface(previewPanel), showPreview));
         var colors = new StackPanel();
@@ -477,6 +497,8 @@ internal sealed class WorkspacePreferencesWindow : Window
             previewDelay.Stop();
             var value = Read();
             bool namedDraft = value.PaletteName() is not null;
+            dependencySummary.Text = string.Join(Environment.NewLine,
+                WorkspaceSettingsGuidance.Dependencies(value, SystemParameters.HighContrast).Select(item => "• " + item.Display));
             picker.Synchronize(value);
             double minimumContrast = value.MinimumTextContrast;
             contrastSummary.Text = minimumContrast > 0 ?
@@ -771,6 +793,7 @@ internal sealed class WorkspacePreferencesWindow : Window
                 $"Theme: {draft.PaletteName() ?? "Custom colors"} · {draft.PalettePhase} · {(draft.UsesLightControls ? "Light" : "Dark")} controls · minimum base contrast {draft.MinimumTextContrast:0.00}:1",
                 $"Visual comfort: {draft.ComfortMode} · requested {draft.ComfortStrength}% · {comfortResult.Text}",
                 $"Workspace zoom: {draft.WorkspaceZoom}% · Compact presentation: {(compactNow.IsChecked == true ? "on" : "off")} · Preview area: {previewMode.SelectedItem}",
+                "Settings dependencies: " + string.Join("; ", WorkspaceSettingsGuidance.Dependencies(draft, SystemParameters.HighContrast).Select(item => item.Display)),
                 changedSectionStatus.Text,
                 draftStatus.Text
             };

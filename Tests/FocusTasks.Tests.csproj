@@ -36,6 +36,7 @@
     <Compile Include="../FocusExitPrompts.cs" Link="FocusExitPrompts.cs" />
     <Compile Include="../InscryptionSliderBoard.cs" Link="InscryptionSliderBoard.cs" />
     <Compile Include="../FocusShortcutRules.cs" Link="FocusShortcutRules.cs" />
+    <Compile Include="../WorkspaceGuidance.cs" Link="WorkspaceGuidance.cs" />
     <Compile Include="../RunningApplications.cs" Link="RunningApplications.cs" />
     <Compile Include="../ToolbarScrollMath.cs" Link="ToolbarScrollMath.cs" />
   </ItemGroup>

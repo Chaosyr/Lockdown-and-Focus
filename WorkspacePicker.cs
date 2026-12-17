@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -41,9 +42,9 @@ internal static class WorkspacePicker
     {
         VirtualizingPanel.SetScrollUnit(results, ScrollUnit.Pixel);
         var search = new TextBox { Padding = new Thickness(8, 6, 8, 6),
-            ToolTip = "Type to filter. Escape clears; Down or Enter moves to results." };
+            ToolTip = "Type to filter. Escape clears, or moves to results when empty; Down or Enter moves to results. Ctrl+F returns here from results." };
         System.Windows.Automation.AutomationProperties.SetName(search, label);
-        System.Windows.Automation.AutomationProperties.SetHelpText(search, "Escape clears the filter. Down or Enter moves focus to results.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(search, "Escape clears the filter, or moves focus to results when empty. Down or Enter moves focus to results. Ctrl+F returns focus here from the result list.");
         if (string.IsNullOrWhiteSpace(System.Windows.Automation.AutomationProperties.GetName(results)))
             System.Windows.Automation.AutomationProperties.SetName(results, label + " results");
         panel.Children.Add(new Label { Content = label, Target = search, Padding = new Thickness(0, 6, 0, 4) });
@@ -65,6 +66,12 @@ internal static class WorkspacePicker
             if (args.Key == Key.Escape && search.Text.Length > 0)
             {
                 search.Clear();
+                args.Handled = true;
+                return;
+            }
+            if (args.Key == Key.Escape && search.Text.Length == 0 && results.Items.Count > 0)
+            {
+                FocusResults(results);
                 args.Handled = true;
                 return;
             }
@@ -92,6 +99,13 @@ internal static class WorkspacePicker
         };
         results.PreviewKeyDown += (_, args) =>
         {
+            if (args.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                search.Focus();
+                search.SelectAll();
+                args.Handled = true;
+                return;
+            }
             if (Keyboard.Modifiers != ModifierKeys.None) return;
             if (args.Key is Key.Home or Key.End && results.Items.Count > 0)
             {
@@ -165,10 +179,15 @@ internal static class WorkspacePicker
     }
 
     /// <summary>Creates an action with an explicit target and optional icon.</summary>
-    internal static void MenuAction(ItemsControl menu, string label, Action action, bool enabled = true, string? glyph = null)
+    internal static void MenuAction(ItemsControl menu, string label, Action action, bool enabled = true, string? glyph = null, string? disabledReason = null)
     {
         var item = new MenuItem { Header = label, IsEnabled = enabled };
         WorkspaceIcons.SetGlyph(item, glyph ?? WorkspaceIcons.ForLabel(label));
+        if (!enabled && !string.IsNullOrWhiteSpace(disabledReason))
+        {
+            item.ToolTip = disabledReason;
+            System.Windows.Automation.AutomationProperties.SetHelpText(item, disabledReason);
+        }
         item.Click += (_, _) => action();
         menu.Items.Add(item);
     }
@@ -199,7 +218,7 @@ internal static class WorkspacePicker
 
     /// <summary>Builds menus from the exact clicked or keyboard-focused list row. Empty space never acts on a stale selection.</summary>
     /// <remarks>Right-clicking within an existing multi-selection preserves it; another row replaces it. No action runs on opening.</remarks>
-    internal static void RowMenu(ListBox list, Action<ContextMenu> build)
+    internal static void RowMenu(ListBox list, Action<ContextMenu> build, Action? onEmpty = null)
     {
         var menu = new ContextMenu();
         menu.Items.Add(new MenuItem { Header = "Row actions", IsEnabled = false });
@@ -214,6 +233,7 @@ internal static class WorkspacePicker
             if (list.Items.Count == 0)
             {
                 args.Handled = true;
+                onEmpty?.Invoke();
                 return;
             }
             if (list.SelectedIndex < 0)
@@ -264,6 +284,49 @@ internal static class WorkspacePicker
         }
         try { Clipboard.SetText(value); feedback("Copied."); }
         catch (Exception exception) { feedback("Could not copy: " + exception.Message); }
+    }
+
+    /// <summary>Copies explicit local text and identifies the copied subject and size in feedback.</summary>
+    /// <param name="value">Exact text to copy without rewriting.</param>
+    /// <param name="feedback">Visible and live-region feedback callback.</param>
+    /// <param name="subject">Short lowercase name for the copied content.</param>
+    internal static void CopyText(string value, Action<string> feedback, string subject)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            feedback("Nothing to copy: " + subject + " is empty.");
+            return;
+        }
+        try
+        {
+            Clipboard.SetText(value);
+            feedback("Copied " + subject + " (" + value.Length.ToString("N0", CultureInfo.InvariantCulture) + " characters).");
+        }
+        catch (Exception exception) { feedback("Could not copy " + subject + ": " + exception.Message); }
+    }
+
+    /// <summary>Updates a button's enabled state and explains disabled actions without changing its click handler.</summary>
+    /// <param name="button">Existing action button.</param>
+    /// <param name="enabled">Current availability.</param>
+    /// <param name="enabledToolTip">Tooltip restored when the action is available.</param>
+    /// <param name="disabledReason">Visible and accessible explanation shown while unavailable.</param>
+    internal static void SetActionState(Button button, bool enabled, string? enabledToolTip = null, string? disabledReason = null)
+    {
+        button.IsEnabled = enabled;
+        if (enabled)
+        {
+            if (!string.IsNullOrWhiteSpace(enabledToolTip))
+            {
+                button.ToolTip = enabledToolTip;
+                System.Windows.Automation.AutomationProperties.SetHelpText(button, "Activate: " + enabledToolTip);
+            }
+            return;
+        }
+        if (!string.IsNullOrWhiteSpace(disabledReason))
+        {
+            button.ToolTip = disabledReason;
+            System.Windows.Automation.AutomationProperties.SetHelpText(button, disabledReason);
+        }
     }
 
     /// <summary>Creates an action and binds its single click handler.</summary>
