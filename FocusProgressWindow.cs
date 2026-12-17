@@ -49,10 +49,20 @@ internal sealed class FocusProgressWindow : Window
             Height = 170, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, UndoLimit = -1
         };
         ComboBox mode = new() { ItemsSource = new[] { "Merge new labels (keep existing ticks)", "Append all incoming steps", "Replace entire draft (unchecked)" }, SelectedIndex = 0 };
+        System.Windows.Automation.AutomationProperties.SetName(picker, "Checklist template");
+        System.Windows.Automation.AutomationProperties.SetHelpText(picker, "Choose a saved task checklist or a built-in template. The choice changes only the editable preview copy.");
+        picker.ToolTip = "Choose a saved task checklist or a built-in template. Existing draft steps stay unchanged until Apply.";
+        System.Windows.Automation.AutomationProperties.SetName(incoming, "Incoming checklist steps");
+        System.Windows.Automation.AutomationProperties.SetHelpText(incoming, "Edit one step per line. Press Ctrl+Enter to apply when at least one nonempty step is present. Existing draft steps stay unchanged until Apply.");
+        incoming.ToolTip = "Edit one step per line. Ctrl+Enter applies to the checklist draft; Cancel keeps the original draft.";
+        System.Windows.Automation.AutomationProperties.SetName(mode, "Checklist template application mode");
+        System.Windows.Automation.AutomationProperties.SetHelpText(mode, "Merge keeps existing ticks, Append adds the incoming steps and Replace discards all current draft steps after confirmation.");
+        mode.ToolTip = "Merge keeps existing draft ticks; Append adds incoming steps; Replace discards current draft steps after confirmation.";
         string templateBase = templates[0].Text;
         TextBlock summary = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 4) };
         ListBox duplicates = new() { MaxHeight = 115, HorizontalContentAlignment = HorizontalAlignment.Stretch };
         System.Windows.Automation.AutomationProperties.SetName(duplicates, "Incoming labels repeated within the template or already present in the draft");
+        System.Windows.Automation.AutomationProperties.SetHelpText(duplicates, "Lists incoming labels repeated in the template or already present in the draft. Repeated labels are never silently removed.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(summary, System.Windows.Automation.AutomationLiveSetting.Polite);
         body.Children.Add(new Label { Content = "Template", Target = picker });
         body.Children.Add(picker);
@@ -80,8 +90,11 @@ internal sealed class FocusProgressWindow : Window
                     repeated.Add(step.Text);
             duplicates.ItemsSource = repeated.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             FocusStep[] result = FocusCompanion.ApplyChecklistTemplate(draft, steps, selected);
-            summary.Text = $"{steps.Length:N0} incoming · {repeated.Count:N0} repeated label(s) · resulting draft: {result.Length:N0} steps, {result.Count(step => step.Completed):N0} checked.";
-            WorkspacePicker.SetActionState(apply, steps.Length > 0, "Apply the incoming steps to the checklist draft.", "Enter at least one nonempty step before applying.");
+            string warning = selected == ChecklistTemplateMode.Replace && draft.Length > 0
+                ? $" Replace mode will discard all {draft.Length:N0} current draft step(s) after confirmation."
+                : "";
+            summary.Text = $"{steps.Length:N0} incoming · {repeated.Count:N0} repeated label(s) · resulting draft: {result.Length:N0} steps, {result.Count(step => step.Completed):N0} checked." + warning;
+            WorkspacePicker.SetActionState(apply, steps.Length > 0, "Apply the incoming steps to the checklist draft (Ctrl+Enter).", "Enter at least one nonempty step before applying.");
             WorkspacePicker.SetActionState(restoreTemplate, !string.Equals(incoming.Text, templateBase, StringComparison.Ordinal),
                 "Restore the selected template text without changing the checklist draft.", "Incoming steps already match the selected template.");
         }
@@ -107,6 +120,14 @@ internal sealed class FocusProgressWindow : Window
         };
         incoming.TextChanged += (_, _) => Refresh();
         mode.SelectionChanged += (_, _) => Refresh();
+        incoming.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Control && apply.IsEnabled)
+            {
+                apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, apply));
+                args.Handled = true;
+            }
+        };
         dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading(dialog.Title, "List",
             "Preview and edit a copy. Existing duplicate steps are never silently removed. Save the parent checkpoint to retain changes."), body, actions);
         dialog.Loaded += (_, _) => picker.Focus();
@@ -176,7 +197,12 @@ internal sealed class FocusProgressWindow : Window
         var resetGoal = WorkspacePicker.Action(countActions, "Restore saved goal", "Undo", () => { unit.Text = current.Unit; target.Text = current.Target.ToString(); completed.Text = current.Completed.ToString(); minimum.Text = current.MinimumTarget?.ToString() ?? ""; });
         var bar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 8, Margin = new Thickness(0, 4, 0, 4) };
         WorkspaceDashboard.Accent(bar);
+        System.Windows.Automation.AutomationProperties.SetName(bar, "Draft recorded progress");
+        System.Windows.Automation.AutomationProperties.SetHelpText(bar, "Self-reported draft progress toward the optional target. It does not measure activity and never blocks breaks, leaving or recovery.");
         var barLabel = new TextBlock { Margin = new Thickness(0, 0, 0, 8), TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetName(barLabel, "Draft progress summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(barLabel, "Read-only summary of the current draft target, completed count and optional minimum viable progress.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(barLabel, System.Windows.Automation.AutomationLiveSetting.Polite);
         var workloadPanel = new StackPanel { Margin = new Thickness(0, 4, 0, 12) };
         workloadPanel.Children.Add(new TextBlock { Text = "Adjust workload (optional)", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
         workloadPanel.Children.Add(new TextBlock { Text = "Lower the full target if it no longer fits. Recorded work stays unchanged. This is a correction, not achievement, and leaving is never blocked.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 4) });
@@ -341,12 +367,18 @@ internal sealed class FocusProgressWindow : Window
         Button? resetTicks = null;
         void UpdateOrdering()
         {
-            for (int index = 0; index < steps.Children.Count; index++)
+            int count = steps.Children.Count;
+            for (int index = 0; index < count; index++)
             {
                 if (steps.Children[index] is not DockPanel row || !orderingButtons.TryGetValue(row, out var buttons))
                     continue;
-                buttons.Up.IsEnabled = FocusCompanion.TryStepDestination(index, -1, steps.Children.Count, out _);
-                buttons.Down.IsEnabled = FocusCompanion.TryStepDestination(index, 1, steps.Children.Count, out _);
+                string label = row.Children.OfType<CheckBox>().SingleOrDefault()?.Content is TextBlock text ? text.Text : "step";
+                WorkspacePicker.SetActionState(buttons.Up, index > 0,
+                    $"Move '{label}' up in the draft (position {index + 1} of {count}).",
+                    index == 0 ? "Already the first draft step." : "");
+                WorkspacePicker.SetActionState(buttons.Down, index < count - 1,
+                    $"Move '{label}' down in the draft (position {index + 1} of {count}).",
+                    index == count - 1 ? "Already the last draft step." : "");
             }
         }
         void AddStep(FocusStep step)
@@ -363,6 +395,9 @@ internal sealed class FocusProgressWindow : Window
             System.Windows.Automation.AutomationProperties.SetName(up, "Move up: " + step.Text);
             System.Windows.Automation.AutomationProperties.SetName(down, "Move down: " + step.Text);
             System.Windows.Automation.AutomationProperties.SetName(remove, "Remove: " + step.Text);
+            System.Windows.Automation.AutomationProperties.SetName(check, "Check draft step: " + step.Text);
+            System.Windows.Automation.AutomationProperties.SetHelpText(check, "Self-reported completion tick for this draft step. Ticks never gate leaving, breaks or recovery.");
+            System.Windows.Automation.AutomationProperties.SetHelpText(remove, "Remove this step from the checklist draft. Other steps keep their order and ticks.");
             void Move(int direction)
             {
                 int index = steps.Children.IndexOf(row);
@@ -372,6 +407,7 @@ internal sealed class FocusProgressWindow : Window
                 steps.Children.RemoveAt(index);
                 steps.Children.Insert(destination, row);
                 UpdateOrdering();
+                UpdateDraftSummary($"Moved '{step.Text}' {(direction < 0 ? "up" : "down")} to position {destination + 1} of {steps.Children.Count}.");
                 Button moved = direction < 0 ? up : down;
                 if (moved.IsEnabled)
                     moved.Focus();
@@ -399,13 +435,14 @@ internal sealed class FocusProgressWindow : Window
         }
         FocusStep[] ReadSteps() => steps.Children.OfType<DockPanel>().Select(row => row.Children.OfType<CheckBox>().Single())
             .Select(check => new FocusStep(((TextBlock)check.Content).Text, check.IsChecked == true)).ToArray();
-        void UpdateDraftSummary()
+        void UpdateDraftSummary(string? action = null)
         {
             FocusStep[] draft = ReadSteps();
             int checkedCount = draft.Count(step => step.Completed);
-            draftSummary.Text = draft.Length == 0
+            draftSummary.Text = (draft.Length == 0
                 ? "Draft checklist is empty. Add steps or apply a template preview."
-                : $"{draft.Length:N0} step(s) in draft · {checkedCount:N0} checked · {draft.Length - checkedCount:N0} unchecked. Save checkpoint to retain changes.";
+                : $"{draft.Length:N0} step(s) in draft · {checkedCount:N0} checked · {draft.Length - checkedCount:N0} unchecked. Save checkpoint to retain changes.") +
+                (string.IsNullOrEmpty(action) ? "" : " " + action);
             if (removeChecked is not null) removeChecked.IsEnabled = checkedCount > 0;
             if (resetTicks is not null)
                 WorkspacePicker.SetActionState(resetTicks, checkedCount > 0, "Clear every completion mark in this draft while keeping all step rows.",
@@ -565,11 +602,19 @@ internal sealed class FocusProgressWindow : Window
         int[] breakIntervals = { 5, 10, 15 };
         var work = new ComboBox { ItemsSource = workIntervals.Select(value => value == 0 ? "Off" : value + " minutes").ToArray(), SelectedIndex = Array.IndexOf(workIntervals, companion.WorkMinutes) };
         var length = new ComboBox { ItemsSource = breakIntervals.Select(value => value + " minutes").ToArray(), SelectedIndex = Array.IndexOf(breakIntervals, companion.BreakMinutes) };
+        System.Windows.Automation.AutomationProperties.SetName(work, "Break suggestion interval");
+        System.Windows.Automation.AutomationProperties.SetHelpText(work, "Choose when a gentle break suggestion appears. Off disables suggestions; breaks remain voluntary and never gate leaving or recovery.");
+        work.ToolTip = "Suggestions only. Breaks never gate leaving, recovery or breaks requested manually.";
+        System.Windows.Automation.AutomationProperties.SetName(length, "Suggested break duration");
+        System.Windows.Automation.AutomationProperties.SetHelpText(length, "Choose the duration shown with a break suggestion. Changing it does not start a break.");
+        length.ToolTip = "Duration shown when a break suggestion appears; suggestions are voluntary.";
         options.Children.Add(new Label { Content = "Suggest a break after", Target = work });
         options.Children.Add(work);
         options.Children.Add(new Label { Content = "Suggested break duration", Target = length });
         options.Children.Add(length);
         var breakSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(breakSummary, "Break suggestion draft summary");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(breakSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
         Button? restoreBreakButton = null;
         void UpdateBreakDraft()
         {
@@ -591,19 +636,30 @@ internal sealed class FocusProgressWindow : Window
         options.Children.Add(restoreBreak);
         options.Children.Add(WorkspaceDialog.Heading("Local history & reusable defaults", "History"));
         var history = new CheckBox { Content = new TextBlock { Text = "Record this session locally (autosave)", TextWrapping = TextWrapping.Wrap }, IsChecked = companion.RecordHistory, Margin = new Thickness(0, 16, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(history, "Record this session locally");
+        System.Windows.Automation.AutomationProperties.SetHelpText(history, "Save checkpoint applies this choice immediately. Local history stores timing and self-reported progress, not notes, URLs or keyboard activity. Task checkpoints remain separate.");
+        history.ToolTip = "Save checkpoint applies this choice. Records update every 30 seconds and on progress changes; task checkpoints remain separate.";
         options.Children.Add(history);
         options.Children.Add(new TextBlock { Text = "Save checkpoint applies this choice immediately. Records are updated every 30 seconds and when progress changes. Disabling recording removes the current checkpoint. No display names, notes, URLs or keyboard activity are stored in session history. Task checkpoints are stored separately. Use History in the footer to review your records.", TextWrapping = TextWrapping.Wrap });
         var presetStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(presetStatus, "Saved defaults status");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(presetStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         var defaultsPreview = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(defaultsPreview, System.Windows.Automation.AutomationLiveSetting.Polite);
+        Button? savePresetButton = null;
         void UpdateDefaultsPreview()
         {
             string unitNow = string.IsNullOrWhiteSpace(unit.Text) ? "(no unit)" : unit.Text.Trim();
-            string targetNow = int.TryParse(target.Text, out int goalNow) && goalNow >= 0 ? goalNow == 0 ? "none" : goalNow.ToString("N0") + " " + unitNow : "invalid";
+            bool validGoal = int.TryParse(target.Text, out int goalNow) && goalNow is >= 0 and <= int.MaxValue;
+            string targetNow = validGoal ? goalNow == 0 ? "none" : goalNow.ToString("N0") + " " + unitNow : "invalid";
             string reminderNow = reminders.SelectedIndex > 0 && reminders.SelectedIndex < intervals.Length ? intervals[reminders.SelectedIndex] + " min" : "off";
             string workNow = work.SelectedIndex > 0 && work.SelectedIndex < workIntervals.Length ? workIntervals[work.SelectedIndex] + " min" : "off";
             string breakNow = length.SelectedIndex >= 0 && length.SelectedIndex < breakIntervals.Length ? breakIntervals[length.SelectedIndex] + " min" : "5 min";
             defaultsPreview.Text = $"Defaults to save: {unitNow} · target {targetNow} · check-in {reminderNow} · break after {workNow} for {breakNow}. Progress counts and history consent are not stored in task defaults.";
+            if (savePresetButton is not null)
+                WorkspacePicker.SetActionState(savePresetButton, validGoal,
+                    "Save the draft unit, target, check-in and break defaults for this task. Progress counts and history consent are not stored.",
+                    "Enter a valid target in Progress before saving defaults.");
         }
         unit.TextChanged += (_, _) => UpdateDefaultsPreview();
         target.TextChanged += (_, _) => UpdateDefaultsPreview();
@@ -616,6 +672,8 @@ internal sealed class FocusProgressWindow : Window
         options.Children.Add(defaultsPreview);
         var savePreset = new Button { Content = "Save goal and reminder defaults for this task", Margin = new Thickness(0, 12, 0, 4) };
         WorkspaceIcons.SetGlyph(savePreset, "Save");
+        savePresetButton = savePreset;
+        UpdateDefaultsPreview();
         savePreset.Click += (_, _) =>
         {
             if (!int.TryParse(target.Text, out int goal) || goal < 0)
@@ -802,6 +860,27 @@ internal sealed class FocusProgressWindow : Window
         footer.Children.Add(actions);
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         root.Children.Add(tabs);
+        System.Windows.Automation.AutomationProperties.SetHelpText(tabs, "Use Ctrl+1 through Ctrl+6 to switch sections. Tab headers also support arrow-key navigation.");
+        tabs.PreviewKeyDown += (_, args) =>
+        {
+            if (Keyboard.Modifiers != ModifierKeys.Control)
+                return;
+            int index = args.Key switch
+            {
+                Key.D1 or Key.NumPad1 => 0,
+                Key.D2 or Key.NumPad2 => 1,
+                Key.D3 or Key.NumPad3 => 2,
+                Key.D4 or Key.NumPad4 => 3,
+                Key.D5 or Key.NumPad5 => 4,
+                Key.D6 or Key.NumPad6 => 5,
+                _ => -1
+            };
+            if (index < 0 || index >= tabs.Items.Count)
+                return;
+            tabs.SelectedIndex = index;
+            tabs.Focus();
+            args.Handled = true;
+        };
         WorkspacePicker.EnableActionArrows(root);
         Content = root;
         tabs.SelectedIndex = (int)page;

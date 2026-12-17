@@ -763,6 +763,8 @@ public partial class MainWindow
         Add("Focus block queue…", ShowFocusBlocks);
         Add("Pace calculator…", ShowFocusPace);
         Add("Reset & checkpoint…", ShowFocusCheckpoint);
+        Add("Flashcard decks…", ShowFlashcardDecks);
+        Add("Study review mode…", ShowStudyReviewMode);
         Group("Sound & reminders", "Volume");
         Add("Break and check-in settings…", () => OpenFocusTools(FocusToolsPage.BreaksAndHistory));
         Add("Audio console…", () => AudioConsole_Click(this, new RoutedEventArgs()));

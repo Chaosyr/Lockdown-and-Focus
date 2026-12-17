@@ -872,7 +872,7 @@ foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
 }
 int[] curatedPoolFamilies = Enumerable.Range(18, 17).Append(47).Append(94).ToArray();
-int[] curatedPoolCounts = { 84, 84, 84, 84, 82, 81, 83, 83, 83, 84, 80, 84, 84, 84, 82, 84, 82, 82, 84 };
+int[] curatedPoolCounts = { 86, 86, 86, 86, 84, 83, 85, 84, 85, 86, 82, 86, 86, 86, 84, 86, 84, 84, 86 };
 for (int index = 0; index < curatedPoolFamilies.Length; index++)
 {
     int family = curatedPoolFamilies[index];
@@ -882,7 +882,7 @@ for (int index = 0; index < curatedPoolFamilies.Length; index++)
     Check(observed == curatedPoolCounts[index], "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
 }
 var suffixRandom = new Random(3571);
-Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 82, "equalized suffix curated pool");
+Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 84, "equalized suffix curated pool");
 foreach (int family in Enumerable.Range(57, 33))
 {
     var diversity = new Random(9901 + family);
@@ -891,7 +891,7 @@ foreach (int family in Enumerable.Range(57, 33))
 foreach (int family in new[] { 63, 68, 73, 78, 83, 88 })
 {
     var poolRandom = new Random(7171 + family);
-    int expectedPool = family switch { 63 => 84, 68 => 84, 73 => 81, 78 => 82, 83 => 80, 88 => 80, _ => 74 };
+    int expectedPool = family switch { 63 => 86, 68 => 86, 73 => 83, 78 => 84, 83 => 82, 88 => 82, _ => 74 };
     Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() == expectedPool,
         "equalized vocabulary bank: " + FocusExitPuzzleSpec.Families[family]);
 }
@@ -921,6 +921,15 @@ foreach (int family in Enumerable.Range(457, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
         "wrap-up-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
 }
+foreach (int family in Enumerable.Range(466, 9))
+{
+    var studyCardsTaxRandom = new Random(73101 + family);
+    var samples = Enumerable.Range(0, 2048).Select(_ => FocusExitPuzzleSpec.Generate(studyCardsTaxRandom, family)).ToArray();
+    Check(samples.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
+        (!puzzle.IsChoice || puzzle.Choices.Count(puzzle.Matches) == 1)) &&
+        samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
+        "study-cards-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
+}
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(96).GroupBy(group => group).Count() == 6 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(96).GroupBy(group => group).All(group => group.Count() == 16), "balanced six-family batch after equalization");
 foreach (int family in Enumerable.Range(90, 6))
@@ -930,7 +939,7 @@ foreach (int family in Enumerable.Range(90, 6))
         "new balanced batch diversity: " + FocusExitPuzzleSpec.Families[family]);
 }
 var expandedWordsRandom = new Random(11263);
-Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 190,
+Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 192,
     "expanded word-definition pool");
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).Count() == 8 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).All(group => group.Count() == 16), "eight categories exactly equal after card and minigame migration");
@@ -1061,8 +1070,8 @@ bool InvalidWorkshopCell()
     catch (ArgumentOutOfRangeException) { return true; }
 }
 Check(InvalidWorkshopCard() && InvalidWorkshopCell(), "workshop rejects unsupported cards and coordinates");
-Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 50) &&
-    FocusExitPuzzleSpec.SelectableFamilyCount == 450 && FocusExitPuzzleSpec.Families.Count == 466 &&
+Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 51) &&
+    FocusExitPuzzleSpec.SelectableFamilyCount == 459 && FocusExitPuzzleSpec.Families.Count == 475 &&
     FocusExitPuzzleSpec.Groups.Single(group => group.Key == "Minigames").Count(id => id == 128) == 1 &&
     Enumerable.Range(128, 16).Append(152).All(id => FocusExitPuzzleSpec.FamilyIdentity(id) == 128 && FocusExitPuzzleSpec.FamilyGroups[id] == "Minigames") &&
     Enumerable.Range(0, FocusExitPuzzleSpec.Families.Count).Count(FocusExitPuzzleSpec.IsSliderVariant) == 17,
@@ -1139,12 +1148,12 @@ foreach (int family in Enumerable.Range(430, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 28,
         "settings-guidance-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
 }
-Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 107 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 90,
+Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 109 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 92,
     "equalized shared five-letter and visual symbol pools");
 Check(FocusExitPuzzleSpec.ClassificationInventoryValid &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Length == 62 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 5192 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 86) == 58 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 5308 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 88) == 58 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 50) == 2 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 52) == 2,
     "classification expanded without fabricating members of complete finite domains");
@@ -1163,15 +1172,15 @@ foreach (int family in Enumerable.Range(178, 9))
 }
 var grammarPoolRandom = new Random(6423);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(grammarPoolRandom, 183))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 86,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 88,
     "part-of-speech bank reaches the doubled curated target");
 var instrumentPoolRandom = new Random(6424);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(instrumentPoolRandom, 158))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 96,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 98,
     "instrument terminology expanded with contextual definition recall");
 var contextPoolRandom = new Random(6425);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(contextPoolRandom, 149))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 96,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 98,
     "contextual definition recall reaches every expanded entry");
 foreach (int family in Enumerable.Range(187, 9))
 {
@@ -1183,7 +1192,7 @@ foreach (int family in Enumerable.Range(187, 9))
 }
 var adjectivePoolRandom = new Random(5513);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(adjectivePoolRandom, 192))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 81,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 83,
     "adjective degree pool reaches the doubled target");
 foreach (int family in Enumerable.Range(196, 162))
 {
@@ -1196,11 +1205,11 @@ foreach (int family in Enumerable.Range(196, 162))
 }
 Random prefixPoolRandom = new(5515);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(prefixPoolRandom, 273))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 86,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 88,
     "negative-prefix bank reaches the doubled target");
 Random tensePoolRandom = new(5514);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(tensePoolRandom, 201))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 82,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 84,
     "tense bank covers every example");
 var sliderSelectionRandom = new Random(8191);
 var sliderSelection = Enumerable.Range(0, 180 * FocusExitPuzzleSpec.SelectableFamilyCount).Select(_ => FocusExitPuzzleSpec.Generate(sliderSelectionRandom)).ToArray();
@@ -1217,7 +1226,7 @@ Check(textPuzzle.Matches("  COMPUTER   Keyboard ") && textPuzzle.Matches("a keyb
 var integerPuzzle = new FocusExitPuzzleSpec("Math", 12, "Hint", "Explanation");
 Check(integerPuzzle.Matches("  +012 ") && !integerPuzzle.Matches("13") && !integerPuzzle.IsValidSubmission("twelve"), "original numeric parsing and wrong-answer rejection");
 var exitPrompts = new FocusExitPrompts();
-Check(FocusExitPrompts.Count == 128, "reflective exit template count");
+Check(FocusExitPrompts.Count == 130, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
 var firstCycle = Enumerable.Range(0, FocusExitPrompts.Count).Select(_ => cyclePrompts.Next("Raven", "Reading", "exit")).ToArray();
 Check(firstCycle.All(statement => statement.Contains("\"Reading\"") && !statement.Contains("\"\"Reading\"\"")),
@@ -1234,7 +1243,7 @@ foreach (bool final in new[] { false, true })
     var certaintyRandom = new Random(8716);
     string[] invitations = Enumerable.Range(0, 1024).Select(_ => FocusExitPrompts.Certainty(
         FocusProgress.Empty, FocusCompanion.Empty, onBreak, final, certaintyRandom)).ToArray();
-    Check(invitations.Distinct().Count() == (onBreak ? 38 : 40) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
+    Check(invitations.Distinct().Count() == (onBreak ? 40 : 42) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
         "certainty reflection varies by stage and break state");
 }
 string lastPrompt = "";
@@ -2092,17 +2101,17 @@ Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocea
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-Check(WorkspacePreferences.AuthoredPaletteCount == 2200 && themeFamilies.Length == 1349 &&
-    WorkspacePreferences.Palettes.Count == 10792 &&
+Check(WorkspacePreferences.AuthoredPaletteCount == 2216 && themeFamilies.Length == 1351 &&
+    WorkspacePreferences.Palettes.Count == 10808 &&
     WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
     themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");
 Check(WorkspacePreferences.ThemeFamilyName("Citrus enamel midnight", "Citrus enamel") == "Citrus enamel" &&
     WorkspacePreferences.ThemeFamilyName("Forest · early dusk", "Nature") == "Forest" &&
     WorkspacePreferences.ThemeFamilyName("Teal dusk", "Nature") == "Teal dusk", "explicit historical aliases and independent names");
-Check(WorkspacePreferences.ReviewedThemeCompanionCount == 2992 &&
+Check(WorkspacePreferences.ReviewedThemeCompanionCount == 3076 &&
     WorkspacePreferences.LegacyThemeCompanionCount == 8592 - WorkspacePreferences.ReviewedThemeCompanionCount &&
-    WorkspacePreferences.LegacyThemeCompanionCount == 5600,
+    WorkspacePreferences.LegacyThemeCompanionCount == 5516,
     "historical design debt accounted separately from new themes");
 Check(themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").Count() == 2 &&
     themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").All(group => group.Count() == 8 &&
@@ -2308,6 +2317,17 @@ Check(wrapUpRemediations.Length == 12 && wrapUpRemediations.All(name => themeFam
         themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
     "wrap-up pass reviews twelve complete historical theme families");
+Check(new[] { "Sage walnut seminar", "Bluebell clay handbook" }.All(name => themeFamilies.Single(group => group.Key == name).Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "study-cards pass adds two complete eight-phase theme families");
+string[] studyCardsRemediations = { "Orchid mineral dawn", "Fjord slate dusk", "Bramble leaf dusk", "Lemon custard manuscript",
+    "Abyssal viridian", "Ultramarine eclipse", "Glazed terracotta dawn", "Amethyst frost dawn", "Deep tidal dusk",
+    "Arctic lilac paper", "Graphite aurora", "Deep jade observatory" };
+Check(studyCardsRemediations.Length == 12 && studyCardsRemediations.All(name => themeFamilies.Single(group => group.Key == name).Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "study-cards pass reviews twelve complete historical theme families");
 var forestFamily = themeFamilies.Single(group => group.Key == "Forest").ToArray();
 Check(forestFamily.Length == 8 && forestFamily.All(palette => palette.Colors.Typography == forestPalette.Typography && palette.Category == "Nature" &&
     palette.Colors.IsValid && !WorkspacePreferences.IsLegacyThemeCompanion(palette.Name)) &&
@@ -2610,3 +2630,204 @@ Check(handoffSummary.Contains("Task handoff · Study", StringComparison.Ordinal)
     handoffSummary.Contains("3 parked item(s)", StringComparison.Ordinal) &&
     handoffSummary.Contains("Nothing starts automatically", StringComparison.Ordinal) &&
     !handoffSummary.Contains("elapsed", StringComparison.OrdinalIgnoreCase), "handoff summary names explicit choices without activity claims");
+
+// Optional flashcard decks preserve explicit sources, schedule only from user ratings and never extract notes.
+var cardToday = new DateOnly(2026, 12, 17);
+var manualCard = StudyCards.Create(Guid.NewGuid(), " Study ", " What is 2+2? ", " 4 ", "math; recall, Math ,,", "", "", "", cardToday, out string manualCardError)
+    ?? throw new InvalidOperationException("manual card should be valid");
+Check(manualCard.IsValid && manualCard.Deck == "Study" && manualCard.Front == "What is 2+2?" && manualCard.Back == "4" &&
+    manualCard.Tags.SequenceEqual(new[] { "math", "recall" }) && !manualCard.HasSource && manualCard.Stage == 0 &&
+    manualCard.NextReview == cardToday && manualCard.LastDifficulty.Length == 0 && manualCardError.Length == 0 &&
+    manualCard.ListLabel.Contains("next 2026-12-17", StringComparison.Ordinal),
+    "manual flashcard validation trims content, normalizes tags and starts due today");
+Check(StudyCards.Create(Guid.Empty, "Deck", "Front", "Back", "", "", "", "", cardToday, out string emptyIdError) is null &&
+    emptyIdError.Contains("identity", StringComparison.Ordinal) &&
+    StudyCards.Create(Guid.NewGuid(), " ", "Front", "Back", "", "", "", "", cardToday, out string blankDeckError) is null &&
+    blankDeckError.Contains("deck", StringComparison.Ordinal) &&
+    StudyCards.Create(Guid.NewGuid(), "Deck", " ", "Back", "", "", "", "", cardToday, out _) is null &&
+    StudyCards.Create(Guid.NewGuid(), "Deck", "Front", "\n", "", "", "", "", cardToday, out _) is null,
+    "flashcard creation rejects missing identity, deck, question and answer");
+var capturePageId = Guid.Empty;
+const string captureExcerpt = "  Term: entropy.\nSecond line stays exact. ";
+var capturedCard = StudyCards.Capture(Guid.NewGuid(), "Exam", "Define entropy", "Measure of disorder", "terms",
+    capturePageId, "Lecture <1> & notes", captureExcerpt, cardToday, out string captureError)
+    ?? throw new InvalidOperationException("captured card should be valid");
+Check(capturedCard.IsValid && capturedCard.HasSource && capturedCard.SourcePageKey == StudyCards.SourceKey(capturePageId) &&
+    capturedCard.SourceTitle == "Lecture <1> & notes" && capturedCard.SourceExcerpt == captureExcerpt &&
+    capturedCard.SourceExcerpt == "  Term: entropy.\nSecond line stays exact. " && captureError.Length == 0 &&
+    StudyCards.Capture(Guid.NewGuid(), "Exam", "Front", "Back", "", capturePageId, "Notes", " \n ", cardToday, out string noSelectionError) is null &&
+    noSelectionError.Contains("Select text", StringComparison.Ordinal) &&
+    StudyCards.Create(Guid.NewGuid(), "Deck", "Front", "Back", "", "not-a-guid", "Title", "Excerpt", cardToday, out _) is null &&
+    StudyCards.Create(Guid.NewGuid(), "Deck", "Front", "Back", "", "00000000-0000-0000-0000-000000000000", "Title", "", cardToday, out _) is null,
+    "selection capture preserves exact notebook excerpt and validates source references");
+Check(StudyCards.Capture(Guid.NewGuid(), "Exam", "Front", "Back", "", capturePageId, "", captureExcerpt, cardToday, out string missingTitleError) is null &&
+    !StudyCards.ValidDifficultyName("") && !StudyCards.ValidDifficultyName("Numeric") &&
+    !(capturedCard with { Tags = new[] { "term", "TERM" } }).IsValid &&
+    !(capturedCard with { SourceExcerpt = "" }).IsValid && missingTitleError.Contains("title", StringComparison.Ordinal),
+    "source validation rejects missing title and inconsistent or duplicate tags");
+var goodRatedCaptured = StudyCards.Rate(capturedCard, RecallDifficulty.Good, cardToday, out string goodRatingError)
+    ?? throw new InvalidOperationException("good rating should be valid");
+Check(goodRatedCaptured.Stage == 1 && goodRatedCaptured.NextReview == cardToday.AddDays(3) &&
+    goodRatedCaptured.LastReviewedOn == cardToday && goodRatedCaptured.LastDifficulty == "Good" &&
+    goodRatedCaptured.SourceExcerpt == captureExcerpt && goodRatingError.Length == 0 &&
+    goodRatedCaptured.ScheduleLabel.Contains("Last rating Good on 2026-12-17", StringComparison.Ordinal) &&
+    goodRatedCaptured.ScheduleLabel.Contains("next review 2026-12-20", StringComparison.Ordinal),
+    "Good rating raises stage and schedules the matching local review date");
+var editedCaptured = StudyCards.Edit(goodRatedCaptured, "Exam", "Updated front", "Updated back", "new, Terms", out string editError)
+    ?? throw new InvalidOperationException("edit should be valid");
+Check(editedCaptured.IsValid && editedCaptured.Front == "Updated front" && editedCaptured.Back == "Updated back" &&
+    editedCaptured.Tags.SequenceEqual(new[] { "new", "Terms" }) && editedCaptured.SourcePageKey == capturedCard.SourcePageKey &&
+    editedCaptured.SourceTitle == capturedCard.SourceTitle && editedCaptured.SourceExcerpt == captureExcerpt &&
+    editedCaptured.Stage == goodRatedCaptured.Stage && editedCaptured.NextReview == goodRatedCaptured.NextReview &&
+    editedCaptured.LastDifficulty == "Good" && editError.Length == 0 &&
+    StudyCards.Edit(goodRatedCaptured, "", "Front", "Back", "", out _) is null,
+    "editing card text and tags preserves source reference and review schedule");
+var againRated = StudyCards.Rate(goodRatedCaptured, RecallDifficulty.Again, cardToday, out _)
+    ?? throw new InvalidOperationException("Again rating should be valid");
+var hardRated = StudyCards.Rate(goodRatedCaptured, RecallDifficulty.Hard, cardToday, out _)
+    ?? throw new InvalidOperationException("Hard rating should be valid");
+var easyRated = StudyCards.Rate(goodRatedCaptured, RecallDifficulty.Easy, cardToday, out _)
+    ?? throw new InvalidOperationException("Easy rating should be valid");
+Check(againRated.Stage == 0 && againRated.NextReview == cardToday.AddDays(1) && againRated.LastDifficulty == "Again" &&
+    hardRated.Stage == 0 && hardRated.NextReview == cardToday.AddDays(1) && hardRated.LastDifficulty == "Hard" &&
+    easyRated.Stage == 3 && easyRated.NextReview == cardToday.AddDays(14) && easyRated.LastDifficulty == "Easy",
+    "Again resets, Hard floors at stage zero and Easy raises two stages");
+var topStageCard = capturedCard with { Stage = 5, NextReview = cardToday, LastReviewedOn = cardToday, LastDifficulty = "Easy" };
+var cappedGood = StudyCards.Rate(topStageCard, RecallDifficulty.Good, cardToday, out _) ?? throw new InvalidOperationException();
+var cappedEasy = StudyCards.Rate(topStageCard, RecallDifficulty.Easy, cardToday, out _) ?? throw new InvalidOperationException();
+var loweredHard = StudyCards.Rate(topStageCard, RecallDifficulty.Hard, cardToday, out _) ?? throw new InvalidOperationException();
+Check(cappedGood.Stage == 5 && cappedGood.NextReview == cardToday.AddDays(60) &&
+    cappedEasy.Stage == 5 && cappedEasy.NextReview == cardToday.AddDays(60) &&
+    loweredHard.Stage == 4 && loweredHard.NextReview == cardToday.AddDays(30) &&
+    StudyCards.Rate(capturedCard, (RecallDifficulty)99, cardToday, out string badRatingError) is null &&
+    badRatingError.Contains("Again", StringComparison.Ordinal),
+    "review stages cap safely and reject undefined difficulty values");
+var postponedOne = StudyCards.Postpone(goodRatedCaptured, 1, cardToday, out string postponeError) ?? throw new InvalidOperationException();
+var postponedThree = StudyCards.Postpone(goodRatedCaptured, 3, cardToday, out _) ?? throw new InvalidOperationException();
+var postponedSeven = StudyCards.Postpone(goodRatedCaptured, 7, cardToday, out _) ?? throw new InvalidOperationException();
+Check(postponedOne.NextReview == cardToday.AddDays(1) && postponedThree.NextReview == cardToday.AddDays(3) &&
+    postponedSeven.NextReview == cardToday.AddDays(7) && postponedThree.Stage == goodRatedCaptured.Stage &&
+    postponedThree.LastDifficulty == "Good" && postponeError.Length == 0 &&
+    StudyCards.Postpone(goodRatedCaptured, 2, cardToday, out string badPostponeError) is null &&
+    badPostponeError.Contains("1, 3 or 7", StringComparison.Ordinal),
+    "postpone moves the review from today by 1, 3 or 7 days without changing stage");
+var resetCaptured = StudyCards.ResetSchedule(goodRatedCaptured, cardToday, out string resetError) ?? throw new InvalidOperationException();
+Check(resetCaptured.Stage == 0 && resetCaptured.NextReview == cardToday && resetCaptured.LastReviewedOn is null &&
+    resetCaptured.LastDifficulty.Length == 0 && resetCaptured.SourceExcerpt == captureExcerpt &&
+    resetCaptured.Tags.SequenceEqual(goodRatedCaptured.Tags) && resetError.Length == 0,
+    "schedule reset clears rating history and preserves card text, tags and source");
+var filterBiology = StudyCards.Create(Guid.NewGuid(), "Biology", "Cell organelle", "Mitochondria", "exam, cells; Exam", "", "", "", cardToday, out _)
+    ?? throw new InvalidOperationException();
+var filterHistory = StudyCards.Create(Guid.NewGuid(), "History", "Treaty year", "1919", "exam", "", "", "", cardToday, out _)
+    ?? throw new InvalidOperationException();
+var mixedDeck = new[] { filterHistory, capturedCard, filterBiology };
+Check(StudyCards.Decks(mixedDeck).SequenceEqual(new[] { "Biology", "Exam", "History" }) &&
+    StudyCards.Tags(mixedDeck).SequenceEqual(new[] { "cells", "exam", "terms" }) &&
+    StudyCards.Filter(mixedDeck, "biology", "", "").Length == 1 &&
+    StudyCards.Filter(mixedDeck, "", "EXAM", "").Length == 2 &&
+    StudyCards.Filter(mixedDeck, "", "", "lecture entropy").Length == 1 &&
+    StudyCards.Filter(mixedDeck, "", "", "lecture second").Length == 1 &&
+    StudyCards.Filter(mixedDeck, "", "", "missing").Length == 0 &&
+    StudyCards.Filter(mixedDeck, "Unknown", "", "").Length == 0 &&
+    StudyCards.Filter(mixedDeck, "", "unknown", "").Length == 0,
+    "deck, tag and literal search filters preserve order and reject unknown filters");
+var dueCard = capturedCard with { NextReview = cardToday.AddDays(-1) };
+var futureCard = manualCard with { Id = Guid.NewGuid(), NextReview = cardToday.AddDays(4) };
+var mixedSchedule = new[] { futureCard, dueCard, manualCard };
+var dueQueue = StudyCards.DueQueue(mixedSchedule, cardToday);
+Check(StudyCards.IsDue(dueCard, cardToday) && StudyCards.IsDue(manualCard, cardToday) && !StudyCards.IsDue(futureCard, cardToday) &&
+    dueQueue.Length == 2 && dueQueue[0].Id == dueCard.Id && dueQueue[1].Id == manualCard.Id &&
+    StudyCards.Summary(mixedSchedule, cardToday).Contains("3 card(s)", StringComparison.Ordinal) &&
+    StudyCards.Summary(mixedSchedule, cardToday).Contains("2 due on or before 2026-12-17", StringComparison.Ordinal) &&
+    StudyCards.Summary(mixedSchedule, cardToday).Contains("earliest due 2026-12-16", StringComparison.Ordinal) &&
+    StudyCards.Summary(new[] { futureCard }, cardToday).Contains("next review 2026-12-21", StringComparison.Ordinal) &&
+    StudyCards.Summary(Array.Empty<Flashcard>(), cardToday) == "No cards saved.",
+    "due queue orders dates and summary shows due count and next review date");
+
+Flashcard[] exportCards = { editedCaptured, filterBiology };
+Check(FlashcardExport.TrySerialize(exportCards, out string exportedJson, out string serialError) &&
+    serialError.Length == 0 && exportedJson.Contains("Updated front", StringComparison.Ordinal) &&
+    exportedJson.Contains("Term: entropy.", StringComparison.Ordinal),
+    "flashcard export writes versioned local JSON with source text");
+var parsedCards = FlashcardExport.Parse(exportedJson, out string parseError) ?? throw new InvalidOperationException("export should parse");
+Check(parsedCards.Length == 2 && parsedCards[0].SourcePageKey == editedCaptured.SourcePageKey &&
+    parsedCards[0].SourceTitle == editedCaptured.SourceTitle && parsedCards[0].SourceExcerpt == captureExcerpt &&
+    parsedCards[0].Stage == editedCaptured.Stage && parsedCards[0].NextReview == editedCaptured.NextReview &&
+    parsedCards[0].LastDifficulty == "Good" && parsedCards[0].Tags.SequenceEqual(editedCaptured.Tags) &&
+    StudyCards.SameCard(parsedCards[0], editedCaptured) && parseError.Length == 0 &&
+    !FlashcardExport.TrySerialize(Array.Empty<Flashcard>(), out _, out string emptyExportError) &&
+    emptyExportError.Contains("no cards", StringComparison.OrdinalIgnoreCase),
+    "flashcard import round trips content, source, tags and schedule");
+Check(FlashcardExport.Parse("{ not json", out string malformedError) is null &&
+    malformedError.Contains("Could not read", StringComparison.Ordinal) &&
+    FlashcardExport.Parse("{\"Version\":2,\"Cards\":[]}", out string versionError) is null &&
+    versionError.Contains("Unsupported", StringComparison.Ordinal) &&
+    FlashcardExport.Parse("{\"Version\":1,\"Cards\":[]}", out _) is null &&
+    FlashcardExport.Parse(System.Text.Json.JsonSerializer.Serialize(new FlashcardFile(1, new[] { manualCard, manualCard })), out _) is null &&
+    FlashcardExport.Parse(System.Text.Json.JsonSerializer.Serialize(new FlashcardFile(1, new[] { manualCard with { Front = " " } })), out _) is null &&
+    FlashcardExport.Parse("", out _) is null,
+    "flashcard import rejects malformed, wrong-version, duplicate and invalid cards");
+var replacementId = Guid.NewGuid();
+var mergedCards = FlashcardExport.Merge(new[] { manualCard }, new[] { manualCard, filterBiology }, out int importedCount,
+    out string mergeError, () => replacementId) ?? throw new InvalidOperationException("import merge should succeed");
+Check(importedCount == 2 && mergedCards.Length == 3 && mergedCards[0].Id == manualCard.Id &&
+    mergedCards[1].Id == replacementId && mergedCards[1].Front == manualCard.Front &&
+    mergedCards[1].Back == manualCard.Back && mergedCards[2].Id == filterBiology.Id && mergeError.Length == 0 &&
+    FlashcardExport.Merge(new[] { manualCard }, new[] { manualCard with { Front = "x" } }, out _,
+        out string collisionError, () => manualCard.Id) is null && collisionError.Contains("fresh identity", StringComparison.Ordinal),
+    "import merge preserves existing cards and renews colliding identities without changing content");
+
+var notePageOne = new NotebookPage(capturePageId, "Lecture notes", "Entropy always increases.\nSecond line.");
+var notePageTwo = new NotebookPage(Guid.NewGuid(), "Unselected notes", "Private note not selected.");
+var reviewItems = StudyReviewQueue.Build(new[] { manualCard, dueCard, futureCard }, true, "", cardToday,
+    new[] { notePageOne, notePageTwo }, new[] { notePageOne.Id }, new[] { "  Why does entropy increase?  ", "  ", "" });
+Check(reviewItems.Length == 4 && reviewItems.Select(item => item.Kind).SequenceEqual(new[]
+        { StudyReviewItemKind.Card, StudyReviewItemKind.Card, StudyReviewItemKind.Note, StudyReviewItemKind.Question }) &&
+    reviewItems[0].Prompt == dueCard.Front && reviewItems[0].Answer == dueCard.Back &&
+    reviewItems[0].Detail.Contains("source: Lecture <1> & notes", StringComparison.Ordinal) &&
+    reviewItems[1].Prompt == manualCard.Front && !reviewItems[2].CanReveal && reviewItems[2].Title == "Lecture notes" &&
+    reviewItems[2].Prompt == "Entropy always increases.\nSecond line." && reviewItems[2].Detail.Contains("read-only", StringComparison.Ordinal) &&
+    reviewItems[3].Prompt == "Why does entropy increase?" && reviewItems[3].Answer.Length == 0 &&
+    reviewItems.All(item => item.Kind != StudyReviewItemKind.Note || item.Title != "Unselected notes"),
+    "review queue includes only explicitly selected cards, notes and nonblank temporary questions");
+var allDeckReview = StudyReviewQueue.Build(new[] { manualCard, dueCard, futureCard }, false, "Exam", cardToday,
+    Array.Empty<NotebookPage>(), Array.Empty<Guid>(), Array.Empty<string>());
+Check(allDeckReview.Length == 1 && allDeckReview[0].Kind == StudyReviewItemKind.Card &&
+    allDeckReview[0].Prompt == dueCard.Front &&
+    StudyReviewQueue.Build(null, true, "", cardToday, null, null, null).Length == 0,
+    "review queue respects deck scope and handles empty sources");
+
+var reviewSession = StudyReviewSession.Create(reviewItems);
+Check(reviewSession.Current?.Prompt == dueCard.Front && reviewSession.PositionLabel == "Item 1 of 4" &&
+    !reviewSession.AnswerShown && reviewSession.CanReveal,
+    "review session starts at the first card with its answer hidden");
+var revealedSession = reviewSession.Reveal();
+Check(revealedSession.AnswerShown && !revealedSession.CanReveal && revealedSession.Current?.Answer == dueCard.Back,
+    "review reveal exposes only the current answer");
+var nextSession = revealedSession.Next();
+Check(nextSession.Index == 1 && !nextSession.AnswerShown && nextSession.PositionLabel == "Item 2 of 4",
+    "review navigation hides the prior answer and advances one item");
+var pausedSession = nextSession.TogglePause();
+Check(pausedSession.Paused && !pausedSession.CanReveal && ReferenceEquals(pausedSession.Next(), pausedSession) &&
+    ReferenceEquals(pausedSession.Previous(), pausedSession) && ReferenceEquals(pausedSession.Reveal(), pausedSession) &&
+    pausedSession.PositionLabel.Contains("paused", StringComparison.Ordinal),
+    "review pause blocks navigation and reveal without losing position");
+var resumedSession = pausedSession.TogglePause();
+Check(!resumedSession.Paused && resumedSession.Index == 1 && !resumedSession.AnswerShown,
+    "review resume returns to the same item with its answer hidden");
+var firstSession = resumedSession.Previous();
+var endSession = reviewSession.Next().Next().Next();
+Check(firstSession.Index == 0 && firstSession.Previous().Index == 0 && endSession.Index == 3 &&
+    endSession.Next().Index == 3 && endSession.PositionLabel == "Item 4 of 4",
+    "review keyboard bounds never wrap at the first or last item");
+var noteSession = reviewSession.Next().Next();
+Check(noteSession.Current?.Kind == StudyReviewItemKind.Note && !noteSession.CanReveal &&
+    ReferenceEquals(noteSession.Reveal(), noteSession) && noteSession.Current?.Prompt == notePageOne.Text,
+    "review notes stay read-only and have no reveal control");
+var emptyReviewSession = StudyReviewSession.Create(Array.Empty<StudyReviewItem>());
+Check(emptyReviewSession.Current is null && emptyReviewSession.PositionLabel == "No review items" &&
+    ReferenceEquals(emptyReviewSession.Next(), emptyReviewSession) &&
+    ReferenceEquals(emptyReviewSession.Previous(), emptyReviewSession) &&
+    ReferenceEquals(emptyReviewSession.Reveal(), emptyReviewSession) &&
+    ReferenceEquals(emptyReviewSession.TogglePause(), emptyReviewSession),
+    "empty review session is safe for every keyboard action");

@@ -32,6 +32,7 @@
     <Compile Include="../FocusProgress.cs" Link="FocusProgress.cs" />
     <Compile Include="../SessionPlanning.cs" Link="SessionPlanning.cs" />
     <Compile Include="../WrapUpNotes.cs" Link="WrapUpNotes.cs" />
+    <Compile Include="../StudyCards.cs" Link="StudyCards.cs" />
     <Compile Include="../ExecutableFileSearch.cs" Link="ExecutableFileSearch.cs" />
     <Compile Include="../ApplicationCatalog.cs" Link="ApplicationCatalog.cs" />
     <Compile Include="../FocusCompanion.cs" Link="FocusCompanion.cs" />

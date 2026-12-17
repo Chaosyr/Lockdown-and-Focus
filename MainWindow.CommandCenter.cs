@@ -50,6 +50,8 @@ public partial class MainWindow
         Add("Resource groups", "Navigate", "Browse grouped tools", ShowResourceGroups);
         Add("Reopen closed page", "Navigate", "Restore most recent temporary website", ReopenClosedWebsite, () => closedWebsites.Count > 0);
         Add("Recently closed websites", "Navigate", "Choose a session-local closed website", ShowRecentlyClosed, () => closedWebsites.Count > 0);
+        Add("Flashcard decks", "Study", "Create, capture, schedule and import/export cards", ShowFlashcardDecks, aliases: "flashcards cards spaced repetition due queue tags import export");
+        Add("Study review mode", "Study", "Temporary read-only cards, notes and questions", ShowStudyReviewMode, aliases: "review study flashcards notes questions pause");
         Add("Deadline and objectives", "Plan", "Set a due date or additional counters", () => ShowStudyPlan(this), aliases: "goals progress agenda");
         Add("Set next action", "Plan", "Edit immediate objective", () => EditNextAction_Click(this, new RoutedEventArgs()));
         Add("Focus block queue", "Plan", "Plan, order and mark blocks", ShowFocusBlocks);

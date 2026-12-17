@@ -94,10 +94,12 @@ internal sealed class WorkspacePalettePicker : StackPanel
         categories.Margin = new Thickness(8, 0, 0, 0);
         categories.ToolTip = "Filter palettes by color family or collection.";
         System.Windows.Automation.AutomationProperties.SetName(categories, "Theme category");
+        System.Windows.Automation.AutomationProperties.SetHelpText(categories, "Filter themes by color family or collection. This changes only the gallery view, never the draft or saved settings.");
         DockPanel.SetDock(categories, Dock.Right);
         filters.Children.Add(categories);
-        search.ToolTip = "Search names, collections, font families, appearance phases or hex colors.";
+        search.ToolTip = "Search theme names, collections, font families, appearance phases or hex colors. Press Ctrl+F to focus; Escape clears; Enter or Down moves to the first result.";
         System.Windows.Automation.AutomationProperties.SetName(search, "Search themes");
+        System.Windows.Automation.AutomationProperties.SetHelpText(search, "Search names, collections, font families, appearance phases or hex colors. Ctrl+F focuses; Escape clears; Enter or Down moves to results. Filters change only the gallery view.");
         filters.Children.Add(search);
         Children.Add(new Label { Content = "Search names, collections, fonts or colors", Target = search, Padding = new Thickness(0, 0, 0, 4) });
         Children.Add(filters);
@@ -105,6 +107,8 @@ internal sealed class WorkspacePalettePicker : StackPanel
         appearance.SelectedIndex = 0;
         appearance.Margin = new Thickness(0, 0, 0, 8);
         appearance.ToolTip = "Filter by palette brightness. Twilight includes both native control polarities.";
+        System.Windows.Automation.AutomationProperties.SetName(appearance, "Theme appearance");
+        System.Windows.Automation.AutomationProperties.SetHelpText(appearance, "Filter by appearance phase, lightness or native control polarity. Twilight includes both polarities; this changes only the gallery view.");
         Children.Add(new Label { Content = "Appearance", Target = appearance, Padding = new Thickness(0, 0, 0, 4) });
         Children.Add(appearance);
         var counts = WorkspacePreferences.Palettes.GroupBy(item => item.Colors.PalettePhase).ToDictionary(group => group.Key, group => group.Count());
@@ -114,18 +118,26 @@ internal sealed class WorkspacePalettePicker : StackPanel
         order.Margin = new Thickness(0, 0, 0, 8);
         order.ToolTip = "Choose how theme cards are ordered.";
         System.Windows.Automation.AutomationProperties.SetName(order, "Sort themes");
+        System.Windows.Automation.AutomationProperties.SetHelpText(order, "Choose the gallery order. Ordering changes only how matching themes are shown and never applies or saves a palette.");
         Children.Add(new Label { Content = "Sort themes", Target = order, Padding = new Thickness(0, 0, 0, 4) });
         Children.Add(order);
         contrastFilter.ToolTip = "Show only themes whose minimum text contrast meets the selected threshold (all listed values are 4.5:1 or higher).";
         System.Windows.Automation.AutomationProperties.SetName(contrastFilter, "Minimum text contrast");
+        System.Windows.Automation.AutomationProperties.SetHelpText(contrastFilter, "Filter themes by their minimum text contrast against background, toolbar and selection. This changes only the gallery view.");
         installedOnly.ToolTip = "Show only themes whose interface, heading, source, prose and code fonts are installed locally.";
+        System.Windows.Automation.AutomationProperties.SetName(installedOnly, "Only themes with all fonts installed");
+        System.Windows.Automation.AutomationProperties.SetHelpText(installedOnly, "When checked, shows themes whose five font roles are all installed locally. This is a local availability filter, not a compatibility claim.");
         installedOnly.Margin = new Thickness(0, 0, 0, 4);
         fallbackFontsOnly.ToolTip = "Show only themes that use at least one font not installed locally and therefore fall back.";
+        System.Windows.Automation.AutomationProperties.SetName(fallbackFontsOnly, "Fallback fonts only");
         fallbackFontsOnly.Margin = new Thickness(0, 0, 0, 8);
         System.Windows.Automation.AutomationProperties.SetHelpText(fallbackFontsOnly, "When checked, shows themes that need at least one local font fallback.");
         designDebtOnly.ToolTip = "Show only historical automatic companions that still need individual design.";
+        System.Windows.Automation.AutomationProperties.SetName(designDebtOnly, "Historical automatic companions only");
+        System.Windows.Automation.AutomationProperties.SetHelpText(designDebtOnly, "When checked, shows only generated historical companions that still need individual design. It does not apply or save a theme.");
         designDebtOnly.Margin = new Thickness(0, 0, 0, 4);
         favoritesOnly.ToolTip = "Show only themes you marked as favorites on this device.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(favoritesOnly, "Show only themes marked as favorites on this device. Favorites are local and never change the current draft by themselves.");
         Children.Add(new Label { Content = "Minimum text contrast", Target = contrastFilter, Padding = new Thickness(0, 0, 0, 4) });
         Children.Add(contrastFilter);
         Children.Add(installedOnly);
@@ -150,10 +162,13 @@ internal sealed class WorkspacePalettePicker : StackPanel
         filterActions.Children.Add(clearSearch);
         WorkspaceIcons.SetGlyph(previousPreview, "Back");
         previousPreview.ToolTip = "No earlier theme preview in this picker yet.";
+        System.Windows.Automation.AutomationProperties.SetName(previousPreview, "Previous preview");
         System.Windows.Automation.AutomationProperties.SetHelpText(previousPreview, "Returns to the theme previewed before the current draft without saving.");
         previousPreview.Click += (_, _) => PreviewPrevious();
         filterActions.Children.Add(previousPreview);
         WorkspaceIcons.SetGlyph(locate, "Search");
+        System.Windows.Automation.AutomationProperties.SetName(locate, "Find current theme");
+        WorkspacePicker.SetActionState(locate, false, "Locate the current draft in the gallery without changing its colors.", "Custom colors do not match a named theme.");
         locate.Click += (_, _) => LocateCurrent();
         filterActions.Children.Add(locate);
         WorkspaceIcons.SetGlyph(showFamily, "Search");
@@ -175,7 +190,8 @@ internal sealed class WorkspacePalettePicker : StackPanel
         Children.Add(filterActions);
         Children.Add(familySummary);
         detailedCards.ToolTip = "Show extra workspace tabs, progress, checklist and Markdown samples on each card (Alt+D).";
-        System.Windows.Automation.AutomationProperties.SetHelpText(detailedCards, "Toggles detailed and compact theme cards. Press Alt+D from the gallery.");
+        System.Windows.Automation.AutomationProperties.SetName(detailedCards, "Detailed workspace cards");
+        System.Windows.Automation.AutomationProperties.SetHelpText(detailedCards, "Toggles detailed and compact theme cards without changing the draft. Press Alt+D from the gallery.");
         Children.Add(detailedCards);
         detailedCards.Checked += (_, _) => RenderPage();
         detailedCards.Unchecked += (_, _) => RenderPage();
@@ -324,6 +340,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
         installedOnly.Unchecked += (_, _) => Filter();
         fallbackFontsOnly.Checked += (_, _) => Filter();
         fallbackFontsOnly.Unchecked += (_, _) => Filter();
+        UpdatePreviewBackState();
         Filter();
     }
 
@@ -349,7 +366,9 @@ internal sealed class WorkspacePalettePicker : StackPanel
         string? name = value.PaletteName();
         currentName = name;
         UpdatePreviewBackState();
-        locate.IsEnabled = name is not null;
+        WorkspacePicker.SetActionState(locate, name is not null,
+            name is null ? "Locate the current draft in the gallery without changing its colors." : $"Find {name} in the gallery without changing the current draft.",
+            "Custom colors do not match a named theme.");
         showFamily.IsEnabled = name is not null;
         WorkspacePicker.SetActionState(showFamily, name is not null,
             name is null ? "Show all eight appearances of the current theme family." : $"Show all eight appearances of {FamilyByName[name]} without changing the current draft.",
@@ -361,7 +380,6 @@ internal sealed class WorkspacePalettePicker : StackPanel
             isFavorite ? $"Remove {name} from local favorites." : $"Add {name} to local favorites.",
             "Custom colors cannot be favorited until they match a named theme.");
         System.Windows.Automation.AutomationProperties.SetName(favorite, favorite.Content?.ToString() ?? "Favorite current theme");
-        locate.ToolTip = name is null ? "Custom colors do not match a named theme." : "Locate the current draft in the gallery without changing its colors.";
         bool customFonts = value.FontOverrides != WorkspaceFontOverrides.Empty || (name is not null &&
             value.Typography != WorkspacePreferences.Palettes.Single(palette => palette.Name == name).Colors.Typography);
         current.Text = "Current draft: " + (name ?? "Custom colors") + " · " + value.PaletteSubphase +
@@ -384,10 +402,9 @@ internal sealed class WorkspacePalettePicker : StackPanel
     /// <summary>Updates the previous-preview control from this picker's session-only preview history.</summary>
     private void UpdatePreviewBackState()
     {
-        previousPreview.IsEnabled = previewBack.Count > 0;
-        previousPreview.ToolTip = previewBack.Count == 0
-            ? "No earlier theme preview in this picker yet."
-            : "Preview " + previewBack[^1].Name + " again without saving.";
+        WorkspacePicker.SetActionState(previousPreview, previewBack.Count > 0,
+            previewBack.Count == 0 ? "" : "Preview " + previewBack[^1].Name + " again without saving.",
+            "No earlier theme preview in this picker yet.");
     }
 
     /// <summary>Restores the draft previewed before the current theme without saving or changing filters.</summary>
@@ -654,6 +671,15 @@ internal sealed class WorkspacePalettePicker : StackPanel
         var role = new ComboBox { ItemsSource = new[] { "Prose", "Interface", "Heading", "Source", "Code" }, SelectedIndex = Math.Clamp(compareRoleIndex, 0, 4) };
         var size = new ComboBox { ItemsSource = new[] { 14, 16, 20, 24, 32 }, SelectedIndex = Math.Clamp(compareSizeIndex, 0, 4) };
         var differences = new CheckBox { Content = "Changed roles only", IsChecked = compareDifferencesOnly, Margin = new Thickness(8, 4, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(role, "Comparison font role");
+        System.Windows.Automation.AutomationProperties.SetHelpText(role, "Choose the typography role shown in both comparison samples. View-only.");
+        role.ToolTip = "Choose the typography role shown in both samples; does not change the draft.";
+        System.Windows.Automation.AutomationProperties.SetName(size, "Comparison sample size");
+        System.Windows.Automation.AutomationProperties.SetHelpText(size, "Choose the sample text size only. It does not change saved workspace typography.");
+        size.ToolTip = "Sample text size only; saved typography stays unchanged.";
+        System.Windows.Automation.AutomationProperties.SetName(differences, "Changed roles only");
+        System.Windows.Automation.AutomationProperties.SetHelpText(differences, "When checked, the report lists only color and font roles that differ between the two themes.");
+        differences.ToolTip = "Show only color and typography roles that differ.";
         options.Children.Add(new Label { Content = "Font role", Target = role });
         options.Children.Add(role);
         options.Children.Add(new Label { Content = "Sample size", Target = size });
@@ -663,11 +689,20 @@ internal sealed class WorkspacePalettePicker : StackPanel
         const string example = "Chapter 3 · Il1 O0  —  “Where next?”";
         var sample = new TextBox { Text = compareSample ?? example, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true,
             MaxLines = 4, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        System.Windows.Automation.AutomationProperties.SetName(sample, "Local comparison sample text");
+        System.Windows.Automation.AutomationProperties.SetHelpText(sample, "Local sample text for previewing font roles. It is never saved, sent or applied to the workspace.");
+        sample.ToolTip = "Local sample text only; never saved or sent anywhere.";
         body.Children.Add(new Label { Content = "Local sample text", Target = sample });
         body.Children.Add(sample);
         var cardsPanel = new WrapPanel();
+        System.Windows.Automation.AutomationProperties.SetName(cardsPanel, "Theme comparison samples");
         var report = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetName(report, "Theme comparison report");
+        System.Windows.Automation.AutomationProperties.SetHelpText(report, "Lists role values and minimum contrast difference between the reference and candidate theme. Updated as options change; never saves a theme.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(report, System.Windows.Automation.AutomationLiveSetting.Polite);
         var message = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetName(message, "Theme comparison status");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(message, System.Windows.Automation.AutomationLiveSetting.Polite);
         body.Children.Add(cardsPanel);
         body.Children.Add(report);
         body.Children.Add(message);
@@ -787,8 +822,17 @@ internal sealed class WorkspacePalettePicker : StackPanel
                 (palette.Colors.UsesLightControls ? " · Light controls" : " · Dark controls"), card, marker));
             gallery.Children.Add(card);
         }
-        firstPage.IsEnabled = bottomPrevious.IsEnabled = previousPage.IsEnabled = page > 0;
-        finalPage.IsEnabled = bottomNext.IsEnabled = nextPage.IsEnabled = page < lastPage;
+        bool hasPreviousPage = page > 0;
+        bool hasNextPage = page < lastPage;
+        string noPagesReason = filtered.Length == 0 ? "No matching themes to page through." : "";
+        string firstReason = noPagesReason.Length > 0 ? noPagesReason : "Already on the first page.";
+        string lastReason = noPagesReason.Length > 0 ? noPagesReason : "Already on the last page.";
+        WorkspacePicker.SetActionState(firstPage, hasPreviousPage, "First page (Ctrl+Home)", hasPreviousPage ? "" : firstReason);
+        WorkspacePicker.SetActionState(previousPage, hasPreviousPage, "Previous page (Ctrl+PageUp)", hasPreviousPage ? "" : firstReason);
+        WorkspacePicker.SetActionState(nextPage, hasNextPage, "Next page (Ctrl+PageDown)", hasNextPage ? "" : lastReason);
+        WorkspacePicker.SetActionState(finalPage, hasNextPage, "Last page (Ctrl+End)", hasNextPage ? "" : lastReason);
+        WorkspacePicker.SetActionState(bottomPrevious, hasPreviousPage, "Previous page (Ctrl+PageUp)", hasPreviousPage ? "" : firstReason);
+        WorkspacePicker.SetActionState(bottomNext, hasNextPage, "Next page (Ctrl+PageDown)", hasNextPage ? "" : lastReason);
         bottomPageLabel.Text = pageLabel.Text = filtered.Length == 0 ? "No pages" : $"Page {page + 1} of {lastPage + 1}";
         updatingPages = true;
         try
@@ -797,6 +841,8 @@ internal sealed class WorkspacePalettePicker : StackPanel
                 Enumerable.Range(1, lastPage + 1).Select(number => $"Page {number}").ToArray();
             jump.SelectedIndex = filtered.Length == 0 ? -1 : page;
             jump.IsEnabled = lastPage > 0;
+            jump.ToolTip = filtered.Length == 0 ? "No matching themes to page through." : lastPage == 0 ? "All matching themes fit on one page." : "Jump directly to a theme page.";
+            System.Windows.Automation.AutomationProperties.SetHelpText(jump, jump.ToolTip.ToString());
         }
         finally { updatingPages = false; }
         string emptyMessage = filtered.Length == 0 ?
@@ -807,6 +853,8 @@ internal sealed class WorkspacePalettePicker : StackPanel
                     : "No matching themes. Change the search or category, or use Clear filters.") :
             $"{filtered.Length} of {WorkspacePreferences.Palettes.Count} presets · Showing {page * WorkspacePreferences.ThemePageSize + 1}–{Math.Min(filtered.Length, (page + 1) * WorkspacePreferences.ThemePageSize)}";
         results.Text = emptyMessage;
+        search.ToolTip = $"Search theme names, collections, font families, appearance phases or hex colors. {filtered.Length:N0} of {WorkspacePreferences.Palettes.Count:N0} presets match. Ctrl+F focuses; Escape clears; Enter or Down moves to results.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(search, search.ToolTip.ToString());
         UpdateMarkers();
         UpdateSurpriseState();
     }

@@ -1059,7 +1059,7 @@
     {
       "id": "027",
       "title": "Flashcard decks [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Manual cards or explicit selection-to-card capture; tags, answer reveal and local import/export.",
@@ -1072,13 +1072,13 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "StudyCards.cs (Flashcard, StudyCards, FlashcardFile, FlashcardExport); StudyCardsStore.cs (LoadStudyCards, SaveStudyCards); MainWindow.StudyCards.cs (ShowFlashcardDecks, ShowFlashcardEditor); MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; MainWindow.NotebookWorkspace.cs; Tests/Program.cs; docs/POPUP_AUDIT.md",
+      "remaining": "Source-side task-local flashcard deck dialog implements manual add/edit/delete, explicit selected-notebook-text capture with exact read-only page identity/title/excerpt, normalized tags, answer reveal, deck/tag/search/due-queue views, validated local JSON import/export, non-destructive merge with colliding ID renewal, Save/Cancel draft boundary and no automatic extraction. Owner-run Windows checks remain: modal/nested layout and screen-reader order, source and formatted selection capture, long text, invalid/import/export dialogs and errors, stale-task rejection, high contrast and keyboard flow."
     },
     {
       "id": "028",
       "title": "Spaced repetition [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Optional due queue and user-reported recall difficulty; show next review date and postpone controls.",
@@ -1091,8 +1091,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "StudyCards.cs (RecallDifficulty, StudyCards.Rate, Postpone, ResetSchedule, DueQueue, Summary, FlashcardExport); StudyCardsStore.cs; MainWindow.StudyCards.cs (ShowFlashcardDecks); Tests/Program.cs; docs/DEVELOPMENT.md; docs/USER_GUIDE.md",
+      "remaining": "Source-side optional due queue uses documented stages 0–5 with fixed intervals 1/3/7/14/30/60 days, user-reported Again/Hard/Good/Easy ratings, next review dates, postpone controls for 1/3/7 days, reset, schedule-preserving export/import and no streaks, penalties or exit dependencies. Owner-run Windows checks remain: local-date display, rating/postpone/reset drafts, save/cancel/import/export round trips, mature stage caps, keyboard access, high contrast and independence from breaks, history, exit and recovery."
     },
     {
       "id": "029",
@@ -1192,7 +1192,7 @@
     {
       "id": "032",
       "title": "Study review mode [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Dedicated view for selected questions, notes and cards with keyboard navigation, pause and exit.",
@@ -1205,8 +1205,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "StudyCards.cs (StudyReviewItem, StudyReviewQueue, StudyReviewSession); MainWindow.StudyCards.cs (ShowStudyReview, ShowStudyReviewWindow); MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; MainWindow.NotebookWorkspace.cs; Tests/Program.cs",
+      "remaining": "Source-side temporary read-only review setup selects due/all cards in a deck, explicitly checked notebook pages (none checked by default) and optional temporary questions, then a dedicated view provides Left/Right navigation without wrap, Space answer reveal, P pause/resume blocking navigation and reveal, Escape/Exit close and no mandatory interaction or side effects. Owner-run Windows checks remain: keyboard focus and screen-reader announcements, pause/content hiding, empty and long content, narrow/zoom layout, and preservation of task, progress and restriction state without file writes or timers."
     },
     {
       "id": "033",
@@ -5770,6 +5770,135 @@
         },
         {
           "requirement": "Workspace settings contrast, changed-section, copy and operation live regions and sliders have accessible names/help plus stateful Revert tooltips and disabled reasons.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-STUDYCARDS-001",
+      "title": "Flashcard decks, spaced repetition and study review helpers plus progress-window, history-window and palette-picker improvements",
+      "status": "awaiting-windows",
+      "sourceLocations": "StudyCards.cs; StudyCardsStore.cs; MainWindow.StudyCards.cs; MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; MainWindow.NotebookWorkspace.cs; FocusProgressWindow.cs; FocusHistoryWindow.cs; WorkspacePalettePicker.cs; Tests/Program.cs",
+      "remaining": "Verify flashcard decks, spaced repetition and study review mode plus all 18 numbered progress-window, history-window and palette-picker UX actions in TESTING.md and DEVELOPMENT.md on Windows.",
+      "criteria": [
+        {
+          "requirement": "Manual card creation trims deck, front and back, normalizes comma/semicolon tags without duplicates, rejects missing identity or fields, and starts at stage 0 due today with a readable list label.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Explicit selection capture preserves the exact page identity, page title and selected source excerpt; whitespace selection, missing title, invalid source key and inconsistent tags are rejected; editing content/tags preserves source and schedule.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Deck/tag/literal search and filter helpers preserve order and reject unknown filters; due queue orders by review date, deck, front and identity; summary shows card count, due count and earliest/next review date; no automatic note extraction exists.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Versioned local JSON export/import round trips content, source references, tags and schedule; malformed, wrong-version, empty, duplicate and invalid cards are rejected; merge preserves existing cards and renews colliding identities without changing content.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Again/Hard/Good/Easy ratings use documented stages 0–5 and 1/3/7/14/30/60-day intervals with safe caps; 1/3/7-day postpone moves the next review from today without changing stage; reset clears history due today while preserving source; no streaks, penalties or exit dependencies exist.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Review queue includes only explicitly selected cards, checked notes and nonblank temporary questions; read-only notes cannot reveal; keyboard bounds never wrap; pause blocks navigation/reveal and resume returns with answer hidden; empty sessions are safe.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Flashcard deck dialog provides manual add/edit/delete, selected-text capture with exact source, deck/tag/search/due views, live details/next dates, ratings, postpone, reset, validated import/export confirmation and Save/Cancel draft boundary without launching resources or extracting notes.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Spaced repetition dialog shows due queue and next review dates, updates schedule in the draft only, preserves source through edit/import/export and resets schedule without penalties; save uses task-keyed storage, stale-write checks, backup and atomic write.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Study review mode provides dedicated read-only setup and view with explicit card scope/deck, unchecked-by-default notebook notes, temporary questions, keyboard navigation, answer reveal, pause/resume, exit and no task, progress, restriction, timer or file side effects.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Focus tools checklist template picker, incoming text, application mode and duplicate labels have accessible names, help text and tooltips; summary warns that Replace discards current draft steps; Ctrl+Enter applies when valid.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Focus tools checklist move up/down buttons have stateful tooltips and disabled reasons with step position; moving a row announces its new position; step checkboxes and Remove buttons have contextual help.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Focus tools draft progress bar has an accessible name and help text; progress summary has accessible name, help text and polite live announcements.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Focus tools sections support Ctrl+1 through Ctrl+6 (including numpad) with help text and tab-control focus.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Focus tools break interval, duration and local-record controls have accessible names, help text and tooltips; break draft summary is a polite live region.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Focus tools saved-defaults status is live; Save defaults has stateful enabled/disabled tooltips and reasons based on target validity.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "History basic state and sort controls have accessible names, help text and tooltips explaining view-only effects.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "History start/through dates and minimum elapsed filter have accessible names, help text and tooltips explaining inclusive local dates, reversed-range behavior and recorded-time meaning.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "History breaks-only, no-breaks, match-case and whole-word controls have accessible names, help text and tooltips explaining mutual exclusion and search applicability.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "History automatic-refresh toggle updates live feedback and stateful tooltip/help text.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "History advanced expander tooltip and help text show active filter count and point to Reset advanced filters.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Escape from the history result list clears search and announces that other history filters remain.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Palette search tooltip and help include keyboard shortcuts and current matching preset count after filtering; category, appearance, order and minimum-contrast controls have names/help/tooltips explaining view-only filtering and appearance semantics.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Palette detailed-card, favorites-only, installed-only, fallback-fonts-only and design-backlog checkboxes have explicit names, help text and tooltips; page navigation has stateful tooltips/help and disabled reasons; page jump explains empty, single-page and paged states.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Palette Find current theme and Previous preview expose stateful tooltips, disabled reasons and initial disabled state; Compare themes controls, report and status have accessible names/help/tooltips and report/status are live regions.",
           "result": "pending",
           "evidence": []
         }

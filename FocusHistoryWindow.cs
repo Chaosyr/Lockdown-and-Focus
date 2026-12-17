@@ -57,12 +57,17 @@ internal sealed class FocusHistoryWindow : Window
         var search = WorkspacePicker.Search(header, "Filter by task or outcome", list);
         var state = new ComboBox { ItemsSource = new[] { "All records", "In-progress checkpoints", "Finalized records" }, SelectedIndex = 0 };
         System.Windows.Automation.AutomationProperties.SetName(state, "History state");
+        System.Windows.Automation.AutomationProperties.SetHelpText(state, "Filter recorded sessions by record state. Applies only to this history view and never changes saved records.");
+        state.ToolTip = "Show all records, in-progress checkpoints or finalized records. View filter only.";
         var filters = new WrapPanel();
         var statePanel = new StackPanel { Margin = new Thickness(0, 0, 8, 0), MinWidth = 170 };
         statePanel.Children.Add(new Label { Content = "Record state", Target = state });
         statePanel.Children.Add(state);
         filters.Children.Add(statePanel);
         var sort = new ComboBox { ItemsSource = new[] { "Newest first", "Oldest first", "Longest elapsed", "Task name", "Longest non-break time", "Longest break time", "Most breaks", "Shortest elapsed", "Fewest breaks", "Most checked steps", "Latest checkpoint first", "Most unchecked steps", "Task name Z–A", "Shortest non-break time", "Earliest checkpoint first" }, SelectedIndex = 0 };
+        System.Windows.Automation.AutomationProperties.SetName(sort, "Sort recorded sessions");
+        System.Windows.Automation.AutomationProperties.SetHelpText(sort, "Choose how matching sessions are ordered in this history view. Sorting and reverse order never modify saved records.");
+        sort.ToolTip = "Choose how matching sessions are ordered; reverse order flips the result without changing this field.";
         var sortPanel = new StackPanel { MinWidth = 150 };
         sortPanel.Children.Add(new Label { Content = "Sort records", Target = sort });
         sortPanel.Children.Add(sort);
@@ -77,6 +82,15 @@ internal sealed class FocusHistoryWindow : Window
         var fromDate = new DatePicker();
         var throughDate = new DatePicker();
         var minimumDuration = new ComboBox { ItemsSource = new[] { "Any duration", "At least 5 min", "At least 15 min", "At least 30 min", "At least 1 hour", "At least 2 hours" }, SelectedIndex = 0 };
+        System.Windows.Automation.AutomationProperties.SetName(fromDate, "History started on or after");
+        System.Windows.Automation.AutomationProperties.SetHelpText(fromDate, "Inclusive local start date. If the start date is later than the through date, matching stops and a validation message explains the reversed range until corrected.");
+        fromDate.ToolTip = "Inclusive local start date. A start date later than the through date stops matching until corrected.";
+        System.Windows.Automation.AutomationProperties.SetName(throughDate, "History started on or before");
+        System.Windows.Automation.AutomationProperties.SetHelpText(throughDate, "Inclusive local end date. If the through date is earlier than the start date, matching stops and a validation message explains the reversed range until corrected.");
+        throughDate.ToolTip = "Inclusive local end date. A through date earlier than the start date stops matching until corrected.";
+        System.Windows.Automation.AutomationProperties.SetName(minimumDuration, "Minimum recorded elapsed time");
+        System.Windows.Automation.AutomationProperties.SetHelpText(minimumDuration, "Show sessions with at least this recorded elapsed time. Recorded time is not a measurement of activity.");
+        minimumDuration.ToolTip = "Filter by recorded elapsed time; saved records stay unchanged.";
         var breaksOnly = new CheckBox { Content = "Has recorded breaks", Margin = new Thickness(0, 8, 12, 4) };
         var excludeLive = new CheckBox { Content = "Hide current session", Margin = breaksOnly.Margin,
             ToolTip = "Exclude the current live recording or last checkpoint from results while keeping it saved." };
@@ -125,6 +139,18 @@ internal sealed class FocusHistoryWindow : Window
         advancedBody.Children.Add(caseSensitive);
         advancedBody.Children.Add(wholeWord);
         var uninterrupted = new CheckBox { Content = "No recorded breaks", Margin = breaksOnly.Margin };
+        System.Windows.Automation.AutomationProperties.SetName(breaksOnly, "Has recorded breaks");
+        System.Windows.Automation.AutomationProperties.SetHelpText(breaksOnly, "Show only sessions with at least one recorded break. Checking it clears No recorded breaks; saved records stay unchanged.");
+        breaksOnly.ToolTip = "Show only sessions with at least one recorded break; clears No recorded breaks.";
+        System.Windows.Automation.AutomationProperties.SetName(uninterrupted, "No recorded breaks");
+        System.Windows.Automation.AutomationProperties.SetHelpText(uninterrupted, "Show only sessions with no recorded breaks. Checking it clears Has recorded breaks; saved records stay unchanged.");
+        uninterrupted.ToolTip = "Show only sessions with no recorded breaks; clears Has recorded breaks.";
+        System.Windows.Automation.AutomationProperties.SetName(caseSensitive, "Match case in search");
+        System.Windows.Automation.AutomationProperties.SetHelpText(caseSensitive, "Match letter case in search text. Applies only while search text is present; saved records stay unchanged.");
+        caseSensitive.ToolTip = "Match letter case in the current search text; applies only when search text is present.";
+        System.Windows.Automation.AutomationProperties.SetName(wholeWord, "Match whole words in search");
+        System.Windows.Automation.AutomationProperties.SetHelpText(wholeWord, "Match whole words in search text. Applies only while search text is present; saved records stay unchanged.");
+        wholeWord.ToolTip = "Match whole words in the current search text; applies only when search text is present.";
         advancedBody.Children.Add(uninterrupted);
         advanced.Content = advancedBody;
         DayOfWeek[] dayFilterValues = { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday };
@@ -539,6 +565,12 @@ internal sealed class FocusHistoryWindow : Window
             WorkspacePicker.SetActionState(clear, merged.Length > 0, "Delete all stored local session summaries after confirmation.", "No saved history to delete.");
             int advancedCount = AdvancedFilterCount();
             advanced.Header = advancedCount == 0 ? "Dates, duration, progress and page options" : $"Dates, duration, progress and page options ({advancedCount} active)";
+            advanced.ToolTip = advancedCount == 0
+                ? "Optional date, duration, progress, search-scope and page-size filters. Press Alt+A to expand or collapse."
+                : $"Optional advanced filters ({advancedCount} active). Press Alt+A to expand or collapse; use Reset advanced filters inside to clear them.";
+            System.Windows.Automation.AutomationProperties.SetHelpText(advanced, advancedCount == 0
+                ? "Holds optional history filters that apply only to this view. Press Alt+A from outside a text box or combo box to expand or collapse."
+                : $"{advancedCount} advanced history filter(s) active in this view. Expand to review them or use Reset advanced filters. Press Alt+A from outside a text box or combo box to expand or collapse.");
             page = FocusDashboardTools.ClampPage(page, filtered.Length, pageSize);
             var visible = filtered.Skip(page * pageSize).Take(pageSize).ToArray();
             var total = FocusHistoryTotals.Calculate(filtered);
@@ -905,6 +937,7 @@ internal sealed class FocusHistoryWindow : Window
             {
                 search.Clear();
                 search.Focus();
+                feedback.Text = "Search cleared; other history filters remain.";
                 args.Handled = true;
             }
         };
@@ -916,6 +949,18 @@ internal sealed class FocusHistoryWindow : Window
             catch (Exception exception) { feedback.Text = "Could not delete history: " + exception.Message; }
         };
         refresh.Click += (_, _) => RefreshFromUser();
+        autoRefresh.Checked += (_, _) =>
+        {
+            feedback.Text = "Automatic refresh is on. The view re-reads local history every 5 seconds without changing saved records.";
+            autoRefresh.ToolTip = "Automatic refresh is on; the view re-reads local history every 5 seconds without changing saved records or the current selection. Press F5 to refresh now.";
+            System.Windows.Automation.AutomationProperties.SetHelpText(autoRefresh, autoRefresh.ToolTip.ToString());
+        };
+        autoRefresh.Unchecked += (_, _) =>
+        {
+            feedback.Text = "Automatic refresh is off. Use Refresh (F5) to read local history again.";
+            autoRefresh.ToolTip = "Automatic refresh is off; local history is only re-read when you choose Refresh (F5).";
+            System.Windows.Automation.AutomationProperties.SetHelpText(autoRefresh, autoRefresh.ToolTip.ToString());
+        };
         var refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         refreshTimer.Tick += (_, _) => { if (autoRefresh.IsChecked == true) Refresh(); };
         Closed += (_, _) => refreshTimer.Stop();

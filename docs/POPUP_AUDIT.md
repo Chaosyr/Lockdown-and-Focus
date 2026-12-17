@@ -20,11 +20,11 @@ Static source review at the popup pass. Cells are source line numbers, including
 | FocusExitChallenge.cs | – | 44 | – | – | – | – |
 | FocusExitPuzzle.cs | – | 178 | – | – | – | – |
 | FocusExitReview.cs | – | 158 | – | – | – | – |
-| FocusHistoryWindow.cs | 8 | – | 406 | 184, 185, 313 | – | – |
-| FocusProgressWindow.cs | 20, 42 | 101 | 89, 105, 335, 358, 425, 463 | – | 364 | – |
+| FocusHistoryWindow.cs | 8 | – | – | 447, 448, 486, 734, 858 | – | – |
+| FocusProgressWindow.cs | 21, 43 | 131 | 135 | – | 579 | – |
 | InscryptionSliderView.cs | – | 145 | – | – | 247, 275, 404, 445 | – |
 | InteractiveTaskWindow.cs | 9, 308 | 348 | 296, 302, 350, 504, 547 | – | 112, 230, 356 | – |
-| MainWindow.CommandCenter.cs | 146 | – | 274 | – | – | – |
+| MainWindow.CommandCenter.cs | 148 | – | 276 | – | – | – |
 | MainWindow.Communication.cs | – | 239 | 293 | – | – | – |
 | MainWindow.DateRange.cs | – | 14 | 197 | – | – | – |
 | MainWindow.FocusPlanning.cs | – | 29, 218, 248 | 192, 239, 257 | – | – | – |
@@ -46,6 +46,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | MainWindow.Research.cs | – | 36, 158, 243 | 32, 145, 228, 232, 270 | – | 261 | – |
 | MainWindow.SessionPlanning.cs | 19 | 63 | 65 | – | – | – |
 | MainWindow.SourceReview.cs | – | 21, 148 | 137, 165, 189 | – | 52 | – |
+| MainWindow.StudyCards.cs | – | 30, 137, 595, 708 | 110, 128, 558, 577, 590, 696, 887 | – | 446, 492 | – |
 | MainWindow.StudyPlan.cs | 32, 67 | 96, 164 | 30, 97, 113, 166 | – | – | – |
 | MainWindow.SystemStatus.cs | 98, 212 | 155 | 65, 160, 349 | 79, 81 | – | – |
 | MainWindow.TaskOverview.cs | 42 | – | 301, 315 | 279, 281, 282 | – | – |
@@ -59,7 +60,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | WorkspaceDialog.cs | 210, 644 | – | 632 | – | – | – |
 | WorkspaceGroupPicker.cs | 8 | – | – | – | – | – |
 | WorkspaceMarkdownEditor.cs | – | – | – | 39, 186, 189, 190, 192 | – | – |
-| WorkspacePalettePicker.cs | 435 | 514 | 517 | 531, 533 | – | – |
+| WorkspacePalettePicker.cs | 668 | 776 | 779 | 793, 795 | – | – |
 | WorkspacePicker.cs | – | – | – | 169, 171, 173, 174 | – | – |
 | WorkspacePreferencesWindow.cs | 21 | – | 813 | – | 723, 748 | – |
 | WorkspaceTabManager.cs | 8 | – | 369, 401 | 502, 504 | – | – |

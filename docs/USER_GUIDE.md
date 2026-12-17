@@ -124,6 +124,10 @@ A **Resume note** is separate and explicitly saved or deleted. A saved resume no
 
 **Session retrospective…** is optional and uses only accepted task data plus what you type. It shows entered progress, optional minimum, checklist, next action, plan and saved-note counts, with optional obstacles and reflection fields, a live copy preview and **Copy summary**. It writes no file, starts no timer and performs no activity or attention tracking.
 
+**Flashcard decks…** opens from Task home → Planning, Focus desk, Tools & actions → Planning and progress, or command search. Add manual cards with a deck, question, answer and optional comma- or semicolon-separated tags, or select text in the active notebook editor and choose **Capture selected text…** to keep the exact selection, page title and page identity as a read-only source reference. Nothing is captured or extracted automatically. **Edit selected…** changes content and tags while keeping the source reference and schedule. Select a card to rate recall as **Again**, **Hard**, **Good** or **Easy**, postpone the next review by 1, 3 or 7 days, reset the schedule, or view its next review date. Staged intervals are 1, 3, 7, 14, 30 and 60 days: Again resets to stage 0, Hard lowers by one (minimum 0), Good raises by one, and Easy raises by two (maximum 5). Postpone moves the next review to today plus the chosen days without changing the stage. No streaks, penalties, automatic reviews or exit conditions apply. **Import deck…** validates a local JSON file and merges into the draft without replacing existing cards; colliding IDs receive fresh identities while source references and schedules stay intact. **Export visible cards…** writes the current filtered view to local JSON. **Save deck** writes only this task's deck and schedule; Cancel discards draft changes.
+
+**Study review mode…** creates a temporary read-only review from explicitly selected cards (due cards only or all cards in one deck), checked notebook pages (none are checked by default) and optional temporary questions typed one per line. The review view shows one item at a time: use **Previous**/**Next** or Left/Right to move without wrap, **Reveal answer** or Space for card answers, **Pause review**/Resume or P to hide content and block navigation, and **Exit review** or Escape to close. It preserves the current task, progress and focus restrictions, starts no timer, writes no file and requires no interaction; pauses, reveals and queue selections are session-local.
+
 ### What survives a new session?
 
 | Item | Behavior |
@@ -134,6 +138,7 @@ A **Resume note** is separate and explicitly saved or deleted. A saved resume no
 | Reusable defaults and resume notes | Independently saved and removable. |
 | Current sprint, working interval, active break and reminder deadline | New session starts fresh; preference can schedule a new reminder. |
 | History recording | Independent opt-in, with an optional saved default. |
+| Flashcards and review schedules | Restored for the same configured task from separate versioned local storage; exact notebook source references stay attached. Review mode selections and pause state are temporary. |
 | Cached tools | Session-local. |
 
 Checkpoints are keyed by configured task name, case-insensitively after trimming. In the structured Task manager, renaming a task moves all task-local files, backups and notebook revision batches to the new key and updates the remembered task; it refuses to overwrite data for an existing name. Case-only renames keep the same key. The raw CSV editor does not infer renames. Session history keeps the task name recorded at the time. Storage failures are reported and never make exit contingent on a successful write.
