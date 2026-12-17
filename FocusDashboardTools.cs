@@ -154,6 +154,46 @@ internal static class FocusDashboardTools
     internal static string AppendCheckpoint(string existing, string note) =>
         string.IsNullOrWhiteSpace(note) ? existing : existing.Length == 0 ? note.Trim() :
         existing + Environment.NewLine + Environment.NewLine + note.Trim();
+
+    /// <summary>Summarizes a note draft by simple whitespace words, characters and display lines.</summary>
+    /// <param name="text">Draft text.</param>
+    /// <returns>Presentation-only counts for the draft.</returns>
+    internal static (int Words, int Characters, int Lines) DraftCounts(string? text)
+    {
+        string value = text ?? "";
+        int words = value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
+        int lines = value.Length == 0 ? 0 : value.Count(character => character == '\n') + 1;
+        return (words, value.Length, lines);
+    }
+
+    /// <summary>Resolves a named history quick-range button without mutating filters or dates.</summary>
+    /// <param name="name">Quick-range label.</param>
+    /// <param name="today">Local calendar date.</param>
+    /// <returns>Inclusive date range, or nulls for an unknown label.</returns>
+    internal static (DateTime? From, DateTime? To) QuickRange(string name, DateTime today) => name switch
+    {
+        "Today" => (today.Date, today.Date),
+        "Yesterday" => (today.Date.AddDays(-1), today.Date.AddDays(-1)),
+        "Last 7 days" => (today.Date.AddDays(-6), today.Date),
+        "This month" => (new DateTime(today.Year, today.Month, 1), today.Date),
+        _ => (null, null)
+    };
+
+    /// <summary>Formats the optional checkpoint review as portable Markdown bullets without changing stored data.</summary>
+    /// <param name="task">Current task name.</param>
+    /// <param name="summary">Checkpoint summary lines.</param>
+    /// <param name="nextAction">Optional next action shown in the review.</param>
+    /// <returns>Copyable Markdown text.</returns>
+    internal static string CheckpointMarkdown(string task, string summary, string? nextAction)
+    {
+        var builder = new System.Text.StringBuilder();
+        builder.Append("## ").Append(task.Trim()).AppendLine();
+        foreach (string line in (summary ?? "").Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            builder.Append("- ").Append(line.Trim()).AppendLine();
+        if (!string.IsNullOrWhiteSpace(nextAction))
+            builder.Append("- Next action: ").Append(nextAction.Trim()).AppendLine();
+        return builder.ToString().TrimEnd();
+    }
 }
 
 /// <summary>An explicitly planned action and optional timer duration; never a measured activity record.</summary>

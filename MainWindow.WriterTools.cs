@@ -203,47 +203,6 @@ public partial class MainWindow
         return button;
     }
 
-    /// <summary>Previews and applies a literal source replacement as one undoable edit.</summary>
-    private void ShowNotebookReplace()
-    {
-        if (activeTask is null || closing)
-            return;
-        if (!PrepareActiveSourceSelection()) return;
-        var editor = ActiveNotebookSource;
-        Guid captured = focusSessionId, page = ActiveNotebookPageId;
-        string original = editor.Text;
-        var dialog = WriterDialog("Find and replace", "Literal Markdown source replacement in the active page. Review the match count before applying.", out var panel);
-        var query = new TextBox { Text = editor.SelectedText, Margin = new Thickness(0, 4, 0, 8) };
-        var replacement = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
-        var matchCase = new CheckBox { Content = "Match case" };
-        var whole = new CheckBox { Content = "Whole words" };
-        var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        panel.Children.Add(new Label { Content = "Find", Target = query }); panel.Children.Add(query);
-        panel.Children.Add(new Label { Content = "Replace with", Target = replacement }); panel.Children.Add(replacement);
-        panel.Children.Add(matchCase); panel.Children.Add(whole); panel.Children.Add(status);
-        int Count() => NotebookReplace.Matches(original, query.Text, matchCase.IsChecked == true, whole.IsChecked == true).Length;
-        void Update() => status.Text = $"{Count():N0} matching occurrence(s)";
-        query.TextChanged += (_, _) => Update();
-        matchCase.Click += (_, _) => Update(); whole.Click += (_, _) => Update();
-        var actions = WriterActions(dialog);
-        WriterAction(actions, "Replace all…", () =>
-        {
-            int count = Count();
-            if (count > 0 && FocusDialog.Confirm(dialog, $"Replace {count:N0} matching occurrence(s) on this page?", "Replace all"))
-                dialog.DialogResult = true;
-        });
-        WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
-        Update();
-        if (WorkspaceDialog.Show(dialog, this) != true || closing || activeTask is null || focusSessionId != captured ||
-            ActiveNotebookPageId != page || editor.Text != original)
-            return;
-        string updated = NotebookReplace.ReplaceAll(original, query.Text, replacement.Text, matchCase.IsChecked == true, whole.IsChecked == true);
-        editor.SelectAll();
-        editor.SelectedText = updated;
-        editor.Select(0, 0);
-        RestoreNotebookSelection();
-    }
-
     /// <summary>Captures selected text (or a word at the caret) as an explicit stable passage anchor.</summary>
     private void ShowNotebookBookmarks()
     {

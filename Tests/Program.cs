@@ -361,6 +361,59 @@ Check(formattedTable == "| Title | Note |\r\n| --- | :---: |\r\n| X \\| Y | \x60
     NotebookTableAssistant.FindTables("| A | B |\n| --- | --- |\n| \x60x | y\x60 | z |\n").Length == 0 &&
     NotebookTableAssistant.UnsupportedReason("| A | B |\n| --- | --- |\n| \x60x | y\x60 | z |\n", 0).Contains("inline code", StringComparison.Ordinal),
     "table edits format with alignment and escaped pipes, apply as exact preview replacement and decline unsupported syntax");
+string advancedSearchSource = "# Alpha\nbody cat catalog cat.\n## Beta\ncat scatter\n";
+var advancedScopes = NotebookAdvancedSearch.Scopes(advancedSearchSource);
+var advancedLiteral = NotebookAdvancedSearch.Plan(advancedSearchSource, "cat", "dog", false, false, true, 0, advancedSearchSource.Length);
+var betaScope = advancedScopes.Single(scope => scope.Label == "H2 Beta");
+var advancedScoped = NotebookAdvancedSearch.Plan(advancedSearchSource, "cat", "dog", false, false, true, betaScope.Start, betaScope.End);
+var advancedRegex = NotebookAdvancedSearch.Plan(advancedSearchSource, "c(a)t", "$1$1", true, true, true, 0, advancedSearchSource.Length);
+Check(advancedScopes.Length == 3 && betaScope.Label == "H2 Beta" &&
+    advancedLiteral.Success && advancedLiteral.Matches.Length == 3 &&
+    advancedLiteral.Updated == "# Alpha\nbody dog catalog dog.\n## Beta\ndog scatter\n" &&
+    advancedLiteral.Matches[1].ReplacementText == "dog" && advancedLiteral.Matches[1].Snippet.Contains("catalog", StringComparison.Ordinal) &&
+    advancedScoped.Success && advancedScoped.Matches.Length == 1 &&
+    advancedScoped.Updated.StartsWith("# Alpha\nbody cat catalog cat.\n", StringComparison.Ordinal) &&
+    advancedRegex.Success && advancedRegex.Matches.Length == 3 && advancedRegex.Updated.Contains("body aa catalog aa.", StringComparison.Ordinal) &&
+    !NotebookAdvancedSearch.Plan(advancedSearchSource, "[", "x", true, false, false, 0, advancedSearchSource.Length).Success &&
+    !NotebookAdvancedSearch.Plan(advancedSearchSource, "^", "x", true, false, false, 0, advancedSearchSource.Length).Success &&
+    !NotebookAdvancedSearch.Plan(advancedSearchSource, "cat", "dog", false, false, false, 0, 999).Success,
+    "advanced replace plans literal, heading-scoped and regex snippets with exact source and bounded declines");
+Guid reviewPageId = Guid.Parse("44444444-4444-4444-4444-444444444444");
+Guid reviewMissingId = Guid.Parse("55555555-5555-5555-5555-555555555555");
+string reviewSource = "# Page\n[Missing](notebook://page/" + reviewMissingId.ToString("N") + ") [Web](https://example.com/page) [Ok](https://example.org/ok)\n\n" +
+    "[ref]: https://example.com/ref\n[dup]: https://a.example\n[dup]: https://b.example\n[empty]:\n\n" +
+    "Use [missing][absent] and [good][ref].\n[Broken text](https://missing-paren\n";
+var reviewPages = new[] { new NotebookPage(reviewPageId, "Page", reviewSource) };
+var localReferenceReview = NotebookReferenceReview.Review(reviewSource, reviewPages);
+Check(localReferenceReview.Findings.Length == 5 && localReferenceReview.ErrorCount == 4 && localReferenceReview.WarningCount == 1 &&
+    localReferenceReview.ExternalLinks.Length == 4 &&
+    localReferenceReview.Findings.Any(item => item.Label == "Broken internal target") &&
+    localReferenceReview.Findings.Any(item => item.Label == "Duplicate reference definition") &&
+    localReferenceReview.Findings.Any(item => item.Label == "Empty reference target") &&
+    localReferenceReview.Findings.Any(item => item.Label == "Missing reference definition") &&
+    localReferenceReview.Findings.Any(item => item.Label == "Unclosed inline link") &&
+    NotebookReferenceReview.Review("[Ok](https://example.org)", Array.Empty<NotebookPage>()).Findings.Length == 0,
+    "reference review finds local target, definition and syntax issues and lists unique external URLs only");
+string aidsSource = "# Heading\r\n\r\nFirst sentence. Second sentence!\r\nStill first paragraph.\r\n\r\n\x60\x60\x60\r\ncode line\r\n\x60\x60\x60\r\n" + new string('x', 120) + "\r\n";
+var aids = NotebookWritingAids.Analyze(aidsSource);
+Check(aids.Paragraphs.Length == 1 && aids.Paragraphs[0].Sentences.Length == 3 && aids.SentenceCount == 3 &&
+    aids.Paragraphs[0].StartLine == 2 && aids.Paragraphs[0].EndLine == 3 &&
+    aids.LongLineCount == 1 && aids.Lines.Single(line => line.Line == 8).IsLong &&
+    !aids.Lines.Single(line => line.Line == 6).IsLong && aids.Lines.Single(line => line.Line == 6).InCode &&
+    NotebookWritingAids.ColumnWidthPixels(72) >= 240 && NotebookWritingAids.ColumnWidthPixels(72) <= 900 &&
+    Math.Abs(NotebookWritingAids.LineHeightPixels(1.6, 14) - 22.4) < 0.001,
+    "writing aids analyze prose paragraphs, sentences and long non-code lines without changing source");
+var draftCounts = FocusDashboardTools.DraftCounts("one two\nthree");
+var yesterdayRange = FocusDashboardTools.QuickRange("Yesterday", new DateTime(2026, 12, 17));
+var lastWeekRange = FocusDashboardTools.QuickRange("Last 7 days", new DateTime(2026, 12, 17));
+string checkpointMarkdown = FocusDashboardTools.CheckpointMarkdown("Task", "Elapsed: 2 min\nProgress: 1/2", "Next step");
+Check(draftCounts.Words == 3 && draftCounts.Characters == 13 && draftCounts.Lines == 2 && yesterdayRange.From == new DateTime(2026, 12, 16) && yesterdayRange.To == new DateTime(2026, 12, 16) &&
+    lastWeekRange.From == new DateTime(2026, 12, 11) && lastWeekRange.To == new DateTime(2026, 12, 17) &&
+    FocusDashboardTools.QuickRange("Unknown", DateTime.Today) is { From: null, To: null } &&
+    checkpointMarkdown.Contains("## Task", StringComparison.Ordinal) &&
+    checkpointMarkdown.Contains("- Elapsed: 2 min", StringComparison.Ordinal) &&
+    checkpointMarkdown.Contains("- Next action: Next step", StringComparison.Ordinal),
+    "writing-aids UX helpers summarize draft counts, quick date ranges and Markdown checkpoint export");
 var intent = FocusCompanion.Empty with { Intention = "Read", DefinitionOfDone = "Finish chapter" };
 Check(FocusCompanion.NeedsSeriesPlan(null) && !FocusCompanion.NeedsSeriesPlan("Finish") &&
     FocusCompanion.ValidSessionPlan("Read", "Finish") && !FocusCompanion.ValidSessionPlan(" ", "Finish") &&
@@ -922,8 +975,8 @@ bool InvalidWorkshopCell()
     catch (ArgumentOutOfRangeException) { return true; }
 }
 Check(InvalidWorkshopCard() && InvalidWorkshopCell(), "workshop rejects unsupported cards and coordinates");
-Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 45) &&
-    FocusExitPuzzleSpec.SelectableFamilyCount == 405 && FocusExitPuzzleSpec.Families.Count == 421 &&
+Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 46) &&
+    FocusExitPuzzleSpec.SelectableFamilyCount == 414 && FocusExitPuzzleSpec.Families.Count == 430 &&
     FocusExitPuzzleSpec.Groups.Single(group => group.Key == "Minigames").Count(id => id == 128) == 1 &&
     Enumerable.Range(128, 16).Append(152).All(id => FocusExitPuzzleSpec.FamilyIdentity(id) == 128 && FocusExitPuzzleSpec.FamilyGroups[id] == "Minigames") &&
     Enumerable.Range(0, FocusExitPuzzleSpec.Families.Count).Count(FocusExitPuzzleSpec.IsSliderVariant) == 17,
@@ -982,12 +1035,21 @@ foreach (int family in Enumerable.Range(412, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 28,
         "references-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
 }
-Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 97 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 80,
+foreach (int family in Enumerable.Range(421, 9))
+{
+    var writingAidsTaxRandom = new Random(38701 + family);
+    var samples = Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(writingAidsTaxRandom, family)).ToArray();
+    Check(samples.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
+        (!puzzle.IsChoice || puzzle.Choices.Count(puzzle.Matches) == 1)) &&
+        samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 28,
+        "writing-aids-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
+}
+Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 99 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 82,
     "equalized shared five-letter and visual symbol pools");
 Check(FocusExitPuzzleSpec.ClassificationInventoryValid &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Length == 62 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 4612 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 76) == 58 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 4728 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 78) == 58 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 50) == 2 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 52) == 2,
     "classification expanded without fabricating members of complete finite domains");
@@ -1060,7 +1122,7 @@ Check(textPuzzle.Matches("  COMPUTER   Keyboard ") && textPuzzle.Matches("a keyb
 var integerPuzzle = new FocusExitPuzzleSpec("Math", 12, "Hint", "Explanation");
 Check(integerPuzzle.Matches("  +012 ") && !integerPuzzle.Matches("13") && !integerPuzzle.IsValidSubmission("twelve"), "original numeric parsing and wrong-answer rejection");
 var exitPrompts = new FocusExitPrompts();
-Check(FocusExitPrompts.Count == 118, "reflective exit template count");
+Check(FocusExitPrompts.Count == 120, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
 var firstCycle = Enumerable.Range(0, FocusExitPrompts.Count).Select(_ => cyclePrompts.Next("Raven", "Reading", "exit")).ToArray();
 Check(firstCycle.All(statement => statement.Contains("\"Reading\"") && !statement.Contains("\"\"Reading\"\"")),
@@ -1077,7 +1139,7 @@ foreach (bool final in new[] { false, true })
     var certaintyRandom = new Random(8716);
     string[] invitations = Enumerable.Range(0, 1024).Select(_ => FocusExitPrompts.Certainty(
         FocusProgress.Empty, FocusCompanion.Empty, onBreak, final, certaintyRandom)).ToArray();
-    Check(invitations.Distinct().Count() == (onBreak ? 28 : 30) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
+    Check(invitations.Distinct().Count() == (onBreak ? 30 : 32) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
         "certainty reflection varies by stage and break state");
 }
 string lastPrompt = "";
@@ -1935,17 +1997,17 @@ Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocea
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-Check(WorkspacePreferences.AuthoredPaletteCount == 2120 && themeFamilies.Length == 1339 &&
-    WorkspacePreferences.Palettes.Count == 10712 &&
+Check(WorkspacePreferences.AuthoredPaletteCount == 2136 && themeFamilies.Length == 1341 &&
+    WorkspacePreferences.Palettes.Count == 10728 &&
     WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
     themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");
 Check(WorkspacePreferences.ThemeFamilyName("Citrus enamel midnight", "Citrus enamel") == "Citrus enamel" &&
     WorkspacePreferences.ThemeFamilyName("Forest · early dusk", "Nature") == "Forest" &&
     WorkspacePreferences.ThemeFamilyName("Teal dusk", "Nature") == "Teal dusk", "explicit historical aliases and independent names");
-Check(WorkspacePreferences.ReviewedThemeCompanionCount == 2572 &&
+Check(WorkspacePreferences.ReviewedThemeCompanionCount == 2656 &&
     WorkspacePreferences.LegacyThemeCompanionCount == 8592 - WorkspacePreferences.ReviewedThemeCompanionCount &&
-    WorkspacePreferences.LegacyThemeCompanionCount == 6020,
+    WorkspacePreferences.LegacyThemeCompanionCount == 5936,
     "historical design debt accounted separately from new themes");
 Check(!WorkspacePreferences.IsLegacyThemeCompanion("Lapis vellum · brilliant daylight") &&
     !WorkspacePreferences.IsLegacyThemeCompanion("Pearl citrine · deep night") &&
@@ -1970,6 +2032,17 @@ string[] notebookReferenceRemediations = { "Peach lithograph", "Carbon sextant",
 Check(notebookReferenceRemediations.Length == 12 && notebookReferenceRemediations.All(name =>
     themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 &&
         !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))), "twelve notebook-references historical families individually remediated");
+Check(themeFamilies.Where(group => group.Key is "Quill margin" or "Woven index").Count() == 2 &&
+    themeFamilies.Where(group => group.Key is "Quill margin" or "Woven index").All(group => group.Count() == 8 &&
+        group.Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        group.All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "two wholly explicit writing-aids theme families");
+string[] writingAidsRemediations = { "Oatmilk atelier dawn", "Glacier lilac dawn", "Olive press dusk", "Rosewood ink dusk",
+    "Pearlescent bookbinder", "Lemon verbena paper", "Icy periwinkle folio", "Inkwell meteorite", "Cedar nocturne",
+    "Aubergine chronicle", "Seaglass correspondence dawn", "Honeyed linen dawn" };
+Check(writingAidsRemediations.Length == 12 && writingAidsRemediations.All(name =>
+    themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 &&
+        !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))), "twelve writing-aids historical families individually remediated");
 string[] notebookStructureRemediations = { "Verdigris after hours", "Mulberry archive vault", "Saffron midnight ledger", "Abyssal blueprint studio",
     "Pistachio vellum dawn", "Dusty petal dawn", "Blue fog notebook dawn", "Rainy graphite dusk", "Burnished walnut dusk", "Heather evening desk",
     "Opaline sketchbook", "Mint theorem paper" };

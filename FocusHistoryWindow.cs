@@ -62,7 +62,7 @@ internal sealed class FocusHistoryWindow : Window
         statePanel.Children.Add(new Label { Content = "Record state", Target = state });
         statePanel.Children.Add(state);
         filters.Children.Add(statePanel);
-        var sort = new ComboBox { ItemsSource = new[] { "Newest first", "Oldest first", "Longest elapsed", "Task name", "Longest non-break time", "Longest break time", "Most breaks", "Shortest elapsed", "Fewest breaks", "Most checked steps", "Latest checkpoint first", "Most unchecked steps", "Task name Z–A" }, SelectedIndex = 0 };
+        var sort = new ComboBox { ItemsSource = new[] { "Newest first", "Oldest first", "Longest elapsed", "Task name", "Longest non-break time", "Longest break time", "Most breaks", "Shortest elapsed", "Fewest breaks", "Most checked steps", "Latest checkpoint first", "Most unchecked steps", "Task name Z–A", "Shortest non-break time", "Earliest checkpoint first" }, SelectedIndex = 0 };
         var sortPanel = new StackPanel { MinWidth = 150 };
         sortPanel.Children.Add(new Label { Content = "Sort records", Target = sort });
         sortPanel.Children.Add(sort);
@@ -405,9 +405,15 @@ internal sealed class FocusHistoryWindow : Window
         string? readError = null;
         DateTime? lastRefresh = null;
         var swap = WorkspacePicker.Action(advancedBody, "Swap dates", "Refresh", () => { });
-        WorkspacePicker.Action(advancedBody, "Today", "Calendar", () => Range(DateTime.Today, DateTime.Today));
-        WorkspacePicker.Action(advancedBody, "Last 7 days", "Calendar", () => Range(DateTime.Today.AddDays(-6), DateTime.Today));
-        WorkspacePicker.Action(advancedBody, "This month", "Calendar", () => Range(DateTime.Today.AddDays(1 - DateTime.Today.Day), DateTime.Today));
+        void ApplyQuickRange(string name)
+        {
+            var range = FocusDashboardTools.QuickRange(name, DateTime.Today);
+            Range(range.From, range.To);
+        }
+        WorkspacePicker.Action(advancedBody, "Today", "Calendar", () => ApplyQuickRange("Today"));
+        WorkspacePicker.Action(advancedBody, "Yesterday", "Calendar", () => ApplyQuickRange("Yesterday"));
+        WorkspacePicker.Action(advancedBody, "Last 7 days", "Calendar", () => ApplyQuickRange("Last 7 days"));
+        WorkspacePicker.Action(advancedBody, "This month", "Calendar", () => ApplyQuickRange("This month"));
         WorkspacePicker.Action(advancedBody, "Clear dates", "Close", () => Range(null, null));
         var resetAdvanced = WorkspacePicker.Action(advancedBody, "Reset advanced filters", "Refresh", () => { });
         swap.Click += (_, _) => Range(throughDate.SelectedDate, fromDate.SelectedDate);
@@ -478,6 +484,8 @@ internal sealed class FocusHistoryWindow : Window
                 10 => matching.OrderByDescending(record => record.Ended).ThenByDescending(record => record.Started),
                 11 => matching.OrderByDescending(record => Math.Max(0, record.Steps - record.CompletedSteps)).ThenByDescending(record => record.Started),
                 12 => matching.OrderByDescending(record => record.Task, StringComparer.OrdinalIgnoreCase).ThenByDescending(record => record.Started),
+                13 => matching.OrderBy(record => Math.Max(0, record.ElapsedSeconds - record.BreakSeconds)).ThenByDescending(record => record.Started),
+                14 => matching.OrderBy(record => record.Ended).ThenByDescending(record => record.Started),
                 _ => matching.OrderByDescending(record => record.Started)
             }).ToArray();
             if (reverseOrder.IsChecked == true)
@@ -546,6 +554,8 @@ internal sealed class FocusHistoryWindow : Window
                 (lastRefresh is null ? "" : $"\nLast refreshed {lastRefresh.Value:t}.") +
                 (merged.Length > 0 && filtered.Length == 0 ? "\nNo matches. Choose Show all sessions or press Alt+R to see every recorded session." : "") +
                 (merged.Length == 0 ? "\nNo recorded sessions yet. Enable recording in Focus tools." : "");
+            search.ToolTip = $"Type to filter. {filtered.Length:N0} matching session(s) of {merged.Length:N0}. Escape clears; Ctrl+Backspace clears; Alt+Down moves to results.";
+            System.Windows.Automation.AutomationProperties.SetHelpText(search, search.ToolTip.ToString());
             UpdateSelectedSummary();
         }
         void Refresh()
@@ -765,6 +775,13 @@ internal sealed class FocusHistoryWindow : Window
             else if (args.Key == System.Windows.Input.Key.R && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Alt && reset.IsEnabled)
             {
                 reset.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, reset));
+                args.Handled = true;
+            }
+            else if (args.Key == System.Windows.Input.Key.A && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Alt &&
+                System.Windows.Input.Keyboard.FocusedElement is not System.Windows.Controls.Primitives.TextBoxBase &&
+                System.Windows.Input.Keyboard.FocusedElement is not ComboBox)
+            {
+                advanced.IsExpanded = !advanced.IsExpanded;
                 args.Handled = true;
             }
             else if (args.Key == System.Windows.Input.Key.C && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control &&

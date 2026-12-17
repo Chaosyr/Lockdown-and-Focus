@@ -460,7 +460,7 @@
     {
       "id": "010",
       "title": "Advanced search and replacement [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Add regex, heading scope, match navigation and a preview of affected snippets before replacement.",
@@ -473,8 +473,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "NotebookWritingAids.cs; MainWindow.NotebookWritingAids.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookEditing.cs; MainWindow.NotebookWorkspace.cs; Tests/Program.cs",
+      "remaining": "Verify regex/heading scope replacement dialog, snippet preview, bounded timeout/limit, match navigation and one undoable apply in TESTING.md."
     },
     {
       "id": "011",
@@ -2331,7 +2331,7 @@
     {
       "id": "069",
       "title": "Writing readability aids [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Optional sentence/paragraph focus and long-line highlighting, with adjustable column and spacing.",
@@ -2344,8 +2344,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "NotebookWritingAids.cs; MainWindow.NotebookWritingAids.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookEditing.cs; MainWindow.NotebookWorkspace.cs; Tests/Program.cs",
+      "remaining": "Verify presentation-only writing aids view: sentence/paragraph focus, long-line markers, adjustable column width/spacing, unchanged source and no grammar/activity claims."
     },
     {
       "id": "070",
@@ -2952,7 +2952,7 @@
     {
       "id": "080",
       "title": "Reference link review [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "On-demand check of local reference syntax and optional explicit URL verification with progress and cancellation.",
@@ -2965,8 +2965,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "NotebookWritingAids.cs; MainWindow.NotebookWritingAids.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookEditing.cs; MainWindow.NotebookWorkspace.cs; Tests/Program.cs",
+      "remaining": "Verify local reference syntax and internal target checks, opt-in external URL verification progress/cancellation/limits and no implicit network access."
     },
     {
       "id": "081",
@@ -5165,6 +5165,105 @@
         },
         {
           "requirement": "Tab manager: active-filter summary, empty-results recovery, disabled-action tooltips, Alt+Up/Down reorder, Ctrl+Shift+C copy selected and Ctrl+A visible-only",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-WRITING-001",
+      "title": "Notebook writing and reference helpers plus picker, exit-review and history improvements",
+      "status": "awaiting-windows",
+      "sourceLocations": "NotebookWritingAids.cs; MainWindow.NotebookWritingAids.cs; WorkspacePicker.cs; FocusExitReview.cs; FocusHistoryWindow.cs; FocusDashboardTools.cs; Tests/Program.cs",
+      "remaining": "Verify all 18 numbered UX actions and advanced replace, reference review and writing-aids helpers in TESTING.md.",
+      "criteria": [
+        {
+          "requirement": "Find and replace: literal or .NET regex query with match-case and whole-word options",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Find and replace: whole-page or parsed heading-section search scope",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Find and replace: bounded regex timeout and match limit with declined invalid or empty-match patterns",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Find and replace: affected snippet preview list and selected match detail before applying",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Find and replace: locate match selects exact source span and declines stale source",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Find and replace: Replace all applies exact proposed source as one undoable edit",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Reference review: local inline link, internal target, definition and reference-use checks without network",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Reference review: duplicate, empty, missing and unclosed reference findings with line and locate action",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Reference review: unique external URL list with explicit opt-in verification, 8-second timeout, 30-link limit and cancellation",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Writing aids: presentation-only prose paragraphs and sentence analysis ignoring code fences and headings",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Writing aids: paragraph focus and sentence focus navigation with Previous/Next actions",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Writing aids: adjustable reading column width, line spacing and long-line markers without source changes",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Workspace picker: item help text binds full detail for assistive technology",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Workspace picker: Ctrl+Backspace clears search and Alt+Down moves focus to results",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Workspace picker: Escape from results clears search or returns focus to search; focus selects first result",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Exit review: live resume-note counts, clear draft action, dirty-state indicator and disabled empty save",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Exit review: Ctrl+Enter saves note, Markdown checkpoint copy action and shared copy failure feedback for parked thoughts",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "History: Yesterday quick date range, shortest non-break and earliest checkpoint sorts, Alt+A filter toggle and live result count tooltip",
           "result": "pending",
           "evidence": []
         }

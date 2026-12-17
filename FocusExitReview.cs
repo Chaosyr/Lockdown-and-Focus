@@ -46,6 +46,9 @@ internal sealed class FocusExitReview : UserControl
         System.Windows.Automation.AutomationProperties.SetLiveSetting(summaryStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         var summaryActions = new WrapPanel();
         WorkspacePicker.Action(summaryActions, "Copy checkpoint summary", "Copy", () => WorkspacePicker.CopyText(task + Environment.NewLine + summary, message => summaryStatus.Text = message));
+        WorkspacePicker.Action(summaryActions, "Copy summary as Markdown", "Copy", () =>
+            WorkspacePicker.CopyText(FocusDashboardTools.CheckpointMarkdown(task, summary,
+                string.IsNullOrWhiteSpace(progress.NextAction) ? null : progress.NextAction), message => summaryStatus.Text = message));
         panel.Children.Add(summaryActions);
         panel.Children.Add(summaryStatus);
 
@@ -108,32 +111,68 @@ internal sealed class FocusExitReview : UserControl
             AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 100, MaxHeight = 260, UndoLimit = -1, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap)
         };
+        note.SetValue(System.Windows.Automation.AutomationProperties.HelpTextProperty, "Optional note shown in this exit review. Ctrl+Enter saves a nonempty note locally; clearing the draft never deletes a saved note.");
         noteBody.Children.Add(new Label { Content = "Optional next step for a future session", Target = note });
         noteBody.Children.Add(note);
+        string suggestedNote = note.Text;
+        var noteCount = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        var noteState = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(noteState, System.Windows.Automation.AutomationLiveSetting.Polite);
+        noteBody.Children.Add(noteCount);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
         var save = new Button { Content = "Save resume note", HorizontalAlignment = HorizontalAlignment.Left, Padding = WorkspaceDialog.ButtonPadding };
         WorkspaceIcons.SetGlyph(save, "Save");
-        save.Click += (_, _) =>
-        {
-            try { store.SaveHandoff(task, note.Text); status.Text = "Resume note saved locally."; }
-            catch (Exception exception) { status.Text = "Could not save note: " + exception.Message; }
-        };
+        string savedBaseline = "";
+        try { savedBaseline = store.LoadHandoff(task)?.Text ?? ""; }
+        catch { savedBaseline = ""; }
         var noteActions = new WrapPanel();
+        Button? clearDraft = null;
+        void UpdateNoteState()
+        {
+            var counts = FocusDashboardTools.DraftCounts(note.Text);
+            noteCount.Text = $"{counts.Words:N0} word(s) · {counts.Characters:N0} character(s) · {counts.Lines:N0} line(s)";
+            bool changed = !string.Equals(note.Text.Trim(), savedBaseline.Trim(), StringComparison.Ordinal);
+            noteState.Text = note.Text.Length == 0 ? "Resume note draft is empty." : changed
+                ? "Unsaved resume note draft. Save resume note locally to keep it for the next session."
+                : "Resume note draft matches the saved local note.";
+            save.IsEnabled = !string.IsNullOrWhiteSpace(note.Text) && changed;
+            if (clearDraft is not null) clearDraft.IsEnabled = note.Text.Length > 0;
+        }
+        void SaveNote()
+        {
+            if (string.IsNullOrWhiteSpace(note.Text)) { status.Text = "Enter a nonempty resume note before saving."; return; }
+            try
+            {
+                store.SaveHandoff(task, note.Text);
+                savedBaseline = note.Text.Trim();
+                status.Text = "Resume note saved locally.";
+                UpdateNoteState();
+            }
+            catch (Exception exception) { status.Text = "Could not save note: " + exception.Message; }
+        }
+        save.Click += (_, _) => SaveNote();
         noteActions.Children.Add(save);
-        string suggestedNote = note.Text;
         WorkspacePicker.Action(noteActions, "Restore suggested note", "Undo", () => { note.Text = suggestedNote; note.Focus(); });
+        clearDraft = WorkspacePicker.Action(noteActions, "Clear draft note", "Delete", () => { note.Clear(); note.Focus(); });
         WorkspacePicker.Action(noteActions, "Copy draft note", "Copy", () => WorkspacePicker.CopyText(note.Text, message => status.Text = message));
         noteBody.Children.Add(noteActions);
+        noteBody.Children.Add(noteState);
+        note.TextChanged += (_, _) => UpdateNoteState();
+        note.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key == System.Windows.Input.Key.Enter && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
+            {
+                args.Handled = true;
+                SaveNote();
+            }
+        };
+        UpdateNoteState();
         System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
         if (!string.IsNullOrWhiteSpace(companion.Parked))
         {
             var copy = new Button { Content = "Copy parked thoughts", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
             WorkspaceIcons.SetGlyph(copy, "Copy");
-            copy.Click += (_, _) =>
-            {
-                try { Clipboard.SetText(companion.Parked); status.Text = "Parked thoughts copied."; }
-                catch (Exception exception) { status.Text = exception.Message; }
-            };
+            copy.Click += (_, _) => WorkspacePicker.CopyText(companion.Parked, message => status.Text = message);
             noteBody.Children.Add(copy);
             noteBody.Children.Add(new TextBlock { Text = "Parked thoughts are retained locally for this task when saved. Clear them in Focus Tools if you no longer need them.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
         }

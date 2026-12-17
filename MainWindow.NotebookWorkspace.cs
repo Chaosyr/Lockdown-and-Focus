@@ -42,6 +42,8 @@ public partial class MainWindow
             WorkspacePicker.MenuAction(pageMenu, "Links and backlinks…", ShowNotebookLinks, available, "List");
             WorkspacePicker.MenuAction(pageMenu, "Table editor…", ShowNotebookTableEditor, available, "Edit");
             WorkspacePicker.MenuAction(pageMenu, "Footnotes and references…", ShowNotebookFootnotes, available, "Note");
+            WorkspacePicker.MenuAction(pageMenu, "Review reference links…", ShowNotebookReferenceReview, available, "Check");
+            WorkspacePicker.MenuAction(pageMenu, "Writing aids…", ShowNotebookWritingAids, available, "Note");
             WorkspacePicker.MenuAction(pageMenu, "Duplicate active page…", DuplicateNotebookPage, available, "Add");
             WorkspacePicker.MenuAction(pageMenu, "Rename active page…", () => EditNotebookPageName(true), available && ActiveNotebookPageId != Guid.Empty, "Edit");
             pageMenu.Items.Add(new Separator());
@@ -180,6 +182,8 @@ public partial class MainWindow
         Add("Writing target…", ShowNotebookWritingTarget);
         Add("Copy active page Markdown", CopyActiveNotebookMarkdown);
         Add("Find and replace…", ShowNotebookReplace);
+        Add("Review reference links…", ShowNotebookReferenceReview);
+        Add("Writing aids…", ShowNotebookWritingAids);
         menu.Items.Add(new Separator());
         Group("Manage page", "Note");
         Add("Duplicate active page…", DuplicateNotebookPage);
@@ -187,6 +191,8 @@ public partial class MainWindow
         Add("Delete active page…", DeleteNotebookPage, ActiveNotebookPageId != Guid.Empty);
         Group("Reference", "Edit");
         Add("Bookmarks…", ShowNotebookBookmarks);
+        Add("Review reference links…", ShowNotebookReferenceReview);
+        Add("Writing aids…", ShowNotebookWritingAids);
         Add("Personal dictionary…", ShowPersonalDictionary);
         Group("Pane layout", "Expand");
         Add(notebookLayout.SideBySide ? "Stack editor panes" : "Side-by-side editor panes", ToggleNotebookOrientation);

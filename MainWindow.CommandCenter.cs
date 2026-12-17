@@ -78,7 +78,9 @@ public partial class MainWindow
         Add("Add notebook note", "Notes", "Append to active page", () => CaptureThought(false));
         Add("Copy notebook Markdown", "Notes", "Copy exact active page source", CopyActiveNotebookMarkdown);
         Add("Duplicate notebook page", "Notes", "Create a separate copy of the active page", DuplicateNotebookPage);
-        Add("Notebook find and replace", "Notes", "Search and replace text in the notebook", ShowNotebookReplace, aliases: "edit text replace");
+        Add("Notebook find and replace", "Notes", "Find literal text or bounded regex in a heading scope with snippet preview and one undoable replacement", ShowNotebookReplace, aliases: "edit text replace regex heading scope preview");
+        Add("Notebook reference link review", "Notes", "Check local reference syntax, internal targets and optionally verify external URLs", ShowNotebookReferenceReview, aliases: "link check broken reference url verify");
+        Add("Notebook writing readability aids", "Notes", "Open presentation-only sentence and paragraph focus with column, spacing and long-line markers", ShowNotebookWritingAids, aliases: "readability focus long lines column spacing sentence paragraph");
         Add("Notebook document structure", "Notes", "Inspect headings, lists, tables, footnotes and fenced blocks; fold preview", ShowNotebookStructure, aliases: "outline fold tree structure");
         Add("Notebook outline editor", "Notes", "Preview and move heading sections as one undoable edit", ShowNotebookOutlineMove, aliases: "reorder move section headings links");
         Add("Notebook insert internal link", "Notes", "Search pages and headings and insert a stable internal link", ShowNotebookInsertLink, aliases: "backlink reference page heading link target");

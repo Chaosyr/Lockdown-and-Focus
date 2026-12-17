@@ -2,6 +2,54 @@
 
 [README](../README.md) · [User guide](USER_GUIDE.md) · [Architecture](../APPLICATION_PRESENTATION.md) · [Testing](../TESTING.md) · [Project instructions](../AGENTS.md)
 
+## Notebook writing aids, reference review and advanced replacement pass · proposals 010, 080 and 069
+
+This source-only pass follows `30ef0a6` on `review/native-titlebar-compatibility`. It implements P2 proposal 010 (Advanced search and replacement), P2 proposal 080 (Reference link review) and P2 proposal 069 (Writing readability aids), all now awaiting Windows validation, plus independent feature UX-WRITING-001 for notebook writing/reference helpers and the 18 related picker, exit-review and history UX improvements. It also pays the required balanced puzzle (9 families plus pool expansion), theme (2 new complete families plus 12 historical remediations) and independent UX (18 improvements) taxes. No .NET SDK, Windows/WPF runtime, restore, build, test execution, packaging, CI, PR or automation was available under this source-only mandate.
+
+### Advanced search and replacement · proposal 010
+
+`NotebookWritingAids.cs` adds `NotebookAdvancedSearch` with parsed heading scopes, bounded .NET regex timeout (150 ms) and 5000-match limit, whole-word filtering, exact match/replacement snippets and exact proposed source. `MainWindow.NotebookWritingAids.cs` provides the advanced find-and-replace dialog with literal/regex mode, match-case/whole-word options, heading scope, debounced preview, match navigation, locate-match source selection and one undoable Replace all after page/task/editor/source recheck. Invalid regular expressions, empty-match patterns and stale snapshots decline without editing.
+
+### Reference link review · proposal 080
+
+`NotebookReferenceReview.Review` performs local-only checks of inline links, internal notebook targets, reference-style definitions and uses, duplicate/empty definitions, missing definitions, invalid or suspicious URLs and unclosed inline links with exact line/offset data. The dialog lists findings with locate action and unique external http(s) URLs. External URL verification is explicit opt-in, unauthenticated, cookie-free, no-redirect, bounded to 30 unique links with an 8-second per-request timeout and cancellation; it reports reachability only and never bypasses task navigation policy or authentication.
+
+### Writing readability aids · proposal 069
+
+`NotebookWritingAids.Analyze` produces presentation-only paragraph, sentence and long-line markers while excluding headings, code blocks and fenced code. The optional reading view exposes paragraph focus, sentence focus, Previous/Next navigation, adjustable column width (40–110 characters), line spacing (1.3–2.2) and long-line markers (100+ characters). It never edits source, makes grammar claims, records attention or requires storage; the active source is reported unchanged on close.
+
+### Independent UX tax ledger · picker, exit review and history
+
+All 18 entries are independent improvements in existing source, preserve exact records and task isolation, and add no stored data:
+
+1. Workspace picker: list item help text exposes the full detail for assistive technology.
+2. Workspace picker: Ctrl+Backspace clears the search query.
+3. Workspace picker: Alt+Down moves focus from search to results.
+4. Workspace picker: Escape from results clears search or returns focus to search.
+5. Workspace picker: focusing results selects the first result when none is selected.
+6. Workspace picker: row menu copies the source button tooltip into the menu item.
+7. Exit review: live word, character and line counts for the resume-note draft.
+8. Exit review: Clear draft note action with disabled empty state.
+9. Exit review: Copy summary as Markdown action.
+10. Exit review: parked-thoughts copy uses shared failure-reporting feedback.
+11. Exit review: Ctrl+Enter saves a nonempty resume note.
+12. Exit review: saved/draft baseline state indicator.
+13. Exit review: save action disabled for empty or unchanged drafts.
+14. History: Yesterday quick date-range button.
+15. History: Alt+A toggles advanced filters.
+16. History: Shortest non-break time sort option.
+17. History: Earliest checkpoint first sort option.
+18. History: search tooltip and help text show live matching/total session counts.
+
+### Puzzle and theme tax accounting
+
+- Puzzle: 9 new families IDs 421–429 in category-balanced order: Numerical — Arithmetic progression step; Wordplay — Consonant mirror word; Ciphers — Alternating letter code; Deduction & comprehension — Circular seating order; Patterns & spatial — Grid path intersection count; Vocabulary — Portmanteau source word; Card puzzles — Card rank midpoint; Word deduction — Wordle exact-position count; Minigames — Mancala stone remainder. Stable IDs 421 → 430, selectable families 405 → 414, groups 45 → 46 each. All 26 curated banks grow 76 → 78 pairs; five-letter words 97 → 99; visual symbols 80 → 82; contextual and instrument banks 86 → 88; broad definitions 180 → 182; classification grows 4,612 → 4,728 across 62 categories (58 at 78; finite 50/50/52/52 unchanged); practice cards remain 58; declarations 118 → 120; certainty branches 30/32 per stage; two duplicate classification entries from the prior source were corrected (`sinhalite` mineral duplicate replaced with `leucite`, duplicate `Birman` cat breed replaced with `Chantilly-Tiffany`) keeping unique literals. Parameter domain `a` expands 6..54 to 6..56. Other expandable pools grow by two.
+- Theme: 2 new complete eight-appearance families Quill margin and Woven index (16 authored palettes) and 12 historical families individually remediated with 7 companions each (84): Oatmilk atelier dawn, Glacier lilac dawn, Olive press dusk, Rosewood ink dusk, Pearlescent bookbinder, Lemon verbena paper, Icy periwinkle folio, Inkwell meteorite, Cedar nocturne, Aubergine chronicle, Seaglass correspondence dawn and Honeyed linen dawn. Authored palettes 2,120 → 2,136; named families 1,339 → 1,341; total appearances 10,712 → 10,728; each permanent phase 2,678 → 2,682; each subdivision 1,339 → 1,341; reviewed companions 2,572 → 2,656; legacy companions 6,020 → 5,936; generated companions remain 8,592. All 600 required foreground/surface comparisons pass 4.5:1 with minimum 4.550046:1; complete tuple uniqueness and exact subphase classification verified across authored and reviewed entries.
+
+### Documentation review and source-only validation
+
+`Tests/Program.cs` updates puzzle, theme, declaration and certainty counts; adds diversity coverage for IDs 421–429; adds pure helper assertions for advanced replace, reference review, writing aids and the new UX helpers; and updates ledger/current counts. Living sections were revised in README.md, TESTING.md, docs/USER_GUIDE.md, docs/DEVELOPMENT.md, docs/FEATURE_ROADMAP_STATUS.md, docs/POPUP_AUDIT.md and docs/ROADMAP_ACCEPTANCE.json. Proposal counts are 35 awaiting Windows, 0 partial and 65 unassessed; independent feature UX-WRITING-001 brings independent features to 28. Source-only checks cover JSON parse and ledger invariants, only proposals 010/080/069 plus the new independent feature changed, UTF-8/conflict markers, balanced C# delimiters, XAML parse, handler wiring, puzzle/theme counts, classification uniqueness, documentation counts and `git diff --check`. Debug/Release builds, C# regression execution and Windows/WPF interaction remain owner-run work.
+
 ## Notebook references, table editing and footnote management pass · proposals 004, 063 and 064
 
 This source-only pass follows `bae10d6` on `review/native-titlebar-compatibility`. It implements P2 proposal 004 (Internal notebook links and backlinks), P2 proposal 063 (Table editing assistant) and P2 proposal 064 (Footnote and reference manager), all now awaiting Windows validation, plus independent feature UX-REFERENCES-001 for notebook reference helpers and the 18 related progress, preferences and tab-manager UX improvements. It also pays the required balanced puzzle, theme and independent UX taxes (18 UX improvements). No .NET SDK, Windows/WPF runtime, restore, build, test execution, packaging, CI, PR or automation was available under this source-only mandate.

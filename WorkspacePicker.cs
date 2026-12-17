@@ -32,6 +32,7 @@ internal static class WorkspacePicker
         stack.AppendChild(detail);
         stack.SetBinding(FrameworkElement.ToolTipProperty, new Binding(fullDetail ?? primary));
         stack.SetBinding(System.Windows.Automation.AutomationProperties.NameProperty, new Binding(primary));
+        stack.SetBinding(System.Windows.Automation.AutomationProperties.HelpTextProperty, new Binding(fullDetail ?? secondary));
         list.ItemTemplate = new DataTemplate { VisualTree = stack };
     }
 
@@ -67,6 +68,18 @@ internal static class WorkspacePicker
                 args.Handled = true;
                 return;
             }
+            if (args.Key == Key.Back && Keyboard.Modifiers == ModifierKeys.Control && search.Text.Length > 0)
+            {
+                search.Clear();
+                args.Handled = true;
+                return;
+            }
+            if (args.Key == Key.Down && Keyboard.Modifiers == ModifierKeys.Alt && results.Items.Count > 0)
+            {
+                FocusResults(results);
+                args.Handled = true;
+                return;
+            }
             if (Keyboard.Modifiers != ModifierKeys.None || args.Key is not (Key.Enter or Key.Down)) return;
             if (args.Key == Key.Enter && submitQuery?.Invoke() == true)
             {
@@ -94,10 +107,10 @@ internal static class WorkspacePicker
                 args.Handled = true;
                 search.Focus();
             }
-            else if (args.Key == Key.Escape && search.Text.Length > 0)
+            else if (args.Key == Key.Escape)
             {
                 args.Handled = true;
-                search.Clear();
+                if (search.Text.Length > 0) search.Clear();
                 search.Focus();
             }
             else if (Keyboard.Modifiers == ModifierKeys.None && results.Items.Count > 0 && args.Key is Key.PageUp or Key.PageDown)
@@ -118,6 +131,11 @@ internal static class WorkspacePicker
         if (results.Items.Count == 0) return false;
         if (results.SelectedIndex < 0) results.SelectedIndex = 0;
         var selected = results.SelectedItem;
+        if (selected is null && results.Items.Count > 0)
+        {
+            results.SelectedIndex = 0;
+            selected = results.SelectedItem;
+        }
         if (selected is null) return false;
         if (results.ItemContainerGenerator.ContainerFromItem(selected) is ListBoxItem realized && realized.IsVisible)
             return realized.Focus();
@@ -175,6 +193,8 @@ internal static class WorkspacePicker
         {
             if (button.IsEnabled) button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, button));
         }, button.IsEnabled, WorkspaceIcons.GetGlyph(button));
+        if (menu.Items.Count > 0 && menu.Items[menu.Items.Count - 1] is MenuItem item && button.ToolTip is not null)
+            item.ToolTip = button.ToolTip;
     }
 
     /// <summary>Builds menus from the exact clicked or keyboard-focused list row. Empty space never acts on a stale selection.</summary>
