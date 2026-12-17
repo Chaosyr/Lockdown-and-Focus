@@ -2,6 +2,66 @@
 
 [README](../README.md) · [User guide](USER_GUIDE.md) · [Architecture](../APPLICATION_PRESENTATION.md) · [Testing](../TESTING.md) · [Project instructions](../AGENTS.md)
 
+## Warnings repair and corrective double-tax pass · follow-up to cdea889
+
+This corrective source-only pass follows `cdea889` on `review/native-titlebar-compatibility`. The owner-supplied Windows Release build reported 18 warnings and 0 errors, representing nine unique warnings across the Builder and CoreCompile passes. All nine warnings are corrected in source, and because the corrective commit omitted its required taxes, this commit pays two complete ordinary tax sets (double taxes) across puzzles, themes and independent UX. No `.NET` SDK, Windows/WPF runtime, compilation, regression execution, packaging, CI or interactive UI validation was available here; all statements below are source inspection only.
+
+### Warning corrections
+
+- `StudyTools.cs`: `ClozeBlank.Answer(exercise.SourceText ?? "")` removes CS8604 possible-null argument for parameter `source`.
+- `WorkspaceGuidance.cs`: the three `TryGetDefaultShortcut` calls use nullable `out string? chord` locals and test `!string.IsNullOrEmpty(chord)`, removing CS8600 null-to-non-nullable conversions.
+- `MainWindow.NotebookStructure.cs`: the deselection `RoutedPropertyChangedEventArgs<object>` now passes `NotebookStructureTree.SelectedItem ?? item` as the non-null old value, removing CS8625.
+- `NotebookStructure.cs`: `TryLocate` XML documentation now includes `<param name="start">` and `<param name="length">`, removing CS1573.
+- `FocusExitPrompts.cs`: an orphaned duplicate XML parameter comment block above the synthesis batch was removed, leaving the documented `GenerateCore` param tags and removing both CS1571 duplicate warnings.
+
+### Double required taxes
+
+Warning fixes are primary corrective work and do not count toward the UX tax. Each of the two ordinary tax sets adds its balanced puzzle, theme and independent UX share, producing sixteen balance slots across the nine puzzle categories with two appended per category per round.
+
+- **Puzzle (two ordinary sets): 18 balanced families appended (IDs 493–510), two per category:** Ledger share rounding, Vowel-middle swap, Backward shelf code, Two-clue desk order, Corner walk stop, Archive term match, Red odd-rank tally, Paired-letter selection, Token pile mirror, Reading plan leftover, Consonant-first reorder, Symmetric alphabet decode, Three-item priority, Adjacent grid pairs, Study method definition, Black card remainder, First-letter reduction and Board loop destination. Stable IDs 493 → 511; selectable families 477 → 495; nine groups 53 → 55 each. Every expandable curated bank gains four pairs per round set (19 curated pool checks observe 94/94/94/94/92/91/93/92/93/94/90/94/94/94/92/94/92/92/94; suffix bank 92; equalized vocabulary 94/94/91/92/90/90); five-letter words 113 → 117; visual symbols 96 → 100; broad words and clues 196 → 200 each; contextual and instrument banks 102 → 106 each; part-of-speech and negative-prefix pools 92 → 96 each; adjective entries 90 → 94 (91 unique tuples; existing historical duplicates preserved); syllable pools 40 → 44 groups each; tense bank 88 → 92; study activities 12 → 16; declarations 134 → 138; certainty branches 44/46 → 48/50 per stage; mixed classification inventory 5,540 → 5,772 literals (58 groups at 96; two 50 and two 52 finite domains unchanged). Parameter domain `a` now `random.Next(6, 74)` (6–73 inclusive) and the grid route maximum now `random.Next(3, 141)` (3–140 inclusive). Cabinet practice cards remain 58 fixed supported vanilla IDs; `SkeletonMage` stays excluded.
+- **Theme (two ordinary sets): 4 complete new eight-appearance families and 24 historical remediations.** New complete families: **Walnut folio lamp**, **Heather kiln ledger**, **Spruce cipher slate** and **Tamarind ribbon press** (32 authored palettes, 8 distinct subdivisions each). Remediated historical families with 7 individually reviewed companions each (168): Damson twilight glass, Cloud porcelain index, Honeydew paper garden, Rose alabaster folio, Midnight cobalt atlas, Blackened amber library, Viridian night vault, Glacial parchment dawn, Apricot stone dawn, Wisteria clay dawn, Deep ocean slate dusk, Olive charcoal dusk, Heather smoke glass dusk, Electric blueprint paper, Saffron botanical plate, Bubblegum carbon copy, Phosphor submarine, Ember forge, Deep sea sonar, Pistachio milk dawn, Dusty rose suede dawn, Concrete newsprint dawn, Vintage navy dusk and Tobacco library dusk. Authored palettes 2,248 → 2,280; named families 1,355 → 1,359; total appearances 10,840 → 10,872; each permanent phase 2,710 → 2,718; each fixed subdivision 1,355 → 1,359; reviewed companions 3,244 → 3,412; legacy companions 5,348 → 5,180. Generated companions remain 8,592. The 200 changed or new appearances pass the six text/accent-versus-surface contrast pairs with minimum 5.1845331543:1; the full catalogue minimum remains 4.5028075307:1. Seed identities, ordering, fonts, aliases, subphase classification and Researcher mapping are unchanged; key uniqueness and all eight appearances per family were checked in memory.
+- **Independent UX (two ordinary sets): 36 improvements across Choose A Task and Apps XAML metadata only.** No launching, session, task, search, draft, persistence or behavior logic changed; existing handlers and bindings are untouched. Ledger:
+  1. Choose A Task — preview toggle names/help/tooltip describe read-only preview without starting a session.
+  2. Choose A Task — active-session hint is a named polite live region with help that it does not change selection.
+  3. Choose A Task — optional display name has accessible name/help explaining instruction personalization only.
+  4. Choose A Task — Start focus session help/tooltip states selected-task scope.
+  5. Choose A Task — selection guidance is a named polite live region with disabled/ready explanation help.
+  6. Choose A Task — Edit or create tasks accessible name/help states no session starts.
+  7. Choose A Task — All tasks overview accessible name/help states no session starts.
+  8. Choose A Task — Select current session task help/tooltip states current-session restoration scope.
+  9. Choose A Task — Reset accessible name/help describes clearing search, tool filter and sorting only.
+  10. Choose A Task — task search help describes Enter start and Escape clear behavior.
+  11. Choose A Task — Filters and sorting expander has accessible name/help/tooltip for its scope.
+  12. Choose A Task — Include instructions and tools checkbox help describes the expanded search fields.
+  13. Choose A Task — tool-type filter has accessible name/help/tooltip explaining view-only filtering.
+  14. Choose A Task — sort selector has accessible name/help/tooltip explaining view-only display order.
+  15. Choose A Task — filter result count has accessible name/help for match reporting.
+  16. Choose A Task — task list help explains preview selection and Enter confirm when enabled.
+  17. Choose A Task — preview scroll region has accessible name/help for read-only details scrolling.
+  18. Choose A Task — previewed task title has accessible name/help for the selected task heading.
+  19. Apps — Application controls expander has accessible name/help/tooltip describing contained actions without launching or switching.
+  20. Apps — executable target path has accessible name/help for the resolved session path.
+  21. Apps — Copy executable path has accessible name/help/tooltip stating clipboard-only behavior.
+  22. Apps — presentation mode selector help/tooltip explains selection does not launch.
+  23. Apps — Remember for this executable help/tooltip states saving mode without launching.
+  24. Apps — mode hint is a named polite live region with help explaining selected-mode guidance.
+  25. Apps — Additional windows and links expander has accessible name/help for its contained routes.
+  26. Apps — Open another window has accessible name/help for separate-session-tab selection.
+  27. Apps — Add open windows has accessible name/help for independent document-window review.
+  28. Apps — Show application dialog has accessible name/help for detected native dialog activation when permitted.
+  29. Apps — Open web link has accessible name/help for temporary workspace-tab pasted-link handling without changing the application session.
+  30. Apps — Presentation recovery and diagnostics expander has accessible name/help for refresh/relaunch/release/diagnostics scope.
+  31. Apps — Refresh presentation has accessible name/help/tooltip for non-relaunch retry.
+  32. Apps — Close and relaunch has accessible name/help/tooltip for the confirmation flow.
+  33. Apps — Release to desktop has accessible name/help/tooltip for mode-dependent release.
+  34. Apps — View diagnostics has accessible name/help/tooltip for read-only presentation/window diagnostics.
+  35. Apps — Copy window diagnostics has accessible name/help/tooltip for clipboard-only diagnostics.
+  36. Apps — Application status is a named live region with help describing current presentation/attachment state.
+
+### Documentation review and source-only validation
+
+`Tests/Program.cs` updates all puzzle, pool, classification, declaration, certainty, parameter, group/family and theme counts; adds a diversity and answer-contract loop for IDs 493–510; and asserts the four new theme families, all 24 remediated families, exact counts and contrast-qualified appearances. Living sections were revised in `README.md`, `TESTING.md`, `docs/USER_GUIDE.md`, `docs/FEATURE_ROADMAP_STATUS.md` and this guide; proposal counts and `docs/ROADMAP_ACCEPTANCE.json` are unchanged because this is a corrective tax pass with no new roadmap proposal or independent feature. Source-only checks cover UTF-8/conflict markers, balanced C# delimiters, XAML XML parse, handler/name preservation, test count literals, source puzzle/family/theme/pool/classification counts, theme contrast and fail-free key checks, and `git diff --check`. The Windows Release rebuild and C# regression run remain owner-run and unverified here.
+
 ## Evidence cards, research question tracker and citation passages pass · proposals 014, 015 and 078
 
 This source-only pass follows `2c1fa65` on `review/native-titlebar-compatibility`. It implements P2 proposal 014 (Evidence cards), P1 proposal 015 (Research question tracker) and P2 proposal 078 (Citation-to-passage navigation), now awaiting Windows validation, plus independent feature UX-RESEARCHSYNTH-001 for the new research synthesis helpers and 18 independent Markdown draft, task manager and confirmation dialog UX improvements. It pays the required balanced puzzle (9 families plus pool expansion), theme (2 new complete families plus 12 historical remediations) and independent UX (18 improvements) taxes. No .NET SDK, Windows/WPF runtime, restore, build, test execution, packaging, CI, PR or automation was available under this source-only mandate.

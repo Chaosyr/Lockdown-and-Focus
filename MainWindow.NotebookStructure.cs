@@ -100,7 +100,7 @@ public partial class MainWindow
     private void NotebookStructureLocate_Click(object sender, RoutedEventArgs e)
     {
         if (NotebookStructureTree.SelectedItem is TreeViewItem item)
-            NotebookStructureTree_SelectedItemChanged(this, new RoutedPropertyChangedEventArgs<object>(null, item));
+            NotebookStructureTree_SelectedItemChanged(this, new RoutedPropertyChangedEventArgs<object>(NotebookStructureTree.SelectedItem ?? item, item));
         else
             NotebookStructureStatus.Text = "Select a structure item to locate its source span.";
     }

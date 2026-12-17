@@ -6,12 +6,12 @@
         <Border DockPanel.Dock="Top" Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}"
                 BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,8">
             <DockPanel>
-                <Button x:Name="PreviewToggle" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Info" Content="Show task preview"
+                <Button x:Name="PreviewToggle" AutomationProperties.Name="Task preview toggle" AutomationProperties.HelpText="Show or hide a read-only preview of the selected task. This does not start a focus session." ToolTip="Show or hide a read-only task preview without starting a session." DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Info" Content="Show task preview"
                         Visibility="Collapsed" Click="PreviewToggle_Click" VerticalAlignment="Center" Margin="8,0,0,0" Padding="8,4"/>
                 <StackPanel>
                     <TextBlock Text="Choose your focus task" FontFamily="{DynamicResource WorkspaceHeadingFont}" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap"/>
                     <TextBlock Text="Search, select and review a task, then confirm below." TextWrapping="Wrap" Margin="0,3,0,0"/>
-                    <TextBlock x:Name="ActiveSessionHint" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,3,0,0" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="ActiveSessionHint" AutomationProperties.Name="Active session notice" AutomationProperties.LiveSetting="Polite" AutomationProperties.HelpText="Reports when another task is already active without changing your selection." Visibility="Collapsed" TextWrapping="Wrap" Margin="0,3,0,0" FontWeight="SemiBold"/>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -20,12 +20,12 @@
             <StackPanel>
                 <DockPanel Margin="0,0,0,6">
                     <Label DockPanel.Dock="Left" Content="Display name (optional)" Target="{Binding ElementName=TextEntry}" VerticalAlignment="Center" Padding="0,0,8,0"/>
-                    <TextBox x:Name="TextEntry" TextChanged="NameChanged" Padding="8,4" ToolTip="Used only to personalize your configured instructions."/>
+                    <TextBox x:Name="TextEntry" AutomationProperties.Name="Optional display name" AutomationProperties.HelpText="Personalizes instruction wording only. Leave blank to use the configured task name." TextChanged="NameChanged" Padding="8,4" ToolTip="Used only to personalize your configured instructions."/>
                 </DockPanel>
                 <WrapPanel>
-                    <Button local:WorkspaceIcons.Glyph="Play" x:Name="ConfirmButton" Content="Start focus session" Click="Confirm_Click"
+                    <Button local:WorkspaceIcons.Glyph="Play" x:Name="ConfirmButton" AutomationProperties.HelpText="Starts a focus session for the selected configured task." ToolTip="Start a focus session with the selected task." Content="Start focus session" Click="Confirm_Click"
                             Padding="12,6" Margin="0,0,8,0" IsEnabled="False" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="ConfirmHint" Text="Choose a configured task." TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="ConfirmHint" AutomationProperties.Name="Selection guidance" AutomationProperties.LiveSetting="Polite" AutomationProperties.HelpText="Explains why starting is disabled or confirms the selected task is ready." Text="Choose a configured task." TextWrapping="Wrap" VerticalAlignment="Center"/>
                 </WrapPanel>
             </StackPanel>
         </Border>
@@ -39,26 +39,26 @@
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top">
                         <WrapPanel Margin="0,0,0,4">
-                            <Button local:WorkspaceIcons.Glyph="Edit" Content="Edit or create tasks…" Click="EditTasks_Click"
+                            <Button local:WorkspaceIcons.Glyph="Edit" Content="Edit or create tasks…" AutomationProperties.Name="Edit or create tasks" AutomationProperties.HelpText="Open the task manager without starting a session." Click="EditTasks_Click"
                                     Padding="8,4" Margin="0,0,6,4" ToolTip="Open the interactive task manager. No session starts."/>
-                            <Button local:WorkspaceIcons.Glyph="Tasks" Content="All tasks overview…" Click="Overview_Click"
+                            <Button local:WorkspaceIcons.Glyph="Tasks" Content="All tasks overview…" AutomationProperties.Name="All tasks overview" AutomationProperties.HelpText="Review saved goals and deadlines without starting a session." Click="Overview_Click"
                                     Padding="8,4" Margin="0,0,6,4" ToolTip="Review saved goals and deadlines without starting a session."/>
-                            <Button local:WorkspaceIcons.Glyph="Check" x:Name="SelectCurrentButton" Content="Select current session task" Click="SelectCurrent_Click"
+                            <Button local:WorkspaceIcons.Glyph="Check" x:Name="SelectCurrentButton" AutomationProperties.HelpText="Selects the task used by the current focus session without changing saved tasks." ToolTip="Restore the current session task." Content="Select current session task" Click="SelectCurrent_Click"
                                     Visibility="Collapsed" Padding="8,4" Margin="0,0,0,4"/>
                         </WrapPanel>
                         <Label Content="Search tasks" Target="{Binding ElementName=TaskSearch}" Padding="0,0,0,3"/>
                         <DockPanel Margin="0,0,0,4">
-                            <Button local:WorkspaceIcons.Glyph="Close" x:Name="ShowAllButton" DockPanel.Dock="Right" Content="Reset" Click="ShowAll_Click" Padding="8,4" Margin="6,0,0,0" ToolTip="Clear search, tool-type filter and sorting."/>
-                            <TextBox x:Name="TaskSearch" TextChanged="SearchChanged" PreviewKeyDown="Search_KeyDown" Padding="8,4" AutomationProperties.Name="Search configured tasks"/>
+                            <Button local:WorkspaceIcons.Glyph="Close" x:Name="ShowAllButton" AutomationProperties.Name="Reset task filters" AutomationProperties.HelpText="Clears the search text, tool filter and sorting without changing saved tasks." DockPanel.Dock="Right" Content="Reset" Click="ShowAll_Click" Padding="8,4" Margin="6,0,0,0" ToolTip="Clear search, tool-type filter and sorting."/>
+                            <TextBox x:Name="TaskSearch" AutomationProperties.HelpText="Searches configured task names. Press Enter to start when a task is ready, or Escape to clear the search." TextChanged="SearchChanged" PreviewKeyDown="Search_KeyDown" Padding="8,4" AutomationProperties.Name="Search configured tasks"/>
                         </DockPanel>
-                        <Expander x:Name="TaskFilters" Header="Filters and sorting" IsExpanded="False" Margin="0,0,0,4">
+                        <Expander x:Name="TaskFilters" AutomationProperties.Name="Task filters and sorting" AutomationProperties.HelpText="Expand to filter tasks by tool type and change the visible display order." ToolTip="Show or hide search-scope, tool-type filter and sorting controls." Header="Filters and sorting" IsExpanded="False" Margin="0,0,0,4">
                             <StackPanel Margin="0,4,0,0">
-                                <CheckBox x:Name="SearchDetails" Content="Include instructions and tools" Checked="FilterChanged" Unchecked="FilterChanged" Margin="0,0,0,8"
+                                <CheckBox x:Name="SearchDetails" AutomationProperties.HelpText="When checked, also searches configured instructions, tool names and targets." Content="Include instructions and tools" Checked="FilterChanged" Unchecked="FilterChanged" Margin="0,0,0,8"
                                       ToolTip="Search configured instructions, tool names and targets as well as the task name."/>
                             <WrapPanel Margin="0,0,0,8">
                                 <StackPanel Margin="0,0,8,4">
                                     <Label Content="Tool type" Target="{Binding ElementName=ToolFilter}" Padding="0,0,0,4"/>
-                                    <ComboBox x:Name="ToolFilter" SelectionChanged="FilterChanged" SelectedIndex="0" MinWidth="150">
+                                    <ComboBox x:Name="ToolFilter" AutomationProperties.Name="Tool type filter" AutomationProperties.HelpText="Filters the visible task list by configured tool type without editing tasks." ToolTip="Show all tasks or only tasks with web tools, desktop tools or no configured tools." SelectionChanged="FilterChanged" SelectedIndex="0" MinWidth="150">
                                         <ComboBoxItem Content="All tasks"/>
                                         <ComboBoxItem Content="With web tools"/>
                                         <ComboBoxItem Content="With desktop tools"/>
@@ -67,7 +67,7 @@
                                 </StackPanel>
                                 <StackPanel Margin="0,0,0,4">
                                     <Label Content="Sort" Target="{Binding ElementName=TaskSort}" Padding="0,0,0,4"/>
-                                    <ComboBox x:Name="TaskSort" SelectionChanged="FilterChanged" SelectedIndex="0" MinWidth="145">
+                                    <ComboBox x:Name="TaskSort" AutomationProperties.Name="Task display order" AutomationProperties.HelpText="Changes only the visible task order without changing configured order." ToolTip="Show tasks in configured order or sorted by name." SelectionChanged="FilterChanged" SelectedIndex="0" MinWidth="145">
                                         <ComboBoxItem Content="Configured order"/>
                                         <ComboBoxItem Content="Name A–Z"/>
                                     </ComboBox>
@@ -75,9 +75,9 @@
                             </WrapPanel>
                             </StackPanel>
                         </Expander>
-                        <TextBlock x:Name="FilterCount" TextWrapping="Wrap" Margin="0,0,0,4" AutomationProperties.LiveSetting="Polite"/>
+                        <TextBlock x:Name="FilterCount" AutomationProperties.Name="Task filter result count" AutomationProperties.HelpText="Reports how many tasks match the current search and filters." TextWrapping="Wrap" Margin="0,0,0,4" AutomationProperties.LiveSetting="Polite"/>
                     </StackPanel>
-                    <ListBox x:Name="TaskList" SelectionChanged="SelectionChanged" ScrollViewer.VerticalScrollBarVisibility="Auto" VirtualizingPanel.ScrollUnit="Pixel"
+                    <ListBox x:Name="TaskList" AutomationProperties.HelpText="Select a configured task to preview it. Enter confirms the selected task when starting is enabled." SelectionChanged="SelectionChanged" ScrollViewer.VerticalScrollBarVisibility="Auto" VirtualizingPanel.ScrollUnit="Pixel"
                                      HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Configured focus tasks">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
@@ -92,10 +92,10 @@
             </Border>
             <Border x:Name="ConfigurationDetails" Grid.Column="1" Visibility="Collapsed" Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}"
                     BorderThickness="1" CornerRadius="4" Padding="10" Margin="8,0,0,0">
-                <ScrollViewer x:Name="PreviewScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+                <ScrollViewer x:Name="PreviewScroll" AutomationProperties.Name="Task preview details" AutomationProperties.HelpText="Scroll read-only instruction and configured tool details for the selected task." VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
                     <StackPanel>
                         <TextBlock Text="TASK PREVIEW" Foreground="{DynamicResource WorkspaceConfigurationBrush}" FontWeight="SemiBold" Margin="0,0,0,6"/>
-                            <TextBlock x:Name="PreviewTitle" FontFamily="{DynamicResource WorkspaceHeadingFont}" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="PreviewTitle" AutomationProperties.Name="Previewed task name" AutomationProperties.HelpText="Shows the name of the currently selected task." FontFamily="{DynamicResource WorkspaceHeadingFont}" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6"/>
                             <TextBlock x:Name="PreviewSummary" TextWrapping="Wrap" Margin="0,0,0,12"/>
                             <TextBlock x:Name="PreviewSessionState" Foreground="{DynamicResource WorkspaceConfigurationBrush}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
                             <TextBlock Text="Instructions" FontWeight="SemiBold" Margin="0,0,0,4"/>

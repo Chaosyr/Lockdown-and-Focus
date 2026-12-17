@@ -147,9 +147,9 @@ internal static class WorkspaceAccessibility
             "% · compact start " + (preferences.StartCompact ? "on" : "off") +
             ". Embedded websites and native applications keep their own zoom.";
         string motion = "No global reduced-motion switch. Optional cabinet presentation has Reduce motion; browser reading has Reduce CSS animations. Windows animation settings remain OS-owned.";
-        int bound = actions.Count(action => effectiveBindings.TryGetValue(action.Id, out string chord) && chord.Length > 0);
-        int custom = actions.Count(action => !effectiveBindings.TryGetValue(action.Id, out string chord) ? action.Default.Length > 0 : chord != action.Default);
-        int conflicts = actions.Where(action => effectiveBindings.TryGetValue(action.Id, out string chord) && chord.Length > 0)
+        int bound = actions.Count(action => effectiveBindings.TryGetValue(action.Id, out string? chord) && !string.IsNullOrEmpty(chord));
+        int custom = actions.Count(action => !effectiveBindings.TryGetValue(action.Id, out string? chord) ? action.Default.Length > 0 : chord != action.Default);
+        int conflicts = actions.Where(action => effectiveBindings.TryGetValue(action.Id, out string? chord) && !string.IsNullOrEmpty(chord))
             .GroupBy(action => effectiveBindings[action.Id], StringComparer.OrdinalIgnoreCase)
             .Count(group => group.Count() > 1);
         string shortcut = bound.ToString(CultureInfo.InvariantCulture) + " bound shortcut(s) · " +

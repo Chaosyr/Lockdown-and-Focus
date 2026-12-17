@@ -260,7 +260,8 @@ internal static class ClozeExercises
         for (int index = 0; index < blanks.Length; index++)
         {
             var blank = blanks[index];
-            string exact = blank.IsValid(exercise.SourceText ?? "") ? blank.Answer(exercise.SourceText) : "(invalid span)";
+            string source = exercise.SourceText ?? "";
+            string exact = blank.IsValid(source) ? blank.Answer(source) : "(invalid span)";
             string alternatives = blank.Alternatives is { Length: > 0 } ? " · also accepts: " + string.Join(", ", blank.Alternatives) : "";
             lines.Add($"Blank {index + 1}: {exact}{alternatives}");
         }
@@ -281,7 +282,8 @@ internal static class ClozeExercises
         if (answer.Length == 0)
             return StudyAnswerState.Unanswered;
         var blank = blanks[blankIndex];
-        string exact = blank.Answer(exercise.SourceText);
+        string source = exercise.SourceText ?? "";
+        string exact = blank.Answer(source);
         if (string.Equals(answer, exact, StringComparison.OrdinalIgnoreCase))
             return StudyAnswerState.Correct;
         return (blank.Alternatives ?? Array.Empty<string>()).Any(value =>

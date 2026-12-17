@@ -155,6 +155,8 @@ internal static class NotebookStructure
     /// <param name="source">Current exact source.</param>
     /// <param name="snapshot">Source captured when the tree was built.</param>
     /// <param name="node">Selected node.</param>
+    /// <param name="start">Resolved start offset in the current source.</param>
+    /// <param name="length">Resolved span length in the current source.</param>
     /// <returns>True when the snapshot is current and the span is valid.</returns>
     internal static bool TryLocate(string source, string snapshot, NotebookStructureNode node, out int start, out int length)
     {
