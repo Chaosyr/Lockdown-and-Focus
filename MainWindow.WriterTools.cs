@@ -97,6 +97,7 @@ public partial class MainWindow
             RefreshNotebookPreview();
         RefreshFormattedEditors();
         RefreshNotebookCounts();
+        ScheduleNotebookMinimapRefresh();
     }
 
     /// <summary>Ensures the second editor never targets the same page as the first.</summary>
@@ -279,6 +280,7 @@ public partial class MainWindow
         if (WorkspaceDialog.Show(dialog, this) != true || closing || activeTask is null || captured != focusSessionId)
             return;
         notebookBookmarks = draft.ToArray();
+        RefreshNotebookMinimap(true);
         if (jump is { } target)
         {
             var page = NotebookWorkspace.Pages(companion).FirstOrDefault(item => item.Id == target.PageId);

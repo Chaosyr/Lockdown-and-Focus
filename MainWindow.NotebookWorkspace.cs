@@ -57,21 +57,31 @@ public partial class MainWindow
             RefreshNotebookPreview();
             RefreshFormattedEditors();
             RefreshNotebookSpelling();
+            RefreshNotebookMinimap();
         };
         NotebookText.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, args) =>
         {
             if (args.VerticalChange != 0)
+            {
                 SyncNotebookScroll(NotebookText, NotebookRichMode.IsChecked == true ? NotebookRichPrimary : NotebookPreview);
+                UpdateNotebookMinimapViewport();
+            }
         }));
         NotebookPreview.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, args) =>
         {
             if (args.VerticalChange != 0 && NotebookPreview.IsVisible)
+            {
                 SyncNotebookScroll(NotebookPreview, NotebookText);
+                UpdateNotebookMinimapViewport();
+            }
         }));
         NotebookRichPrimary.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, args) =>
         {
             if (args.VerticalChange != 0 && NotebookRichPrimary.IsVisible && NotebookText.IsVisible)
+            {
                 SyncNotebookScroll(NotebookRichPrimary, NotebookText);
+                UpdateNotebookMinimapViewport();
+            }
         }));
     }
 
@@ -92,6 +102,7 @@ public partial class MainWindow
         closedWebsites.Clear();
         sessionTimeline.Clear();
         ClearWriterTools();
+        ResetNotebookMinimap();
         StopReminderSpeech();
         synchronizingNotebook = true;
         try { NotebookPageList.ItemsSource = null; }

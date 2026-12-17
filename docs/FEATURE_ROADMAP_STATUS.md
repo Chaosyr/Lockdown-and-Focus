@@ -6,10 +6,11 @@ UX-DIALOG-001 and UX-LINES-001 are independent source changes awaiting Windows c
 
 | ID | Proposal | Source status | Evidence and boundaries |
 | --- | --- | --- | --- |
+| 001 | Document minimap [P2] | Awaiting Windows validation | Optional session-only narrow map beside the primary page. Shows compact source rows, heading/bookmark/search-hit markers and a bounded viewport marker; click/drag, mouse wheel and keyboard Up/Down/Page Up/Page Down/Home/End/Enter navigate without editing source or selection. Long-document sampling keeps headings; no task-keyed data added. `NotebookLayoutMath.cs`, `MainWindow.NotebookEditing.cs`, `MainWindow.xaml`. |
 | 002 | Distraction-free writing | Awaiting Windows validation | Existing editors, centred or wide, one-action sidebar return. Check split pages, resource and undo. |
 | 003 | Revision comparison | Awaiting Windows validation | Same-page comparisons and confirmed restore preview. Check duplicate lines, recovery and stale snapshots. |
 | 006 | Per-page writing targets | Awaiting Windows validation | Word/paragraph/section targets beside existing statistics; signed net session change; explicit reset; per-task and page persistence. No exit/progress gate. `MainWindow.NotebookWritingTargets.cs`, `NotebookWorkspace.cs`, `FocusLocalStore`. |
-| 007 | Notebook templates | Awaiting Windows validation | Searchable built-in and task-local personal snapshots, exact Markdown preview and fresh page identity/title. Original pages and template source retained. `MainWindow.NotebookTemplates.cs`. First admitted in 69f2c4e. |
+| 007 | Notebook templates | Awaiting Windows validation | Searchable built-in and task-local personal snapshots, exact Markdown preview and fresh page identity/title. Original pages and template source retained. Advanced picker controls add field/case/whole-word search, source/category filters, sorting, statistics, copy actions, wrap toggle and context actions. `MainWindow.NotebookTemplates.cs`, `NotebookWorkspace.cs`. First admitted in 69f2c4e. |
 | 011 | Research metadata in Groups | Awaiting Windows validation | Existing retained resources, optional task notes, manual review, notebook ID and reviewed plain-text export. MainWindow.Research.cs and ResearchNote.cs. |
 | 012 | Web quotation capture | Awaiting Windows validation | Browser.Quotation.cs and ResearchNote.cs. Explicit preview and guarded append. Check visibility, editing and restart. |
 | 013 | Citation extensions | Awaiting Windows validation | SourceFields.Draft and MainWindow.SourceReview.cs. Verify all formats, review gates and bibliography order. |
@@ -29,7 +30,7 @@ UX-DIALOG-001 and UX-LINES-001 are independent source changes awaiting Windows c
 | 077 | Version labels | Awaiting Windows validation | SourceEditor and ResearchNote.Source. Verify local file consent, bytes, cancellation and legacy persistence. |
 | 088 | Checkpoint integrity | Awaiting Windows validation | Independent read of the checkpoint and linked history. Verify malformed records and explicit export. |
 
-UX-MANUSCRIPT-001 awaits Windows checks for the additional Writer family. UX-GLYPH-001 awaits Windows checks for the picker controls in DEVELOPMENT.md. Across 100 candidates, 22 await Windows, no proposal remains partial and 78 await assessment. None accepted, blocked, deferred or excluded. Independent features UX-RENAME-001 (task rename data migration) and UX-HISTORY-001 (history advanced filters and keyboard review) also await Windows validation.
+UX-MANUSCRIPT-001 awaits Windows checks for the additional Writer family. UX-GLYPH-001 awaits Windows checks for the picker controls in DEVELOPMENT.md. Across 100 candidates, 23 await Windows, no proposal remains partial and 77 await assessment. None accepted, blocked, deferred or excluded. Independent features UX-RENAME-001 (task rename data migration), UX-HISTORY-001 (history advanced filters and keyboard review) and UX-TEMPLATES-001 (template picker advanced review controls) also await Windows validation.
 
 UX-AGENDA-001 awaits independent Windows review. See the numbered calendar actions in DEVELOPMENT.md.
 
@@ -37,7 +38,7 @@ UX-AGENDA-001 awaits independent Windows review. See the numbered calendar actio
 
 UX-RANGE-001 and the owner change making typed confirmation the final normal exit stage await Windows evidence.
 
-Independent UX-REPORT-001 awaits Windows evidence for the numbered report controls in DEVELOPMENT.md. Proposal 024 now awaits Windows validation; the source-side workload, estimate and rename-migration work is implemented. No proposals excluded. The five owner commits through b016433 reorganized the instructions. Preserve the original baseline, current domain rules, history and workflow together. Only the review/native-titlebar-compatibility branch has owner authorization for guarded incremental publication with `[skip ci]`. No merges, CI or main updates.
+Independent UX-REPORT-001 awaits Windows evidence for the numbered report controls in DEVELOPMENT.md. Proposal 024 awaits Windows validation; proposal 001 now also awaits Windows validation, with source-side minimap support for headings, bookmarks, search hits, viewport tracking, click/drag/wheel and keyboard navigation. No proposals excluded. The five owner commits through b016433 reorganized the instructions. Preserve the original baseline, current domain rules, history and workflow together. Only the review/native-titlebar-compatibility branch has owner authorization for guarded incremental publication with `[skip ci]`. No merges, CI or main updates.
 
 ## Implementation approach
 

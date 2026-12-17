@@ -2,6 +2,49 @@
 
 [README](../README.md) · [User guide](USER_GUIDE.md) · [Architecture](../APPLICATION_PRESENTATION.md) · [Testing](../TESTING.md) · [Project instructions](../AGENTS.md)
 
+## Document minimap, template picker and tax pass · proposal 001
+
+This source-only pass follows `f3ceb9e` on `review/native-titlebar-compatibility`. It implements the source side of P2 proposal 001 (now awaiting Windows validation), adds independent template-picker review controls, and records the ordinary puzzle, theme and UX taxes. No new task-keyed persistent data kind was introduced; the existing ten-kind rename migration and its tests remain unchanged. No .NET SDK, Windows/WPF runtime, restore, build, test execution, packaging, CI or automation was available under this source-only mandate.
+
+### Document minimap
+
+`MainWindow.xaml` adds an optional Minimap checkbox, a fifth `WritingGrid` column and a narrow `NotebookMinimapPanel` beside the primary page. The panel has a focusable, named canvas with transparent hit testing and resource-driven brushes for theme and high contrast. `NotebookLayoutMath.cs` adds pure `NotebookMinimap` helpers for CRLF/LF/CR line splitting, Markdown row classification, 160-row sampling that preserves headings and order, viewport geometry, pointer-to-offset mapping, bounded keyboard steps, heading wrapping, offset-to-line mapping, search-hit lines and bookmark-anchor lines. `MainWindow.NotebookEditing.cs` draws compact row bars, heading markers, search-hit markers, bookmark markers and the viewport rectangle without changing source text or the active selection. Click or drag scrolls the primary editor; the mouse wheel scrolls over the map; focus plus Up/Down/Page Up/Page Down/Home/End scrolls and Enter jumps to the next parsed heading. Search input changes and bookmark edits refresh markers. `MainWindow.NotebookOrientation.cs` updates split-pane column indices so the map remains beside the primary editor in horizontal splits. The map is hidden by default, session-only, reset by `ClearNotebookWorkspace`, and adds no `FocusLocalStore` record, checkpoint property or rename-migration kind.
+
+### Task rename data persistence coverage
+
+The pass adds no task-keyed file or stored field, so no new rename migration branch applies. Existing `FocusLocalStore.ValidateTaskDataRename` and `MigrateTaskData` coverage remains for all ten JSON kinds, backups, the notebook revision directory, remembered task, conflict preflight, rollback, case-only rename and active-task blocking. `Tests/Program.cs` keeps those assertions intact and adds minimap/template pure-helper assertions; none were executed here.
+
+### UX tax ledger · template picker review controls
+
+All 17 entries are independent improvements in `MainWindow.NotebookTemplates.cs` and pure helpers in `NotebookWorkspace.cs`. They preserve exact Markdown snapshots, task isolation, delete confirmation and stale-session rejection.
+
+1. Choose search field: all fields, name, category or Markdown.
+2. Match case in search.
+3. Match whole words in search.
+4. Filter source: all, built-in only or saved for this task.
+5. Filter by exact available category.
+6. Choose one of five deterministic sort orders.
+7. Clear all filters and return focus to search.
+8. Show active-filter count and result summary.
+9. Show explicit no-match empty state.
+10. Show selected template line, word, heading and character statistics.
+11. Copy selected template Markdown.
+12. Copy selected template name.
+13. Copy selected template summary.
+14. Toggle preview wrapping with horizontal scrolling when unwrapped.
+15. Use Ctrl+F to focus search and Ctrl+Enter to create the page.
+16. Use Enter in the list or double-click a row to create the page.
+17. Use a row context menu for create, copy Markdown/name/summary and delete.
+
+### Puzzle and theme tax accounting
+
+- Puzzle: 9 new families IDs 385–393 in category-balanced order: Numerical — Digit sum of product; Wordplay — Pairwise letter swap; Ciphers — Baconian A/B decode; Deduction & comprehension — Eligibility rule check; Patterns & spatial — Clockwise border walk; Vocabulary — Syllable count choice; Card puzzles — Even rank count; Word deduction — Present-letter feedback count; Minigames — Tic-tac-toe blocking square. Stable IDs 385 → 394, selectable families 369 → 378, groups 41 → 42 each. All 26 curated banks grow 68 → 70 pairs; five-letter words 89 → 91; visual symbols 72 → 74; contextual and instrument banks 78 → 80; broad word definitions 172 → 174; classification grows to 4,264 literals across 62 groups (58 at 70; two 50 and two 52 finite domains unchanged); practice cards 54 → 56; declarations 110 → 112; certainty branches 20/22 → 22/24. Other expandable pools grow by two under the existing rules.
+- Theme: 2 new complete eight-appearance families Juniper observatory and Mulberry atelier (16 authored palettes) and 12 historical families individually remediated with 7 companions each (84): Ultraviolet laboratory, Cobalt console, Cinnamon embers, Soft lead dusk, Aegean haze, Fern ceramic, Copper vellum, Wisteria slate, Alpine manuscript, Pear blossom, Porcelain rose, Obsidian atlas. Authored palettes 2,056 → 2,072; named families 1,331 → 1,333; total appearances 10,648 → 10,664; each permanent phase 2,662 → 2,666; each fixed subdivision 1,331 → 1,333; reviewed companions 2,236 → 2,320; legacy companions 6,356 → 6,272. All 600 required foreground/surface comparisons pass 4.5:1 with minimum 4.703192:1; 100 new or changed palettes match their luminance/polarity subdivision; seed identities, order, fonts, aliases and Researcher mapping are unchanged.
+
+### Documentation review and source-only validation
+
+Living sections were revised in README.md, TESTING.md, docs/USER_GUIDE.md, docs/DEVELOPMENT.md, docs/FEATURE_ROADMAP_STATUS.md and docs/ROADMAP_ACCEPTANCE.json. Proposal counts are 23 awaiting Windows, 0 partial and 77 unassessed; independent feature UX-TEMPLATES-001 was added, bringing independent features to 24. Source-only checks cover JSON parse and ledger invariants, only proposal 001 status/count changes, changed-file inventory, no conflict markers, balanced C# delimiters, puzzle counts/balance, theme counts/contrast, minimap/UX helper wiring and stale living-doc count checks. Debug/Release builds, the C# regression project and Windows/WPF interaction remain owner-run work.
+
 ## Workload overview and task-data rename pass · proposal 024
 
 This source-only pass follows `ea0a533dd44b8623b1c9a0783a16d3c7f6e940d1` on `review/native-titlebar-compatibility`. It completes the source side of P1 proposal 024 (now awaiting Windows validation) and adds explicit task-data migration for interactive task renames requested by the owner. Existing task CSV format, task-keyed storage paths, checkpoints, history consent, recovery, exit order, optional puzzle behavior and accessibility expectations are preserved. Windows builds, C# regressions and WPF interaction remain pending owner-run qualification.

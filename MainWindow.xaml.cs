@@ -1489,6 +1489,7 @@ public partial class MainWindow : Window
         NotebookSplitter.Visibility = writingMode ? Visibility.Collapsed : Visibility.Visible;
         ResizeNotebook(notebookWidth);
         ApplyNotebookPaneLayout();
+        ScheduleNotebookMinimapRefresh();
     }
 
     /// <summary>Resizes the sidebar within a bounded share of the available content width.</summary>
@@ -1599,6 +1600,7 @@ public partial class MainWindow : Window
         RefreshNotebookPreview();
         RefreshFormattedEditors();
         RefreshNotebookSpelling();
+        RefreshNotebookMinimap(true);
         UpdateNotebookStatus();
     }
 

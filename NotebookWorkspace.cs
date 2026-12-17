@@ -36,11 +36,33 @@ internal sealed record NotebookTemplate(Guid Id, string Name, string Category, s
         return new NotebookPage(id, title.Trim(), Markdown);
     }
 
-    /// <summary>Matches all search terms against the name and category, not hidden template content.</summary>
+    /// <summary>Matches all search terms against the default template fields without case sensitivity.</summary>
     /// <param name="query">Whitespace-separated search terms.</param>
-    /// <returns>True when every term is found without case sensitivity.</returns>
-    internal bool Matches(string query) => (query ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-        .All(term => (Name + " " + Category).Contains(term, StringComparison.OrdinalIgnoreCase));
+    /// <returns>True when every term is found in the name, category or Markdown.</returns>
+    internal bool Matches(string query) => Matches(query, NotebookTemplateSearchField.All, false, false);
+
+    /// <summary>Matches every search term in the selected template field with optional case and whole-word rules.</summary>
+    /// <param name="query">Whitespace-separated search terms.</param>
+    /// <param name="field">Template field to search.</param>
+    /// <param name="matchCase">Whether letter case must match exactly.</param>
+    /// <param name="wholeWord">Whether each term must be a complete word.</param>
+    /// <returns>True when every term is found in the selected field.</returns>
+    internal bool Matches(string query, NotebookTemplateSearchField field, bool matchCase, bool wholeWord)
+    {
+        string[] terms = (query ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (terms.Length == 0)
+            return true;
+        string haystack = field switch
+        {
+            NotebookTemplateSearchField.Name => Name ?? "",
+            NotebookTemplateSearchField.Category => Category ?? "",
+            NotebookTemplateSearchField.Markdown => Markdown ?? "",
+            _ => (Name ?? "") + "\n" + (Category ?? "") + "\n" + (Markdown ?? "")
+        };
+        return terms.All(term => wholeWord
+            ? NotebookReplace.Matches(haystack, term, matchCase, true).Length > 0
+            : haystack.Contains(term, matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase));
+    }
 
     /// <summary>Validates an entire stored catalogue before it is accepted or replaced.</summary>
     /// <param name="templates">Candidate catalogue.</param>
@@ -51,6 +73,46 @@ internal sealed record NotebookTemplate(Guid Id, string Name, string Category, s
         templates.GroupBy(item => item.Category.Trim(), StringComparer.OrdinalIgnoreCase).All(group =>
             group.Select(item => item.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() == group.Count());
 }
+
+/// <summary>Template fields available to the picker search.</summary>
+internal enum NotebookTemplateSearchField
+{
+    All,
+    Name,
+    Category,
+    Markdown
+}
+
+/// <summary>Template origin filter for the picker.</summary>
+internal enum NotebookTemplateSourceFilter
+{
+    All,
+    BuiltIn,
+    Saved
+}
+
+/// <summary>Deterministic ordering choices for the template picker.</summary>
+internal enum NotebookTemplateSort
+{
+    CategoryThenName,
+    NameAscending,
+    NameDescending,
+    ShortestFirst,
+    LongestFirst
+}
+
+/// <summary>Independent search, source, category and ordering state for template filtering.</summary>
+internal sealed record NotebookTemplateQuery(
+    string Text = "",
+    NotebookTemplateSearchField Field = NotebookTemplateSearchField.All,
+    bool MatchCase = false,
+    bool WholeWord = false,
+    NotebookTemplateSourceFilter Source = NotebookTemplateSourceFilter.All,
+    string? Category = null,
+    NotebookTemplateSort Sort = NotebookTemplateSort.CategoryThenName);
+
+/// <summary>Read-only measurements shown for the selected template without changing its Markdown.</summary>
+internal readonly record struct NotebookTemplateStats(int Lines, int Words, int Headings, int Characters);
 
 /// <summary>Factory notebook templates, independent of the user's saved catalogue.</summary>
 internal static class NotebookTemplates
@@ -69,6 +131,89 @@ internal static class NotebookTemplates
         new NotebookTemplate(Guid.Parse("75a4c7ad-75c0-45a3-a64e-e9b263d1e005"), "Meeting notes", "Planning",
             "# Meeting notes\n\n## Agenda\n\n## Discussion\n\n## Decisions\n\n## Action items\n\n## Follow-up\n")
     });
+
+    /// <summary>Returns distinct categories in a stable case-insensitive order for the category filter.</summary>
+    internal static string[] Categories(IEnumerable<NotebookTemplate> templates) =>
+        templates.Select(item => item.Category.Trim()).Where(category => category.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(category => category, StringComparer.OrdinalIgnoreCase).ToArray();
+
+    /// <summary>Counts active search and filter choices without treating the default sort as a filter.</summary>
+    internal static int ActiveFilterCount(NotebookTemplateQuery query)
+    {
+        int count = 0;
+        if (!string.IsNullOrWhiteSpace(query.Text)) count++;
+        if (query.Field != NotebookTemplateSearchField.All) count++;
+        if (query.MatchCase) count++;
+        if (query.WholeWord) count++;
+        if (query.Source != NotebookTemplateSourceFilter.All) count++;
+        if (!string.IsNullOrWhiteSpace(query.Category)) count++;
+        if (query.Sort != NotebookTemplateSort.CategoryThenName) count++;
+        return count;
+    }
+
+    /// <summary>Filters and orders templates without changing their identities or Markdown.</summary>
+    internal static NotebookTemplate[] Filter(IEnumerable<NotebookTemplate> templates, NotebookTemplateQuery query, IReadOnlyCollection<Guid>? savedIds = null)
+    {
+        var saved = savedIds ?? Array.Empty<Guid>();
+        IEnumerable<NotebookTemplate> filtered = (templates ?? Array.Empty<NotebookTemplate>())
+            .Where(item => query.Source switch
+            {
+                NotebookTemplateSourceFilter.BuiltIn => !saved.Contains(item.Id),
+                NotebookTemplateSourceFilter.Saved => saved.Contains(item.Id),
+                _ => true
+            })
+            .Where(item => string.IsNullOrWhiteSpace(query.Category) ||
+                string.Equals(item.Category.Trim(), query.Category.Trim(), StringComparison.OrdinalIgnoreCase))
+            .Where(item => item.Matches(query.Text, query.Field, query.MatchCase, query.WholeWord));
+        return query.Sort switch
+        {
+            NotebookTemplateSort.NameAscending => filtered.OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(item => item.Category, StringComparer.OrdinalIgnoreCase).ThenBy(item => item.Id).ToArray(),
+            NotebookTemplateSort.NameDescending => filtered.OrderByDescending(item => item.Name, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(item => item.Category, StringComparer.OrdinalIgnoreCase).ThenBy(item => item.Id).ToArray(),
+            NotebookTemplateSort.ShortestFirst => filtered.OrderBy(item => (item.Markdown ?? "").Length)
+                .ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase).ThenBy(item => item.Id).ToArray(),
+            NotebookTemplateSort.LongestFirst => filtered.OrderByDescending(item => (item.Markdown ?? "").Length)
+                .ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase).ThenBy(item => item.Id).ToArray(),
+            _ => filtered.OrderBy(item => item.Category, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase).ThenBy(item => item.Id).ToArray()
+        };
+    }
+
+    /// <summary>Measures lines, words, headings and characters for the selected template preview.</summary>
+    internal static NotebookTemplateStats Stats(NotebookTemplate template)
+    {
+        string source = template.Markdown ?? "";
+        int lines = 0;
+        if (source.Length > 0)
+        {
+            lines = 1;
+            for (int index = 0; index < source.Length; index++)
+                if (source[index] == '\n' || (source[index] == '\r' && (index + 1 >= source.Length || source[index + 1] != '\n')))
+                    lines++;
+        }
+        var counts = NotebookMarkup.CountText(source);
+        return new NotebookTemplateStats(lines, counts.Words, NotebookMarkdownParser.Outline(source).Length, counts.Characters);
+    }
+
+    /// <summary>Builds a compact plain-text summary suitable for copying or metadata display.</summary>
+    internal static string Summary(NotebookTemplate template, bool saved)
+    {
+        var stats = Stats(template);
+        return $"{template.Name} · {template.Category} · {(saved ? "Saved for this task" : "Built-in")} · " +
+            $"{stats.Lines:N0} lines · {stats.Words:N0} words · {stats.Headings:N0} headings · {stats.Characters:N0} characters";
+    }
+
+    /// <summary>Describes the current result count and active filter count for the picker status line.</summary>
+    internal static string FilterStatus(NotebookTemplateQuery query, int total, int shown)
+    {
+        int active = ActiveFilterCount(query);
+        if (active == 0)
+            return $"Showing all {total:N0} templates.";
+        return shown == 0
+            ? $"No templates match · {active:N0} active filters. Clear filters or change the search."
+            : $"Showing {shown:N0} of {total:N0} templates · {active:N0} active filters.";
+    }
 }
 
 /// <summary>Independent whole-page writing goal units using the notebook's existing counting semantics.</summary>

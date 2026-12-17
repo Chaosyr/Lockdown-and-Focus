@@ -5,7 +5,7 @@
     {
       "id": "001",
       "title": "Document minimap [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Optional narrow overview with headings, bookmarks, search hits and viewport marker; click or drag to navigate, keyboard alternative.",
@@ -18,8 +18,76 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "NotebookLayoutMath.cs (NotebookMinimap); MainWindow.NotebookEditing.cs; MainWindow.NotebookWorkspace.cs; MainWindow.NotebookOrientation.cs; MainWindow.WriterTools.cs; MainWindow.xaml; Tests/Program.cs",
+      "remaining": "Source-side optional minimap, heading/bookmark/search-hit markers, viewport marker, click/drag/wheel and keyboard navigation are implemented; it is session-only and adds no task-keyed persisted data. Owner-run Windows/WPF interaction, long-document, formatted/split-pane, zoom, high-contrast and regression checks remain required before acceptance.",
+      "checks": [
+        {
+          "requirement": "Optional narrow overview can be hidden and shown without changing the source or active selection",
+          "sourceObservation": "MainWindow.xaml NotebookMinimapToggle/NotebookMinimapPanel/NotebookMinimapColumn; MainWindow.NotebookEditing.cs NotebookMinimap_Click/ApplyNotebookMinimapVisibility/ResetNotebookMinimap",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Overview shows headings with a distinct marker and parsed heading levels",
+          "sourceObservation": "NotebookLayoutMath.cs NotebookMinimap.Rows; MainWindow.NotebookEditing.cs BuildNotebookMinimapShapes; Tests/Program.cs minimap classification assertions",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Overview shows bookmarks for the primary page using exact saved anchors",
+          "sourceObservation": "NotebookLayoutMath.cs NotebookMinimap.BookmarkLines; MainWindow.NotebookEditing.cs RefreshNotebookMinimap and AddEdgeMarkers; MainWindow.WriterTools.cs bookmark refresh hook; Tests/Program.cs bookmark line assertions",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Overview shows literal search hits for the current notebook search query",
+          "sourceObservation": "NotebookLayoutMath.cs NotebookMinimap.SearchLines; MainWindow.NotebookEditing.cs NotebookSearchInput_Changed/RefreshNotebookMinimap; MainWindow.xaml search TextChanged hook; Tests/Program.cs search line assertions",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Viewport marker follows the primary editor scroll extent and remains bounded",
+          "sourceObservation": "NotebookLayoutMath.cs NotebookMinimap.Viewport/OffsetForPosition/StepOffset; MainWindow.NotebookEditing.cs UpdateNotebookMinimapViewport; scroll handlers in MainWindow.NotebookWorkspace.cs; Tests/Program.cs viewport and pointer assertions",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Click or drag on the map navigates the primary editor; mouse wheel scrolls without editing",
+          "sourceObservation": "MainWindow.NotebookEditing.cs NotebookMinimap_MouseDown/MouseMove/MouseUp/MouseWheel and ScrollNotebookMinimapTo",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard alternative supports Up, Down, Page Up, Page Down, Home, End and Enter heading jump",
+          "sourceObservation": "MainWindow.NotebookEditing.cs NotebookMinimap_KeyDown/JumpNotebookMinimapHeading; NotebookLayoutMath.cs NotebookMinimap.NextHeading; Tests/Program.cs keyboard step and heading-wrap assertions",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Source text, caret and active selection remain intact while navigating or refreshing the map",
+          "sourceObservation": "MainWindow.NotebookEditing.cs minimap handlers only scroll the primary ScrollViewer and never assign text or source selection; source remains authoritative",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Long documents are sampled while preserving headings and marker order",
+          "sourceObservation": "NotebookLayoutMath.cs NotebookMinimap.Rows/Sample/IndexForLine; MainWindow.NotebookEditing.cs 160-row cap; Tests/Program.cs sampling assertions",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Hide/show, resize, zoom, source/formatted mode and split panes keep map geometry and accessibility usable",
+          "sourceObservation": "MainWindow.NotebookOrientation.cs five-column layout; MainWindow.NotebookEditing.cs ScheduleNotebookMinimapRefresh/SizeChanged; MainWindow.NotebookEditing.cs AutomationProperties name and help text; visible prompt and high-contrast resource brushes",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Session-only map adds no persisted task-keyed data, leaves history/exit recovery unchanged and is reset on task end",
+          "sourceObservation": "MainWindow.NotebookWorkspace.cs ClearNotebookWorkspace calls ResetNotebookMinimap; no FocusLocalStore or checkpoint field added; existing ten-kind rename migration tests remain unchanged",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "002",
@@ -4521,6 +4589,95 @@
         },
         {
           "requirement": "Keyboard and focus return, accessible names, high contrast, scaling and visible errors",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-TEMPLATES-001",
+      "title": "Notebook template picker advanced review controls",
+      "status": "awaiting-windows",
+      "sourceLocations": "MainWindow.NotebookTemplates.cs; NotebookWorkspace.cs NotebookTemplate query/filter/stats helpers; Tests/Program.cs template helper assertions",
+      "remaining": "Verify all numbered template-picker actions and common dialog requirements in TESTING.md.",
+      "criteria": [
+        {
+          "requirement": "Choose search fields: all fields, name, category or Markdown",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Match case in template search",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Match whole words in template search",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Filter template source: all, built-in only or saved for this task",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Filter by exact available template category",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Offer five deterministic sort orders",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Clear all filters and return focus to search",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Show active-filter count, result summary and explicit empty state",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Show selected template line, word, heading and character statistics",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Copy selected template Markdown, name or summary explicitly",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Toggle preview wrapping with horizontal scrolling when unwrapped",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Use Ctrl+F to focus search and Ctrl+Enter to create the page",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Use Enter or double-click on a template row to create the page",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Provide row context actions for create, copy and delete",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Preserve exact Markdown snapshots, fresh page identities, task isolation, delete confirmation and stale-session rejection",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard focus return, accessible names, high contrast, scaling and visible errors",
           "result": "pending",
           "evidence": []
         }

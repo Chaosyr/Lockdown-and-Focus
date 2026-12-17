@@ -456,7 +456,7 @@
                         </StackPanel>
                         <StackPanel x:Name="NotebookSearchPanel" Visibility="Collapsed" Margin="0,0,0,6">
                             <TextBox x:Name="NotebookSearchInput" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
-                                     AutomationProperties.Name="Find in notebook" PreviewKeyDown="NotebookSearch_KeyDown"/>
+                                     AutomationProperties.Name="Find in notebook" PreviewKeyDown="NotebookSearch_KeyDown" TextChanged="NotebookSearchInput_Changed"/>
                             <WrapPanel Margin="0,4,0,0">
                                 <Button local:WorkspaceIcons.Glyph="Back" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Previous" Click="NotebookFindPrevious_Click" Padding="6,2" Margin="0,0,4,4"/>
                                 <Button local:WorkspaceIcons.Glyph="Forward" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Next" Click="NotebookFindNext_Click" Padding="6,2" Margin="0,0,4,4"/>
@@ -470,6 +470,9 @@
                                       FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Type directly in rendered prose and table cells; source remains authoritative."/>
                             <CheckBox x:Name="NotebookSyncToggle" Content="Sync scroll" Click="NotebookSync_Click" Margin="0,0,8,4"
                                       FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Approximately synchronize vertical scrolling by relative position."/>
+                            <CheckBox x:Name="NotebookMinimapToggle" Content="Minimap" Click="NotebookMinimap_Click" Margin="0,0,8,4"
+                                      FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" AutomationProperties.Name="Show document minimap"
+                                      ToolTip="Show a compact map of the primary notebook page. Click or drag the map to scroll."/>
                             <CheckBox x:Name="NotebookSpellCheckToggle" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
                                       Content="Spelling" Click="NotebookSpellCheck_Click" Margin="0,0,8,4"
                                       AutomationProperties.Name="Check notebook spelling"
@@ -555,6 +558,7 @@
                         </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition x:Name="NotebookEditorColumn" Width="*"/>
+                            <ColumnDefinition x:Name="NotebookMinimapColumn" Width="0"/>
                             <ColumnDefinition x:Name="NotebookPaneDividerColumn" Width="0"/>
                             <ColumnDefinition x:Name="NotebookPreviewColumn" Width="0"/>
                         </Grid.ColumnDefinitions>
@@ -565,6 +569,18 @@
                         <RichTextBox x:Name="NotebookRichPrimary" CaretBrush="{DynamicResource WorkspaceTextBrush}" IsInactiveSelectionHighlightEnabled="True" SnapsToDevicePixels="True" Visibility="Collapsed" IsReadOnly="True" IsReadOnlyCaretVisible="True"
                                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                      AutomationProperties.Name="Formatted primary notebook editor" Padding="4"/>
+                        <Border x:Name="NotebookMinimapPanel" Grid.Row="0" Grid.Column="1" Visibility="Collapsed" Margin="4,0,0,0" Padding="2" CornerRadius="3"
+                                Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}" BorderThickness="1">
+                            <DockPanel LastChildFill="True">
+                                <TextBlock x:Name="NotebookMinimapHeader" DockPanel.Dock="Top" Text="Map" FontSize="10" HorizontalAlignment="Center" Margin="0,1,0,2"
+                                           Foreground="{DynamicResource WorkspaceConfigurationBrush}" AutomationProperties.Name="Document minimap header"/>
+                                <Canvas x:Name="NotebookMinimapCanvas" ClipToBounds="True" Background="Transparent" Focusable="True"
+                                        MouseLeftButtonDown="NotebookMinimap_MouseDown" MouseMove="NotebookMinimap_MouseMove" MouseLeftButtonUp="NotebookMinimap_MouseUp"
+                                        LostMouseCapture="NotebookMinimap_LostMouseCapture" MouseWheel="NotebookMinimap_MouseWheel" PreviewKeyDown="NotebookMinimap_KeyDown"
+                                        SizeChanged="NotebookMinimap_SizeChanged" AutomationProperties.Name="Notebook document minimap"
+                                        AutomationProperties.HelpText="Click or drag to scroll the primary notebook page. Use Up, Down, Page Up, Page Down, Home and End. Enter jumps to the next heading."/>
+                            </DockPanel>
+                        </Border>
                         <GridSplitter x:Name="NotebookPreviewSplitter" Grid.Row="1" Height="6" HorizontalAlignment="Stretch" ResizeDirection="Rows"
                                       ResizeBehavior="PreviousAndNext" Visibility="Collapsed" Background="{DynamicResource WorkspaceSeparatorBrush}" DragCompleted="NotebookPreviewResize_Completed" AutomationProperties.Name="Resize Markdown preview"/>
                         <FlowDocumentScrollViewer x:Name="NotebookPreview" Grid.Row="2" Visibility="Collapsed" IsToolBarVisible="False" MinZoom="75" MaxZoom="200"

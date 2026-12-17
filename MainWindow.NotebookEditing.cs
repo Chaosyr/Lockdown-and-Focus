@@ -1,10 +1,12 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 
 namespace Lockdown_and_Focus;
@@ -16,6 +18,16 @@ public partial class MainWindow
     private bool refreshingFormatted;
     private bool restoringNotebookViewport;
     private long notebookViewportGeneration;
+    private bool notebookMinimapVisible;
+    private bool draggingNotebookMinimap;
+    private string? notebookMinimapSource;
+    private int notebookMinimapLineCount;
+    private NotebookMinimapRow[] notebookMinimapRows = Array.Empty<NotebookMinimapRow>();
+    private NotebookMarkdownParser.OutlineHeading[] notebookMinimapHeadings = Array.Empty<NotebookMarkdownParser.OutlineHeading>();
+    private int[] notebookMinimapBookmarkLines = Array.Empty<int>();
+    private int[] notebookMinimapSearchLines = Array.Empty<int>();
+    private int notebookMinimapSearchHitCount;
+    private Rectangle? notebookMinimapViewport;
     private readonly Dictionary<RichTextBox, FormattedState> formattedStates = new();
     private readonly Dictionary<TextBox, TextBox> spellingProbes = new();
     private readonly Dictionary<TextBox, string> spellingSources = new();
@@ -846,6 +858,346 @@ public partial class MainWindow
             }
         }
         catch (Exception exception) { Status.Text = "Local spelling unavailable: " + exception.Message; }
+    }
+
+    /// <summary>Shows or hides the narrow primary-page minimap without changing the page.</summary>
+    private void NotebookMinimap_Click(object sender, RoutedEventArgs e)
+    {
+        if (closing || NotebookMinimapToggle is null) return;
+        notebookMinimapVisible = NotebookMinimapToggle.IsChecked == true;
+        ApplyNotebookMinimapVisibility();
+    }
+
+    /// <summary>Applies map visibility and schedules a layout-aware refresh.</summary>
+    private void ApplyNotebookMinimapVisibility()
+    {
+        if (NotebookMinimapPanel is null || NotebookMinimapColumn is null) return;
+        NotebookMinimapPanel.Visibility = notebookMinimapVisible ? Visibility.Visible : Visibility.Collapsed;
+        NotebookMinimapColumn.Width = new GridLength(notebookMinimapVisible ? 68 : 0);
+        if (notebookMinimapVisible)
+        {
+            ScheduleNotebookMinimapRefresh();
+            return;
+        }
+        draggingNotebookMinimap = false;
+        notebookMinimapSource = null;
+        notebookMinimapRows = Array.Empty<NotebookMinimapRow>();
+        notebookMinimapHeadings = Array.Empty<NotebookMarkdownParser.OutlineHeading>();
+        notebookMinimapBookmarkLines = Array.Empty<int>();
+        notebookMinimapSearchLines = Array.Empty<int>();
+        notebookMinimapSearchHitCount = 0;
+        notebookMinimapViewport = null;
+        if (NotebookMinimapCanvas is not null)
+            NotebookMinimapCanvas.Children.Clear();
+    }
+
+    /// <summary>Resets session-only map state when the task workspace ends.</summary>
+    private void ResetNotebookMinimap()
+    {
+        notebookMinimapVisible = false;
+        draggingNotebookMinimap = false;
+        notebookMinimapSource = null;
+        notebookMinimapLineCount = 0;
+        notebookMinimapRows = Array.Empty<NotebookMinimapRow>();
+        notebookMinimapHeadings = Array.Empty<NotebookMarkdownParser.OutlineHeading>();
+        notebookMinimapBookmarkLines = Array.Empty<int>();
+        notebookMinimapSearchLines = Array.Empty<int>();
+        notebookMinimapSearchHitCount = 0;
+        notebookMinimapViewport = null;
+        if (NotebookMinimapToggle is not null)
+            NotebookMinimapToggle.IsChecked = false;
+        if (NotebookMinimapPanel is not null)
+            NotebookMinimapPanel.Visibility = Visibility.Collapsed;
+        if (NotebookMinimapColumn is not null)
+            NotebookMinimapColumn.Width = new GridLength(0);
+        if (NotebookMinimapCanvas is not null)
+            NotebookMinimapCanvas.Children.Clear();
+    }
+
+    /// <summary>Refreshes map geometry after WPF finishes the next layout pass.</summary>
+    private void ScheduleNotebookMinimapRefresh()
+    {
+        if (!notebookMinimapVisible || NotebookMinimapCanvas is null) return;
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+        {
+            if (!closing && notebookMinimapVisible && NotebookPanel.Visibility == Visibility.Visible)
+            {
+                RefreshNotebookMinimap(true);
+                UpdateNotebookMinimapViewport();
+            }
+        }));
+    }
+
+    /// <summary>Rebuilds the compact row view when the primary page source changes.</summary>
+    /// <param name="force">True to rebuild even when the source text is unchanged.</param>
+    private void RefreshNotebookMinimap(bool force = false)
+    {
+        if (!notebookMinimapVisible || closing || NotebookMinimapCanvas is null || NotebookMinimapPanel is null ||
+            NotebookPanel.Visibility != Visibility.Visible)
+            return;
+        string source = NotebookText.Text ?? "";
+        if (!force && notebookMinimapSource is not null && source == notebookMinimapSource)
+        {
+            UpdateNotebookMinimapViewport();
+            return;
+        }
+        notebookMinimapSource = source;
+        try
+        {
+            notebookMinimapLineCount = NotebookMinimap.LineCount(source);
+            notebookMinimapRows = NotebookMinimap.Rows(source, 160);
+            notebookMinimapHeadings = NotebookMarkdownParser.Outline(source);
+            notebookMinimapBookmarkLines = NotebookMinimap.BookmarkLines(source, notebookBookmarks, notebookPageId);
+            string search = NotebookSearchInput?.Text ?? "";
+            notebookMinimapSearchLines = NotebookMinimap.SearchLines(source, search);
+            notebookMinimapSearchHitCount = NotebookReplace.Matches(source, search, false, false).Length;
+        }
+        catch (Exception exception)
+        {
+            notebookMinimapLineCount = 0;
+            notebookMinimapRows = Array.Empty<NotebookMinimapRow>();
+            notebookMinimapHeadings = Array.Empty<NotebookMarkdownParser.OutlineHeading>();
+            notebookMinimapBookmarkLines = Array.Empty<int>();
+            notebookMinimapSearchLines = Array.Empty<int>();
+            notebookMinimapSearchHitCount = 0;
+            NotebookMinimapPanel.ToolTip = "Minimap unavailable: " + exception.Message;
+        }
+        BuildNotebookMinimapShapes();
+        string summary = notebookMinimapRows.Length == 0
+            ? "Empty page. Type to add map rows."
+            : $"{notebookMinimapRows.Length:N0} map rows · {notebookMinimapHeadings.Length:N0} headings · " +
+              $"{notebookMinimapBookmarkLines.Length:N0} bookmarks · {notebookMinimapSearchHitCount:N0} search hits. Click or drag to scroll. Enter jumps to the next heading.";
+        NotebookMinimapPanel.ToolTip = summary;
+        AutomationProperties.SetName(NotebookMinimapCanvas, $"Document minimap for {CurrentNotebookPage().Title}");
+        AutomationProperties.SetHelpText(NotebookMinimapCanvas,
+            summary + " Use Up, Down, Page Up, Page Down, Home and End keys. Mouse wheel scrolls the page.");
+        UpdateNotebookMinimapViewport();
+    }
+
+    /// <summary>Creates lightweight non-interactive row marks that follow the current theme.</summary>
+    private void BuildNotebookMinimapShapes()
+    {
+        var canvas = NotebookMinimapCanvas;
+        if (canvas is null) return;
+        canvas.Children.Clear();
+        notebookMinimapViewport = null;
+        double width = canvas.ActualWidth;
+        double height = canvas.ActualHeight;
+        if (width <= 0 || height <= 0 || notebookMinimapRows.Length == 0) return;
+        double rowHeight = height / notebookMinimapRows.Length;
+        for (int index = 0; index < notebookMinimapRows.Length; index++)
+        {
+            NotebookMinimapRow row = notebookMinimapRows[index];
+            if (row.Kind == NotebookMinimapLineKind.Blank) continue;
+            bool heading = row.Kind == NotebookMinimapLineKind.Heading;
+            double left = Math.Clamp(row.Indent * 1.5 + (heading ? 4 : 0), 0, Math.Max(0, width - 6));
+            double available = Math.Max(3, width - left - 2);
+            double requested = heading ? Math.Max(12, row.Length * 0.9) : Math.Max(4, row.Length * 0.75);
+            double barWidth = Math.Clamp(requested, 3, available);
+            double barHeight = heading ? Math.Clamp(rowHeight * 0.75, 2, 4) : Math.Clamp(rowHeight * 0.45, 1, 2.5);
+            var bar = new Rectangle
+            {
+                Width = barWidth,
+                Height = barHeight,
+                IsHitTestVisible = false,
+                RadiusX = 1,
+                RadiusY = 1,
+                Opacity = row.Kind switch
+                {
+                    NotebookMinimapLineKind.Heading => 1,
+                    NotebookMinimapLineKind.Code => 0.35,
+                    NotebookMinimapLineKind.Rule => 0.4,
+                    NotebookMinimapLineKind.List or NotebookMinimapLineKind.Quote => 0.68,
+                    _ => 0.5
+                }
+            };
+            bar.SetResourceReference(Shape.FillProperty, "WorkspaceTextBrush");
+            Canvas.SetLeft(bar, left);
+            Canvas.SetTop(bar, index * rowHeight + (rowHeight - barHeight) / 2);
+            canvas.Children.Add(bar);
+            if (heading)
+            {
+                double markerHeight = Math.Clamp(rowHeight * 0.8, 2, 5);
+                var marker = new Rectangle
+                {
+                    Width = 2,
+                    Height = markerHeight,
+                    IsHitTestVisible = false,
+                    RadiusX = 1,
+                    RadiusY = 1
+                };
+                marker.SetResourceReference(Shape.FillProperty, "WorkspaceTextBrush");
+                Canvas.SetLeft(marker, 4);
+                Canvas.SetTop(marker, index * rowHeight + (rowHeight - markerHeight) / 2);
+                canvas.Children.Add(marker);
+            }
+        }
+        void AddEdgeMarkers(int[] lines, string brushResource, double markerWidth, double opacity, bool right)
+        {
+            foreach (int line in lines)
+            {
+                int rowIndex = NotebookMinimap.IndexForLine(notebookMinimapRows, line);
+                if (rowIndex < 0) continue;
+                double markerHeight = Math.Clamp(rowHeight * 0.85, 2, 6);
+                var marker = new Rectangle
+                {
+                    Width = markerWidth,
+                    Height = markerHeight,
+                    IsHitTestVisible = false,
+                    RadiusX = 1,
+                    RadiusY = 1,
+                    Opacity = opacity
+                };
+                marker.SetResourceReference(Shape.FillProperty, brushResource);
+                Canvas.SetLeft(marker, right ? Math.Max(1, width - markerWidth - 1) : 0);
+                Canvas.SetTop(marker, rowIndex * rowHeight + (rowHeight - markerHeight) / 2);
+                canvas.Children.Add(marker);
+            }
+        }
+        AddEdgeMarkers(notebookMinimapSearchLines, "WorkspaceUnderlineBrush", 2, 1, false);
+        AddEdgeMarkers(notebookMinimapBookmarkLines, "WorkspaceHeaderBrush", 3, 0.9, true);
+        var viewport = new Rectangle
+        {
+            Width = Math.Max(0, width - 2),
+            Height = 12,
+            StrokeThickness = 1,
+            RadiusX = 2,
+            RadiusY = 2,
+            IsHitTestVisible = false,
+            Opacity = 0.85
+        };
+        viewport.SetResourceReference(Shape.StrokeProperty, "WorkspaceTextBrush");
+        viewport.SetResourceReference(Shape.FillProperty, "WorkspaceSelectionBrush");
+        Canvas.SetLeft(viewport, 1);
+        Canvas.SetTop(viewport, 0);
+        canvas.Children.Add(viewport);
+        notebookMinimapViewport = viewport;
+    }
+
+    /// <summary>Moves the viewport marker without rebuilding map rows.</summary>
+    private void UpdateNotebookMinimapViewport()
+    {
+        if (!notebookMinimapVisible || closing || NotebookMinimapCanvas is null || notebookMinimapViewport is null) return;
+        var canvas = NotebookMinimapCanvas;
+        if (canvas.ActualWidth <= 0 || canvas.ActualHeight <= 0)
+            return;
+        DependencyObject editor = NotebookText.IsVisible ? NotebookText : NotebookRichPrimary;
+        var scroll = NotebookScrollSurface(editor);
+        if (scroll is null)
+        {
+            notebookMinimapViewport.Visibility = Visibility.Collapsed;
+            return;
+        }
+        NotebookMinimapViewport view = NotebookMinimap.Viewport(
+            scroll.VerticalOffset, scroll.ScrollableHeight, scroll.ViewportHeight, canvas.ActualHeight);
+        notebookMinimapViewport.Visibility = Visibility.Visible;
+        notebookMinimapViewport.Width = Math.Max(0, canvas.ActualWidth - 2);
+        notebookMinimapViewport.Height = Math.Max(1, view.Height);
+        Canvas.SetTop(notebookMinimapViewport, Math.Clamp(view.Top, 0, Math.Max(0, canvas.ActualHeight - view.Height)));
+    }
+
+    /// <summary>Returns the visible primary editor represented by the minimap.</summary>
+    private DependencyObject NotebookMinimapEditor() => NotebookText.IsVisible ? NotebookText : NotebookRichPrimary;
+
+    /// <summary>Scrolls the primary editor to the document fraction under a map pointer.</summary>
+    private void ScrollNotebookMinimapTo(double y)
+    {
+        if (closing || activeTask is null || NotebookMinimapCanvas is null || NotebookMinimapCanvas.ActualHeight <= 0) return;
+        var scroll = NotebookScrollSurface(NotebookMinimapEditor());
+        if (scroll is null) return;
+        scroll.ScrollToVerticalOffset(NotebookMinimap.OffsetForPosition(
+            y, NotebookMinimapCanvas.ActualHeight, scroll.ScrollableHeight, scroll.ViewportHeight));
+        UpdateNotebookMinimapViewport();
+    }
+
+    private void NotebookSearchInput_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (!closing && notebookMinimapVisible)
+            RefreshNotebookMinimap(true);
+    }
+
+    private void NotebookMinimap_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (closing || activeTask is null || e.ChangedButton != MouseButton.Left || NotebookMinimapCanvas is null) return;
+        draggingNotebookMinimap = true;
+        NotebookMinimapCanvas.Focus();
+        NotebookMinimapCanvas.CaptureMouse();
+        ScrollNotebookMinimapTo(e.GetPosition(NotebookMinimapCanvas).Y);
+        e.Handled = true;
+    }
+
+    private void NotebookMinimap_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (!draggingNotebookMinimap || e.LeftButton != MouseButtonState.Pressed || NotebookMinimapCanvas is null) return;
+        ScrollNotebookMinimapTo(e.GetPosition(NotebookMinimapCanvas).Y);
+        e.Handled = true;
+    }
+
+    private void NotebookMinimap_MouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!draggingNotebookMinimap || NotebookMinimapCanvas is null) return;
+        draggingNotebookMinimap = false;
+        NotebookMinimapCanvas.ReleaseMouseCapture();
+        e.Handled = true;
+    }
+
+    private void NotebookMinimap_LostMouseCapture(object sender, MouseEventArgs e) => draggingNotebookMinimap = false;
+
+    private void NotebookMinimap_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (closing || activeTask is null) return;
+        var scroll = NotebookScrollSurface(NotebookMinimapEditor());
+        if (scroll is null) return;
+        double delta = e.Delta / 120.0 * Math.Max(24, scroll.ViewportHeight * 0.2);
+        scroll.ScrollToVerticalOffset(Math.Clamp(scroll.VerticalOffset - delta, 0, scroll.ScrollableHeight));
+        UpdateNotebookMinimapViewport();
+        e.Handled = true;
+    }
+
+    private void NotebookMinimap_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (closing || activeTask is null) return;
+        var scroll = NotebookScrollSurface(NotebookMinimapEditor());
+        if (scroll is null) return;
+        double next;
+        switch (e.Key)
+        {
+            case Key.Enter:
+                JumpNotebookMinimapHeading();
+                e.Handled = true;
+                return;
+            case Key.Home: next = 0; break;
+            case Key.End: next = scroll.ScrollableHeight; break;
+            case Key.Up: next = NotebookMinimap.StepOffset(scroll.VerticalOffset, scroll.ScrollableHeight, scroll.ViewportHeight, -1, false); break;
+            case Key.Down: next = NotebookMinimap.StepOffset(scroll.VerticalOffset, scroll.ScrollableHeight, scroll.ViewportHeight, 1, false); break;
+            case Key.PageUp: next = NotebookMinimap.StepOffset(scroll.VerticalOffset, scroll.ScrollableHeight, scroll.ViewportHeight, -1, true); break;
+            case Key.PageDown: next = NotebookMinimap.StepOffset(scroll.VerticalOffset, scroll.ScrollableHeight, scroll.ViewportHeight, 1, true); break;
+            default: return;
+        }
+        scroll.ScrollToVerticalOffset(next);
+        UpdateNotebookMinimapViewport();
+        e.Handled = true;
+    }
+
+    /// <summary>Scrolls to the next parsed heading without editing the source.</summary>
+    private void JumpNotebookMinimapHeading()
+    {
+        if (closing || activeTask is null || notebookMinimapHeadings.Length == 0) return;
+        var scroll = NotebookScrollSurface(NotebookMinimapEditor());
+        if (scroll is null || scroll.ScrollableHeight <= 0) return;
+        double fraction = Math.Clamp(scroll.VerticalOffset / scroll.ScrollableHeight, 0, 1);
+        int currentLine = notebookMinimapLineCount <= 1 ? 0 : (int)Math.Floor(fraction * (notebookMinimapLineCount - 1));
+        var heading = NotebookMinimap.NextHeading(notebookMinimapHeadings, currentLine);
+        if (heading is null) return;
+        double target = notebookMinimapLineCount <= 1 ? 0 : heading.Line / (double)(notebookMinimapLineCount - 1);
+        scroll.ScrollToVerticalOffset(Math.Clamp(target * scroll.ScrollableHeight, 0, scroll.ScrollableHeight));
+        UpdateNotebookMinimapViewport();
+    }
+
+    private void NotebookMinimap_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (notebookMinimapVisible && !closing)
+            RefreshNotebookMinimap(true);
     }
 }
 
