@@ -74,8 +74,8 @@
             <TextBlock x:Name="ToolbarHelper" Text="Below are tabs you may switch to." Margin="0,4,0,4" FontSize="16" TextAlignment="Center"/>
             <Border Background="{DynamicResource WorkspaceToolbarBrush}" Margin="0,0,0,8" Padding="0,2">
                 <DockPanel LastChildFill="True">
-                    <Button x:Name="TabManagerButton" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="List" Content="Tabs" Click="TabManager_Click" Visibility="Collapsed" Padding="8,4" Margin="4,0,8,0" VerticalAlignment="Top" MinHeight="{DynamicResource WorkspaceTabHeight}" ToolTip="Search, hide, restore, reorder, open or close workspace tools."/>
-                    <Button x:Name="OpenUrlButton" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Web" Content="Open URL…" Click="OpenUrl_Click" Visibility="Collapsed" Padding="8,4" Margin="4,0,0,0" VerticalAlignment="Top" MinHeight="{DynamicResource WorkspaceTabHeight}" ToolTip="Open a website in a new workspace tab from any active task view."/>
+                    <Button x:Name="TabManagerButton" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="List" Content="Tabs" Click="TabManager_Click" Visibility="Collapsed" Padding="8,4" Margin="4,0,8,0" VerticalAlignment="Top" MinHeight="{DynamicResource WorkspaceTabHeight}" ToolTip="Search, hide, restore, reorder, open or close workspace tools." AutomationProperties.Name="Workspace tabs" AutomationProperties.HelpText="Open the tab manager to search, hide, restore, reorder, open or close workspace tools."/>
+                    <Button x:Name="OpenUrlButton" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Web" Content="Open URL…" Click="OpenUrl_Click" Visibility="Collapsed" Padding="8,4" Margin="4,0,0,0" VerticalAlignment="Top" MinHeight="{DynamicResource WorkspaceTabHeight}" ToolTip="Open a website in a new workspace tab from any active task view." AutomationProperties.Name="Open URL" AutomationProperties.HelpText="Open a website in a new workspace tab from any active task view."/>
                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Top" MinHeight="{DynamicResource WorkspaceTabHeight}" Margin="8,0,0,0">
                         <Button x:Name="ConfigurationTab" Style="{StaticResource WorkspaceTabButton}"
                                 Click="SwitchUser_Click" AutomationProperties.Name="Configuration"
@@ -138,8 +138,8 @@
             <TextBlock x:Name="NextActionText" Visibility="Collapsed" TextAlignment="Center" TextWrapping="Wrap" FontSize="14" Margin="8,0,8,4" Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
             <WrapPanel HorizontalAlignment="Center">
                 <Button local:WorkspaceIcons.Glyph="Edit" x:Name="EditNextActionButton" Content="Set next action…" Click="EditNextAction_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,4,4" ToolTip="Set or clear your immediate objective without opening Focus Tools."/>
-                <Button local:WorkspaceIcons.Glyph="Check" x:Name="QuickStepButton" Content="Complete checklist step" Click="QuickStep_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,4,4"/>
-                <Button local:WorkspaceIcons.Glyph="Undo" x:Name="UndoStepButton" Content="Undo" Click="UndoStep_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,0,4"/>
+                <Button local:WorkspaceIcons.Glyph="Check" x:Name="QuickStepButton" Content="Complete checklist step" Click="QuickStep_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,4,4" ToolTip="Complete the next open checklist step." AutomationProperties.Name="Complete next checklist step" AutomationProperties.HelpText="Mark the next open checklist step complete without opening Focus Tools."/>
+                <Button local:WorkspaceIcons.Glyph="Undo" x:Name="UndoStepButton" Content="Undo" Click="UndoStep_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,0,4" ToolTip="Undo the most recent checklist change." AutomationProperties.Name="Undo last checklist change" AutomationProperties.HelpText="Reverse the most recent checklist edit without changing other task settings."/>
             </WrapPanel>
             <TextBlock x:Name="InstructionsTextBlock" Text="Select a task to begin." FontSize="32"
                        HorizontalAlignment="Stretch" TextAlignment="Center" TextWrapping="Wrap" Margin="8,0,8,8"/>
