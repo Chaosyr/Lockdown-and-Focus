@@ -248,7 +248,7 @@
                         <Button x:Name="UndoNoticeDismiss" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Close" Content="Dismiss" Click="UndoNoticeDismiss_Click" Margin="6,0,0,0" Padding="8,4"
                                 ToolTip="Hide this undo offer without changing your work." AutomationProperties.Name="Dismiss undo offer"/>
                         <Button x:Name="UndoNoticeAction" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Undo" Content="Undo" Click="UndoNotice_Click" Margin="6,0,0,0" Padding="8,4"
-                                ToolTip="Reverse the last exact reversible action without moving focus."/>
+                                ToolTip="Reverse the last exact reversible action without moving focus." AutomationProperties.Name="Undo last action" AutomationProperties.HelpText="Reverse the most recent reversible workspace action shown in the notice."/>
                         <TextBlock x:Name="UndoNoticeText" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     </DockPanel>
                 </Border>
@@ -256,7 +256,7 @@
                     <TextBlock x:Name="ReturnAction" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
                     <WrapPanel>
                         <Button Content="Continue" local:WorkspaceIcons.Glyph="Check" Click="ContinueReturn_Click" ToolTip="Hide this reminder and keep the current tool."/>
-                        <Button x:Name="ReturnPage" local:WorkspaceIcons.Glyph="Note" Click="ReturnPage_Click" Margin="6,0" ToolTipService.ShowOnDisabled="True" Content="Open page"/>
+                        <Button x:Name="ReturnPage" local:WorkspaceIcons.Glyph="Note" Click="ReturnPage_Click" Margin="6,0" ToolTipService.ShowOnDisabled="True" Content="Open page" ToolTip="Open the notebook page linked from the undo notice." AutomationProperties.Name="Open linked notebook page" AutomationProperties.HelpText="Open the notebook page associated with the last reversible action."/>
                         <Button Content="Dismiss for session" local:WorkspaceIcons.Glyph="Close" Click="DismissReturn_Click" ToolTip="Hide return cards for the rest of this session."/>
                     </WrapPanel>
                 </StackPanel>
@@ -280,8 +280,8 @@
                         </WrapPanel>
                         <WrapPanel x:Name="BreakReminderRow" Visibility="Collapsed">
                             <TextBlock x:Name="BreakReminderText" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,4" AutomationProperties.LiveSetting="Polite"/>
-                            <Button local:WorkspaceIcons.Glyph="Break" x:Name="BreakReminderAction" Content="Take a break" Click="Break_Click" Padding="10,4" Margin="0,0,6,4"/>
-                            <Button local:WorkspaceIcons.Glyph="Bell" x:Name="BreakReminderLater" Content="Remind me in 5 min" Click="BreakReminderLater_Click" Padding="10,4" Margin="0,0,6,4"/>
+                            <Button local:WorkspaceIcons.Glyph="Break" x:Name="BreakReminderAction" Content="Take a break" Click="Break_Click" Padding="10,4" Margin="0,0,6,4" ToolTip="Start or resume a voluntary break from the reminder." AutomationProperties.Name="Take a break" AutomationProperties.HelpText="Start a break now without ending the session or closing tools."/>
+                            <Button local:WorkspaceIcons.Glyph="Bell" x:Name="BreakReminderLater" Content="Remind me in 5 min" Click="BreakReminderLater_Click" Padding="10,4" Margin="0,0,6,4" ToolTip="Postpone this break reminder for five minutes." AutomationProperties.Name="Remind me in five minutes" AutomationProperties.HelpText="Snooze the break reminder for five minutes without changing the session."/>
                         </WrapPanel>
                         <WrapPanel x:Name="SprintReminderRow" Visibility="Collapsed">
                             <TextBlock Text="Focus sprint complete. Nice work!" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,4" AutomationProperties.LiveSetting="Polite"/>
@@ -294,7 +294,7 @@
                         <ComboBox x:Name="MediaSessions" MinWidth="140" MaxWidth="220" Margin="0,0,6,4" DisplayMemberPath="SourceAppUserModelId" AutomationProperties.Name="Windows media player session" SelectionChanged="MediaSelection_Changed"/>
                         <TextBlock x:Name="MediaTrack" MaxWidth="320" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,4"/>
                         <Button local:WorkspaceIcons.Glyph="Previous" local:WorkspaceIcons.IconOnly="True" x:Name="MediaPrevious" ToolTip="Previous track" AutomationProperties.Name="Previous track" Content="Previous" Click="MediaPrevious_Click" Margin="0,0,4,4" IsEnabled="False"/>
-                        <Button local:WorkspaceIcons.Glyph="Play" x:Name="MediaPlayPause" Content="Play / pause" Click="MediaPlayPause_Click" Margin="0,0,4,4" IsEnabled="False"/>
+                        <Button local:WorkspaceIcons.Glyph="Play" x:Name="MediaPlayPause" Content="Play / pause" Click="MediaPlayPause_Click" Margin="0,0,4,4" IsEnabled="False" ToolTip="Play or pause the selected media session." AutomationProperties.Name="Play or pause media" AutomationProperties.HelpText="Send play or pause to the selected Windows media session."/>
                         <Button local:WorkspaceIcons.Glyph="Next" local:WorkspaceIcons.IconOnly="True" x:Name="MediaNext" ToolTip="Next track" AutomationProperties.Name="Next track" Content="Next" Click="MediaNext_Click" Margin="0,0,4,4" IsEnabled="False"/>
                         <Button local:WorkspaceIcons.Glyph="Refresh" Content="Refresh players" Click="MediaRefresh_Click" Margin="0,0,4,4"/>
                         <Button local:WorkspaceIcons.Glyph="Hide" Content="Hide" Click="MediaHide_Click" Margin="0,0,4,4"/>
@@ -306,12 +306,12 @@
                 <Button local:WorkspaceIcons.Glyph="Zoom" x:Name="WorkspaceZoomResetButton" Content="UI 100%" Tag="reset" Click="WorkspaceZoom_Click" Padding="8,6" Margin="2,0" ToolTip="Reset workspace zoom to 100%." AutomationProperties.Name="Reset workspace zoom"/>
                 <Button local:WorkspaceIcons.Glyph="Add" local:WorkspaceIcons.IconOnly="True" x:Name="WorkspaceZoomInButton" Content="+" Tag="in" Click="WorkspaceZoom_Click" Padding="8,6" ToolTip="Zoom in the Lockdown and Focus interface." AutomationProperties.Name="Increase workspace zoom"/>
             </StackPanel>
-            <Button local:WorkspaceIcons.Glyph="Focus" x:Name="RefocusButton" Content="Refocus…" Click="Refocus_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Review your next action and return to work without restarting the session."/>
+            <Button local:WorkspaceIcons.Glyph="Focus" x:Name="RefocusButton" Content="Refocus…" Click="Refocus_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Review your next action and return to work without restarting the session." AutomationProperties.Name="Refocus on next action" AutomationProperties.HelpText="Review your next action and return to work without restarting the session."/>
             <Button local:WorkspaceIcons.Glyph="Expand" x:Name="RestoreFullscreenButton" Content="Restore fullscreen" Click="RestoreFullscreen_Click"
-                    Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Explicitly maximize the workspace without restarting the task or changing restrictions."/>
-            <Button local:WorkspaceIcons.Glyph="Volume" x:Name="AudioConsoleButton" Content="Audio…" Click="AudioConsole_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4"/>
+                    Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Explicitly maximize the workspace without restarting the task or changing restrictions." AutomationProperties.Name="Restore fullscreen workspace" AutomationProperties.HelpText="Maximize the workspace explicitly without changing restrictions or session state."/>
+            <Button local:WorkspaceIcons.Glyph="Volume" x:Name="AudioConsoleButton" Content="Audio…" Click="AudioConsole_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Open audio controls for soundscapes, mixes and local files." AutomationProperties.Name="Open audio console" AutomationProperties.HelpText="Open workspace audio controls without changing session settings."/>
             <Button local:WorkspaceIcons.Glyph="Appearance" x:Name="ComfortButton" Content="Visual comfort…" Click="Comfort_Click" Padding="8,6" Margin="4,0,4,4"/>
-            <Button local:WorkspaceIcons.Glyph="Expand" x:Name="CompactButton" Content="Compact view" Click="Compact_Click" Padding="8,6" Margin="4,0,4,4" ToolTip="Toggle compact presentation across Configuration, Task home and all tools without changing the session."/>
+            <Button local:WorkspaceIcons.Glyph="Expand" x:Name="CompactButton" Content="Compact view" Click="Compact_Click" Padding="8,6" Margin="4,0,4,4" ToolTip="Toggle compact presentation across Configuration, Task home and all tools without changing the session." AutomationProperties.Name="Toggle compact view" AutomationProperties.HelpText="Switch compact presentation across Configuration, Task home and all tools without changing the session."/>
             <Button local:WorkspaceIcons.Glyph="Play" x:Name="QuickSprintButton" Content="2 min sprint" Click="QuickSprint_Click" Visibility="Collapsed"
                     Padding="8,6" Margin="4,0,4,4" ToolTip="Start a voluntary two-minute sprint in the current tool."/>
             <Button local:WorkspaceIcons.Glyph="Check" x:Name="QuickCheckInButton" Content="Checked in" Click="QuickCheckIn_Click" Visibility="Collapsed"

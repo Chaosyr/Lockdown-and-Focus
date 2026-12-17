@@ -64,15 +64,15 @@
                 <WrapPanel Margin="0,2,0,0">
                     <Button local:WorkspaceIcons.Glyph="Play" x:Name="LaunchButton" Content="Launch and embed" Click="Launch_Click" Padding="8,2" Margin="0,0,6,0" ToolTip="Launch the selected application and embed it in the workspace." AutomationProperties.Name="Launch and embed application" AutomationProperties.HelpText="Launch the selected application in the chosen presentation mode."/>
                     <Button local:WorkspaceIcons.Glyph="Search" x:Name="AttachButton" Content="Select application window…" Click="Attach_Click" Padding="8,2" Margin="0,0,6,0" ToolTip="Select an open compatible window to attach." AutomationProperties.Name="Select application window" AutomationProperties.HelpText="Choose a compatible open window and attach it in the chosen presentation mode."/>
-                    <Button local:WorkspaceIcons.Glyph="Close" x:Name="CancelRestartButton" Content="Cancel wait" Click="CancelRestart_Click" Padding="8,2" Margin="0,0,6,0" Visibility="Collapsed"/>
+                    <Button local:WorkspaceIcons.Glyph="Close" x:Name="CancelRestartButton" Content="Cancel wait" Click="CancelRestart_Click" Padding="8,2" Margin="0,0,6,0" Visibility="Collapsed" ToolTip="Cancel waiting for the application restart or launch operation." AutomationProperties.Name="Cancel application wait" AutomationProperties.HelpText="Cancel the current wait without closing the task or ending the session."/>
                 <Button local:WorkspaceIcons.Glyph="App" x:Name="TryVirtualButton" Content="Try virtual embedding" Click="TryVirtual_Click"
                         Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top"
-                        ToolTip="Release native hosting and explicitly align the same document without reparenting it."/>
+                        ToolTip="Release native hosting and explicitly align the same document without reparenting it." AutomationProperties.Name="Try virtual embedding" AutomationProperties.HelpText="Release native hosting and attempt virtual alignment for this document."/>
                 <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="QuickRealignButton" Content="Realign window" Click="Refresh_Click"
-                        Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top"/>
+                        Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top" ToolTip="Realign the hosted application to the workspace area." AutomationProperties.Name="Realign hosted window" AutomationProperties.HelpText="Request the current alignment again without releasing the application."/>
                 <Button local:WorkspaceIcons.Glyph="Focus" x:Name="RefreshVisibilityButton" Content="Refresh visibility" Click="RefreshVisibility_Click"
                         Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top"
-                        ToolTip="Retry visual presentation without releasing or resizing the aligned application."/>
+                        ToolTip="Retry visual presentation without releasing or resizing the aligned application." AutomationProperties.Name="Refresh visual presentation" AutomationProperties.HelpText="Retry visual presentation without releasing or resizing the aligned application."/>
                 <Button local:WorkspaceIcons.Glyph="External" x:Name="QuickReleaseButton" Content="Release to desktop" Click="Detach_Click"
                         Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top" ToolTip="Release the hosted application to the desktop without closing it." AutomationProperties.Name="Release to desktop" AutomationProperties.HelpText="Detach the hosted application to the desktop while leaving it running."/>
                 </WrapPanel>
@@ -90,7 +90,7 @@
                                TextWrapping="Wrap" TextAlignment="Center"/>
                     <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="PlaceholderRealignButton" Content="Realign window"
                             Click="Refresh_Click" Visibility="Collapsed" HorizontalAlignment="Center" Padding="16,8" Margin="0,12,0,0"
-                            ToolTip="Realign the selected document without restarting it or opening Application controls."/>
+                            ToolTip="Realign the selected document without restarting it or opening Application controls." AutomationProperties.Name="Realign application from placeholder" AutomationProperties.HelpText="Realign the selected document without restarting it or opening Application controls."/>
                 </StackPanel>
             </Grid>
         </Border>

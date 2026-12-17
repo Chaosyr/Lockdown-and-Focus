@@ -73,7 +73,7 @@
                         <Separator/>
                         <MenuItem local:WorkspaceIcons.Glyph="External" Header="uBlock Origin / Lite…" Click="AdExtension_Click"/>
                         <Separator/>
-                        <MenuItem local:WorkspaceIcons.Glyph="Info" x:Name="AdCount" Header="0 built-in requests blocked" IsEnabled="False"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Info" x:Name="AdCount" Header="0 built-in requests blocked" IsEnabled="False" ToolTip="Summary of built-in requests blocked in this website session." AutomationProperties.Name="Blocked requests summary" AutomationProperties.HelpText="Shows how many requests built-in blocking has stopped in this website session."/>
                     </MenuItem>
                 </Menu>
                 <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Page controls">
@@ -96,11 +96,11 @@
 
                 <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Local webpage speech">
                     <MenuItem Header="_Read aloud" HeaderTemplate="{StaticResource PageMenuLabel}" SubmenuOpened="PageSpeechMenu_Opened">
-                        <MenuItem local:WorkspaceIcons.Glyph="Volume" x:Name="ReadPageItem" Header="Read page text" Click="ReadPage_Click" IsEnabled="False"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Volume" x:Name="ReadPageItem" Header="Read page text" Click="ReadPage_Click" IsEnabled="False" ToolTip="Read the page text with local Windows speech." AutomationProperties.Name="Read page text aloud" AutomationProperties.HelpText="Start local Windows speech for the page text."/>
                         <MenuItem local:WorkspaceIcons.Glyph="Note" x:Name="ReadSelectionItem" Header="Read selected text" Click="ReadSelection_Click" IsEnabled="False" ToolTip="Read the selected text with local Windows speech." AutomationProperties.Name="Read selected text aloud" AutomationProperties.HelpText="Start local Windows speech for the selected page text."/>
                         <Separator/>
-                        <MenuItem local:WorkspaceIcons.Glyph="Pause" x:Name="PausePageSpeechItem" Header="Pause reading" Click="PausePageSpeech_Click" IsEnabled="False"/>
-                        <MenuItem local:WorkspaceIcons.Glyph="Close" x:Name="StopPageSpeechItem" Header="Stop reading" Click="StopPageSpeech_Click" IsEnabled="False"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Pause" x:Name="PausePageSpeechItem" Header="Pause reading" Click="PausePageSpeech_Click" IsEnabled="False" ToolTip="Pause local Windows speech for this website tab." AutomationProperties.Name="Pause reading aloud" AutomationProperties.HelpText="Pause or resume the current page reading without closing the tab."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Close" x:Name="StopPageSpeechItem" Header="Stop reading" Click="StopPageSpeech_Click" IsEnabled="False" ToolTip="Stop local Windows speech for this website tab." AutomationProperties.Name="Stop reading aloud" AutomationProperties.HelpText="Stop the current page reading and clear the speech queue."/>
                     </MenuItem>
                 </Menu>
                 <Button local:WorkspaceIcons.Glyph="External" Content="Open externally" Click="External_Click" Padding="8,4" Margin="4,0,0,4"/>
