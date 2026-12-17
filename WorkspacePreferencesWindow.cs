@@ -304,14 +304,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(exportFonts, "Include effective typography in theme export");
         System.Windows.Automation.AutomationProperties.SetHelpText(exportFonts, "When checked, Export palette and Copy draft palette JSON include the effective typography. The draft typography and workspace settings stay unchanged.");
         colors.Children.Add(exportFonts);
-        var copyPalette = WorkspacePicker.Action(paletteExchange, "Copy draft palette JSON", "Copy", () =>
-        {
-            var draft = Read();
-            var palette = WorkspacePalette.From(draft with { Typography = draft.EffectiveTypography });
-            if (exportFonts.IsChecked != true) palette = palette with { Typography = null };
-            if (!palette.IsValid) { operationStatus.Text = "Choose a valid palette before copying."; return; }
-            WorkspacePicker.CopyText(System.Text.Json.JsonSerializer.Serialize(palette, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), message => operationStatus.Text = message);
-        });
+        var copyPalette = WorkspacePicker.ActionButton(paletteExchange, "Copy draft palette JSON", "Copy");
         System.Windows.Automation.AutomationProperties.SetName(copyPalette, "Copy draft palette JSON");
         System.Windows.Automation.AutomationProperties.SetHelpText(copyPalette, "Copies the validated draft palette as JSON without saving workspace settings. Unavailable until draft colors and contrast are valid.");
         colors.Children.Add(picker);
@@ -404,12 +397,15 @@ internal sealed class WorkspacePreferencesWindow : Window
                 "Local clock uses the explicit " + (local24.IsChecked == true ? "24-hour" : "12-hour") + " format.";
             clockDraft.ToolTip = clockDraft.Text;
             string hiddenHelp = "Disabled because Show real-world local time is unchecked. The choice is retained in the draft.";
-            followWindowsClock.ToolTip = localShown ? "Follow Windows regional time format for the local clock (draft)." : hiddenHelp;
-            System.Windows.Automation.AutomationProperties.SetHelpText(followWindowsClock, followWindowsClock.ToolTip);
-            localSeconds.ToolTip = localShown ? "Show seconds in the local clock (draft)." : hiddenHelp;
-            System.Windows.Automation.AutomationProperties.SetHelpText(localSeconds, localSeconds.ToolTip);
-            localDate.ToolTip = localShown ? "Show the local date beneath the clock (draft)." : hiddenHelp;
-            System.Windows.Automation.AutomationProperties.SetHelpText(localDate, localDate.ToolTip);
+            string followHelp = localShown ? "Follow Windows regional time format for the local clock (draft)." : hiddenHelp;
+            followWindowsClock.ToolTip = followHelp;
+            System.Windows.Automation.AutomationProperties.SetHelpText(followWindowsClock, followHelp);
+            string secondsHelp = localShown ? "Show seconds in the local clock (draft)." : hiddenHelp;
+            localSeconds.ToolTip = secondsHelp;
+            System.Windows.Automation.AutomationProperties.SetHelpText(localSeconds, secondsHelp);
+            string dateHelp = localShown ? "Show the local date beneath the clock (draft)." : hiddenHelp;
+            localDate.ToolTip = dateHelp;
+            System.Windows.Automation.AutomationProperties.SetHelpText(localDate, dateHelp);
             string hourHelp = !localShown ? hiddenHelp : windowsFormat ?
                 "Disabled while Follow Windows regional time format is checked. Uncheck it to choose explicit 24-hour format." :
                 "Use explicit 24-hour local time instead of 12-hour time (draft).";
@@ -427,8 +423,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         {
             bool statusShown = systemStatus.IsChecked == true;
             compactStatus.IsEnabled = statusShown;
-            systemStatus.ToolTip = "Show local system status in the header (draft).";
-            System.Windows.Automation.AutomationProperties.SetHelpText(systemStatus, systemStatus.ToolTip);
+            string statusHelp = "Show local system status in the header (draft).";
+            systemStatus.ToolTip = statusHelp;
+            System.Windows.Automation.AutomationProperties.SetHelpText(systemStatus, statusHelp);
             string compactHelp = statusShown ? "Use the compact system status button in the header (draft)." :
                 "Disabled because Show system status is unchecked. The compact choice is retained in the draft.";
             compactStatus.ToolTip = compactHelp;
@@ -455,29 +452,8 @@ internal sealed class WorkspacePreferencesWindow : Window
         compact.Unchecked += (_, _) => operationStatus.Text = "Startup and new-session compact default will change on Save only; the current workspace mode is separate.";
         visibility.Children.Add(new TextBlock { Text = "The current mode takes effect on Save and stays the same across Configuration, Task home and tools. The default is used at launch and when starting a new session.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) });
         var visibilityActions = new WrapPanel();
-        var restoreVisibility = WorkspacePicker.Action(visibilityActions, "Restore saved visibility", "Undo", () =>
-        {
-            returnCard.IsChecked = current.ShowBreakReturn;
-            next.IsChecked = current.ShowNextAction;
-            helper.IsChecked = current.ShowHelper;
-            clock.IsChecked = current.ShowClock;
-            localClock.IsChecked = current.ShowLocalClock;
-            followWindowsClock.IsChecked = current.FollowWindowsClock;
-            local24.IsChecked = current.LocalClock24Hour;
-            localSeconds.IsChecked = current.LocalClockSeconds;
-            localDate.IsChecked = current.ShowLocalDate;
-            systemStatus.IsChecked = current.ShowSystemStatus;
-            emojiPicker.IsChecked = current.ShowEmojiPicker;
-            compactStatus.IsChecked = current.CompactSystemStatus;
-            icons.IsChecked = current.ShowIcons;
-            capture.IsChecked = current.ShowQuickCapture;
-            strip.IsChecked = current.ShowProgressStrip;
-            compact.IsChecked = current.StartCompact;
-            UpdateClockControls();
-            UpdateSystemStatusControls();
-            UpdatePreview();
-            operationStatus.Text = "Visibility restored to saved settings in the draft. Save to apply.";
-        });
+        var restoreVisibility = WorkspacePicker.ActionButton(visibilityActions, "Restore saved visibility", "Undo");
+        System.Windows.Automation.AutomationProperties.SetName(restoreVisibility, "Restore saved visibility");
         System.Windows.Automation.AutomationProperties.SetHelpText(restoreVisibility, "Restores visibility options to accepted settings in the draft only. Disabled when they already match; Save to apply.");
         visibility.Children.Add(visibilityActions);
         var behavior = new StackPanel();
@@ -568,18 +544,8 @@ internal sealed class WorkspacePreferencesWindow : Window
         behavior.Children.Add(intentionInterval);
         behavior.Children.Add(new TextBlock { Text = "Breaks pause this interval. Acknowledge the reminder when ready; it never changes your selected tool, starts a timer, or blocks exit.", TextWrapping = TextWrapping.Wrap });
         var behaviorActions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-        var restoreBehavior = WorkspacePicker.Action(behaviorActions, "Restore saved behavior", "Undo", () =>
-        {
-            shortcuts.IsChecked = current.ExtendedShortcuts;
-            windowsKey.IsChecked = current.MaskWindowsKey;
-            legacyLocal.IsChecked = current.LegacyLocalKeys;
-            historyDefault.IsChecked = current.RecordHistoryByDefault;
-            spokenDefault.IsChecked = current.SpokenRemindersByDefault;
-            announcementLevel.SelectedItem = current.StatusAnnouncementLevel;
-            intentionInterval.Value = current.IntentionReminderMinutes;
-            UpdatePreview();
-            operationStatus.Text = "Session behavior restored to saved settings in the draft. Save to apply.";
-        });
+        var restoreBehavior = WorkspacePicker.ActionButton(behaviorActions, "Restore saved behavior", "Undo");
+        System.Windows.Automation.AutomationProperties.SetName(restoreBehavior, "Restore saved behavior");
         System.Windows.Automation.AutomationProperties.SetHelpText(restoreBehavior, "Restores session behavior options to accepted settings in the draft only. Disabled when they already match; Save to apply.");
         behavior.Children.Add(behaviorActions);
 
@@ -605,6 +571,14 @@ internal sealed class WorkspacePreferencesWindow : Window
             Typography = themeTypography, UseThemeTypography = useThemeFonts.IsChecked == true, FontOverrides = ReadOverrides(),
             ComfortMode = comfortMode.SelectedItem as string ?? "Off", ComfortStrength = (int)comfortStrength.Value, ComfortTint = tint.Text
         };
+        copyPalette.Click += (_, _) =>
+        {
+            var draft = Read();
+            var palette = WorkspacePalette.From(draft with { Typography = draft.EffectiveTypography });
+            if (exportFonts.IsChecked != true) palette = palette with { Typography = null };
+            if (!palette.IsValid) { operationStatus.Text = "Choose a valid palette before copying."; return; }
+            WorkspacePicker.CopyText(System.Text.Json.JsonSerializer.Serialize(palette, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), message => operationStatus.Text = message);
+        };
         bool applyingColors = false;
         var previewDelay = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(80) };
         void QueuePreview()
@@ -613,9 +587,9 @@ internal sealed class WorkspacePreferencesWindow : Window
             previewDelay.Stop();
             previewDelay.Start();
         }
+        Action<WorkspacePreferences> updateRestoreStates = _ => { };
         previewDelay.Tick += (_, _) => { previewDelay.Stop(); UpdatePreview(); };
         Closed += (_, _) => previewDelay.Stop();
-        Action<WorkspacePreferences> updateRestoreStates = _ => { };
         void UpdatePreview()
         {
             if (applyingColors)
@@ -644,8 +618,9 @@ internal sealed class WorkspacePreferencesWindow : Window
                 : "Disabled because visual comfort mode is not Reading tint. The value is retained for when Reading tint is chosen in the draft.";
             tint.ToolTip = tintHelp;
             System.Windows.Automation.AutomationProperties.SetHelpText(tint, tintHelp);
-            tintChoices.ToolTip = tintMode ? "Preset tint colors fill the draft tint field only." : "Disabled because visual comfort mode is not Reading tint. Choose Reading tint in the draft first.";
-            System.Windows.Automation.AutomationProperties.SetHelpText(tintChoices, tintChoices.ToolTip);
+            string tintChoicesHelp = tintMode ? "Preset tint colors fill the draft tint field only." : "Disabled because visual comfort mode is not Reading tint. Choose Reading tint in the draft first.";
+            tintChoices.ToolTip = tintChoicesHelp;
+            System.Windows.Automation.AutomationProperties.SetHelpText(tintChoices, tintChoicesHelp);
             bool valid = value.IsValid;
             WorkspacePicker.SetActionState(save, valid, "Validate the draft and save settings (Ctrl+S or Enter).",
                 "Fix invalid colors or font names before saving.");
@@ -912,6 +887,41 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(restoreComfort, "Restores visual comfort mode, strength and tint to accepted settings in the draft only. Disabled when they already match; Save to apply.");
         WorkspacePicker.Action(comfortActions, "Turn comfort off (draft)", "Close", () => { comfortMode.SelectedItem = "Off"; UpdatePreview(); });
         comfort.Children.Add(comfortActions);
+        restoreBehavior.Click += (_, _) =>
+        {
+            shortcuts.IsChecked = current.ExtendedShortcuts;
+            windowsKey.IsChecked = current.MaskWindowsKey;
+            legacyLocal.IsChecked = current.LegacyLocalKeys;
+            historyDefault.IsChecked = current.RecordHistoryByDefault;
+            spokenDefault.IsChecked = current.SpokenRemindersByDefault;
+            announcementLevel.SelectedItem = current.StatusAnnouncementLevel;
+            intentionInterval.Value = current.IntentionReminderMinutes;
+            UpdatePreview();
+            operationStatus.Text = "Session behavior restored to saved settings in the draft. Save to apply.";
+        };
+        restoreVisibility.Click += (_, _) =>
+        {
+            returnCard.IsChecked = current.ShowBreakReturn;
+            next.IsChecked = current.ShowNextAction;
+            helper.IsChecked = current.ShowHelper;
+            clock.IsChecked = current.ShowClock;
+            localClock.IsChecked = current.ShowLocalClock;
+            followWindowsClock.IsChecked = current.FollowWindowsClock;
+            local24.IsChecked = current.LocalClock24Hour;
+            localSeconds.IsChecked = current.LocalClockSeconds;
+            localDate.IsChecked = current.ShowLocalDate;
+            systemStatus.IsChecked = current.ShowSystemStatus;
+            emojiPicker.IsChecked = current.ShowEmojiPicker;
+            compactStatus.IsChecked = current.CompactSystemStatus;
+            icons.IsChecked = current.ShowIcons;
+            capture.IsChecked = current.ShowQuickCapture;
+            strip.IsChecked = current.ShowProgressStrip;
+            compact.IsChecked = current.StartCompact;
+            UpdateClockControls();
+            UpdateSystemStatusControls();
+            UpdatePreview();
+            operationStatus.Text = "Visibility restored to saved settings in the draft. Save to apply.";
+        };
         updateRestoreStates = draft =>
         {
             var changed = ChangedSections(draft, current);

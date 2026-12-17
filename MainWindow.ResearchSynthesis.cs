@@ -784,7 +784,7 @@ public partial class MainWindow
                 return;
             }
             var pages = Pages();
-            var location = selectedRow.Link is null ? null : ResearchPassages.Locate(selectedRow.Link, pages);
+            var location = selectedRow.Link is null ? null : ResearchPassages.Locate(selectedRow.Link.Passage, pages);
             detail.Text = CitationPassages.MetadataText(selectedRow.Source.Name, selectedRow.Source.Resource.Tab.Target,
                 selectedRow.Source.Note, selectedRow.Status, location);
         }
@@ -810,7 +810,7 @@ public partial class MainWindow
                 list.SelectedItem = match;
             }
             if (list.SelectedItem is not CitationRow) selectedRow = null;
-            summary.Text = CitationPassages.Summary(all) + (all.Count == 0 ? "" : " · " + rows.Length.ToString(CultureInfo.InvariantCulture) + " shown");
+            summary.Text = CitationPassages.Summary(all.Select(item => item.Status)) + (all.Count == 0 ? "" : " · " + rows.Length.ToString(CultureInfo.InvariantCulture) + " shown");
             RefreshDetail();
         }
         search.TextChanged += (_, _) => RefreshList();
@@ -861,14 +861,14 @@ public partial class MainWindow
         jump.Click += (_, _) =>
         {
             if (selectedRow?.Link is null) { feedback.Text = "No notebook passage is linked to this citation."; return; }
-            var location = ResearchPassages.Locate(selectedRow.Link, Pages());
+            var location = ResearchPassages.Locate(selectedRow.Link.Passage, Pages());
             if (!location.PageFound || !location.Verified)
             {
                 feedback.Text = location.Message + " Re-link the passage rather than opening a stale selection.";
                 RefreshDetail();
                 return;
             }
-            jumpLink = selectedRow.Link;
+            jumpLink = selectedRow.Link.Passage;
             dialog.DialogResult = true;
         };
         save.Click += (_, _) => dialog.DialogResult = true;
@@ -930,7 +930,7 @@ public partial class MainWindow
     private void ShowCitationMetadata(Window owner, CitationRow row)
     {
         var pages = NotebookWorkspace.Pages(companion);
-        var location = row.Link is null ? null : ResearchPassages.Locate(row.Link, pages);
+        var location = row.Link is null ? null : ResearchPassages.Locate(row.Link.Passage, pages);
         string metadata = CitationPassages.MetadataText(row.Source.Name, row.Source.Resource.Tab.Target,
             row.Source.Note, row.Status, location);
         var dialog = WriterDialog("Citation source metadata",

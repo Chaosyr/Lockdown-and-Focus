@@ -641,6 +641,10 @@ internal sealed record CitationPassageLink(
 
     /// <summary>Readable list label.</summary>
     public string ListLabel => CitationUse + " · " + (Excerpt.Length <= 56 ? Excerpt : Excerpt[..56] + "…");
+
+    /// <summary>Converts this citation association to the shared notebook passage locator.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal ResearchPassageLink Passage => new(PageId, Anchor, Excerpt);
 }
 
 /// <summary>Association analysis for one citation use, its source metadata and linked notebook passage.</summary>
@@ -748,7 +752,7 @@ internal static class CitationPassages
         foreach (var link in matching)
         {
             var linkIssues = new List<string>(issues);
-            var location = ResearchPassages.Locate(link, pages);
+            var location = ResearchPassages.Locate(link.Passage, pages);
             if (!location.PageFound) linkIssues.Add("Linked notebook page missing");
             else
             {

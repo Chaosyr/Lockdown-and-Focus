@@ -435,10 +435,10 @@ public partial class MainWindow
         controls.Children.Add(columnsPanel);
         controls.Children.Add(spacingPanel);
         var navigation = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
-        var previousParagraph = WorkspacePicker.Action(navigation, "Previous paragraph", "Back", () => MoveParagraph(-1));
-        var nextParagraph = WorkspacePicker.Action(navigation, "Next paragraph", "Forward", () => MoveParagraph(1));
-        var previousSentence = WorkspacePicker.Action(navigation, "Previous sentence", "Back", () => MoveSentence(-1));
-        var nextSentence = WorkspacePicker.Action(navigation, "Next sentence", "Forward", () => MoveSentence(1));
+        var previousParagraph = WorkspacePicker.ActionButton(navigation, "Previous paragraph", "Back");
+        var nextParagraph = WorkspacePicker.ActionButton(navigation, "Next paragraph", "Forward");
+        var previousSentence = WorkspacePicker.ActionButton(navigation, "Previous sentence", "Back");
+        var nextSentence = WorkspacePicker.ActionButton(navigation, "Next sentence", "Forward");
         var longPanel = new StackPanel();
         var longScroll = new ScrollViewer
         {
@@ -589,6 +589,10 @@ public partial class MainWindow
                 : "No prose paragraphs found. Long line count: " +
                     analysis.LongLineCount.ToString(CultureInfo.InvariantCulture) + " · source unchanged.";
         }
+        previousParagraph.Click += (_, _) => MoveParagraph(-1);
+        nextParagraph.Click += (_, _) => MoveParagraph(1);
+        previousSentence.Click += (_, _) => MoveSentence(-1);
+        nextSentence.Click += (_, _) => MoveSentence(1);
         columns.ValueChanged += (_, _) => Render();
         spacing.ValueChanged += (_, _) => Render();
         paragraphFocus.Click += (_, _) => Render();

@@ -2663,12 +2663,13 @@ public partial class MainWindow : Window
             .Select(item => item.Objective).ToList();
         List<string> SelectedResources() => resourceBoxes.Where(item => item.Box.IsChecked == true)
             .Select(item => item.Name).ToList();
+        SessionPlan? chosenPlan = null;
         var start = WorkspacePicker.Action(actions, "Start focus session", "Play", () =>
         {
             if (FocusCompanion.ValidSessionPlan(intent.Text, done.Text) &&
                 SessionPlanning.TryCreatePlan(SelectedObjectives(), SelectedResources(), estimate.Text, out SessionPlan acceptedPlan, out _))
             {
-                plannedPlan = acceptedPlan;
+                chosenPlan = acceptedPlan;
                 dialog.DialogResult = true;
             }
         });
@@ -2696,6 +2697,7 @@ public partial class MainWindow : Window
         dialog.Loaded += (_, _) => intent.Focus();
         Update();
         if (WorkspaceDialog.Show(dialog, this) != true) return false;
+        if (chosenPlan is not null) plannedPlan = chosenPlan;
         intention = intent.Text.Trim();
         stoppingPoint = done.Text.Trim();
         return FocusCompanion.ValidSessionPlan(intention, stoppingPoint);

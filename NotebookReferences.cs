@@ -846,7 +846,7 @@ internal static class NotebookTableAssistant
                     valid = false;
                     break;
                 }
-                rows.Add(cells);
+                rows.Add(cells.ToArray());
                 last = cursor;
                 cursor++;
             }

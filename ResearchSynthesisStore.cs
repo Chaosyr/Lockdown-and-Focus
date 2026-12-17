@@ -9,7 +9,7 @@ internal sealed partial class FocusLocalStore
     /// <param name="task">Configured task identity.</param>
     /// <returns>Validated cards, or an empty array when absent.</returns>
     internal EvidenceCard[] LoadEvidenceCards(string task) =>
-        LoadResearchSynthesisArray(task, "evidence-cards-v1", EvidenceCards.ValidDeck,
+        LoadResearchSynthesisArray<EvidenceCard>(task, "evidence-cards-v1", EvidenceCards.ValidDeck,
             "Invalid evidence cards. Check the backup before editing.");
 
     /// <summary>Checks for intervening changes, backs up the old cards and atomically stores evidence cards.</summary>
@@ -17,14 +17,14 @@ internal sealed partial class FocusLocalStore
     /// <param name="original">Snapshot when editing started.</param>
     /// <param name="updated">Explicitly saved cards.</param>
     internal void SaveEvidenceCards(string task, EvidenceCard[] original, EvidenceCard[] updated) =>
-        SaveResearchSynthesisArray(task, "evidence-cards-v1", original, updated, EvidenceCards.ValidDeck,
+        SaveResearchSynthesisArray<EvidenceCard>(task, "evidence-cards-v1", original, updated, EvidenceCards.ValidDeck,
             EvidenceCards.SameDeck, "Invalid evidence cards.", "These evidence cards changed. Reopen the card manager to see the latest version.");
 
     /// <summary>Loads this task's research questions and explicit associations.</summary>
     /// <param name="task">Configured task identity.</param>
     /// <returns>Validated questions, or an empty array when absent.</returns>
     internal ResearchQuestion[] LoadResearchQuestions(string task) =>
-        LoadResearchSynthesisArray(task, "research-questions-v1", ResearchQuestions.ValidDeck,
+        LoadResearchSynthesisArray<ResearchQuestion>(task, "research-questions-v1", ResearchQuestions.ValidDeck,
             "Invalid research questions. Check the backup before editing.");
 
     /// <summary>Checks for intervening changes, backs up the old questions and atomically stores research questions.</summary>
@@ -32,14 +32,14 @@ internal sealed partial class FocusLocalStore
     /// <param name="original">Snapshot when editing started.</param>
     /// <param name="updated">Explicitly saved questions and associations.</param>
     internal void SaveResearchQuestions(string task, ResearchQuestion[] original, ResearchQuestion[] updated) =>
-        SaveResearchSynthesisArray(task, "research-questions-v1", original, updated, ResearchQuestions.ValidDeck,
+        SaveResearchSynthesisArray<ResearchQuestion>(task, "research-questions-v1", original, updated, ResearchQuestions.ValidDeck,
             ResearchQuestions.SameDeck, "Invalid research questions.", "These research questions changed. Reopen the question tracker to see the latest version.");
 
     /// <summary>Loads this task's citation-to-passage links without checking or opening external resources.</summary>
     /// <param name="task">Configured task identity.</param>
     /// <returns>Validated links, or an empty array when absent.</returns>
     internal CitationPassageLink[] LoadCitationPassages(string task) =>
-        LoadResearchSynthesisArray(task, "citation-passages-v1", CitationPassages.ValidDeck,
+        LoadResearchSynthesisArray<CitationPassageLink>(task, "citation-passages-v1", CitationPassages.ValidDeck,
             "Invalid citation passages. Check the backup before editing.");
 
     /// <summary>Checks for intervening changes, backs up old links and atomically stores citation passages.</summary>
@@ -47,7 +47,7 @@ internal sealed partial class FocusLocalStore
     /// <param name="original">Snapshot when editing started.</param>
     /// <param name="updated">Explicitly saved citation passage links.</param>
     internal void SaveCitationPassages(string task, CitationPassageLink[] original, CitationPassageLink[] updated) =>
-        SaveResearchSynthesisArray(task, "citation-passages-v1", original, updated, CitationPassages.ValidDeck,
+        SaveResearchSynthesisArray<CitationPassageLink>(task, "citation-passages-v1", original, updated, CitationPassages.ValidDeck,
             CitationPassages.SameDeck, "Invalid citation passages.", "These citation passages changed. Reopen citation passages to see the latest version.");
 
     /// <summary>Reads and validates one task-local research synthesis snapshot.</summary>

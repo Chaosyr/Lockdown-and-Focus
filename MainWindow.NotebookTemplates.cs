@@ -96,22 +96,22 @@ public partial class MainWindow
         CheckBox wrapPreview = new() { Content = "Wrap preview", IsChecked = true, Margin = new Thickness(0, 4, 0, 4) };
         AutomationProperties.SetName(wrapPreview, "Wrap Markdown preview");
         body.Children.Add(wrapPreview);
+        TextBlock feedback = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        AutomationProperties.SetLiveSetting(feedback, AutomationLiveSetting.Polite);
+        bool refreshing = false;
+        Button clearFilters = WorkspacePicker.ActionButton(filters, "Clear filters", "Close");
         WrapPanel copyRow = new() { Margin = new Thickness(0, 0, 0, 4) };
         Button copyMarkdown = WorkspacePicker.Action(copyRow, "Copy Markdown", "Copy", () => CopySelected(item => item.Markdown, "Markdown"));
         Button copyName = WorkspacePicker.Action(copyRow, "Copy name", "Copy", () => CopySelected(item => item.Name, "Name"));
         Button copySummary = WorkspacePicker.Action(copyRow, "Copy summary", "Copy", () => CopySelected(item => NotebookTemplates.Summary(item, saved.Any(entry => entry.Id == item.Id)), "Summary"));
         body.Children.Add(copyRow);
-        TextBlock feedback = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
-        AutomationProperties.SetLiveSetting(feedback, AutomationLiveSetting.Polite);
         body.Children.Add(feedback);
         var actions = WorkspaceDialog.Actions();
         Button create = WorkspacePicker.Action(actions, "Create page", "Add", () => dialog.DialogResult = true);
         Button? remove = null;
         remove = WorkspacePicker.Action(actions, "Delete saved template…", "Delete", DeleteSelected);
         WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
-        Button clearFilters = WorkspacePicker.Action(filters, "Clear filters", "Close", ClearFilters);
         create.IsEnabled = remove.IsEnabled = copyMarkdown.IsEnabled = copyName.IsEnabled = copySummary.IsEnabled = false;
-        bool refreshing = false;
 
         void CopySelected(Func<NotebookTemplate, string> value, string label)
         {
@@ -217,6 +217,7 @@ public partial class MainWindow
             Refresh();
             search.Focus();
         }
+        clearFilters.Click += (_, _) => ClearFilters();
 
         void DeleteSelected()
         {

@@ -454,6 +454,9 @@ internal sealed class FocusHistoryWindow : Window
         string? readError = null;
         DateTime? lastRefresh = null;
         var swap = WorkspacePicker.Action(advancedBody, "Swap dates", "Refresh", () => { });
+        var resetAdvanced = WorkspacePicker.Action(advancedBody, "Reset advanced filters", "Refresh", () => { });
+        resetAdvanced.ToolTip = "Reset only the advanced filters.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(resetAdvanced, "Resets only the expanded advanced filters while keeping basic search, state and sorting.");
         void ApplyQuickRange(string name)
         {
             var range = FocusDashboardTools.QuickRange(name, DateTime.Today);
@@ -475,9 +478,6 @@ internal sealed class FocusHistoryWindow : Window
         var clearDates = WorkspacePicker.Action(advancedBody, "Clear dates", "Close", () => Range(null, null));
         clearDates.ToolTip = "Clear both start and through dates without changing other filters.";
         System.Windows.Automation.AutomationProperties.SetHelpText(clearDates, clearDates.ToolTip.ToString());
-        var resetAdvanced = WorkspacePicker.Action(advancedBody, "Reset advanced filters", "Refresh", () => { });
-        resetAdvanced.ToolTip = "Reset only the advanced filters.";
-        System.Windows.Automation.AutomationProperties.SetHelpText(resetAdvanced, "Resets only the expanded advanced filters while keeping basic search, state and sorting.");
         swap.Click += (_, _) => Range(throughDate.SelectedDate, fromDate.SelectedDate);
         reset.Click += (_, _) => ResetFilters();
         more.Click += (_, _) =>
@@ -518,7 +518,7 @@ internal sealed class FocusHistoryWindow : Window
             {
                 if (invalidDates)
                     return false;
-                DateTime localStart = record.Started.ToLocalTime();
+                DateTime localStart = record.Started.LocalDateTime;
                 long nonBreakSeconds = Math.Max(0, record.ElapsedSeconds - record.BreakSeconds);
                 return MatchesState(record, state.SelectedIndex) && MatchesSearch(record, searchScope.SelectedIndex, caseSensitive.IsChecked == true, wholeWord.IsChecked == true) &&
                     (!from.HasValue || localStart.Date >= from.Value) &&

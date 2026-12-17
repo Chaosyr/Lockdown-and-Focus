@@ -44,7 +44,7 @@ public partial class MainWindow
         Add("Keyboard navigation map", "Navigate", "Show focus regions, saved shortcuts and direct focus moves", ShowKeyboardNavigationMap, aliases: "keyboard focus regions map path shortcuts");
         Add("Focus task toolbar", "Navigate", "Move focus to the task toolbar and tabs", () => FocusNavigationRegion("toolbar"), aliases: "toolbar region focus");
         Add("Focus resource content", "Navigate", "Move focus to the active resource content area", () => FocusNavigationRegion("resource"), aliases: "resource content region focus");
-        Add("Focus notebook editor", "Navigate", "Move focus to the visible notebook editor", () => FocusNavigationRegion("notebook"), NotebookPanel.Visibility == Visibility.Visible && NotebookAvailable(MainContentFrame.Content), aliases: "notebook region focus");
+        Add("Focus notebook editor", "Navigate", "Move focus to the visible notebook editor", () => FocusNavigationRegion("notebook"), () => NotebookPanel.Visibility == Visibility.Visible && NotebookAvailable(MainContentFrame.Content), aliases: "notebook region focus");
         Add("Focus footer actions", "Navigate", "Move focus to the footer actions", () => FocusNavigationRegion("footer"), aliases: "footer region focus exit");
         Add("Open URL", "Navigate", "Enter a website address", () => PromptWorkspaceUrl(), aliases: "browser web link navigate address");
         Add("Resource groups", "Navigate", "Browse grouped tools", ShowResourceGroups);

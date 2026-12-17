@@ -144,9 +144,10 @@ internal sealed class ApplicationCatalogWindow : Window
             WorkspacePicker.SetActionState(last, matches.Length > 0, "Select the last result. Shortcut: Ctrl+End in results.", "No matching results are available.");
             shortlistFilter.IsChecked = shortlistOnly;
             shortlistFilter.IsEnabled = shortlist.Count > 0 || shortlistOnly;
-            shortlistFilter.ToolTip = shortlistOnly ? "Showing shortlist matches only. Uncheck to return to all matching entries." :
+            string shortlistHelp = shortlistOnly ? "Showing shortlist matches only. Uncheck to return to all matching entries." :
                 shortlist.Count > 0 ? $"Show only the {shortlist.Count} temporary shortlist entries." : "Add entries through Catalogue tools to use the shortlist filter.";
-            AutomationProperties.SetHelpText(shortlistFilter, shortlistFilter.IsEnabled ? shortlistFilter.ToolTip : "The temporary shortlist is empty. Use Catalogue tools to add entries before filtering.");
+            shortlistFilter.ToolTip = shortlistHelp;
+            AutomationProperties.SetHelpText(shortlistFilter, shortlistFilter.IsEnabled ? shortlistHelp : "The temporary shortlist is empty. Use Catalogue tools to add entries before filtering.");
             categoryCount.Text = activeCategory is null ? $"{matches.Select(item => item.Category).Distinct().Count()} categories represented" : $"{ApplicationCatalog.All.Count(item => item.Category == activeCategory)} entries in selected category before search";
             shortlistStatus.Text = $"{shortlist.Count} shortlisted · {(shortlistOnly ? "showing shortlist matches only" : "showing all matching entries")} · shortlist is private to this dialog";
             Selection();

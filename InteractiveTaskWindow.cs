@@ -369,6 +369,10 @@ internal sealed class InteractiveTaskWindow : Window
             body.Children.Add(label);
             body.Children.Add(new Label { Content = "Website address", Target = address });
             body.Children.Add(address);
+            var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+            System.Windows.Automation.AutomationProperties.SetName(feedback, "Add website feedback");
+            System.Windows.Automation.AutomationProperties.SetHelpText(feedback, "Reports whether the draft website has a valid address and display name. Nothing is opened or saved from this dialog.");
+            System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
             var hostnameButton = WorkspacePicker.Action(body, "Use website hostname as name", "Web", () =>
             {
                 if (FocusTasks.TryWebUri(address.Text.Trim(), out var uri) && uri is not null)
@@ -380,10 +384,6 @@ internal sealed class InteractiveTaskWindow : Window
             });
             hostnameButton.ToolTip = "Fill the display name from the entered URL without loading the site.";
             System.Windows.Automation.AutomationProperties.SetHelpText(hostnameButton, "Fills the display name from a valid HTTP or HTTPS address. It does not load or open the website.");
-            var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
-            System.Windows.Automation.AutomationProperties.SetName(feedback, "Add website feedback");
-            System.Windows.Automation.AutomationProperties.SetHelpText(feedback, "Reports whether the draft website has a valid address and display name. Nothing is opened or saved from this dialog.");
-            System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
             var footerActions = WorkspaceDialog.Actions();
             var accept = WorkspacePicker.Action(footerActions, "Add website", "Add", () =>
             {

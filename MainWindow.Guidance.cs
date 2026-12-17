@@ -20,9 +20,9 @@ public partial class MainWindow
             (NotebookText.IsKeyboardFocusWithin || NotebookSecondText.IsKeyboardFocusWithin ||
              NotebookRichPrimary.IsKeyboardFocusWithin || NotebookRichSecond.IsKeyboardFocusWithin);
         string detectedScope = WorkspaceShortcutReference.DetectScope(editorFocused);
-        var actions = GuidanceShortcutActions();
+        var shortcutActions = GuidanceShortcutActions();
         var effectiveBindings = WorkspaceKeybindings.Effective(workspacePreferences.Keybindings);
-        string? savedIssue = WorkspaceShortcutReference.SavedIssue(workspacePreferences.Keybindings, actions, WorkspaceKeybindings.Validate);
+        string? savedIssue = WorkspaceShortcutReference.SavedIssue(workspacePreferences.Keybindings, shortcutActions, WorkspaceKeybindings.Validate);
         var dialog = WriterDialog("Shortcut reference",
             "Shows shortcuts for the focused editor or workspace from saved local bindings. Search by action, scope or chord. Native editing and recovery shortcuts stay outside this sheet.",
             out var panel, 720);
@@ -53,7 +53,7 @@ public partial class MainWindow
         void Refresh()
         {
             string activeScope = scope.SelectedItem as string ?? "Workspace";
-            rows = WorkspaceShortcutReference.Rows(effectiveBindings, actions, activeScope, search.Text, allScopes.IsChecked == true);
+            rows = WorkspaceShortcutReference.Rows(effectiveBindings, shortcutActions, activeScope, search.Text, allScopes.IsChecked == true);
             list.ItemsSource = rows;
             status.Text = rows.Length.ToString(CultureInfo.InvariantCulture) + " shortcut(s) shown · context " + activeScope +
                 " · saved state: " + (savedIssue ?? "valid saved bindings") + ". Changes use Keybindings…; this sheet never rebinds or intercepts keys.";
@@ -98,10 +98,10 @@ public partial class MainWindow
     private void ShowAccessibilityOverview()
     {
         if (closing) return;
-        var actions = GuidanceShortcutActions();
-        var overview = WorkspaceAccessibility.Build(workspacePreferences, SystemParameters.HighContrast, actions,
+        var shortcutActions = GuidanceShortcutActions();
+        var overview = WorkspaceAccessibility.Build(workspacePreferences, SystemParameters.HighContrast, shortcutActions,
             WorkspaceKeybindings.Effective(workspacePreferences.Keybindings),
-            WorkspaceShortcutReference.SavedIssue(workspacePreferences.Keybindings, actions, WorkspaceKeybindings.Validate));
+            WorkspaceShortcutReference.SavedIssue(workspacePreferences.Keybindings, shortcutActions, WorkspaceKeybindings.Validate));
         var dialog = WriterDialog("Accessibility overview",
             "Central index for contrast, typography, sizing, motion, shortcuts and assistive technology guidance. It describes current local behavior and limitations; it is not an accessibility certification.",
             out var panel, 720);

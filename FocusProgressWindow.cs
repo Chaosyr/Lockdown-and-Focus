@@ -318,8 +318,9 @@ internal sealed class FocusProgressWindow : Window
         countActions.Children.Add(copyGoal);
         void UpdateCopyGoalState()
         {
-            bool validNumbers = int.TryParse(completed.Text, out int completedNow) && completedNow is >= 0 and <= int.MaxValue &&
-                int.TryParse(target.Text, out int targetNow) && targetNow is >= 0 and <= int.MaxValue;
+            bool completedValid = int.TryParse(completed.Text, out int completedNow) && completedNow is >= 0 and <= int.MaxValue;
+            bool targetValid = int.TryParse(target.Text, out int targetNow) && targetNow is >= 0 and <= int.MaxValue;
+            bool validNumbers = completedValid && targetValid;
             bool validMinimum = validNumbers && SessionPlanning.TryReadMinimumTarget(minimum.Text, targetNow, out int? minimumNow, out _);
             WorkspacePicker.SetActionState(copyGoal, validNumbers && validMinimum, "Copy the current draft unit, progress, target, minimum and next action.",
                 !validNumbers ? "Enter whole numbers from 0 to 2,147,483,647 before copying the goal summary." :
@@ -327,12 +328,20 @@ internal sealed class FocusProgressWindow : Window
         }
         copyGoal.Click += (_, _) =>
         {
-            if (!int.TryParse(completed.Text, out int completedNow) || completedNow is < 0 or > int.MaxValue ||
-                !int.TryParse(target.Text, out int targetNow) || targetNow is < 0 or > int.MaxValue ||
-                !SessionPlanning.TryReadMinimumTarget(minimum.Text, targetNow, out int? minimumNow, out string minimumError))
+            if (!int.TryParse(completed.Text, out int completedNow) || completedNow is < 0 or > int.MaxValue)
+            {
+                goalCopyStatus.Text = "Enter whole numbers from 0 to 2,147,483,647 before copying the goal summary.";
+                return;
+            }
+            if (!int.TryParse(target.Text, out int targetNow) || targetNow is < 0 or > int.MaxValue)
+            {
+                goalCopyStatus.Text = "Enter whole numbers from 0 to 2,147,483,647 before copying the goal summary.";
+                return;
+            }
+            if (!SessionPlanning.TryReadMinimumTarget(minimum.Text, targetNow, out int? minimumNow, out string minimumError))
             {
                 goalCopyStatus.Text = !string.IsNullOrWhiteSpace(minimumError) ? minimumError :
-                    "Enter whole numbers from 0 to 2,147,483,647 before copying the goal summary.";
+                    "Fix the minimum viable progress entry before copying the goal summary.";
                 return;
             }
             string label = string.IsNullOrWhiteSpace(unit.Text) ? "Recorded progress" : unit.Text.Trim();
@@ -723,6 +732,8 @@ internal sealed class FocusProgressWindow : Window
         handoffPanel.Children.Add(useNext);
         var saveHandoff = new Button { Content = "Save resume note locally", Margin = new Thickness(0, 0, 0, 4) };
         WorkspaceIcons.SetGlyph(saveHandoff, "Save");
+        var deleteHandoff = new Button { Content = "Delete saved resume note" };
+        WorkspaceIcons.SetGlyph(deleteHandoff, "Close");
         saveHandoff.Click += (_, _) =>
         {
             try
@@ -735,8 +746,6 @@ internal sealed class FocusProgressWindow : Window
             catch (Exception exception) { handoffStatus.Text = exception.Message; }
         };
         handoffPanel.Children.Add(saveHandoff);
-        var deleteHandoff = new Button { Content = "Delete saved resume note" };
-        WorkspaceIcons.SetGlyph(deleteHandoff, "Close");
         deleteHandoff.Click += (_, _) =>
         {
             if (!FocusDialog.Confirm(this, "Delete the saved resume note? This also clears the current note draft.", "Delete resume note")) return;

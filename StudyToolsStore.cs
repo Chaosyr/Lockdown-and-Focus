@@ -9,7 +9,7 @@ internal sealed partial class FocusLocalStore
     /// <param name="task">Configured task identity.</param>
     /// <returns>Validated exercises, or an empty array when absent.</returns>
     internal ClozeExercise[] LoadClozeExercises(string task) =>
-        LoadStudyArray(task, "cloze-exercises-v1", StudyTools.ValidClozeDeck,
+        LoadStudyArray<ClozeExercise>(task, "cloze-exercises-v1", StudyTools.ValidClozeDeck,
             "Invalid cloze exercises. Check the backup before editing.");
 
     /// <summary>Checks for intervening changes, backs up the old deck and atomically stores cloze exercises.</summary>
@@ -17,14 +17,14 @@ internal sealed partial class FocusLocalStore
     /// <param name="original">Snapshot when editing started.</param>
     /// <param name="updated">Explicitly saved exercises.</param>
     internal void SaveClozeExercises(string task, ClozeExercise[] original, ClozeExercise[] updated) =>
-        SaveStudyArray(task, "cloze-exercises-v1", original, updated, StudyTools.ValidClozeDeck,
+        SaveStudyArray<ClozeExercise>(task, "cloze-exercises-v1", original, updated, StudyTools.ValidClozeDeck,
             ClozeExercises.SameDeck, "Invalid cloze exercise deck.", "This cloze exercise deck changed. Reopen it to see the latest version.");
 
     /// <summary>Loads this task's vocabulary notebook separate from the spelling dictionary.</summary>
     /// <param name="task">Configured task identity.</param>
     /// <returns>Validated entries, or an empty array when absent.</returns>
     internal VocabularyEntry[] LoadVocabulary(string task) =>
-        LoadStudyArray(task, "vocabulary-notebook-v1", StudyTools.ValidVocabularyDeck,
+        LoadStudyArray<VocabularyEntry>(task, "vocabulary-notebook-v1", StudyTools.ValidVocabularyDeck,
             "Invalid vocabulary notebook. Check the backup before editing.");
 
     /// <summary>Checks for intervening changes, backs up the old notebook and atomically stores vocabulary entries.</summary>
@@ -32,14 +32,14 @@ internal sealed partial class FocusLocalStore
     /// <param name="original">Snapshot when editing started.</param>
     /// <param name="updated">Explicitly saved entries.</param>
     internal void SaveVocabulary(string task, VocabularyEntry[] original, VocabularyEntry[] updated) =>
-        SaveStudyArray(task, "vocabulary-notebook-v1", original, updated, StudyTools.ValidVocabularyDeck,
+        SaveStudyArray<VocabularyEntry>(task, "vocabulary-notebook-v1", original, updated, StudyTools.ValidVocabularyDeck,
             VocabularyNotebook.SameDeck, "Invalid vocabulary notebook.", "This vocabulary notebook changed. Reopen it to see the latest version.");
 
     /// <summary>Loads this task's manually authored practice tests and separate answer keys.</summary>
     /// <param name="task">Configured task identity.</param>
     /// <returns>Validated tests, or an empty array when absent.</returns>
     internal PracticeTest[] LoadPracticeTests(string task) =>
-        LoadStudyArray(task, "practice-tests-v1", StudyTools.ValidPracticeTests,
+        LoadStudyArray<PracticeTest>(task, "practice-tests-v1", StudyTools.ValidPracticeTests,
             "Invalid practice tests. Check the backup before editing.");
 
     /// <summary>Checks for intervening changes, backs up the old tests and atomically stores practice tests.</summary>
@@ -47,7 +47,7 @@ internal sealed partial class FocusLocalStore
     /// <param name="original">Snapshot when editing started.</param>
     /// <param name="updated">Explicitly saved tests.</param>
     internal void SavePracticeTests(string task, PracticeTest[] original, PracticeTest[] updated) =>
-        SaveStudyArray(task, "practice-tests-v1", original, updated, StudyTools.ValidPracticeTests,
+        SaveStudyArray<PracticeTest>(task, "practice-tests-v1", original, updated, StudyTools.ValidPracticeTests,
             PracticeTests.SameDeck, "Invalid practice tests.", "These practice tests changed. Reopen them to see the latest version.");
 
     /// <summary>Reads and validates one task-local study-tool snapshot.</summary>

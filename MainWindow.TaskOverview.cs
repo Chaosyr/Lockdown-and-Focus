@@ -217,13 +217,13 @@ public partial class MainWindow
             string estimate = row?.Plan switch
             {
                 null => "Unavailable",
-                { HasEstimate: true } plan => plan.EstimateSummary + " entered (not elapsed time)",
+                { HasEstimate: true } estimatePlan => estimatePlan.EstimateSummary + " entered (not elapsed time)",
                 _ => "Not entered"
             };
             details.Text = row is null ? "Choose a task to see its next action and additional objectives." :
                 $"{row.Name} · {row.State}\nNext action: {row.Next}\n{row.Progress} · Checklist: {row.Checklist}\nRemaining units: {row.Remaining}\n" +
                 $"Entered time estimate: {estimate}\nDeadline: {row.Deadline}" +
-                (row.Plan is { Objectives.Length: > 0 } plan ? "\nAdditional objectives:\n" + string.Join("\n", plan.Objectives.Select(item => item.Summary)) : "") +
+                (row.Plan is { Objectives.Length: > 0 } objectivesPlan ? "\nAdditional objectives:\n" + string.Join("\n", objectivesPlan.Objectives.Select(item => item.Summary)) : "") +
                 (row.Issue.Length > 0 ? "\n" + row.Issue : "");
         }
         void Render()
