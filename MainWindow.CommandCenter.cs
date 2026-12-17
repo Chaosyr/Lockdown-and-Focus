@@ -55,6 +55,9 @@ public partial class MainWindow
         Add("Cloze exercises", "Study", "Hide spans in an exact passage and check answers", ShowClozeExercises, aliases: "cloze fill blank passage exercise study");
         Add("Vocabulary notebook", "Study", "Store words, confirmed meanings and contextual excerpts", ShowVocabularyNotebook, aliases: "vocabulary words glossary meanings context study dictionary");
         Add("Practice test builder", "Study", "Author questions and keys; run untimed review", ShowPracticeTests, aliases: "practice test quiz questions answer key study review");
+        Add("Evidence cards", "Research", "Expandable claim cards keeping source claims separate from analysis", ShowEvidenceCards, aliases: "research claim evidence counterevidence uncertainty personal analysis");
+        Add("Research questions", "Research", "Track open, partial and resolved questions with resource and notebook links", ShowResearchQuestions, aliases: "question tracker open partial resolved resources notebook passages");
+        Add("Citation passages", "Research", "Check citation associations and jump to verified notebook excerpts", ShowCitationNavigator, aliases: "citation source passage notebook excerpt metadata missing association");
         Add("Deadline and objectives", "Plan", "Set a due date or additional counters", () => ShowStudyPlan(this), aliases: "goals progress agenda");
         Add("Set next action", "Plan", "Edit immediate objective", () => EditNextAction_Click(this, new RoutedEventArgs()));
         Add("Focus block queue", "Plan", "Plan, order and mark blocks", ShowFocusBlocks);

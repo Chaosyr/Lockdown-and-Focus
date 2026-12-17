@@ -34,6 +34,8 @@
     <Compile Include="../WrapUpNotes.cs" Link="WrapUpNotes.cs" />
     <Compile Include="../StudyCards.cs" Link="StudyCards.cs" />
     <Compile Include="../StudyTools.cs" Link="StudyTools.cs" />
+    <Compile Include="../ResearchSynthesis.cs" Link="ResearchSynthesis.cs" />
+    <Compile Include="../ResearchSynthesisStore.cs" Link="ResearchSynthesisStore.cs" />
     <Compile Include="../ExecutableFileSearch.cs" Link="ExecutableFileSearch.cs" />
     <Compile Include="../ApplicationCatalog.cs" Link="ApplicationCatalog.cs" />
     <Compile Include="../FocusCompanion.cs" Link="FocusCompanion.cs" />

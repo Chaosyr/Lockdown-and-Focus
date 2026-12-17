@@ -28,6 +28,7 @@ internal sealed class WorkspaceMarkdownEditor : DockPanel
         Source.SetResourceReference(Control.ForegroundProperty, "WorkspaceTextBrush");
         Source.SetResourceReference(TextBoxBase.CaretBrushProperty, "WorkspaceTextBrush");
         System.Windows.Automation.AutomationProperties.SetName(Source, name);
+        System.Windows.Automation.AutomationProperties.SetHelpText(Source, "Edit this isolated Markdown draft. Formatting, spelling and preview never change saved task data; the caller accepts or cancels the draft. Press Ctrl+F to find and Escape to leave find.");
         WorkspaceTextEditors.AttachMarkerCaret(Source);
         void Format(string operation) { WorkspaceTextEditors.Format(Source, operation); Source.Focus(); }
         WorkspaceTextEditors.AttachSelectionToolbar(Source, () => Source.SelectionLength > 0, Format);
@@ -36,21 +37,38 @@ internal sealed class WorkspaceMarkdownEditor : DockPanel
         var tools = new WrapPanel();
         header.Children.Add(tools);
         var format = WorkspacePicker.Action(tools, "Markdown", "Edit", () => { });
+        format.ToolTip = "Open formatting actions for the selected draft text.";
+        System.Windows.Automation.AutomationProperties.SetName(format, "Markdown formatting");
+        System.Windows.Automation.AutomationProperties.SetHelpText(format, "Open formatting actions for the selected draft text. Formatting changes stay in this draft until the caller accepts it.");
         var formatting = new ContextMenu { PlacementTarget = format, Placement = PlacementMode.Bottom };
         formatting.Items.Add(WorkspaceTextEditors.FormattingMenu(Format));
         format.Click += (_, _) => formatting.IsOpen = true;
         var undo = WorkspacePicker.Action(tools, "Undo", "Undo", () => { if (Source.CanUndo) Source.Undo(); Source.Focus(); });
         var redo = WorkspacePicker.Action(tools, "Redo", "Redo", () => { if (Source.CanRedo) Source.Redo(); Source.Focus(); });
-        var showPreview = new CheckBox { Content = "Preview", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0) };
+        var showPreview = new CheckBox { Content = "Preview", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0),
+            ToolTip = "Show a read-only Markdown preview. At narrow widths the source stays visible beside it." };
+        System.Windows.Automation.AutomationProperties.SetName(showPreview, "Show rendered Markdown preview");
+        System.Windows.Automation.AutomationProperties.SetHelpText(showPreview, "Shows a read-only rendering of this draft without editing its Markdown source. At narrow widths the source remains visible with the preview.");
         tools.Children.Add(showPreview);
         Button? characters = null;
         if (insertCharacter is not null)
+        {
             characters = WorkspacePicker.Action(tools, "Emoji & symbols", "Emoji", () => insertCharacter(Source));
+            characters.ToolTip = "Insert a character into this draft at the caret.";
+            System.Windows.Automation.AutomationProperties.SetName(characters, "Insert emoji or symbol into draft");
+            System.Windows.Automation.AutomationProperties.SetHelpText(characters, "Opens the local character picker and inserts at the current draft caret. Available when the Markdown source is visible.");
+        }
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        WorkspacePicker.Action(tools, "Copy Markdown", "Copy", () => WorkspacePicker.CopyText(Source.Text, message => feedback.Text = message));
+        System.Windows.Automation.AutomationProperties.SetName(feedback, "Draft editor status");
+        System.Windows.Automation.AutomationProperties.SetHelpText(feedback, "Reports copy, find, preview and editor feedback for this draft. Nothing here is saved automatically.");
+        var copyMarkdown = WorkspacePicker.Action(tools, "Copy Markdown", "Copy", () => WorkspacePicker.CopyText(Source.Text, message => feedback.Text = message, "draft Markdown"));
+        System.Windows.Automation.AutomationProperties.SetName(copyMarkdown, "Copy draft Markdown");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyMarkdown, "Copies the exact Markdown draft to the clipboard without changing or accepting it.");
         var findPanel = new DockPanel { Visibility = Visibility.Collapsed };
         var query = new TextBox { MinWidth = 60 };
         System.Windows.Automation.AutomationProperties.SetName(query, "Find in this draft");
+        System.Windows.Automation.AutomationProperties.SetHelpText(query, "Find literal text in the draft. Enter moves to the next match, Shift+Enter to the previous match, and Escape closes find and returns to the draft.");
+        query.ToolTip = "Find literal text. Enter next, Shift+Enter previous, Escape returns to the draft.";
         var findActions = new WrapPanel();
         SetDock(findActions, Dock.Right);
         findPanel.Children.Add(findActions);
@@ -67,23 +85,55 @@ internal sealed class WorkspaceMarkdownEditor : DockPanel
             Source.Focus();
             feedback.Text = "Match selected.";
         }
-        WorkspacePicker.Action(findActions, "Previous", "Back", () => Find(true));
-        WorkspacePicker.Action(findActions, "Next", "Forward", () => Find(false));
-        void OpenFind() { findPanel.Visibility = Visibility.Visible; query.Focus(); query.SelectAll(); }
+        var previousFind = WorkspacePicker.Action(findActions, "Previous", "Back", () => Find(true));
+        var nextFind = WorkspacePicker.Action(findActions, "Next", "Forward", () => Find(false));
+        System.Windows.Automation.AutomationProperties.SetName(previousFind, "Find previous match in draft");
+        System.Windows.Automation.AutomationProperties.SetName(nextFind, "Find next match in draft");
+        foreach (var button in new[] { previousFind, nextFind })
+            System.Windows.Automation.AutomationProperties.SetHelpText(button, "Find literal text in the draft. Enter a search term first; Shift+Enter searches backward.");
+        void UpdateFindState()
+        {
+            bool hasTerm = query.Text.Length > 0;
+            WorkspacePicker.SetActionState(previousFind, hasTerm, "Find the previous match in the draft.", "Enter a search term first.");
+            WorkspacePicker.SetActionState(nextFind, hasTerm, "Find the next match in the draft.", "Enter a search term first.");
+        }
+        query.TextChanged += (_, _) => UpdateFindState();
+        UpdateFindState();
+        void OpenFind()
+        {
+            findPanel.Visibility = Visibility.Visible;
+            feedback.Text = "Find open. Enter searches forward, Shift+Enter backward, and Escape returns to the draft.";
+            query.Focus();
+            query.SelectAll();
+            UpdateFindState();
+        }
         WorkspacePicker.Action(tools, "Find", "Search", () =>
         {
-            if (findPanel.Visibility == Visibility.Visible) { findPanel.Visibility = Visibility.Collapsed; Source.Focus(); }
+            if (findPanel.Visibility == Visibility.Visible)
+            {
+                findPanel.Visibility = Visibility.Collapsed;
+                feedback.Text = "Find closed. Editing returned to the draft.";
+                Source.Focus();
+            }
             else OpenFind();
         });
         query.PreviewKeyDown += (_, args) =>
         {
             if (args.Key == Key.Enter) { Find(Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)); args.Handled = true; }
-            else if (args.Key == Key.Escape) { findPanel.Visibility = Visibility.Collapsed; Source.Focus(); args.Handled = true; }
+            else if (args.Key == Key.Escape)
+            {
+                findPanel.Visibility = Visibility.Collapsed;
+                feedback.Text = "Find closed. Editing returned to the draft.";
+                Source.Focus();
+                args.Handled = true;
+            }
         };
         SetDock(header, Dock.Top);
         Children.Add(header);
         var footer = new StackPanel();
         var counts = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(counts, "Draft character and selection count");
+        System.Windows.Automation.AutomationProperties.SetHelpText(counts, "Reports the number of characters in this draft and the selected character count. This is not a saved task count.");
         footer.Children.Add(counts);
         footer.Children.Add(feedback);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
@@ -91,6 +141,8 @@ internal sealed class WorkspaceMarkdownEditor : DockPanel
         Children.Add(footer);
         var preview = new FlowDocumentScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             IsToolBarVisible = false, Zoom = preferences.NotebookPreviewZoom, MinZoom = 50, MaxZoom = 250 };
+        System.Windows.Automation.AutomationProperties.SetName(preview, "Rendered Markdown preview");
+        System.Windows.Automation.AutomationProperties.SetHelpText(preview, "Read-only preview of the current draft. Rendering never edits or accepts the Markdown source.");
         var layout = new Grid();
         layout.ColumnDefinitions.Add(new ColumnDefinition());
         layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
@@ -102,8 +154,9 @@ internal sealed class WorkspaceMarkdownEditor : DockPanel
         string? rendered = null;
         void UpdateControls()
         {
-            undo.IsEnabled = Source.IsVisible && Source.CanUndo;
-            redo.IsEnabled = Source.IsVisible && Source.CanRedo;
+            WorkspacePicker.SetActionState(undo, Source.IsVisible && Source.CanUndo, "Undo the last edit in the visible draft.", "Nothing to undo while the Markdown source is hidden or unchanged.");
+            WorkspacePicker.SetActionState(redo, Source.IsVisible && Source.CanRedo, "Redo the last undone edit in the visible draft.", "Nothing to redo while the Markdown source is hidden or unchanged.");
+            WorkspacePicker.SetActionState(copyMarkdown, Source.Text.Length > 0, "Copy the exact Markdown draft to the clipboard.", "The draft is empty; nothing to copy.");
             counts.Text = $"{Source.Text.Length:N0} UTF-16 characters" +
                 (Source.SelectionLength > 0 ? $" · {Source.SelectionLength:N0} selected" : "");
         }
@@ -124,8 +177,10 @@ internal sealed class WorkspaceMarkdownEditor : DockPanel
             preview.Margin = wide ? new Thickness(8, 0, 0, 0) : new Thickness(0);
             Source.Visibility = !visible || wide ? Visibility.Visible : Visibility.Collapsed;
             preview.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-            format.IsEnabled = Source.Visibility == Visibility.Visible;
-            if (characters is not null) characters.IsEnabled = format.IsEnabled;
+            bool sourceVisible = Source.Visibility == Visibility.Visible;
+            WorkspacePicker.SetActionState(format, sourceVisible, "Open formatting actions for the selected draft text.", "Formatting needs the Markdown source visible. Hide the preview or widen the editor.");
+            if (characters is not null)
+                WorkspacePicker.SetActionState(characters, sourceVisible, "Insert a character into this draft at the caret.", "Character insertion needs the Markdown source visible. Hide the preview or widen the editor.");
             UpdateControls();
         }
 
@@ -226,8 +281,19 @@ internal sealed class WorkspaceMarkdownEditor : DockPanel
             else if (action == "characters") insertCharacter?.Invoke(Source);
             else Format(action);
         };
-        showPreview.Checked += (_, _) => { Reflow(); Render(); };
-        showPreview.Unchecked += (_, _) => { Reflow(); Render(); Source.Focus(); };
+        showPreview.Checked += (_, _) =>
+        {
+            feedback.Text = "Preview shown for the current draft. Markdown source stays unchanged.";
+            Reflow();
+            Render();
+        };
+        showPreview.Unchecked += (_, _) =>
+        {
+            feedback.Text = "Preview hidden. Editing returned to the Markdown draft.";
+            Reflow();
+            Render();
+            Source.Focus();
+        };
         layout.SizeChanged += (_, _) => Reflow();
         Loaded += (_, _) => { Reflow(); Render(); pulse.Start(); spellingDelay.Start(); };
         Unloaded += (_, _) =>

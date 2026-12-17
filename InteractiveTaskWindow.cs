@@ -28,6 +28,8 @@ internal sealed class InteractiveTaskWindow : Window
         var heading = WorkspaceDialog.Heading("Manage focus tasks", "Tasks", "Edit instructions, appearance and work tools. Changes are drafts until you save all tasks.");
         root.Children.Add(WorkspaceDialog.Band(heading, Dock.Top));
         var status = new TextBlock { Text = "Changes are not saved until you choose Save tasks.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(status, "Task manager feedback");
+        System.Windows.Automation.AutomationProperties.SetHelpText(status, "Reports draft state, validation results, save outcomes and task-data migration status. This text is not saved to configuration.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
         var footer = new StackPanel();
         footer.Children.Add(new ScrollViewer { Content = status, MaxHeight = 80, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
@@ -44,18 +46,27 @@ internal sealed class InteractiveTaskWindow : Window
         ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
         WorkspacePicker.Describe(list, "TaskName", "ToolSummary");
         var listHeading = new TextBlock { Text = "Your tasks · use arrows to reorder", TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(listHeading, "Visible task count");
+        System.Windows.Automation.AutomationProperties.SetHelpText(listHeading, "Shows how many tasks match the current filter out of all configured tasks. Filtering and display sorting never change saved configuration order.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(listHeading, System.Windows.Automation.AutomationLiveSetting.Polite);
         var listHeader = new StackPanel();
         listHeader.Children.Add(listHeading);
         var taskSearch = WorkspacePicker.Search(listHeader, "Filter tasks", list);
-        var includeDetails = new CheckBox { Content = "Include instructions and tools", Margin = new Thickness(0, 0, 0, 6) };
+        var includeDetails = new CheckBox { Content = "Include instructions and tools", Margin = new Thickness(0, 0, 0, 6),
+            ToolTip = "Also match task instructions, tool names and tool targets when filtering. This changes only the visible task list." };
+        System.Windows.Automation.AutomationProperties.SetName(includeDetails, "Include instructions and tools in task filter");
+        System.Windows.Automation.AutomationProperties.SetHelpText(includeDetails, "When checked, task filtering also searches instructions and tool names or targets. It changes neither task data nor saved order.");
         listHeader.Children.Add(includeDetails);
-        var taskSort = new ComboBox { ItemsSource = new[] { "Configuration order", "Name A–Z", "Most tools first" }, SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6) };
+        var taskSort = new ComboBox { ItemsSource = new[] { "Configuration order", "Name A–Z", "Most tools first" }, SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6),
+            ToolTip = "Change only the visible task order. Saved configuration order is preserved; choose Configuration order to reorder tasks." };
         System.Windows.Automation.AutomationProperties.SetName(taskSort, "Task editor display order");
+        System.Windows.Automation.AutomationProperties.SetHelpText(taskSort, "Changes the visible order of tasks in this editor only. Saved configuration order and task data stay unchanged; reordering requires Configuration order with no filter.");
         listHeader.Children.Add(new Label { Content = "Display order", Target = taskSort });
         listHeader.Children.Add(taskSort);
         DockPanel.SetDock(listHeader, Dock.Top);
         side.Children.Add(listHeader);
         System.Windows.Automation.AutomationProperties.SetName(list, "Tasks in configuration order");
+        System.Windows.Automation.AutomationProperties.SetHelpText(list, "Select a task with arrow keys. The list follows the current filter and display order; saved configuration order is unchanged. Use the side buttons to add, duplicate or move tasks in an unfiltered configuration-order view.");
         var sideActions = new WrapPanel();
         DockPanel.SetDock(sideActions, Dock.Bottom);
         side.Children.Add(sideActions);
@@ -89,7 +100,9 @@ internal sealed class InteractiveTaskWindow : Window
         }
         Button Action(string label, Action action)
         {
-            var button = new Button { Content = label, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4) };
+            var button = new Button { Content = label, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4), ToolTip = label };
+            System.Windows.Automation.AutomationProperties.SetName(button, label);
+            System.Windows.Automation.AutomationProperties.SetHelpText(button, "Activate " + label + ". Changes remain in this draft until Save tasks.");
             string? symbol = label switch
             {
                 "Save tasks" => "Save", "Validate" => "Check", "Cancel" or "Remove" or "Delete…" => "Close", "New" or "Add manual entry" => "Add",
@@ -103,12 +116,16 @@ internal sealed class InteractiveTaskWindow : Window
         }
         var name = Field("Task name");
         var instructions = Field("Task instructions (%PreficedToBeCalled% inserts the display name)");
+        System.Windows.Automation.AutomationProperties.SetHelpText(name, "Task name used in the manager and saved configuration. Renaming an existing task validates and moves its task-local data on Save tasks; an active task cannot be renamed until its session ends.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(instructions, "Instructions shown when this task starts. Use %PreficedToBeCalled% to insert the display name. Changes are draft-only until Save tasks.");
         instructions.TextWrapping = TextWrapping.Wrap;
         instructions.MinHeight = 112;
         instructions.MaxHeight = 220;
         instructions.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         instructions.VerticalContentAlignment = VerticalAlignment.Top;
         var icon = Field("Browser icon path (optional)");
+        System.Windows.Automation.AutomationProperties.SetHelpText(icon, "Optional local browser icon path. Browse selects a local file only; no file is loaded or downloaded when this dialog opens.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(selectedHeading, "Heading of the task currently shown in the editor. Typing a new task name updates this heading in the draft.");
         fields.Children.Add(Action("Browse browser icon…", () =>
         {
             var picker = new OpenFileDialog { Filter = "Icons and executables|*.ico;*.exe;*.png|All files|*.*" };
@@ -118,18 +135,28 @@ internal sealed class InteractiveTaskWindow : Window
         tools.Children.Add(WorkspaceDialog.Heading("Work tools", "App", "Add the websites and applications you need. Their order below becomes the task toolbar."));
         tabs.Items.Add(WorkspaceDialog.Page("Work tools", "App", tools));
         var toolCount = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(toolCount, "Work tool count");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(toolCount, System.Windows.Automation.AutomationLiveSetting.Polite);
         var toolList = new StackPanel();
+        System.Windows.Automation.AutomationProperties.SetName(toolList, "Work tools in this task draft");
+        System.Windows.Automation.AutomationProperties.SetHelpText(toolList, "Work-tool rows in draft toolbar order. Reorder with each row's up and down buttons or drag header; nothing launches during editing.");
         var finder = new StackPanel();
-        var toolSearch = new TextBox { Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 0, 4) };
+        var toolSearch = new TextBox { Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 0, 4),
+            ToolTip = "Filter work tools by name or target for this task. All rows stay in their original order." };
+        System.Windows.Automation.AutomationProperties.SetName(toolSearch, "Find a work tool by name or target");
+        System.Windows.Automation.AutomationProperties.SetHelpText(toolSearch, "Enter search text to find work-tool rows in this task. Press Enter for the next match or Shift+Enter for the previous match. Filtering never reorders or launches tools.");
         finder.Children.Add(new Label { Content = "Find a work tool by name or target", Target = toolSearch, Padding = new Thickness(0, 0, 0, 4) });
         finder.Children.Add(toolSearch);
         var finderActions = new WrapPanel();
         finder.Children.Add(finderActions);
         var matchCount = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetName(matchCount, "Work tool match summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(matchCount, "Reports how many work tools match the current search and which match is active. It never changes the saved tool order.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(matchCount, System.Windows.Automation.AutomationLiveSetting.Polite);
         finder.Children.Add(matchCount);
         var rows = new List<(TextBox Name, TextBox Target, DockPanel Row, Button Up, Button Down)>();
         DockPanel? lastMatch = null;
-        Button? previousMatch = null, nextMatch = null;
+        Button? previousMatch = null, nextMatch = null, focusMatch = null;
         bool Matches((TextBox Name, TextBox Target, DockPanel Row, Button Up, Button Down) row) =>
             FocusCompanion.ResourceSearchMatches(row.Name.Text + " " + row.Target.Text, toolSearch.Text);
         void RefreshFinder()
@@ -141,8 +168,14 @@ internal sealed class InteractiveTaskWindow : Window
             matchCount.Text = !hasQuery ? "Type a search, then jump to a matching row. All tools stay in their original order." :
                 matching.Length == 0 ? "No matching tools." :
                 current < 0 ? $"{matching.Length} matching tools · choose Next match" : $"Match {current + 1} of {matching.Length}";
-            if (previousMatch is not null) previousMatch.IsEnabled = hasQuery && matching.Length > 0;
-            if (nextMatch is not null) nextMatch.IsEnabled = hasQuery && matching.Length > 0;
+            string disabled = !hasQuery ? "Enter a work-tool search first." : "No tools match the current search.";
+            if (previousMatch is not null) WorkspacePicker.SetActionState(previousMatch, hasQuery && matching.Length > 0, "Jump to the previous matching work-tool row.", disabled);
+            if (nextMatch is not null) WorkspacePicker.SetActionState(nextMatch, hasQuery && matching.Length > 0, "Jump to the next matching work-tool row.", disabled);
+            if (focusMatch is not null)
+            {
+                bool hasActiveMatch = current >= 0;
+                WorkspacePicker.SetActionState(focusMatch, hasActiveMatch, "Focus the active matching work-tool name to edit it.", hasQuery ? "Choose Previous match or Next match first." : "Enter a work-tool search first.");
+            }
         }
         void JumpMatch(int direction)
         {
@@ -160,8 +193,9 @@ internal sealed class InteractiveTaskWindow : Window
         }
         previousMatch = WorkspacePicker.Action(finderActions, "Previous match", "Back", () => JumpMatch(-1));
         nextMatch = WorkspacePicker.Action(finderActions, "Next match", "Forward", () => JumpMatch(1));
-        WorkspacePicker.Action(finderActions, "Clear search", "Close", () => { toolSearch.Clear(); toolSearch.Focus(); });
-        var focusMatch = WorkspacePicker.Action(finderActions, "Edit match", "Edit", () =>
+        var clearToolSearch = WorkspacePicker.Action(finderActions, "Clear search", "Close", () => { toolSearch.Clear(); toolSearch.Focus(); });
+        System.Windows.Automation.AutomationProperties.SetHelpText(clearToolSearch, "Clears the work-tool search and returns focus to the search box. Work-tool rows and draft order stay unchanged.");
+        focusMatch = WorkspacePicker.Action(finderActions, "Edit match", "Edit", () =>
         {
             var match = rows.FirstOrDefault(row => ReferenceEquals(row.Row, lastMatch) && Matches(row));
             if (match.Name is null) return;
@@ -169,6 +203,7 @@ internal sealed class InteractiveTaskWindow : Window
             match.Name.Focus();
             match.Name.SelectAll();
         });
+        System.Windows.Automation.AutomationProperties.SetHelpText(focusMatch, "Moves focus to the active matching work-tool name and selects its text for editing. Choose a match first.");
         void RefreshToolCount()
         {
             int websites = rows.Count(row => FocusTasks.TryWebUri(row.Target.Text.Trim(), out _));
@@ -176,7 +211,8 @@ internal sealed class InteractiveTaskWindow : Window
             toolCount.Text = rows.Count == 0 ? "No work tools yet. Choose a website or application above." :
                 $"{rows.Count} work tools · {websites} web · {desktop} desktop · {rows.Count - websites - desktop} other / incomplete";
             RefreshFinder();
-            focusMatch.IsEnabled = lastMatch is not null;
+            if (focusMatch is not null)
+                WorkspacePicker.SetActionState(focusMatch, lastMatch is not null && rows.Any(row => ReferenceEquals(row.Row, lastMatch) && Matches(row)), "Focus the active matching work-tool name to edit it.", lastMatch is null ? "Choose Previous match or Next match first." : "The active match is no longer in the search results.");
         }
         toolSearch.TextChanged += (_, _) => { lastMatch = null; RefreshToolCount(); };
         toolSearch.PreviewKeyDown += (_, args) =>
@@ -184,10 +220,10 @@ internal sealed class InteractiveTaskWindow : Window
             if (args.Key != System.Windows.Input.Key.Enter) return;
             args.Handled = true;
             JumpMatch(System.Windows.Input.Keyboard.Modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift) ? -1 : 1);
-            focusMatch.IsEnabled = lastMatch is not null;
+            RefreshFinder();
         };
-        previousMatch.Click += (_, _) => focusMatch.IsEnabled = lastMatch is not null;
-        nextMatch.Click += (_, _) => focusMatch.IsEnabled = lastMatch is not null;
+        previousMatch.Click += (_, _) => RefreshFinder();
+        nextMatch.Click += (_, _) => RefreshFinder();
         RefreshToolCount();
         bool loading = false;
         void DraftChanged()
@@ -199,8 +235,8 @@ internal sealed class InteractiveTaskWindow : Window
         {
             for (int i = 0; i < rows.Count; i++)
             {
-                rows[i].Up.IsEnabled = i > 0;
-                rows[i].Down.IsEnabled = i < rows.Count - 1;
+                WorkspacePicker.SetActionState(rows[i].Up, i > 0, "Move this work tool up in the draft toolbar.", "This work tool is already first.");
+                WorkspacePicker.SetActionState(rows[i].Down, i < rows.Count - 1, "Move this work tool down in the draft toolbar.", "This work tool is already last.");
             }
             RefreshToolCount();
         }
@@ -214,10 +250,14 @@ internal sealed class InteractiveTaskWindow : Window
         void AddTool(string label, string target)
         {
             var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
-            var toolName = new TextBox { Text = label, MinWidth = 64, Margin = new Thickness(0, 0, 8, 4) };
+            var toolName = new TextBox { Text = label, MinWidth = 64, Margin = new Thickness(0, 0, 8, 4),
+                ToolTip = "Display name shown on the task toolbar. Changes stay in this draft until Save tasks." };
             System.Windows.Automation.AutomationProperties.SetName(toolName, "Tool name");
-            var address = new TextBox { Text = target, MinWidth = 64, ToolTip = target, Margin = new Thickness(0, 0, 0, 4) };
-            address.TextChanged += (_, _) => { address.ToolTip = address.Text; DraftChanged(); RefreshToolCount(); };
+            System.Windows.Automation.AutomationProperties.SetHelpText(toolName, "Editable work-tool name for this draft task. It does not launch or save anything by itself.");
+            var address = new TextBox { Text = target, MinWidth = 64, ToolTip = target.Length > 0 ? target : "No target entered yet.", Margin = new Thickness(0, 0, 0, 4) };
+            System.Windows.Automation.AutomationProperties.SetName(address, "Tool URL or executable path");
+            System.Windows.Automation.AutomationProperties.SetHelpText(address, "Website address or local executable path for this draft work tool. Nothing is opened, launched or verified automatically when typing.");
+            address.TextChanged += (_, _) => { address.ToolTip = address.Text.Length > 0 ? address.Text : "No target entered yet."; DraftChanged(); RefreshToolCount(); };
             toolName.TextChanged += (_, _) => { DraftChanged(); RefreshToolCount(); };
             System.Windows.Automation.AutomationProperties.SetName(address, "Tool URL or executable path");
             var remove = Action("Remove", () =>
@@ -227,6 +267,8 @@ internal sealed class InteractiveTaskWindow : Window
                 RefreshToolActions();
                 DraftChanged();
             });
+            remove.ToolTip = "Remove this work tool from the draft. Nothing is deleted from disk until Save tasks.";
+            System.Windows.Automation.AutomationProperties.SetHelpText(remove, "Removes this work-tool row from the draft task only. Saved task data is unchanged until Save tasks.");
             var browse = Action("Browse…", () =>
             {
                 var picker = new OpenFileDialog { Filter = "Windows applications|*.exe" };
@@ -236,6 +278,8 @@ internal sealed class InteractiveTaskWindow : Window
                     if (string.IsNullOrWhiteSpace(toolName.Text)) toolName.Text = Path.GetFileNameWithoutExtension(picker.FileName);
                 }
             });
+            browse.ToolTip = "Browse for a local .exe to fill the target. Nothing is launched or attached.";
+            System.Windows.Automation.AutomationProperties.SetHelpText(browse, "Choose a local executable path for this draft work tool. Selecting a file does not launch or attach a process.");
             var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
             void MoveTool(int direction)
             {
@@ -261,13 +305,18 @@ internal sealed class InteractiveTaskWindow : Window
             row.Children.Add(buttons);
             var pair = new StackPanel();
             var kind = new TextBlock { FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+            System.Windows.Automation.AutomationProperties.SetName(kind, "Work tool type");
+            System.Windows.Automation.AutomationProperties.SetHelpText(kind, "Editor classification from the target text only. It does not launch, attach to or verify any website or application.");
             void DescribeTool()
             {
                 kind.Text = FocusTasks.TryWebUri(address.Text.Trim(), out _) ? "Website" :
                     string.IsNullOrWhiteSpace(address.Text) ? "Unconfigured tool" :
                     address.Text.Trim().EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? "Desktop application" : "Tool address · check before saving";
+                kind.ToolTip = kind.Text + " · classification from draft target text only; nothing is launched or verified.";
+                System.Windows.Automation.AutomationProperties.SetName(row, "Work tool " + (string.IsNullOrWhiteSpace(toolName.Text) ? "(unnamed)" : toolName.Text.Trim()) + " · " + kind.Text);
             }
             address.TextChanged += (_, _) => DescribeTool();
+            toolName.TextChanged += (_, _) => DescribeTool();
             DescribeTool();
             pair.Children.Add(kind);
             pair.Children.Add(new Label { Content = "Display name", Target = toolName, Padding = new Thickness(0, 4, 0, 4) });
@@ -311,17 +360,29 @@ internal sealed class InteractiveTaskWindow : Window
             var dialog = new Window { Title = "Add website", Width = 520, MinWidth = 320, SizeToContent = SizeToContent.Height };
             var body = new StackPanel();
             var label = new TextBox { Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
+            System.Windows.Automation.AutomationProperties.SetName(label, "Website display name");
+            System.Windows.Automation.AutomationProperties.SetHelpText(label, "Name shown on this task's draft toolbar. It does not open or save the website until the website is added and tasks are saved.");
             var address = new TextBox { Text = "https://", Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
+            System.Windows.Automation.AutomationProperties.SetName(address, "Website address");
+            System.Windows.Automation.AutomationProperties.SetHelpText(address, "HTTP or HTTPS address for the draft work tool. No website is loaded, opened or verified while editing.");
             body.Children.Add(new Label { Content = "Display name", Target = label });
             body.Children.Add(label);
             body.Children.Add(new Label { Content = "Website address", Target = address });
             body.Children.Add(address);
-            WorkspacePicker.Action(body, "Use website hostname as name", "Web", () =>
+            var hostnameButton = WorkspacePicker.Action(body, "Use website hostname as name", "Web", () =>
             {
                 if (FocusTasks.TryWebUri(address.Text.Trim(), out var uri) && uri is not null)
+                {
                     label.Text = uri.Host;
-            }).ToolTip = "Fill the display name from the entered URL without loading the site.";
+                    feedback.Text = "Display name filled from the hostname. No website was opened.";
+                }
+                else feedback.Text = "Enter an HTTP or HTTPS URL before using its hostname.";
+            });
+            hostnameButton.ToolTip = "Fill the display name from the entered URL without loading the site.";
+            System.Windows.Automation.AutomationProperties.SetHelpText(hostnameButton, "Fills the display name from a valid HTTP or HTTPS address. It does not load or open the website.");
             var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+            System.Windows.Automation.AutomationProperties.SetName(feedback, "Add website feedback");
+            System.Windows.Automation.AutomationProperties.SetHelpText(feedback, "Reports whether the draft website has a valid address and display name. Nothing is opened or saved from this dialog.");
             System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
             var footerActions = WorkspaceDialog.Actions();
             var accept = WorkspacePicker.Action(footerActions, "Add website", "Add", () =>
@@ -333,12 +394,15 @@ internal sealed class InteractiveTaskWindow : Window
                 }
                 dialog.DialogResult = true;
             });
+            System.Windows.Automation.AutomationProperties.SetHelpText(accept, "Adds this named website to the task draft without opening it. Tasks are unchanged on disk until Save tasks.");
             void UpdateWebsiteDraft()
             {
                 bool valid = FocusTasks.TryWebUri(address.Text.Trim(), out _);
-                accept.IsEnabled = valid && !string.IsNullOrWhiteSpace(label.Text);
+                bool hasName = !string.IsNullOrWhiteSpace(label.Text);
+                WorkspacePicker.SetActionState(accept, valid && hasName, "Add this website to the task draft without opening it.",
+                    !valid ? "Enter an HTTP or HTTPS URL first." : "Enter a display name or use the hostname.");
                 feedback.Text = !valid ? "Enter an HTTP or HTTPS URL." :
-                    string.IsNullOrWhiteSpace(label.Text) ? "Enter a name or use the hostname." : "Ready to add to the draft. No website will be opened.";
+                    !hasName ? "Enter a name or use the hostname." : "Ready to add to the draft. No website will be opened.";
             }
             label.TextChanged += (_, _) => UpdateWebsiteDraft();
             address.TextChanged += (_, _) => UpdateWebsiteDraft();
@@ -360,15 +424,30 @@ internal sealed class InteractiveTaskWindow : Window
                 AddTool(Path.GetFileNameWithoutExtension(picker.FileName), picker.FileName);
         }
         var addPanel = new StackPanel();
+        System.Windows.Automation.AutomationProperties.SetName(addPanel, "Add work tool sources");
+        System.Windows.Automation.AutomationProperties.SetHelpText(addPanel, "Choose a website or desktop tool source to add a draft row. No website loads and no application launches during editing.");
         addPanel.Children.Add(WorkspaceDialog.Heading("Add a tool", "Add", "Choose a source. Applications are never launched during editing."));
         var websites = new WrapPanel();
-        websites.Children.Add(Action("Add website…", AddWebsite));
-        websites.Children.Add(Action("Notion web", () => AddTool("Notion", "https://www.notion.so/")));
-        websites.Children.Add(Action("Word web", () => AddTool("Word", "https://word.cloud.microsoft/")));
-        websites.Children.Add(Action("PowerPoint web", () => AddTool("PowerPoint", "https://powerpoint.cloud.microsoft/")));
+        var addWebsiteButton = Action("Add website…", AddWebsite);
+        addWebsiteButton.ToolTip = "Open a small form to add a named website to this task draft. Nothing loads or opens.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(addWebsiteButton, "Opens the add website dialog for this draft task without loading the site or saving configuration.");
+        websites.Children.Add(addWebsiteButton);
+        var notion = Action("Notion web", () => AddTool("Notion", "https://www.notion.so/"));
+        notion.ToolTip = "Add a Notion website row to this task draft. Nothing opens.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(notion, "Adds a draft website tool for Notion. It does not open or verify the site.");
+        websites.Children.Add(notion);
+        var wordWeb = Action("Word web", () => AddTool("Word", "https://word.cloud.microsoft/"));
+        wordWeb.ToolTip = "Add a Word website row to this task draft. Nothing opens.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(wordWeb, "Adds a draft website tool for Word on the web. It does not open or verify the site.");
+        websites.Children.Add(wordWeb);
+        var powerpointWeb = Action("PowerPoint web", () => AddTool("PowerPoint", "https://powerpoint.cloud.microsoft/"));
+        powerpointWeb.ToolTip = "Add a PowerPoint website row to this task draft. Nothing opens.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(powerpointWeb, "Adds a draft website tool for PowerPoint on the web. It does not open or verify the site.");
+        websites.Children.Add(powerpointWeb);
         addPanel.Children.Add(new TextBlock { Text = "Websites", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 0) });
         addPanel.Children.Add(websites);
         var applications = new WrapPanel();
+        System.Windows.Automation.AutomationProperties.SetName(applications, "Add desktop application sources");
         applications.Children.Add(Action("Application catalogue…", AddFromCatalog));
         applications.Children.Add(Action("Find executable…", () => AddExecutable("", "")));
         applications.Children.Add(Action("Browse…", BrowseApplication));
@@ -378,7 +457,11 @@ internal sealed class InteractiveTaskWindow : Window
         shortcuts.Children.Add(Action("IntelliJ IDEA…", () => AddExecutable("IntelliJ IDEA", "idea64.exe")));
         shortcuts.Children.Add(Action("JetBrains Rider…", () => AddExecutable("JetBrains Rider", "rider64.exe")));
         shortcuts.Children.Add(Action("Add manual entry", () => AddTool("", "")));
-        addPanel.Children.Add(new Expander { Header = "More options", Content = shortcuts, Margin = new Thickness(0, 4, 0, 0) });
+        var moreOptions = new Expander { Header = "More options", Content = shortcuts, Margin = new Thickness(0, 4, 0, 0),
+            ToolTip = "Show IDE shortcuts and a blank manual tool row. Expanding changes only this editor view." };
+        System.Windows.Automation.AutomationProperties.SetName(moreOptions, "More work tool source options");
+        System.Windows.Automation.AutomationProperties.SetHelpText(moreOptions, "Expands additional IDE shortcut buttons and a blank manual tool row. It adds nothing until a button is activated.");
+        addPanel.Children.Add(moreOptions);
         var addSurface = WorkspaceDialog.Surface(addPanel, 8);
         addSurface.Margin = new Thickness(0, WorkspaceDialog.Gap, 0, WorkspaceDialog.Gap);
         tools.Children.Add(addSurface);
@@ -393,9 +476,15 @@ internal sealed class InteractiveTaskWindow : Window
         void RefreshTaskActions()
         {
             bool unfiltered = string.IsNullOrWhiteSpace(taskSearch.Text) && taskSort.SelectedIndex == 0;
-            if (moveUp is not null) moveUp.IsEnabled = unfiltered && selected > 0;
-            if (moveDown is not null) moveDown.IsEnabled = unfiltered && selected >= 0 && selected < tasks.Count - 1;
-            if (delete is not null) delete.IsEnabled = selected >= 0;
+            string reorderBlocked = "Clear the task filter and choose Configuration order before reordering tasks.";
+            if (moveUp is not null)
+                WorkspacePicker.SetActionState(moveUp, unfiltered && selected > 0, "Move the selected task up in configuration order.",
+                    !unfiltered ? reorderBlocked : selected < 0 ? "Select a task first." : "This task is already first.");
+            if (moveDown is not null)
+                WorkspacePicker.SetActionState(moveDown, unfiltered && selected >= 0 && selected < tasks.Count - 1, "Move the selected task down in configuration order.",
+                    !unfiltered ? reorderBlocked : selected < 0 ? "Select a task first." : "This task is already last.");
+            if (delete is not null)
+                WorkspacePicker.SetActionState(delete, selected >= 0, "Remove the selected task from this draft configuration.", "Select a task to delete.");
         }
         void Load(int index)
         {
@@ -490,7 +579,7 @@ internal sealed class InteractiveTaskWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(moveDown, "Move task down");
         sideActions.Children.Add(moveUp);
         sideActions.Children.Add(moveDown);
-        sideActions.Children.Add(Action("New", () =>
+        var newTask = Action("New", () =>
         {
             Capture();
             string label = "New task";
@@ -505,7 +594,10 @@ internal sealed class InteractiveTaskWindow : Window
             tabs.SelectedIndex = 0;
             name.Focus();
             name.SelectAll();
-        }));
+        });
+        newTask.ToolTip = "Add a blank task to this draft configuration. Nothing is saved until Save tasks.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(newTask, "Creates a new named draft task and selects it for editing. Save tasks is still required to keep it.");
+        sideActions.Children.Add(newTask);
         delete = Action("Delete…", () =>
         {
             if (selected < 0 || !FocusDialog.Confirm(this, "Remove this task from the edited configuration?", "Delete task")) return;
@@ -514,8 +606,10 @@ internal sealed class InteractiveTaskWindow : Window
             Refresh(-1);
             DraftChanged();
         });
+        delete.ToolTip = "Remove the selected task from this draft configuration after confirmation.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(delete, "Asks for confirmation, then removes the selected task from this draft only. Saved tasks and task data stay unchanged until Save tasks.");
         sideActions.Children.Add(delete);
-        fields.Children.Add(Action("Duplicate task…", () =>
+        var duplicateTask = Action("Duplicate task…", () =>
         {
             if (selected < 0) return;
             Capture();
@@ -532,7 +626,10 @@ internal sealed class InteractiveTaskWindow : Window
             tabs.SelectedIndex = 0;
             name.Focus();
             name.SelectAll();
-        }));
+        });
+        duplicateTask.ToolTip = "Copy the selected task configuration into a new draft task under a unique name.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(duplicateTask, "Copies the selected task name, instructions, icon and tool list into a new draft task. Task-local data is not copied and Save tasks is required.");
+        fields.Children.Add(duplicateTask);
         name.TextChanged += (_, _) =>
         {
             if (selected >= 0) selectedHeading.Text = name.Text;
@@ -552,8 +649,12 @@ internal sealed class InteractiveTaskWindow : Window
             catch (FormatException exception) { status.Text = exception.Message; }
         });
         validate.ToolTip = "Validate the full draft without writing (F7).";
+        System.Windows.Automation.AutomationProperties.SetHelpText(validate, "Checks the whole draft task configuration without saving or writing files. Press F7 from anywhere in this dialog.");
         actions.Children.Add(validate);
-        actions.Children.Add(Action("View feedback…", () => WorkspaceDialog.ShowReport(this, "Task manager feedback", status.Text)));
+        var viewFeedback = Action("View feedback…", () => WorkspaceDialog.ShowReport(this, "Task manager feedback", status.Text));
+        viewFeedback.ToolTip = "Open a read-only view of the current task manager feedback.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(viewFeedback, "Opens a read-only dialog with the current draft, validation or save feedback. It does not save or change task data.");
+        actions.Children.Add(viewFeedback);
         var saveTasks = Action("Save tasks", () =>
         {
             try
@@ -608,9 +709,12 @@ internal sealed class InteractiveTaskWindow : Window
         });
         // Enter in a text field must not unexpectedly persist the entire draft.
         saveTasks.ToolTip = "Validate and save every configured task (Ctrl+S).";
+        System.Windows.Automation.AutomationProperties.SetHelpText(saveTasks, "Validates and writes every configured task after confirming task-data migration for renames. Press Ctrl+S; Enter in a field does not save.");
         actions.Children.Add(saveTasks);
         var cancel = Action("Cancel", () => DialogResult = false);
         cancel.IsCancel = true;
+        cancel.ToolTip = "Discard unsaved task draft changes (Escape).";
+        System.Windows.Automation.AutomationProperties.SetHelpText(cancel, "Closes the task manager without saving draft changes. Escape also cancels; saved configuration remains unchanged.");
         actions.Children.Add(cancel);
         PreviewKeyDown += (_, args) =>
         {

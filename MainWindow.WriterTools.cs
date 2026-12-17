@@ -448,6 +448,9 @@ public partial class MainWindow
             return;
         var dialog = WriterDialog("Resource groups", "Assign groups in Tabs. Choose an existing resource here without reordering tabs.", out var panel, 620);
         WriterAction(panel, "Research table and bibliography…", () => ShowResearch(dialog));
+        WriterAction(panel, "Evidence cards…", ShowEvidenceCards);
+        WriterAction(panel, "Research questions…", ShowResearchQuestions);
+        WriterAction(panel, "Citation passages…", ShowCitationNavigator);
         Button? chosen = null;
         WriterAction(panel, "Reading queue…", () =>
         {

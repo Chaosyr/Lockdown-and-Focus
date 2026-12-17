@@ -812,7 +812,7 @@
     {
       "id": "014",
       "title": "Evidence cards [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Expandable claim cards linking supporting evidence, counterevidence, uncertainty and personal analysis.",
@@ -825,13 +825,13 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "ResearchSynthesis.cs (EvidenceCard, EvidenceCards); ResearchSynthesisStore.cs (LoadEvidenceCards, SaveEvidenceCards); MainWindow.ResearchSynthesis.cs (ShowEvidenceCards, ShowEvidenceCardEditor); MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; MainWindow.NotebookWorkspace.cs; MainWindow.WriterTools.cs; Tests/Program.cs",
+      "remaining": "Verify evidence card add/edit/delete, explicit source-claim and personal-analysis separation, search/details, Save/Cancel draft boundary, stale checks, backup, restart persistence and no exit/break/progress gate on Windows."
     },
     {
       "id": "015",
       "title": "Research question tracker [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Open/partial/resolved questions with associated group resources and notebook passages; filter and jump to context.",
@@ -844,8 +844,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "ResearchSynthesis.cs (ResearchPassages, ResearchQuestionStatuses, ResearchQuestion, ResearchQuestions); ResearchSynthesisStore.cs (LoadResearchQuestions, SaveResearchQuestions); MainWindow.ResearchSynthesis.cs (ShowResearchQuestions, ShowResearchQuestionEditor); MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; MainWindow.NotebookWorkspace.cs; MainWindow.WriterTools.cs; Tests/Program.cs",
+      "remaining": "Verify Open/Partial/Resolved transitions and reopening, status/search filters, stable group resource and notebook passage links, explicit notebook selection capture, verified passage jump, missing-link reporting, Save/Cancel draft boundary, backup and restart persistence on Windows."
     },
     {
       "id": "016",
@@ -2914,7 +2914,7 @@
     {
       "id": "078",
       "title": "Citation-to-passage navigation [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Jump from citation use to saved source metadata and linked notebook excerpt; identify missing associations.",
@@ -2927,8 +2927,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "ResearchSynthesis.cs (ResearchPassageLink, ResearchPassageLocation, ResearchPassages, CitationPassageLink, CitationPassageStatus, CitationPassages); ResearchSynthesisStore.cs (LoadCitationPassages, SaveCitationPassages); MainWindow.ResearchSynthesis.cs (ShowCitationNavigator, ShowCitationLinkEditor, ShowCitationMetadata); MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; MainWindow.NotebookWorkspace.cs; MainWindow.WriterTools.cs; Tests/Program.cs",
+      "remaining": "Verify citation-to-passage linking, missing citation/metadata/page/anchor/excerpt reporting, read-only source metadata and copy, verified excerpt jump and explicit jump behavior, Save/Cancel draft boundary, backup/restart persistence and no automatic external resource opening on Windows."
     },
     {
       "id": "079",
@@ -6048,6 +6048,155 @@
         },
         {
           "requirement": "All three study tools open from Focus planning dashboard actions, Tools & actions under Planning and progress, and command search; they require no new persistent data outside the three task-local stores and add no exit, break, recovery or progress gates.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-RESEARCHSYNTH-001",
+      "title": "Evidence cards, research question tracker and citation passage helpers plus Markdown draft, task manager and confirmation dialog improvements",
+      "status": "awaiting-windows",
+      "sourceLocations": "ResearchSynthesis.cs; ResearchSynthesisStore.cs; MainWindow.ResearchSynthesis.cs; MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; MainWindow.NotebookWorkspace.cs; MainWindow.WriterTools.cs; WorkspaceMarkdownEditor.cs; InteractiveTaskWindow.cs; FocusDialog.cs; Tests/Program.cs",
+      "remaining": "Verify research synthesis helpers, evidence cards, research questions and citation passages plus all 18 numbered Markdown draft, task manager and confirmation dialog UX actions in TESTING.md and DEVELOPMENT.md on Windows.",
+      "criteria": [
+        {
+          "requirement": "Research passage helpers validate page/anchor/exact-excerpt locators, normalize heading slugs, infer the nearest preceding heading, resolve exact excerpts nearest a saved anchor, fall back explicitly when an anchor or excerpt changes, and report missing pages or associations without editing notebook text.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Evidence card helpers require a fresh identity and trimmed nonempty claim, keep source claim, supporting evidence, counterevidence, uncertainty, personal analysis, optional source label and optional linked question separate; no truth scores or forced classifications are generated; filtering, summaries, snapshots and JSON round trips are validated.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Evidence cards open from command search, Focus planning dashboard and Tools & actions under Planning and progress; add/edit/delete affect only the draft, expanded details show all fields separately, Save commits evidence-cards-v1 with backup/stale/atomic checks, Cancel discards, and task/session changes are guarded.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Research question helpers require trimmed text, valid Open/Partial/Resolved status, unique stable resource keys and valid notebook passages; status changes preserve resolution text, notes and links and reopening remains available; filtering, summaries, missing associations, snapshots and JSON round trips are validated.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Research questions open from command search, Focus planning dashboard, Tools & actions and resource groups; add/edit/delete and status changes affect only the draft, Save commits research-questions-v1 with backup/stale/atomic checks, Cancel discards, and task/session changes are guarded.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Research question linking captures the active notebook selection as an exact excerpt with inferred heading anchor and read-only page identity, rejects empty or unmapped selections, reports missing resource/passage associations, jumps only verified passages and opens a linked retained resource only after explicit selection and close.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Citation passage helpers require a fresh identity, stable resource key, citation use and exact excerpt; association analysis distinguishes missing citation, unreviewed draft citation, incomplete source metadata, unlinked passage, missing page, missing heading and changed excerpt; metadata summary and JSON round trips are validated.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Citation passages open from command search, Focus planning dashboard, Tools & actions and resource groups; link editor captures the active notebook selection explicitly, navigator search/issues filter and remove affect only the draft, metadata is read-only with copy, jump requires a verified passage, Save commits citation-passages-v1 with backup/stale/atomic checks and no external resource opens or loads automatically.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Research synthesis dialogs expose accessible names, help text, live feedback, keyboard focus, long-text wrapping, explicit Save/Cancel boundaries and never add exit, break, recovery or progress gates.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "All three research tools are reachable from command search, Focus planning dashboard actions, Tools & actions under Planning and progress, and the resource-groups dialog; only the three task-local stores are added and existing research notes, notebook pages and retained tabs keep their identity.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Markdown draft: the isolated draft source has accessible help describing draft scope, formatting, spelling, preview, Ctrl+F find and Escape; Undo and Redo expose availability state and help.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Markdown draft: Markdown formatting and Emoji & symbols controls expose accessible names, help, tooltips and stateful disabled reasons without changing draft semantics.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Markdown draft: Copy Markdown gives explicit empty or copied feedback through a named polite status region without changing the draft.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Markdown draft: the find bar provides query help, previous/next match metadata, match-count feedback and Escape returns to the draft.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Markdown draft: preview and count metadata describe presentation-only state and show/hide feedback, including narrow layouts with no source edits.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task manager: task list scope and count metadata explain that filtering and display order do not edit saved configuration.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task manager: filter and display-sort controls expose accessible names, help and tooltips explaining view-only filtering and unchanged saved order.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task manager: task name, instructions, editor fields and validation feedback expose guidance explaining draft scope, rename migration and unsaved state.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task manager: work-tool finder and result list expose metadata and stateful match actions with help and disabled reasons.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task manager: work-tool rows expose names, type and target guidance; up/down/remove/browse actions provide help and honest no-launch wording.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task manager: task action buttons expose metadata and stateful reorder/delete reasons without changing task data.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task manager: primary draft feedback, action scope and validation-versus-save wording explain that changes remain in the draft until Save tasks.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task manager: the Add website dialog exposes named fields, feedback and a stateful Add action reason without opening or verifying the website.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Task manager: Add-tool source guidance explains manual, catalogue and executable sources without launching or attaching to any process.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Confirmation dialog: Yes and No buttons expose accessible names, help, explicit tab order, safe default focus on No and Escape or close decline semantics.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Confirmation dialog: the surface, message view and scroll area have accessible names and help so long explanations remain readable and decline without changes.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Confirmation dialog: sizing stays clamped to the work area and remains usable in high contrast and narrow layouts without changing owner behavior.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "All 18 UX improvements preserve save, discovery, launch, draft, validation, cancel and task-isolation semantics, work in keyboard and screen-reader order, and add no stored settings or exit gates.",
           "result": "pending",
           "evidence": []
         }

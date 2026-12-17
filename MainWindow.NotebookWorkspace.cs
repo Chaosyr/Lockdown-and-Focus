@@ -768,6 +768,9 @@ public partial class MainWindow
         Add("Cloze exercises…", ShowClozeExercises);
         Add("Vocabulary notebook…", ShowVocabularyNotebook);
         Add("Practice test builder…", ShowPracticeTests);
+        Add("Evidence cards…", ShowEvidenceCards);
+        Add("Research questions…", ShowResearchQuestions);
+        Add("Citation passages…", ShowCitationNavigator);
         Group("Sound & reminders", "Volume");
         Add("Break and check-in settings…", () => OpenFocusTools(FocusToolsPage.BreaksAndHistory));
         Add("Audio console…", () => AudioConsole_Click(this, new RoutedEventArgs()));

@@ -872,7 +872,7 @@ foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
 }
 int[] curatedPoolFamilies = Enumerable.Range(18, 17).Append(47).Append(94).ToArray();
-int[] curatedPoolCounts = { 88, 88, 88, 88, 86, 85, 87, 86, 87, 88, 84, 88, 88, 88, 86, 88, 86, 86, 88 };
+int[] curatedPoolCounts = { 90, 90, 90, 90, 88, 87, 89, 88, 89, 90, 86, 90, 90, 90, 88, 90, 88, 88, 90 };
 for (int index = 0; index < curatedPoolFamilies.Length; index++)
 {
     int family = curatedPoolFamilies[index];
@@ -882,7 +882,7 @@ for (int index = 0; index < curatedPoolFamilies.Length; index++)
     Check(observed == curatedPoolCounts[index], "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
 }
 var suffixRandom = new Random(3571);
-Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 86, "equalized suffix curated pool");
+Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 88, "equalized suffix curated pool");
 foreach (int family in Enumerable.Range(57, 33))
 {
     var diversity = new Random(9901 + family);
@@ -891,7 +891,7 @@ foreach (int family in Enumerable.Range(57, 33))
 foreach (int family in new[] { 63, 68, 73, 78, 83, 88 })
 {
     var poolRandom = new Random(7171 + family);
-    int expectedPool = family switch { 63 => 88, 68 => 88, 73 => 85, 78 => 86, 83 => 84, 88 => 84, _ => 74 };
+    int expectedPool = family switch { 63 => 90, 68 => 90, 73 => 87, 78 => 88, 83 => 86, 88 => 86, _ => 74 };
     Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() == expectedPool,
         "equalized vocabulary bank: " + FocusExitPuzzleSpec.Families[family]);
 }
@@ -939,6 +939,15 @@ foreach (int family in Enumerable.Range(475, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
         "study-tools-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
 }
+foreach (int family in Enumerable.Range(484, 9))
+{
+    var researchSynthesisTaxRandom = new Random(95301 + family);
+    var samples = Enumerable.Range(0, 2048).Select(_ => FocusExitPuzzleSpec.Generate(researchSynthesisTaxRandom, family)).ToArray();
+    Check(samples.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
+        (!puzzle.IsChoice || puzzle.Choices.Count(puzzle.Matches) == 1)) &&
+        samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
+        "research-synthesis-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
+}
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(96).GroupBy(group => group).Count() == 6 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(96).GroupBy(group => group).All(group => group.Count() == 16), "balanced six-family batch after equalization");
 foreach (int family in Enumerable.Range(90, 6))
@@ -948,7 +957,7 @@ foreach (int family in Enumerable.Range(90, 6))
         "new balanced batch diversity: " + FocusExitPuzzleSpec.Families[family]);
 }
 var expandedWordsRandom = new Random(11263);
-Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 194,
+Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 196,
     "expanded word-definition pool");
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).Count() == 8 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).All(group => group.Count() == 16), "eight categories exactly equal after card and minigame migration");
@@ -1079,8 +1088,8 @@ bool InvalidWorkshopCell()
     catch (ArgumentOutOfRangeException) { return true; }
 }
 Check(InvalidWorkshopCard() && InvalidWorkshopCell(), "workshop rejects unsupported cards and coordinates");
-Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 52) &&
-    FocusExitPuzzleSpec.SelectableFamilyCount == 468 && FocusExitPuzzleSpec.Families.Count == 484 &&
+Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 53) &&
+    FocusExitPuzzleSpec.SelectableFamilyCount == 477 && FocusExitPuzzleSpec.Families.Count == 493 &&
     FocusExitPuzzleSpec.Groups.Single(group => group.Key == "Minigames").Count(id => id == 128) == 1 &&
     Enumerable.Range(128, 16).Append(152).All(id => FocusExitPuzzleSpec.FamilyIdentity(id) == 128 && FocusExitPuzzleSpec.FamilyGroups[id] == "Minigames") &&
     Enumerable.Range(0, FocusExitPuzzleSpec.Families.Count).Count(FocusExitPuzzleSpec.IsSliderVariant) == 17,
@@ -1157,12 +1166,12 @@ foreach (int family in Enumerable.Range(430, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 28,
         "settings-guidance-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
 }
-Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 111 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 94,
+Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 113 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 96,
     "equalized shared five-letter and visual symbol pools");
 Check(FocusExitPuzzleSpec.ClassificationInventoryValid &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Length == 62 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 5424 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 90) == 58 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 5540 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 92) == 58 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 50) == 2 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 52) == 2,
     "classification expanded without fabricating members of complete finite domains");
@@ -1181,15 +1190,15 @@ foreach (int family in Enumerable.Range(178, 9))
 }
 var grammarPoolRandom = new Random(6423);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(grammarPoolRandom, 183))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 90,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 92,
     "part-of-speech bank reaches the doubled curated target");
 var instrumentPoolRandom = new Random(6424);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(instrumentPoolRandom, 158))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 100,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 102,
     "instrument terminology expanded with contextual definition recall");
 var contextPoolRandom = new Random(6425);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(contextPoolRandom, 149))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 100,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 102,
     "contextual definition recall reaches every expanded entry");
 foreach (int family in Enumerable.Range(187, 9))
 {
@@ -1201,7 +1210,7 @@ foreach (int family in Enumerable.Range(187, 9))
 }
 var adjectivePoolRandom = new Random(5513);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(adjectivePoolRandom, 192))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 85,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 87,
     "adjective degree pool reaches the doubled target");
 foreach (int family in Enumerable.Range(196, 162))
 {
@@ -1214,11 +1223,11 @@ foreach (int family in Enumerable.Range(196, 162))
 }
 Random prefixPoolRandom = new(5515);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(prefixPoolRandom, 273))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 90,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 92,
     "negative-prefix bank reaches the doubled target");
 Random tensePoolRandom = new(5514);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(tensePoolRandom, 201))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 86,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 88,
     "tense bank covers every example");
 var sliderSelectionRandom = new Random(8191);
 var sliderSelection = Enumerable.Range(0, 180 * FocusExitPuzzleSpec.SelectableFamilyCount).Select(_ => FocusExitPuzzleSpec.Generate(sliderSelectionRandom)).ToArray();
@@ -1235,7 +1244,7 @@ Check(textPuzzle.Matches("  COMPUTER   Keyboard ") && textPuzzle.Matches("a keyb
 var integerPuzzle = new FocusExitPuzzleSpec("Math", 12, "Hint", "Explanation");
 Check(integerPuzzle.Matches("  +012 ") && !integerPuzzle.Matches("13") && !integerPuzzle.IsValidSubmission("twelve"), "original numeric parsing and wrong-answer rejection");
 var exitPrompts = new FocusExitPrompts();
-Check(FocusExitPrompts.Count == 132, "reflective exit template count");
+Check(FocusExitPrompts.Count == 134, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
 var firstCycle = Enumerable.Range(0, FocusExitPrompts.Count).Select(_ => cyclePrompts.Next("Raven", "Reading", "exit")).ToArray();
 Check(firstCycle.All(statement => statement.Contains("\"Reading\"") && !statement.Contains("\"\"Reading\"\"")),
@@ -1252,7 +1261,7 @@ foreach (bool final in new[] { false, true })
     var certaintyRandom = new Random(8716);
     string[] invitations = Enumerable.Range(0, 1024).Select(_ => FocusExitPrompts.Certainty(
         FocusProgress.Empty, FocusCompanion.Empty, onBreak, final, certaintyRandom)).ToArray();
-    Check(invitations.Distinct().Count() == (onBreak ? 42 : 44) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
+    Check(invitations.Distinct().Count() == (onBreak ? 44 : 46) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
         "certainty reflection varies by stage and break state");
 }
 string lastPrompt = "";
@@ -2110,17 +2119,17 @@ Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocea
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-Check(WorkspacePreferences.AuthoredPaletteCount == 2232 && themeFamilies.Length == 1353 &&
-    WorkspacePreferences.Palettes.Count == 10824 &&
+Check(WorkspacePreferences.AuthoredPaletteCount == 2248 && themeFamilies.Length == 1355 &&
+    WorkspacePreferences.Palettes.Count == 10840 &&
     WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
     themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");
 Check(WorkspacePreferences.ThemeFamilyName("Citrus enamel midnight", "Citrus enamel") == "Citrus enamel" &&
     WorkspacePreferences.ThemeFamilyName("Forest · early dusk", "Nature") == "Forest" &&
     WorkspacePreferences.ThemeFamilyName("Teal dusk", "Nature") == "Teal dusk", "explicit historical aliases and independent names");
-Check(WorkspacePreferences.ReviewedThemeCompanionCount == 3160 &&
+Check(WorkspacePreferences.ReviewedThemeCompanionCount == 3244 &&
     WorkspacePreferences.LegacyThemeCompanionCount == 8592 - WorkspacePreferences.ReviewedThemeCompanionCount &&
-    WorkspacePreferences.LegacyThemeCompanionCount == 5432,
+    WorkspacePreferences.LegacyThemeCompanionCount == 5348,
     "historical design debt accounted separately from new themes");
 Check(themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").Count() == 2 &&
     themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").All(group => group.Count() == 8 &&
@@ -2195,6 +2204,17 @@ string[] notebookStructureRemediations = { "Verdigris after hours", "Mulberry ar
 Check(notebookStructureRemediations.Length == 12 && notebookStructureRemediations.All(name =>
     themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 &&
         !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))), "twelve notebook-structure historical families individually remediated");
+Check(themeFamilies.Where(group => group.Key is "Cinder pear atlas" or "Verdigris linen orrery").Count() == 2 &&
+    themeFamilies.Where(group => group.Key is "Cinder pear atlas" or "Verdigris linen orrery").All(group => group.Count() == 8 &&
+        group.Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        group.All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "two wholly explicit research-synthesis theme families");
+string[] researchSynthesisRemediations = { "Indigo heather dusk", "Porcelain sundial", "Iced apricot folio", "Frosted mint bookplate",
+    "Obsidian star chart", "Cranberry furnace", "Cypress moon archive", "Pewter blue vellum dawn", "Golden oat manuscript dawn",
+    "Lilac shell dawn", "Atlantic iron dusk", "Cedar moss dusk" };
+Check(researchSynthesisRemediations.Length == 12 && researchSynthesisRemediations.All(name =>
+    themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 &&
+        !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))), "twelve research-synthesis historical families individually remediated");
 var referencePreferences = WorkspacePreferences.Default with { InstructionSize = 20 };
 Check(WorkspacePreferencesWindow.ChangedSections(referencePreferences, referencePreferences).Length == 0 &&
     WorkspacePreferencesWindow.ChangedSections(referencePreferences with { Accent = "#345678" }, referencePreferences)
@@ -3035,3 +3055,226 @@ Check(practiceRoundTrip.Length == 1 && PracticeTests.SameTest(practiceRoundTrip[
     StudyTools.ValidWebsiteAddress("https://example.org/path") && !StudyTools.ValidWebsiteAddress("mailto:user@example.org") &&
     StudyTools.NormalizeTextLines(" A \r\n\n B \nA").SequenceEqual(new[] { "A", "B", "A" }),
     "practice tests round trip through local JSON shape and shared validation helpers");
+
+// Research synthesis keeps explicit passages, separate claim/analysis fields, reversible question statuses and citation associations.
+var researchPageOne = new NotebookPage(Guid.NewGuid(), "Research page",
+    "# Methods\r\nAlpha beta gamma.\r\n\r\n## Results\r\nAlpha beta gamma.\r\nOther text.");
+var researchPageTwo = new NotebookPage(Guid.Empty, "Raw notes", "# Intro\nQuantum note.");
+var researchPages = new[] { researchPageOne, researchPageTwo };
+Check(ResearchPassages.Slug(" Methods & More ") == "methods-more" && ResearchPassages.Slug("C#") == "c" &&
+    ResearchPassages.InferAnchor(researchPageOne.Text, researchPageOne.Text.IndexOf("Alpha", StringComparison.Ordinal)) == "methods" &&
+    ResearchPassages.InferAnchor(researchPageOne.Text, researchPageOne.Text.LastIndexOf("Alpha", StringComparison.Ordinal)) == "results" &&
+    ResearchPassages.InferAnchor("No headings\nText.", 4) == "", "passage slugs and nearest preceding heading anchors");
+var researchLink = ResearchPassages.CreateLink(researchPageOne.Id, "Results", "Alpha beta gamma.", out string researchLinkError)
+    ?? throw new InvalidOperationException("passage link should be valid");
+var researchLocated = ResearchPassages.Locate(researchLink, researchPages);
+var headingOnlyLink = ResearchPassages.CreateLink(researchPageOne.Id, "## Results", "", out _) ?? throw new InvalidOperationException();
+var headingOnlyLocated = ResearchPassages.Locate(headingOnlyLink, researchPages);
+var missingHeadingLink = new ResearchPassageLink(researchPageOne.Id, "missing-heading", "Other text.");
+var fallbackExcerpt = ResearchPassages.Locate(missingHeadingLink, researchPages);
+var changedExcerptLink = new ResearchPassageLink(researchPageOne.Id, "methods", "Removed text.");
+var fallbackAnchor = ResearchPassages.Locate(changedExcerptLink, researchPages);
+var missingPageLink = new ResearchPassageLink(Guid.NewGuid(), "", "Other text.");
+var missingPageLocated = ResearchPassages.Locate(missingPageLink, researchPages);
+var noHeadingLocated = ResearchPassages.Locate(null, researchPages);
+Check(researchLink.IsValid && researchLink.Anchor == "results" && researchLink.Excerpt == "Alpha beta gamma." &&
+    researchLinkError.Length == 0 && researchLocated.Verified && researchLocated.ExactExcerpt && researchLocated.AnchorFound &&
+    researchLocated.Offset == researchPageOne.Text.LastIndexOf("Alpha beta gamma.", StringComparison.Ordinal) &&
+    researchLocated.Length == "Alpha beta gamma.".Length && researchLocated.Line == 4 &&
+    researchLocated.Message.Contains("Verified exact saved excerpt", StringComparison.Ordinal),
+    "exact excerpt resolves to the occurrence nearest its saved heading anchor");
+Check(headingOnlyLink.IsValid && headingOnlyLocated.Verified && headingOnlyLocated.AnchorFound && !headingOnlyLocated.ExcerptFound &&
+    headingOnlyLocated.Length == 0 && headingOnlyLocated.Offset == NotebookMarkdownParser.OutlineLineOffset(researchPageOne.Text, 3),
+    "heading-only passages verify without selecting text");
+Check(ResearchPassages.CreateLink(researchPageOne.Id, "", "", out string noLocatorError) is null &&
+    noLocatorError.Contains("Select notebook text", StringComparison.Ordinal) &&
+    ResearchPassages.CreateLink(researchPageOne.Id, "", "  ", out string blankExcerptError) is null &&
+    blankExcerptError.Length > 0 && !new ResearchPassageLink(Guid.NewGuid(), "anchor", " ").IsValid,
+    "passage links require a verified locator and reject blank excerpts");
+Check(fallbackExcerpt.PageFound && !fallbackExcerpt.AnchorFound && fallbackExcerpt.ExcerptFound && fallbackExcerpt.Verified &&
+    fallbackExcerpt.Message.Contains("Heading anchor is missing", StringComparison.Ordinal) &&
+    fallbackAnchor.PageFound && fallbackAnchor.AnchorFound && !fallbackAnchor.ExcerptFound && fallbackAnchor.Verified &&
+    fallbackAnchor.Message.Contains("Saved excerpt changed", StringComparison.Ordinal) &&
+    !missingPageLocated.PageFound && !missingPageLocated.Verified &&
+    missingPageLocated.Message.Contains("missing", StringComparison.Ordinal) &&
+    !noHeadingLocated.PageFound && !noHeadingLocated.Verified, "passage navigation reports fallback and missing associations explicitly");
+
+var cardQuestionId = Guid.NewGuid();
+var card = EvidenceCards.Create(Guid.NewGuid(), "  Claim one  ", " Source claim ", " support ", " counter ",
+    " uncertainty ", " personal analysis ", " Smith ", cardQuestionId, out string cardError)
+    ?? throw new InvalidOperationException("evidence card should be valid");
+var unlinkedCard = EvidenceCards.Create(Guid.NewGuid(), "Claim two", "", "", "", "", "", "", null, out _)
+    ?? throw new InvalidOperationException();
+Check(card.IsValid && card.Claim == "Claim one" && card.SourceClaim == "Source claim" &&
+    card.PersonalAnalysis == "personal analysis" && card.QuestionId == cardQuestionId && card.HasCounterevidence &&
+    !unlinkedCard.HasCounterevidence && cardError.Length == 0 && EvidenceCards.Summary(new[] { card, unlinkedCard }) ==
+    "2 card(s) · 1 with counterevidence · 1 linked to a question" &&
+    EvidenceCards.Create(Guid.NewGuid(), " ", "", "", "", "", "", "", null, out string emptyClaimError) is null &&
+    emptyClaimError.Contains("Enter the claim", StringComparison.Ordinal), "evidence cards trim fields and separate source claims from analysis");
+var editedCard = EvidenceCards.Edit(card, card.Claim, card.SourceClaim, card.SupportingEvidence, card.Counterevidence,
+    card.Uncertainty, " revised analysis ", card.SourceLabel, card.QuestionId, out string cardEditError)
+    ?? throw new InvalidOperationException();
+Check(editedCard.Id == card.Id && editedCard.PersonalAnalysis == "revised analysis" &&
+    editedCard.SourceClaim == card.SourceClaim && cardEditError.Length == 0 && !EvidenceCards.SameCard(card, editedCard) &&
+    EvidenceCards.SameCard(card, card) && !EvidenceCards.SameDeck(new[] { card, unlinkedCard }, new[] { unlinkedCard, card }) &&
+    EvidenceCards.ValidDeck(new[] { card, unlinkedCard }) && !EvidenceCards.ValidDeck(new[] { card, card }) &&
+    EvidenceCards.Edit(new EvidenceCard(Guid.Empty, "Claim", "", "", "", "", "", "", null),
+        "Claim", "", "", "", "", "", "", null, out string invalidCardError) is null && invalidCardError.Length > 0 &&
+    EvidenceCards.Filter(new[] { card, unlinkedCard }, "counter", cardQuestionId).Length == 1 &&
+    EvidenceCards.Filter(new[] { card, unlinkedCard }, "claim").Length == 2 &&
+    EvidenceCards.Filter(new[] { card, unlinkedCard }, "", cardQuestionId).Length == 1,
+    "evidence card editing, filtering, summaries and snapshots stay explicit");
+var cardRoundTrip = System.Text.Json.JsonSerializer.Deserialize<EvidenceCard[]>(
+    System.Text.Json.JsonSerializer.Serialize(new[] { card, unlinkedCard })) ?? Array.Empty<EvidenceCard>();
+Check(EvidenceCards.SameDeck(cardRoundTrip, new[] { card, unlinkedCard }) && EvidenceCards.ValidDeck(cardRoundTrip),
+    "evidence cards round trip through local JSON shape");
+
+var questionA = ResearchQuestions.Create(Guid.NewGuid(), "  How reliable?  ", "", " working answer ",
+    new[] { "keyA", " keyA ", "keyB", "" }, new[] { researchLink, headingOnlyLink }, " note ", out string questionError)
+    ?? throw new InvalidOperationException("research question should be valid");
+var partialQuestion = ResearchQuestions.Create(Guid.NewGuid(), "What is next?", "Partial", "",
+    new[] { "keyB" }, Array.Empty<ResearchPassageLink>(), "", out _) ?? throw new InvalidOperationException();
+Check(questionA.IsValid && questionA.Text == "How reliable?" && questionA.Status == ResearchQuestionStatuses.Open &&
+    questionA.ResourceKeys.SequenceEqual(new[] { "keyA", "keyB" }) && questionA.Passages.Length == 2 &&
+    questionA.Resolution == "working answer" && questionA.Notes == "note" && questionError.Length == 0 &&
+    ResearchQuestions.Summary(new[] { questionA, partialQuestion }) == "2 question(s) · 1 open · 1 partial · 0 resolved" &&
+    ResearchQuestions.Create(Guid.NewGuid(), "Text", "Bad", "", null, null, "", out string statusError) is null &&
+    statusError.Contains("Open, Partial or Resolved", StringComparison.Ordinal),
+    "research questions validate user status, text, associations and summaries");
+var resolvedQuestion = ResearchQuestions.SetStatus(questionA, ResearchQuestionStatuses.Resolved, out string resolutionError)
+    ?? throw new InvalidOperationException();
+var reopenedQuestion = ResearchQuestions.SetStatus(resolvedQuestion, ResearchQuestionStatuses.Open, out _)
+    ?? throw new InvalidOperationException();
+var newQuestionPassage = new ResearchPassageLink(researchPageTwo.Id, "intro", "Quantum note.");
+var questionWithPassage = ResearchQuestions.AddPassage(questionA, newQuestionPassage, out string addPassageError)
+    ?? throw new InvalidOperationException();
+var questionWithoutPassage = ResearchQuestions.RemovePassage(questionA, 0, out string removePassageError)
+    ?? throw new InvalidOperationException();
+Check(resolvedQuestion.Status == ResearchQuestionStatuses.Resolved && resolvedQuestion.Resolution == "working answer" &&
+    resolvedQuestion.Notes == "note" && resolvedQuestion.Passages.Length == 2 && resolutionError.Length == 0 &&
+    reopenedQuestion.Status == ResearchQuestionStatuses.Open && reopenedQuestion.Resolution == "working answer" &&
+    ResearchQuestions.SetStatus(questionA, "Unknown", out _) is null && questionWithPassage.Passages.Length == 3 &&
+    addPassageError.Length == 0 && questionWithoutPassage.Passages.Length == 1 && removePassageError.Length == 0 &&
+    ResearchQuestions.AddPassage(questionA, researchLink, out string duplicatePassageError) is null &&
+    duplicatePassageError.Contains("already linked", StringComparison.Ordinal) &&
+    ResearchQuestions.RemovePassage(questionA, 9, out _) is null,
+    "question status changes stay reversible and preserve resolution text and links");
+Check(ResearchQuestions.Filter(new[] { questionA, partialQuestion }, "keyA", "").Length == 1 &&
+    ResearchQuestions.Filter(new[] { questionA, partialQuestion }, "", ResearchQuestionStatuses.Partial).Length == 1 &&
+    ResearchQuestions.Filter(new[] { questionA, partialQuestion }, "", ResearchQuestionStatuses.All).Length == 2 &&
+    ResearchQuestions.MissingResources(questionA, new HashSet<string> { "keyA" }).SequenceEqual(new[] { "keyB" }) &&
+    ResearchQuestions.MissingPassageCount(questionA, researchPages) == 0 &&
+    ResearchQuestions.MissingPassageCount(questionA with { Passages = new[] { missingPageLink } }, researchPages) == 1 &&
+    ResearchQuestions.SameQuestion(questionA, questionA) && !ResearchQuestions.SameQuestion(questionA, resolvedQuestion) &&
+    ResearchQuestions.ValidDeck(new[] { questionA, partialQuestion }) && !ResearchQuestions.ValidDeck(new[] { questionA, questionA }) &&
+    !ResearchQuestions.SameDeck(new[] { questionA, partialQuestion }, new[] { partialQuestion, questionA }),
+    "question filters, missing associations and snapshots remain explicit");
+var questionRoundTrip = System.Text.Json.JsonSerializer.Deserialize<ResearchQuestion[]>(
+    System.Text.Json.JsonSerializer.Serialize(new[] { questionA, partialQuestion })) ?? Array.Empty<ResearchQuestion>();
+Check(ResearchQuestions.SameDeck(questionRoundTrip, new[] { questionA, partialQuestion }) &&
+    ResearchQuestions.ValidDeck(questionRoundTrip), "research questions round trip through local JSON shape");
+
+var citationNote = ResearchNote.Empty with
+{
+    Citation = "Smith, A. Article.", Reviewed = true,
+    Source = new SourceFields(Title: "Article", Author: "A. Smith", Style: "APA")
+};
+var citationLink = CitationPassages.Create(Guid.NewGuid(), "SOURCE-KEY", " (Smith 2020) ", researchPageOne.Id,
+    "Results", "Alpha beta gamma.", " passage note ", out string citationError)
+    ?? throw new InvalidOperationException("citation passage should be valid");
+Check(citationLink.IsValid && citationLink.Anchor == "results" && citationLink.CitationUse == "(Smith 2020)" &&
+    citationLink.Excerpt == "Alpha beta gamma." && citationLink.Notes == "passage note" && citationError.Length == 0 &&
+    CitationPassages.Create(Guid.Empty, "KEY", "use", researchPageOne.Id, "", "Alpha beta gamma.", "", out _) is null &&
+    CitationPassages.Create(Guid.NewGuid(), "", "use", researchPageOne.Id, "", "Alpha beta gamma.", "", out _) is null &&
+    CitationPassages.Create(Guid.NewGuid(), "KEY", "", researchPageOne.Id, "", "Alpha beta gamma.", "", out _) is null &&
+    CitationPassages.Create(Guid.NewGuid(), "KEY", "use", researchPageOne.Id, "", "   ", "", out _) is null,
+    "citation passage creation requires source, use and exact excerpt while normalizing anchors");
+var citationStatus = CitationPassages.Evaluate("SOURCE-KEY", "Article page", citationNote, new[] { citationLink }, researchPages).Single();
+var draftCitationStatus = CitationPassages.Evaluate("SOURCE-KEY", "Article page", citationNote with { Reviewed = false },
+    Array.Empty<CitationPassageLink>(), researchPages).Single();
+var missingCitationStatus = CitationPassages.Evaluate("OTHER-KEY", "Other page", null, null, researchPages).Single();
+var incompleteCitationStatus = CitationPassages.Evaluate("SOURCE-KEY", "Article page",
+    citationNote with { Source = new SourceFields() }, new[] { citationLink }, researchPages).Single();
+Check(citationStatus.CitationState == "Reviewed" && citationStatus.MetadataComplete && !citationStatus.HasIssues &&
+    citationStatus.Issues.Length == 0 && citationStatus.Link == citationLink &&
+    citationStatus.Label.Contains("verified", StringComparison.Ordinal) &&
+    draftCitationStatus.CitationState == "Draft" && draftCitationStatus.Link is null &&
+    draftCitationStatus.Issues.Contains("Citation not reviewed") && draftCitationStatus.Issues.Contains("Notebook passage not linked") &&
+    missingCitationStatus.CitationState == "Missing" && !missingCitationStatus.MetadataComplete &&
+    missingCitationStatus.Issues.Contains("Citation missing") && missingCitationStatus.Issues.Contains("Source metadata title missing") &&
+    missingCitationStatus.Issues.Contains("Notebook passage not linked") &&
+    incompleteCitationStatus.Issues.SequenceEqual(new[] { "Source metadata title missing" }),
+    "citation association analysis separates missing citation, draft review, incomplete metadata and unlinked passages");
+var missingExcerptLink = CitationPassages.Create(Guid.NewGuid(), "SOURCE-KEY", "use", researchPageOne.Id,
+    "Results", "not present", out _) ?? throw new InvalidOperationException();
+var brokenAnchorLink = CitationPassages.Create(Guid.NewGuid(), "SOURCE-KEY", "use", researchPageOne.Id,
+    "missing", "Alpha beta gamma.", out _) ?? throw new InvalidOperationException();
+var missingPageCitationLink = CitationPassages.Create(Guid.NewGuid(), "SOURCE-KEY", "use", Guid.NewGuid(),
+    "", "Alpha beta gamma.", out _) ?? throw new InvalidOperationException();
+var brokenCitationStatuses = CitationPassages.Evaluate("SOURCE-KEY", "Article page", citationNote,
+    new[] { missingExcerptLink, brokenAnchorLink, missingPageCitationLink }, researchPages);
+Check(brokenCitationStatuses.Length == 3 &&
+    brokenCitationStatuses[0].Issues.Contains("Excerpt not found or changed") &&
+    !brokenCitationStatuses[0].Issues.Contains("Heading anchor missing") &&
+    brokenCitationStatuses[1].Issues.Contains("Heading anchor missing") &&
+    brokenCitationStatuses[2].Issues.Contains("Linked notebook page missing") &&
+    CitationPassages.Summary(brokenCitationStatuses) == "3 citation row(s) · 3 linked passage(s) · 3 with missing associations or review notices",
+    "citation analysis reports missing pages, headings and changed excerpts without opening resources");
+var metadataText = CitationPassages.MetadataText("Article page", "https://example.org/a", citationNote, citationStatus,
+    ResearchPassages.Locate(citationLink, researchPages));
+Check(metadataText.Contains("Citation state · Reviewed", StringComparison.Ordinal) &&
+    metadataText.Contains("Exact notebook excerpt · Alpha beta gamma.", StringComparison.Ordinal) &&
+    metadataText.Contains("Missing associations · None", StringComparison.Ordinal) &&
+    metadataText.Contains("https://example.org/a", StringComparison.Ordinal) &&
+    CitationPassages.SameLink(citationLink, citationLink) && !CitationPassages.SameLink(citationLink, missingExcerptLink) &&
+    CitationPassages.ValidDeck(new[] { citationLink, missingExcerptLink }) &&
+    !CitationPassages.ValidDeck(new[] { citationLink, citationLink }) &&
+    !CitationPassages.SameDeck(new[] { citationLink, missingExcerptLink }, new[] { missingExcerptLink, citationLink }),
+    "citation metadata text and snapshots stay explicit and read-only");
+var citationRoundTrip = System.Text.Json.JsonSerializer.Deserialize<CitationPassageLink[]>(
+    System.Text.Json.JsonSerializer.Serialize(new[] { citationLink, missingExcerptLink })) ?? Array.Empty<CitationPassageLink>();
+Check(CitationPassages.ValidDeck(citationRoundTrip) &&
+    CitationPassages.SameDeck(citationRoundTrip, new[] { citationLink, missingExcerptLink }),
+    "citation passages round trip through local JSON shape");
+
+string researchSynthesisDir = Path.Combine(Path.GetTempPath(), "laf-research-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var synthesisStore = new FocusLocalStore(researchSynthesisDir);
+    Check(synthesisStore.LoadEvidenceCards("Research").Length == 0 && !Directory.Exists(researchSynthesisDir),
+        "research synthesis store reads without creating files");
+    synthesisStore.SaveEvidenceCards("Research", Array.Empty<EvidenceCard>(), new[] { card, unlinkedCard });
+    Check(EvidenceCards.SameDeck(new FocusLocalStore(researchSynthesisDir).LoadEvidenceCards("research"), new[] { card, unlinkedCard }) &&
+        synthesisStore.LoadEvidenceCards("Other").Length == 0, "evidence card persistence, restart round trip and task isolation");
+    bool staleCards = false;
+    try { synthesisStore.SaveEvidenceCards("Research", Array.Empty<EvidenceCard>(), new[] { card }); }
+    catch (IOException) { staleCards = true; }
+    Check(staleCards, "evidence cards reject stale snapshots");
+    synthesisStore.SaveEvidenceCards("Research", new[] { card, unlinkedCard }, new[] { editedCard });
+    Check(EvidenceCards.SameDeck(synthesisStore.LoadEvidenceCards("Research"), new[] { editedCard }) &&
+        Directory.GetFiles(researchSynthesisDir, "*.bak").Length >= 1, "evidence card save keeps a backup");
+    bool invalidCards = false;
+    try { synthesisStore.SaveEvidenceCards("Research", new[] { editedCard }, new[] { card, card }); }
+    catch (ArgumentException) { invalidCards = true; }
+    Check(invalidCards, "evidence card store rejects duplicate identities");
+    synthesisStore.SaveResearchQuestions("Research", Array.Empty<ResearchQuestion>(), new[] { questionA });
+    Check(ResearchQuestions.SameDeck(synthesisStore.LoadResearchQuestions("Research"), new[] { questionA }) &&
+        synthesisStore.LoadResearchQuestions("Other").Length == 0, "research question persistence, restart round trip and task isolation");
+    bool staleQuestions = false;
+    try { synthesisStore.SaveResearchQuestions("Research", Array.Empty<ResearchQuestion>(), new[] { partialQuestion }); }
+    catch (IOException) { staleQuestions = true; }
+    Check(staleQuestions, "research questions reject stale snapshots");
+    synthesisStore.SaveCitationPassages("Research", Array.Empty<CitationPassageLink>(), new[] { citationLink });
+    Check(CitationPassages.SameDeck(synthesisStore.LoadCitationPassages("Research"), new[] { citationLink }) &&
+        synthesisStore.LoadCitationPassages("Other").Length == 0, "citation passage persistence, restart round trip and task isolation");
+    bool staleCitations = false;
+    try { synthesisStore.SaveCitationPassages("Research", Array.Empty<CitationPassageLink>(), new[] { missingExcerptLink }); }
+    catch (IOException) { staleCitations = true; }
+    Check(staleCitations && synthesisStore.LoadCitationPassages("Research").Length == 1,
+        "citation passages reject stale snapshots without overwriting");
+}
+finally
+{
+    try { Directory.Delete(researchSynthesisDir, true); }
+    catch (IOException) { }
+}
