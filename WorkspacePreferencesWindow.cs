@@ -437,6 +437,19 @@ internal sealed class WorkspacePreferencesWindow : Window
         var spokenDefault = new CheckBox { Content = "Speak timed reminders by default in new sessions", IsChecked = current.SpokenRemindersByDefault, Margin = new Thickness(0, 12, 0, 4) };
         behavior.Children.Add(spokenDefault);
         behavior.Children.Add(new TextBlock { Text = "Uses an installed Windows voice. You can turn speech off for an individual session in Spoken reminders.", TextWrapping = TextWrapping.Wrap });
+        var announcementLevel = new ComboBox
+        {
+            ItemsSource = WorkspacePreferences.StatusAnnouncementOptions,
+            SelectedItem = current.StatusAnnouncementLevel,
+            Margin = new Thickness(0, 12, 0, 4),
+            MinWidth = 220,
+            ToolTip = "Controls concise UI Automation status announcements for saves, errors, reminders, puzzle feedback, undo and focus navigation."
+        };
+        System.Windows.Automation.AutomationProperties.SetName(announcementLevel, "Accessible status announcement verbosity");
+        System.Windows.Automation.AutomationProperties.SetHelpText(announcementLevel, "Off disables announcements; Important limits to errors and reminders; Standard adds saves, puzzle feedback and undo; All adds focus navigation feedback.");
+        behavior.Children.Add(new Label { Content = "Accessible status announcements", Target = announcementLevel });
+        behavior.Children.Add(announcementLevel);
+        behavior.Children.Add(new TextBlock { Text = "Concise live-region announcements cover saved state, errors, reminders, puzzle feedback, undo and optional focus navigation. They never read notebook or task text and never steal keyboard focus. Standard is the default.", TextWrapping = TextWrapping.Wrap });
         var intentionInterval = new Slider { Minimum = 0, Maximum = 120, TickFrequency = 5, SmallChange = 5, LargeChange = 15, Value = current.IntentionReminderMinutes };
         var intentionIntervalLabel = new TextBlock { Margin = new Thickness(0, 12, 0, 4), TextWrapping = TextWrapping.Wrap };
         void UpdateIntentionIntervalLabel() => intentionIntervalLabel.Text = intentionInterval.Value < 1 ? "Intention reminders: Off" : $"Intention reminders: every {(int)intentionInterval.Value} working minutes";
@@ -454,6 +467,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             legacyLocal.IsChecked = current.LegacyLocalKeys;
             historyDefault.IsChecked = current.RecordHistoryByDefault;
             spokenDefault.IsChecked = current.SpokenRemindersByDefault;
+            announcementLevel.SelectedItem = current.StatusAnnouncementLevel;
             intentionInterval.Value = current.IntentionReminderMinutes;
             UpdatePreview();
         });
@@ -476,6 +490,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             FollowWindowsClock = followWindowsClock.IsChecked == true, ShowLocalDate = localDate.IsChecked == true, ShowSystemStatus = systemStatus.IsChecked == true, ShowEmojiPicker = emojiPicker.IsChecked == true, CompactSystemStatus = compactStatus.IsChecked == true,
             ShowProgressStrip = strip.IsChecked == true, StartCompact = compact.IsChecked == true, ExtendedShortcuts = shortcuts.IsChecked == true, MaskWindowsKey = windowsKey.IsChecked == true, LegacyLocalKeys = legacyLocal.IsChecked == true, RecordHistoryByDefault = historyDefault.IsChecked == true,
             SpokenRemindersByDefault = spokenDefault.IsChecked == true, IntentionReminderMinutes = (int)intentionInterval.Value,
+            StatusAnnouncementLevel = announcementLevel.SelectedItem as string ?? "Standard",
             Background = background.Text, Toolbar = toolbar.Text, Selection = selection.Text, TextColor = textColor.Text, Accent = accent.Text, Separator = separator.Text,
             Typography = themeTypography, UseThemeTypography = useThemeFonts.IsChecked == true, FontOverrides = ReadOverrides(),
             ComfortMode = comfortMode.SelectedItem as string ?? "Off", ComfortStrength = (int)comfortStrength.Value, ComfortTint = tint.Text
@@ -729,6 +744,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             check.Checked += (_, _) => QueuePreview();
             check.Unchecked += (_, _) => QueuePreview();
         }
+        announcementLevel.SelectionChanged += (_, _) => QueuePreview();
         var sizingActions = new WrapPanel();
         WorkspacePicker.Action(sizingActions, "Restore saved sizing", "Undo", () =>
         {
@@ -781,6 +797,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             icons.IsChecked = value.ShowIcons; capture.IsChecked = value.ShowQuickCapture;
             strip.IsChecked = value.ShowProgressStrip; compactNow.IsChecked = value.StartCompact; compact.IsChecked = value.StartCompact; shortcuts.IsChecked = value.ExtendedShortcuts; windowsKey.IsChecked = value.MaskWindowsKey; legacyLocal.IsChecked = value.LegacyLocalKeys; historyDefault.IsChecked = value.RecordHistoryByDefault;
             spokenDefault.IsChecked = value.SpokenRemindersByDefault;
+            announcementLevel.SelectedItem = value.StatusAnnouncementLevel;
             intentionInterval.Value = value.IntentionReminderMinutes;
             UpdatePreview();
         };
@@ -852,7 +869,8 @@ internal sealed class WorkspacePreferencesWindow : Window
             changed.Add("Visibility");
         if (draft.ExtendedShortcuts != accepted.ExtendedShortcuts || draft.MaskWindowsKey != accepted.MaskWindowsKey ||
             draft.LegacyLocalKeys != accepted.LegacyLocalKeys || draft.RecordHistoryByDefault != accepted.RecordHistoryByDefault ||
-            draft.SpokenRemindersByDefault != accepted.SpokenRemindersByDefault || draft.IntentionReminderMinutes != accepted.IntentionReminderMinutes)
+            draft.SpokenRemindersByDefault != accepted.SpokenRemindersByDefault || draft.IntentionReminderMinutes != accepted.IntentionReminderMinutes ||
+            draft.StatusAnnouncementLevel != accepted.StatusAnnouncementLevel)
             changed.Add("Session behavior");
         if (draft.ComfortMode != accepted.ComfortMode || draft.ComfortStrength != accepted.ComfortStrength || draft.ComfortTint != accepted.ComfortTint)
             changed.Add("Visual comfort");

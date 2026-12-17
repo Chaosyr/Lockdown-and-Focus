@@ -1,6 +1,4 @@
 using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Automation.Peers;
 
 namespace Lockdown_and_Focus;
 
@@ -83,8 +81,19 @@ public partial class MainWindow
             announcedIntentionReminder = true;
         RecordReminderNotifications(newlyDue);
         SpeakFocusReminders(newlyDue);
-        if (newlyDue != FocusReminderKind.None && UIElementAutomationPeer.CreatePeerForElement(FocusReminderStrip) is { } peer)
-            peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        if (newlyDue != FocusReminderKind.None)
+        {
+            bool intention = newlyDue.HasFlag(FocusReminderKind.Intention);
+            bool breakCue = newlyDue.HasFlag(FocusReminderKind.BreakSuggested) || newlyDue.HasFlag(FocusReminderKind.BreakElapsed);
+            bool checkInCue = newlyDue.HasFlag(FocusReminderKind.CheckIn);
+            bool sprintCue = newlyDue.HasFlag(FocusReminderKind.SprintElapsed);
+            string announcement = intention && breakCue ? "Intention and break reminders are ready." :
+                intention ? "Intention reminder is ready." :
+                breakCue ? (newlyDue.HasFlag(FocusReminderKind.BreakElapsed) ? "Suggested break has elapsed. Resume when ready." : "Optional break reminder is ready.") :
+                sprintCue ? "Optional sprint has ended." :
+                checkInCue ? "Check-in reminder is ready." : "Focus reminder is ready.";
+            AnnounceStatus(StatusAnnouncementKind.Reminder, announcement);
+        }
     }
 
     /// <summary>Acknowledges a voluntary cue and schedules the next working-time interval.</summary>

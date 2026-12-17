@@ -41,6 +41,11 @@ public partial class MainWindow
         Add("Resume last tool", "Navigate", "Return to last resource", ResumeDashboardTool, () => DashboardResumeTarget() is not null);
         Add("Previous tool", "Navigate", "Previously viewed alternative", () => PreviousTool_Click(this, new RoutedEventArgs()), () => PreviousTool() is not null);
         Add("Manage tabs", "Navigate", "Search, hide, pin and reorder", () => ShowTabManager(), aliases: "organize toolbar windows");
+        Add("Keyboard navigation map", "Navigate", "Show focus regions, saved shortcuts and direct focus moves", ShowKeyboardNavigationMap, aliases: "keyboard focus regions map path shortcuts");
+        Add("Focus task toolbar", "Navigate", "Move focus to the task toolbar and tabs", () => FocusNavigationRegion("toolbar"), aliases: "toolbar region focus");
+        Add("Focus resource content", "Navigate", "Move focus to the active resource content area", () => FocusNavigationRegion("resource"), aliases: "resource content region focus");
+        Add("Focus notebook editor", "Navigate", "Move focus to the visible notebook editor", () => FocusNavigationRegion("notebook"), NotebookPanel.Visibility == Visibility.Visible && NotebookAvailable(MainContentFrame.Content), aliases: "notebook region focus");
+        Add("Focus footer actions", "Navigate", "Move focus to the footer actions", () => FocusNavigationRegion("footer"), aliases: "footer region focus exit");
         Add("Open URL", "Navigate", "Enter a website address", () => PromptWorkspaceUrl(), aliases: "browser web link navigate address");
         Add("Resource groups", "Navigate", "Browse grouped tools", ShowResourceGroups);
         Add("Reopen closed page", "Navigate", "Restore most recent temporary website", ReopenClosedWebsite, () => closedWebsites.Count > 0);

@@ -238,7 +238,20 @@
         <DockPanel x:Name="WorkspaceFooter" DockPanel.Dock="Bottom" Margin="16,10,16,16" TextElement.Foreground="{DynamicResource WorkspaceTextBrush}">
             <Button local:WorkspaceIcons.Glyph="Exit" x:Name="FooterEmergency" DockPanel.Dock="Right" VerticalAlignment="Top" Content="Emergency exit…" Click="EmergencyExit_Click" Margin="8,0,0,0"
                     Padding="12,6" ToolTip="Open a task-independent typed emergency exit prompt. Windows recovery remains available."/>
-            <StackPanel>
+            <StackPanel x:Name="WorkspaceFooterStack">
+                <TextBlock x:Name="StatusAnnouncer" Opacity="0" Height="1" Width="1" IsHitTestVisible="False" Focusable="False"
+                           AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Status announcements" TextWrapping="NoWrap" HorizontalAlignment="Left"/>
+                <Border x:Name="UndoNoticeBar" Visibility="Collapsed" BorderThickness="4,1,1,1" CornerRadius="5"
+                        BorderBrush="{DynamicResource WorkspaceConfigurationBrush}" Background="{DynamicResource WorkspaceSelectionBrush}"
+                        AutomationProperties.Name="Undo notification" Padding="10,6" Margin="0,0,0,6">
+                    <DockPanel LastChildFill="True">
+                        <Button x:Name="UndoNoticeDismiss" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Close" Content="Dismiss" Click="UndoNoticeDismiss_Click" Margin="6,0,0,0" Padding="8,4"
+                                ToolTip="Hide this undo offer without changing your work." AutomationProperties.Name="Dismiss undo offer"/>
+                        <Button x:Name="UndoNoticeAction" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Undo" Content="Undo" Click="UndoNotice_Click" Margin="6,0,0,0" Padding="8,4"
+                                ToolTip="Reverse the last exact reversible action without moving focus."/>
+                        <TextBlock x:Name="UndoNoticeText" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    </DockPanel>
+                </Border>
                 <StackPanel x:Name="BreakReturnCard" Visibility="Collapsed" Margin="0,0,0,4">
                     <TextBlock x:Name="ReturnAction" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
                     <WrapPanel>

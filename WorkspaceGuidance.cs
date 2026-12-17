@@ -156,7 +156,8 @@ internal static class WorkspaceAccessibility
             custom.ToString(CultureInfo.InvariantCulture) + " custom · " +
             conflicts.ToString(CultureInfo.InvariantCulture) + " conflict(s) · " +
             (savedKeybindingIssue ?? "saved bindings are valid") + ". " + WorkspaceShortcutReference.ReservedNote;
-        const string assistive = "Use native focus, keyboard navigation and Windows high contrast as baseline support. " +
+        string assistive = "Use native focus, keyboard navigation and Windows high contrast as baseline support. " +
+            "Status announcements: " + preferences.StatusAnnouncementLevel + ". " +
             "This overview describes source behavior; it is not an accessibility certification or a screen-reader test result.";
         var sections = new[]
         {
@@ -209,7 +210,7 @@ internal static class WorkspaceSettingsGuidance
         result.Add(new SettingsDependency("Compact presentation",
             "Start compact applies to new sessions; the current compact toggle stays session-local and this draft does not switch it."));
         result.Add(new SettingsDependency("Session behavior",
-            "History default and spoken reminders default apply to future sessions; the current session keeps its explicit choices."));
+            "History default and spoken reminders default apply to future sessions; announcement verbosity applies after Save. The current session keeps its explicit choices. Status announcements: " + value.StatusAnnouncementLevel + "."));
         result.Add(new SettingsDependency("Shortcuts",
             (value.ExtendedShortcuts ? "extended workspace shortcut profile is on" : "extended workspace shortcut profile is off") +
             "; Windows-key masking is " + (value.MaskWindowsKey ? "on" : "off") +

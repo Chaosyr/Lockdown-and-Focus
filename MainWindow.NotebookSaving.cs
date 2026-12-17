@@ -95,6 +95,7 @@ public partial class MainWindow
             taskCheckpointPending = true;
             taskCheckpointError = result.Error;
             Status.Text = result.Error;
+            AnnounceStatus(StatusAnnouncementKind.Error, "Local save failed. See notebook status for details.");
         }
         else
         {
@@ -110,6 +111,10 @@ public partial class MainWindow
             taskCheckpointError = null;
             if (result.Warning is not null)
                 Status.Text = result.Warning;
+            if (result.Warning is not null)
+                AnnounceStatus(StatusAnnouncementKind.Error, "Saved locally with a warning. See notebook status.");
+            else if (!taskCheckpointPending)
+                AnnounceStatus(StatusAnnouncementKind.SavedState, "Saved locally.");
             Debug.WriteLine($"Notebook checkpoint disk write: {result.Duration.TotalMilliseconds:N0} ms");
         }
         UpdateNotebookStatus();

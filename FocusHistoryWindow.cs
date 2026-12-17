@@ -69,6 +69,8 @@ internal sealed class FocusHistoryWindow : Window
         filters.Children.Add(sortPanel);
         header.Children.Add(filters);
         var advanced = new Expander { Header = "Dates, duration, progress and page options", Margin = new Thickness(0, 6, 0, 4) };
+        advanced.ToolTip = "Optional date, duration, progress, search-scope and page-size filters. Press Alt+A to expand or collapse.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(advanced, "Holds optional history filters that apply only to this view. Press Alt+A from outside a text box or combo box to expand or collapse.");
         var advancedBody = new WrapPanel();
 
         header.Children.Add(advanced);
@@ -80,6 +82,9 @@ internal sealed class FocusHistoryWindow : Window
             ToolTip = "Exclude the current live recording or last checkpoint from results while keeping it saved." };
         System.Windows.Automation.AutomationProperties.SetHelpText(excludeLive, "Shows only records other than the current live session or last checkpoint.");
         var pageSizeChoice = new ComboBox { ItemsSource = new[] { "25", "50", "100", "200" }, SelectedIndex = 1 };
+        System.Windows.Automation.AutomationProperties.SetName(pageSizeChoice, "Records per page");
+        pageSizeChoice.ToolTip = "Choose how many matching history records to show on each page.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(pageSizeChoice, "Changes only this history window page size; saved records are unchanged.");
         void AddFilter(string label, Control control)
         {
             var panel = new StackPanel { Margin = new Thickness(0, 0, 8, 4), MinWidth = 125 };
@@ -427,12 +432,23 @@ internal sealed class FocusHistoryWindow : Window
         {
             var range = FocusDashboardTools.QuickRange(name, DateTime.Today);
             Range(range.From, range.To);
+            if (range.From is DateTime first && range.To is DateTime last)
+                feedback.Text = $"Date range applied: {first:d} through {last:d}.";
         }
-        WorkspacePicker.Action(advancedBody, "Today", "Calendar", () => ApplyQuickRange("Today"));
-        WorkspacePicker.Action(advancedBody, "Yesterday", "Calendar", () => ApplyQuickRange("Yesterday"));
-        WorkspacePicker.Action(advancedBody, "Last 7 days", "Calendar", () => ApplyQuickRange("Last 7 days"));
-        WorkspacePicker.Action(advancedBody, "This month", "Calendar", () => ApplyQuickRange("This month"));
-        WorkspacePicker.Action(advancedBody, "Clear dates", "Close", () => Range(null, null));
+        Button AddRangeButton(string label, string description)
+        {
+            var button = WorkspacePicker.Action(advancedBody, label, "Calendar", () => ApplyQuickRange(label));
+            button.ToolTip = description;
+            System.Windows.Automation.AutomationProperties.SetHelpText(button, description);
+            return button;
+        }
+        AddRangeButton("Today", "Set inclusive start and through dates to today.");
+        AddRangeButton("Yesterday", "Set inclusive start and through dates to yesterday.");
+        AddRangeButton("Last 7 days", "Set an inclusive range from six days ago through today.");
+        AddRangeButton("This month", "Set an inclusive range from the first of this month through today.");
+        var clearDates = WorkspacePicker.Action(advancedBody, "Clear dates", "Close", () => Range(null, null));
+        clearDates.ToolTip = "Clear both start and through dates without changing other filters.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(clearDates, clearDates.ToolTip.ToString());
         var resetAdvanced = WorkspacePicker.Action(advancedBody, "Reset advanced filters", "Refresh", () => { });
         resetAdvanced.ToolTip = "Reset only the advanced filters.";
         System.Windows.Automation.AutomationProperties.SetHelpText(resetAdvanced, "Resets only the expanded advanced filters while keeping basic search, state and sorting.");
@@ -562,12 +578,21 @@ internal sealed class FocusHistoryWindow : Window
                 pageJump.IsEnabled = pageCount > 1;
             }
             finally { updatingPageJump = false; }
+            int activeViewCount = AdvancedFilterCount() + (string.IsNullOrWhiteSpace(search.Text) ? 0 : 1) +
+                (state.SelectedIndex > 0 ? 1 : 0) + (sort.SelectedIndex > 0 ? 1 : 0) + (reverseOrder.IsChecked == true ? 1 : 0);
             emptyPanel.Visibility = filtered.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             emptyReset.Visibility = merged.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             emptyReset.IsEnabled = reset.IsEnabled;
+            emptyReset.Content = activeViewCount > 0 ? "Show all sessions (Alt+R)" : "Show all sessions";
+            System.Windows.Automation.AutomationProperties.SetName(emptyReset, emptyReset.Content?.ToString() ?? "Show all sessions");
+            WorkspacePicker.SetActionState(emptyReset, reset.IsEnabled,
+                activeViewCount > 0 ? $"Clear {activeViewCount} active view option(s) and show every saved session." : "Show every saved session; no view filters are active.",
+                "No saved sessions are available to reset.");
             emptyState.Text = merged.Length == 0
                 ? "No recorded sessions yet. Enable recording in Focus tools."
-                : "No matching sessions. Adjust the filters or choose Show all sessions to see every saved session.";
+                : activeViewCount == 0
+                    ? "No sessions are visible in this view. Refresh history to try again."
+                    : $"No matching sessions across {activeViewCount} active view option(s). Adjust the filters or choose Show all sessions (Alt+R).";
             int first = filtered.Length == 0 ? 0 : page * pageSize + 1;
             var activeParts = new List<string>();
             if (!string.IsNullOrWhiteSpace(search.Text)) activeParts.Add($"search \"{search.Text}\"");
@@ -761,6 +786,7 @@ internal sealed class FocusHistoryWindow : Window
             pageSize = sizes[Math.Clamp(pageSizeChoice.SelectedIndex, 0, sizes.Length - 1)];
             page = firstVisibleIndex / pageSize;
             Render();
+            feedback.Text = $"Showing up to {pageSize} history record(s) per page.";
         };
         searchScope.SelectionChanged += (_, _) => FilterChanged();
         reverseOrder.Checked += (_, _) => FilterChanged();
@@ -801,7 +827,16 @@ internal sealed class FocusHistoryWindow : Window
             () => feedback.Text = "No visible session rows to act on.");
         PreviewKeyDown += (_, args) =>
         {
-            if (args.Key == System.Windows.Input.Key.F5 && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None)
+            if (args.Key == System.Windows.Input.Key.Escape && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None &&
+                search.Text.Length > 0 && System.Windows.Input.Keyboard.FocusedElement is not System.Windows.Controls.Primitives.TextBoxBase &&
+                System.Windows.Input.Keyboard.FocusedElement is not ComboBox)
+            {
+                search.Clear();
+                search.Focus();
+                feedback.Text = "Search cleared; other history filters remain.";
+                args.Handled = true;
+            }
+            else if (args.Key == System.Windows.Input.Key.F5 && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None)
             {
                 RefreshFromUser();
                 args.Handled = true;
@@ -822,6 +857,7 @@ internal sealed class FocusHistoryWindow : Window
                 System.Windows.Input.Keyboard.FocusedElement is not ComboBox)
             {
                 advanced.IsExpanded = !advanced.IsExpanded;
+                feedback.Text = advanced.IsExpanded ? "Advanced history filters expanded." : "Advanced history filters collapsed.";
                 args.Handled = true;
             }
             else if (args.Key == System.Windows.Input.Key.C && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control &&

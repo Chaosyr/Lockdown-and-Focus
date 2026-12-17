@@ -135,9 +135,12 @@ internal sealed class WorkspacePalettePicker : StackPanel
         designDebtOnly.Unchecked += (_, _) => Filter();
         var clearSearch = new Button { Content = "Clear search only", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         WorkspaceIcons.SetGlyph(clearSearch, "Close");
-        clearSearch.Click += (_, _) => { search.Clear(); Filter(); search.Focus(); };
-        search.TextChanged += (_, _) => clearSearch.IsEnabled = search.Text.Length > 0;
-        clearSearch.IsEnabled = false;
+        System.Windows.Automation.AutomationProperties.SetName(clearSearch, "Clear search only");
+        void UpdateClearSearchState() => WorkspacePicker.SetActionState(clearSearch, search.Text.Length > 0,
+            "Clear the search text only (Escape).", "Search text is empty.");
+        clearSearch.Click += (_, _) => { search.Clear(); UpdateClearSearchState(); Filter(); search.Focus(); };
+        search.TextChanged += (_, _) => UpdateClearSearchState();
+        UpdateClearSearchState();
         var clear = new Button { Content = "Clear filters", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8) };
         WorkspaceIcons.SetGlyph(clear, "Refresh");
         clearAllFilters = clear;
@@ -160,7 +163,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
         clearFamily.Click += (_, _) => { familyFilter = null; Filter(); };
         filterActions.Children.Add(clearFamily);
         WorkspaceIcons.SetGlyph(surprise, "Appearance");
-        surprise.ToolTip = "Preview another matching theme; Save is still required to apply it.";
+        System.Windows.Automation.AutomationProperties.SetName(surprise, "Preview random matching theme");
         surprise.Click += (_, _) => PreviewRandomMatch();
         filterActions.Children.Add(surprise);
         WorkspaceIcons.SetGlyph(favorite, "Pin");
@@ -169,8 +172,6 @@ internal sealed class WorkspacePalettePicker : StackPanel
         favoritesOnly.Checked += (_, _) => Filter();
         favoritesOnly.Unchecked += (_, _) => Filter();
         filterActions.Children.Add(favoritesOnly);
-        clearSearch.ToolTip = "Clear the search text only (Escape).";
-        System.Windows.Automation.AutomationProperties.SetHelpText(clearSearch, "Clears only the search text and returns focus to the search box.");
         Children.Add(filterActions);
         Children.Add(familySummary);
         detailedCards.ToolTip = "Show extra workspace tabs, progress, checklist and Markdown samples on each card (Alt+D).";
@@ -217,6 +218,8 @@ internal sealed class WorkspacePalettePicker : StackPanel
         previousPage.Click += (_, _) => { page--; RenderPage(); };
         nextPage.Click += (_, _) => { page++; RenderPage(); };
         Children.Add(paging);
+        System.Windows.Automation.AutomationProperties.SetName(gallery, "Theme gallery");
+        System.Windows.Automation.AutomationProperties.SetHelpText(gallery, "Use arrow keys to move between theme cards. Home or End moves to the first or last card on this page. Ctrl+PageUp or Ctrl+PageDown changes pages.");
         Children.Add(gallery);
         var bottomPaging = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
         WorkspaceIcons.SetGlyph(bottomPrevious, "Back");
@@ -229,6 +232,14 @@ internal sealed class WorkspacePalettePicker : StackPanel
         Children.Add(bottomPaging);
         gallery.PreviewKeyDown += (_, args) =>
         {
+            if (Keyboard.Modifiers == ModifierKeys.None && (args.Key is Key.Home or Key.End) && cards.Count > 0)
+            {
+                var edge = args.Key == Key.Home ? cards[0].Button : cards[^1].Button;
+                edge.BringIntoView();
+                edge.Focus();
+                args.Handled = true;
+                return;
+            }
             if (Keyboard.Modifiers == ModifierKeys.None && (args.Key is Key.Left or Key.Right or Key.Up or Key.Down))
             {
                 args.Handled = MoveCardFocus(args.Key);
@@ -340,8 +351,16 @@ internal sealed class WorkspacePalettePicker : StackPanel
         UpdatePreviewBackState();
         locate.IsEnabled = name is not null;
         showFamily.IsEnabled = name is not null;
+        WorkspacePicker.SetActionState(showFamily, name is not null,
+            name is null ? "Show all eight appearances of the current theme family." : $"Show all eight appearances of {FamilyByName[name]} without changing the current draft.",
+            "Custom colors do not match a named theme.");
         favorite.IsEnabled = name is not null;
         favorite.Content = name is not null && favorites.Contains(name) ? "Unfavorite current theme" : "Favorite current theme";
+        bool isFavorite = name is not null && favorites.Contains(name);
+        WorkspacePicker.SetActionState(favorite, name is not null,
+            isFavorite ? $"Remove {name} from local favorites." : $"Add {name} to local favorites.",
+            "Custom colors cannot be favorited until they match a named theme.");
+        System.Windows.Automation.AutomationProperties.SetName(favorite, favorite.Content?.ToString() ?? "Favorite current theme");
         locate.ToolTip = name is null ? "Custom colors do not match a named theme." : "Locate the current draft in the gallery without changing its colors.";
         bool customFonts = value.FontOverrides != WorkspaceFontOverrides.Empty || (name is not null &&
             value.Typography != WorkspacePreferences.Palettes.Single(palette => palette.Name == name).Colors.Typography);
@@ -350,7 +369,16 @@ internal sealed class WorkspacePalettePicker : StackPanel
             $" · {value.MinimumTextContrast:0.00}:1 min contrast" +
             (!value.UseThemeTypography ? " · Theme fonts off" : customFonts ? " · Custom typography" : "");
         UpdateMarkers();
-        surprise.IsEnabled = filtered.Any(item => item.Name != currentName);
+        UpdateSurpriseState();
+    }
+
+    /// <summary>Updates the random-preview button with enabled and disabled explanations from the current filtered set.</summary>
+    private void UpdateSurpriseState()
+    {
+        bool hasAlternate = filtered.Any(item => item.Name != currentName);
+        WorkspacePicker.SetActionState(surprise, hasAlternate,
+            "Preview another matching theme; Save is still required to apply it.",
+            filtered.Length == 0 ? "No matching themes are available to preview." : "No other matching theme differs from the current draft.");
     }
 
     /// <summary>Updates the previous-preview control from this picker's session-only preview history.</summary>
@@ -457,6 +485,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
             draft.Remove(name);
         try
         {
+            bool added = draft.Contains(name);
             favoritesStore.SaveThemeFavorites(draft);
             favorites.Clear();
             favorites.UnionWith(draft);
@@ -465,6 +494,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
                 Synchronize(value);
             if (favoritesOnly.IsChecked == true || order.SelectedIndex == 6) Filter(preservePage: true);
             else UpdateMarkers();
+            feedback.Text = (added ? "Added to favorites: " : "Removed from favorites: ") + name + " · " + draft.Count + " favorite(s).";
         }
         catch (Exception exception) { feedback.Text = "Could not save favorites: " + exception.Message; }
     }
@@ -537,6 +567,9 @@ internal sealed class WorkspacePalettePicker : StackPanel
         double minimum = contrastFilter.SelectedIndex switch { 1 => 5, 2 => 7, 3 => 10, _ => 4.5 };
         string query = search.Text;
         clearFamily.IsEnabled = familyFilter is not null;
+        WorkspacePicker.SetActionState(clearFamily, familyFilter is not null,
+            familyFilter is null ? "Clear the theme family filter and return to the full catalogue." : $"Clear the {familyFilter} family filter and return to the full catalogue.",
+            "No theme family filter is active.");
         familySummary.Text = familyFilter is null ? $"{NamedFamilyCount} named families · eight appearances each · {WorkspacePreferences.LegacyThemeCompanionCount} historical companions awaiting individual design" : "Theme family: " + familyFilter + " · all eight appearances available";
         var matches = WorkspacePreferences.Palettes.Where(palette =>
             (familyFilter is null || FamilyByName[palette.Name] == familyFilter) &&
@@ -775,7 +808,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
             $"{filtered.Length} of {WorkspacePreferences.Palettes.Count} presets · Showing {page * WorkspacePreferences.ThemePageSize + 1}–{Math.Min(filtered.Length, (page + 1) * WorkspacePreferences.ThemePageSize)}";
         results.Text = emptyMessage;
         UpdateMarkers();
-        surprise.IsEnabled = filtered.Any(item => item.Name != currentName);
+        UpdateSurpriseState();
     }
 
     /// <summary>Creates a native keyboard-operable button with six literal color swatches and a sample toolbar.</summary>

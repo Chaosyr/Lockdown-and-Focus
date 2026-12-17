@@ -145,8 +145,13 @@ public partial class MainWindow
             focusStore.SaveWorkspacePreferences(updated);
             workspacePreferences = updated;
             Status.Text = "Keybindings saved.";
+            AnnounceStatus(StatusAnnouncementKind.SavedState, "Keybindings saved.");
         }
-        catch (Exception exception) { Status.Text = "Could not save keybindings: " + exception.Message; }
+        catch (Exception exception)
+        {
+            Status.Text = "Could not save keybindings: " + exception.Message;
+            AnnounceStatus(StatusAnnouncementKind.Error, "Keybindings could not be saved.");
+        }
     }
 
     /// <summary>Dispatches only local workspace actions; no hooks or synthetic input are involved.</summary>
@@ -166,6 +171,11 @@ public partial class MainWindow
             case "parking": OpenFocusTools(FocusToolsPage.ParkingLot); break;
             case "scratch": ShowScratchpad(); break;
             case "notes": ParkThought_Click(this, new RoutedEventArgs()); break;
+            case "focus-toolbar": FocusNavigationRegion("toolbar"); break;
+            case "focus-resource": FocusNavigationRegion("resource"); break;
+            case "focus-notebook": FocusNavigationRegion("notebook"); break;
+            case "focus-footer": FocusNavigationRegion("footer"); break;
+            case "navigation-map": ShowKeyboardNavigationMap(); break;
         }
     }
 }

@@ -25,6 +25,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | InscryptionSliderView.cs | – | 145 | – | – | 247, 275, 404, 445 | – |
 | InteractiveTaskWindow.cs | 9, 308 | 348 | 296, 302, 350, 504, 547 | – | 112, 230, 356 | – |
 | MainWindow.CommandCenter.cs | 126 | – | 254 | – | – | – |
+| MainWindow.Communication.cs | – | 239 | 293 | – | – | – |
 | MainWindow.DateRange.cs | – | 14 | 197 | – | – | – |
 | MainWindow.FocusPlanning.cs | – | 29, 218, 248 | 192, 239, 257 | – | – | – |
 | MainWindow.Guidance.cs | – | 26, 105 | 93, 154 | – | – | – |

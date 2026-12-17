@@ -73,6 +73,8 @@ internal sealed class WorkspaceTabManager : Window
         var list = new ListBox { SelectionMode = SelectionMode.Extended };
         System.Windows.Automation.AutomationProperties.SetName(list, "Session tool results");
         var search = WorkspacePicker.Search(header, "Search session tools", list);
+        search.ToolTip = "Filter session tools by name, kind, view state, group or exact target. Escape clears; Down moves to results; Ctrl+F returns here.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(search, search.ToolTip.ToString());
         var filter = new ComboBox
         {
             ItemsSource = new[] { "All tools", "Loaded", "Retained", "Not open", "Pinned", "Unpinned", "Current tab only" },
@@ -196,6 +198,10 @@ internal sealed class WorkspaceTabManager : Window
         Content = root;
         WorkspacePicker.EnableActionArrows(root);
 
+        int ActiveFilterCount() => new[] { search.Text.Trim().Length > 0, filter.SelectedIndex > 0, visibilityFilter.SelectedIndex > 0,
+            sort.SelectedIndex > 0, (groupFilter.SelectedItem as GroupChoice)?.Value is not null, (kindFilter.SelectedItem as GroupChoice)?.Value is not null }
+            .Count(active => active);
+
         void UpdateActions()
         {
             var selected = list.SelectedItems.Cast<Entry>().ToArray();
@@ -237,7 +243,13 @@ internal sealed class WorkspaceTabManager : Window
             group.Content = selected.Length > 1 ? $"Assign group ({selected.Length})…" : "Assign group…";
             filterGroup.IsEnabled = selected.Length > 0 && selected.Select(item => item.Group).Distinct(StringComparer.Ordinal).Count() == 1;
             filterGroup.ToolTip = filterGroup.IsEnabled ? "Filter results to the selected tab's group." : "Select one or more results that share the same group.";
-            clearFilters.IsEnabled = search.Text.Length > 0 || filter.SelectedIndex > 0 || visibilityFilter.SelectedIndex > 0 || sort.SelectedIndex > 0 || (groupFilter.SelectedItem as GroupChoice)?.Value is not null || (kindFilter.SelectedItem as GroupChoice)?.Value is not null;
+            bool hasFilters = search.Text.Length > 0 || filter.SelectedIndex > 0 || visibilityFilter.SelectedIndex > 0 || sort.SelectedIndex > 0 || (groupFilter.SelectedItem as GroupChoice)?.Value is not null || (kindFilter.SelectedItem as GroupChoice)?.Value is not null;
+            clearFilters.IsEnabled = hasFilters;
+            WorkspacePicker.SetActionState(clearFilters, hasFilters, "Clear the search, state, visibility, group, type and sort filters and return focus to the search box.", "No session tool filters are active.");
+            int activeFilterCount = ActiveFilterCount();
+            filterExpander.Header = activeFilterCount == 0 ? "State, visibility & group filters" : $"State, visibility & group filters ({activeFilterCount} active)";
+            filterExpander.ToolTip = activeFilterCount == 0 ? "Optional filters for view state, toolbar visibility, group, resource type and list order." : $"Optional filters for view state, toolbar visibility, group, resource type and list order · {activeFilterCount} active.";
+            System.Windows.Automation.AutomationProperties.SetHelpText(filterExpander, filterExpander.ToolTip.ToString());
             selectionHint.Text = selected.Length == 0 ? "Choose a result to manage. Hidden tabs can always be restored here." :
                 selected.Length == 1 ? selected[0].Name + " · " + selected[0].Summary + "\n" + selected[0].Detail :
                 $"{selected.Length} selected · {selected.Count(item => item.IsHidden)} hidden · {selected.Count(item => item.IsOpen)} open or retained · " +
@@ -375,8 +387,15 @@ internal sealed class WorkspaceTabManager : Window
         show.Click += (_, _) => ChangeVisibility(false);
         showAll.Click += (_, _) =>
         {
-            setVisibility(snapshot().Where(item => item.IsHidden).Select(item => item.Button).ToArray(), false);
+            var hidden = snapshot().Where(item => item.IsHidden).Select(item => item.Button).ToArray();
+            if (hidden.Length == 0)
+            {
+                feedback.Text = "No hidden session tools to restore.";
+                return;
+            }
+            setVisibility(hidden, false);
             Refresh();
+            feedback.Text = $"{hidden.Length} hidden tab(s) restored to the toolbar; loaded views are unchanged.";
         };
         void ChangeSelection(Action change)
         {
@@ -393,16 +412,17 @@ internal sealed class WorkspaceTabManager : Window
             list.UnselectAll();
             foreach (var item in visibleEntries.Where(item => !selected.Contains(item))) list.SelectedItems.Add(item);
         });
-        copyNames.Click += (_, _) => WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Entry>().Select(item => item.Name)), message => feedback.Text = message);
+        copyNames.Click += (_, _) => WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Entry>().Select(item => item.Name)), message => feedback.Text = message, "selected tab names");
         selectCurrent.Click += (_, _) =>
         {
             ClearFilters();
             var current = visibleEntries.FirstOrDefault(item => item.IsCurrent);
             if (current is null) return;
             list.UnselectAll(); list.SelectedItem = current; list.ScrollIntoView(current); WorkspacePicker.FocusResults(list);
+            feedback.Text = "Located current tab and cleared filters.";
         };
         copyTarget.Click += (_, _) => WorkspacePicker.CopyText(string.Join(Environment.NewLine,
-            list.SelectedItems.Cast<Entry>().Select(item => item.Detail)), message => feedback.Text = message);
+            list.SelectedItems.Cast<Entry>().Select(item => item.Detail)), message => feedback.Text = message, "selected tab targets");
         earlier.Click += (_, _) => Reorder(-1);
         later.Click += (_, _) => Reorder(1);
         void MoveToEdge(bool end)
@@ -485,6 +505,7 @@ internal sealed class WorkspaceTabManager : Window
             }
             finally { refreshing = false; }
             Refresh();
+            feedback.Text = $"Filters cleared · showing {visibleEntries.Length} of {currentEntries.Length} session tool(s).";
             search.Focus();
         }
         clearFilters.Click += (_, _) => ClearFilters();
@@ -575,10 +596,12 @@ internal sealed class WorkspaceTabManager : Window
             });
             WorkspacePicker.FocusResults(list);
         }
-        void CopyReport(IEnumerable<Entry> entries)
+        void CopyReport(IEnumerable<Entry> entries, string subject = "resource report")
         {
-            string report = string.Join(Environment.NewLine + Environment.NewLine, entries.Select(item => item.Label));
-            WorkspacePicker.CopyText(report, message => feedback.Text = message);
+            var chosen = entries.ToArray();
+            if (chosen.Length == 0) return;
+            string report = string.Join(Environment.NewLine + Environment.NewLine, chosen.Select(item => item.Label));
+            WorkspacePicker.CopyText(report, message => feedback.Text = message, subject);
         }
         void AddReviewActions(ItemsControl menu)
         {
@@ -587,8 +610,8 @@ internal sealed class WorkspaceTabManager : Window
             WorkspacePicker.MenuAction(menu, "Select shown results", () => SelectVisible(item => !item.IsHidden), visibleEntries.Any(item => !item.IsHidden), "Check");
             WorkspacePicker.MenuAction(menu, "Select hidden results", () => SelectVisible(item => item.IsHidden), visibleEntries.Any(item => item.IsHidden), "Check");
             menu.Items.Add(new Separator());
-            WorkspacePicker.MenuAction(menu, "Copy selected full details", () => CopyReport(list.SelectedItems.Cast<Entry>().ToArray()), list.SelectedItems.Count > 0, "Copy");
-            WorkspacePicker.MenuAction(menu, "Copy visible resource report", () => CopyReport(visibleEntries), visibleEntries.Length > 0, "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy selected full details", () => CopyReport(list.SelectedItems.Cast<Entry>().ToArray(), "selected full tab details"), list.SelectedItems.Count > 0, "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy visible resource report", () => CopyReport(visibleEntries, "visible resource report"), visibleEntries.Length > 0, "Copy");
         }
         review.Click += (_, _) =>
         {
@@ -619,10 +642,10 @@ internal sealed class WorkspaceTabManager : Window
             WorkspacePicker.MenuButton(organize, clearGroup);
             var copy = WorkspacePicker.MenuGroup(menu, "Copy information", "Copy");
             WorkspacePicker.MenuAction(copy, "Copy selected names", () =>
-                WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Entry>().Select(item => item.Name)), message => feedback.Text = message),
+                WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Entry>().Select(item => item.Name)), message => feedback.Text = message, "selected tab names"),
                 list.SelectedItems.Count > 0, "Copy");
             WorkspacePicker.MenuAction(copy, "Copy selected targets", () =>
-                WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Entry>().Select(item => item.Detail)), message => feedback.Text = message),
+                WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Entry>().Select(item => item.Detail)), message => feedback.Text = message, "selected tab targets"),
                 list.SelectedItems.Count > 0, "Copy");
             var selection = WorkspacePicker.MenuGroup(menu, "Selection", "Check");
             WorkspacePicker.MenuButton(selection, selectAll);
@@ -631,7 +654,7 @@ internal sealed class WorkspaceTabManager : Window
             WorkspacePicker.MenuButton(selection, selectCurrent);
             var reviewMenu = WorkspacePicker.MenuGroup(menu, "Review results", "Search");
             AddReviewActions(reviewMenu);
-        });
+        }, () => feedback.Text = "No visible session tools to manage.");
         Refresh(first: true);
         Loaded += (_, _) =>
         {

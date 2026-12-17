@@ -1601,7 +1601,7 @@
     {
       "id": "049",
       "title": "Accessible undo notifications [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Offer nonmodal Undo for reversible actions, with descriptive labels and keyboard access.",
@@ -1614,8 +1614,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "WorkspaceCommunication.cs (UndoNotice); MainWindow.Communication.cs; MainWindow.xaml; MainWindow.xaml.cs (AdjustQuickProgress, QuickStep_Click, UndoStep_Click); Tests/Program.cs",
+      "remaining": "Verify nonmodal Undo bar offers for quick checklist completion and quick progress changes, descriptive dynamic labels, keyboard access and activation, exact task/session/index/snapshot validation, replacement and stale-token rejection, focus restoration, dismissal, and unchanged destructive confirmations, checkpoints, task isolation and recovery on Windows."
     },
     {
       "id": "050",
@@ -3247,7 +3247,7 @@
     {
       "id": "091",
       "title": "Keyboard navigation map [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Discoverable focus-region shortcuts and a visible focus path through toolbar, notebook, resource and footer.",
@@ -3260,8 +3260,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "WorkspaceCommunication.cs (WorkspaceNavigationMap, KeyboardRegion); MainWindow.Communication.cs; WorkspaceKeybindings.cs; MainWindow.Keybindings.cs; MainWindow.CommandCenter.cs; MainWindow.xaml; Tests/Program.cs",
+      "remaining": "Verify the navigation map shows four focus regions with current marker, saved custom/unbound shortcuts, availability, fixed recovery and local-input policy; verify direct focus moves from the map, command center and five default shortcuts, notebook-unavailable feedback, copy summary and Keybindings route on Windows keyboard-only and screen-reader workflows."
     },
     {
       "id": "092",
@@ -3285,7 +3285,7 @@
     {
       "id": "093",
       "title": "Accessible status announcements [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Use concise UI Automation notifications for saved state, errors, reminders and puzzle feedback; user controls verbosity.",
@@ -3298,8 +3298,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "WorkspaceCommunication.cs (WorkspaceAnnouncements, StatusAnnouncementPolicy); MainWindow.Communication.cs; MainWindow.xaml; MainWindow.NotebookSaving.cs; MainWindow.FocusReminders.cs; FocusExitPuzzle.cs; InscryptionSliderView.cs; FocusCompanion.cs (StatusAnnouncementLevel); WorkspacePreferencesWindow.cs; WorkspaceGuidance.cs; Tests/Program.cs",
+      "remaining": "Verify hidden polite live-region announcements for checkpoint saves and failures, newly due reminders, puzzle feedback, undo, settings/zoom/keybinding saves and errors, and optional navigation feedback; verify Off/Important/Standard/All persistence and validation, 160-character whitespace-collapsed text, two-second identical coalescing, no notebook/task private text, focus preservation and unchanged modal puzzle controls on Windows."
     },
     {
       "id": "094",
@@ -5363,6 +5363,145 @@
         },
         {
           "requirement": "Progress step entry supports Ctrl+Enter to add steps, with live subject-aware goal/plan copy feedback and restore availability",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-COMMUNICATION-001",
+      "title": "Accessible undo notifications, status announcements and keyboard navigation map plus tab-manager, theme-gallery and history improvements",
+      "status": "awaiting-windows",
+      "sourceLocations": "WorkspaceCommunication.cs; MainWindow.Communication.cs; MainWindow.xaml; MainWindow.xaml.cs; MainWindow.Keybindings.cs; MainWindow.CommandCenter.cs; WorkspaceKeybindings.cs; WorkspacePreferencesWindow.cs; FocusExitPuzzle.cs; InscryptionSliderView.cs; WorkspaceTabManager.cs; WorkspacePalettePicker.cs; FocusHistoryWindow.cs; Tests/Program.cs",
+      "remaining": "Verify all undo, announcement, navigation-map and 18 numbered tab-manager, theme-gallery and history UX actions in TESTING.md.",
+      "criteria": [
+        {
+          "requirement": "Nonmodal undo bar offers quick checklist completion and quick progress changes with descriptive dynamic labels, keyboard access via Tab and persistent dismiss control",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Undo binds exact task/session/index/progress state and token; stale or replaced offers reject and one press reverses at most one action",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Undo offer never steals focus, restores prior focus after bar activation or dismissal and preserves destructive confirmations, checkpoints, task isolation and recovery",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Concise hidden polite live-region announcements cover saved state, errors, reminders, puzzle feedback, undo and optional navigation with whitespace collapse and 160-character limit",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Persisted Off/Important/Standard/All verbosity validates and controls categories; identical kind/text coalesces within two seconds and announcements exclude private notebook or task text without moving focus",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Keyboard navigation map lists toolbar, resource, notebook and footer regions with current marker, saved shortcuts, availability, fixed recovery shortcut, local-input policy and copyable summary",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Five local focus shortcuts and map commands move focus through toolbar, resource, notebook and footer with unavailable-notebook feedback and never intercept native, foreign, web or recovery input",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Status announcement verbosity persists in workspace settings, appears in the behavior section, dependency indicators, live preview and accessibility overview, and applies after Save without changing current session choices",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tab manager search tooltip and help explain fields, Escape clear, Down-to-results and Ctrl+F return",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tab manager filter expander shows live active-filter count in header, tooltip and help text",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tab manager Clear filters exposes stateful disabled tooltip and result count after clearing",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tab manager empty-result row context menu reports that no visible session tools can be managed",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tab manager clipboard feedback identifies copied tab names, targets/addresses, details or reports with subject text",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tab manager Show all hidden and Locate current tab report restored counts, cleared filters or no-hidden availability",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Theme gallery clear-search exposes stateful disabled reason and accessible clear-search-only name",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Theme gallery Show all phases and Clear theme family expose stateful tooltip and help text",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Theme gallery favorite button exposes stateful tooltip/name and custom-color disabled reason",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Theme gallery random-preview control explains disabled reasons for no matches or no alternate match",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Theme gallery Home/End moves between first and last card and gallery name/help exposes arrow and paging keyboard movement",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Theme gallery favorite toggle reports theme name, added/removed state and favorite count",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "History advanced-filter expander exposes tooltip/help and Alt+A expansion or collapse feedback",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "History quick-range and Clear dates actions expose tooltip/help text",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "History date-range confirmation reports the exact applied first and last dates",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "History records-per-page control exposes accessible name, help text and applied page-size feedback",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "History empty state reports active view option count and spans with dynamic reset label, accessible name, tooltip and disabled reason",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "History Escape in results clears search, returns focus to search and reports that other history filters remain",
           "result": "pending",
           "evidence": []
         }

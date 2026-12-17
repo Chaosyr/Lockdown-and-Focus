@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -15,12 +17,14 @@ internal sealed class FocusExitPuzzle : UserControl
     /// <param name="emergency">Independent emergency exit.</param>
     /// <param name="continuationLabel">Action label after completing or revealing the puzzle.</param>
     /// <param name="returnToCabinet">Optional return to the existing cabinet view.</param>
+    /// <param name="announce">Optional callback that applies workspace announcement verbosity before a local live-region event.</param>
     internal FocusExitPuzzle(FocusExitPuzzleSpec puzzle, Action verify, Action resume, Action emergency,
-        string continuationLabel = "Continue", Action? returnToCabinet = null)
+        string continuationLabel = "Continue", Action? returnToCabinet = null, Func<StatusAnnouncementKind, string, bool>? announce = null)
     {
         if (puzzle.SliderLayout is { } sliderLayout)
         {
-            Content = new InscryptionSliderView(InscryptionSliderBoard.Parse(sliderLayout), verify, resume, emergency, returnToCabinet, continuationLabel: continuationLabel);
+            Content = new InscryptionSliderView(InscryptionSliderBoard.Parse(sliderLayout), verify, resume, emergency, returnToCabinet,
+                continuationLabel: continuationLabel, announce: announce);
             return;
         }
         var body = new StackPanel();
@@ -47,13 +51,20 @@ internal sealed class FocusExitPuzzle : UserControl
         string Submission() => puzzle.IsChoice ? choices.SelectedItem as string ?? "" : answer.Text;
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
+        void AnnounceSignal(string message)
+        {
+            if (announce is not null && !announce(StatusAnnouncementKind.PuzzleFeedback, message)) return;
+            AutomationProperties.SetName(feedback, WorkspaceAnnouncements.Concise(message));
+            if (feedback.IsLoaded && UIElementAutomationPeer.CreatePeerForElement(feedback) is { } peer)
+                peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        }
         var hint = new TextBlock { Text = "Hints are available immediately. Take as much or as little time as you like.", TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(hint, System.Windows.Automation.AutomationLiveSetting.Polite);
         var copyStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(copyStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         var puzzleActions = new WrapPanel();
         var footer = WorkspaceDialog.Actions();
-        var proceed = WorkspacePicker.Action(footer, "Skip puzzle & continue", "Check", verify);
+        var proceed = WorkspacePicker.Action(footer, "Skip puzzle & continue", "Check", () => { AnnounceSignal("Puzzle skipped."); verify(); });
         if (returnToCabinet is not null) WorkspacePicker.Action(footer, "Return to cabinet", "Back", returnToCabinet);
         WorkspacePicker.Action(footer, "Return to task", "Back", resume).IsCancel = true;
         WorkspacePicker.Action(footer, "Emergency exit…", "Exit", emergency);
@@ -71,6 +82,7 @@ internal sealed class FocusExitPuzzle : UserControl
             hint.Text = "Hint: " + puzzle.Hint;
             if (hintButton is not null) hintButton.IsEnabled = false;
             timer.Stop();
+            AnnounceSignal("Hint revealed.");
         }
 
         timer.Tick += (_, _) => RevealHint();
@@ -87,6 +99,7 @@ internal sealed class FocusExitPuzzle : UserControl
                 if (action is not null) action.IsEnabled = false;
             if (copySolutionButton is not null) copySolutionButton.IsEnabled = true;
             attemptLabel.Text = $"{attempts} checked attempt(s) · {status}";
+            AnnounceSignal(status);
             proceed.Content = continuationLabel;
             proceed.Focus();
         }
@@ -100,6 +113,7 @@ internal sealed class FocusExitPuzzle : UserControl
             {
                 feedback.Text = puzzle.IsChoice ? "Select an answer, reveal the solution, or skip." :
                     puzzle.IsNumeric ? "Enter a whole number, reveal the solution, or skip." : "Enter an answer, reveal the solution, or skip.";
+                AnnounceSignal("Enter or select an answer, or skip.");
                 FocusAnswer();
                 return;
             }
@@ -110,6 +124,7 @@ internal sealed class FocusExitPuzzle : UserControl
             else
             {
                 feedback.Text = "Not quite. Try again or skip.";
+                AnnounceSignal("Not correct. Try again or skip.");
                 FocusAnswer();
                 if (!puzzle.IsChoice)
                     answer.SelectAll();
@@ -155,7 +170,8 @@ internal sealed class FocusExitPuzzle : UserControl
         WorkspacePicker.Action(puzzleActions, "Inscryption sliders…", "Note", () =>
         {
             var previous = Content;
-            Content = new InscryptionSliderView(InscryptionSliderBoard.Practice(Random.Shared), verify, resume, emergency, () => Content = previous, continuationLabel: continuationLabel);
+            Content = new InscryptionSliderView(InscryptionSliderBoard.Practice(Random.Shared), verify, resume, emergency, () => Content = previous,
+                continuationLabel: continuationLabel, announce: announce);
         });
         body.Children.Add(puzzleActions);
         body.Children.Add(copyStatus);

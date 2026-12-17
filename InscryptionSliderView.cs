@@ -1,5 +1,7 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -65,6 +67,8 @@ internal sealed class InscryptionSliderView : UserControl
     private readonly Button proceed;
     /// <summary>Label for advancing from this board to the next stage.</summary>
     private readonly string continuationLabel;
+    /// <summary>Optional callback that applies workspace announcement verbosity before a local live-region event.</summary>
+    private readonly Func<StatusAnnouncementKind, string, bool>? announce;
     /// <summary>Optional actions supplied by the calling exit flow.</summary>
     private readonly WrapPanel alternativeActions = new();
 
@@ -76,10 +80,12 @@ internal sealed class InscryptionSliderView : UserControl
     /// <param name="returnToPuzzle">Optional return to the previous puzzle.</param>
     /// <param name="heading">Optional stage-specific heading.</param>
     /// <param name="continuationLabel">Action label after solving or revealing the solution.</param>
+    /// <param name="announce">Optional callback that applies workspace announcement verbosity before a local live-region event.</param>
     internal InscryptionSliderView(InscryptionSliderBoard initial, Action verify, Action resume, Action emergency, Action? returnToPuzzle = null,
-        string heading = "Inscryption · cabinet sliders", string continuationLabel = "Continue")
+        string heading = "Inscryption · cabinet sliders", string continuationLabel = "Continue", Func<StatusAnnouncementKind, string, bool>? announce = null)
     {
         this.continuationLabel = continuationLabel;
+        this.announce = announce;
         original = initial.Copy();
         board = initial.Copy();
         var body = new StackPanel();
@@ -930,6 +936,17 @@ internal sealed class InscryptionSliderView : UserControl
         importGeneration++;
         board = InscryptionSliderBoard.Parse(previous); solved = false; proceed.Content = "Skip puzzle & continue"; selectedRow = selectedColumn = -1;
         status.Text = "Move undone."; trace.Text = ""; Render();
+        AnnounceSignal("Move undone.");
+    }
+
+    /// <summary>Announces concise local puzzle feedback when the workspace verbosity policy allows it.</summary>
+    /// <param name="message">Concise, non-private feedback text.</param>
+    private void AnnounceSignal(string message)
+    {
+        if (announce is not null && !announce(StatusAnnouncementKind.PuzzleFeedback, message)) return;
+        AutomationProperties.SetName(status, WorkspaceAnnouncements.Concise(message));
+        if (status.IsLoaded && UIElementAutomationPeer.CreatePeerForElement(status) is { } peer)
+            peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
 
     private void Load(InscryptionSliderBoard source, string message)
@@ -937,6 +954,7 @@ internal sealed class InscryptionSliderView : UserControl
         importGeneration++;
         board = source.Copy(); undo.Clear(); solved = false; proceed.Content = "Skip puzzle & continue"; selectedRow = selectedColumn = -1;
         status.Text = message; trace.Text = ""; Render();
+        AnnounceSignal(message);
     }
 
     private void Check()
@@ -948,25 +966,28 @@ internal sealed class InscryptionSliderView : UserControl
         trace.Text = string.Join(Environment.NewLine, result.Trace);
         UpdateMoves();
         scale.Value = Math.Min(5, result.Damage);
+        AnnounceSignal(solved ? "Cabinet solved." : "Cabinet not solved yet.");
     }
 
     private void Hint()
     {
         var solution = board.FindSolution();
-        if (solution is null) { status.Text = "No reachable solution under the supported local rules. Reset or skip."; return; }
+        if (solution is null) { status.Text = "No reachable solution under the supported local rules. Reset or skip."; AnnounceSignal("No reachable solution. Reset or skip."); return; }
         for (int col = 0; col < 4; col++)
             if (Enumerable.Range(0, 4).Any(row => board.At(row, col) != solution.At(row, col)))
-            { status.Text = $"Try adjusting lane {col + 1}. Keep the third row attacking."; return; }
+            { status.Text = $"Try adjusting lane {col + 1}. Keep the third row attacking."; AnnounceSignal("Hint shown."); return; }
         status.Text = "This layout already meets the goal. Ring the bell.";
+        AnnounceSignal("This layout already meets the goal. Ring the bell.");
     }
 
     private void ShowSolution()
     {
         var solution = board.FindSolution();
-        if (solution is null) { status.Text = "No reachable solution under the supported local rules. Reset or skip."; return; }
+        if (solution is null) { status.Text = "No reachable solution under the supported local rules. Reset or skip."; AnnounceSignal("No reachable solution. Reset or skip."); return; }
         importGeneration++;
         undo.Push(board.Export()); board = solution; selectedRow = selectedColumn = -1; Render(); Check();
         status.Text = "Solution revealed · " + status.Text;
+        AnnounceSignal("Solution revealed.");
     }
 
     /// <summary>Explicit, read-only folder scan. Skips templates, reports rejected files and preserves current board when none qualify.</summary>

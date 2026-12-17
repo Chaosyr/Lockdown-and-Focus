@@ -141,6 +141,7 @@ public partial class MainWindow : Window
         InitializeLocalClock();
         InitializeSystemStatus();
         InitializeNotifications();
+        InitializeCommunication();
         toolbarOrder = new ToolbarTabOrder(WhitelistIcons, TaskToolbarScroll, () => { RefreshPinnedResources(); refreshLandingResources?.Invoke(); SaveRetainedTabs(); });
         SizeChanged += (_, e) => { if (e.WidthChanged) { ApplyPinnedLayout(); ApplyResponsiveFooter(); } };
         toolbarScroll = new ToolbarHorizontalScroll(this, TaskToolbarScroll);
@@ -281,6 +282,7 @@ public partial class MainWindow : Window
             refreshLanding?.Invoke();
         RefreshHistoryIndicator();
         RefreshHistoryVisibility();
+        UpdateUndoNoticeBar();
         PlanButton.Visibility = activeTask is null ? Visibility.Collapsed : Visibility.Visible;
         PlanButton.Content = studyPlan.Objectives.Length == 0 ? "Plan…" :
             $"Goals · {studyPlan.Objectives.Count(item => item.Target > 0 && item.Completed >= item.Target)} reached · {studyPlan.Objectives.Length} total";
@@ -1307,6 +1309,7 @@ public partial class MainWindow : Window
         ToolbarHelper.Visibility = workspacePreferences.ShowHelper ? Visibility.Visible : Visibility.Collapsed;
         SessionTime.Visibility = workspacePreferences.ShowClock ? Visibility.Visible : Visibility.Collapsed;
         ApplyCompactLayout();
+        ApplyCommunicationPreferences();
         RefreshSessionIndicators();
     }
 
@@ -1339,8 +1342,13 @@ public partial class MainWindow : Window
             focusStore.SaveWorkspacePreferences(updated);
             workspacePreferences = updated;
             ApplyWorkspaceZoom();
+            AnnounceStatus(StatusAnnouncementKind.SavedState, "Workspace zoom saved.");
         }
-        catch (Exception exception) { Status.Text = "Could not save workspace zoom: " + exception.Message; }
+        catch (Exception exception)
+        {
+            Status.Text = "Could not save workspace zoom: " + exception.Message;
+            AnnounceStatus(StatusAnnouncementKind.Error, "Workspace zoom could not be saved.");
+        }
     }
 
     /// <summary>Edits and saves local presentation preferences.</summary>
@@ -1402,8 +1410,13 @@ public partial class MainWindow : Window
             workspacePreferences = dialog.Result;
             compactView = dialog.CompactViewResult;
             ApplyWorkspacePreferences();
+            AnnounceStatus(StatusAnnouncementKind.SavedState, "Workspace settings saved.");
         }
-        catch (Exception exception) { Status.Text = "Could not save workspace settings: " + exception.Message; }
+        catch (Exception exception)
+        {
+            Status.Text = "Could not save workspace settings: " + exception.Message;
+            AnnounceStatus(StatusAnnouncementKind.Error, "Workspace settings could not be saved.");
+        }
     }
 
     /// <summary>Records a self-reported unit without opening the focus editor.</summary>
@@ -1421,13 +1434,25 @@ public partial class MainWindow : Window
         int count = FocusProgress.AdjustCount(progress.Completed, change);
         if (count == progress.Completed)
             return;
+        Guid capturedSession = focusSessionId;
         var previous = progress;
         progress = progress with { Completed = count };
+        var changed = progress;
         RecordTimeline($"Recorded goal: {count}/{progress.Target} {progress.Unit}");
         SaveTaskCheckpoint();
         nextCheckIn = progress.CheckInAfterEdit(previous, nextCheckIn, breaks.Started ?? session.Elapsed);
         SaveHistoryCheckpoint();
         RefreshSessionIndicators();
+        OfferUndo("quick progress change", $"Progress changed to {count}/{changed.Target} {changed.Unit}.", "Undo progress change", () =>
+        {
+            if (activeTask is null || focusSessionId != capturedSession || progress != changed) return;
+            progress = previous;
+            RecordTimeline($"Restored goal: {previous.Completed}/{previous.Target} {previous.Unit}");
+            nextCheckIn = progress.CheckInAfterEdit(changed, nextCheckIn, breaks.Started ?? session.Elapsed);
+            SaveTaskCheckpoint();
+            SaveHistoryCheckpoint();
+            RefreshSessionIndicators();
+        }, () => activeTask is not null && focusSessionId == capturedSession && progress == changed);
     }
 
     /// <summary>Completes the first unchecked checklist item.</summary>
@@ -1436,12 +1461,18 @@ public partial class MainWindow : Window
         int index = companion.NextStepIndex;
         if (activeTask is null || index < 0)
             return;
+        Guid capturedSession = focusSessionId;
         companion = companion.SetStep(index, true);
         RecordTimeline($"Checklist: {companion.CompletedSteps}/{companion.Steps.Length} checked");
         undoStepIndex = index;
         SaveTaskCheckpoint();
         SaveHistoryCheckpoint();
         RefreshSessionIndicators();
+        int stepIndex = index;
+        OfferUndo("checklist step completion", "Checklist step completed.", "Undo checklist step",
+            () => UndoStep_Click(this, new RoutedEventArgs()),
+            () => activeTask is not null && focusSessionId == capturedSession && undoStepIndex == stepIndex &&
+                stepIndex < companion.Steps.Length && companion.Steps[stepIndex].Completed);
     }
 
     /// <summary>Reverses the latest quick checklist completion.</summary>
@@ -4164,12 +4195,12 @@ public partial class MainWindow : Window
             {
                 exitCabinet ??= InscryptionSliderBoard.Practice(Random.Shared);
                 var cabinet = new InscryptionSliderView(exitCabinet, ShowCertainty, Return, RequestEmergency,
-                    heading: "2 of 5 · Inscryption cabinet", continuationLabel: "Continue to certainty check");
+                    heading: "2 of 5 · Inscryption cabinet", continuationLabel: "Continue to certainty check", announce: AllowLocalAnnouncement);
                 cabinet.AddAlternativePuzzle(() =>
                 {
                     exitPuzzle ??= FocusExitPuzzleSpec.Generate(Random.Shared);
                     dialog.Content = new FocusExitPuzzle(exitPuzzle, ShowCertainty, Return, RequestEmergency,
-                        "Continue to certainty check", () => dialog.Content = cabinet);
+                        "Continue to certainty check", () => dialog.Content = cabinet, AllowLocalAnnouncement);
                 });
                 dialog.Content = cabinet;
             }
