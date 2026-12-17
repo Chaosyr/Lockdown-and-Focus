@@ -964,7 +964,7 @@
     {
       "id": "022",
       "title": "Session planning extension [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Build on existing required intention/stopping-point flow with a short optional selection of objectives, resources and estimates.",
@@ -977,8 +977,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "SessionPlanning.cs (SessionPlan, SessionPlanObjective); MainWindow.xaml.cs (TryPlanSession, StartSession); MainWindow.SessionPlanning.cs; MainWindow.CommandCenter.cs; Tests/Program.cs",
+      "remaining": "Verify the collapsible optional objectives, configured-resource and session-estimate selections inside the existing start dialog, empty-plan start, invalid-estimate feedback, unchanged active session on Cancel, session-local summary/view/copy and no resource launch on Windows."
     },
     {
       "id": "023",
@@ -1268,7 +1268,7 @@
     {
       "id": "036",
       "title": "Workload adjustment [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Edit smaller targets from progress review; show previous and revised values without judgment.",
@@ -1281,8 +1281,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "SessionPlanning.cs (WorkloadAdjustment, TryAdjustWorkload, WorkloadTimeline); FocusProgressWindow.cs; MainWindow.xaml.cs (OpenFocusTools); MainWindow.CommandCenter.cs; Tests/Program.cs",
+      "remaining": "Verify the Progress-tab revised-target preview and Apply-to-draft flow, previous/revised text, unchanged recorded work, zero-target removal, minimum-conflict and larger-target feedback, and Workload adjusted timeline line with optional history and unchanged exit on Windows."
     },
     {
       "id": "037",
@@ -1325,7 +1325,7 @@
     {
       "id": "039",
       "title": "Minimum viable progress [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Show a smaller personally selected stopping point alongside the full target and existing intention/done controls.",
@@ -1338,8 +1338,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "FocusProgress.cs (MinimumTarget, IsMinimumReached); FocusProgressWindow.cs; FocusCompanion.cs (checkpoint validation); MainWindow.xaml.cs; MainWindow.SessionPlanning.cs; MainWindow.CommandCenter.cs; Tests/Program.cs",
+      "remaining": "Verify the optional smaller stopping-point editor, live progress/minimum text and Intention-tab summary, copy-goal inclusion, dashboard and Focus-desk presentation, validation, checkpoint persistence/backward compatibility and unchanged exit/recovery/history behavior on Windows."
     },
     {
       "id": "040",
@@ -5502,6 +5502,135 @@
         },
         {
           "requirement": "History Escape in results clears search, returns focus to search and reports that other history filters remain",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-SESSIONPLAN-001",
+      "title": "Optional session planning, workload revision and minimum viable progress plus group, running-window and executable picker improvements",
+      "status": "awaiting-windows",
+      "sourceLocations": "SessionPlanning.cs; MainWindow.SessionPlanning.cs; MainWindow.xaml.cs; MainWindow.CommandCenter.cs; FocusProgress.cs; FocusProgressWindow.cs; FocusCompanion.cs; WorkspaceGroupPicker.cs; RunningWindowPicker.cs; ExecutablePickerWindow.cs; Tests/Program.cs",
+      "remaining": "Verify optional session plan, workload adjustment and minimum viable progress behavior plus all 18 numbered group-picker, running-window-picker and executable-picker UX actions in TESTING.md and DEVELOPMENT.md on Windows.",
+      "criteria": [
+        {
+          "requirement": "Optional session-start plan uses existing intention/stopping-point flow with collapsible objective, resource and estimate selections; resources are never opened or launched and no field becomes required",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Blank estimate or no selections creates an empty valid plan; whole-minute estimate validation, duplicate resource/objective removal and unlabeled objective rejection work without changing saved task data",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Cancellation leaves active session, task, checkpoint and session plan unchanged; accepted plan is session-local, listed in Task home and Focus desk, viewable and copyable via Session plan",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Workload revision accepts only smaller nonnegative targets, rejects minimum viable progress conflicts without judgment, preserves recorded completed units and shows previous/revised values and Timeline correction distinct from achievement",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Minimum viable progress is optional, smaller than the full target, validated on save and persisted only in the existing task checkpoint with backward-compatible older records; zero or blank clears it",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Minimum stopping point, full target, intention/done and dashboard/desk/Intention displays stay consistent; exit, breaks, recovery and history opt-in remain unchanged",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Group picker selected-resource preview search has accessible name/help, Escape clears only preview filter and live count plus expander header shows matched selected resources",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Group picker sort, scope and member/exact-search controls expose accessible names, help text and tooltips explaining view-only effects",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Group picker Reset filters, Clear search, Remove grouping and Copy visible groups expose stateful tooltips and disabled reasons; empty filters describe recovery",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Group picker Locate current group and Find similar group explain disabled reasons and report success, no match, missing name or hidden group",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Group picker assignment, preview, copy, draft and create actions have stateful disabled reasons; clipboard feedback names copied groups, resources, moves or visible groups",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Group picker Enter on an exact existing group clears conflicting filters, selects that group and reports it",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Running-window picker Filters and sorting controls and checkboxes have accessible names/help/tooltips; Match case explains disabled Exact process ID state and is not counted as an active filter then",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Running-window picker Alt+F toggles Filters and sorting with expanded/collapsed feedback",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Running-window picker Reset filters and Clear search expose stateful disabled reasons and result feedback; empty results distinguish no known windows from no matches",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Running-window picker acceptance, copy and multi-selection actions have stateful tooltips and disabled reasons including one-per-process and invert-selection availability",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Running-window picker selected-window details are a polite live region with accessible name/help; copy feedback names copied details, titles, process IDs or executable path",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Running-window picker executable identity disclosure and refresh status have accessible metadata; Refresh explains F5, records failed refreshes and keeps read-only discovery wording",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Executable picker filename and search status have accessible names/help/live metadata; read-only supplied filenames explain why and status mentions Enter-to-search and browse routes",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Executable picker search progress and Stop search have accessible names/help and stateful enabled/disabled reasons through running, cancelled and finished states",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Executable picker filter expander, filter and sort controls have accessible names/help/tooltips with active filter count and recovery guidance in header and live count",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Executable picker result actions expose stateful tooltips and disabled reasons for busy, no-selection, no-results, hidden-result, missing-folder and invalid-filename states",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Executable picker selected executable details are a polite live region with accessible help; clipboard feedback names copied path, folder, filename, visible paths or folders",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Executable picker Ctrl+F focuses result search, Alt+R resets filters with feedback, and result row menu includes Check selected file, Remove selected result and Clear selection",
           "result": "pending",
           "evidence": []
         }

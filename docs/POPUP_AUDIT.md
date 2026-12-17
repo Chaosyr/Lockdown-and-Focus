@@ -44,6 +44,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | MainWindow.ReadingQueue.cs | – | 25 | 22, 207 | – | – | – |
 | MainWindow.ReminderSpeech.cs | – | 72 | 107 | – | – | – |
 | MainWindow.Research.cs | – | 36, 158, 243 | 32, 145, 228, 232, 270 | – | 261 | – |
+| MainWindow.SessionPlanning.cs | 19 | 63 | 65 | – | – | – |
 | MainWindow.SourceReview.cs | – | 21, 148 | 137, 165, 189 | – | 52 | – |
 | MainWindow.StudyPlan.cs | 32, 67 | 96, 164 | 30, 97, 113, 166 | – | – | – |
 | MainWindow.SystemStatus.cs | 98, 212 | 155 | 65, 160, 349 | 79, 81 | – | – |

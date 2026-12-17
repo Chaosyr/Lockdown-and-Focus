@@ -787,6 +787,62 @@ Check(FocusProgress.TryCreate("pages", "5", "6", "", 0, out var complete) && com
 Check(!FocusProgress.TryCreate("pages", "-1", "0", "", 15, out _), "negative target rejected");
 Check(!FocusProgress.TryCreate("pages", "3", "oops", "", 15, out _), "invalid completed count rejected");
 Check(!FocusProgress.TryCreate("pages", "3", "0", "", 999, out _), "unsupported reminder rejected");
+Check(FocusProgress.TryCreate("pages", "10", "4", "", 25, 6, out var withMinimum) && withMinimum.MinimumTarget == 6 &&
+    !withMinimum.IsMinimumReached && withMinimum.MinimumRemaining == 2 && withMinimum.MinimumSummary.Contains("2 pages"),
+    "valid minimum viable progress tracks a smaller optional stopping point");
+Check(FocusProgress.TryCreate("pages", "10", "6", "", 25, 6, out var minimumReached) && minimumReached.IsMinimumReached &&
+    minimumReached.MinimumRemaining == 0 && !minimumReached.IsComplete, "minimum stopping point does not replace full target completion");
+Check(!FocusProgress.TryCreate("pages", "10", "4", "", 25, 10, out _) &&
+    !FocusProgress.TryCreate("pages", "0", "4", "", 25, 4, out _) &&
+    !FocusProgress.TryCreate("pages", "10", "4", "", 25, -1, out _), "minimum viable progress must be positive and smaller than target");
+Check(FocusProgress.TryCreate("pages", "10", "4", "", 25, 0, out var clearedMinimum) && clearedMinimum.MinimumTarget is null,
+    "zero clears the optional minimum viable progress");
+Check(new FocusTaskCheckpoint(withMinimum, Array.Empty<FocusStep>(), "").IsValid &&
+    !new FocusTaskCheckpoint(withMinimum with { MinimumTarget = 10 }, Array.Empty<FocusStep>(), "").IsValid,
+    "checkpoint validation accepts only a smaller optional minimum");
+Check(SessionPlanning.TryReadMinimumTarget("", 10, out var unsetMinimum, out _) && unsetMinimum is null &&
+    SessionPlanning.TryReadMinimumTarget("0", 10, out var zeroMinimum, out _) && zeroMinimum is null &&
+    SessionPlanning.TryReadMinimumTarget("4", 10, out var readMinimum, out _) && readMinimum == 4 &&
+    !SessionPlanning.TryReadMinimumTarget("10", 10, out _, out string minimumError) && minimumError.Contains("smaller") &&
+    !SessionPlanning.TryReadMinimumTarget("4", 0, out _, out _), "minimum text parsing is optional and nonjudgmental");
+Check(SessionPlanning.TryAdjustWorkload(withMinimum, 8, out var revisedWorkload, out var workloadChange, out _) &&
+    revisedWorkload.Target == 8 && revisedWorkload.Completed == 4 && revisedWorkload.MinimumTarget == 6 &&
+    workloadChange.Summary("pages") == "Target revised from 10 to 8 pages. Recorded 4 pages unchanged." &&
+    workloadChange.TimelineText("pages").StartsWith("Workload adjusted"), "smaller workload target keeps recorded work unchanged");
+Check(SessionPlanning.TryAdjustWorkload(new FocusProgress("pages", 10, 9, "", 0) { MinimumTarget = 5 }, 6, out var beyond,
+    out var beyondChange, out _) && beyond.Completed == 9 && beyondChange.Summary("pages").Contains("3 pages beyond the revised target"),
+    "workload preview names recorded work beyond the revised target without judgment");
+Check(!SessionPlanning.TryAdjustWorkload(withMinimum, 10, out _, out _, out _) &&
+    !SessionPlanning.TryAdjustWorkload(withMinimum, 11, out _, out _, out _) &&
+    !SessionPlanning.TryAdjustWorkload(withMinimum, -1, out _, out _, out _) &&
+    !SessionPlanning.TryAdjustWorkload(withMinimum, 6, out _, out _, out _) &&
+    !SessionPlanning.TryAdjustWorkload(withMinimum, 0, out _, out _, out _) &&
+    !SessionPlanning.TryAdjustWorkload(FocusProgress.Empty, 0, out _, out _, out _), "workload adjustment rejects larger targets and minimum conflicts");
+Check(SessionPlanning.TryAdjustWorkload(new FocusProgress("pages", 5, 2, "", 0), 0, out var removedTarget,
+    out var removalChange, out _) && removedTarget.Target == 0 && removedTarget.Completed == 2 &&
+    removalChange.Summary("pages").StartsWith("Full target removed") && removalChange.Summary("pages").Contains("unchanged"),
+    "removing a full target is a correction that preserves recorded work");
+Check(SessionPlanning.WorkloadTimeline(new FocusProgress("pages", 10, 4, "", 0), new FocusProgress("pages", 6, 4, "", 0)) ==
+    "Workload adjusted · Target revised from 10 to 6 pages. Recorded 4 pages unchanged.", "workload timeline labels target revision as correction");
+var planOptions = new[] { new SessionPlanObjective("primary", "Primary goal: 2/5 pages"),
+    new SessionPlanObjective("objective:1", "Additional objective: 1/2 lessons") };
+Check(SessionPlanning.TryCreatePlan(planOptions.Take(1), new[] { "Library", " library ", "", "Notebook" }, "45",
+    out var selectedPlan, out _) && selectedPlan.Objectives.Length == 1 && selectedPlan.Resources.Length == 2 &&
+    selectedPlan.EstimateMinutes == 45 && selectedPlan.HasContent && selectedPlan.Summary.Contains("1 objective") &&
+    selectedPlan.Summary.Contains("2 resources") && selectedPlan.Summary.Contains("estimate 45 min") &&
+    selectedPlan.Details.Contains("Primary goal: 2/5 pages"), "optional session plan validates objectives, resources and estimate");
+Check(SessionPlanning.TryCreatePlan(Array.Empty<SessionPlanObjective>(), Array.Empty<string>(), "", out var emptyPlan, out _) &&
+    !emptyPlan.HasContent && emptyPlan.Summary.Contains("No optional") &&
+    SessionPlanning.TryCreatePlan(null, null, null, out var nullPlan, out _) && !nullPlan.HasContent,
+    "empty or cancelled optional session plan is valid and has no content");
+Check(!SessionPlanning.TryCreatePlan(planOptions, new[] { "Library" }, "nan", out _, out string planError) &&
+    planError.Contains("whole minutes") && !SessionPlanning.TryCreatePlan(planOptions, new[] { "Library" }, "-1", out _, out _) &&
+    SessionPlanning.TryCreatePlan(planOptions, new[] { "Library" }, "0", out var zeroEstimate, out _) && zeroEstimate.EstimateMinutes == 0,
+    "session estimate accepts optional nonnegative whole minutes only");
+Check(!SessionPlanning.TryCreatePlan(new[] { new SessionPlanObjective("primary", "") }, null, "", out _, out string labelError) &&
+    labelError.Contains("no label") &&
+    SessionPlanning.TryCreatePlan(planOptions.Concat(new[] { planOptions[0] }), null, "", out var duplicatePlan, out _) &&
+    duplicatePlan.Objectives.Length == 2, "session plan rejects unlabeled objectives and removes duplicate selections");
 
 var generatedPuzzles = Enumerable.Range(0, 300).Select(seed => FocusExitPuzzleSpec.Generate(new Random(seed))).ToArray();
 Check(generatedPuzzles.Select(puzzle => puzzle.Question).Distinct().Count() > 60 &&
@@ -816,7 +872,7 @@ foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
 }
 int[] curatedPoolFamilies = Enumerable.Range(18, 17).Append(47).Append(94).ToArray();
-int[] curatedPoolCounts = { 80, 80, 80, 80, 78, 77, 79, 79, 79, 80, 76, 80, 80, 80, 78, 80, 78, 78, 80 };
+int[] curatedPoolCounts = { 82, 82, 82, 82, 80, 79, 81, 81, 81, 82, 78, 82, 82, 82, 80, 82, 80, 80, 82 };
 for (int index = 0; index < curatedPoolFamilies.Length; index++)
 {
     int family = curatedPoolFamilies[index];
@@ -826,7 +882,7 @@ for (int index = 0; index < curatedPoolFamilies.Length; index++)
     Check(observed == curatedPoolCounts[index], "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
 }
 var suffixRandom = new Random(3571);
-Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 78, "equalized suffix curated pool");
+Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 80, "equalized suffix curated pool");
 foreach (int family in Enumerable.Range(57, 33))
 {
     var diversity = new Random(9901 + family);
@@ -835,7 +891,7 @@ foreach (int family in Enumerable.Range(57, 33))
 foreach (int family in new[] { 63, 68, 73, 78, 83, 88 })
 {
     var poolRandom = new Random(7171 + family);
-    int expectedPool = family switch { 63 => 80, 68 => 80, 73 => 77, 78 => 78, 83 => 76, 88 => 76, _ => 74 };
+    int expectedPool = family switch { 63 => 82, 68 => 82, 73 => 79, 78 => 80, 83 => 78, 88 => 78, _ => 74 };
     Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() == expectedPool,
         "equalized vocabulary bank: " + FocusExitPuzzleSpec.Families[family]);
 }
@@ -847,6 +903,15 @@ foreach (int family in Enumerable.Range(439, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
         "feedback and communication puzzle batch diversity and answer contracts: " + FocusExitPuzzleSpec.Families[family]);
 }
+foreach (int family in Enumerable.Range(448, 9))
+{
+    var sessionPlanningBatchRandom = new Random(52101 + family);
+    var samples = Enumerable.Range(0, 2048).Select(_ => FocusExitPuzzleSpec.Generate(sessionPlanningBatchRandom, family)).ToArray();
+    Check(samples.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
+        (!puzzle.IsChoice || puzzle.Choices.Count(puzzle.Matches) == 1)) &&
+        samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
+        "session-planning-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
+}
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(96).GroupBy(group => group).Count() == 6 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(96).GroupBy(group => group).All(group => group.Count() == 16), "balanced six-family batch after equalization");
 foreach (int family in Enumerable.Range(90, 6))
@@ -856,7 +921,7 @@ foreach (int family in Enumerable.Range(90, 6))
         "new balanced batch diversity: " + FocusExitPuzzleSpec.Families[family]);
 }
 var expandedWordsRandom = new Random(11263);
-Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 186,
+Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 188,
     "expanded word-definition pool");
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).Count() == 8 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).All(group => group.Count() == 16), "eight categories exactly equal after card and minigame migration");
@@ -987,8 +1052,8 @@ bool InvalidWorkshopCell()
     catch (ArgumentOutOfRangeException) { return true; }
 }
 Check(InvalidWorkshopCard() && InvalidWorkshopCell(), "workshop rejects unsupported cards and coordinates");
-Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 48) &&
-    FocusExitPuzzleSpec.SelectableFamilyCount == 432 && FocusExitPuzzleSpec.Families.Count == 448 &&
+Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 49) &&
+    FocusExitPuzzleSpec.SelectableFamilyCount == 441 && FocusExitPuzzleSpec.Families.Count == 457 &&
     FocusExitPuzzleSpec.Groups.Single(group => group.Key == "Minigames").Count(id => id == 128) == 1 &&
     Enumerable.Range(128, 16).Append(152).All(id => FocusExitPuzzleSpec.FamilyIdentity(id) == 128 && FocusExitPuzzleSpec.FamilyGroups[id] == "Minigames") &&
     Enumerable.Range(0, FocusExitPuzzleSpec.Families.Count).Count(FocusExitPuzzleSpec.IsSliderVariant) == 17,
@@ -1065,12 +1130,12 @@ foreach (int family in Enumerable.Range(430, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 28,
         "settings-guidance-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
 }
-Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 103 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 86,
+Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 105 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 88,
     "equalized shared five-letter and visual symbol pools");
 Check(FocusExitPuzzleSpec.ClassificationInventoryValid &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Length == 62 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 4960 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 82) == 58 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 5076 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 84) == 58 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 50) == 2 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 52) == 2,
     "classification expanded without fabricating members of complete finite domains");
@@ -1089,15 +1154,15 @@ foreach (int family in Enumerable.Range(178, 9))
 }
 var grammarPoolRandom = new Random(6423);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(grammarPoolRandom, 183))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 82,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 84,
     "part-of-speech bank reaches the doubled curated target");
 var instrumentPoolRandom = new Random(6424);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(instrumentPoolRandom, 158))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 92,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 94,
     "instrument terminology expanded with contextual definition recall");
 var contextPoolRandom = new Random(6425);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(contextPoolRandom, 149))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 92,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 94,
     "contextual definition recall reaches every expanded entry");
 foreach (int family in Enumerable.Range(187, 9))
 {
@@ -1109,7 +1174,7 @@ foreach (int family in Enumerable.Range(187, 9))
 }
 var adjectivePoolRandom = new Random(5513);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(adjectivePoolRandom, 192))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 77,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 79,
     "adjective degree pool reaches the doubled target");
 foreach (int family in Enumerable.Range(196, 162))
 {
@@ -1122,7 +1187,7 @@ foreach (int family in Enumerable.Range(196, 162))
 }
 Random prefixPoolRandom = new(5515);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(prefixPoolRandom, 273))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 82,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 84,
     "negative-prefix bank reaches the doubled target");
 Random tensePoolRandom = new(5514);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(tensePoolRandom, 201))
@@ -1143,7 +1208,7 @@ Check(textPuzzle.Matches("  COMPUTER   Keyboard ") && textPuzzle.Matches("a keyb
 var integerPuzzle = new FocusExitPuzzleSpec("Math", 12, "Hint", "Explanation");
 Check(integerPuzzle.Matches("  +012 ") && !integerPuzzle.Matches("13") && !integerPuzzle.IsValidSubmission("twelve"), "original numeric parsing and wrong-answer rejection");
 var exitPrompts = new FocusExitPrompts();
-Check(FocusExitPrompts.Count == 124, "reflective exit template count");
+Check(FocusExitPrompts.Count == 126, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
 var firstCycle = Enumerable.Range(0, FocusExitPrompts.Count).Select(_ => cyclePrompts.Next("Raven", "Reading", "exit")).ToArray();
 Check(firstCycle.All(statement => statement.Contains("\"Reading\"") && !statement.Contains("\"\"Reading\"\"")),
@@ -1160,7 +1225,7 @@ foreach (bool final in new[] { false, true })
     var certaintyRandom = new Random(8716);
     string[] invitations = Enumerable.Range(0, 1024).Select(_ => FocusExitPrompts.Certainty(
         FocusProgress.Empty, FocusCompanion.Empty, onBreak, final, certaintyRandom)).ToArray();
-    Check(invitations.Distinct().Count() == (onBreak ? 34 : 36) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
+    Check(invitations.Distinct().Count() == (onBreak ? 36 : 38) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
         "certainty reflection varies by stage and break state");
 }
 string lastPrompt = "";
@@ -2018,17 +2083,17 @@ Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocea
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-Check(WorkspacePreferences.AuthoredPaletteCount == 2168 && themeFamilies.Length == 1345 &&
-    WorkspacePreferences.Palettes.Count == 10760 &&
+Check(WorkspacePreferences.AuthoredPaletteCount == 2184 && themeFamilies.Length == 1347 &&
+    WorkspacePreferences.Palettes.Count == 10776 &&
     WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
     themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");
 Check(WorkspacePreferences.ThemeFamilyName("Citrus enamel midnight", "Citrus enamel") == "Citrus enamel" &&
     WorkspacePreferences.ThemeFamilyName("Forest · early dusk", "Nature") == "Forest" &&
     WorkspacePreferences.ThemeFamilyName("Teal dusk", "Nature") == "Teal dusk", "explicit historical aliases and independent names");
-Check(WorkspacePreferences.ReviewedThemeCompanionCount == 2824 &&
+Check(WorkspacePreferences.ReviewedThemeCompanionCount == 2908 &&
     WorkspacePreferences.LegacyThemeCompanionCount == 8592 - WorkspacePreferences.ReviewedThemeCompanionCount &&
-    WorkspacePreferences.LegacyThemeCompanionCount == 5768,
+    WorkspacePreferences.LegacyThemeCompanionCount == 5684,
     "historical design debt accounted separately from new themes");
 Check(themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").Count() == 2 &&
     themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").All(group => group.Count() == 8 &&
@@ -2052,6 +2117,17 @@ string[] communicationGuidanceRemediations = { "Mauve blueprint dawn", "Slate mo
 Check(communicationGuidanceRemediations.Length == 12 && communicationGuidanceRemediations.All(name =>
     themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 &&
         !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))), "twelve communication-guidance historical families individually remediated");
+Check(themeFamilies.Where(group => group.Key is "Aster tram journal" or "Sienna rooftop folio").Count() == 2 &&
+    themeFamilies.Where(group => group.Key is "Aster tram journal" or "Sienna rooftop folio").All(group => group.Count() == 8 &&
+        group.Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        group.All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "two wholly explicit session-planning theme families");
+string[] sessionPlanningRemediations = { "Plum smoke dusk", "Meadow stone dawn", "Tea olive dusk", "Violet ash dusk",
+    "Chalk opal archive", "Lemon thyme folio", "Bluebell porcelain letter", "Nightfall compass", "Forest peat ledger",
+    "Damson velvet archive", "Silver reed dawn", "Buttercream clay dawn" };
+Check(sessionPlanningRemediations.Length == 12 && sessionPlanningRemediations.All(name =>
+    themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 &&
+        !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))), "twelve session-planning historical families individually remediated");
 Check(!WorkspacePreferences.IsLegacyThemeCompanion("Lapis vellum · brilliant daylight") &&
     !WorkspacePreferences.IsLegacyThemeCompanion("Pearl citrine · deep night") &&
     !WorkspacePreferences.IsLegacyThemeCompanion("Maple morning · early dusk") && !WorkspacePreferences.IsLegacyThemeCompanion("Forest · early dusk") &&

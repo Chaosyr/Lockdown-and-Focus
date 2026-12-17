@@ -152,6 +152,8 @@ internal sealed class FocusProgressWindow : Window
         var unit = Field("Units (e.g. pages, lessons)", current.Unit);
         var target = Field("Target (0 = no numerical goal)", current.Target.ToString());
         var completed = Field("Completed", current.Completed.ToString());
+        var minimum = Field("Minimum viable progress (optional, smaller stopping point)", current.MinimumTarget?.ToString() ?? "");
+        minimum.ToolTip = "Optional personally selected smaller stopping point. Leave blank or enter 0 for none. Never required to leave.";
         var countActions = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
         var decrement = new Button { Content = "−1 completed", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 0) };
         WorkspaceIcons.SetGlyph(decrement, "Minus");
@@ -171,10 +173,67 @@ internal sealed class FocusProgressWindow : Window
         resetCount.Click += (_, _) => completed.Text = "0";
         countActions.Children.Add(resetCount);
         panel.Children.Add(countActions);
-        var resetGoal = WorkspacePicker.Action(countActions, "Restore saved goal", "Undo", () => { unit.Text = current.Unit; target.Text = current.Target.ToString(); completed.Text = current.Completed.ToString(); });
+        var resetGoal = WorkspacePicker.Action(countActions, "Restore saved goal", "Undo", () => { unit.Text = current.Unit; target.Text = current.Target.ToString(); completed.Text = current.Completed.ToString(); minimum.Text = current.MinimumTarget?.ToString() ?? ""; });
         var bar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 8, Margin = new Thickness(0, 4, 0, 4) };
         WorkspaceDashboard.Accent(bar);
         var barLabel = new TextBlock { Margin = new Thickness(0, 0, 0, 8), TextWrapping = TextWrapping.Wrap };
+        var workloadPanel = new StackPanel { Margin = new Thickness(0, 4, 0, 12) };
+        workloadPanel.Children.Add(new TextBlock { Text = "Adjust workload (optional)", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+        workloadPanel.Children.Add(new TextBlock { Text = "Lower the full target if it no longer fits. Recorded work stays unchanged. This is a correction, not achievement, and leaving is never blocked.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 4) });
+        var revisedTarget = new TextBox { Margin = new Thickness(0, 0, 0, WorkspaceDialog.SmallGap), Padding = new Thickness(8, 6, 8, 6) };
+        workloadPanel.Children.Add(new Label { Content = "Revised full target (smaller than saved target)", Target = revisedTarget });
+        workloadPanel.Children.Add(revisedTarget);
+        var workloadPreview = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(workloadPreview, System.Windows.Automation.AutomationLiveSetting.Polite);
+        workloadPanel.Children.Add(workloadPreview);
+        var applyWorkload = new Button { Content = "Apply revised target to draft", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left };
+        workloadPanel.Children.Add(applyWorkload);
+        void UpdateWorkloadPreview()
+        {
+            string text = revisedTarget.Text.Trim();
+            if (text.Length == 0)
+            {
+                workloadPreview.Text = "Enter a smaller target to preview the change. Recorded work stays unchanged.";
+                WorkspacePicker.SetActionState(applyWorkload, false, "Put the revised target into this draft for review.", "Enter a smaller whole-number target first.");
+                return;
+            }
+            if (!int.TryParse(text, out int candidate))
+            {
+                workloadPreview.Text = "Enter a whole number from 0 to 2,147,483,647 for the revised target.";
+                WorkspacePicker.SetActionState(applyWorkload, false, "Put the revised target into this draft for review.", "Enter a whole number from 0 to 2,147,483,647 first.");
+                return;
+            }
+            if (SessionPlanning.TryAdjustWorkload(current, candidate, out _, out WorkloadAdjustment change, out string workloadError))
+            {
+                workloadPreview.Text = change.Summary(unit.Text);
+                WorkspacePicker.SetActionState(applyWorkload, true, "Put the revised target into this draft for review. Save checkpoint to keep it.", "");
+            }
+            else
+            {
+                workloadPreview.Text = workloadError;
+                WorkspacePicker.SetActionState(applyWorkload, false, "Put the revised target into this draft for review.", workloadError);
+            }
+        }
+        applyWorkload.Click += (_, _) =>
+        {
+            if (!int.TryParse(revisedTarget.Text.Trim(), out int candidate) ||
+                !SessionPlanning.TryAdjustWorkload(current, candidate, out _, out WorkloadAdjustment change, out _))
+                return;
+            target.Text = candidate.ToString();
+            revisedTarget.Text = "";
+            UpdateGoalDisplay();
+            workloadPreview.Text = change.Summary(unit.Text) + " Draft target updated; Save checkpoint to keep the revision.";
+        };
+        string MinimumDraftLine()
+        {
+            if (string.IsNullOrWhiteSpace(minimum.Text))
+                return "Minimum viable progress: not set (optional).";
+            if (!int.TryParse(target.Text, out int goalText) || goalText is < 0 or > int.MaxValue)
+                return "Minimum viable progress: enter a valid full target first.";
+            return SessionPlanning.TryReadMinimumTarget(minimum.Text, goalText, out int? stop, out string minimumError)
+                ? stop is int value ? $"Minimum viable progress: {value} {SessionPlanning.UnitLabel(unit.Text)} (smaller stopping point; never required to leave)." : "Minimum viable progress: not set (optional)."
+                : "Minimum viable progress: " + minimumError;
+        }
         void UpdateGoalDisplay()
         {
             bool valid = int.TryParse(completed.Text, out int count) && count is >= 0 and <= int.MaxValue;
@@ -185,9 +244,10 @@ internal sealed class FocusProgressWindow : Window
                 !valid ? "Enter a whole number from 0 to 2,147,483,647 first." : "Maximum whole number reached.");
             WorkspacePicker.SetActionState(resetCount, !valid || count > 0, "Reset completed count to zero in this draft.",
                 !valid ? "Enter a whole number from 0 to 2,147,483,647 first." : "Completed count is already zero.");
-            bool goalChanged = unit.Text != current.Unit || target.Text != current.Target.ToString() || completed.Text != current.Completed.ToString();
-            WorkspacePicker.SetActionState(resetGoal, goalChanged, "Restore saved unit, target and completed values.",
-                "Draft already matches the saved unit, target and completed count.");
+            bool goalChanged = unit.Text != current.Unit || target.Text != current.Target.ToString() || completed.Text != current.Completed.ToString() ||
+                minimum.Text != (current.MinimumTarget?.ToString() ?? "");
+            WorkspacePicker.SetActionState(resetGoal, goalChanged, "Restore saved unit, target, completed and minimum values.",
+                "Draft already matches the saved goal values.");
             if (!valid || !validTarget)
             {
                 bar.Value = 0;
@@ -198,18 +258,25 @@ internal sealed class FocusProgressWindow : Window
                 bar.Value = Math.Clamp(100.0 * count / goal, 0, 100);
                 barLabel.Text = $"{count}/{goal} {unit.Text.Trim()} · {bar.Value:0}% · " +
                     (count >= goal ? "Goal reached" : $"{goal - count} remaining");
+                string minimumLine = MinimumDraftLine();
+                if (!minimumLine.StartsWith("Minimum viable progress: not set", StringComparison.Ordinal))
+                    barLabel.Text += " · " + minimumLine;
             }
             else
             {
                 bar.Value = 0;
-                barLabel.Text = "No measurable goal set.";
+                barLabel.Text = "No measurable goal set. " + MinimumDraftLine();
             }
+            UpdateWorkloadPreview();
         }
         target.TextChanged += (_, _) => UpdateGoalDisplay();
         completed.TextChanged += (_, _) => UpdateGoalDisplay();
         unit.TextChanged += (_, _) => UpdateGoalDisplay();
+        minimum.TextChanged += (_, _) => UpdateGoalDisplay();
+        revisedTarget.TextChanged += (_, _) => UpdateWorkloadPreview();
         panel.Children.Add(bar);
         panel.Children.Add(barLabel);
+        panel.Children.Add(workloadPanel);
         UpdateGoalDisplay();
         var next = Field("Next action / if distracted, I will…", current.NextAction);
         next.AcceptsReturn = true;
@@ -227,25 +294,32 @@ internal sealed class FocusProgressWindow : Window
         {
             bool validNumbers = int.TryParse(completed.Text, out int completedNow) && completedNow is >= 0 and <= int.MaxValue &&
                 int.TryParse(target.Text, out int targetNow) && targetNow is >= 0 and <= int.MaxValue;
-            WorkspacePicker.SetActionState(copyGoal, validNumbers, "Copy the current draft unit, progress, target and next action.",
-                "Enter whole numbers from 0 to 2,147,483,647 before copying the goal summary.");
+            bool validMinimum = validNumbers && SessionPlanning.TryReadMinimumTarget(minimum.Text, targetNow, out int? minimumNow, out _);
+            WorkspacePicker.SetActionState(copyGoal, validNumbers && validMinimum, "Copy the current draft unit, progress, target, minimum and next action.",
+                !validNumbers ? "Enter whole numbers from 0 to 2,147,483,647 before copying the goal summary." :
+                "Fix the minimum viable progress entry before copying the goal summary.");
         }
         copyGoal.Click += (_, _) =>
         {
             if (!int.TryParse(completed.Text, out int completedNow) || completedNow is < 0 or > int.MaxValue ||
-                !int.TryParse(target.Text, out int targetNow) || targetNow is < 0 or > int.MaxValue)
+                !int.TryParse(target.Text, out int targetNow) || targetNow is < 0 or > int.MaxValue ||
+                !SessionPlanning.TryReadMinimumTarget(minimum.Text, targetNow, out int? minimumNow, out string minimumError))
             {
-                goalCopyStatus.Text = "Enter whole numbers from 0 to 2,147,483,647 before copying the goal summary.";
+                goalCopyStatus.Text = !string.IsNullOrWhiteSpace(minimumError) ? minimumError :
+                    "Enter whole numbers from 0 to 2,147,483,647 before copying the goal summary.";
                 return;
             }
             string label = string.IsNullOrWhiteSpace(unit.Text) ? "Recorded progress" : unit.Text.Trim();
             string summary = targetNow > 0
                 ? $"{label}: {completedNow:N0}/{targetNow:N0} ({Math.Clamp(100.0 * completedNow / targetNow, 0, 100):0}%) · {Math.Max(0, targetNow - completedNow):N0} remaining"
                 : $"{label}: {completedNow:N0} recorded · no numerical target";
+            if (minimumNow is int stop)
+                summary += $" · minimum stopping point {stop:N0} ({SessionPlanning.UnitLabel(label)}; smaller stopping point, not required)";
             if (!string.IsNullOrWhiteSpace(next.Text))
                 summary += Environment.NewLine + "Next action: " + next.Text.Trim();
             WorkspacePicker.CopyText(summary, message => goalCopyStatus.Text = message, "goal summary");
         };
+        minimum.TextChanged += (_, _) => UpdateCopyGoalState();
         target.TextChanged += (_, _) => UpdateCopyGoalState();
         completed.TextChanged += (_, _) => UpdateCopyGoalState();
         UpdateCopyGoalState();
@@ -638,6 +712,8 @@ internal sealed class FocusProgressWindow : Window
         intentionPanel.Children.Add(new Label { Content = "What would be a satisfactory stopping point?", Target = definition });
         intentionPanel.Children.Add(definition);
         intentionPanel.Children.Add(new TextBlock { Text = "Example: Finish the current draft and mark sources for review. Clear either field and save to remove it.", TextWrapping = TextWrapping.Wrap });
+        var minimumSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
+        intentionPanel.Children.Add(minimumSummary);
         var planCopyStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(planCopyStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         var planActions = new WrapPanel();
@@ -658,6 +734,7 @@ internal sealed class FocusProgressWindow : Window
             bool hasPlan = !string.IsNullOrWhiteSpace(intention.Text) || !string.IsNullOrWhiteSpace(definition.Text);
             WorkspacePicker.SetActionState(copyPlan, hasPlan, "Copy the current intention and stopping point draft.",
                 "Enter an intention or stopping point before copying.");
+            minimumSummary.Text = MinimumDraftLine();
         }
         intention.TextChanged += (_, _) => UpdatePlanActions();
         definition.TextChanged += (_, _) => UpdatePlanActions();
@@ -675,10 +752,26 @@ internal sealed class FocusProgressWindow : Window
         save.Click += (_, _) =>
         {
             int interval = reminders.SelectedIndex >= 0 ? intervals[reminders.SelectedIndex] : 0;
-            if (!FocusProgress.TryCreate(unit.Text, target.Text, completed.Text, next.Text, interval, out FocusProgress result))
+            if (!int.TryParse(target.Text, out int targetNow) || targetNow is < 0 or > int.MaxValue)
             {
                 tabs.SelectedIndex = 0;
                 status.Text = "Enter whole numbers between 0 and 2,147,483,647 for target and completed.";
+                target.Focus();
+                target.SelectAll();
+                return;
+            }
+            if (!SessionPlanning.TryReadMinimumTarget(minimum.Text, targetNow, out int? minimumTarget, out string minimumError))
+            {
+                tabs.SelectedIndex = 0;
+                status.Text = minimumError;
+                minimum.Focus();
+                minimum.SelectAll();
+                return;
+            }
+            if (!FocusProgress.TryCreate(unit.Text, target.Text, completed.Text, next.Text, interval, minimumTarget, out FocusProgress result))
+            {
+                tabs.SelectedIndex = 0;
+                status.Text = "Enter whole numbers between 0 and 2,147,483,647 for target and completed, and keep minimum viable progress smaller than the target.";
                 if (!int.TryParse(target.Text, out int goal) || goal is < 0 or > int.MaxValue) { target.Focus(); target.SelectAll(); }
                 else { completed.Focus(); completed.SelectAll(); }
                 return;

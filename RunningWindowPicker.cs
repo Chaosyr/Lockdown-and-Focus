@@ -48,25 +48,43 @@ internal sealed class RunningWindowPicker : Window
             DockPanel.SetDock(icon, Dock.Left); identity.Children.Add(icon);
         }
         var executable = new TextBlock { Text = Path.GetFileName(path) + Environment.NewLine + path, TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetName(executable, "Read-only executable identity and full path");
         identity.Children.Add(executable);
         var identityDetails = new Expander { Header = Path.GetFileName(path) + " · executable details", Content = identity,
-            Margin = new Thickness(0, 4, 0, 4) };
+            Margin = new Thickness(0, 4, 0, 4), ToolTip = "Show the verified executable filename and path for this picker. Expanding does not launch or attach a process." };
+        System.Windows.Automation.AutomationProperties.SetName(identityDetails, "Executable identity details");
+        System.Windows.Automation.AutomationProperties.SetHelpText(identityDetails, "Expands read-only filename and full path details. Discovery remains limited to this executable; nothing is launched or attached by opening this section.");
         header.Children.Add(identityDetails);
         var search = WorkspacePicker.Search(header, "Filter window titles or process IDs", list);
-        var sort = new ComboBox { ItemsSource = new[] { "Discovery order", "Title A–Z", "Newest process first", "Process ID", "Title Z–A", "Oldest process first", "Most discovered windows per process" }, SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6) };
+        var sort = new ComboBox { ItemsSource = new[] { "Discovery order", "Title A–Z", "Newest process first", "Process ID", "Title Z–A", "Oldest process first", "Most discovered windows per process" }, SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6),
+            ToolTip = "Sort visible windows without changing process ownership or selection unless selected rows are filtered out." };
+        System.Windows.Automation.AutomationProperties.SetName(sort, "Sort matching windows");
+        System.Windows.Automation.AutomationProperties.SetHelpText(sort, "Chooses the visible window order. Sorting changes only this picker view and never launches, attaches or activates a window.");
         var advanced = new StackPanel();
         advanced.Children.Add(new Label { Content = "Sort windows", Target = sort, Padding = new Thickness(0, 0, 0, 4) });
         advanced.Children.Add(sort);
         var options = new WrapPanel();
         advanced.Children.Add(options);
-        var filterDetails = new Expander { Header = "Filters and sorting", Content = advanced, Margin = new Thickness(0, 4, 0, 4) };
+        var filterDetails = new Expander { Header = "Filters and sorting", Content = advanced, Margin = new Thickness(0, 4, 0, 4),
+            ToolTip = "Optional title, match and process filters. Press Alt+F to expand or collapse." };
+        System.Windows.Automation.AutomationProperties.SetName(filterDetails, "Window filters and sorting");
+        System.Windows.Automation.AutomationProperties.SetHelpText(filterDetails, "Holds optional filters that affect only this picker view. Press Alt+F to expand or collapse. Clear or reset filters to restore all discovered windows.");
         header.Children.Add(filterDetails);
-        var mode = new ComboBox { ItemsSource = new[] { "Title and process", "Title contains", "Title starts with", "Exact title", "Exact process ID" }, SelectedIndex = 0 };
+        var mode = new ComboBox { ItemsSource = new[] { "Title and process", "Title contains", "Title starts with", "Exact title", "Exact process ID" }, SelectedIndex = 0,
+            ToolTip = "Choose how the search text matches window titles or process IDs." };
+        System.Windows.Automation.AutomationProperties.SetName(mode, "Window title match mode");
+        System.Windows.Automation.AutomationProperties.SetHelpText(mode, "Chooses matching by words in title and process text, title prefix, exact title or exact process ID. Match case is unavailable for exact process ID.");
         options.Children.Add(new Label { Content = "Match", Target = mode });
         options.Children.Add(mode);
-        var sensitive = new CheckBox { Content = "Match case", Margin = new Thickness(8, 5, 0, 4) };
-        var repeated = new CheckBox { Content = "Repeated titles only", Margin = sensitive.Margin };
-        var siblings = new CheckBox { Content = "Multi-window processes only", Margin = sensitive.Margin };
+        var sensitive = new CheckBox { Content = "Match case", Margin = new Thickness(8, 5, 0, 4),
+            ToolTip = "Match title and process text with exact letter case." };
+        var repeated = new CheckBox { Content = "Repeated titles only", Margin = sensitive.Margin,
+            ToolTip = "Show only windows whose caption appears on more than one candidate." };
+        var siblings = new CheckBox { Content = "Multi-window processes only", Margin = sensitive.Margin,
+            ToolTip = "Show only windows from processes that expose more than one discovered window." };
+        System.Windows.Automation.AutomationProperties.SetHelpText(sensitive, "When enabled, title and process text comparisons respect letter case. Not applicable to Exact process ID mode.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(repeated, "Filters to duplicate captions discovered in this picker; it does not merge or close windows.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(siblings, "Filters to processes with multiple discovered windows; selection and ownership remain unchanged.");
         options.Children.Add(sensitive);
         options.Children.Add(repeated);
         options.Children.Add(siblings);
@@ -80,9 +98,15 @@ internal sealed class RunningWindowPicker : Window
         advanced.Children.Add(toolDetails);
         var footer = new StackPanel();
         var details = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(details, "Selected window details");
+        System.Windows.Automation.AutomationProperties.SetHelpText(details, "Read-only caption, process ID, start time and discovered window count for each selected window.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(details, System.Windows.Automation.AutomationLiveSetting.Polite);
         var selectedDetails = new StackPanel();
         selectedDetails.Children.Add(new ScrollViewer { Content = details, MaxHeight = 92, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
-        var detailDisclosure = new Expander { Header = "Selected window details", Content = selectedDetails };
+        var detailDisclosure = new Expander { Header = "Selected window details", Content = selectedDetails,
+            ToolTip = "Inspect selected window captions, process IDs, start times and per-process window counts." };
+        System.Windows.Automation.AutomationProperties.SetName(detailDisclosure, "Selected window details disclosure");
+        System.Windows.Automation.AutomationProperties.SetHelpText(detailDisclosure, "Expands read-only details for the currently selected windows. Expanding changes no selection, process state or native window.");
         footer.Children.Add(detailDisclosure);
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
@@ -94,11 +118,13 @@ internal sealed class RunningWindowPicker : Window
         bool updating = false;
         string? discoveryError = null;
         Choice[] displayed = Array.Empty<Choice>();
+        Button? copyVisibleCaptions = null, resetFiltersButton = null, clearQueryButton = null;
+        Button? includeSame = null, onePerProcess = null, selectVisible = null, clearSelection = null, invertVisible = null;
         var copy = WorkspacePicker.Action(copyActions, "Copy selected window details", "Copy", () =>
-            WorkspacePicker.CopyText(string.Join(Environment.NewLine + Environment.NewLine, list.SelectedItems.Cast<Choice>().Select(choice => choice.Title + Environment.NewLine + choice.Detail)), message => feedback.Text = message));
-        var copyPath = WorkspacePicker.Action(copyActions, "Copy executable path", "Copy", () => WorkspacePicker.CopyText(path, message => feedback.Text = message));
-        var copyTitles = WorkspacePicker.Action(copyActions, "Copy window titles", "Copy", () => WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Choice>().Select(choice => choice.Title)), message => feedback.Text = message));
-        var copyIds = WorkspacePicker.Action(copyActions, "Copy process IDs", "Copy", () => WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Choice>().Select(choice => choice.Entry.Id).Distinct()), message => feedback.Text = message));
+            WorkspacePicker.CopyText(string.Join(Environment.NewLine + Environment.NewLine, list.SelectedItems.Cast<Choice>().Select(choice => choice.Title + Environment.NewLine + choice.Detail)), message => feedback.Text = message, "selected window details"));
+        var copyPath = WorkspacePicker.Action(copyActions, "Copy executable path", "Copy", () => WorkspacePicker.CopyText(path, message => feedback.Text = message, "executable path"));
+        var copyTitles = WorkspacePicker.Action(copyActions, "Copy window titles", "Copy", () => WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Choice>().Select(choice => choice.Title)), message => feedback.Text = message, "selected window titles"));
+        var copyIds = WorkspacePicker.Action(copyActions, "Copy process IDs", "Copy", () => WorkspacePicker.CopyText(string.Join(Environment.NewLine, list.SelectedItems.Cast<Choice>().Select(choice => choice.Entry.Id).Distinct()), message => feedback.Text = message, "selected process IDs"));
         void Confirm()
         {
             var selected = list.SelectedItems.Cast<Choice>().Select(choice => choice.Entry).ToArray();
@@ -118,25 +144,66 @@ internal sealed class RunningWindowPicker : Window
             counts = candidates.GroupBy(row => row.Entry.Id).ToDictionary(group => group.Key, group => group.Count());
         }
         IndexCandidates();
-        var lastRefresh = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var lastRefresh = new TextBlock { TextWrapping = TextWrapping.Wrap,
+            Text = "F5 refreshes window discovery. Refresh never launches, attaches or activates a window." };
+        System.Windows.Automation.AutomationProperties.SetName(lastRefresh, "Last window discovery refresh");
+        System.Windows.Automation.AutomationProperties.SetHelpText(lastRefresh, "Reports the time of the last explicit refresh and how many windows appeared or disappeared. Discovery remains read-only.");
         advanced.Children.Add(lastRefresh);
         void Update()
         {
-            accept.IsEnabled = copy.IsEnabled = copyTitles.IsEnabled = copyIds.IsEnabled = list.SelectedItems.Count > 0;
+            int selectedCount = list.SelectedItems.Count;
+            bool hasSelection = selectedCount > 0;
+            WorkspacePicker.SetActionState(accept, hasSelection,
+                multiple ? "Add the selected windows as inactive tabs." : additional ? "Open the selected window in a new tab." : "Use the selected window for this tab after confirmation.",
+                "Select at least one window first.");
+            WorkspacePicker.SetActionState(copy, hasSelection, "Copy selected window titles and process details.", "Select one or more windows first.");
+            WorkspacePicker.SetActionState(copyTitles, hasSelection, "Copy selected window titles.", "Select one or more windows first.");
+            WorkspacePicker.SetActionState(copyIds, hasSelection, "Copy distinct process IDs for selected windows.", "Select one or more windows first.");
             status.Text = discoveryError ?? $"{list.Items.Count} of {candidates.Length} matching windows";
             if (list.Items.Count == 0 && discoveryError is null)
-                status.Text += candidates.Length == 0 ? ". Refresh after restoring or opening an application window." : ". Clear or change the search.";
+                status.Text += candidates.Length == 0 ? ". No matching windows are known; refresh after restoring or opening one." : ". No window matches the active search or filters; reset filters or change the search.";
             else if (multiple && discoveryError is null)
-                status.Text += $" · {list.SelectedItems.Count} selected";
+                status.Text += $" · {selectedCount} selected";
             if (discoveryError is null)
                 status.Text += $" · {displayed.Select(row => row.Entry.Id).Distinct().Count()} processes";
 
-            int selectedCount = list.SelectedItems.Count;
-            detailDisclosure.Header = selectedCount == 0 ? "Selected window details" : $"Selected window details ({selectedCount})";
+            detailDisclosure.Header = selectedCount == 0 ? "Selected window details" : $"Selected window details ({selectedCount} of {list.Items.Count})";
             int filters = (sort.SelectedIndex != 0 ? 1 : 0) + (mode.SelectedIndex != 0 ? 1 : 0) +
-                (sensitive.IsChecked == true ? 1 : 0) + (repeated.IsChecked == true ? 1 : 0) + (siblings.IsChecked == true ? 1 : 0);
+                (sensitive.IsChecked == true && mode.SelectedIndex != 4 ? 1 : 0) + (repeated.IsChecked == true ? 1 : 0) + (siblings.IsChecked == true ? 1 : 0);
             filterDetails.Header = filters == 0 ? "Filters and sorting" : $"Filters and sorting ({filters} active)";
-            details.Text = list.SelectedItems.Count == 0 ? "No window selected." :
+            string filterHelp = filters == 0 ? "Optional title, match and process filters. Press Alt+F to expand or collapse." : $"Optional window filters · {filters} active. Press Alt+F to expand or collapse.";
+            filterDetails.ToolTip = filterHelp;
+            System.Windows.Automation.AutomationProperties.SetHelpText(filterDetails, filterHelp);
+            if (resetFiltersButton is not null)
+                WorkspacePicker.SetActionState(resetFiltersButton, filters > 0,
+                    "Reset search, match mode, sort and view options without changing selection or processes.",
+                    "All window filters already match the default view.");
+            if (clearQueryButton is not null)
+                WorkspacePicker.SetActionState(clearQueryButton, search.Text.Length > 0,
+                    "Clear search text (Escape) only; keep match mode, sort and view options.",
+                    "No window search text is entered.");
+            if (copyVisibleCaptions is not null)
+                WorkspacePicker.SetActionState(copyVisibleCaptions, displayed.Length > 0,
+                    "Copy captions of all visible windows.", "No visible captions to copy.");
+            var selectedIds = list.SelectedItems.Cast<Choice>().Select(choice => choice.Entry.Id).ToHashSet();
+            int selectedRows = list.SelectedItems.Count;
+            if (includeSame is not null)
+                WorkspacePicker.SetActionState(includeSame, selectedRows > 0,
+                    "Include every visible window from each selected process.", "Select at least one window first.");
+            if (onePerProcess is not null)
+                WorkspacePicker.SetActionState(onePerProcess, selectedRows > 0 && selectedIds.Count < selectedRows,
+                    "Keep only the first selected row per process.",
+                    selectedRows == 0 ? "Select at least one window first." : "Selected windows already use one row per process.");
+            if (selectVisible is not null)
+                WorkspacePicker.SetActionState(selectVisible, displayed.Length > 0,
+                    "Select every visible window.", "No visible windows to select.");
+            if (clearSelection is not null)
+                WorkspacePicker.SetActionState(clearSelection, selectedRows > 0,
+                    "Clear the current selection without changing filters or processes.", "No windows are selected.");
+            if (invertVisible is not null)
+                WorkspacePicker.SetActionState(invertVisible, displayed.Length > 0,
+                    "Select visible windows that are not currently selected.", "No visible windows to invert selection on.");
+            details.Text = selectedRows == 0 ? "No window selected. Select a window to inspect its caption, process ID, start time and window count." :
                 string.Join(Environment.NewLine, list.SelectedItems.Cast<Choice>().Select(choice => choice.Title + " · " + choice.Detail + $" · {counts.GetValueOrDefault(choice.Entry.Id)} window(s) in process"));
         }
         void Filter(bool first = false)
@@ -144,7 +211,12 @@ internal sealed class RunningWindowPicker : Window
             var selected = list.SelectedItems.Cast<Choice>().Select(choice => (choice.Entry.Id, choice.Entry.StartTime, choice.Entry.Handle)).ToHashSet();
             string query = search.Text.Trim();
             var comparison = sensitive.IsChecked == true ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-            sensitive.IsEnabled = mode.SelectedIndex != 4;
+            bool caseApplies = mode.SelectedIndex != 4;
+            sensitive.IsEnabled = caseApplies;
+            sensitive.ToolTip = caseApplies ? "Match title and process text with exact letter case." : "Case matching does not apply to Exact process ID search.";
+            System.Windows.Automation.AutomationProperties.SetHelpText(sensitive,
+                caseApplies ? "When enabled, title and process text comparisons respect letter case. Not applicable to Exact process ID mode." :
+                "Unavailable while Exact process ID mode is selected; process IDs are numeric and have no case.");
             var matches = candidates.Where(choice =>
                 (repeated.IsChecked != true || captions.Contains(choice.Caption)) &&
                 (siblings.IsChecked != true || counts.GetValueOrDefault(choice.Entry.Id) > 1) &&
@@ -194,23 +266,37 @@ internal sealed class RunningWindowPicker : Window
                 candidates = discover().Select(entry => new Choice(entry)).ToArray();
                 IndexCandidates();
                 var current = candidates.Select(row => (row.Entry.Id, row.Entry.StartTime, row.Entry.Handle)).ToHashSet();
-                lastRefresh.Text = $"Refreshed {DateTime.Now:T} · {current.Except(previous).Count()} added · {previous.Except(current).Count()} gone";
+                lastRefresh.Text = $"Last refreshed {DateTime.Now:T} · {current.Except(previous).Count()} added · {previous.Except(current).Count()} gone · {candidates.Length} discovered window(s)";
                 discoveryError = null;
                 Filter();
             }
-            catch (Exception exception) { discoveryError = "Refresh failed: " + exception.Message; Update(); }
+            catch (Exception exception)
+            {
+                discoveryError = "Refresh failed: " + exception.Message;
+                lastRefresh.Text = "Last refresh failed: " + exception.Message;
+                Update();
+            }
         });
-        WorkspacePicker.Action(tools, "Reset filters", "Refresh", () =>
+        refreshWindows.ToolTip = "Refresh discovered windows for this executable (F5). No window is launched or attached.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(refreshWindows, "Discovers current matching windows again without launching, attaching or activating any process. Press F5 from anywhere in this dialog.");
+        resetFiltersButton = WorkspacePicker.Action(tools, "Reset filters", "Refresh", () =>
         {
             updating = true;
             try { search.Clear(); sort.SelectedIndex = mode.SelectedIndex = 0; sensitive.IsChecked = siblings.IsChecked = repeated.IsChecked = false; }
             finally { updating = false; }
-            Filter(); search.Focus();
+            Filter();
+            feedback.Text = $"Filters reset · showing {displayed.Length} of {candidates.Length} matching windows.";
+            search.Focus();
         });
-        var clearQuery = WorkspacePicker.Action(tools, "Clear search", "Close", () => { search.Clear(); search.Focus(); });
-        WorkspacePicker.Action(advancedTools, "Copy visible captions", "Copy", () =>
+        clearQueryButton = WorkspacePicker.Action(tools, "Clear search", "Close", () =>
         {
-            if (displayed.Length > 0) WorkspacePicker.CopyText(string.Join(Environment.NewLine, displayed.Select(row => row.Caption)), message => feedback.Text = message);
+            search.Clear();
+            feedback.Text = "Search cleared; other window filters remain.";
+            search.Focus();
+        });
+        copyVisibleCaptions = WorkspacePicker.Action(advancedTools, "Copy visible captions", "Copy", () =>
+        {
+            if (displayed.Length > 0) WorkspacePicker.CopyText(string.Join(Environment.NewLine, displayed.Select(row => row.Caption)), message => feedback.Text = message, "visible window captions");
             else feedback.Text = "No visible captions to copy.";
         });
         void Locate(bool backwards)
@@ -233,21 +319,21 @@ internal sealed class RunningWindowPicker : Window
                 finally { updating = false; }
                 Update();
             }
-            WorkspacePicker.Action(advancedTools, "Include same processes", "Add", () => ChangeSelection(() =>
+            includeSame = WorkspacePicker.Action(advancedTools, "Include same processes", "Add", () => ChangeSelection(() =>
             {
                 var ids = list.SelectedItems.Cast<Choice>().Select(row => row.Entry.Id).ToHashSet();
                 foreach (var row in displayed.Where(row => ids.Contains(row.Entry.Id)))
                     if (!list.SelectedItems.Contains(row)) list.SelectedItems.Add(row);
             }));
-            WorkspacePicker.Action(advancedTools, "One per process", "List", () => ChangeSelection(() =>
+            onePerProcess = WorkspacePicker.Action(advancedTools, "One per process", "List", () => ChangeSelection(() =>
             {
                 var retained = displayed.Where(row => list.SelectedItems.Contains(row)).DistinctBy(row => row.Entry.Id).ToArray();
                 list.UnselectAll();
                 foreach (var row in retained) list.SelectedItems.Add(row);
-            })).ToolTip = "Keep only the first selected row per process in the visible order.";
-            WorkspacePicker.Action(advancedTools, "Select visible", "Check", () => ChangeSelection(list.SelectAll));
-            WorkspacePicker.Action(advancedTools, "Clear selection", "Close", () => ChangeSelection(list.UnselectAll));
-            WorkspacePicker.Action(advancedTools, "Invert visible selection", "Refresh", () => ChangeSelection(() => { var previous = list.SelectedItems.Cast<Choice>().ToHashSet(); list.UnselectAll(); foreach (Choice choice in list.Items) if (!previous.Contains(choice)) list.SelectedItems.Add(choice); }));
+            }));
+            selectVisible = WorkspacePicker.Action(advancedTools, "Select visible", "Check", () => ChangeSelection(list.SelectAll));
+            clearSelection = WorkspacePicker.Action(advancedTools, "Clear selection", "Close", () => ChangeSelection(list.UnselectAll));
+            invertVisible = WorkspacePicker.Action(advancedTools, "Invert visible selection", "Refresh", () => ChangeSelection(() => { var previous = list.SelectedItems.Cast<Choice>().ToHashSet(); list.UnselectAll(); foreach (Choice choice in list.Items) if (!previous.Contains(choice)) list.SelectedItems.Add(choice); }));
         }
         list.SelectionChanged += (_, _) => { if (!updating) { feedback.Text = ""; Update(); } };
         search.TextChanged += (_, _) => { if (!updating) Filter(); };
@@ -262,6 +348,12 @@ internal sealed class RunningWindowPicker : Window
         {
             if (args.Key == System.Windows.Input.Key.F && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
             { search.Focus(); search.SelectAll(); args.Handled = true; }
+            if (args.Key == System.Windows.Input.Key.F && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Alt)
+            {
+                filterDetails.IsExpanded = !filterDetails.IsExpanded;
+                feedback.Text = filterDetails.IsExpanded ? "Window filters and sorting expanded." : "Window filters and sorting collapsed.";
+                args.Handled = true;
+            }
             if (args.Key == System.Windows.Input.Key.F5 && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None)
             { refreshWindows.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, refreshWindows)); args.Handled = true; }
         };

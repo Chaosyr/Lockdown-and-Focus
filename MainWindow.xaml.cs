@@ -426,6 +426,12 @@ public partial class MainWindow : Window
         planningActions.Children.Add(editGoal);
         var planSummary = new TextBlock { TextWrapping = TextWrapping.Wrap };
         checkpoint.Children.Add(planSummary);
+        var sessionPlanLabel = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+        checkpoint.Children.Add(sessionPlanLabel);
+        var sessionPlanButton = new Button { Content = "Session plan…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+        WorkspaceIcons.SetGlyph(sessionPlanButton, "Note");
+        sessionPlanButton.Click += (_, _) => ShowSessionPlanDetails();
+        planningActions.Children.Add(sessionPlanButton);
         WorkspacePicker.Action(planningActions, "Deadline & objectives…", "Tasks", () => ShowStudyPlan(this));
         WorkspacePicker.Action(planningActions, "Agenda…", "Calendar", ShowLocalCalendar);
         checkpoint.Children.Add(counts);
@@ -520,9 +526,14 @@ public partial class MainWindow : Window
             milestoneLabel.Visibility = milestoneLabel.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
             distraction.Visibility = workspacePreferences.ShowQuickCapture ? Visibility.Visible : Visibility.Collapsed;
             bool hasGoal = progress.Target > 0;
+            string minimumNote = progress.MinimumTarget is int minimum
+                ? " · minimum stopping point " + minimum + (progress.IsMinimumReached ? " reached" : $" ({progress.MinimumRemaining} to go)")
+                : "";
             goalLabel.Text = hasGoal ? $"Goal: {progress.Completed}/{progress.Target} {progress.Unit} · " +
-                (progress.IsComplete ? "Goal reached" : $"{progress.Remaining} remaining") : "No numerical goal set.";
+                (progress.IsComplete ? "Goal reached" : $"{progress.Remaining} remaining") + minimumNote : "No numerical goal set.";
             planSummary.Text = PlanLabel;
+            sessionPlanLabel.Text = SessionPlanLine;
+            sessionPlanLabel.Visibility = sessionPlan.HasContent ? Visibility.Visible : Visibility.Collapsed;
             goalBar.Visibility = hasGoal ? Visibility.Visible : Visibility.Collapsed;
             goalBar.Value = hasGoal ? Math.Clamp(100.0 * progress.Completed / progress.Target, 0, 100) : 0;
             minus.Visibility = plus.Visibility = five.Visibility = hasGoal ? Visibility.Visible : Visibility.Collapsed;
@@ -920,6 +931,7 @@ public partial class MainWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(deskChecklistBar, "Recorded checklist progress");
         panel.Children.Add(deskChecklistBar);
         var deskPlan = Line(14, FontWeights.Normal);
+        var deskSessionPlan = Line(14, FontWeights.Normal);
         var progressActions = Actions();
         var plus = Add(progressActions, "+1 unit", () => AdjustQuickProgress(1));
         var minus = Add(progressActions, "−1", () => AdjustQuickProgress(-1));
@@ -993,7 +1005,10 @@ public partial class MainWindow : Window
             deskGoalBar.Visibility = goal.Visibility;
             deskGoalBar.Value = hasGoal ? Math.Clamp(100.0 * progress.Completed / progress.Target, 0, 100) : 0;
             goal.Text = $"Recorded goal: {progress.Completed}/{progress.Target} {progress.Unit} · " +
-                (progress.IsComplete ? "Goal reached" : $"{progress.Remaining} remaining");
+                (progress.IsComplete ? "Goal reached" : $"{progress.Remaining} remaining") +
+                (progress.MinimumTarget is int minimum ? progress.IsMinimumReached ? $" · minimum stopping point {minimum} reached" : $" · minimum stopping point {minimum} ({progress.MinimumRemaining} to go)" : "");
+            deskSessionPlan.Text = SessionPlanLine;
+            deskSessionPlan.Visibility = sessionPlan.HasContent ? Visibility.Visible : Visibility.Collapsed;
             checklist.Visibility = workspacePreferences.ShowProgressStrip && companion.Steps.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             deskChecklistBar.Visibility = checklist.Visibility;
             deskChecklistBar.Value = companion.Steps.Length > 0 ? 100.0 * companion.CompletedSteps / companion.Steps.Length : 0;
@@ -1028,7 +1043,8 @@ public partial class MainWindow : Window
     /// <summary>Summarizes optional user-authored plans without evaluating them.</summary>
     private string IntentionSummary() =>
         $"Intention: {(string.IsNullOrWhiteSpace(companion.Intention) ? "Not set (optional)" : companion.Intention)}\n" +
-        $"Definition of done: {(string.IsNullOrWhiteSpace(companion.DefinitionOfDone) ? "Not set (optional)" : companion.DefinitionOfDone)}";
+        $"Definition of done: {(string.IsNullOrWhiteSpace(companion.DefinitionOfDone) ? "Not set (optional)" : companion.DefinitionOfDone)}" +
+        (progress.MinimumTarget is int minimum ? Environment.NewLine + progress.MinimumSummary : "");
 
     /// <summary>Indicates an optional sprint on its existing toolbar entry without interrupting other tools.</summary>
     /// <param name="elapsed">Non-break elapsed session time.</param>
@@ -2200,6 +2216,8 @@ public partial class MainWindow : Window
             companion.DefinitionOfDone != dialog.CompanionResult.DefinitionOfDone;
         companion = dialog.CompanionResult;
         milestones.Reconcile(progress, companion);
+        if (previous.Target != progress.Target)
+            RecordTimeline(SessionPlanning.WorkloadTimeline(previous, progress));
         if (previous != progress || contentChanged)
             RecordTimeline($"Checkpoint updated · {progress.Completed}/{progress.Target} {progress.Unit} · {companion.CompletedSteps}/{companion.Steps.Length} checked");
         SynchronizeNotebook();
@@ -2530,12 +2548,35 @@ public partial class MainWindow : Window
         ShowView(selector);
     }
 
-    /// <summary>Collects a session intention before changing the active task.</summary>
-    private bool TryPlanSession(FocusTask task, string retained, out string intention, out string stoppingPoint)
+    /// <summary>Collects a session intention and optional session plan before changing the active task.</summary>
+    private bool TryPlanSession(FocusTask task, FocusTaskCheckpoint? retained, out string intention, out string stoppingPoint,
+        out SessionPlan plannedPlan)
     {
         intention = stoppingPoint = "";
-        bool first = FocusCompanion.NeedsSeriesPlan(retained);
-        var dialog = new Window { Title = "Plan focus session", Width = 620, MinWidth = 320 };
+        plannedPlan = SessionPlan.Empty;
+        string retainedDone = retained?.DefinitionOfDone ?? "";
+        bool first = FocusCompanion.NeedsSeriesPlan(retainedDone);
+        StudyPlan savedPlan = StudyPlan.Empty;
+        string planLoadNote = "";
+        try { savedPlan = focusStore.LoadStudyPlan(task.TaskName); }
+        catch (Exception exception) { planLoadNote = " Saved objectives could not be loaded: " + exception.Message; }
+
+        var availableObjectives = new List<SessionPlanObjective>();
+        if (retained?.Progress is { } savedProgress &&
+            (savedProgress.Target > 0 || savedProgress.Completed > 0 || !string.IsNullOrWhiteSpace(savedProgress.Unit)))
+        {
+            string unit = SessionPlanning.UnitLabel(savedProgress.Unit);
+            string label = savedProgress.Target > 0
+                ? $"Primary goal: {savedProgress.Completed}/{savedProgress.Target} {unit}"
+                : $"Primary goal: {savedProgress.Completed} {unit}";
+            availableObjectives.Add(new SessionPlanObjective("primary", label));
+        }
+        foreach (StudyObjective objective in savedPlan.Objectives)
+            availableObjectives.Add(new SessionPlanObjective("objective:" + objective.Id.ToString("D"), "Additional objective: " + objective.Summary));
+        string[] availableResources = task.Tools.Select(tool => tool.Name?.Trim() ?? "")
+            .Where(name => name.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
+        var dialog = new Window { Title = "Plan focus session", Width = 620, MinWidth = 320, MaxHeight = SystemParameters.WorkArea.Height };
         var heading = WorkspaceDialog.Heading("Plan your focus session", "Note", task.TaskName);
         var body = new StackPanel();
         var intent = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 96, MaxHeight = 240,
@@ -2545,19 +2586,91 @@ public partial class MainWindow : Window
         var newSeries = new CheckBox { Content = "Start a new series (keep notes and progress)", IsChecked = first,
             Visibility = first ? Visibility.Collapsed : Visibility.Visible, Margin = new Thickness(0, 8, 0, 4) };
         body.Children.Add(newSeries);
-        var done = new TextBox { Text = retained, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 64,
+        var done = new TextBox { Text = retainedDone, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 64,
             MaxHeight = 240, UndoLimit = -1, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         body.Children.Add(new Label { Content = "Series stopping point", Target = done });
         body.Children.Add(done);
+
+        var optionalPlan = new Expander { Header = "Optional session plan · objectives, resources and estimate", IsExpanded = false,
+            Margin = new Thickness(0, 10, 0, 6) };
+        var planBody = new StackPanel { Margin = new Thickness(8, 4, 0, 4) };
+        planBody.Children.Add(new TextBlock
+        {
+            Text = "Optional. Choose only what helps you start. Selecting a resource does not open or launch it, and nothing here is required to start or leave." + planLoadNote,
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6)
+        });
+        var objectiveStack = new StackPanel();
+        var objectiveBoxes = new List<(CheckBox Box, SessionPlanObjective Objective)>();
+        if (availableObjectives.Count == 0)
+        {
+            objectiveStack.Children.Add(new TextBlock
+            {
+                Text = "No saved objectives for this task yet. You can still select resources or add an estimate.",
+                TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4)
+            });
+        }
+        else
+        {
+            planBody.Children.Add(new Label { Content = "Objectives to keep in view (optional)" });
+            foreach (SessionPlanObjective objective in availableObjectives)
+            {
+                var box = new CheckBox { Content = new TextBlock { Text = objective.Label, TextWrapping = TextWrapping.Wrap },
+                    Margin = new Thickness(0, 2, 0, 2) };
+                System.Windows.Automation.AutomationProperties.SetName(box, objective.Label);
+                objectiveBoxes.Add((box, objective));
+                objectiveStack.Children.Add(box);
+            }
+            var objectiveScroll = new ScrollViewer { MaxHeight = 138, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = objectiveStack };
+            planBody.Children.Add(objectiveScroll);
+        }
+        var resourceBoxes = new List<(CheckBox Box, string Name)>();
+        if (availableResources.Length > 0)
+        {
+            planBody.Children.Add(new Label { Content = "Task resources to keep in view (optional)", Margin = new Thickness(0, 8, 0, 0) });
+            var resourceStack = new StackPanel();
+            foreach (string resource in availableResources)
+            {
+                var box = new CheckBox { Content = new TextBlock { Text = resource, TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0, 2, 0, 2) };
+                System.Windows.Automation.AutomationProperties.SetName(box, "Keep resource in view: " + resource);
+                resourceBoxes.Add((box, resource));
+                resourceStack.Children.Add(box);
+            }
+            planBody.Children.Add(new ScrollViewer { MaxHeight = 108, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = resourceStack });
+        }
+        else planBody.Children.Add(new TextBlock { Text = "No configured task resources to select.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
+        planBody.Children.Add(new Label { Content = "Session estimate in whole minutes (optional; session only)", Margin = new Thickness(0, 8, 0, 0) });
+        var estimate = new TextBox { Margin = new Thickness(0, 0, 0, 4), Padding = new Thickness(8, 6, 8, 6) };
+        System.Windows.Automation.AutomationProperties.SetName(estimate, "Optional session estimate in whole minutes");
+        planBody.Children.Add(estimate);
+        planBody.Children.Add(new TextBlock
+        {
+            Text = savedPlan.HasEstimate
+                ? $"Saved task estimate: {savedPlan.EstimateSummary}. This session estimate does not change the task plan."
+                : "Leave blank for no estimate. This session estimate does not change the task plan.",
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4)
+        });
+        optionalPlan.Content = planBody;
+        body.Children.Add(optionalPlan);
+
         var explanation = new TextBlock { TextWrapping = TextWrapping.Wrap };
         body.Children.Add(explanation);
         var footer = new StackPanel();
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
         footer.Children.Add(status);
         var actions = WorkspaceDialog.Actions();
+        List<SessionPlanObjective> SelectedObjectives() => objectiveBoxes.Where(item => item.Box.IsChecked == true)
+            .Select(item => item.Objective).ToList();
+        List<string> SelectedResources() => resourceBoxes.Where(item => item.Box.IsChecked == true)
+            .Select(item => item.Name).ToList();
         var start = WorkspacePicker.Action(actions, "Start focus session", "Play", () =>
         {
-            if (FocusCompanion.ValidSessionPlan(intent.Text, done.Text)) dialog.DialogResult = true;
+            if (FocusCompanion.ValidSessionPlan(intent.Text, done.Text) &&
+                SessionPlanning.TryCreatePlan(SelectedObjectives(), SelectedResources(), estimate.Text, out SessionPlan acceptedPlan, out _))
+            {
+                plannedPlan = acceptedPlan;
+                dialog.DialogResult = true;
+            }
         });
         WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
         footer.Children.Add(actions);
@@ -2566,14 +2679,19 @@ public partial class MainWindow : Window
             done.IsReadOnly = !first && newSeries.IsChecked != true;
             explanation.Text = done.IsReadOnly ? "Existing stopping point retained. Choose a new series to replace it." :
                 "Define what counts as done. This does not reset your task or force a timer.";
-            start.IsEnabled = FocusCompanion.ValidSessionPlan(intent.Text, done.Text);
-            status.Text = start.IsEnabled ? "Ready to start." : "Enter an intention and a stopping point.";
+            bool planValid = SessionPlanning.TryCreatePlan(SelectedObjectives(), SelectedResources(), estimate.Text, out _, out string planError);
+            start.IsEnabled = FocusCompanion.ValidSessionPlan(intent.Text, done.Text) && planValid;
+            status.Text = !planValid ? "Session plan: " + planError :
+                start.IsEnabled ? "Ready to start." : "Enter an intention and a stopping point.";
         }
         string draft = "";
         newSeries.Checked += (_, _) => { done.Text = draft; Update(); };
-        newSeries.Unchecked += (_, _) => { draft = done.Text; done.Text = retained; Update(); };
+        newSeries.Unchecked += (_, _) => { draft = done.Text; done.Text = retainedDone; Update(); };
         intent.TextChanged += (_, _) => Update();
         done.TextChanged += (_, _) => Update();
+        estimate.TextChanged += (_, _) => Update();
+        foreach (var item in objectiveBoxes) { item.Box.Checked += (_, _) => Update(); item.Box.Unchecked += (_, _) => Update(); }
+        foreach (var item in resourceBoxes) { item.Box.Checked += (_, _) => Update(); item.Box.Unchecked += (_, _) => Update(); }
         dialog.Content = WorkspaceDialog.Form(heading, body, footer);
         dialog.Loaded += (_, _) => intent.Focus();
         Update();
@@ -2608,7 +2726,7 @@ public partial class MainWindow : Window
                 MessageBox.Show(this, Status.Text, "Session planning", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            if (!TryPlanSession(task, retained?.DefinitionOfDone ?? "", out string intention, out string stoppingPoint))
+            if (!TryPlanSession(task, retained, out string intention, out string stoppingPoint, out SessionPlan plannedPlan))
                 return;
             if (taskCheckpointPending)
                 SaveTaskCheckpoint();
@@ -2656,6 +2774,7 @@ public partial class MainWindow : Window
                 taskCheckpointPending = retained.Notebook is null;
             }
             companion = companion.WithSessionPlan(intention, stoppingPoint);
+            sessionPlan = plannedPlan;
             spokenReminders = workspacePreferences.SpokenRemindersByDefault;
             nextCheckIn = null;
             try

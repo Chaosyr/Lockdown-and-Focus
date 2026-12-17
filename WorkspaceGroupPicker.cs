@@ -32,19 +32,48 @@ internal sealed class WorkspaceGroupPicker : Window
         heading.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = identities.Length == 1 ?
             "Current group: " + (string.IsNullOrWhiteSpace(identities[0]) ? "Ungrouped" : identities[0]) :
             $"Mixed groups · {selected.Count(item => string.IsNullOrWhiteSpace(item.Group))} ungrouped" });
-        var detail = new Expander { Header = $"Selected resources ({selected.Length})", Margin = new Thickness(0, 6, 0, 4) };
+        var detail = new Expander { Header = $"Selected resources ({selected.Length})", Margin = new Thickness(0, 6, 0, 4),
+            ToolTip = "Review the selected resources before assigning them. Expanding or filtering changes only this preview." };
+        System.Windows.Automation.AutomationProperties.SetHelpText(detail, "Shows selected resource names and current groups. Expanding, collapsing or filtering does not change live resources or grouping.");
         var names = new StackPanel();
-        var selectedSearch = new TextBox { ToolTip = "Find selected resources by name or group" };
+        var selectedSearch = new TextBox { Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 0, 4),
+            ToolTip = "Filter selected resources by name or current group. Escape clears this preview filter only." };
+        System.Windows.Automation.AutomationProperties.SetName(selectedSearch, "Find selected resources");
+        System.Windows.Automation.AutomationProperties.SetHelpText(selectedSearch, "Type to filter the selected-resource preview by resource name or current group. Escape clears this filter without changing the destination search or group selection.");
         names.Children.Add(new Label { Content = "Find selected resources", Target = selectedSearch });
         names.Children.Add(selectedSearch);
+        var selectedCount = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(selectedCount, System.Windows.Automation.AutomationLiveSetting.Polite);
+        names.Children.Add(selectedCount);
+        var selectedRows = new List<TextBlock>();
         foreach (var item in selected)
-            names.Children.Add(new TextBlock { Text = item.Name + " · " + (string.IsNullOrWhiteSpace(item.Group) ? "Ungrouped" : item.Group), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 2) });
-        selectedSearch.TextChanged += (_, _) =>
         {
-            foreach (var line in names.Children.OfType<TextBlock>())
-                line.Visibility = FocusCompanion.ResourceSearchMatches(line.Text, selectedSearch.Text) ? Visibility.Visible : Visibility.Collapsed;
+            var row = new TextBlock { Text = item.Name + " · " + (string.IsNullOrWhiteSpace(item.Group) ? "Ungrouped" : item.Group), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 2) };
+            selectedRows.Add(row);
+            names.Children.Add(row);
+        }
+        void UpdateSelectedFilter()
+        {
+            int shown = 0;
+            foreach (var line in selectedRows)
+            {
+                bool visible = FocusCompanion.ResourceSearchMatches(line.Text, selectedSearch.Text);
+                line.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+                if (visible) shown++;
+            }
+            detail.Header = selectedSearch.Text.Length > 0 ? $"Selected resources ({shown} of {selected.Length} shown)" : $"Selected resources ({selected.Length})";
+            selectedCount.Text = selectedRows.Count == 0 ? "No selected resources to list." :
+                shown == selectedRows.Count ? $"{selectedRows.Count} selected resource(s)." : $"{shown} of {selectedRows.Count} selected resource(s) shown.";
+        }
+        selectedSearch.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key != Key.Escape || selectedSearch.Text.Length == 0) return;
+            selectedSearch.Clear();
+            args.Handled = true;
         };
-        detail.Content = new ScrollViewer { Content = names, MaxHeight = 100, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        selectedSearch.TextChanged += (_, _) => UpdateSelectedFilter();
+        UpdateSelectedFilter();
+        detail.Content = new ScrollViewer { Content = names, MaxHeight = 120, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         heading.Children.Add(detail);
         var list = new ListBox();
         WorkspacePicker.Describe(list, nameof(Choice.Name), nameof(Choice.Detail));
@@ -53,15 +82,25 @@ internal sealed class WorkspaceGroupPicker : Window
         var count = new TextBlock { TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(count, System.Windows.Automation.AutomationLiveSetting.Polite);
         heading.Children.Add(count);
-        var sort = new ComboBox { ItemsSource = new[] { "Name A–Z", "Most resources", "Most selected resources", "Fewest resources", "Fewest moves", "Name Z–A", "Most open resources" }, SelectedIndex = 0, Margin = new Thickness(0, 4, 0, 4) };
+        var sort = new ComboBox { ItemsSource = new[] { "Name A–Z", "Most resources", "Most selected resources", "Fewest resources", "Fewest moves", "Name Z–A", "Most open resources" }, SelectedIndex = 0, Margin = new Thickness(0, 4, 0, 4),
+            ToolTip = "Sort the visible group list. Membership and saved toolbar order do not change." };
+        System.Windows.Automation.AutomationProperties.SetName(sort, "Sort resource groups");
+        System.Windows.Automation.AutomationProperties.SetHelpText(sort, "Chooses the visible order of matching groups. Sorting changes only this picker view and never opens, closes or reorders live resources.");
         heading.Children.Add(new Label { Content = "Sort groups", Target = sort });
         heading.Children.Add(sort);
         var options = new WrapPanel();
-        var scope = new ComboBox { ItemsSource = new[] { "All groups", "Contains selected", "Contains none selected", "Has open resources", "Has pinned resources", "Has hidden resources", "Single resource" }, SelectedIndex = 0 };
+        var scope = new ComboBox { ItemsSource = new[] { "All groups", "Contains selected", "Contains none selected", "Has open resources", "Has pinned resources", "Has hidden resources", "Single resource" }, SelectedIndex = 0,
+            ToolTip = "Limit groups by membership, open state, pin state, hidden state or size." };
+        System.Windows.Automation.AutomationProperties.SetName(scope, "Show resource groups");
+        System.Windows.Automation.AutomationProperties.SetHelpText(scope, "Filters the group list without changing any resource. Choose All groups to clear this scope filter.");
         options.Children.Add(new Label { Content = "Show", Target = scope });
         options.Children.Add(scope);
-        var members = new CheckBox { Content = "Search resource names too", Margin = new Thickness(6) };
-        var exactSearch = new CheckBox { Content = "Exact case and spelling", Margin = new Thickness(6) };
+        var members = new CheckBox { Content = "Search resource names too", Margin = new Thickness(6),
+            ToolTip = "Also match resource names inside matching groups. This never searches file contents or opens resources." };
+        var exactSearch = new CheckBox { Content = "Exact case and spelling", Margin = new Thickness(6),
+            ToolTip = "Require the search text to match exact case and spelling for group names or included resource names." };
+        System.Windows.Automation.AutomationProperties.SetHelpText(members, "When checked, group search also matches member resource names in this picker view.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(exactSearch, "When checked, search comparison is case-sensitive and exact; whitespace tokens are not ignored.");
         options.Children.Add(members);
         options.Children.Add(exactSearch);
         heading.Children.Add(options);
@@ -69,8 +108,12 @@ internal sealed class WorkspaceGroupPicker : Window
         heading.Children.Add(browseActions);
         var resetFilters = WorkspacePicker.Action(browseActions, "Reset filters", "Refresh", () => { search.Clear(); sort.SelectedIndex = scope.SelectedIndex = 0; members.IsChecked = exactSearch.IsChecked = false; search.Focus(); });
         var clearQuery = WorkspacePicker.Action(browseActions, "Clear search", "Close", () => { search.Clear(); search.Focus(); });
-        var locateCurrent = WorkspacePicker.Action(browseActions, "Locate current group", "Search", () => { if (identities.Length == 1) { scope.SelectedIndex = 0; search.Clear(); list.SelectedItem = list.Items.Cast<Choice>().FirstOrDefault(choice => choice.Name == identities[0]); if (list.SelectedItem is not null) { list.ScrollIntoView(list.SelectedItem); list.Focus(); } } });
-        locateCurrent.IsEnabled = identities.Length == 1 && !string.IsNullOrWhiteSpace(identities[0]);
+        var locateCurrent = WorkspacePicker.Action(browseActions, "Locate current group", "Search", () => { if (identities.Length == 1) { scope.SelectedIndex = 0; search.Clear(); list.SelectedItem = list.Items.Cast<Choice>().FirstOrDefault(choice => choice.Name == identities[0]); if (list.SelectedItem is not null) { list.ScrollIntoView(list.SelectedItem); list.Focus(); count.Text = $"Located current group “{identities[0]}” · {list.Items.Count} group(s) shown."; } else count.Text = "Current group is not visible under the active filters. Reset filters to locate it."; } });
+        WorkspacePicker.SetActionState(locateCurrent, identities.Length == 1 && !string.IsNullOrWhiteSpace(identities[0]),
+            "Clear group filters and locate the shared current group.",
+            identities.Length == 0 ? "No selected resources are available." :
+            identities.Length > 1 ? "Selected resources belong to mixed groups; locate requires one shared group." :
+            "Selected resources are ungrouped; there is no named current group to locate.");
         var headerScroll = new ScrollViewer { Content = heading, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         root.Children.Add(WorkspaceDialog.Band(headerScroll, Dock.Top));
         var footer = new StackPanel();
@@ -81,7 +124,8 @@ internal sealed class WorkspaceGroupPicker : Window
         System.Windows.Automation.AutomationProperties.SetLiveSetting(impact, System.Windows.Automation.AutomationLiveSetting.Polite);
         footer.Children.Add(impact);
         var previewText = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        var preview = new Expander { Header = "Preview membership and moves", Content = previewText };
+        var preview = new Expander { Header = "Preview membership and moves", Content = previewText, ToolTip = "Preview open, pinned, hidden and moving resources for the selected destination." };
+        System.Windows.Automation.AutomationProperties.SetHelpText(preview, "Expands a read-only membership and move preview for the selected group. No resource moves until you confirm assignment.");
         footer.Children.Add(preview);
         var newName = new TextBox { Margin = new Thickness(0, 0, 0, 4) };
         footer.Children.Add(new Label { Content = "Or create a new group", Target = newName, Padding = new Thickness(0, 4, 0, 4) });
@@ -95,16 +139,15 @@ internal sealed class WorkspaceGroupPicker : Window
         footer.Children.Add(feedback);
         var groupActions = new WrapPanel();
         footer.Children.Add(groupActions);
-        var copyGroup = WorkspacePicker.Action(groupActions, "Copy selected group", "Copy", () => { if (list.SelectedItem is Choice choice) WorkspacePicker.CopyText(choice.Name, message => feedback.Text = message); });
-        WorkspacePicker.Action(groupActions, "Copy selected resources", "Copy", () => WorkspacePicker.CopyText(string.Join(Environment.NewLine, selected.Select(item => item.Name)), message => feedback.Text = message));
-        var useGroupName = WorkspacePicker.Action(groupActions, "Use group name as draft", "Edit", () => { if (list.SelectedItem is Choice choice) { newName.Text = choice.Name; newName.Focus(); newName.SelectAll(); } });
-        var clearDraft = WorkspacePicker.Action(groupActions, "Clear draft", "Close", () => { newName.Clear(); newName.Focus(); });
+        var copyGroup = WorkspacePicker.Action(groupActions, "Copy selected group", "Copy", () => { if (list.SelectedItem is Choice choice) WorkspacePicker.CopyText(choice.Name, message => feedback.Text = message, "selected group name"); });
+        var copySelected = WorkspacePicker.Action(groupActions, "Copy selected resources", "Copy", () => WorkspacePicker.CopyText(string.Join(Environment.NewLine, selected.Select(item => item.Name)), message => feedback.Text = message, "selected resource names"));
+        var useGroupName = WorkspacePicker.Action(groupActions, "Use group name as draft", "Edit", () => { if (list.SelectedItem is Choice choice) { newName.Text = choice.Name; newName.Focus(); newName.SelectAll(); feedback.Text = "Copied selected group name into the new-group draft."; } });
+        var clearDraft = WorkspacePicker.Action(groupActions, "Clear draft", "Close", () => { newName.Clear(); newName.Focus(); feedback.Text = "New-group draft cleared; selected resources are unchanged."; });
         var actions = WorkspaceDialog.Actions();
         var create = new Button { Content = "Create & assign", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 6, 4) };
         WorkspaceIcons.SetGlyph(create, "Add");
         actions.Children.Add(create);
-        var remove = new Button { Content = "Remove grouping", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 6, 4),
-            IsEnabled = selected.Any(item => !string.IsNullOrWhiteSpace(item.Group)) };
+        var remove = new Button { Content = "Remove grouping", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 6, 4) };
         WorkspaceIcons.SetGlyph(remove, "Minus");
         actions.Children.Add(remove);
         var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding };
@@ -135,9 +178,16 @@ internal sealed class WorkspaceGroupPicker : Window
         }
         void UpdateChoice()
         {
-            assign.IsEnabled = list.SelectedItem is Choice choice && choice.SelectedCount < selected.Length;
-            copyGroup.IsEnabled = useGroupName.IsEnabled = list.SelectedItem is Choice;
-            preview.IsEnabled = list.SelectedItem is Choice;
+            bool hasDestination = list.SelectedItem is Choice;
+            WorkspacePicker.SetActionState(assign, list.SelectedItem is Choice targetChoice && targetChoice.SelectedCount < selected.Length,
+                "Assign the selected resources to this existing group.",
+                !hasDestination ? "Select an existing destination group first." : "All selected resources already belong to this group.");
+            WorkspacePicker.SetActionState(copyGroup, hasDestination, "Copy the selected group name.", "Select an existing group first.");
+            WorkspacePicker.SetActionState(useGroupName, hasDestination, "Put the selected group name into the new-group draft.", "Select an existing group first.");
+            preview.IsEnabled = hasDestination;
+            string previewHelp = hasDestination ? "Preview open, pinned, hidden and moving resources for the selected destination." : "Select an existing group first to preview membership and moves.";
+            preview.ToolTip = previewHelp;
+            System.Windows.Automation.AutomationProperties.SetHelpText(preview, previewHelp);
             if (list.SelectedItem is Choice destination)
             {
                 var existing = byGroup[destination.Name];
@@ -151,6 +201,7 @@ internal sealed class WorkspaceGroupPicker : Window
             impact.Text = list.SelectedItem is Choice target ? $"{selected.Length - target.SelectedCount:N0} resources will change group · {target.Count + selected.Length - target.SelectedCount:N0} in this group afterward." : "Select an existing group to preview the change.";
         }
         Choice[] displayed = Array.Empty<Choice>();
+        Button? copyVisible = null;
         void Filter(bool first = false)
         {
             string? previous = (list.SelectedItem as Choice)?.Name;
@@ -184,26 +235,58 @@ internal sealed class WorkspaceGroupPicker : Window
                 list.ItemsSource = visible;
                 list.SelectedItem = visible.FirstOrDefault(item => item.Name == previous);
             }
-            clearQuery.IsEnabled = search.Text.Length > 0;
-            resetFilters.IsEnabled = search.Text.Length > 0 || sort.SelectedIndex != 0 || scope.SelectedIndex != 0 || members.IsChecked == true || exactSearch.IsChecked == true;
+            WorkspacePicker.SetActionState(clearQuery, search.Text.Length > 0,
+                "Clear the group search text (Escape) and keep the current scope and sort.",
+                "No group search text is entered.");
+            WorkspacePicker.SetActionState(resetFilters,
+                search.Text.Length > 0 || sort.SelectedIndex != 0 || scope.SelectedIndex != 0 || members.IsChecked == true || exactSearch.IsChecked == true,
+                "Reset search, scope, sort and option filters without changing group membership.",
+                "All groups already match the default unfiltered view.");
+            WorkspacePicker.SetActionState(remove, selected.Any(item => !string.IsNullOrWhiteSpace(item.Group)),
+                "Remove grouping from the selected resources; names and open views stay unchanged.",
+                "Selected resources are already ungrouped.");
+            WorkspacePicker.SetActionState(copySelected, selected.Length > 0, "Copy selected resource names.", "No selected resources to copy.");
+            if (copyVisible is not null)
+                WorkspacePicker.SetActionState(copyVisible, visible.Length > 0, "Copy visible group names and counts.", "No matching groups to copy.");
             count.Text = choices.Length == 0 ? "No groups yet. Create one below." :
                 visible.Length == 0 ? "No matching groups. Reset filters to see all groups." : $"{visible.Length} of {choices.Length} groups · Down/Enter to select, Enter to assign";
             UpdateChoice();
+        }
+        void SelectExistingGroup(string name, string feedbackPrefix)
+        {
+            search.Clear();
+            scope.SelectedIndex = 0;
+            members.IsChecked = exactSearch.IsChecked = false;
+            Filter();
+            Choice? match = displayed.FirstOrDefault(item => item.Name == name);
+            if (match is null)
+            {
+                feedback.Text = $"Group “{name}” is not available in the current list.";
+                return;
+            }
+            list.SelectedItem = match;
+            list.ScrollIntoView(match);
+            list.Focus();
+            feedback.Text = feedbackPrefix + $"“{match.Name}”.";
         }
         var locateDraft = WorkspacePicker.Action(groupActions, "Find similar group", "Search", () =>
         {
             string name = newName.Text.Trim();
             string? match = choices.FirstOrDefault(item => item.Name == name)?.Name ??
                 FocusDashboardTools.SimilarGroup(choices.Select(item => item.Name), name);
-            if (match is null) return;
-            search.Clear();
-            scope.SelectedIndex = 0;
-            list.SelectedItem = displayed.FirstOrDefault(item => item.Name == match);
-            if (list.SelectedItem is not null) { list.ScrollIntoView(list.SelectedItem); list.Focus(); }
+            if (name.Length == 0) { feedback.Text = "Enter a group name first."; newName.Focus(); return; }
+            if (match is null)
+            {
+                feedback.Text = $"No existing group has a similar name to “{name}”.";
+                newName.Focus();
+                newName.SelectAll();
+                return;
+            }
+            SelectExistingGroup(match, "Selected similar group ");
         });
-        WorkspacePicker.Action(browseActions, "Copy visible groups", "Copy", () =>
+        copyVisible = WorkspacePicker.Action(browseActions, "Copy visible groups", "Copy", () =>
         {
-            if (displayed.Length > 0) WorkspacePicker.CopyText(string.Join(Environment.NewLine, displayed.Select(item => item.Name + " · " + item.Count)), message => feedback.Text = message);
+            if (displayed.Length > 0) WorkspacePicker.CopyText(string.Join(Environment.NewLine, displayed.Select(item => item.Name + " · " + item.Count)), message => feedback.Text = message, "visible resource groups");
             else feedback.Text = "No matching groups to copy.";
         });
         WorkspacePicker.Action(groupActions, "Copy moves", "Copy", () =>
@@ -211,7 +294,7 @@ internal sealed class WorkspaceGroupPicker : Window
             if (list.SelectedItem is not Choice destination) { feedback.Text = "Choose a destination first."; return; }
             var moves = selected.Where(item => item.Group != destination.Name).ToArray();
             if (moves.Length == 0) { feedback.Text = "All selected resources already belong here."; return; }
-            WorkspacePicker.CopyText(string.Join(Environment.NewLine, moves.Select(item => item.Name + " → " + destination.Name)), message => feedback.Text = message);
+            WorkspacePicker.CopyText(string.Join(Environment.NewLine, moves.Select(item => item.Name + " → " + destination.Name)), message => feedback.Text = message, "resource moves");
         });
         WorkspacePicker.Action(groupActions, "Use search as draft", "Edit", () =>
         {
@@ -225,10 +308,16 @@ internal sealed class WorkspaceGroupPicker : Window
             string name = newName.Text.Trim();
             string? similar = FocusDashboardTools.SimilarGroup(choices.Select(item => item.Name), name);
             bool exact = choices.Any(item => item.Name == name);
-            locateDraft.IsEnabled = similar is not null;
-            create.IsEnabled = name.Length > 0 && !exact;
-            clearDraft.IsEnabled = newName.Text.Length > 0;
-            hint.Text = name.Length == 0 ? "Blank text never removes grouping." : exact ? "This group already exists; select it above." :
+            WorkspacePicker.SetActionState(locateDraft, similar is not null,
+                "Select the existing group with the same or a similar name.",
+                name.Length == 0 ? "Enter a new group name to find a similar existing group." : "No existing group has a similar name.");
+            WorkspacePicker.SetActionState(create, name.Length > 0 && !exact,
+                $"Create “{name}” for {selected.Length} resource(s) and assign them.",
+                name.Length == 0 ? "Enter a new group name first." : "This group already exists; press Enter to select it.");
+            WorkspacePicker.SetActionState(clearDraft, newName.Text.Length > 0,
+                "Clear the new-group draft without changing existing groups.",
+                "The new-group draft is already empty.");
+            hint.Text = name.Length == 0 ? "Blank text never removes grouping." : exact ? "This group already exists; press Enter to select it or choose it above." :
                 similar is not null ? $"Similar group: {similar}. A new group will remain distinct." : $"Create “{name}” for {selected.Length} resource(s).";
         }
         assign.Click += (_, _) => { if (assign.IsEnabled && list.SelectedItem is Choice choice) Accept(choice.Name); };
@@ -268,6 +357,17 @@ internal sealed class WorkspaceGroupPicker : Window
         };
         newName.PreviewKeyDown += (_, args) =>
         {
+            if (args.Key == Key.Enter && !create.IsEnabled)
+            {
+                string typed = newName.Text.Trim();
+                Choice? exact = choices.FirstOrDefault(item => item.Name == typed);
+                if (exact is not null)
+                {
+                    args.Handled = true;
+                    SelectExistingGroup(exact.Name, "Selected existing group ");
+                    return;
+                }
+            }
             if (args.Key == Key.Enter && !create.IsEnabled && locateDraft.IsEnabled)
             {
                 args.Handled = true;

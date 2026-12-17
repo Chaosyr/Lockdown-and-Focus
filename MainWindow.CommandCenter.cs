@@ -56,7 +56,9 @@ public partial class MainWindow
         Add("Pace calculator", "Plan", "Estimate units per hour", ShowFocusPace);
         Add("Reset and checkpoint", "Plan", "Reorient, park distractions and append note", ShowFocusCheckpoint);
         Add("Intention and stopping point", "Plan", "Define satisfactory stopping point", () => OpenFocusTools(FocusToolsPage.Intention));
-        Add("Numerical goal", "Progress", "Edit recorded units and target", () => OpenFocusTools(FocusToolsPage.Progress));
+        Add("Session plan", "Plan", "Review optional session objectives, resources and estimate", ShowSessionPlanDetails, aliases: "objectives resources estimate session planning");
+        Add("Numerical goal", "Progress", "Edit recorded units, target and minimum viable progress", () => OpenFocusTools(FocusToolsPage.Progress), aliases: "minimum viable progress smaller stopping point");
+        Add("Adjust workload", "Progress", "Revise the full target downward and keep recorded work unchanged", () => OpenFocusTools(FocusToolsPage.Progress), aliases: "reduce target smaller goal revise workload correction");
         Add("Checklist", "Progress", "Edit and check steps", () => OpenFocusTools(FocusToolsPage.Checklist));
         Add("Complete next checklist step", "Progress", "Explicitly record one step", () => QuickStep_Click(this, new RoutedEventArgs()), () => companion.NextStepIndex >= 0);
         Add("Undo checklist step", "Progress", "Correct last quick completion", () => UndoStep_Click(this, new RoutedEventArgs()), () => undoStepIndex >= 0);
