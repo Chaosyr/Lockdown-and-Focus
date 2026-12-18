@@ -184,6 +184,8 @@ public partial class MainWindow
                 menu.Items.Add(new Separator());
                 menu.Items.Add(WorkspaceTextEditors.FormattingMenu(operation => { SetNotebookTarget(item.Second, true); ApplyNotebookFormat(operation); }));
                 WorkspacePicker.MenuAction(menu, "Insert emoji or symbol…", () => InsertNotebookCharacter(item.Second, true), glyph: "Emoji");
+                WorkspacePicker.MenuAction(menu, "Insert text snippet…", () => ShowNotebookSnippets(item.Second, true), glyph: "Note");
+                WorkspacePicker.MenuAction(menu, "Export formatted document…", ShowDocumentExport, glyph: "Save");
                 WorkspacePicker.MenuAction(menu, "Find and replace…", ShowNotebookReplace, glyph: "Search");
                 WorkspacePicker.MenuAction(menu, "Review reference links…", ShowNotebookReferenceReview, glyph: "Check");
                 WorkspacePicker.MenuAction(menu, "Writing aids…", ShowNotebookWritingAids, glyph: "Note");
@@ -818,6 +820,8 @@ public partial class MainWindow
         menu.Items.Add(new Separator());
         menu.Items.Add(WorkspaceTextEditors.FormattingMenu(operation => { SetNotebookTarget(second, false); ApplyNotebookFormat(operation); }));
         WorkspacePicker.MenuAction(menu, "Insert emoji or symbol…", () => InsertNotebookCharacter(second, false), glyph: "Emoji");
+        WorkspacePicker.MenuAction(menu, "Insert text snippet…", () => ShowNotebookSnippets(second, false), glyph: "Note");
+        WorkspacePicker.MenuAction(menu, "Export formatted document…", ShowDocumentExport, glyph: "Save");
         WorkspacePicker.MenuAction(menu, "Find and replace…", ShowNotebookReplace, glyph: "Search");
         WorkspacePicker.MenuAction(menu, "Review reference links…", ShowNotebookReferenceReview, glyph: "Check");
         WorkspacePicker.MenuAction(menu, "Writing aids…", ShowNotebookWritingAids, glyph: "Note");

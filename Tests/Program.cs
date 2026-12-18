@@ -874,7 +874,7 @@ foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
 }
 int[] curatedPoolFamilies = Enumerable.Range(18, 17).Append(47).Append(94).ToArray();
-int[] curatedPoolCounts = { 118, 118, 118, 118, 116, 115, 117, 116, 117, 118, 114, 118, 118, 118, 116, 118, 116, 116, 118 };
+int[] curatedPoolCounts = { 120, 120, 120, 120, 118, 117, 119, 118, 119, 120, 116, 120, 120, 120, 118, 120, 118, 118, 120 };
 for (int index = 0; index < curatedPoolFamilies.Length; index++)
 {
     int family = curatedPoolFamilies[index];
@@ -884,7 +884,7 @@ for (int index = 0; index < curatedPoolFamilies.Length; index++)
     Check(observed == curatedPoolCounts[index], "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
 }
 var suffixRandom = new Random(3571);
-Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 116, "equalized suffix curated pool");
+Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 118, "equalized suffix curated pool");
 foreach (int family in Enumerable.Range(57, 33))
 {
     var diversity = new Random(9901 + family);
@@ -893,7 +893,7 @@ foreach (int family in Enumerable.Range(57, 33))
 foreach (int family in new[] { 63, 68, 73, 78, 83, 88 })
 {
     var poolRandom = new Random(7171 + family);
-    int expectedPool = family switch { 63 => 116, 68 => 116, 73 => 113, 78 => 114, 83 => 112, 88 => 110, _ => 80 };
+    int expectedPool = family switch { 63 => 120, 68 => 120, 73 => 117, 78 => 118, 83 => 116, 88 => 114, _ => 80 };
     Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() == expectedPool,
         "equalized vocabulary bank: " + FocusExitPuzzleSpec.Families[family]);
 }
@@ -959,7 +959,7 @@ foreach (int family in Enumerable.Range(90, 6))
         "new balanced batch diversity: " + FocusExitPuzzleSpec.Families[family]);
 }
 var expandedWordsRandom = new Random(11263);
-Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 222,
+Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 226,
     "expanded word-definition pool");
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).Count() == 8 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).All(group => group.Count() == 16), "eight categories exactly equal after card and minigame migration");
@@ -1060,6 +1060,10 @@ Check(FocusExitPuzzleSpec.FamilyGroups.Skip(610).Take(9).GroupBy(group => group)
     FocusExitPuzzleSpec.FamilyGroups.Skip(610).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "twelfth balanced workspace-presentation family group cycle");
 string[] workspacePresentationPuzzles = { "Alternating sign series sum", "Repeated-letter word match", "Vowel-consonant shift cipher", "Two-negative matching deduction", "Checkerboard shaded cell count", "Culinary technique definition", "Distinct ranked hand count", "Common-letter tally between guesses", "Connect-four landing row" };
 Check(FocusExitPuzzleSpec.Families.Skip(610).Take(9).SequenceEqual(workspacePresentationPuzzles), "workspace-presentation tax nine newly balanced ordinary puzzle families");
+Check(FocusExitPuzzleSpec.FamilyGroups.Skip(619).Take(9).GroupBy(group => group).Count() == 9 &&
+    FocusExitPuzzleSpec.FamilyGroups.Skip(619).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "thirteenth balanced writing-export family group cycle");
+string[] writingExportPuzzles = { "Weighted three-score total", "Cyclic vowel encoder", "Paired swap Caesar cipher", "Two-rule membership chain", "Polygon diagonal fan triangles", "Research verb definitions", "Three-card aces-low total", "Positional word mismatch count", "Five-tile inversion count" };
+Check(FocusExitPuzzleSpec.Families.Skip(619).Take(9).SequenceEqual(writingExportPuzzles), "writing-export tax nine newly balanced ordinary puzzle families");
 Check(InscryptionSliderBoard.Parse("|||\n|||\n|MantisGod||\n|||").Evaluate().Damage == 3, "trifurcated strike");
 Check(InscryptionSliderBoard.Parse("|||\n|||\nDireWolf|||\n|||").Evaluate().Damage == 4, "double strike");
 Check(InscryptionSliderBoard.Parse("|||\nSkunk|||\nWolf|||\n|||").Evaluate().Damage == 0, "stinky and blocking");
@@ -1120,9 +1124,9 @@ bool InvalidWorkshopCell()
     catch (ArgumentOutOfRangeException) { return true; }
 }
 Check(InvalidWorkshopCard() && InvalidWorkshopCell(), "workshop rejects unsupported cards and coordinates");
-Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 67) &&
-    FocusExitPuzzleSpec.SelectableFamilyCount == 603 && FocusExitPuzzleSpec.Families.Count == 619 &&
-    FocusExitPuzzleSpec.BalanceTaxBatchEnds.Last() == 619 &&
+Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 68) &&
+    FocusExitPuzzleSpec.SelectableFamilyCount == 612 && FocusExitPuzzleSpec.Families.Count == 628 &&
+    FocusExitPuzzleSpec.BalanceTaxBatchEnds.Last() == 628 &&
     FocusExitPuzzleSpec.Groups.Single(group => group.Key == "Minigames").Count(id => id == 128) == 1 &&
     Enumerable.Range(128, 16).Append(152).All(id => FocusExitPuzzleSpec.FamilyIdentity(id) == 128 && FocusExitPuzzleSpec.FamilyGroups[id] == "Minigames") &&
     Enumerable.Range(0, FocusExitPuzzleSpec.Families.Count).Count(FocusExitPuzzleSpec.IsSliderVariant) == 17,
@@ -1316,12 +1320,21 @@ foreach (int family in Enumerable.Range(610, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
         "workspace-presentation-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
 }
-Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 141 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 124,
+foreach (int family in Enumerable.Range(619, 9))
+{
+    var writingExportTaxRandom = new Random(82301 + family);
+    var samples = Enumerable.Range(0, 2048).Select(_ => FocusExitPuzzleSpec.Generate(writingExportTaxRandom, family)).ToArray();
+    Check(samples.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
+        (!puzzle.IsChoice || puzzle.Choices.Count(puzzle.Matches) == 1)) &&
+        samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
+        "writing-export-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
+}
+Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 143 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 126,
     "equalized shared five-letter and visual symbol pools");
 Check(FocusExitPuzzleSpec.ClassificationInventoryValid &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Length == 62 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 7164 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 120) == 58 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 7280 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 122) == 58 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 50) == 2 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 52) == 2,
     "classification expanded without fabricating members of complete finite domains");
@@ -1340,15 +1353,15 @@ foreach (int family in Enumerable.Range(178, 9))
 }
 var grammarPoolRandom = new Random(6423);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(grammarPoolRandom, 183))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 120,
-    "part-of-speech bank keeps 120 distinct pairs across 121 entries and one historical duplicate");
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 122,
+    "part-of-speech bank keeps 122 distinct pairs across 123 entries and one historical duplicate");
 var instrumentPoolRandom = new Random(6424);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(instrumentPoolRandom, 158))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 130,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 132,
     "instrument terminology expanded with contextual definition recall");
 var contextPoolRandom = new Random(6425);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(contextPoolRandom, 149))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 130,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 132,
     "contextual definition recall reaches every expanded entry");
 foreach (int family in Enumerable.Range(187, 9))
 {
@@ -1360,7 +1373,7 @@ foreach (int family in Enumerable.Range(187, 9))
 }
 var adjectivePoolRandom = new Random(5513);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(adjectivePoolRandom, 192))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 113,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 115,
     "adjective degree pool reaches the doubled target and keeps recorded duplicate entries separate");
 foreach (int family in Enumerable.Range(196, 162))
 {
@@ -1373,11 +1386,11 @@ foreach (int family in Enumerable.Range(196, 162))
 }
 Random prefixPoolRandom = new(5515);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(prefixPoolRandom, 273))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 120,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 122,
     "negative-prefix bank reaches the doubled target");
 Random tensePoolRandom = new(5514);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(tensePoolRandom, 201))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 116,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 118,
     "tense bank covers every example");
 var sliderSelectionRandom = new Random(8191);
 var sliderSelection = Enumerable.Range(0, 180 * FocusExitPuzzleSpec.SelectableFamilyCount).Select(_ => FocusExitPuzzleSpec.Generate(sliderSelectionRandom)).ToArray();
@@ -1394,7 +1407,7 @@ Check(textPuzzle.Matches("  COMPUTER   Keyboard ") && textPuzzle.Matches("a keyb
 var integerPuzzle = new FocusExitPuzzleSpec("Math", 12, "Hint", "Explanation");
 Check(integerPuzzle.Matches("  +012 ") && !integerPuzzle.Matches("13") && !integerPuzzle.IsValidSubmission("twelve"), "original numeric parsing and wrong-answer rejection");
 var exitPrompts = new FocusExitPrompts();
-Check(FocusExitPrompts.Count == 160, "reflective exit template count");
+Check(FocusExitPrompts.Count == 164, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
 var firstCycle = Enumerable.Range(0, FocusExitPrompts.Count).Select(_ => cyclePrompts.Next("Raven", "Reading", "exit")).ToArray();
 Check(firstCycle.All(statement => statement.Contains("\"Reading\"") && !statement.Contains("\"\"Reading\"\"")),
@@ -1411,7 +1424,7 @@ foreach (bool final in new[] { false, true })
     var certaintyRandom = new Random(8716);
     string[] invitations = Enumerable.Range(0, 1024).Select(_ => FocusExitPrompts.Certainty(
         FocusProgress.Empty, FocusCompanion.Empty, onBreak, final, certaintyRandom)).ToArray();
-    Check(invitations.Distinct().Count() == (onBreak, final) switch { (true, false) => 76, (true, true) => 75, (false, false) => 78, _ => 77 } &&
+    Check(invitations.Distinct().Count() == (onBreak, final) switch { (true, false) => 78, (true, true) => 77, (false, false) => 80, _ => 79 } &&
         invitations.All(text => !string.IsNullOrWhiteSpace(text)),
         "certainty reflection varies by stage and break state");
 }
@@ -2270,17 +2283,17 @@ Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocea
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-Check(WorkspacePreferences.AuthoredPaletteCount == 2472 && themeFamilies.Length == 1383 &&
-    WorkspacePreferences.Palettes.Count == 11064 &&
+Check(WorkspacePreferences.AuthoredPaletteCount == 2488 && themeFamilies.Length == 1385 &&
+    WorkspacePreferences.Palettes.Count == 11080 &&
     WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
     themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");
 Check(WorkspacePreferences.ThemeFamilyName("Citrus enamel midnight", "Citrus enamel") == "Citrus enamel" &&
     WorkspacePreferences.ThemeFamilyName("Forest · early dusk", "Nature") == "Forest" &&
     WorkspacePreferences.ThemeFamilyName("Teal dusk", "Nature") == "Teal dusk", "explicit historical aliases and independent names");
-Check(WorkspacePreferences.ReviewedThemeCompanionCount == 4420 &&
+Check(WorkspacePreferences.ReviewedThemeCompanionCount == 4504 &&
     WorkspacePreferences.LegacyThemeCompanionCount == 8592 - WorkspacePreferences.ReviewedThemeCompanionCount &&
-    WorkspacePreferences.LegacyThemeCompanionCount == 4172,
+    WorkspacePreferences.LegacyThemeCompanionCount == 4088,
     "historical design debt accounted separately from new themes");
 Check(themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").Count() == 2 &&
     themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").All(group => group.Count() == 8 &&
@@ -2304,6 +2317,17 @@ string[] workspaceChromeRemediations = { "Verdigris workshop", "Cranberry wool d
 Check(workspaceChromeRemediations.Length == 12 && workspaceChromeRemediations.All(name =>
     themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 &&
         !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))), "twelve workspace-chrome historical families individually remediated");
+Check(themeFamilies.Where(group => group.Key is "Cedar atrium gazette" or "Mulberry tram almanac").Count() == 2 &&
+    themeFamilies.Where(group => group.Key is "Cedar atrium gazette" or "Mulberry tram almanac").All(group => group.Count() == 8 &&
+        group.Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        group.All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "two wholly explicit writing-export theme families");
+string[] writingExportRemediations = { "Crimson silk slate dusk", "Periwinkle slate dusk", "Eucalyptus slate dusk", "Saffron lacquer dusk",
+    "Clay tablet lacquer dusk", "Tracing vellum lacquer dusk", "Sapphire inkwash dusk", "Cedar leaf inkwash dusk", "Mulberry canvas dusk",
+    "Pollen canvas dusk", "Pebble canvas dusk", "Blueprint inkwash dusk" };
+Check(writingExportRemediations.Length == 12 && writingExportRemediations.All(name =>
+    themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 &&
+        !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))), "twelve writing-export historical families individually remediated");
 Check(themeFamilies.Where(group => group.Key is "Baltic sailcloth" or "Saffron kiln").Count() == 2 &&
     themeFamilies.Where(group => group.Key is "Baltic sailcloth" or "Saffron kiln").All(group => group.Count() == 8 &&
         group.Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
@@ -4642,8 +4666,9 @@ Check(densityPreferences.IsValid && !(WorkspacePreferences.Default with { Densit
     WorkspaceSettingValues.Apply(WorkspacePreferences.Default, WorkspaceSettingKey.DensityPreset, densityPreferences).DensityPreset == "Comfortable" &&
     WorkspaceProfiles.Apply(densityPreferences, WorkspaceProfiles.All[0]).DensityPreset == "Comfortable",
     "density preset persists in workspace settings, compares and resets independently from focus profiles");
-Check(LocalDataSafety.SettingsFiles.Contains("command-toolbar-v1.json") && LocalDataSafety.SettingsFiles.Contains("dialog-geometry-v1.json"),
-    "workspace chrome files join the explicit backup allowlist");
+Check(LocalDataSafety.SettingsFiles.Contains("command-toolbar-v1.json") && LocalDataSafety.SettingsFiles.Contains("dialog-geometry-v1.json") &&
+    LocalDataSafety.SettingsFiles.Contains("document-export-profiles-v1.json"),
+    "workspace chrome and export profile files join the explicit backup allowlist");
 Check(WorkspaceCommandToolbar.Catalogue.Length == 10 && WorkspaceCommandToolbar.Catalogue.All(item =>
     WorkspaceCommandToolbar.IsKnown(item.Id) && !string.IsNullOrWhiteSpace(item.Label) && !string.IsNullOrWhiteSpace(item.Description)) &&
     !WorkspaceCommandToolbar.IsKnown("exit-session") && WorkspaceCommandToolbarState.Empty.IsValid,
@@ -4733,4 +4758,192 @@ try
 finally
 {
     try { Directory.Delete(chromeTemp, true); } catch (IOException) { }
+}
+
+Check(NotebookSnippets.BuiltIn.Count >= 5 && NotebookSnippets.BuiltIn.Select(item => item.Id).Distinct().Count() == NotebookSnippets.BuiltIn.Count &&
+    NotebookSnippets.BuiltIn.All(item => item.IsValid && item.Body.Length > 0) &&
+    new[] { "Citation", "Code", "Note structure" }.All(category => NotebookSnippets.BuiltIn.Any(item => item.Category == category)) &&
+    NotebookSnippets.ValidCatalogue(Array.Empty<NotebookSnippet>()) &&
+    !NotebookSnippets.ValidCatalogue(new[] { NotebookSnippets.BuiltIn[0] }),
+    "built-in plain-text snippets cover citations, code fences and note structures and stay read-only");
+var snippetCitation = NotebookSnippets.BuiltIn.Single(item => item.Name == "Quotation citation shell");
+Check(snippetCitation.Placeholders().SequenceEqual(new[] { "quote", "author", "title", "year", "locator" }) &&
+    NotebookSnippets.Placeholders("{{author}} {{year}} {{author}}").SequenceEqual(new[] { "author", "year" }) &&
+    NotebookSnippets.Render("{{quote}} — {{author}}", new Dictionary<string, string> { ["QUOTE"] = "Exact words", ["author"] = "Ada" }) == "Exact words — Ada" &&
+    NotebookSnippets.Render("{{missing}}", null) == "{{missing}}" &&
+    NotebookSnippets.MissingPlaceholders("{{a}} {{b}}", new Dictionary<string, string> { ["a"] = "x", ["b"] = "  " }).SequenceEqual(new[] { "b" }) &&
+    NotebookSnippets.MissingPlaceholders("{{a}}", new Dictionary<string, string> { ["a"] = "x" }).Length == 0,
+    "snippet placeholders render as plain text and require explicit non-empty values");
+var customSnippet = NotebookSnippets.Create(Guid.NewGuid(), "  Source card  ", " Citation ", "> {{quote}}\n> — {{author}}", out string snippetCreateError);
+Check(customSnippet is { IsValid: true } && customSnippet.Name == "Source card" && customSnippet.Category == "Citation" &&
+    customSnippet.Body == "> {{quote}}\n> — {{author}}" && snippetCreateError.Length == 0 &&
+    NotebookSnippets.Create(Guid.NewGuid(), "", "Citation", "body", out _) is null &&
+    NotebookSnippets.Create(Guid.NewGuid(), "Bad", "Citation", "{{bad!}}", out _) is null &&
+    NotebookSnippets.Edit(NotebookSnippets.BuiltIn[0], "x", "y", "z", out _) is null &&
+    NotebookSnippets.Edit(customSnippet, "Source card 2", "Citation", "updated", out _) is { IsValid: true } editedSnippet && editedSnippet.Id == customSnippet!.Id,
+    "snippet creation trims labels, rejects malformed placeholders and edits saved identities only");
+var snippetCatalogue = new[] { customSnippet! };
+Check(NotebookSnippets.ValidCatalogue(snippetCatalogue) &&
+    !NotebookSnippets.ValidCatalogue(new[] { customSnippet!, NotebookSnippets.Create(Guid.NewGuid(), "source card", "citation", "other", out _)! }) &&
+    NotebookSnippets.Filter(NotebookSnippets.BuiltIn.Concat(snippetCatalogue), "citation", "Citation").Length >= 3 &&
+    NotebookSnippets.Filter(NotebookSnippets.BuiltIn.Concat(snippetCatalogue), "fence", "Code").Length == 1 &&
+    NotebookSnippets.Categories(snippetCatalogue).SequenceEqual(new[] { "Citation" }) &&
+    NotebookSnippets.Summary(customSnippet, false).Contains("Saved for this task") &&
+    NotebookSnippets.Summary(customSnippet, false).Contains("plain text", StringComparison.OrdinalIgnoreCase) &&
+    NotebookSnippets.SameCatalogue(snippetCatalogue, new[] { customSnippet! }) &&
+    !NotebookSnippets.SameCatalogue(snippetCatalogue, Array.Empty<NotebookSnippet>()),
+    "snippet catalogue validation, search, categories, summaries and stale comparison");
+Check(DocumentExportProfiles.BuiltIn.Count >= 4 &&
+    DocumentExportProfiles.BuiltIn.All(profile => DocumentExportProfiles.Validate(profile, out _)) &&
+    DocumentExportProfiles.BuiltIn.Any(profile => profile.Format == DocumentExportFormats.Html && profile.Name.Contains("Study", StringComparison.OrdinalIgnoreCase)) &&
+    DocumentExportProfiles.BuiltIn.Any(profile => profile.Format == DocumentExportFormats.Pdf && profile.Name.Contains("Research", StringComparison.OrdinalIgnoreCase)) &&
+    DocumentExportProfiles.BuiltIn.Any(profile => profile.Format == DocumentExportFormats.Docx) &&
+    DocumentExportProfiles.BuiltIn.Any(profile => profile.Format == DocumentExportFormats.Markdown) &&
+    DocumentExportFormats.Canonical("htm") == DocumentExportFormats.Html && DocumentExportFormats.Extension("docx") == "docx" &&
+    DocumentExportFormats.Filter("PDF").Contains("*.pdf") && DocumentExportFormats.Canonical("rtf").Length == 0,
+    "built-in study, research, handout and Markdown export profiles cover all four formats");
+var validExportProfile = DocumentExportProfiles.BuiltIn[0];
+var copiedProfile = DocumentExportProfiles.CopyAs(validExportProfile, "  Custom report ", "pdf");
+Check(DocumentExportProfiles.Validate(validExportProfile with { MarginMillimeters = 4 }, out _) == false &&
+    DocumentExportProfiles.Validate(validExportProfile with { Format = "rtf" }, out _) == false &&
+    DocumentExportProfiles.Validate(validExportProfile with { BodyFont = "Bad/Font" }, out _) == false &&
+    DocumentExportProfiles.Validate(validExportProfile with { BodyPointSize = 30 }, out _) == false &&
+    DocumentExportProfiles.Validate(validExportProfile with { LineSpacing = 3 }, out _) == false &&
+    !DocumentExportProfiles.ValidCatalogue(new[] { validExportProfile }) &&
+    copiedProfile.IsValid && copiedProfile.Id != validExportProfile.Id &&
+    copiedProfile.Format == DocumentExportFormats.Pdf && copiedProfile.Name == "Custom report",
+    "export profile validation rejects invalid bounds, fonts and duplicate built-in identities");
+var exportProfile = copiedProfile with { IncludePageHeadings = true, PageBreakBetweenPages = true, IncludePrivateComments = false, IncludeTaskMetadata = false };
+var exportPages = new[]
+{
+    new NotebookPage(Guid.NewGuid(), "First page", "# Heading\r\n\r\nVisible prose with **bold** and [link](https://example.com).\r\n<!-- hidden private note -->\r\n![remote](https://example.com/image.png)\r\n\r\n```html\r\n<!-- kept in code fence -->\r\n```\r\n\r\n<script>alert(1)</script>\r\n"),
+    new NotebookPage(Guid.NewGuid(), "Second page", "Second page prose\r\n\r\n| A | B |\r\n| --- | --- |\r\n| 1 | 2 |\r\n")
+};
+var exportComment = new PassageComment(Guid.NewGuid(), exportPages[0].Id, "", "Visible prose", "Private comment note", false, DateTimeOffset.Now);
+var markdownExport = DocumentExport.Build(new DocumentExportRequest("Private Task", exportProfile with { Format = DocumentExportFormats.Markdown },
+    exportPages, new[] { exportComment }, DateTimeOffset.Parse("2026-12-18T10:00:00Z")), out string markdownExportError);
+Check(markdownExport is { Format: "Markdown", Extension: "md" } && markdownExportError.Length == 0 &&
+    markdownExport!.Bytes.Length > 0 && markdownExport.PreviewText.Contains("Visible prose", StringComparison.Ordinal) &&
+    !markdownExport.PreviewText.Contains("hidden private note", StringComparison.Ordinal) &&
+    !markdownExport.PreviewText.Contains("Private Task", StringComparison.Ordinal) &&
+    !markdownExport.PreviewText.Contains("Private comment note", StringComparison.Ordinal) &&
+    markdownExport.PreviewText.Contains("kept in code fence", StringComparison.Ordinal) &&
+    markdownExport.PreviewText.Contains("# First page", StringComparison.Ordinal) &&
+    markdownExport.PreviewText.Contains("\n---\n", StringComparison.Ordinal) &&
+    markdownExport.Warnings.Any(warning => warning.Contains("Remote image not fetched", StringComparison.Ordinal)) &&
+    markdownExport.Warnings.Any(warning => warning.Contains("Raw HTML", StringComparison.Ordinal)) &&
+    markdownExport.Warnings.Any(warning => warning.Contains("Pipe tables", StringComparison.Ordinal)) &&
+    exportPages[0].Text.Contains("hidden private note", StringComparison.Ordinal),
+    "Markdown export excludes comments and metadata by default, reports assets and constructs and leaves source untouched");
+var inclusiveExport = DocumentExport.Build(new DocumentExportRequest("Private Task", exportProfile with { Format = DocumentExportFormats.Markdown, IncludePrivateComments = true, IncludeTaskMetadata = true },
+    exportPages, new[] { exportComment }, DateTimeOffset.Parse("2026-12-18T10:00:00Z")), out _);
+Check(inclusiveExport is not null && inclusiveExport.PreviewText.Contains("Private Task", StringComparison.Ordinal) &&
+    inclusiveExport.PreviewText.Contains("hidden private note", StringComparison.Ordinal) &&
+    inclusiveExport.PreviewText.Contains("Private comment note", StringComparison.Ordinal) &&
+    inclusiveExport.PreviewText.Contains("Source comment", StringComparison.Ordinal) &&
+    inclusiveExport.PreviewText.Contains("Passage comment", StringComparison.Ordinal) &&
+    inclusiveExport.PreviewText.Contains("Exported:", StringComparison.OrdinalIgnoreCase),
+    "explicit comment and metadata opt-in includes source comments, passage comments and frontmatter");
+var htmlProfile = exportProfile with { Format = DocumentExportFormats.Html, BodyFont = "Segoe UI", HeadingFont = "Georgia" };
+var htmlExport = DocumentExport.Build(new DocumentExportRequest("Private Task", htmlProfile, exportPages, new[] { exportComment }, DateTimeOffset.Now), out _);
+Check(htmlExport is not null && htmlExport.Format == "HTML" && htmlExport.Extension == "html" &&
+    Encoding.UTF8.GetString(htmlExport.Bytes).Contains("<!DOCTYPE html>", StringComparison.Ordinal) &&
+    Encoding.UTF8.GetString(htmlExport.Bytes).Contains("@page", StringComparison.Ordinal) &&
+    Encoding.UTF8.GetString(htmlExport.Bytes).Contains("16mm", StringComparison.Ordinal) &&
+    Encoding.UTF8.GetString(htmlExport.Bytes).Contains("Georgia", StringComparison.Ordinal) &&
+    Encoding.UTF8.GetString(htmlExport.Bytes).Contains("First page", StringComparison.Ordinal) &&
+    !Encoding.UTF8.GetString(htmlExport.Bytes).Contains("<img", StringComparison.OrdinalIgnoreCase) &&
+    !Encoding.UTF8.GetString(htmlExport.Bytes).Contains("<script>", StringComparison.OrdinalIgnoreCase) &&
+    Encoding.UTF8.GetString(htmlExport.Bytes).Contains("[Image not embedded: remote]", StringComparison.Ordinal) &&
+    !Encoding.UTF8.GetString(htmlExport.Bytes).Contains("Private comment note", StringComparison.Ordinal) &&
+    htmlExport.Warnings.Any(warning => warning.Contains("Remote image not fetched", StringComparison.Ordinal)),
+    "HTML export embeds margins and typography, escapes raw HTML and never emits remote image elements");
+var pdfExport = DocumentExport.Build(new DocumentExportRequest("Private Task", exportProfile with { Format = DocumentExportFormats.Pdf, PageBreakBetweenPages = true },
+    exportPages, new[] { exportComment }, DateTimeOffset.Now), out _);
+string pdfText = pdfExport is null ? "" : Encoding.ASCII.GetString(pdfExport.Bytes);
+Check(pdfExport is not null && pdfText.StartsWith("%PDF-1.4", StringComparison.Ordinal) && pdfText.Contains("%%EOF", StringComparison.Ordinal) &&
+    pdfText.Contains("/Type /Pages", StringComparison.Ordinal) && pdfText.Contains("First page", StringComparison.Ordinal) &&
+    pdfText.Contains("Second page", StringComparison.Ordinal) && !pdfText.Contains("Private comment note", StringComparison.Ordinal) &&
+    pdfExport.Warnings.Any(warning => warning.Contains("built-in PDF font", StringComparison.Ordinal)) &&
+    pdfExport.PreviewText.Contains("Visible prose", StringComparison.Ordinal),
+    "PDF export writes a structured built-in-font document with page breaks, preview and honest font warnings");
+var docxExport = DocumentExport.Build(new DocumentExportRequest("Private Task", exportProfile with { Format = DocumentExportFormats.Docx },
+    exportPages, new[] { exportComment }, DateTimeOffset.Now), out _);
+string docxDocument = "";
+bool docxStyles = false, docxCore = false;
+if (docxExport is not null)
+{
+    using var docxStream = new MemoryStream(docxExport.Bytes);
+    using var docxArchive = new ZipArchive(docxStream, ZipArchiveMode.Read);
+    docxStyles = docxArchive.GetEntry("word/styles.xml") is not null;
+    docxCore = docxArchive.GetEntry("docProps/core.xml") is not null;
+    var entry = docxArchive.GetEntry("word/document.xml");
+    if (entry is not null)
+        using (var reader = new StreamReader(entry.Open(), Encoding.UTF8)) docxDocument = reader.ReadToEnd();
+}
+Check(docxExport is not null && docxExport.Extension == "docx" && docxArchiveContains(docxExport.Bytes) && docxStyles && !docxCore &&
+    docxDocument.Contains("First page", StringComparison.Ordinal) && docxDocument.Contains("Visible prose", StringComparison.Ordinal) &&
+    docxDocument.Contains("w:pgMar", StringComparison.Ordinal) && docxDocument.Contains("w:type=\"page\"", StringComparison.Ordinal) &&
+    !docxDocument.Contains("Private Task", StringComparison.Ordinal) && !docxDocument.Contains("Private comment note", StringComparison.Ordinal) &&
+    !docxDocument.Contains("hidden private note", StringComparison.Ordinal),
+    "DOCX export writes a valid editable package with styles, margins, page breaks and default exclusion of comments and metadata");
+var docxInclusive = DocumentExport.Build(new DocumentExportRequest("Private Task", exportProfile with { Format = DocumentExportFormats.Docx, IncludeTaskMetadata = true, IncludePrivateComments = true },
+    exportPages, new[] { exportComment }, DateTimeOffset.Now), out _);
+using (var inclusiveStream = new MemoryStream(docxInclusive!.Bytes))
+using (var inclusiveArchive = new ZipArchive(inclusiveStream, ZipArchiveMode.Read))
+{
+    var coreEntry = inclusiveArchive.GetEntry("docProps/core.xml");
+    string core = coreEntry is null ? "" : new StreamReader(coreEntry.Open(), Encoding.UTF8).ReadToEnd();
+    Check(core.Contains("Private Task", StringComparison.Ordinal), "DOCX explicit metadata opt-in writes core task title");
+}
+Check(DocumentExport.Build(new DocumentExportRequest("Task", exportProfile, Array.Empty<NotebookPage>(), Array.Empty<PassageComment>(), DateTimeOffset.Now), out _) is null &&
+    DocumentExport.Build(new DocumentExportRequest("Task", exportProfile with { MarginMillimeters = 1 }, exportPages, Array.Empty<PassageComment>(), DateTimeOffset.Now), out _) is null,
+    "document export rejects empty selections and invalid profiles");
+Check(NotebookSnippets.Filter(NotebookSnippets.BuiltIn, "citation").Length >= 2, "snippet search finds citation shells");
+string writingExportTemp = Path.Combine(Path.GetTempPath(), "laf-writing-export-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var writingStore = new FocusLocalStore(writingExportTemp);
+    string writingTask = "Private Task";
+    Check(!Directory.Exists(writingExportTemp) && writingStore.LoadNotebookSnippets(writingTask).Length == 0 &&
+        writingStore.LoadDocumentExportProfiles().Length == 0, "writing export stores read defaults without creating files");
+    writingStore.SaveNotebookSnippets(writingTask, Array.Empty<NotebookSnippet>(), snippetCatalogue);
+    Check(new FocusLocalStore(writingExportTemp).LoadNotebookSnippets(writingTask).SequenceEqual(snippetCatalogue) &&
+        File.Exists(Path.Combine(writingExportTemp, "notebook-snippets-v1.json")) == false,
+        "snippets round trip through the task-local store path");
+    var storedSnippets = writingStore.LoadNotebookSnippets(writingTask);
+    var updatedSnippets = storedSnippets.Append(NotebookSnippets.Create(Guid.NewGuid(), "Code note", "Code", "```\ncode\n```", out _)!).ToArray();
+    writingStore.SaveNotebookSnippets(writingTask, storedSnippets, updatedSnippets);
+    bool snippetStaleBlocked = false;
+    try { writingStore.SaveNotebookSnippets(writingTask, storedSnippets, storedSnippets); }
+    catch (IOException) { snippetStaleBlocked = true; }
+    Check(writingStore.LoadNotebookSnippets(writingTask).Length == 2 &&
+        Directory.EnumerateFiles(writingExportTemp, "notebook-snippets-v1-*.json*").Any(path => path.EndsWith(".bak", StringComparison.Ordinal)) && snippetStaleBlocked,
+        "saved snippets keep a backup and reject stale snapshots");
+    var savedProfile = exportProfile with { Id = Guid.NewGuid(), Name = "My export" };
+    writingStore.SaveDocumentExportProfiles(Array.Empty<DocumentExportProfile>(), new[] { savedProfile });
+    Check(writingStore.LoadDocumentExportProfiles().Single() == savedProfile &&
+        File.Exists(Path.Combine(writingExportTemp, "document-export-profiles-v1.json")), "export profiles round trip");
+    var changedProfile = savedProfile with { MarginMillimeters = 22 };
+    writingStore.SaveDocumentExportProfiles(new[] { savedProfile }, new[] { changedProfile });
+    bool profileStaleBlocked = false;
+    try { writingStore.SaveDocumentExportProfiles(Array.Empty<DocumentExportProfile>(), Array.Empty<DocumentExportProfile>()); }
+    catch (IOException) { profileStaleBlocked = true; }
+    Check(writingStore.LoadDocumentExportProfiles().Single().MarginMillimeters == 22 &&
+        File.Exists(Path.Combine(writingExportTemp, "document-export-profiles-v1.json.bak")) && profileStaleBlocked,
+        "export profile updates keep a backup and reject stale snapshots");
+}
+finally
+{
+    try { Directory.Delete(writingExportTemp, true); } catch (IOException) { }
+}
+static bool docxArchiveContains(byte[] bytes)
+{
+    try
+    {
+        using var stream = new MemoryStream(bytes);
+        using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
+        return archive.GetEntry("[Content_Types].xml") is not null && archive.GetEntry("word/document.xml") is not null;
+    }
+    catch (InvalidDataException) { return false; }
 }

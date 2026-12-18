@@ -455,6 +455,10 @@
                                     Padding="6,2" Margin="0,0,4,4" ToolTip="Edit a simple Markdown pipe table with row, column and alignment controls and an exact source preview."/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Note" x:Name="NotebookFootnotesButton" Content="Footnotes…" Click="NotebookFootnotes_Click"
                                     Padding="6,2" Margin="0,0,4,4" ToolTip="List footnote definitions, uses, missing references and duplicates; insert or rename labels."/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Note" x:Name="NotebookSnippetsButton" Content="Snippet…" Click="NotebookSnippets_Click"
+                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Search, manage and insert reusable plain-text snippets at the verified active selection." AutomationProperties.Name="Insert text snippet"/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Save" x:Name="NotebookExportButton" Content="Export…" Click="NotebookExport_Click"
+                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Export selected pages as formatted Markdown, HTML, PDF or DOCX with output profiles and preview." AutomationProperties.Name="Export formatted document"/>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="Source:" VerticalAlignment="Center" Margin="4,0,4,4"/>
                             <Button local:WorkspaceIcons.Glyph="Minus" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookSmallerButton" Content="A−" Tag="smaller" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease notebook text size" AutomationProperties.Name="Decrease notebook text size"/>

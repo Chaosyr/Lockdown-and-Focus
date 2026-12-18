@@ -96,6 +96,8 @@ public partial class MainWindow
             Add("Notebook sidebar", "Notes", "Show or hide work notes", () => ParkThought_Click(this, new RoutedEventArgs()));
         Add("Find notebook pages", "Notes", "Search page titles or literal Markdown content", ShowNotebookPageFinder, aliases: "find text document notes search");
         Add("New page from template", "Notes", "Choose an exact Markdown template or reading journal", ShowNotebookTemplates, aliases: "essay study chapter research journal meeting");
+        Add("Insert text snippet", "Notes", "Search, manage and insert reusable plain-text snippets at the verified selection", () => ShowNotebookSnippets(secondNotebookTarget, formattedNotebookTarget), () => NotebookPanel.Visibility == Visibility.Visible && NotebookAvailable(MainContentFrame.Content), "snippet snippets citation shell code fence note structure placeholder insert plain text");
+        Add("Export formatted document", "Notes", "Export selected pages as Markdown, HTML, PDF or DOCX with profiles and preview", ShowDocumentExport, aliases: "export document markdown html pdf docx print profile margins typography preview");
         Add("Save active page as template", "Notes", "Keep a separate reusable snapshot for this task", SaveActiveNotebookTemplate);
         Add("Link reading progress", "Notes", "Show a task counter on the active notebook page", ShowReadingLink, aliases: "journal chapter objective");
         Add("Notebook writing target", "Notes", "Set a whole-page word, paragraph or section target and review net change", ShowNotebookWritingTarget, aliases: "writing goal statistics count");

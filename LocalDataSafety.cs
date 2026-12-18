@@ -202,7 +202,7 @@ internal static class LocalDataSafety
     internal static readonly string[] BackupKinds = { "task-definitions", "notebook", "settings", "palette" };
 
     /// <summary>Explicit workspace settings and favorites files that may be included; browser caches, history and secrets are excluded.</summary>
-    internal static readonly string[] SettingsFiles = { "workspace.json", "notebook-layout.json", "notebook-dictionary.json", "browser-ad-block.json", "browser-site-profiles.json", "ambient-mixes.json", "command-toolbar-v1.json", "dialog-geometry-v1.json" };
+    internal static readonly string[] SettingsFiles = { "workspace.json", "notebook-layout.json", "notebook-dictionary.json", "browser-ad-block.json", "browser-site-profiles.json", "ambient-mixes.json", "command-toolbar-v1.json", "dialog-geometry-v1.json", "document-export-profiles-v1.json" };
 
     /// <summary>Explicit palette files that may be included.</summary>
     internal static readonly string[] PaletteWorkspaceFiles = { "theme-favorites.json" };

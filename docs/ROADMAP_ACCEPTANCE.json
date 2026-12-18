@@ -390,7 +390,7 @@
     {
       "id": "008",
       "title": "Formatted document export [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Offer Markdown, PDF, HTML and DOCX export, selectable pages, margins, typography and preview.",
@@ -403,8 +403,22 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "DocumentExport.cs; MainWindow.WritingExport.cs; MainWindow.xaml; MainWindow.xaml.cs; MainWindow.NotebookEditing.cs; MainWindow.NotebookWorkspace.cs; MainWindow.CommandCenter.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source-side shared export pipeline for Markdown, HTML, PDF and DOCX with selectable pages, margins, typography, page titles, page breaks, preview and warnings is implemented. Hidden HTML comments outside fences, private passage comments and task metadata are excluded by default; images are replaced by explicit text and never fetched. Owner-run Windows/WPF rendering, PDF/DOCX readability, page-break, high-contrast and save/cancel checks remain required before acceptance.",
+      "checks": [
+        {
+          "requirement": "Offer Markdown, PDF, HTML and DOCX export, selectable pages, margins, typography and preview.",
+          "sourceObservation": "DocumentExport.cs DocumentExport.Build and DocumentExportFormats build Markdown/HTML/PDF/DOCX from DocumentExportRequest with DocumentExportProfile margins, fonts, sizes, line spacing, page headings, page breaks and warnings; MainWindow.WritingExport.cs ShowDocumentExport exposes page checks, layout controls, read-only preview, destination chooser and explicit Export document.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep raw source untouched; report unsupported constructs and missing assets; never fetch remote images silently.",
+          "sourceObservation": "DocumentExport.cs StripHtmlComments and ScanConstructs operate on copies, replace images with [Image not embedded: alt] for formatted output, report remote/missing/local image references, raw HTML, pipe tables and PDF font substitution; MainWindow.WritingExport.cs reads NotebookWorkspace.Pages snapshots and writes only the explicitly chosen destination.",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "009",
@@ -2221,7 +2235,7 @@
     {
       "id": "067",
       "title": "Reusable text snippets [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Search and insert locally defined citation shells, code fences and note structures with editable placeholders.",
@@ -2234,8 +2248,22 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "NotebookSnippets.cs; WritingExportStore.cs; MainWindow.WritingExport.cs; MainWindow.xaml; MainWindow.xaml.cs; MainWindow.NotebookEditing.cs; MainWindow.NotebookWorkspace.cs; MainWindow.CommandCenter.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source-side built-in read-only citation shells, code fence and note structures plus task-local saved snippets with add/edit/delete, backup and stale checks, placeholder fill dialog and verified-selection insertion as one undoable SelectedText edit are implemented. Owner-run Windows/WPF interaction, split/formatted targets, undo and accessibility checks remain required before acceptance.",
+      "checks": [
+        {
+          "requirement": "Search and insert locally defined citation shells, code fences and note structures with editable placeholders.",
+          "sourceObservation": "NotebookSnippets.cs built-in NotebookSnippets.BuiltIn plus saved catalogue validation, Placeholders/Render/MissingPlaceholders helpers; MainWindow.WritingExport.cs ShowNotebookSnippets provides search/category preview, saved snippet add/edit/delete and the Fill snippet placeholders dialog.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Insert at verified active selection; templates are plain text, never executable commands.",
+          "sourceObservation": "MainWindow.WritingExport.cs verifies closing/task/session/page/editor/text/selection after the dialogs and writes chosenRendered through TextBox.SelectedText once before RestoreNotebookSelection; NotebookSnippets.cs bodies are plain strings with no execution or file side effects.",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "068",
@@ -2382,7 +2410,7 @@
     {
       "id": "070",
       "title": "Document print and export profiles [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Save output presets for study sheets, research reports and plain text; preview page breaks and code wrapping.",
@@ -2395,8 +2423,22 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "DocumentExport.cs; WritingExportStore.cs; MainWindow.WritingExport.cs; MainWindow.xaml; MainWindow.xaml.cs; MainWindow.NotebookEditing.cs; MainWindow.NotebookWorkspace.cs; MainWindow.CommandCenter.cs; LocalDataSafety.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source-side saved document export profiles with built-in Study sheet, Research report, Review handout and Plain Markdown presets, validation, add/replace/delete/reload, global document-export-profiles-v1.json with .bak backup and stale checks, and reuse of the shared export pipeline are implemented; private comments and task metadata stay excluded unless explicitly selected. Owner-run Windows/WPF interaction, profile backup/stale behavior and export rendering checks remain required before acceptance.",
+      "checks": [
+        {
+          "requirement": "Save output presets for study sheets, research reports and plain text; preview page breaks and code wrapping.",
+          "sourceObservation": "DocumentExportProfiles.cs built-in Study sheet, Research report, Review handout and Plain Markdown presets; MainWindow.WritingExport.cs profile save/replace/delete/reload and preview; DocumentExport.cs shared Markdown/HTML/PDF/DOCX pipeline applies page breaks, margins, typography and wrapped code blocks with warnings.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Reuse export pipeline from 8; exclude comments or private metadata unless explicitly selected.",
+          "sourceObservation": "MainWindow.WritingExport.cs builds DocumentExportRequest from selected pages and calls the same DocumentExport.Build pipeline; DocumentExportProfile IncludePrivateComments and IncludeTaskMetadata default false and tests cover opt-in comments and frontmatter/core metadata; WritingExportStore.cs stores profiles with .bak and stale rejection.",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "071",
@@ -6560,6 +6602,35 @@
         },
         {
           "requirement": "18 independent accessible improvements cover TaskLibraryWindow, TaskConfigurationWindow and WorkspacePalettePicker without changing existing handlers, drafts, validation, save/cancel, selection, discovery, launch or recovery behavior.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-WRITINGEXPORT-001",
+      "title": "Reusable text snippet, formatted document export and output profile helpers plus 18 diagnostics, tab-manager and executable-picker improvements",
+      "status": "awaiting-windows",
+      "sourceLocations": "NotebookSnippets.cs; DocumentExport.cs; WritingExportStore.cs; MainWindow.WritingExport.cs; MainWindow.xaml; MainWindow.xaml.cs; MainWindow.NotebookEditing.cs; MainWindow.NotebookWorkspace.cs; MainWindow.CommandCenter.cs; LocalDataSafety.cs; WorkspaceDiagnosticsWindow.cs; WorkspaceTabManager.cs; ExecutablePickerWindow.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Verify proposals 067, 008 and 070 and all 18 numbered diagnostics, tab-manager and executable-picker improvements in TESTING.md and DEVELOPMENT.md on Windows. Proposals 067/008/070 Windows validation is tracked separately.",
+      "criteria": [
+        {
+          "requirement": "Pure text snippet helpers validate built-in and task-local catalogues, extract/render placeholders, reject malformed placeholders and compare snapshots; the chooser inserts rendered plain text only after rechecking task, session, page, editor, source and selection.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Shared document export pipeline builds Markdown, HTML, PDF and DOCX from selected pages with profile margins, typography, page headings, page breaks, preview, warnings and default exclusion of comments/private metadata unless explicitly selected.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Export profile store validates global profiles, keeps .bak backups and rejects stale snapshots; LocalDataSafety includes document-export-profiles-v1.json in the explicit backup allowlist, and the UI supports built-in/saved profile selection, save/replace/delete/reload and one explicit destination write.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "18 independent accessible improvements cover WorkspaceDiagnosticsWindow, WorkspaceTabManager and ExecutablePickerWindow without changing existing handlers, drafts, validation, save/cancel, selection, discovery, launch or recovery behavior.",
           "result": "pending",
           "evidence": []
         }

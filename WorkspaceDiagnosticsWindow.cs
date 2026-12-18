@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace Lockdown_and_Focus;
 
@@ -47,7 +48,7 @@ internal sealed class WorkspaceDiagnosticsWindow : Window
 
         var tabs = new TabControl();
         System.Windows.Automation.AutomationProperties.SetName(tabs, "Diagnostic centre sections");
-        System.Windows.Automation.AutomationProperties.SetHelpText(tabs, "Reports, Offline readiness and Performance health. Use arrow keys between tabs; changing tabs never changes state or starts a measurement.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(tabs, "Reports, Offline readiness and Performance health. Use arrow keys or Alt+1, Alt+2 and Alt+3 between tabs; changing tabs never changes state or starts a measurement.");
 
         // Reports tab: selective copy/export of read-only local diagnostic sections.
         var reportPanel = new StackPanel();
@@ -57,6 +58,18 @@ internal sealed class WorkspaceDiagnosticsWindow : Window
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
         };
         reportPanel.Children.Add(reportIntro);
+        var reportGuidance = new Expander { Header = "Report privacy, export and keyboard rules", IsExpanded = false, Margin = new Thickness(0, 0, 0, 8) };
+        var reportGuidanceText = new TextBlock
+        {
+            Text = "Reports contain read-only local observations. Paths are redacted; note text, task names, dictionary words and file contents are never included. Previewing changes nothing; copying uses the selected sections, and export writes only after an explicit destination choice. Alt+1 shows Reports, Alt+2 shows Offline readiness and Alt+3 shows Performance health. Toggling sections or expanding guidance never changes settings, saved data, resources or measurements.",
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0)
+        };
+        System.Windows.Automation.AutomationProperties.SetName(reportGuidance, "Diagnostic report privacy, export and keyboard rules");
+        System.Windows.Automation.AutomationProperties.SetHelpText(reportGuidance, "Expands read-only privacy, copy, export and keyboard navigation guidance. Expanding changes nothing.");
+        System.Windows.Automation.AutomationProperties.SetName(reportGuidanceText, "Diagnostic report privacy and shortcut reference");
+        System.Windows.Automation.AutomationProperties.SetHelpText(reportGuidanceText, "Explains redacted report content, explicit copy and export, and Alt+1 to Alt+3 tab shortcuts without changing workspace data.");
+        reportGuidance.Content = reportGuidanceText;
+        reportPanel.Children.Add(reportGuidance);
         WorkspaceDiagnosticReport[] reports;
         string? initialReportError = null;
         try
@@ -69,13 +82,14 @@ internal sealed class WorkspaceDiagnosticsWindow : Window
             initialReportError = "Some local observations were unavailable: " + exception.GetType().Name;
         }
         var reportChecks = new Dictionary<string, CheckBox>(StringComparer.OrdinalIgnoreCase);
+        bool settingReportChecks = false;
         foreach (WorkspaceDiagnosticReport report in reports)
         {
             var check = new CheckBox { Content = report.Title, Margin = new Thickness(0, 2, 0, 2), ToolTip = "Include " + report.Title + " in copied or exported diagnostic text. Selection changes nothing else." };
             System.Windows.Automation.AutomationProperties.SetName(check, "Include " + report.Title + " diagnostic report");
             System.Windows.Automation.AutomationProperties.SetHelpText(check, "Includes the " + report.Title + " section in the preview, copied text and exported report. No observation is changed by toggling this option.");
-            check.Checked += (_, _) => UpdateReportPreview();
-            check.Unchecked += (_, _) => UpdateReportPreview();
+            check.Checked += (_, _) => { if (!settingReportChecks) UpdateReportPreview(); };
+            check.Unchecked += (_, _) => { if (!settingReportChecks) UpdateReportPreview(); };
             reportChecks[report.Id] = check;
             reportPanel.Children.Add(check);
         }
@@ -87,7 +101,13 @@ internal sealed class WorkspaceDiagnosticsWindow : Window
         reportPanel.Children.Add(reportActions);
         var copyReports = WorkspacePicker.ActionButton(reportActions, "Copy selected", "Copy");
         var exportReports = WorkspacePicker.ActionButton(reportActions, "Export selected…", "Save");
+        var copyIndex = WorkspacePicker.ActionButton(reportActions, "Copy section index", "Copy");
+        var selectAllReports = WorkspacePicker.ActionButton(reportActions, "Select all reports", "Check");
+        var clearReports = WorkspacePicker.ActionButton(reportActions, "Clear report selection", "Close");
         var refreshReports = WorkspacePicker.ActionButton(reportActions, "Refresh reports", "Refresh");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyIndex, "Copies all report section titles with Included or Excluded state and the sharing boundary, without report contents, paths or names. It changes no selection or report.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(selectAllReports, "Selects every available diagnostic report section for preview, copy and export. No observation or setting changes.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(clearReports, "Clears every report section selection so nothing is copied or exported until a section is selected again.");
         System.Windows.Automation.AutomationProperties.SetHelpText(refreshReports, "Reads current local observations again for the selected report preview. Refreshing starts no measurement, fetches nothing and changes no saved state.");
         var reportStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetName(reportStatus, "Diagnostic report action feedback");
@@ -110,11 +130,47 @@ internal sealed class WorkspaceDiagnosticsWindow : Window
             WorkspaceDiagnosticReport[] selected = SelectedReports();
             reportPreview.Text = WorkspaceDiagnosticCenter.Compose(selected);
             reportCount.Text = $"{selected.Length:N0} of {reports.Length:N0} report section(s) selected. Preview and export include only selected sections; no private paths or note content are added.";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(reportCount, reportCount.Text);
+            System.Windows.Automation.AutomationProperties.SetItemStatus(reportPreview, $"Read-only preview · {selected.Length:N0} selected section(s).");
+            foreach (var pair in reportChecks)
+                System.Windows.Automation.AutomationProperties.SetItemStatus(pair.Value,
+                    pair.Value.IsChecked == true ? "Included in preview, copy and export." : "Excluded from preview, copy and export.");
             WorkspacePicker.SetActionState(copyReports, selected.Length > 0,
                 "Copy the selected diagnostic report sections to the local clipboard. Review the text before sharing.", "Select at least one report section first.");
             WorkspacePicker.SetActionState(exportReports, selected.Length > 0,
                 "Write the selected diagnostic report sections to an explicit local text file.", "Select at least one report section first.");
+            WorkspacePicker.SetActionState(copyIndex, reports.Length > 0,
+                "Copy every report section title with its Included or Excluded state and the sharing boundary.", "No report sections are available to index.");
+            WorkspacePicker.SetActionState(selectAllReports, reportChecks.Values.Any(check => check.IsChecked != true),
+                "Select every diagnostic report section for preview, copy and export.", "All report sections are already selected.");
+            WorkspacePicker.SetActionState(clearReports, reportChecks.Values.Any(check => check.IsChecked == true),
+                "Clear every report section selection without changing observations.", "No report sections are currently selected.");
         }
+
+        selectAllReports.Click += (_, _) =>
+        {
+            settingReportChecks = true;
+            try { foreach (var check in reportChecks.Values) check.IsChecked = true; }
+            finally { settingReportChecks = false; }
+            UpdateReportPreview();
+            reportStatus.Text = $"All {reports.Length:N0} report section(s) selected.";
+        };
+        clearReports.Click += (_, _) =>
+        {
+            settingReportChecks = true;
+            try { foreach (var check in reportChecks.Values) check.IsChecked = false; }
+            finally { settingReportChecks = false; }
+            UpdateReportPreview();
+            reportStatus.Text = "Report section selection cleared. Choose at least one section to copy or export.";
+        };
+        copyIndex.Click += (_, _) =>
+        {
+            string index = $"Diagnostic report sections ({reports.Length:N0}):" + Environment.NewLine +
+                string.Join(Environment.NewLine, reports.Select(report =>
+                    (reportChecks[report.Id].IsChecked == true ? "[Included] " : "[Excluded] ") + report.Title)) +
+                Environment.NewLine + "Only included sections are copied or exported. No paths, task names, note text or dictionary words are included.";
+            WorkspacePicker.CopyText(index, message => { reportStatus.Text = message; operationFeedback.Text = message; }, "diagnostic section index");
+        };
 
         copyReports.Click += (_, _) => WorkspacePicker.CopyText(WorkspaceDiagnosticCenter.Compose(SelectedReports()),
             message => { reportStatus.Text = message; operationFeedback.Text = message; });
@@ -175,6 +231,8 @@ internal sealed class WorkspaceDiagnosticsWindow : Window
         offlinePanel.Children.Add(offlineActions);
         var recheckOffline = WorkspacePicker.ActionButton(offlineActions, "Check local readiness again", "Refresh");
         var copyOffline = WorkspacePicker.ActionButton(offlineActions, "Copy readiness report", "Copy");
+        var copyOfflineSummary = WorkspacePicker.ActionButton(offlineActions, "Copy offline summary", "Copy");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyOfflineSummary, "Copies only the offline readiness summary and the local-only scope boundary, without the per-item report. It performs no network request and changes no data.");
         System.Windows.Automation.AutomationProperties.SetHelpText(recheckOffline, "Rechecks only the explicit local resources, cached icons and selected soundscapes. Performs no network request and does not launch anything.");
         var offlineFeedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetName(offlineFeedback, "Offline readiness feedback");
@@ -189,14 +247,27 @@ internal sealed class WorkspaceDiagnosticsWindow : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(offlinePreview, "Read-only local offline readiness report. Available and unavailable items reflect local files only; no website was probed.");
         offlinePanel.Children.Add(offlinePreview);
         string offlineText = "";
+        string offlineSummaryText = "";
         void UpdateOffline(WorkspaceOfflineReadinessReport report)
         {
             offlineText = report.Text;
             offlinePreview.Text = offlineText;
             offlineSummary.Text = report.Summary;
+            offlineSummaryText = report.Summary + Environment.NewLine +
+                "Scope: explicit local resources, cached icons and selected soundscapes only. No website was probed, nothing was launched and no data changed.";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(offlineSummary, report.Summary);
+            System.Windows.Automation.AutomationProperties.SetItemStatus(offlinePreview, "Read-only offline readiness report. " + report.Summary);
             WorkspacePicker.SetActionState(copyOffline, true,
                 "Copy the local offline readiness report with redacted paths to the local clipboard.", "");
+            WorkspacePicker.SetActionState(copyOfflineSummary, !string.IsNullOrWhiteSpace(report.Summary),
+                "Copy only the offline readiness summary and local-only scope boundary without the full item list.",
+                "No offline readiness summary is available yet.");
         }
+        copyOfflineSummary.Click += (_, _) => WorkspacePicker.CopyText(offlineSummaryText, message =>
+        {
+            offlineFeedback.Text = message;
+            operationFeedback.Text = message;
+        }, "offline readiness summary");
         recheckOffline.Click += (_, _) =>
         {
             try
@@ -221,10 +292,7 @@ internal sealed class WorkspaceDiagnosticsWindow : Window
         }
         catch (Exception exception)
         {
-            WorkspaceOfflineReadinessReport empty = WorkspaceOfflineReadiness.Evaluate(Array.Empty<WorkspaceOfflineItem>());
-            offlineText = empty.Text;
-            offlinePreview.Text = offlineText;
-            offlineSummary.Text = empty.Summary;
+            UpdateOffline(WorkspaceOfflineReadiness.Evaluate(Array.Empty<WorkspaceOfflineItem>()));
             offlineFeedback.Text = "Local readiness was unavailable: " + exception.GetType().Name;
         }
         tabs.Items.Add(WorkspaceDialog.Page("Offline readiness", "Refresh", offlinePanel));
@@ -303,6 +371,15 @@ internal sealed class WorkspaceDiagnosticsWindow : Window
 
         root.Children.Add(tabs);
         Content = root;
+        PreviewKeyDown += (_, args) =>
+        {
+            Key key = args.Key == Key.System ? args.SystemKey : args.Key;
+            if (Keyboard.Modifiers == ModifierKeys.Alt && (key is Key.D1 or Key.D2 or Key.D3))
+            {
+                tabs.SelectedIndex = key switch { Key.D1 => 0, Key.D2 => 1, _ => 2 };
+                args.Handled = true;
+            }
+        };
         Loaded += (_, _) => tabs.Focus();
     }
 }

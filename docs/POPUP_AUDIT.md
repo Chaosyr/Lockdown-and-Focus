@@ -15,7 +15,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | Browser.Reading.cs | 60, 227 | – | 207, 263, 271, 286, 315 | – | – | – |
 | Browser.SettingsMenu.cs | – | – | 60, 71 | – | – | – |
 | Browser.xaml.cs | – | – | 476 | 74, 76, 348 | – | 194 |
-| ExecutablePickerWindow.cs | 9 | – | 142, 326 | – | 308, 342 | – |
+| ExecutablePickerWindow.cs | 10 | – | 246, 572, 590, 606 | 478 | 570, 603 | – |
 | FocusDialog.cs | 21 | – | 66 | – | – | – |
 | FocusExitChallenge.cs | – | 44 | – | – | – | – |
 | FocusExitPuzzle.cs | – | 178 | – | – | – | – |
@@ -69,16 +69,17 @@ Static source review at the popup pass. Cells are source line numbers, including
 | MainWindow.TaskLibrary.cs | – | ShowReport | 48 | 29, 41 | – | – |
 | ReadingDeskWindow.cs | 11 | 631, 697, 763 | 322, 383, 689, 755, 802 | – | 463, 484 | – |
 | MainWindow.ReadingDesk.cs | – | – | 34 | – | – | – |
-| WorkspaceDiagnosticsWindow.cs | 8 | – | 41 | – | 134 | – |
+| WorkspaceDiagnosticsWindow.cs | 9 | – | 42 | – | 185 | – |
 | WorkspaceCommandToolbarWindow.cs | 8 | – | – | – | – | – |
 | MainWindow.WorkspaceChrome.cs | – | – | 70, 95, 121 | – | – | – |
+| MainWindow.WritingExport.cs | 12 | 47, 202, 297, 509 | 264, 384, 398, 461, 505, 841, 879, 1017 | 444 | 962 | – |
 | WorkspaceDialog.cs | 210, 730 | – | 593 | – | – | – |
 | WorkspaceGroupPicker.cs | 8 | – | – | – | – | – |
 | WorkspaceMarkdownEditor.cs | – | – | – | 43, 44, 241, 244, 259, 261 | – | – |
 | WorkspacePalettePicker.cs | 668 | 776 | 779 | 793, 795 | – | – |
 | WorkspacePicker.cs | – | – | – | 169, 171, 173, 174 | – | – |
 | WorkspacePreferencesWindow.cs | 22 | – | 1295 | – | 816, 841 | – |
-| WorkspaceTabManager.cs | 8 | – | 369, 401 | 502, 504 | – | – |
+| WorkspaceTabManager.cs | 8 | – | 604, 639 | 794 | – | – |
 | WorkspaceTextEditors.cs | – | – | – | 65, 106, 146, 152, 189 | – | – |
 
 ## Findings and required checks

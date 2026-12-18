@@ -64,6 +64,9 @@
     <Compile Include="../WorkspaceChrome.cs" Link="WorkspaceChrome.cs" />
     <Compile Include="../WorkspaceChromeStore.cs" Link="WorkspaceChromeStore.cs" />
     <Compile Include="../DialogGeometry.cs" Link="DialogGeometry.cs" />
+    <Compile Include="../NotebookSnippets.cs" Link="NotebookSnippets.cs" />
+    <Compile Include="../DocumentExport.cs" Link="DocumentExport.cs" />
+    <Compile Include="../WritingExportStore.cs" Link="WritingExportStore.cs" />
     <Compile Include="../WorkspaceDiagnostics.cs" Link="WorkspaceDiagnostics.cs" />
     <Compile Include="../RunningApplications.cs" Link="RunningApplications.cs" />
     <Compile Include="../ToolbarScrollMath.cs" Link="ToolbarScrollMath.cs" />

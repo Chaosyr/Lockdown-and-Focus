@@ -39,6 +39,8 @@ public partial class MainWindow
             WorkspacePicker.MenuAction(pageMenu, "Document structure…", () => ShowNotebookStructure(), available, "List");
             WorkspacePicker.MenuAction(pageMenu, "Outline editor…", ShowNotebookOutlineMove, available, "Edit");
             WorkspacePicker.MenuAction(pageMenu, "Insert internal link…", ShowNotebookInsertLink, available, "List");
+            WorkspacePicker.MenuAction(pageMenu, "Text snippets…", () => ShowNotebookSnippets(secondNotebookTarget, formattedNotebookTarget), available, "Note");
+            WorkspacePicker.MenuAction(pageMenu, "Export formatted document…", ShowDocumentExport, available, "Save");
             WorkspacePicker.MenuAction(pageMenu, "Links and backlinks…", ShowNotebookLinks, available, "List");
             WorkspacePicker.MenuAction(pageMenu, "Table editor…", ShowNotebookTableEditor, available, "Edit");
             WorkspacePicker.MenuAction(pageMenu, "Footnotes and references…", ShowNotebookFootnotes, available, "Note");
@@ -174,6 +176,7 @@ public partial class MainWindow
         Add("Table editor…", ShowNotebookTableEditor);
         Add("Footnotes and references…", ShowNotebookFootnotes);
         Group("Writing and navigation", "Edit");
+        Add("Text snippets…", () => ShowNotebookSnippets(secondNotebookTarget, formattedNotebookTarget));
         Add("Writing mode · centred", () => SetWritingMode(true, true));
         Add("Writing mode · wide", () => SetWritingMode(true));
         Add("Back · " + (writingBack.TryPeek(out var prior) ? prior.Label : "no earlier location"), () => TravelWritingHistory(true), writingBack.Count > 0);
@@ -207,6 +210,7 @@ public partial class MainWindow
         group.Items.Add(new Separator());
         Add("Reset sidebar dimensions", ResetDimensions);
         Group("Backup, export and history", "Save");
+        Add("Export formatted document…", ShowDocumentExport);
         Add("Export this page (.md)…", ExportNotebookPage);
         Add("Backup all notebook pages…", ExportNotebookBackup);
         Add("Research export bundle…", ShowResearchExportBundle);

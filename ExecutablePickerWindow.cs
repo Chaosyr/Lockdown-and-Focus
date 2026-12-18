@@ -47,11 +47,11 @@ internal sealed class ExecutablePickerWindow : Window
         var searchHelp = new Expander { Header = "Search rules and shortcuts", Margin = new Thickness(0, 4, 0, 0),
             ToolTip = "Read-only list of executable search shortcuts, local discovery scope and explicit selection rules." };
         System.Windows.Automation.AutomationProperties.SetName(searchHelp, "Search rules and shortcuts");
-        System.Windows.Automation.AutomationProperties.SetHelpText(searchHelp, "Explains Enter metadata search, Ctrl+F result filter focus, Escape clearing, Alt+R filter reset, Stop search cancellation, local-only discovery, Browse executable and explicit Use selected confirmation.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(searchHelp, "Explains Enter metadata search, Alt+N filename focus, Ctrl+F result filter focus, Escape clearing, Alt+R filter reset, Ctrl+Shift+C path copy, Stop search cancellation, local-only discovery, Browse executable and explicit Use selected confirmation.");
         searchHelp.Content = new TextBlock
         {
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0),
-            Text = "Shortcuts: press Enter in the filename box to check Windows metadata for that exact .exe. Ctrl+F focuses result filtering and selects its text; Escape clears filter text. Alt+R resets result filters and returns focus to filtering. Enter on the results list or double-click confirms the selected path when enabled.\n\nRules: discovery is local. Registered metadata, one chosen folder, accessible fixed-drive folders or a direct Browse dialog supply candidates; nothing is installed, downloaded, launched or changed. Stop search cancels an active local search and keeps previous results. Filtering, sorting and copying affect the result list and clipboard only. Use selected verifies that the exact path still exists and matches the requested filename; embedding compatibility is not verified."
+            Text = "Shortcuts: press Enter in the filename box to check Windows metadata for that exact .exe. Alt+N returns focus to the filename box, including when it is read-only. Ctrl+F focuses result filtering and selects its text; Escape clears filter text. Alt+R resets result filters and returns focus to filtering. Ctrl+Shift+C copies the selected path when focus is not in a text box. Enter on the results list or double-click confirms the selected path when enabled.\n\nRules: discovery is local. Registered metadata, one chosen folder, accessible fixed-drive folders or a direct Browse dialog supply candidates; nothing is installed, downloaded, launched or changed. Stop search cancels an active local search and keeps previous results. Filtering, sorting and copying affect the result list and clipboard only. Use selected verifies that the exact path still exists and matches the requested filename; embedding compatibility is not verified."
         };
         header.Children.Add(searchHelp);
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
@@ -123,7 +123,9 @@ internal sealed class ExecutablePickerWindow : Window
         string? lastFolder = null;
         string[] displayed = Array.Empty<string>();
         string activeFilterSummary = "No executable result view is available yet.";
+        string filterSummaryBase = "No executable result view is available yet.";
         bool resettingFilters = false;
+        bool resettingOrigin = false;
         CancellationTokenSource? pending = null;
         bool closed = false;
         Button ButtonFor(string label, Panel? destination = null)
@@ -139,6 +141,7 @@ internal sealed class ExecutablePickerWindow : Window
         var stop = ButtonFor("Stop search", searchActions);
         var browse = ButtonFor("Browse executable…", searchActions);
         var accept = ButtonFor("Use selected");
+        var cancel = ButtonFor("Cancel");
         System.Windows.Automation.AutomationProperties.SetName(registered, "Find registered applications");
         System.Windows.Automation.AutomationProperties.SetHelpText(registered, "Checks Windows application metadata and running processes for the exact entered filename. Selection stays explicit and nothing launches or changes.");
         registered.ToolTip = "Check registered applications for this exact .exe filename. Local metadata only.";
@@ -178,7 +181,22 @@ internal sealed class ExecutablePickerWindow : Window
         {
             if (choices.SelectedItem is string path) WorkspacePicker.CopyText(Path.GetFileName(path), message => feedback.Text = message, "executable filename");
         });
-        Button? copyVisible = null, copyVisibleFolders = null, repeatFolder = null, forget = null, forgetHidden = null, verify = null, deselect = null, containing = null;
+        var copySelectedSummary = WorkspacePicker.Action(resultActions, "Copy selected summary", "Copy", () =>
+        {
+            if (choices.SelectedItem is not string path) return;
+            string directory = Path.GetDirectoryName(path) ?? "";
+            string sources = string.Join(" + ", new[] { metadataPaths.Contains(path) ? "Windows metadata" : "", directoryPaths.Contains(path) ? "directory search" : "" }.Where(value => value.Length > 0));
+            string summary = "Selected executable:" + Environment.NewLine +
+                "Filename: " + Path.GetFileName(path) + Environment.NewLine +
+                "Containing folder: " + directory + Environment.NewLine +
+                "Discovery source: " + (sources.Length == 0 ? "unknown" : sources) + Environment.NewLine +
+                "Exact path: " + path + Environment.NewLine +
+                "Verification: selection only; file existence and embedding compatibility are not verified until Use selected or Check selected file.";
+            WorkspacePicker.CopyText(summary, message => feedback.Text = message, "selected executable summary");
+        });
+        System.Windows.Automation.AutomationProperties.SetHelpText(copySelectedSummary, "Copies the selected executable filename, containing folder, discovery source and exact path with an explicit verification boundary. It changes no files or selection.");
+        copySelectedSummary.ToolTip = "Copy the selected executable identity, source and verification boundary.";
+        Button? copyVisible = null, copyVisibleFolders = null, copyVisibleNames = null, repeatFolder = null, forget = null, forgetHidden = null, verify = null, deselect = null, containing = null;
         Button? clearResults = null;
         Button? resetFilters = null;
         clearResults = WorkspacePicker.Action(resultActions, "Clear discovered paths", "Delete", () =>
@@ -210,6 +228,13 @@ internal sealed class ExecutablePickerWindow : Window
             if (displayed.Length > 0) WorkspacePicker.CopyText(string.Join(Environment.NewLine, displayed.Select(path => Path.GetDirectoryName(path))
                 .OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)), message => feedback.Text = message, "visible containing folders");
         });
+        copyVisibleNames = WorkspacePicker.Action(resultActions, "Copy visible filenames", "Copy", () =>
+        {
+            if (displayed.Length > 0) WorkspacePicker.CopyText(string.Join(Environment.NewLine, displayed.Select(path => Path.GetFileName(path))),
+                message => feedback.Text = message, "visible executable filenames");
+        });
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyVisibleNames, "Copies only the visible executable filenames without folders or full paths. It changes no results, filters or files.");
+        copyVisibleNames.ToolTip = "Copy visible executable filenames without folders or paths.";
         forget = WorkspacePicker.Action(resultActions, "Remove selected result", "Delete", () =>
         {
             if (pending is not null || choices.SelectedItem is not string path) return;
@@ -232,13 +257,28 @@ internal sealed class ExecutablePickerWindow : Window
         deselect = WorkspacePicker.Action(resultActions, "Clear selection", "Close", () => { choices.SelectedIndex = -1; choices.Focus(); });
         containing = ButtonFor("Search selected folder…", resultActions);
         repeatFolder = ButtonFor("Repeat last folder search", resultActions);
-        var cancel = ButtonFor("Cancel");
         WorkspacePicker.SetActionState(stop, false, "Stop the current search; previous results remain available.", "No search is running.");
         System.Windows.Automation.AutomationProperties.SetHelpText(stop, "Cancels the active local discovery operation without closing the picker or discarding previous results.");
         cancel.IsCancel = true;
         cancel.ToolTip = "Close the executable picker without choosing a path. No files are changed.";
         System.Windows.Automation.AutomationProperties.SetHelpText(cancel,
             "Cancels this picker and closes it without changing files or applications. Escape also closes.");
+        void UpdateNameGuidance()
+        {
+            bool fixedName = ExecutableFileSearch.IsName(initialName);
+            bool validName = ExecutableFileSearch.IsName(name.Text.Trim());
+            string guidance = fixedName
+                ? "Exact filename supplied by the previous form; it is fixed here. Search registered applications, choose a folder or browse directly."
+                : validName
+                    ? $"Exact filename ready: {name.Text.Trim()}. Press Enter or Find registered for Windows metadata, Search folder for one folder, Search local drives for local fixed drives, or Browse executable. Alt+N returns here from results."
+                    : string.IsNullOrWhiteSpace(name.Text)
+                        ? "Enter one exact .exe filename without folders or wildcards, or browse directly. Alt+N returns here from results."
+                        : "Enter a single exact .exe filename without folders or wildcards. Wildcards and folder paths are rejected.";
+            name.ToolTip = guidance;
+            System.Windows.Automation.AutomationProperties.SetHelpText(name, guidance);
+            System.Windows.Automation.AutomationProperties.SetItemStatus(name, validName ? "Filename valid." : "Exact .exe filename needed.");
+        }
+
         void UpdateSelection()
         {
             bool busy = pending is not null;
@@ -268,6 +308,9 @@ internal sealed class ExecutablePickerWindow : Window
                 WorkspacePicker.SetActionState(copyVisible, displayed.Length > 0, "Copy all visible executable paths.", "No visible paths to copy.");
             if (copyVisibleFolders is not null)
                 WorkspacePicker.SetActionState(copyVisibleFolders, displayed.Length > 0, "Copy distinct containing folders for visible paths.", "No visible folders to copy.");
+            if (copyVisibleNames is not null)
+                WorkspacePicker.SetActionState(copyVisibleNames, displayed.Length > 0, "Copy visible executable filenames without folders or paths.", "No visible filenames to copy.");
+            WorkspacePicker.SetActionState(copySelectedSummary, hasSelection, "Copy the selected executable filename, containing folder, discovery source and exact path with verification boundary.", selectionReason);
             if (forget is not null)
                 WorkspacePicker.SetActionState(forget, !busy && hasSelection, "Remove the selected result from this picker only; no file changes.", busy ? busyReason : selectionReason);
             if (forgetHidden is not null)
@@ -293,6 +336,13 @@ internal sealed class ExecutablePickerWindow : Window
             selection.Text = selectedPath is not null ? $"Selected executable ({choices.SelectedIndex + 1}/{displayed.Length}):\n{selectedPath}\nDiscovered by: " +
                 string.Join(" + ", new[] { metadataPaths.Contains(selectedPath) ? "Windows metadata" : "", directoryPaths.Contains(selectedPath) ? "directory search" : "" }.Where(value => value.Length > 0)) : "No executable selected.";
             selection.ToolTip = selection.Text;
+            string selectedSources = selectedPath is null ? "" :
+                string.Join(" + ", new[] { metadataPaths.Contains(selectedPath) ? "Windows metadata" : "", directoryPaths.Contains(selectedPath) ? "directory search" : "" }.Where(value => value.Length > 0));
+            string selectedSummary = selectedPath is not null && choices.SelectedIndex >= 0
+                ? $"row {choices.SelectedIndex + 1:N0}: {Path.GetFileName(selectedPath)} · {(selectedSources.Length > 0 ? selectedSources : "unknown")}"
+                : "none";
+            activeFilterSummary = filterSummaryBase + Environment.NewLine + "Selection: " + selectedSummary + Environment.NewLine +
+                "Selection and filtering are view-only; no files were changed.";
             System.Windows.Automation.AutomationProperties.SetItemStatus(choices,
                 selectedPath is not null ? $"Selected row {choices.SelectedIndex + 1:N0} of {displayed.Length:N0}. {Path.GetFileName(selectedPath)}" :
                 displayed.Length == 0 ? "No executable paths visible." : $"No selection among {displayed.Length:N0} visible path(s).");
@@ -302,6 +352,23 @@ internal sealed class ExecutablePickerWindow : Window
         void RefreshResults()
         {
             if (resettingFilters) return;
+            int originIndex = Math.Max(0, Math.Min(2, origin.SelectedIndex));
+            string[] originLabels =
+            {
+                $"Any discovery source ({paths.Count:N0})",
+                $"Windows metadata ({metadataPaths.Count:N0})",
+                $"Directory search ({directoryPaths.Count:N0})"
+            };
+            if (!origin.Items.Cast<string>().SequenceEqual(originLabels))
+            {
+                resettingOrigin = true;
+                try
+                {
+                    origin.ItemsSource = originLabels;
+                    origin.SelectedIndex = originIndex;
+                }
+                finally { resettingOrigin = false; }
+            }
             string? previous = choices.SelectedItem as string;
             string query = resultFilter.Text.Trim();
             var matches = paths.Where(path =>
@@ -338,18 +405,18 @@ internal sealed class ExecutablePickerWindow : Window
                 activeFilters == 0 ? $"{visible.Length} discovered path(s)." : $"{visible.Length} of {paths.Count} discovered paths · {activeFilters} active filter(s).";
             resultCount.ToolTip = resultCount.Text;
             System.Windows.Automation.AutomationProperties.SetItemStatus(resultCount, resultCount.Text);
-            activeFilterSummary = $"Visible results: {visible.Length:N0} of {paths.Count:N0} discovered path(s).\n" +
+            filterSummaryBase = $"Visible results: {visible.Length:N0} of {paths.Count:N0} discovered path(s).\n" +
                 $"Filter: {(string.IsNullOrWhiteSpace(resultFilter.Text) ? "(none)" : resultFilter.Text.Trim())} · Scope: {filterScope.SelectedItem} · Sort: {pathSort.SelectedItem} · Source: {origin.SelectedItem} · Match case: {(matchCase.IsChecked == true ? "on" : "off")} · Active filters: {activeFilters}.\n" +
-                "Selection and filtering are view-only; no files were changed.";
+                $"Discovery sources: Windows metadata {metadataPaths.Count:N0} · directory search {directoryPaths.Count:N0}.";
             WorkspacePicker.SetActionState(copyFilterSummary, paths.Count > 0 || activeFilters > 0,
                 "Copy active result filters, counts and selection summary.", "No discovered paths or active filters to summarize.");
-            string filterHelp = paths.Count == 0
+            string resultFilterHelp = paths.Count == 0
                 ? "Filter discovered paths. Search or browse first to add results."
                 : visible.Length == 0
                     ? $"No visible paths match ({activeFilters} active filter(s)). Escape clears this box; Alt+R resets all result filters."
                     : $"Filter {visible.Length:N0} visible of {paths.Count:N0} discovered paths. Escape clears this box; Alt+R resets all result filters.";
-            resultFilter.ToolTip = filterHelp;
-            System.Windows.Automation.AutomationProperties.SetHelpText(resultFilter, filterHelp);
+            resultFilter.ToolTip = resultFilterHelp;
+            System.Windows.Automation.AutomationProperties.SetHelpText(resultFilter, resultFilterHelp);
             string choicesHelp = visible.Length == 0
                 ? "No matching executable paths are visible. Adjust result filters, search again or browse."
                 : "Select an executable path with arrow keys. Press Enter or double-click to use the selection when available. The row menu offers copy, verify and removal actions.";
@@ -359,7 +426,7 @@ internal sealed class ExecutablePickerWindow : Window
         resultFilter.TextChanged += (_, _) => RefreshResults();
         pathSort.SelectionChanged += (_, _) => RefreshResults();
         filterScope.SelectionChanged += (_, _) => RefreshResults();
-        origin.SelectionChanged += (_, _) => RefreshResults();
+        origin.SelectionChanged += (_, _) => { if (!resettingOrigin) RefreshResults(); };
         matchCase.Checked += (_, _) => RefreshResults();
         matchCase.Unchecked += (_, _) => RefreshResults();
         choices.PreviewKeyDown += (_, args) =>
@@ -375,6 +442,7 @@ internal sealed class ExecutablePickerWindow : Window
         };
         PreviewKeyDown += (_, args) =>
         {
+            Key pressedKey = args.Key == Key.System ? args.SystemKey : args.Key;
             if (args.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
             {
                 resultFilter.Focus();
@@ -382,13 +450,29 @@ internal sealed class ExecutablePickerWindow : Window
                 args.Handled = true;
                 return;
             }
-            if (args.Key == Key.R && Keyboard.Modifiers == ModifierKeys.Alt)
+            if (pressedKey == Key.R && Keyboard.Modifiers == ModifierKeys.Alt)
             {
                 args.Handled = true;
                 if (resetFilters is not null && resetFilters.IsEnabled)
                     resetFilters.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, resetFilters));
                 else
                     feedback.Text = "Result filters already use their defaults.";
+                return;
+            }
+            if (pressedKey == Key.N && Keyboard.Modifiers == ModifierKeys.Alt)
+            {
+                args.Handled = true;
+                if (name.IsEnabled) { name.Focus(); name.SelectAll(); }
+                else feedback.Text = "Filename is fixed while a search is running. Stop search or wait before editing it.";
+                return;
+            }
+            if (pressedKey == Key.C && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift) &&
+                Keyboard.FocusedElement is not TextBox)
+            {
+                args.Handled = true;
+                if (choices.SelectedItem is string selectedShortcutPath)
+                    WorkspacePicker.CopyText(selectedShortcutPath, message => feedback.Text = message, "selected executable path");
+                else feedback.Text = "Select a discovered executable first.";
             }
         };
         WorkspacePicker.RowMenu(choices, menu =>
@@ -397,11 +481,15 @@ internal sealed class ExecutablePickerWindow : Window
             WorkspacePicker.MenuButton(menu, copyPath);
             WorkspacePicker.MenuButton(menu, copyFolder);
             WorkspacePicker.MenuButton(menu, copyFilename);
+            WorkspacePicker.MenuButton(menu, copySelectedSummary);
+            if (containing is not null) WorkspacePicker.MenuButton(menu, containing);
+            if (repeatFolder is not null) WorkspacePicker.MenuButton(menu, repeatFolder);
             if (verify is not null) WorkspacePicker.MenuButton(menu, verify);
             if (forget is not null) WorkspacePicker.MenuButton(menu, forget);
             if (deselect is not null) WorkspacePicker.MenuButton(menu, deselect);
         });
         choices.SelectionChanged += (_, _) => UpdateSelection();
+        UpdateNameGuidance();
         RefreshResults();
         async Task Search(string[]? roots)
         {
@@ -463,6 +551,7 @@ internal sealed class ExecutablePickerWindow : Window
         }
         name.TextChanged += (_, _) =>
         {
+            UpdateNameGuidance();
             paths.Clear(); metadataPaths.Clear(); directoryPaths.Clear();
             RefreshResults();
             status.Text = ExecutableFileSearch.IsName(name.Text.Trim()) ? "Filename ready. Search or browse to the executable." :
