@@ -457,6 +457,9 @@ public partial class MainWindow
         WriterAction(panel, "Weekly planning board…", ShowWeeklyPlanningBoard);
         WriterAction(panel, "Estimate vs elapsed review…", ShowEstimateReview);
         WriterAction(panel, "End-of-day review…", ShowEndOfDayReview);
+        WriterAction(panel, "Subtasks & dependencies…", () => ShowProgressDetails(ProgressDetailsSection.Subtasks));
+        WriterAction(panel, "Correction ledger…", () => ShowProgressDetails(ProgressDetailsSection.Corrections));
+        WriterAction(panel, "Milestone notes…", () => ShowProgressDetails(ProgressDetailsSection.Milestones));
         Button? chosen = null;
         WriterAction(panel, "Reading queue…", () =>
         {

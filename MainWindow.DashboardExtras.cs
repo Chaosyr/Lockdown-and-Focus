@@ -98,6 +98,9 @@ public partial class MainWindow
         WorkspacePicker.Action(actions, "Weekly planning board…", "Calendar", ShowWeeklyPlanningBoard);
         WorkspacePicker.Action(actions, "Estimate vs elapsed…", "Info", ShowEstimateReview);
         WorkspacePicker.Action(actions, "End-of-day review…", "Copy", ShowEndOfDayReview);
+        WorkspacePicker.Action(actions, "Subtasks & dependencies…", "Check", () => ShowProgressDetails(ProgressDetailsSection.Subtasks));
+        WorkspacePicker.Action(actions, "Correction ledger…", "History", () => ShowProgressDetails(ProgressDetailsSection.Corrections));
+        WorkspacePicker.Action(actions, "Milestone notes…", "Note", () => ShowProgressDetails(ProgressDetailsSection.Milestones));
         var next = WorkspacePicker.Action(actions, "Use next planned action", "Play", UseNextPlannedAction);
         WorkspacePicker.Action(actions, "Find actions…", "Search", ShowCommandCenter);
         WorkspacePicker.Action(actions, "Find notebook pages…", "Search", ShowNotebookPageFinder);

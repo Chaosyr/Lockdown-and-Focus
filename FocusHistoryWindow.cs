@@ -121,10 +121,19 @@ internal sealed class FocusHistoryWindow : Window
         AddFilter("Records per page", pageSizeChoice);
         advancedBody.Children.Add(breaksOnly);
         advancedBody.Children.Add(excludeLive);
-        var goal = new ComboBox { ItemsSource = new[] { "Any target", "Target reached", "Below target", "No target" }, SelectedIndex = 0 };
-        var checklist = new ComboBox { ItemsSource = new[] { "Any checklist", "All checked", "Open steps", "No steps" }, SelectedIndex = 0 };
+        var goal = new ComboBox { ItemsSource = new[] { "Any target", "Target reached", "Below target", "No target" }, SelectedIndex = 0,
+            ToolTip = "Filter recorded sessions by numeric progress. Empty targets stay separate from reached or below-target states; saved records stay unchanged." };
+        System.Windows.Automation.AutomationProperties.SetName(goal, "Numeric progress filter");
+        System.Windows.Automation.AutomationProperties.SetHelpText(goal, "Choose any target, target reached, below target or no target. A zero target does not count as reached or complete. View-only filter; saved records stay unchanged.");
+        var checklist = new ComboBox { ItemsSource = new[] { "Any checklist", "All checked", "Open steps", "No steps" }, SelectedIndex = 0,
+            ToolTip = "Filter recorded sessions by checklist status. An empty checklist stays separate from all checked; saved records stay unchanged." };
+        System.Windows.Automation.AutomationProperties.SetName(checklist, "Checklist status filter");
+        System.Windows.Automation.AutomationProperties.SetHelpText(checklist, "Choose any checklist, all checked, open steps or no steps. Empty checklists never count as all checked. View-only filter; saved records stay unchanged.");
         var maxTime = new ComboBox { ItemsSource = new[] { "No maximum", "Up to 15 min", "Up to 30 min", "Up to 1 hour" }, SelectedIndex = 0 };
-        var minimumWork = new ComboBox { ItemsSource = new[] { "Any interval", "At least 10 min", "At least 25 min", "At least 50 min" }, SelectedIndex = 0 };
+        var minimumWork = new ComboBox { ItemsSource = new[] { "Any interval", "At least 10 min", "At least 25 min", "At least 50 min" }, SelectedIndex = 0,
+            ToolTip = "Require at least this much recorded non-break time. Recorded time is not an activity measurement and saved records stay unchanged." };
+        System.Windows.Automation.AutomationProperties.SetName(minimumWork, "Minimum recorded non-break time filter");
+        System.Windows.Automation.AutomationProperties.SetHelpText(minimumWork, "Show sessions whose recorded non-break time is at least the selected interval. A conflicting maximum non-break limit pauses matching and explains the conflict; saved records stay unchanged.");
         AddFilter("Minimum non-break time", minimumWork);
         AddFilter("Numeric progress", goal);
         AddFilter("Checklist status", checklist);
@@ -139,8 +148,14 @@ internal sealed class FocusHistoryWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(taskSelect, "Exact task");
         System.Windows.Automation.AutomationProperties.SetHelpText(taskSelect,
             "Filters the view to one exact saved task. Choosing Any task clears only this task filter; no record is changed.");
-        var timeOfDay = new ComboBox { ItemsSource = new[] { "Any time of day", "Morning (05:00–11:59)", "Afternoon (12:00–16:59)", "Evening (17:00–21:59)", "Night (22:00–04:59)" }, SelectedIndex = 0 };
-        var dayOfWeek = new ComboBox { ItemsSource = new[] { "Any day", "Weekdays (Mon–Fri)", "Weekends (Sat–Sun)", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" }, SelectedIndex = 0 };
+        var timeOfDay = new ComboBox { ItemsSource = new[] { "Any time of day", "Morning (05:00–11:59)", "Afternoon (12:00–16:59)", "Evening (17:00–21:59)", "Night (22:00–04:59)" }, SelectedIndex = 0,
+            ToolTip = "Filter by the local start time of recorded sessions. Night crosses midnight; saved records stay unchanged." };
+        System.Windows.Automation.AutomationProperties.SetName(timeOfDay, "Start time of day filter");
+        System.Windows.Automation.AutomationProperties.SetHelpText(timeOfDay, "Choose any time of day, morning, afternoon, evening or night based on each session's local start time. Night covers 22:00 through 04:59. View-only filter; saved records stay unchanged.");
+        var dayOfWeek = new ComboBox { ItemsSource = new[] { "Any day", "Weekdays (Mon–Fri)", "Weekends (Sat–Sun)", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" }, SelectedIndex = 0,
+            ToolTip = "Filter by the local start day of recorded sessions. Weekday and weekend choices cover the whole week; saved records stay unchanged." };
+        System.Windows.Automation.AutomationProperties.SetName(dayOfWeek, "Start day of week filter");
+        System.Windows.Automation.AutomationProperties.SetHelpText(dayOfWeek, "Choose any day, weekdays Monday through Friday, weekends Saturday and Sunday or one named day based on the local start date. View-only filter; saved records stay unchanged.");
         var unitFilter = new ComboBox { ItemsSource = new[] { "Any unit" }, SelectedIndex = 0 };
         var minimumBreaks = new ComboBox { ItemsSource = new[] { "Any break count", "At least 1 break", "At least 2 breaks", "At least 3 breaks", "At least 5 breaks" }, SelectedIndex = 0 };
         var maximumWork = new ComboBox { ItemsSource = new[] { "No non-break maximum", "Up to 10 min non-break", "Up to 25 min non-break", "Up to 50 min non-break", "Up to 2 hours non-break" }, SelectedIndex = 0 };
@@ -480,6 +495,9 @@ internal sealed class FocusHistoryWindow : Window
         string? readError = null;
         DateTime? lastRefresh = null;
         var swap = WorkspacePicker.Action(advancedBody, "Swap dates", "Refresh", () => { });
+        System.Windows.Automation.AutomationProperties.SetName(swap, "Swap reversed start and through dates");
+        swap.ToolTip = "Reverse the start and through dates after a reversed date range is entered.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(swap, "Available only when the start date is later than the through date. Swaps the two date bounds without changing search, other filters or saved records.");
         var resetAdvanced = WorkspacePicker.Action(advancedBody, "Reset advanced filters", "Refresh", () => { });
         resetAdvanced.ToolTip = "Reset only the advanced filters.";
         System.Windows.Automation.AutomationProperties.SetHelpText(resetAdvanced, "Resets only the expanded advanced filters while keeping basic search, state and sorting.");

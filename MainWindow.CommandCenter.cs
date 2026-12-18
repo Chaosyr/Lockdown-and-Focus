@@ -74,6 +74,9 @@ public partial class MainWindow
         Add("Numerical goal", "Progress", "Edit recorded units, target and minimum viable progress", () => OpenFocusTools(FocusToolsPage.Progress), aliases: "minimum viable progress smaller stopping point");
         Add("Adjust workload", "Progress", "Revise the full target downward and keep recorded work unchanged", () => OpenFocusTools(FocusToolsPage.Progress), aliases: "reduce target smaller goal revise workload correction");
         Add("Checklist", "Progress", "Edit and check steps", () => OpenFocusTools(FocusToolsPage.Checklist));
+        Add("Subtasks and dependencies", "Progress", "Add optional nested steps with prerequisite labels and a compact flat view", () => ShowProgressDetails(ProgressDetailsSection.Subtasks), aliases: "subtasks nested steps dependencies prerequisites checklist");
+        Add("Progress correction ledger", "Progress", "Record deliberate target or count corrections with a reason and safe undo", () => ShowProgressDetails(ProgressDetailsSection.Corrections), aliases: "correction ledger target count reason undo progress");
+        Add("Milestone notes", "Progress", "Attach an optional annotation and notebook link to a reached milestone", () => ShowProgressDetails(ProgressDetailsSection.Milestones), aliases: "milestone note acknowledgement annotation notebook link progress");
         Add("Complete next checklist step", "Progress", "Explicitly record one step", () => QuickStep_Click(this, new RoutedEventArgs()), () => companion.NextStepIndex >= 0);
         Add("Undo checklist step", "Progress", "Correct last quick completion", () => UndoStep_Click(this, new RoutedEventArgs()), () => undoStepIndex >= 0);
         Add("Take or resume break", "Timers", "Toggle voluntary break", () => Break_Click(this, new RoutedEventArgs()));

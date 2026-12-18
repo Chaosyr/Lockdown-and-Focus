@@ -12,6 +12,8 @@
     <Compile Include="../EstimateReview.cs" Link="EstimateReview.cs" />
     <Compile Include="../EndOfDayReview.cs" Link="EndOfDayReview.cs" />
     <Compile Include="../PlanningReviewStore.cs" Link="PlanningReviewStore.cs" />
+    <Compile Include="../ProgressDetails.cs" Link="ProgressDetails.cs" />
+    <Compile Include="../ProgressDetailsStore.cs" Link="ProgressDetailsStore.cs" />
     <Compile Include="../ResearchNote.cs" Link="ResearchNote.cs" />
     <Compile Include="../FocusTasks.cs" Link="FocusTasks.cs" />
     <Compile Include="../WebsiteCitation.cs" Link="WebsiteCitation.cs" />

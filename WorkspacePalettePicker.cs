@@ -82,6 +82,9 @@ internal sealed class WorkspacePalettePicker : StackPanel
     {
         Children.Add(WorkspaceDialog.Heading("Choose a theme", "Appearance", "Select a theme to preview its colors and typography. Save applies the changes to your workspace."));
         current.Margin = new Thickness(0, 12, 0, 8);
+        System.Windows.Automation.AutomationProperties.SetName(current, "Current draft theme summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(current, "Reports the current draft palette name or custom colors, appearance subdivision, control polarity, minimum contrast and typography mode. Preview only; Save in workspace settings applies it and Cancel leaves accepted settings unchanged.");
+        current.ToolTip = "Current draft theme preview. Save in workspace settings applies it; Cancel keeps the accepted theme.";
         System.Windows.Automation.AutomationProperties.SetLiveSetting(current, System.Windows.Automation.AutomationLiveSetting.Polite);
         Children.Add(current);
         try { favorites.UnionWith(favoritesStore.LoadThemeFavorites()); }
@@ -172,9 +175,15 @@ internal sealed class WorkspacePalettePicker : StackPanel
         locate.Click += (_, _) => LocateCurrent();
         filterActions.Children.Add(locate);
         WorkspaceIcons.SetGlyph(showFamily, "Search");
+        System.Windows.Automation.AutomationProperties.SetName(showFamily, "Show all phases of current theme");
+        showFamily.ToolTip = "Custom colors do not match a named theme.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(showFamily, "Shows all eight appearances of the current draft's named theme family. Unavailable while the draft uses custom colors; viewing never applies or saves a palette.");
         showFamily.Click += (_, _) => { if (currentName is { } name) BrowseFamily(FamilyByName[name]); };
         filterActions.Children.Add(showFamily);
         WorkspaceIcons.SetGlyph(clearFamily, "Close");
+        System.Windows.Automation.AutomationProperties.SetName(clearFamily, "Clear theme family filter");
+        clearFamily.ToolTip = "No theme family filter is active.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(clearFamily, "Clears only the current theme family filter and returns to the full gallery. View-only reset; the draft and saved settings stay unchanged.");
         clearFamily.Click += (_, _) => { familyFilter = null; Filter(); };
         filterActions.Children.Add(clearFamily);
         WorkspaceIcons.SetGlyph(surprise, "Appearance");
@@ -188,6 +197,10 @@ internal sealed class WorkspacePalettePicker : StackPanel
         favoritesOnly.Unchecked += (_, _) => Filter();
         filterActions.Children.Add(favoritesOnly);
         Children.Add(filterActions);
+        System.Windows.Automation.AutomationProperties.SetName(familySummary, "Theme family summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(familySummary, "Reports the total named families, eight appearances per family and remaining historical automatic companions, or the currently chosen theme family. View-only description; it never applies or saves a palette.");
+        familySummary.ToolTip = "Theme family coverage and historical design debt for the current gallery view.";
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(familySummary, System.Windows.Automation.AutomationLiveSetting.Polite);
         Children.Add(familySummary);
         detailedCards.ToolTip = "Show extra workspace tabs, progress, checklist and Markdown samples on each card (Alt+D).";
         System.Windows.Automation.AutomationProperties.SetName(detailedCards, "Detailed workspace cards");
@@ -715,6 +728,8 @@ internal sealed class WorkspacePalettePicker : StackPanel
         body.Children.Add(sample);
         var cardsPanel = new WrapPanel();
         System.Windows.Automation.AutomationProperties.SetName(cardsPanel, "Theme comparison samples");
+        System.Windows.Automation.AutomationProperties.SetHelpText(cardsPanel, "Shows two read-only sample cards rendered with each theme's literal colors and requested fonts. High contrast keeps system colors. Nothing is saved, applied or fetched; choose Preview first or Preview second to preview a draft.");
+        cardsPanel.ToolTip = "Read-only comparison samples. Preview choices require Save in workspace settings.";
         var report = new TextBlock { TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetName(report, "Theme comparison report");
         System.Windows.Automation.AutomationProperties.SetHelpText(report, "Lists role values and minimum contrast difference between the reference and candidate theme. Updated as options change; never saves a theme.");
@@ -951,6 +966,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
         var button = new Button { Content = body, Width = detailed ? 238 : 190, Padding = new Thickness(8), Margin = new Thickness(0, 0, 6, 6),
             HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Top };
         System.Windows.Automation.AutomationProperties.SetName(button, name);
+        System.Windows.Automation.AutomationProperties.SetHelpText(button, "Preview " + name + " (" + category + ", " + palette.PaletteSubphase + "). Press Enter or Space to preview the draft, or open the context menu for compare, favorite, family and copy actions. Preview only; Save in workspace settings applies it and Cancel keeps the accepted theme.");
         button.ToolTip = "Preview " + name + " · Save in workspace settings to apply.";
         return button;
     }

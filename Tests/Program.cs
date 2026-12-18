@@ -872,7 +872,7 @@ foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
 }
 int[] curatedPoolFamilies = Enumerable.Range(18, 17).Append(47).Append(94).ToArray();
-int[] curatedPoolCounts = { 104, 104, 104, 104, 102, 101, 103, 102, 103, 104, 100, 104, 104, 104, 102, 104, 102, 102, 104 };
+int[] curatedPoolCounts = { 106, 106, 106, 106, 104, 103, 105, 104, 105, 106, 102, 106, 106, 106, 104, 106, 104, 104, 106 };
 for (int index = 0; index < curatedPoolFamilies.Length; index++)
 {
     int family = curatedPoolFamilies[index];
@@ -882,7 +882,7 @@ for (int index = 0; index < curatedPoolFamilies.Length; index++)
     Check(observed == curatedPoolCounts[index], "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
 }
 var suffixRandom = new Random(3571);
-Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 102, "equalized suffix curated pool");
+Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 104, "equalized suffix curated pool");
 foreach (int family in Enumerable.Range(57, 33))
 {
     var diversity = new Random(9901 + family);
@@ -891,7 +891,7 @@ foreach (int family in Enumerable.Range(57, 33))
 foreach (int family in new[] { 63, 68, 73, 78, 83, 88 })
 {
     var poolRandom = new Random(7171 + family);
-    int expectedPool = family switch { 63 => 104, 68 => 104, 73 => 101, 78 => 102, 83 => 100, 88 => 98, _ => 80 };
+    int expectedPool = family switch { 63 => 106, 68 => 106, 73 => 103, 78 => 104, 83 => 102, 88 => 100, _ => 80 };
     Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() == expectedPool,
         "equalized vocabulary bank: " + FocusExitPuzzleSpec.Families[family]);
 }
@@ -957,7 +957,7 @@ foreach (int family in Enumerable.Range(90, 6))
         "new balanced batch diversity: " + FocusExitPuzzleSpec.Families[family]);
 }
 var expandedWordsRandom = new Random(11263);
-Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 210,
+Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 212,
     "expanded word-definition pool");
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).Count() == 8 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).All(group => group.Count() == 16), "eight categories exactly equal after card and minigame migration");
@@ -1038,6 +1038,8 @@ Check(FocusExitPuzzleSpec.FamilyGroups.Skip(538).Take(9).GroupBy(group => group)
     FocusExitPuzzleSpec.FamilyGroups.Skip(538).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "fourth balanced roadmap family group cycle");
 Check(FocusExitPuzzleSpec.FamilyGroups.Skip(547).Take(9).GroupBy(group => group).Count() == 9 &&
     FocusExitPuzzleSpec.FamilyGroups.Skip(547).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "fifth balanced planning-review family group cycle");
+Check(FocusExitPuzzleSpec.FamilyGroups.Skip(556).Take(9).GroupBy(group => group).Count() == 9 &&
+    FocusExitPuzzleSpec.FamilyGroups.Skip(556).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "sixth balanced progress-details family group cycle");
 Check(InscryptionSliderBoard.Parse("|||\n|||\n|MantisGod||\n|||").Evaluate().Damage == 3, "trifurcated strike");
 Check(InscryptionSliderBoard.Parse("|||\n|||\nDireWolf|||\n|||").Evaluate().Damage == 4, "double strike");
 Check(InscryptionSliderBoard.Parse("|||\nSkunk|||\nWolf|||\n|||").Evaluate().Damage == 0, "stinky and blocking");
@@ -1098,8 +1100,8 @@ bool InvalidWorkshopCell()
     catch (ArgumentOutOfRangeException) { return true; }
 }
 Check(InvalidWorkshopCard() && InvalidWorkshopCell(), "workshop rejects unsupported cards and coordinates");
-Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 60) &&
-    FocusExitPuzzleSpec.SelectableFamilyCount == 540 && FocusExitPuzzleSpec.Families.Count == 556 &&
+Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 61) &&
+    FocusExitPuzzleSpec.SelectableFamilyCount == 549 && FocusExitPuzzleSpec.Families.Count == 565 &&
     FocusExitPuzzleSpec.Groups.Single(group => group.Key == "Minigames").Count(id => id == 128) == 1 &&
     Enumerable.Range(128, 16).Append(152).All(id => FocusExitPuzzleSpec.FamilyIdentity(id) == 128 && FocusExitPuzzleSpec.FamilyGroups[id] == "Minigames") &&
     Enumerable.Range(0, FocusExitPuzzleSpec.Families.Count).Count(FocusExitPuzzleSpec.IsSliderVariant) == 17,
@@ -1230,12 +1232,21 @@ foreach (int family in Enumerable.Range(547, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
         "planning-review-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
 }
-Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 127 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 110,
+foreach (int family in Enumerable.Range(556, 9))
+{
+    var progressDetailsTaxRandom = new Random(56501 + family);
+    var samples = Enumerable.Range(0, 2048).Select(_ => FocusExitPuzzleSpec.Generate(progressDetailsTaxRandom, family)).ToArray();
+    Check(samples.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
+        (!puzzle.IsChoice || puzzle.Choices.Count(puzzle.Matches) == 1)) &&
+        samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
+        "progress-details-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
+}
+Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 129 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 112,
     "equalized shared five-letter and visual symbol pools");
 Check(FocusExitPuzzleSpec.ClassificationInventoryValid &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Length == 62 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 6352 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 106) == 58 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 6468 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 108) == 58 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 50) == 2 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 52) == 2,
     "classification expanded without fabricating members of complete finite domains");
@@ -1254,15 +1265,15 @@ foreach (int family in Enumerable.Range(178, 9))
 }
 var grammarPoolRandom = new Random(6423);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(grammarPoolRandom, 183))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 106,
-    "part-of-speech bank keeps 106 distinct pairs across 107 entries and one historical duplicate");
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 108,
+    "part-of-speech bank keeps 108 distinct pairs across 109 entries and one historical duplicate");
 var instrumentPoolRandom = new Random(6424);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(instrumentPoolRandom, 158))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 116,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 118,
     "instrument terminology expanded with contextual definition recall");
 var contextPoolRandom = new Random(6425);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(contextPoolRandom, 149))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 116,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 118,
     "contextual definition recall reaches every expanded entry");
 foreach (int family in Enumerable.Range(187, 9))
 {
@@ -1274,7 +1285,7 @@ foreach (int family in Enumerable.Range(187, 9))
 }
 var adjectivePoolRandom = new Random(5513);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(adjectivePoolRandom, 192))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 99,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 101,
     "adjective degree pool reaches the doubled target and keeps recorded duplicate entries separate");
 foreach (int family in Enumerable.Range(196, 162))
 {
@@ -1287,11 +1298,11 @@ foreach (int family in Enumerable.Range(196, 162))
 }
 Random prefixPoolRandom = new(5515);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(prefixPoolRandom, 273))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 106,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 108,
     "negative-prefix bank reaches the doubled target");
 Random tensePoolRandom = new(5514);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(tensePoolRandom, 201))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 102,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 104,
     "tense bank covers every example");
 var sliderSelectionRandom = new Random(8191);
 var sliderSelection = Enumerable.Range(0, 180 * FocusExitPuzzleSpec.SelectableFamilyCount).Select(_ => FocusExitPuzzleSpec.Generate(sliderSelectionRandom)).ToArray();
@@ -1308,7 +1319,7 @@ Check(textPuzzle.Matches("  COMPUTER   Keyboard ") && textPuzzle.Matches("a keyb
 var integerPuzzle = new FocusExitPuzzleSpec("Math", 12, "Hint", "Explanation");
 Check(integerPuzzle.Matches("  +012 ") && !integerPuzzle.Matches("13") && !integerPuzzle.IsValidSubmission("twelve"), "original numeric parsing and wrong-answer rejection");
 var exitPrompts = new FocusExitPrompts();
-Check(FocusExitPrompts.Count == 148, "reflective exit template count");
+Check(FocusExitPrompts.Count == 150, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
 var firstCycle = Enumerable.Range(0, FocusExitPrompts.Count).Select(_ => cyclePrompts.Next("Raven", "Reading", "exit")).ToArray();
 Check(firstCycle.All(statement => statement.Contains("\"Reading\"") && !statement.Contains("\"\"Reading\"\"")),
@@ -1325,7 +1336,7 @@ foreach (bool final in new[] { false, true })
     var certaintyRandom = new Random(8716);
     string[] invitations = Enumerable.Range(0, 1024).Select(_ => FocusExitPrompts.Certainty(
         FocusProgress.Empty, FocusCompanion.Empty, onBreak, final, certaintyRandom)).ToArray();
-    Check(invitations.Distinct().Count() == (onBreak ? 60 : 62) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
+    Check(invitations.Distinct().Count() == (onBreak ? 62 : 64) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
         "certainty reflection varies by stage and break state");
 }
 string lastPrompt = "";
@@ -2183,17 +2194,17 @@ Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocea
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-Check(WorkspacePreferences.AuthoredPaletteCount == 2360 && themeFamilies.Length == 1369 &&
-    WorkspacePreferences.Palettes.Count == 10952 &&
+Check(WorkspacePreferences.AuthoredPaletteCount == 2376 && themeFamilies.Length == 1371 &&
+    WorkspacePreferences.Palettes.Count == 10968 &&
     WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
     themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");
 Check(WorkspacePreferences.ThemeFamilyName("Citrus enamel midnight", "Citrus enamel") == "Citrus enamel" &&
     WorkspacePreferences.ThemeFamilyName("Forest · early dusk", "Nature") == "Forest" &&
     WorkspacePreferences.ThemeFamilyName("Teal dusk", "Nature") == "Teal dusk", "explicit historical aliases and independent names");
-Check(WorkspacePreferences.ReviewedThemeCompanionCount == 3832 &&
+Check(WorkspacePreferences.ReviewedThemeCompanionCount == 3916 &&
     WorkspacePreferences.LegacyThemeCompanionCount == 8592 - WorkspacePreferences.ReviewedThemeCompanionCount &&
-    WorkspacePreferences.LegacyThemeCompanionCount == 4760,
+    WorkspacePreferences.LegacyThemeCompanionCount == 4676,
     "historical design debt accounted separately from new themes");
 Check(themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").Count() == 2 &&
     themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").All(group => group.Count() == 8 &&
@@ -2499,6 +2510,17 @@ Check(planningReviewRemediations.Length == 12 && planningReviewRemediations.All(
         themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
     "planning-review pass reviews twelve complete historical theme families");
+Check(new[] { "Cobalt greenhouse index", "Rosewood observatory itinerary" }.All(name => themeFamilies.Single(group => group.Key == name).Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "progress-details pass adds two complete eight-phase theme families");
+string[] progressDetailsRemediations = { "Pine lake dusk", "Pink salt paper", "Lemon ice enamel", "Blue chalk copy",
+    "Plum noir screen", "Green phosphor shell", "Peach fog dawn", "Tarnished turquoise dawn", "Raisin ink dusk",
+    "Cinnamon clay dusk", "Obsidian jade ledger", "Mint ceramic ledger" };
+Check(progressDetailsRemediations.Length == 12 && progressDetailsRemediations.All(name => themeFamilies.Single(group => group.Key == name).Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "progress-details pass reviews twelve complete historical theme families");
 var forestFamily = themeFamilies.Single(group => group.Key == "Forest").ToArray();
 Check(forestFamily.Length == 8 && forestFamily.All(palette => palette.Colors.Typography == forestPalette.Typography && palette.Category == "Nature" &&
     palette.Colors.IsValid && !WorkspacePreferences.IsLegacyThemeCompanion(palette.Name)) &&
@@ -3739,3 +3761,163 @@ Check(eodMarkdown.StartsWith("# End-of-day review · 2026-12-18") && eodMarkdown
     eodMarkdown.Contains("Nothing was saved") &&
     eodNone.Contains("No tasks selected for review.") && eodNone.Contains("adds no automatic grading"),
     "end-of-day Markdown includes only selected tasks and states local-only limits");
+
+// Progress details: optional nested subtasks, deliberate correction ledger and milestone notes.
+var pdChecklist = new[] { new FocusStep("Read source", false), new FocusStep("Draft", false) };
+Check(ProgressDetails.Empty.IsValid && !ProgressDetails.Empty.RetainCorrectionLedger &&
+    ProgressDetails.Empty.Subtasks.Length == 0 && ProgressDetails.Empty.Corrections.Length == 0 &&
+    ProgressDetails.Empty.MilestoneNotes.Length == 0 && ProgressDetails.Empty.SameAs(ProgressDetails.Empty),
+    "progress details default to empty with correction ledger off");
+Guid pdSub1 = Guid.NewGuid(), pdSub2 = Guid.NewGuid(), pdSub3 = Guid.NewGuid(), pdSub4 = Guid.NewGuid();
+Check(ProgressDetails.TryAddSubtask(ProgressDetails.Empty, pdChecklist, pdSub1, 0, null, "  Collect notes  ", out var pdOne, out string pdAddError) &&
+    pdAddError.Length == 0 && pdOne.Subtasks.Single().Text == "Collect notes" && pdOne.Subtasks.Single().ChecklistText == "Read source" &&
+    ProgressDetails.TryAddSubtask(pdOne, pdChecklist, pdSub2, 0, pdSub1, "Summarize", out var pdTwo, out string pdNestedError) &&
+    pdTwo.Subtasks.Single(item => item.Id == pdSub2).ParentId == pdSub1 &&
+    ProgressDetails.TryAddSubtask(pdTwo, pdChecklist, pdSub3, 1, null, "Outline", out var pdThree, out string pdThirdError) &&
+    ProgressDetails.TryAddSubtask(pdThree, pdChecklist, pdSub4, 0, null, "Second root", out var pdFour, out string pdFourthError),
+    "subtasks accept trimmed descriptions, same-step parents and separate original checklist anchors");
+Check(!ProgressDetails.TryAddSubtask(pdFour, pdChecklist, pdSub2, 0, null, "Duplicate", out var pdDuplicate, out string pdDuplicateError) &&
+    !ProgressDetails.TryAddSubtask(pdFour, pdChecklist, Guid.NewGuid(), 0, pdSub3, "Wrong anchor", out _, out string pdWrongAnchorError) &&
+    !ProgressDetails.TryAddSubtask(pdFour, pdChecklist, Guid.NewGuid(), 0, null, "   ", out _, out string pdEmptyTextError) &&
+    pdDuplicateError.Length > 0 && pdWrongAnchorError.Length > 0 && pdEmptyTextError.Length > 0,
+    "subtask creation rejects duplicate identities, cross-anchor parents and empty text");
+Check(ProgressDetails.TryMoveSubtask(pdFour, pdSub4, -1, out var pdMoved, out string pdMoveError) &&
+    ProgressDetails.Flatten(pdMoved, pdChecklist).Single(row => row.Item.Id == pdSub2).Depth == 1 &&
+    ProgressDetails.Flatten(pdMoved, pdChecklist).Any(row => row.Item.Id == pdSub4 && row.Depth == 0) &&
+    !ProgressDetails.TryMoveSubtask(pdMoved, pdSub4, -1, out var pdFirstBlocked, out string pdMoveEdgeError) &&
+    ProgressDetails.TryMoveSubtask(pdMoved, pdSub4, 1, out var pdBack, out string pdMoveBackError),
+    "subtask sibling keyboard reorder swaps only siblings and reports edge positions");
+Check(ProgressDetails.TryEditSubtask(pdBack, pdSub2, "Summarize sources", false, pdSub1, new[] { pdSub3 },
+        out var pdEdited, out string pdEditError) &&
+    pdEdited.Subtasks.Single(item => item.Id == pdSub2).PrerequisiteIds.SequenceEqual(new[] { pdSub3 }) &&
+    !ProgressDetails.TryEditSubtask(pdEdited, pdSub1, "Collect notes", false, pdSub2, Array.Empty<Guid>(), out _, out string pdParentCycleError) &&
+    !ProgressDetails.TryEditSubtask(pdEdited, pdSub1, "Collect notes", false, null, new[] { pdSub2 }, out _, out string pdPrereqCycleError) &&
+    pdParentCycleError.Contains("cycle", StringComparison.Ordinal) && pdPrereqCycleError.Contains("cycle", StringComparison.Ordinal),
+    "subtask edits show prerequisite labels and reject parent or prerequisite cycles");
+Check(ProgressDetails.ToggleSubtask(pdEdited, pdSub2, out var pdToggled, out string pdToggleError) &&
+    pdToggled.Subtasks.Single(item => item.Id == pdSub2).Completed && !pdToggled.Subtasks.Single(item => item.Id == pdSub3).Completed &&
+    ProgressDetails.Flatten(pdToggled, pdChecklist).Single(row => row.Item.Id == pdSub2).PrerequisiteLine == "Prerequisites: Outline",
+    "subtask completion works out of order without waiting for unchecked prerequisites");
+var pdStaleViews = ProgressDetails.Flatten(pdToggled, Array.Empty<FocusStep>());
+Check(pdStaleViews.All(view => !view.AnchorAvailable) &&
+    pdStaleViews[0].Summary.Contains("step changed or unavailable", StringComparison.Ordinal),
+    "flattening reports stale checklist anchors without dropping saved subtasks");
+Check(!ProgressDetails.TryRemoveSubtask(pdToggled, pdSub1, out var pdRemoveParentBlocked, out string pdRemoveParentError) &&
+    !ProgressDetails.TryRemoveSubtask(pdToggled, pdSub3, out var pdRemovePrereqBlocked, out string pdRemovePrereqError) &&
+    ProgressDetails.TryEditSubtask(pdToggled, pdSub2, "Summarize sources", true, pdSub1, Array.Empty<Guid>(), out var pdCleared, out string pdClearPrereqError) &&
+    ProgressDetails.TryRemoveSubtask(pdCleared, pdSub3, out var pdRemoved, out string pdRemoveOkError) &&
+    ProgressDetails.TryRemoveSubtask(pdRemoved, pdSub2, out var pdRemovedChild, out string pdRemoveChildError) &&
+    ProgressDetails.TryRemoveSubtask(pdRemovedChild, pdSub1, out var pdRemovedRoot, out string pdRemoveRootError) &&
+    pdRemovedRoot.Subtasks.Count == 1 && pdChecklist[0].Text == "Read source" && !pdChecklist[0].Completed &&
+    pdChecklist[1].Text == "Draft" && !pdChecklist[1].Completed,
+    "subtask removal protects children and prerequisite references while original checklist data stays intact");
+Guid pdCorrId = Guid.NewGuid();
+DateTimeOffset pdCorrAt = new DateTimeOffset(2026, 12, 18, 12, 0, 0, TimeSpan.Zero);
+var pdBefore = new FocusProgress("pages", 100, 40, "Next", 25) { MinimumTarget = 20 };
+var pdAfter = pdBefore with { Target = 80, Completed = 35 };
+Check(!ProgressDetails.TryAddCorrection(ProgressDetails.Empty, pdCorrId, pdCorrAt, pdBefore, pdAfter, "Reworked", out var pdLedgerOff, out string pdLedgerOffError) &&
+    pdLedgerOffError.Contains("preference", StringComparison.Ordinal) &&
+    ProgressDetails.TrySetCorrectionLedger(ProgressDetails.Empty, true, out var pdLedgerOn, out string pdLedgerOnError) && pdLedgerOn.RetainCorrectionLedger,
+    "correction ledger requires explicit opt-in before recording");
+Check(ProgressDetails.TryAddCorrection(pdLedgerOn, pdCorrId, pdCorrAt, pdBefore, pdAfter, "  Reworked target and reconciled count  ",
+        out var pdWithCorrection, out string pdCorrectionError) &&
+    pdCorrectionError.Length == 0 && pdWithCorrection.Corrections.Single().Reason == "Reworked target and reconciled count" &&
+    pdWithCorrection.Corrections.Single().ChangeLine == "target 100 → 80; completed 40 → 35" &&
+    pdWithCorrection.Corrections.Single().Summary.Contains("Reworked target and reconciled count", StringComparison.Ordinal) &&
+    ProgressDetails.MilestoneOffers(pdAfter, pdChecklist).All(offer => !offer.Key.StartsWith("correction", StringComparison.Ordinal)),
+    "correction entries require a reason, record changed values and stay separate from milestones");
+Check(!ProgressDetails.TryAddCorrection(pdLedgerOn, Guid.NewGuid(), pdCorrAt, pdBefore, pdBefore, "Nothing changed", out _, out string pdNoChangeError) &&
+    !ProgressDetails.TryAddCorrection(pdLedgerOn, Guid.NewGuid(), pdCorrAt, pdBefore, pdAfter, "   ", out _, out string pdNoReasonError) &&
+    !ProgressDetails.TryAddCorrection(pdLedgerOn, pdCorrId, pdCorrAt, pdBefore, pdAfter, "Duplicate identity", out _, out string pdDuplicateCorrectionError) &&
+    !ProgressCorrection.TryCreate(Guid.NewGuid(), pdCorrAt, pdBefore, pdAfter with { Target = -1 }, "Bad target", out _, out string pdNegativeCorrectionError) &&
+    !ProgressCorrection.TryCreate(Guid.NewGuid(), pdCorrAt, pdBefore, pdAfter with { Target = 10 }, "Below minimum", out _, out string pdMinimumCorrectionError) &&
+    pdNoChangeError.Length > 0 && pdNoReasonError.Length > 0 && pdDuplicateCorrectionError.Length > 0 &&
+    pdNegativeCorrectionError.Length > 0 && pdMinimumCorrectionError.Length > 0,
+    "correction validation rejects unchanged values, blank reasons, duplicate identities, negative counts and minimum conflicts");
+Check(!ProgressDetails.TrySetCorrectionLedger(pdWithCorrection, false, out var pdDisableBlocked, out string pdDisableError) &&
+    pdDisableError.Contains("Delete", StringComparison.Ordinal) &&
+    !(pdWithCorrection with { RetainCorrectionLedger = false }).IsValid,
+    "correction entries cannot be retained while the explicit preference is off");
+Check(!ProgressDetails.TryUndoCorrection(pdWithCorrection, pdCorrId, pdBefore, out var pdUnsafeUndo, out var pdUnsafeRestored, out string pdUnsafeUndoError) &&
+    pdUnsafeUndoError.Contains("no longer matches", StringComparison.Ordinal) &&
+    ProgressDetails.TryUndoCorrection(pdWithCorrection, pdCorrId, pdAfter, out var pdUndone, out var pdRestored, out string pdUndoError) &&
+    pdUndoError.Length == 0 && pdRestored == pdBefore && pdUndone.Corrections.Length == 0,
+    "correction undo is allowed only while current values match and restores previous target and count");
+var pdBeforeWide = new FocusProgress("pages", 80, 40, "", 25);
+var pdAfterWide = pdBeforeWide with { Target = 100 };
+Check(ProgressCorrection.TryCreate(Guid.NewGuid(), pdCorrAt, pdBeforeWide, pdAfterWide, "Raised target", out var pdWideCorrection, out string pdWideError) &&
+    !pdWideCorrection.TryUndo(pdAfterWide with { MinimumTarget = 90 }, out _, out string pdMinimumUndoError) &&
+    pdMinimumUndoError.Contains("minimum", StringComparison.Ordinal),
+    "correction undo declines when restoring the previous target conflicts with the minimum stopping point");
+Check(ProgressDetails.TryDeleteCorrection(pdWithCorrection, pdCorrId, out var pdDeletedCorrection, out string pdDeleteCorrectionError) &&
+    pdDeletedCorrection.Corrections.Length == 0 && pdDeletedCorrection.RetainCorrectionLedger &&
+    ProgressDetails.TrySetCorrectionLedger(pdDeletedCorrection, false, out var pdLedgerDisabled, out string pdDisableOkError) && !pdLedgerDisabled.RetainCorrectionLedger &&
+    ProgressDetails.ClearCorrections(pdWithCorrection).Corrections.Length == 0,
+    "correction entries support explicit deletion and preference disable after removal");
+var pdMilestoneProgress = new FocusProgress("pages", 40, 20, "", 0);
+var pdMilestoneSteps = new[] { new FocusStep("A", true), new FocusStep("B", false), new FocusStep("C", false), new FocusStep("D", false) };
+var pdOffers = ProgressDetails.MilestoneOffers(pdMilestoneProgress, pdMilestoneSteps);
+Check(pdOffers.Select(offer => offer.Key).SequenceEqual(new[] { "goal:25", "goal:50", "checklist:25" }) &&
+    pdOffers.Select(offer => offer.Label).SequenceEqual(new[] { "Goal milestone: 25%", "Goal milestone: 50%", "Checklist milestone: 25%" }) &&
+    ProgressDetails.MilestoneOffers(FocusProgress.Empty, Array.Empty<FocusStep>()).Length == 0,
+    "reached goal and checklist milestones use existing wording without creating new milestone rules");
+var pdPages = new[] { new NotebookPage(Guid.Empty, "Notes", ""), new NotebookPage(Guid.NewGuid(), "Plan", "") };
+Guid pdMilestoneNoteId = Guid.NewGuid();
+DateTimeOffset pdMilestoneAt = pdCorrAt;
+Check(ProgressDetails.TrySaveMilestoneNote(pdLedgerOn, pdMilestoneNoteId, "goal:50", "Goal milestone: 50%", "", null, "", pdMilestoneAt,
+        out var pdMilestoneAcked, out string pdMilestoneError) &&
+    pdMilestoneError.Length == 0 && pdMilestoneAcked.MilestoneNotes.Single().Note == "" &&
+    pdMilestoneAcked.MilestoneNotes.Single().Summary(pdPages).Contains("no note", StringComparison.Ordinal) &&
+    ProgressDetails.TrySaveMilestoneNote(pdMilestoneAcked, pdMilestoneNoteId, "goal:50", "Goal milestone: 50%", "  Halfway reflection  ",
+        Guid.Empty, "Notes", pdMilestoneAt, out var pdMilestoneEdited, out string pdMilestoneEditError) &&
+    pdMilestoneEdited.MilestoneNotes.Single().Note == "Halfway reflection" &&
+    pdMilestoneEdited.MilestoneNotes.Single().NotebookLinkLabel(pdPages) == "Notebook: Notes" &&
+    pdMilestoneEdited.MilestoneNotes.Single().Summary(pdPages).Contains("Halfway reflection", StringComparison.Ordinal),
+    "milestone acknowledgement is valid without a note and can add an annotation and notebook link");
+Check(!ProgressDetails.TrySaveMilestoneNote(pdMilestoneEdited, Guid.NewGuid(), "goal:50", "Goal milestone: 50%", "Duplicate", null, "", pdMilestoneAt,
+        out _, out string pdDuplicateMilestoneError) &&
+    !ProgressDetails.TrySaveMilestoneNote(pdMilestoneEdited, pdMilestoneNoteId, "goal:50", "Goal milestone: 50%", "Bad link", pdPages[1].Id, "   ",
+        pdMilestoneAt, out _, out string pdMissingPageTitleError) &&
+    !new MilestoneNote(Guid.NewGuid(), "goal:25", "Goal milestone: 25%", "", null, "Stray title", pdMilestoneAt).IsValid &&
+    new MilestoneNote(Guid.NewGuid(), "checklist:25", "Checklist milestone: 25%", "check", Guid.NewGuid(), "Deleted page", pdMilestoneAt)
+        .Summary(pdPages).Contains("Notebook link unavailable: Deleted page", StringComparison.Ordinal) &&
+    pdDuplicateMilestoneError.Length > 0 && pdMissingPageTitleError.Length > 0,
+    "milestone notes reject duplicate keys and malformed links while reporting removed notebook pages honestly");
+Check(ProgressDetails.TryDeleteMilestoneNote(pdMilestoneEdited, pdMilestoneNoteId, out var pdMilestoneRemoved, out string pdMilestoneDeleteError) &&
+    pdMilestoneRemoved.MilestoneNotes.Length == 0 &&
+    !ProgressDetails.TryDeleteMilestoneNote(pdMilestoneRemoved, pdMilestoneNoteId, out _, out string pdMissingMilestoneDeleteError) &&
+    pdMilestoneDeleteError.Length == 0 && pdMissingMilestoneDeleteError.Length > 0,
+    "milestone acknowledgements support explicit deletion without touching milestone logic");
+string pdStoreDir = Path.Combine(Path.GetTempPath(), "laf-progress-details-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var pdStore = new FocusLocalStore(pdStoreDir);
+    Check(pdStore.LoadProgressDetails("Study").SameAs(ProgressDetails.Empty) && !Directory.Exists(pdStoreDir),
+        "progress details read absent creates nothing");
+    var pdCombined = pdWithCorrection with { Subtasks = pdToggled.Subtasks, MilestoneNotes = pdMilestoneEdited.MilestoneNotes };
+    Check(pdCombined.IsValid && pdCombined.Subtasks.Length == 4 && pdCombined.Corrections.Length == 1 && pdCombined.MilestoneNotes.Length == 1,
+        "combined progress details snapshot is valid");
+    pdStore.SaveProgressDetails("Study", ProgressDetails.Empty, pdCombined);
+    var pdReloaded = new FocusLocalStore(pdStoreDir).LoadProgressDetails("study");
+    Check(pdReloaded.SameAs(pdCombined) && pdStore.LoadProgressDetails("Other").SameAs(ProgressDetails.Empty),
+        "progress details round trip, array comparison and task isolation");
+    var pdUpdated = pdCombined with { Subtasks = Array.Empty<ChecklistSubtask>() };
+    pdStore.SaveProgressDetails("Study", pdCombined, pdUpdated);
+    Check(new FocusLocalStore(pdStoreDir).LoadProgressDetails("Study").Subtasks.Length == 0 &&
+        Directory.GetFiles(pdStoreDir, "*.bak").Length >= 1, "progress details update creates backup");
+    bool pdStaleRejected = false;
+    try { pdStore.SaveProgressDetails("Study", pdCombined, pdCombined); }
+    catch (IOException) { pdStaleRejected = true; }
+    Check(pdStaleRejected && new FocusLocalStore(pdStoreDir).LoadProgressDetails("Study").SameAs(pdUpdated),
+        "progress details stale snapshot rejected without overwriting newer data");
+    bool pdInvalidRejected = false;
+    try { pdStore.SaveProgressDetails("Study", pdUpdated, pdUpdated with { RetainCorrectionLedger = false }); }
+    catch (ArgumentException) { pdInvalidRejected = true; }
+    Check(pdInvalidRejected && new FocusLocalStore(pdStoreDir).LoadProgressDetails("Study").SameAs(pdUpdated),
+        "progress details reject invalid snapshots before writing");
+}
+finally
+{
+    try { Directory.Delete(pdStoreDir, true); }
+    catch (IOException) { }
+}

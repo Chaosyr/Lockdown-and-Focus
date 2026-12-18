@@ -101,9 +101,11 @@ internal sealed class WorkspacePreferencesWindow : Window
         var copyPreviewStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
         System.Windows.Automation.AutomationProperties.SetName(copyPreviewStatus, "Live preview copy and section feedback");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(copyPreviewStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
-        var copyPreviewSummary = new Button { Content = "Copy live preview summary", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0) };
+        var copyPreviewSummary = new Button { Content = "Copy live preview summary", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0),
+            ToolTip = "Copy the current draft palette phase, contrast, visual comfort, zoom, dependencies and changed sections without saving." };
         WorkspaceIcons.SetGlyph(copyPreviewSummary, "Copy");
-        System.Windows.Automation.AutomationProperties.SetHelpText(copyPreviewSummary, "Copies the current draft palette phase, control polarity, contrast, visual comfort, zoom, dependencies and changed sections without saving.");
+        System.Windows.Automation.AutomationProperties.SetName(copyPreviewSummary, "Copy live preview summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyPreviewSummary, "Copies the current draft palette phase, control polarity, contrast, visual comfort, zoom, dependencies and changed sections without saving. Clipboard content is local; Save is still required to apply the draft.");
         var dependencyHeading = new TextBlock { Text = "Settings dependencies", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 0), TextWrapping = TextWrapping.Wrap };
         var dependencySummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(dependencySummary, System.Windows.Automation.AutomationLiveSetting.Polite);
@@ -255,7 +257,10 @@ internal sealed class WorkspacePreferencesWindow : Window
         var typographyPanel = WorkspaceDialog.Heading("Theme typography and optional overrides", "Edit");
         typographyPanel.Children.Add(new TextBlock { Text = "Theme fonts are optional. Each personal override follows the theme unless you choose a family. Personal overrides remain active when changing themes, including task themes.", TextWrapping = TextWrapping.Wrap });
         WorkspaceTypography themeTypography = current.Typography;
-        var useThemeFonts = new CheckBox { Content = "Use theme typography", IsChecked = current.UseThemeTypography, Margin = new Thickness(0, 8, 0, 4) };
+        var useThemeFonts = new CheckBox { Content = "Use theme typography", IsChecked = current.UseThemeTypography, Margin = new Thickness(0, 8, 0, 4),
+            ToolTip = "Include the selected theme's typography in the draft when checked. Personal overrides remain active; Save applies and Cancel discards." };
+        System.Windows.Automation.AutomationProperties.SetName(useThemeFonts, "Use selected theme typography in draft");
+        System.Windows.Automation.AutomationProperties.SetHelpText(useThemeFonts, "Controls whether the selected theme's typography applies in the draft. Personal font overrides remain active, and no change applies until Save; Cancel keeps accepted typography.");
         typographyPanel.Children.Add(useThemeFonts);
         var themeFontSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
         typographyPanel.Children.Add(themeFontSummary);
@@ -343,7 +348,10 @@ internal sealed class WorkspacePreferencesWindow : Window
         var heading = AddSlider("Title size", 18, 48, current.HeadingSize);
         var instructions = AddSlider("Instruction size (maximum when auto-fit is on)", 16, 48, current.InstructionSize ?? current.HeadingSize);
         var autoFit = new CheckBox { Content = "Automatically fit task instructions to available width", IsChecked = current.AutoFitInstructions,
-            Margin = new Thickness(0, 8, 0, 4) };
+            Margin = new Thickness(0, 8, 0, 4),
+            ToolTip = "Fit long task instructions to the available width down to the minimum fitted size. Task text is never edited; Save applies this draft choice." };
+        System.Windows.Automation.AutomationProperties.SetName(autoFit, "Automatically fit task instructions to available width");
+        System.Windows.Automation.AutomationProperties.SetHelpText(autoFit, "When checked, long task instructions wrap down to the chosen minimum fitted size instead of overflowing. Short descriptions keep the configured size. Changes stay in the draft until Save.");
         sizes.Children.Add(autoFit);
         var minimumInstruction = AddSlider("Minimum fitted instruction size", 16, 48, current.MinimumInstructionSize);
         sizes.Children.Add(new TextBlock { Text = "Long descriptions wrap at the minimum size. The minimum never exceeds the configured instruction size or compact-mode limit.",
@@ -356,11 +364,16 @@ internal sealed class WorkspacePreferencesWindow : Window
         var footerSize = AddSlider("Footer text size", 10, 24, current.FooterSize);
         var notebookSize = AddSlider("Notebook source text size (DIP)", WorkspacePreferences.MinimumNotebookFontSize, WorkspacePreferences.MaximumNotebookFontSize, current.NotebookFontSize, notebook);
         var notebookZoom = AddSlider("Notebook rendered zoom (%)", WorkspacePreferences.MinimumNotebookPreviewZoom, WorkspacePreferences.MaximumNotebookPreviewZoom, current.NotebookPreviewZoom, notebook);
-        var notebookSpelling = new CheckBox { Content = "Check notebook spelling", IsChecked = current.NotebookSpellCheck, Margin = new Thickness(0, 8, 0, 4),
-            ToolTip = "Use the native local spelling checker in the Markdown source editor." };
+                var notebookSpelling = new CheckBox { Content = "Check notebook spelling", IsChecked = current.NotebookSpellCheck, Margin = new Thickness(0, 8, 0, 4),
+            ToolTip = "Use the native local spelling checker in the Markdown source editor. Text stays local; Save applies this draft choice." };
+        System.Windows.Automation.AutomationProperties.SetName(notebookSpelling, "Check notebook spelling locally");
+        System.Windows.Automation.AutomationProperties.SetHelpText(notebookSpelling, "Enables the native local spelling checker in the Markdown source editor. Spelling text is not sent to a remote service; the checkbox changes only the draft until Save.");
+
         notebook.Children.Add(notebookSpelling);
         var plainPreview = new CheckBox { Content = "Plain fonts for rendered notebook notes", IsChecked = current.PlainNotebookPreview,
-            Margin = new Thickness(0, 4, 0, 8), ToolTip = "Use Segoe UI and Consolas in preview and formatted editing without changing source or theme fonts." };
+            Margin = new Thickness(0, 4, 0, 8), ToolTip = "Use Segoe UI and Consolas in preview and formatted editing without changing source, saved notes or theme fonts. Save applies this draft choice." };
+        System.Windows.Automation.AutomationProperties.SetName(plainPreview, "Plain fonts for rendered notebook notes");
+        System.Windows.Automation.AutomationProperties.SetHelpText(plainPreview, "Uses Segoe UI and Consolas for rendered notebook preview and formatted editing only. Raw Markdown, saved notes and theme typography stay unchanged; Save applies this draft choice.");
         notebook.Children.Add(plainPreview);
         var margin = AddSlider("Application content margin", 0, 32, current.ContentMargin);
         CheckBox Toggle(string label, bool value)
@@ -1007,8 +1020,11 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(reset, "Replaces the draft with default settings after confirmation. No accepted setting changes until Save.");
         actions.Children.Add(reset);
         actions.Children.Add(save);
-        var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 0, 4) };
+        var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 0, 4),
+            ToolTip = "Close without applying the draft (Escape). Accepted settings and the current workspace stay unchanged." };
         WorkspaceIcons.SetGlyph(cancel, "Close");
+        System.Windows.Automation.AutomationProperties.SetName(cancel, "Cancel workspace settings");
+        System.Windows.Automation.AutomationProperties.SetHelpText(cancel, "Discards all unsaved draft changes and closes the dialog without applying them. Accepted settings, the current workspace and stored files stay unchanged; Escape has the same effect.");
         actions.Children.Add(cancel);
         System.Windows.Automation.AutomationProperties.SetHelpText(tabs, "Switch settings sections with Ctrl+Tab or Ctrl+1 through Ctrl+7. Ctrl+Shift+P toggles the live preview pane without changing the draft. Draft changes remain intact across sections; Save applies, Cancel discards.");
         void AnnouncePreviewVisibility() => operationStatus.Text = showPreview.IsChecked == true

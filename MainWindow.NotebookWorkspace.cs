@@ -765,6 +765,9 @@ public partial class MainWindow
         Add("Edit goal…", () => OpenFocusTools(FocusToolsPage.Progress));
         Add("Deadline & objectives…", () => ShowStudyPlan(this));
         Add("Checklist…", () => OpenFocusTools(FocusToolsPage.Checklist));
+        Add("Subtasks & dependencies…", () => ShowProgressDetails(ProgressDetailsSection.Subtasks));
+        Add("Correction ledger…", () => ShowProgressDetails(ProgressDetailsSection.Corrections));
+        Add("Milestone notes…", () => ShowProgressDetails(ProgressDetailsSection.Milestones));
         Add("Correct progress (−1)", () => AdjustQuickProgress(-1), progress.Target > 0 && progress.Completed > 0);
         section.Items.Add(new Separator());
         Add("Focus block queue…", ShowFocusBlocks);

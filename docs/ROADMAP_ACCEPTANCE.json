@@ -926,7 +926,7 @@
     {
       "id": "020",
       "title": "Subtasks and dependencies [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Expandable nested steps with prerequisite labels, keyboard reorder and a compact flat view.",
@@ -939,8 +939,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "ProgressDetails.cs (ChecklistSubtask, ChecklistSubtaskView, ProgressDetails); ProgressDetailsStore.cs (LoadProgressDetails, SaveProgressDetails); MainWindow.ProgressDetails.cs (ShowProgressDetails, Subtasks tab); MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; MainWindow.WriterTools.cs; MainWindow.NotebookWorkspace.cs; Tests/Program.cs",
+      "remaining": "Source-side optional nested subtasks keep original checklist text and marks unchanged, support expandable anchors and parents, compact flat view, prerequisite labels, cycle rejection, Alt+Up/Alt+Down and button sibling reorder, out-of-order checking, removal protection and stale-anchor labeling, with task-local progress-details-v1.json storage and backup/stale checks. Owner-run Windows/WPF interaction, focus/keyboard, high-contrast and regression checks remain required before acceptance."
     },
     {
       "id": "021",
@@ -3028,7 +3028,7 @@
     {
       "id": "084",
       "title": "Progress correction ledger [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Optional local record of deliberate target/count corrections with reason and undo where safe.",
@@ -3041,13 +3041,13 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "ProgressDetails.cs (ProgressCorrection, ProgressDetails correction methods); ProgressDetailsStore.cs (LoadProgressDetails, SaveProgressDetails); MainWindow.ProgressDetails.cs (ShowProgressDetails, Corrections tab); MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; MainWindow.WriterTools.cs; MainWindow.NotebookWorkspace.cs; Tests/Program.cs",
+      "remaining": "Source-side correction ledger is opt-in, requires a reason, validates changed values and minimum bounds, stays separate from milestones, supports delete/clear and guarded undo only while values match, prevents disabling while entries remain, and saves with task-local progress-details-v1.json backup/stale checks. Owner-run Windows/WPF interaction, focus/keyboard, high-contrast and regression checks remain required before acceptance."
     },
     {
       "id": "085",
       "title": "Milestone notes [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Attach a short annotation and optional notebook link when a user acknowledges a milestone.",
@@ -3060,8 +3060,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "ProgressDetails.cs (MilestoneOffer, MilestoneNote, ProgressDetails milestone methods); ProgressDetailsStore.cs (LoadProgressDetails, SaveProgressDetails); MainWindow.ProgressDetails.cs (ShowProgressDetails, Milestones tab); MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; MainWindow.WriterTools.cs; MainWindow.NotebookWorkspace.cs; Tests/Program.cs",
+      "remaining": "Source-side milestone notes list already-reached goal and checklist milestones in existing wording, accept a blank or trimmed short annotation and optional notebook page link (including the default Notes page), report removed pages honestly, support delete/edit, leave FocusMilestones and voluntary continuation unchanged and store in task-local progress-details-v1.json with backup/stale checks. Owner-run Windows/WPF interaction, focus/keyboard, high-contrast and regression checks remain required before acceptance."
     },
     {
       "id": "086",
@@ -6285,6 +6285,45 @@
         },
         {
           "requirement": "18 numbered TaskConfigurationWindow, Choose A Task and RunningWindowPicker improvements add accessible names/help/tooltips, dynamic state-dependent guidance and polite live feedback while preserving handlers, drafts, validation, save/cancel, selection, discovery, cancellation and recovery semantics and adding no stored settings or exit gates.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-PROGRESSDETAILS-001",
+      "title": "Nested subtask, progress correction ledger and milestone note helpers plus workspace-preferences, history-window and palette-picker improvements",
+      "status": "awaiting-windows",
+      "sourceLocations": "ProgressDetails.cs; ProgressDetailsStore.cs; MainWindow.ProgressDetails.cs; MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; MainWindow.WriterTools.cs; MainWindow.NotebookWorkspace.cs; WorkspacePreferencesWindow.cs; FocusHistoryWindow.cs; WorkspacePalettePicker.cs; Tests/Program.cs",
+      "remaining": "Verify the subtasks/dependencies, correction ledger and milestone notes helpers and dialog plus all 18 numbered workspace-preferences, history-window and palette-picker UX actions in TESTING.md and DEVELOPMENT.md on Windows. Proposals 020, 084 and 085 Windows validation is tracked separately.",
+      "criteria": [
+        {
+          "requirement": "Subtask helpers require fresh identity, valid original checklist anchor index and text snapshot, optionally same-anchor parent, trimmed nonempty description and valid prerequisites; add/edit/toggle/move/remove preserve identity, reorder siblings only, reject dependency cycles including parent and prerequisite cycles, protect children and prerequisite references on removal, allow out-of-order completion and report stale anchors without dropping saved data or editing original checklist content.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Correction ledger is explicit opt-in, validates fresh identity, deliberate target/completed changes, required trimmed reason and minimum bounds, stays separate from milestone calculations, permits deletion and clearing, allows guarded undo only while the current goal matches the recorded outcome and restored bounds stay valid, rejects disabling while entries remain, and applies only explicitly recorded draft changes.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Milestone notes acknowledge only already-reached goal/checklist offers using existing wording, allow blank annotations and optional notebook page links including the default Notes page, validate duplicate keys and malformed links, report removed notebook pages honestly, support edit/delete, and leave existing FocusMilestones logic, voluntary continuation and exits unchanged.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Progress details persist per task in progress-details-v1.json with read-without-file-creation, full validity checks, atomic write, .bak backup copy, stale-snapshot rejection and task isolation; dialog supports tab navigation by keyboard, explicit Save details/Cancel, task/session change guards and clear feedback.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "All three features open from command search, Focus planning dashboard actions, notebook planning actions and Tools & actions without changing session state, restrictions, exit or recovery behavior.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "18 numbered WorkspacePreferencesWindow, FocusHistoryWindow and WorkspacePalettePicker improvements add accessible names/help/tooltips, live feedback and dynamic guidance while preserving existing handlers, drafts, validation, save/cancel, filtering, selection, theme preview and recovery semantics and adding no stored settings or exit gates.",
           "result": "pending",
           "evidence": []
         }
