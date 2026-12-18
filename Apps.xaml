@@ -9,7 +9,7 @@
         <StackPanel DockPanel.Dock="Top">
             <DockPanel Margin="0,0,0,2">
                 <ContentControl x:Name="ApplicationIcon" DockPanel.Dock="Left" VerticalAlignment="Center"/>
-                <TextBlock x:Name="Title" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                <TextBlock x:Name="Title" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.Name="Selected application title" AutomationProperties.HelpText="Shows the name of the selected application or document without launching it."/>
             </DockPanel>
             <Expander x:Name="ApplicationControls" AutomationProperties.Name="Application controls" AutomationProperties.HelpText="Expand to review presentation, window, link and recovery actions for the selected application." ToolTip="Show or hide application controls without launching or switching sessions." IsExpanded="False" Margin="0,2,0,4">
                 <Expander.Header>
@@ -76,18 +76,18 @@
                 <Button local:WorkspaceIcons.Glyph="External" x:Name="QuickReleaseButton" Content="Release to desktop" Click="Detach_Click"
                         Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top" ToolTip="Release the hosted application to the desktop without closing it." AutomationProperties.Name="Release to desktop" AutomationProperties.HelpText="Detach the hosted application to the desktop while leaving it running."/>
                 </WrapPanel>
-                <TextBlock x:Name="CopyFeedback" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" AutomationProperties.LiveSetting="Polite" Margin="0,2,0,0" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                <TextBlock x:Name="CopyFeedback" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Application copy feedback" AutomationProperties.HelpText="Announces the result of copying the executable path or window diagnostics without changing application state." Margin="0,2,0,0" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
             </StackPanel>
-            <TextBlock x:Name="InputNotice" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,4"/>
+            <TextBlock x:Name="InputNotice" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,4" AutomationProperties.Name="Application input availability notice" AutomationProperties.HelpText="Explains when native application input is unavailable or blocked by the application's own dialog, and notes that the window can be released to the desktop."/>
         </StackPanel>
         <Border BorderThickness="1" BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}">
             <Grid x:Name="PresentationArea">
-                <ContentControl x:Name="HostSlot" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed"/>
+                <ContentControl x:Name="HostSlot" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed" AutomationProperties.Name="Hosted application area" AutomationProperties.HelpText="Contains the launched or attached application in the selected presentation mode."/>
                 <Image x:Name="PreviewImage" Stretch="Uniform" Visibility="Collapsed" IsHitTestVisible="False"
-                       AutomationProperties.Name="Read-only application preview"/>
+                       AutomationProperties.Name="Read-only application preview" AutomationProperties.HelpText="Read-only captured preview of the selected application. Use the original application window for input."/>
                 <StackPanel x:Name="PresentationPlaceholderPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16" MaxWidth="520">
                     <TextBlock x:Name="PresentationPlaceholder" Text="Choose a presentation and launch or select an application."
-                               TextWrapping="Wrap" TextAlignment="Center"/>
+                               TextWrapping="Wrap" TextAlignment="Center" AutomationProperties.Name="Application presentation placeholder" AutomationProperties.HelpText="Explains the current presentation state or what to do before launching or selecting an application."/>
                     <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="PlaceholderRealignButton" Content="Realign window"
                             Click="Refresh_Click" Visibility="Collapsed" HorizontalAlignment="Center" Padding="16,8" Margin="0,12,0,0"
                             ToolTip="Realign the selected document without restarting it or opening Application controls." AutomationProperties.Name="Realign application from placeholder" AutomationProperties.HelpText="Realign the selected document without restarting it or opening Application controls."/>

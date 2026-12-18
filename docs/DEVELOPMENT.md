@@ -2,7 +2,59 @@
 
 [README](../README.md) · [User guide](USER_GUIDE.md) · [Architecture](../APPLICATION_PRESENTATION.md) · [Testing](../TESTING.md) · [Project instructions](../AGENTS.md)
 
-## Interpolation compile-hazard corrective pass
+## Unpaid ordinary-tax double payment and build-verify pass · follow-up to f333c41
+
+This source-only corrective pass follows `f333c41` on `review/native-titlebar-compatibility`. Commit `f333c41` fixed the interpolation compile hazard but omitted its ordinary taxes, so this commit pays two complete ordinary tax sets across puzzles, pools, themes and independent UX. No `.NET` SDK, Windows/WPF runtime, restore, build, test execution, packaging, CI, PR or automation was available; no newer Raven Windows Release output file was present, so Windows compilation and regression execution remain owner-run. All statements below are source inspection only.
+
+### Double required taxes
+
+- **Puzzle (two ordinary sets): 18 balanced families appended (IDs 637–654), two per category:** Three-term progression sum, Second-third letter swap, Shift by letter position, Denied consequent deduction, Knight lower-right step, Architecture term definitions, Spade count in five cards, Alphabetically earliest letter, Two-pile Nim winning check, First n odd number sum, Last-two letter rotation, Alternating Atbash decode, Sufficient rule decision, Checkerboard coordinate colour, Botany term definitions, Ace count in four cards, Middle letter of sorted word and Two-dice sum parity. Stable IDs 637 → 655; selectable families 621 → 639; nine groups 69 → 71 each. `GenerateFifteenthTaxBatch` handles IDs 637–654 and `BalanceTaxBatchEnds` ends at 655. Every expandable curated/procedural bank gains four distinct entries: 19 curated pool checks move to `126/126/126/126/124/123/125/124/125/126/122/126/126/126/124/126/124/124/126`; suffix bank 124 distinct pairs; equalized vocabulary `126/126/123/124/122/120`; five-letter words 145 → 149; visual symbols 128 → 132; broad word-definition words/clues 228 → 232 each; contextual and instrument pools 134 → 138 each; negative-prefix roots 124 → 128; POS 125 → 129 entries with 124 → 128 distinct pairs (one historical duplicate preserved); adjective degrees 122 → 126 entries with 117 → 121 unique tuples (historical duplicates preserved); syllable pools 70 → 74 groups each (210 → 222 unique words); tense bank 120 → 124; study activities 44 → 48 in source (the prior snapshot's 42 was stale); declaration templates 166 → 170; editing term glossary 16 → 20; mixed classification 7,396 → 7,628 unique literals (58 open groups 124 → 128 plus finite 50/50/52/52 unchanged); family-local banks each gain four distinct entries. Certainty entries 80/80/82/82 → 84/84/86/86 (distinct 84/83/86/85 with two retained duplicates). Parameter `a` extends through 117 (`Next(6,118)`) and the procedural route maximum is 184 (`Next(3,185)`); cabinet practice cards remain 58 fixed supported vanilla IDs. Existing IDs, original answers, uniqueness and all historical batches remain preserved.
+- **Theme (two ordinary sets): 4 complete new eight-appearance families and 24 historical remediations.** New families: **Thistle harbor almanac**, **Sage calico folio**, **Plum orchard cipher** and **Cocoa sailcloth atlas** (32 explicit authored palettes, 8 distinct subdivisions each). Remediated historical families with 7 individually reviewed companions each (168): Terracotta vellum dawn, Orchid glass vellum dawn, Rainwater vellum dawn, Aquamarine vellum dawn, Fern frond vellum dawn, Pistachio vellum dawn atelier, Lemon rind vellum dawn, Sandstone vellum dawn, Index card vellum dawn, Apricot kiln porcelain dawn, Raspberry cordial porcelain dawn, Indigo glaze porcelain dawn, Blue porcelain porcelain dawn, Verdigris porcelain dawn, Juniper porcelain dawn, Lichen porcelain dawn, Goldenrod porcelain dawn, Travertine porcelain dawn, Bookcloth porcelain dawn, Peach orchard linen dawn, Crimson silk linen dawn, Amethyst linen dawn, Glacier linen dawn and Sea glass linen dawn. Authored palettes 2,504 → 2,536; named families 1,387 → 1,391; total appearances 11,096 → 11,128; each permanent phase 2,774 → 2,782; each fixed subdivision 1,387 → 1,391; reviewed companions 4,588 → 4,756; legacy companions 4,004 → 3,836; generated companions remain 8,592. Explicit color tuples 7,092 → 7,292, all unique. Changed/new minimum contrast is 4.74543258603095:1 (Index card vellum dawn · early dusk); full catalogue minimum remains 4.5028075307024835:1. Existing seed identities, ordering, fonts, aliases, subphase classification and Researcher mapping remain unchanged.
+- **Independent UX (two ordinary sets): 36 accessible metadata improvements across five existing XAML surfaces.** No bindings, handlers, `x:Name` values, layout, styles or persistence changed:
+  1. `Choose A Task.xaml` Preview — names and explains the read-only task instructions preview.
+  2. `Choose A Task.xaml` PreviewTools — names and explains the read-only configured tools list.
+  3. `Choose A Task.xaml` NoTools — names and explains the empty-tools notice while noting notebook and focus desk tools remain.
+  4. `Choose A Task.xaml` ConfirmButton — gives the Start focus session action a clear accessible name.
+  5. `Choose A Task.xaml` SearchDetails — names the include-instructions-and-tools search option.
+  6. `Apps.xaml` Title — identifies the selected application or document title without launching it.
+  7. `Apps.xaml` CopyFeedback — labels and explains clipboard-only copy feedback.
+  8. `Apps.xaml` InputNotice — explains blocked native input and desktop release.
+  9. `Apps.xaml` HostSlot — labels the hosted application area.
+  10. `Apps.xaml` PreviewImage — explains the read-only captured preview and input boundary.
+  11. `Apps.xaml` PresentationPlaceholder — identifies the presentation-state guidance.
+  12. `Browser.xaml` Title — identifies the webpage title.
+  13. `Browser.xaml` ForceDarkToggle — explains forced dark rendering and when to disable it.
+  14. `Browser.xaml` AdQuickToggle — explains session ad-blocking toggle behavior.
+  15. `Browser.xaml` AdManage — labels local ad-filter management and Save behavior.
+  16. `Browser.xaml` External — explains opening the current page outside the workspace.
+  17. `Browser.xaml` Open URL… — explains opening an explicit address in a separate tab.
+  18. `Browser.xaml` Address — explains the read-only page address.
+  19. `Browser.xaml` LoadState — labels page loading status.
+  20. `Browser.xaml` BrowserFeedback — labels copy, bookmark and reading action feedback.
+  21. `Browser.xaml` Status — labels optional website status details.
+  22. `Browser.xaml` Browse — labels the embedded webpage content area.
+  23. `ConfirmExit.xaml` Prompt — identifies the exact statement to type.
+  24. `ConfirmExit.xaml` PromptInput — explains that exact typing enables confirmation while Cancel and emergency exit stay available.
+  25. `ConfirmExit.xaml` Status — identifies the confirmation status message.
+  26. `MainWindow.xaml` InstructionsTitle — identifies the workspace start heading or active task name.
+  27. `MainWindow.xaml` ToolbarHelper — labels toolbar guidance.
+  28. `MainWindow.xaml` NextActionText — identifies the saved next-action reminder.
+  29. `MainWindow.xaml` InstructionsTextBlock — identifies task instructions and the choose-task prompt.
+  30. `MainWindow.xaml` ProgressStripLabel — labels recorded progress details.
+  31. `MainWindow.xaml` UndoNoticeText — describes the undoable workspace action notice.
+  32. `MainWindow.xaml` ReturnAction — identifies the break-return card text.
+  33. `MainWindow.xaml` IntentionReminderText — labels the working-time intention reminder.
+  34. `MainWindow.xaml` CheckInReminderText — labels the voluntary check-in reminder.
+  35. `MainWindow.xaml` BreakReminderText — labels the optional break reminder text.
+  36. `MainWindow.xaml` SessionState — identifies the active session state display.
+
+### Tests, documentation and final build-verify
+
+- `Tests/Program.cs` updates every puzzle/pool/classification/certainty/parameter/route count, adds the IDs 637–654 diversity and answer-contract loop, updates theme catalogue/reviewed/legacy counts and asserts the four new families and 24 remediated families with contrast-qualified appearances. `README.md`, `TESTING.md`, `docs/USER_GUIDE.md`, `docs/FEATURE_ROADMAP_STATUS.md`, `docs/ROADMAP_ACCEPTANCE.json` and this guide record the counts, the numbered improvements and `UX-ACCESSIBLEMETADATA-001`; independent features increase 46 → 47 while the 100-proposal status split remains 89 awaiting Windows and 11 unassessed.
+- **Final build-verify step for every pass and fix:** after all taxes are paid and immediately before the final push, run compile-hazard scans (conditionals directly inside interpolation holes without parentheses, unbalanced braces/parentheses/brackets in interpolation holes, missing commas in initializer lists, duplicate XML documentation), inspect the latest Raven Windows Release build output if available, re-read all changed lines, and confirm valid C# and clean UTF-8/diff checks. Do not push a commit that has a build error or warning.
+- Source-only checks covered interpolation-hole hazards (0), raw-string-aware delimiter and initializer-comma checks, duplicate XML documentation scan, JSON ledger parse/invariants, XML parse of the five XAML files, UTF-8/conflict markers, test count literals, puzzle family/category/pool/classification source calculations, theme tuple/contrast/coverage simulation and `git diff --check`. Windows Release rebuild and C# regression execution remain owner-run and unverified here.
+
+## Interpolation compile-hazard corrective pass (previous corrective)
 
 This source-only corrective pass follows `79c550d` on `review/native-titlebar-compatibility`. The owner-supplied Windows Release MSBuild output reported CS8076, CS8361 and CS1003 at `FocusExitPrompts.cs(9284)`. The `changes == 1 ? "" : "s"` conditional inside the interpolated string is now parenthesized as `{(changes == 1 ? "" : "s")}`, so the colon stays inside the interpolation hole. A full-repository scan of all 194 C# files checked interpolation holes for top-level unparenthesized conditionals and unbalanced braces, parentheses and brackets; no other hazards were found. Source-only verification must include that scan before every commit. No `.NET` SDK, Windows build, test execution, packaging or interactive check was available; the Windows Release rebuild remains owner-run.
 

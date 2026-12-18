@@ -23,7 +23,7 @@
                     <TextBox x:Name="TextEntry" AutomationProperties.Name="Optional display name" AutomationProperties.HelpText="Personalizes instruction wording only. Leave blank to use the configured task name." TextChanged="NameChanged" Padding="8,4" ToolTip="Used only to personalize your configured instructions."/>
                 </DockPanel>
                 <WrapPanel>
-                    <Button local:WorkspaceIcons.Glyph="Play" x:Name="ConfirmButton" AutomationProperties.HelpText="Starts a focus session for the selected configured task." ToolTip="Start a focus session with the selected task." Content="Start focus session" Click="Confirm_Click"
+                    <Button local:WorkspaceIcons.Glyph="Play" x:Name="ConfirmButton" AutomationProperties.Name="Start focus session" AutomationProperties.HelpText="Starts a focus session for the selected configured task." ToolTip="Start a focus session with the selected task." Content="Start focus session" Click="Confirm_Click"
                             Padding="12,6" Margin="0,0,8,0" IsEnabled="False" VerticalAlignment="Center"/>
                     <TextBlock x:Name="ConfirmHint" AutomationProperties.Name="Selection guidance" AutomationProperties.LiveSetting="Polite" AutomationProperties.HelpText="Explains why starting is disabled or confirms the selected task is ready." Text="Choose a configured task." TextWrapping="Wrap" VerticalAlignment="Center"/>
                 </WrapPanel>
@@ -55,7 +55,7 @@
                         </DockPanel>
                         <Expander x:Name="TaskFilters" AutomationProperties.Name="Task filters and sorting" AutomationProperties.HelpText="Expand to filter tasks by tool type and change the visible display order." ToolTip="Show or hide search-scope, tool-type filter and sorting controls." Header="Filters and sorting" IsExpanded="False" Margin="0,0,0,4">
                             <StackPanel Margin="0,4,0,0">
-                                <CheckBox x:Name="SearchDetails" AutomationProperties.HelpText="When checked, also searches configured instructions, tool names and targets." Content="Include instructions and tools" Checked="FilterChanged" Unchecked="FilterChanged" Margin="0,0,0,8"
+                                <CheckBox x:Name="SearchDetails" AutomationProperties.Name="Include instructions and tools in task search" AutomationProperties.HelpText="When checked, also searches configured instructions, tool names and targets." Content="Include instructions and tools" Checked="FilterChanged" Unchecked="FilterChanged" Margin="0,0,0,8"
                                       ToolTip="Search configured instructions, tool names and targets as well as the task name."/>
                             <WrapPanel Margin="0,0,0,8">
                                 <StackPanel Margin="0,0,8,4">
@@ -101,10 +101,10 @@
                             <TextBlock x:Name="PreviewSummary" TextWrapping="Wrap" Margin="0,0,0,12"/>
                             <TextBlock x:Name="PreviewSessionState" Foreground="{DynamicResource WorkspaceConfigurationBrush}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
                             <TextBlock Text="Instructions" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                            <TextBlock x:Name="Preview" FontSize="16" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                            <TextBlock x:Name="Preview" FontSize="16" TextWrapping="Wrap" Margin="0,0,0,12" AutomationProperties.Name="Task preview instructions" AutomationProperties.HelpText="Read-only personalized instructions for the selected task. Previewing does not start a focus session."/>
                             <TextBlock Text="Configured tools" FontWeight="SemiBold" Margin="0,0,0,6"/>
-                            <StackPanel x:Name="PreviewTools"/>
-                        <TextBlock x:Name="NoTools" Text="No tools configured. You can still use the notebook and focus desk." TextWrapping="Wrap" Visibility="Collapsed"/>
+                            <StackPanel x:Name="PreviewTools" AutomationProperties.Name="Configured tools preview" AutomationProperties.HelpText="Read-only list of configured websites and desktop tools for the selected task. Previewing does not open or launch them."/>
+                        <TextBlock x:Name="NoTools" Text="No tools configured. You can still use the notebook and focus desk." TextWrapping="Wrap" Visibility="Collapsed" AutomationProperties.Name="No configured tools notice" AutomationProperties.HelpText="Explains that the selected task has no configured tools and that the notebook and focus desk remain available."/>
                     </StackPanel>
                 </ScrollViewer>
             </Border>

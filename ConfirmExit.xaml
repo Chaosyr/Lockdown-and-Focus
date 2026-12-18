@@ -16,10 +16,10 @@
         <Border Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}" BorderThickness="1" CornerRadius="4" Padding="12">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
-                    <TextBlock x:Name="Prompt" TextWrapping="Wrap" Margin="0,0,0,8" FontSize="16"/>
+                    <TextBlock x:Name="Prompt" TextWrapping="Wrap" Margin="0,0,0,8" FontSize="16" AutomationProperties.Name="Statement to confirm" AutomationProperties.HelpText="Shows the exact statement that must be typed before the Confirm button is enabled."/>
                     <TextBox x:Name="PromptInput" TextWrapping="Wrap" AcceptsReturn="False" MinHeight="64" Padding="8"
-                             AutomationProperties.Name="Exit verification statement" TextChanged="PromptChanged"/>
-                    <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                             AutomationProperties.Name="Exit verification statement" AutomationProperties.HelpText="Type the exact statement shown above to enable confirmation. Cancel and emergency exit remain available." TextChanged="PromptChanged"/>
+                    <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.Name="Exit confirmation status" AutomationProperties.HelpText="Reports whether the typed statement matches the required text."/>
                 </StackPanel>
             </ScrollViewer>
         </Border>

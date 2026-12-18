@@ -69,9 +69,9 @@
                             AutomationProperties.Name="Local time and date" AutomationProperties.HelpText="Select for calendar and local time; right-click for clock preferences."/>
                 </WrapPanel>
                 <TextBlock x:Name="InstructionsTitle" Text="Choose a task" FontSize="32" FontWeight="Normal"
-                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" AutomationProperties.Name="Workspace heading" AutomationProperties.HelpText="Shows the workspace start heading or the active task name."/>
             </DockPanel>
-            <TextBlock x:Name="ToolbarHelper" Text="Below are tabs you may switch to." Margin="0,4,0,4" FontSize="16" TextAlignment="Center"/>
+            <TextBlock x:Name="ToolbarHelper" Text="Below are tabs you may switch to." Margin="0,4,0,4" FontSize="16" TextAlignment="Center" AutomationProperties.Name="Toolbar guidance" AutomationProperties.HelpText="Explains that the tabs below can be switched without ending the session."/>
             <Border Background="{DynamicResource WorkspaceToolbarBrush}" Margin="0,0,0,8" Padding="0,2">
                 <DockPanel LastChildFill="True">
                     <Button x:Name="TabManagerButton" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="List" Content="Tabs" Click="TabManager_Click" Visibility="Collapsed" Padding="8,4" Margin="4,0,8,0" VerticalAlignment="Top" MinHeight="{DynamicResource WorkspaceTabHeight}" ToolTip="Search, hide, restore, reorder, open or close workspace tools." AutomationProperties.Name="Workspace tabs" AutomationProperties.HelpText="Open the tab manager to search, hide, restore, reorder, open or close workspace tools."/>
@@ -135,16 +135,16 @@
                     </ScrollViewer>
                 </DockPanel>
             </Border>
-            <TextBlock x:Name="NextActionText" Visibility="Collapsed" TextAlignment="Center" TextWrapping="Wrap" FontSize="14" Margin="8,0,8,4" Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
+            <TextBlock x:Name="NextActionText" Visibility="Collapsed" TextAlignment="Center" TextWrapping="Wrap" FontSize="14" Margin="8,0,8,4" Foreground="{DynamicResource WorkspaceConfigurationBrush}" AutomationProperties.Name="Next action reminder" AutomationProperties.HelpText="Shows the saved next action for the active task."/>
             <WrapPanel HorizontalAlignment="Center">
                 <Button local:WorkspaceIcons.Glyph="Edit" x:Name="EditNextActionButton" Content="Set next action…" Click="EditNextAction_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,4,4" ToolTip="Set or clear your immediate objective without opening Focus Tools." AutomationProperties.Name="Set next action" AutomationProperties.HelpText="Set or clear your immediate objective without opening Focus Tools."/>
                 <Button local:WorkspaceIcons.Glyph="Check" x:Name="QuickStepButton" Content="Complete checklist step" Click="QuickStep_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,4,4" ToolTip="Complete the next open checklist step." AutomationProperties.Name="Complete next checklist step" AutomationProperties.HelpText="Mark the next open checklist step complete without opening Focus Tools."/>
                 <Button local:WorkspaceIcons.Glyph="Undo" x:Name="UndoStepButton" Content="Undo" Click="UndoStep_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,0,4" ToolTip="Undo the most recent checklist change." AutomationProperties.Name="Undo last checklist change" AutomationProperties.HelpText="Reverse the most recent checklist edit without changing other task settings."/>
             </WrapPanel>
             <TextBlock x:Name="InstructionsTextBlock" Text="Select a task to begin." FontSize="32"
-                       HorizontalAlignment="Stretch" TextAlignment="Center" TextWrapping="Wrap" Margin="8,0,8,8"/>
+                       HorizontalAlignment="Stretch" TextAlignment="Center" TextWrapping="Wrap" Margin="8,0,8,8" AutomationProperties.Name="Task instructions" AutomationProperties.HelpText="Shows configured task instructions or a prompt to select a task."/>
             <StackPanel x:Name="ProgressStrip" Visibility="Collapsed" Margin="16,0,16,6">
-                <TextBlock x:Name="ProgressStripLabel" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,3"/>
+                <TextBlock x:Name="ProgressStripLabel" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,3" AutomationProperties.Name="Progress summary" AutomationProperties.HelpText="Shows recorded progress, checklist and goal details for the active task."/>
                 <ProgressBar x:Name="ProgressStripBar" Minimum="0" Maximum="100" Height="5" Foreground="{DynamicResource WorkspaceConfigurationBrush}" AutomationProperties.Name="Recorded task progress"/>
             </StackPanel>
             <WrapPanel x:Name="ConfigurationActions" HorizontalAlignment="Center" Margin="0,0,0,8">
@@ -253,11 +253,11 @@
                                 ToolTip="Hide this undo offer without changing your work." AutomationProperties.Name="Dismiss undo offer"/>
                         <Button x:Name="UndoNoticeAction" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Undo" Content="Undo" Click="UndoNotice_Click" Margin="6,0,0,0" Padding="8,4"
                                 ToolTip="Reverse the last exact reversible action without moving focus." AutomationProperties.Name="Undo last action" AutomationProperties.HelpText="Reverse the most recent reversible workspace action shown in the notice."/>
-                        <TextBlock x:Name="UndoNoticeText" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="UndoNoticeText" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" AutomationProperties.Name="Undo notice" AutomationProperties.HelpText="Describes the most recent reversible workspace action available to undo."/>
                     </DockPanel>
                 </Border>
                 <StackPanel x:Name="BreakReturnCard" Visibility="Collapsed" Margin="0,0,0,4">
-                    <TextBlock x:Name="ReturnAction" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+                    <TextBlock x:Name="ReturnAction" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Break return card" AutomationProperties.HelpText="Describes the notebook page and next action available after a break."/>
                     <WrapPanel>
                         <Button Content="Continue" local:WorkspaceIcons.Glyph="Check" Click="ContinueReturn_Click" ToolTip="Hide this reminder and keep the current tool."/>
                         <Button x:Name="ReturnPage" local:WorkspaceIcons.Glyph="Note" Click="ReturnPage_Click" Margin="6,0" ToolTipService.ShowOnDisabled="True" Content="Open page" ToolTip="Open the notebook page linked from the undo notice." AutomationProperties.Name="Open linked notebook page" AutomationProperties.HelpText="Open the notebook page associated with the last reversible action."/>
@@ -271,19 +271,19 @@
                     <StackPanel>
                         <TextBlock Text="FOCUS REMINDERS" FontWeight="SemiBold" Foreground="{DynamicResource WorkspaceConfigurationBrush}" Margin="0,0,0,3"/>
                         <StackPanel x:Name="IntentionReminderRow" Visibility="Collapsed" Margin="0,0,0,4">
-                            <TextBlock x:Name="IntentionReminderText" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,0,4"/>
+                            <TextBlock x:Name="IntentionReminderText" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,0,4" AutomationProperties.Name="Working-time intention reminder" AutomationProperties.HelpText="Shows the current working-time intention reminder for the active session."/>
                             <WrapPanel>
                                 <Button local:WorkspaceIcons.Glyph="Check" Content="Continue working" Click="IntentionReminderContinue_Click" Padding="10,4" Margin="0,0,6,4" ToolTip="Acknowledge this reminder without switching tools."/>
                                 <Button local:WorkspaceIcons.Glyph="Edit" Content="Review intention &amp; done…" Click="IntentionReminderReview_Click" Padding="10,4" Margin="0,0,6,4"/>
                             </WrapPanel>
                         </StackPanel>
                         <WrapPanel x:Name="CheckInReminderRow" Visibility="Collapsed" VerticalAlignment="Center">
-                            <TextBlock x:Name="CheckInReminderText" Text="Time to check in" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,4" AutomationProperties.LiveSetting="Polite"/>
+                            <TextBlock x:Name="CheckInReminderText" Text="Time to check in" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,4" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Check-in reminder" AutomationProperties.HelpText="Prompts a voluntary check-in when the configured working interval is due."/>
                             <Button local:WorkspaceIcons.Glyph="Check" Content="Check in now" Click="QuickCheckIn_Click" Padding="10,4" Margin="0,0,6,4"/>
                             <Button local:WorkspaceIcons.Glyph="Clock" Content="Snooze 5 min" Click="SnoozeCheckIn_Click" Padding="10,4" Margin="0,0,6,4"/>
                         </WrapPanel>
                         <WrapPanel x:Name="BreakReminderRow" Visibility="Collapsed">
-                            <TextBlock x:Name="BreakReminderText" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,4" AutomationProperties.LiveSetting="Polite"/>
+                            <TextBlock x:Name="BreakReminderText" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,4" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Break reminder" AutomationProperties.HelpText="Shows an optional break reminder or notes that a suggested break has elapsed."/>
                             <Button local:WorkspaceIcons.Glyph="Break" x:Name="BreakReminderAction" Content="Take a break" Click="Break_Click" Padding="10,4" Margin="0,0,6,4" ToolTip="Start or resume a voluntary break from the reminder." AutomationProperties.Name="Take a break" AutomationProperties.HelpText="Start a break now without ending the session or closing tools."/>
                             <Button local:WorkspaceIcons.Glyph="Bell" x:Name="BreakReminderLater" Content="Remind me in 5 min" Click="BreakReminderLater_Click" Padding="10,4" Margin="0,0,6,4" ToolTip="Postpone this break reminder for five minutes." AutomationProperties.Name="Remind me in five minutes" AutomationProperties.HelpText="Snooze the break reminder for five minutes without changing the session."/>
                         </WrapPanel>
@@ -336,7 +336,7 @@
             <Button x:Name="CommandCenterButton" local:WorkspaceIcons.Glyph="Search" Content="Find actions…" Click="CommandCenter_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Search workspace commands and task resources."/>
             <Button x:Name="MoreFocusButton" local:WorkspaceIcons.Glyph="Menu" Content="Tools &amp; actions…" Click="MoreFocus_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Additional focus and workspace actions."/>
             <Button local:WorkspaceIcons.Glyph="History" x:Name="HistoryButton" Content="History…" Click="History_Click" Padding="8,6" Margin="4,0,4,4"/>
-            <TextBlock x:Name="SessionState" Visibility="Collapsed" VerticalAlignment="Center" Margin="8,0" Foreground="{DynamicResource WorkspaceConfigurationBrush}" AutomationProperties.LiveSetting="Polite"/>
+            <TextBlock x:Name="SessionState" Visibility="Collapsed" VerticalAlignment="Center" Margin="8,0" Foreground="{DynamicResource WorkspaceConfigurationBrush}" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Session state" AutomationProperties.HelpText="Reports whether the active session is working, on a voluntary break or subject to released restrictions."/>
             <TextBlock x:Name="SessionTime" Text="No active session" VerticalAlignment="Center" Margin="8,0"/>
                 </WrapPanel>
                 <WrapPanel x:Name="SecondaryCommandToolbar" Visibility="Collapsed" Margin="0,0,0,4" HorizontalAlignment="Left" AutomationProperties.Name="Optional secondary command toolbar" AutomationProperties.HelpText="User-chosen optional secondary commands. Primary footer, task, resource and recovery controls remain in their normal places."/>

@@ -6706,6 +6706,30 @@
           "evidence": []
         }
       ]
+    },
+    {
+      "id": "UX-ACCESSIBLEMETADATA-001",
+      "title": "36 independent accessible metadata improvements across Choose A Task, Apps, Browser, ConfirmExit and MainWindow in the unpaid-tax double pass, with expanded doubled puzzle, pool and theme taxes",
+      "status": "awaiting-windows",
+      "sourceLocations": "Choose A Task.xaml; Apps.xaml; Browser.xaml; ConfirmExit.xaml; MainWindow.xaml; FocusExitPrompts.cs; FocusCompanion.cs; Tests/Program.cs; README.md; TESTING.md; docs/DEVELOPMENT.md; docs/USER_GUIDE.md",
+      "remaining": "Verify the 36 accessible metadata improvements on Windows keyboard and screen-reader review, and verify the doubled puzzle/pool/theme tax totals and Release rebuild in TESTING.md and DEVELOPMENT.md. No proposal validation is claimed here.",
+      "criteria": [
+        {
+          "requirement": "36 independently named or explained existing controls across Choose A Task, Apps, Browser, ConfirmExit and MainWindow improve accessible names, help text or tooltips without changing bindings, handlers, x:Name values, layout, styles, tab order or persistence.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "The doubled unpaid-tax pass restores complete ordinary taxes: 18 balanced puzzle families (IDs 637–654), +4 entries per expandable pool and parameter/route expansion, four complete new theme families plus 24 remediated theme families, updated tests and living documentation.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "A final build-verify step runs compile-hazard scans (unparenthesized conditionals in interpolation holes, unbalanced interpolation braces/parentheses, missing initializer commas, duplicate XML docs), checks the latest Windows Release build output if available, and re-reads changed lines before every push.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
     }
   ]
 }
