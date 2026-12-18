@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Windows.Threading;
 
 namespace Lockdown_and_Focus;
 
@@ -19,6 +20,17 @@ internal sealed class FocusKeyboardHook : IDisposable
     /// <summary>Whether to mask the Start-menu action without suppressing the Windows modifier.</summary>
     private bool maskWindowsKey;
     private readonly HashSet<uint> suppressed = new();
+    private readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
+    private uint pendingWindowsKey;
+    private int maskRequest;
+    private string maskStatus = "Not requested.";
+
+    /// <summary>Reports configuration and the latest masking attempt, not keyboard activity or confirmed shell behavior.</summary>
+    internal string Describe()
+    {
+        string hook = enabled && registration != IntPtr.Zero ? "Registered (Windows can remove a stalled hook without notification)." : "Not active.";
+        return $"Foreground keyboard filter: {hook}\nExtended shortcuts: {(enabled && extended ? "On" : "Off")}\nStandalone Start masking: {(enabled && maskWindowsKey ? maskStatus : "Off")}";
+    }
 
     /// <summary>Retains the callback without installing a hook.</summary>
     internal FocusKeyboardHook() => callback = Filter;
@@ -41,6 +53,7 @@ internal sealed class FocusKeyboardHook : IDisposable
         }
         this.extended = extended;
         this.maskWindowsKey = maskWindowsKey;
+        maskStatus = maskWindowsKey ? "Requested; no injection result yet." : "Not requested.";
         enabled = true;
     }
 
@@ -49,6 +62,8 @@ internal sealed class FocusKeyboardHook : IDisposable
     {
         enabled = false;
         maskWindowsKey = false;
+        CancelPendingMask();
+        maskStatus = "Not requested.";
         workspace = IntPtr.Zero;
         suppressed.Clear();
         if (registration == IntPtr.Zero)
@@ -74,17 +89,26 @@ internal sealed class FocusKeyboardHook : IDisposable
                 if (foreground != IntPtr.Zero && GetAncestor(foreground, 2) == workspace)
                 {
                     uint key = unchecked((uint)Marshal.ReadInt32(data));
+                    uint flags = unchecked((uint)Marshal.ReadInt32(data, 8));
+                    bool injected = (flags & 0x10) != 0;
                     if (message == (IntPtr)0x0101 || message == (IntPtr)0x0105)
                     {
+                        if (!injected && pendingWindowsKey == key)
+                        {
+                            // A very short tap can release before the dispatched attempt runs.
+                            // Try once while the release is still being processed, without swallowing it.
+                            CompleteMask(maskRequest, key);
+                        }
                         if (suppressed.Remove(key))
                             return (IntPtr)1;
                     }
                     else if (message == (IntPtr)0x0100 || message == (IntPtr)0x0104)
                     {
-                        uint flags = unchecked((uint)Marshal.ReadInt32(data, 8));
-                        if (maskWindowsKey && FocusShortcutRules.CanMaskStart(key, (flags & 0x10) != 0,
+                        if (!injected && pendingWindowsKey != 0 && pendingWindowsKey != key)
+                            CancelPendingMask();
+                        if (maskWindowsKey && FocusShortcutRules.CanMaskStart(key, injected,
                             Down(0x5B) || Down(0x5C), Down(0x11) || Down(0x12) || Down(0x10)))
-                            MaskStartMenu();
+                            ScheduleMask(key);
                         if (FocusShortcutRules.Suppress(key, (flags & 0x20) != 0 || Down(0x12),
                             Down(0x11), Down(0x10), Down(0x5B) || Down(0x5C), extended))
                         {
@@ -94,7 +118,10 @@ internal sealed class FocusKeyboardHook : IDisposable
                     }
                 }
                 else
+                {
                     suppressed.Clear();
+                    CancelPendingMask();
+                }
             }
         }
         catch
@@ -104,9 +131,47 @@ internal sealed class FocusKeyboardHook : IDisposable
         return CallNextHookEx(registration, code, message, data);
     }
 
+    /// <summary>Invalidates an outstanding attempt when the session, foreground or chord changes.</summary>
+    private void CancelPendingMask()
+    {
+        pendingWindowsKey = 0;
+        unchecked { maskRequest++; }
+    }
+
+    /// <summary>Queues a single masking attempt after the physical key-down has passed through the hook.</summary>
+    private void ScheduleMask(uint key)
+    {
+        CancelPendingMask();
+        pendingWindowsKey = key;
+        int request = maskRequest;
+        dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => CompleteMask(request, key)));
+    }
+
+    /// <summary>Attempts masking only while the original foreground and physical modifier remain valid.</summary>
+    private void CompleteMask(int request, uint key)
+    {
+        if (request != maskRequest || pendingWindowsKey != key)
+            return;
+        CancelPendingMask();
+        try
+        {
+            IntPtr foreground = GetForegroundWindow();
+            if (!enabled || !maskWindowsKey || foreground == IntPtr.Zero ||
+                GetAncestor(foreground, 2) != workspace ||
+                !FocusShortcutRules.CanCompleteStartMask(key, Down((int)key), Down(0x11) || Down(0x12) || Down(0x10)))
+                return;
+            maskStatus = MaskStartMenu() ? "Input pair accepted; Start suppression is not verified." :
+                "Input pair rejected or incomplete; Windows may still open Start.";
+        }
+        catch
+        {
+            maskStatus = "Masking attempt failed; physical keys remain available.";
+        }
+    }
+
     /// <summary>Attempts to mask the shell action using a dummy key pair, leaving the real modifier down/up events intact.</summary>
     /// <remarks>Best-effort only: Windows may reject injected input. The reserved dummy key approach is also used by PowerToys; no physical key event is swallowed by this method.</remarks>
-    private static void MaskStartMenu()
+    private static bool MaskStartMenu()
     {
         var events = new Input[]
         {
@@ -114,7 +179,7 @@ internal sealed class FocusKeyboardHook : IDisposable
             new() { Type = 1, Data = new InputData { Keyboard = new KeyboardInput { VirtualKey = 0xFF, Flags = 2 } } }
         };
         // Never retry or suppress the physical modifier if injection fails.
-        _ = SendInput((uint)events.Length, events, Marshal.SizeOf<Input>());
+        return SendInput((uint)events.Length, events, Marshal.SizeOf<Input>()) == (uint)events.Length;
     }
 
     // Include the largest native union member to preserve INPUT layout on x86, x64 and ARM64.

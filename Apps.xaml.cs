@@ -13,8 +13,12 @@ namespace Lockdown_and_Focus;
 /// <remarks>Existing processes require explicit selection and exact executable-path verification. Incompatible programs remain normal desktop applications.</remarks>
 public partial class Apps : UserControl, IDisposable
 {
+    /// <summary>Whether this session-local tab represents an explicitly selected additional document.</summary>
+    internal bool IsAdditionalWindow { get; private set; }
     /// <summary>Exact configured executable path.</summary>
     private readonly string path;
+    /// <summary>Original configured tool label, independent of additional document captions.</summary>
+    private string resourceTitle;
     /// <summary>Dedicated native surface for the current tab.</summary>
     private readonly EmbeddedWindowHost host = new();
     /// <summary>Local preference store; no presentation choices are written until requested.</summary>
@@ -59,6 +63,12 @@ public partial class Apps : UserControl, IDisposable
     private bool selected;
     /// <summary>Whether the operator explicitly released the window while keeping this tab selected.</summary>
     private bool manuallyReleased;
+    /// <summary>Whether this direct Office launch requires frame-specific discovery rather than generic window selection.</summary>
+    private bool officeLaunch;
+    /// <summary>Monotonic startup discovery deadline, zero when stopped.</summary>
+    private long officeLaunchDeadline;
+    /// <summary>Startup document HWNDs already accounted for, including subsequently closed tabs.</summary>
+    private readonly HashSet<IntPtr> officeLaunchSeen = new();
 
     /// <summary>Creates an embedded desktop application view.</summary>
     /// <param name="path">Configured executable path.</param>
@@ -67,6 +77,7 @@ public partial class Apps : UserControl, IDisposable
     {
         InitializeComponent();
         this.path = path;
+        resourceTitle = title;
         Title.Text = title;
         ApplicationIcon.Content = WorkspaceIcons.Resource(ToolIcons.Read(path), false);
         Target.Text = path;
@@ -78,6 +89,8 @@ public partial class Apps : UserControl, IDisposable
         UpdateModeControls();
         LaunchButton.IsEnabled = File.Exists(path);
         AttachButton.IsEnabled = LaunchButton.IsEnabled;
+        OtherWindowsButton.IsEnabled = LaunchButton.IsEnabled;
+        AllWindowsButton.IsEnabled = LaunchButton.IsEnabled;
         Status.Text = LaunchButton.IsEnabled ? (JetBrainsInstallations.IsLauncher(path) ?
             "Launch the IDE, open a project, then select its project window using Select application window." :
             "Launch the configured application to embed its compatible main window.") :
@@ -101,8 +114,15 @@ public partial class Apps : UserControl, IDisposable
         manuallyReleased = mode != ApplicationPresentationMode.NativeEmbedding;
         healthTimer.Start();
         if (manuallyReleased)
-            ShowPlaceholder(mode == ApplicationPresentationMode.GraphicsCapture ? "Preview stopped. Choose Launch / start preview to capture again." :
-                mode == ApplicationPresentationMode.VirtualEmbedding ? "Virtual embedding stopped. Choose Realign window to resume." : "Use the application normally on the desktop.");
+        {
+            string message = mode == ApplicationPresentationMode.GraphicsCapture ? "Preview stopped. Choose Launch / start preview to capture again." :
+                mode == ApplicationPresentationMode.VirtualEmbedding ? "Virtual embedding stopped. Choose Realign window to resume." : "Use the application normally on the desktop.";
+            if (mode == ApplicationPresentationMode.VirtualEmbedding && !HasLiveSelection())
+                message = "Select an existing application window or launch the application to begin virtual embedding.";
+            ShowPlaceholder(message);
+            Status.Text = message;
+        }
+        UpdateRealignActions();
         if (IsLoaded && !disposed && process is not null && discovery is null)
             Dispatcher.BeginInvoke(new Action(() => _ = AttachAsync()), DispatcherPriority.Loaded);
     }
@@ -122,7 +142,7 @@ public partial class Apps : UserControl, IDisposable
             ApplicationPresentationMode.GraphicsCapture => "Read-only live preview. Interact with the real application through Windows. Capture stops when you leave this tab.",
             ApplicationPresentationMode.DesktopCompatibility => "The application remains independent. No window parenting, capture or input forwarding.",
             ApplicationPresentationMode.VirtualEmbedding => "Experimental: real input through a workspace opening. An initially maximized window is restored for alignment. Realign after moving or minimizing it. Workspace layout changes realign while the target stays in place. Other foreground windows temporarily suspend the opening without restoring or moving the target.",
-            _ => "Interact with a compatible native window inside the workspace. Release restores its desktop window."
+            _ => RunningApplications.OfficeFrameClass(path) is not null ? "Office native hosting may interfere with custom ribbon and title-bar input. Virtual embedding is recommended if controls do not respond." : "Interact with a compatible native window inside the workspace. Release restores its desktop window."
         };
         RefreshButton.Content = mode switch
         {
@@ -131,7 +151,25 @@ public partial class Apps : UserControl, IDisposable
             _ => "Refresh presentation"
         };
         DetachButton.Content = mode == ApplicationPresentationMode.GraphicsCapture ? "Stop preview" : "Release to desktop";
-        QuickRealignButton.Visibility = mode == ApplicationPresentationMode.VirtualEmbedding && process is not null && virtualView is null ? Visibility.Visible : Visibility.Collapsed;
+        UpdateRealignActions();
+    }
+
+    /// <summary>Checks the exact retained process and window identity without changing native state.</summary>
+    private bool HasLiveSelection() =>
+        process is not null && preferredWindow != IntPtr.Zero &&
+        RunningApplications.Matches(process, path, processStarted) &&
+        RunningApplications.WindowExists(preferredWindow, process.Id);
+
+    /// <summary>Synchronizes both direct realignment buttons with the selected view's live presentation state.</summary>
+    /// <remarks>Realignment is always explicit. A missing or closed document must be selected again.</remarks>
+    private void UpdateRealignActions()
+    {
+        bool available = selected && !disposed && !releasingPermanently && !restarting &&
+            discovery is null && mode == ApplicationPresentationMode.VirtualEmbedding &&
+            virtualView is null && !host.IsAttached && preview is null && HasLiveSelection();
+        QuickRealignButton.Visibility = available && PresentationPlaceholderPanel.Visibility != Visibility.Visible
+            ? Visibility.Visible : Visibility.Collapsed;
+        PlaceholderRealignButton.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>Waits for the collapsed controls and presentation rectangle to settle before changing a foreign window.</summary>
@@ -194,6 +232,39 @@ public partial class Apps : UserControl, IDisposable
         Status.Text = "Presentation changed for this tab. Remember it explicitly to reuse it later.";
     }
 
+    /// <summary>Switches the existing selected document to virtual embedding on explicit request.</summary>
+    private async void TryVirtual_Click(object sender, RoutedEventArgs e)
+    {
+        if (disposed || releasingPermanently || restarting || discovery is not null || !host.IsAttached ||
+            process is null || !RunningApplications.Matches(process, path, processStarted))
+            return;
+        if (!Deactivate(keepBehind: false))
+            return;
+        mode = ApplicationPresentationMode.VirtualEmbedding;
+        changingMode = true;
+        try { ModeBox.SelectedIndex = (int)mode; }
+        finally { changingMode = false; }
+        selected = true;
+        manuallyReleased = false;
+        UpdateModeControls();
+        healthTimer.Start();
+        await AttachAsync();
+    }
+
+    /// <summary>Updates the read-only input warning and quick compatibility controls.</summary>
+    private void UpdateNativeInputNotice()
+    {
+        bool attached = host.IsAttached && host.HasLiveChild;
+        TryVirtualButton.Visibility = attached ? Visibility.Visible : Visibility.Collapsed;
+        QuickReleaseButton.Visibility = attached || virtualView is not null || preview is not null ? Visibility.Visible : Visibility.Collapsed;
+        QuickReleaseButton.Content = preview is not null ? "Stop preview" : "Release to desktop";
+        bool disabled = attached && process is not null && NativeWindowDiagnostics.IsDisabled(preferredWindow, process.Id);
+        InputNotice.Visibility = disabled ? Visibility.Visible : Visibility.Collapsed;
+        InputNotice.Text = disabled
+            ? "The hosted document is currently disabled, possibly by a modal dialog. Finish the application's own dialog or release it to desktop. Lockdown does not force-enable foreign windows."
+            : "";
+    }
+
     /// <summary>Persists the selected backend for this exact executable without granting capture consent.</summary>
     private void SaveMode_Click(object sender, RoutedEventArgs e)
     {
@@ -213,7 +284,8 @@ public partial class Apps : UserControl, IDisposable
         PreviewImage.Visibility = Visibility.Collapsed;
         PreviewImage.Source = null;
         PresentationPlaceholder.Text = message;
-        PresentationPlaceholder.Visibility = Visibility.Visible;
+        PresentationPlaceholderPanel.Visibility = Visibility.Visible;
+        UpdateRealignActions();
     }
 
     /// <summary>Stops only the preview and clears the last captured frame immediately.</summary>
@@ -251,6 +323,12 @@ public partial class Apps : UserControl, IDisposable
     {
         ModeBox.IsEnabled = !busy;
         SaveModeButton.IsEnabled = !busy;
+        OtherWindowsButton.IsEnabled = !busy && File.Exists(path);
+        AllWindowsButton.IsEnabled = !busy && File.Exists(path);
+        TryVirtualButton.IsEnabled = !busy;
+        UpdateRealignActions();
+        if (busy)
+            OwnedDialogButton.IsEnabled = false;
     }
 
     /// <summary>Starts or reattaches the selected directly launched program.</summary>
@@ -274,7 +352,9 @@ public partial class Apps : UserControl, IDisposable
             if (!Path.IsPathFullyQualified(path) || !File.Exists(path) ||
                 !Path.GetExtension(path).Equals(".exe", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Choose an existing absolute executable path.");
+            bool office = RunningApplications.OfficeFrameClass(path) is not null;
             if (!FocusDialog.Confirm(Window.GetWindow(this), "Launch this application using the selected presentation mode?\n\n" + path +
+                (office ? "\n\nNew document windows in the directly launched Office process will be added as separate session tabs." : "") +
                 "\n\nUnsupported windows remain on the desktop. Save your work before closing the host.",
                 "Launch application"))
                 return;
@@ -284,6 +364,9 @@ public partial class Apps : UserControl, IDisposable
             process?.Dispose();
             process = null;
             preferredWindow = IntPtr.Zero;
+            StopOfficeDiscovery();
+            officeLaunch = office;
+            var priorProcesses = office ? RunningApplications.ExistingProcessIds(path) : null;
             process = Process.Start(new ProcessStartInfo(path)
             {
                 UseShellExecute = false,
@@ -292,6 +375,9 @@ public partial class Apps : UserControl, IDisposable
             if (process is null)
                 throw new InvalidOperationException("The application did not return a process.");
             processStarted = process.StartTime;
+            if (office && priorProcesses is not null && !priorProcesses.Contains(process.Id) &&
+                RunningApplications.Matches(process, path, processStarted))
+                officeLaunchDeadline = Environment.TickCount64 + 15000;
             if (JetBrainsInstallations.IsLauncher(path))
             {
                 Status.Text = "IDE launch requested. Wait for the project to open, then use Select application window. Splash screens and launcher handoffs are not attached automatically.";
@@ -305,47 +391,102 @@ public partial class Apps : UserControl, IDisposable
         }
     }
 
+    /// <summary>Accepts an explicitly supplied hyperlink from a native application without intercepting system browser requests.</summary>
+    private void OpenWebLink_Click(object sender, RoutedEventArgs e)
+    {
+        if (disposed || releasingPermanently || restarting || discovery is not null || Window.GetWindow(this) is not MainWindow workspace)
+            return;
+        workspace.PromptWorkspaceUrl(this);
+    }
+
     /// <summary>Allows explicit selection of a running instance of the exact configured executable.</summary>
-    private async void Attach_Click(object sender, RoutedEventArgs e)
+    private async void Attach_Click(object sender, RoutedEventArgs e) => await SelectWindowAsync(false);
+
+    /// <summary>Opens a distinct document or application instance without replacing this tab.</summary>
+    private async void OtherWindows_Click(object sender, RoutedEventArgs e) => await SelectWindowAsync(true);
+
+    /// <summary>Offers explicit bulk registration of matching windows, including windows that appeared after startup.</summary>
+    private void AllWindows_Click(object sender, RoutedEventArgs e)
+    {
+        if (disposed || releasingPermanently || restarting || discovery is not null ||
+            Window.GetWindow(this) is not MainWindow workspace)
+            return;
+        try
+        {
+            var candidates = RunningApplications.Find(path).Where(entry => !workspace.HasTrackedApplication(entry)).ToList();
+            if (candidates.Count == 0)
+            {
+                Status.Text = "No additional independent document windows were found.";
+                return;
+            }
+            var dialog = new RunningWindowPicker(path, candidates,
+                () => RunningApplications.Find(path).Where(entry => !workspace.HasTrackedApplication(entry)).ToList(),
+                additional: true, multiple: true);
+            if (WorkspaceDialog.Show(dialog, workspace) != true)
+                return;
+            int added = 0, skipped = 0;
+            string? lastError = null;
+            foreach (var entry in dialog.Result)
+            {
+                if (workspace.HasTrackedApplication(entry))
+                    continue;
+                try
+                {
+                    workspace.OpenAdditionalApplication(this, path, resourceTitle, entry, activate: false);
+                    added++;
+                }
+                catch (Exception exception)
+                {
+                    skipped++;
+                    lastError = exception.Message;
+                }
+            }
+            Status.Text = $"{added} window(s) added as separate tabs." +
+                (skipped == 0 ? "" : $" {skipped} left on the desktop: {lastError}");
+        }
+        catch (Exception exception) { Status.Text = "Could not add open windows: " + exception.Message; }
+    }
+
+    /// <summary>Shows the existing exact-executable picker for replacement or a separate session tab.</summary>
+    /// <param name="additional">Whether to open a new tab rather than replace this tab.</param>
+    private async Task SelectWindowAsync(bool additional)
     {
         if (disposed || releasingPermanently || discovery is not null || restarting)
             return;
         try
         {
             var candidates = RunningApplications.Find(path);
+            if (additional)
+                candidates.RemoveAll(entry => TracksWindow(entry));
             if (candidates.Count == 0)
             {
                 Status.Text = host.IsAttached ? "No other accessible matching window was found. The current window remains embedded." :
                     "No visible independent window of this executable was found. Restore it from the desktop or tray, or quit and reopen it normally.";
                 return;
             }
-            var list = new ListBox { ItemsSource = candidates, SelectedIndex = 0 };
-            WorkspaceDialog.WrapList(list, "Label");
-            var dialog = new Window { Owner = Window.GetWindow(this), Title = "Select running application", Width = 560, Height = 360, WindowStartupLocation = WindowStartupLocation.CenterOwner };
-            var layout = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
-            var accept = new Button { Content = "Use selected window", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 8, 8, 0), IsDefault = true };
-            WorkspaceIcons.SetGlyph(accept, "Check");
-            var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
-            actions.Children.Add(accept);
-            var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 8, 0, 0) };
-            WorkspaceIcons.SetGlyph(cancel, "Close");
-            actions.Children.Add(cancel);
-            layout.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
-            layout.Children.Add(WorkspaceDialog.Surface(list, 4));
-            accept.Click += (_, _) =>
+            var dialog = new RunningWindowPicker(path, candidates, () =>
             {
-                if (list.SelectedItem is RunningApplications.Entry)
-                    dialog.DialogResult = true;
-            };
-            var hint = new TextBlock { Text = "Choose another window of this exact executable. The current window is released only after confirmation.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8) };
-            var header = WorkspaceDialog.Heading("Select running application", "App");
-            header.Children.Add(hint);
-            layout.Children.Insert(0, WorkspaceDialog.Band(header, Dock.Top));
-            dialog.Content = layout;
-            if (WorkspaceDialog.Show(dialog, Window.GetWindow(this)) != true || list.SelectedItem is not RunningApplications.Entry chosen)
+                var refreshed = RunningApplications.Find(path);
+                if (additional) refreshed.RemoveAll(entry => TracksWindow(entry));
+                return refreshed;
+            }, additional, multiple: false);
+            if (WorkspaceDialog.Show(dialog, Window.GetWindow(this)) != true || dialog.Result.Length != 1)
                 return;
+            var chosen = dialog.Result[0];
+            if (Window.GetWindow(this) is MainWindow workspace)
+            {
+                if (workspace.ShowTrackedApplication(chosen, this))
+                    return;
+                if (additional)
+                {
+                    workspace.OpenAdditionalApplication(this, path, resourceTitle, chosen);
+                    return;
+                }
+            }
+            if (additional)
+                throw new InvalidOperationException("The workspace is no longer available.");
             Process selected = Process.GetProcessById(chosen.Id);
-            if (!RunningApplications.Matches(selected, path, chosen.StartTime) || !RunningApplications.IsCandidate(chosen.Handle, chosen.Id))
+            if (!RunningApplications.Matches(selected, path, chosen.StartTime) || !RunningApplications.IsDocumentCandidate(chosen, path))
             {
                 selected.Dispose();
                 throw new InvalidOperationException("The selected process changed or is no longer accessible.");
@@ -353,6 +494,8 @@ public partial class Apps : UserControl, IDisposable
             try { host.Detach(); StopPreview(); StopVirtual(); }
             catch { selected.Dispose(); throw; }
             process?.Dispose();
+            StopOfficeDiscovery();
+            officeLaunch = false;
             process = selected;
             processStarted = chosen.StartTime;
             preferredWindow = chosen.Handle;
@@ -362,6 +505,137 @@ public partial class Apps : UserControl, IDisposable
         catch (Exception exception)
         {
             Status.Text = "Unable to embed running application: " + exception.Message;
+        }
+    }
+
+    /// <summary>Checks whether a session tab already represents this exact document and process creation identity.</summary>
+    internal bool TracksWindow(RunningApplications.Entry entry) =>
+        !disposed && process is not null && preferredWindow == entry.Handle && processStarted == entry.StartTime &&
+        RunningApplications.Matches(process, path, processStarted) && process.Id == entry.Id;
+
+    /// <summary>Initializes a new session-local tab before it becomes visible; no launch or attachment occurs here.</summary>
+    internal void InitializeAdditionalWindow(RunningApplications.Entry entry, string originalTitle)
+    {
+        if (process is not null || disposed || releasingPermanently)
+            throw new InvalidOperationException("This tab already owns a selection.");
+        var candidate = Process.GetProcessById(entry.Id);
+        if (!RunningApplications.Matches(candidate, path, entry.StartTime) || !RunningApplications.IsDocumentCandidate(entry, path))
+        {
+            candidate.Dispose();
+            throw new InvalidOperationException("The selected document is no longer available.");
+        }
+        process = candidate;
+        resourceTitle = originalTitle;
+        processStarted = entry.StartTime;
+        preferredWindow = entry.Handle;
+        IsAdditionalWindow = true;
+    }
+
+    /// <summary>Marks a retained additional document as awaiting explicit selection; no native identity is assumed across sessions.</summary>
+    internal void InitializeRetainedDocument(string originalTitle)
+    {
+        resourceTitle = originalTitle;
+        IsAdditionalWindow = true;
+        Status.Text = "Retained document tab. Select the matching application window to reconnect; no application was launched.";
+        ShowPlaceholder(Status.Text);
+    }
+
+    /// <summary>Updates document labels after a rename or Save As without changing the selected window identity.</summary>
+    private void RefreshDocumentCaption()
+    {
+        if (process is null || preferredWindow == IntPtr.Zero || !RunningApplications.Matches(process, path, processStarted))
+            return;
+        if (RunningApplications.OfficeFrameClass(path) is null && !IsAdditionalWindow)
+            return;
+        string? caption = RunningApplications.DocumentCaption(preferredWindow, process.Id);
+        if (string.IsNullOrWhiteSpace(caption))
+            return;
+        string name = resourceTitle + " · " + caption;
+        if (Title.Text != name)
+            Title.Text = name;
+        if (Window.GetWindow(this) is MainWindow workspace)
+            workspace.UpdateApplicationCaption(this, name, IsAdditionalWindow);
+    }
+
+    /// <summary>Checks whether the selected document has a visible, independently usable native dialog.</summary>
+    private IntPtr FindOwnedDialog()
+    {
+        if (process is null || preferredWindow == IntPtr.Zero || !RunningApplications.Matches(process, path, processStarted))
+            return IntPtr.Zero;
+        return RunningApplications.OwnedPopup(preferredWindow, process.Id);
+    }
+
+    /// <summary>Requests ordinary activation of a related dialog only when the user chooses to show it.</summary>
+    private void OwnedDialog_Click(object sender, RoutedEventArgs e)
+    {
+        if (disposed || releasingPermanently || restarting || discovery is not null)
+            return;
+        IntPtr popup = FindOwnedDialog();
+        if (popup == IntPtr.Zero || process is null)
+        {
+            OwnedDialogButton.IsEnabled = false;
+            Status.Text = "No accessible owned dialog was found. Use the application's ordinary desktop controls if needed.";
+            return;
+        }
+        if (!RunningApplications.ActivateOwnedPopup(popup, preferredWindow, process.Id))
+            Status.Text = "Windows did not bring the dialog forward. Use normal desktop switching or Release to desktop.";
+    }
+
+    /// <summary>Stops startup discovery without modifying foreign windows.</summary>
+    private void StopOfficeDiscovery()
+    {
+        officeLaunchDeadline = 0;
+        officeLaunchSeen.Clear();
+    }
+
+    /// <summary>Waits for the initial Office document set to settle, within the bounded startup deadline.</summary>
+    /// <param name="launched">Directly launched process.</param>
+    /// <param name="cancellation">Cancellation tied to the selected view.</param>
+    /// <returns>Verified document candidates, or an empty list.</returns>
+    private async Task<List<RunningApplications.Entry>> CollectOfficeDocumentsAsync(Process launched, CancellationToken cancellation)
+    {
+        var previous = new HashSet<IntPtr>();
+        long changed = Environment.TickCount64;
+        var documents = new List<RunningApplications.Entry>();
+        while (officeLaunchDeadline != 0 && selected && !disposed && !releasingPermanently)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            if (!RunningApplications.Matches(launched, path, processStarted))
+                return new List<RunningApplications.Entry>();
+            documents = RunningApplications.LaunchedOfficeDocuments(launched, path, processStarted);
+            var handles = documents.Select(document => document.Handle).ToHashSet();
+            long now = Environment.TickCount64;
+            if (!previous.SetEquals(handles))
+            {
+                previous = handles;
+                changed = now;
+            }
+            if ((documents.Count > 0 && now - changed >= 2000) || now >= officeLaunchDeadline)
+                break;
+            await Task.Delay(150, cancellation);
+        }
+        cancellation.ThrowIfCancellationRequested();
+        return documents;
+    }
+
+    /// <summary>Registers verified startup documents as inactive tabs without moving or activating them.</summary>
+    /// <param name="documents">Verified editor windows belonging to the direct launch.</param>
+    private void RegisterOfficeDocuments(IEnumerable<RunningApplications.Entry> documents)
+    {
+        if (disposed || releasingPermanently || !selected || Window.GetWindow(this) is not MainWindow workspace)
+            return;
+        foreach (var document in documents)
+        {
+            if (document.Handle == preferredWindow || !officeLaunchSeen.Add(document.Handle))
+                continue;
+            try
+            {
+                workspace.OpenAdditionalApplication(this, path, resourceTitle, document, activate: false);
+            }
+            catch (Exception exception)
+            {
+                Status.Text = "Additional Office document remains on the desktop: " + exception.Message;
+            }
         }
     }
 
@@ -381,7 +655,7 @@ public partial class Apps : UserControl, IDisposable
         if (mode == ApplicationPresentationMode.NativeEmbedding)
         {
             HostSlot.Visibility = Visibility.Visible;
-            PresentationPlaceholder.Visibility = Visibility.Collapsed;
+            PresentationPlaceholderPanel.Visibility = Visibility.Collapsed;
         }
         LaunchButton.IsEnabled = false;
         AttachButton.IsEnabled = false;
@@ -396,6 +670,22 @@ public partial class Apps : UserControl, IDisposable
                 host.Detach();
                 Status.Text = "The application has closed. Launch it again to embed a new instance.";
                 return;
+            }
+            if (officeLaunch && preferredWindow == IntPtr.Zero)
+            {
+                Status.Text = "Discovering Office startup documents…";
+                var documents = await CollectOfficeDocumentsAsync(launched, source.Token);
+                if (documents.Count == 0)
+                {
+                    StopOfficeDiscovery();
+                    Status.Text = "No verified startup document frame was found. If Office reused another process, select its document manually.";
+                    return;
+                }
+                var primary = RunningApplications.PrimaryOfficeDocument(documents);
+                preferredWindow = primary.Handle;
+                officeLaunchSeen.Add(primary.Handle);
+                Title.Text = resourceTitle + " · " + primary.Label;
+                RegisterOfficeDocuments(documents);
             }
             for (int attempt = 0; attempt < 100; attempt++)
             {
@@ -424,9 +714,18 @@ public partial class Apps : UserControl, IDisposable
                 }
                 if (handle != IntPtr.Zero && (mode != ApplicationPresentationMode.NativeEmbedding || host.IsReady))
                 {
-                    // All modes share exact executable, process creation and individual HWND validation.
-                    if (!RunningApplications.IsCandidate(handle, launched.Id))
-                        continue;
+                    // Revalidate the exact frame at the point of presentation, not just when selected.
+                    var entry = new RunningApplications.Entry(launched.Id, processStarted, resourceTitle, handle);
+                    if (!RunningApplications.IsDocumentCandidate(entry, path))
+                    {
+                        Status.Text = "The selected window is not an enabled independent document. Finish any native dialog or select a compatible window, then retry.";
+                        return;
+                    }
+                    if (Window.GetWindow(this) is MainWindow owner && owner.HasTrackedApplication(entry, this))
+                    {
+                        Status.Text = "This document already belongs to another workspace tab. Select that tab instead.";
+                        return;
+                    }
                     preferredWindow = handle;
                     switch (mode)
                     {
@@ -438,14 +737,14 @@ public partial class Apps : UserControl, IDisposable
                         case ApplicationPresentationMode.GraphicsCapture:
                             HostSlot.Visibility = Visibility.Collapsed;
                             PresentationPlaceholder.Text = "Waiting for the first captured frame…";
-                            PresentationPlaceholder.Visibility = Visibility.Visible;
+                            PresentationPlaceholderPanel.Visibility = Visibility.Visible;
                             preview = new GraphicsPreview(handle, launched.Id, Dispatcher, (sender, bitmap, message) =>
                             {
                                 if (!ReferenceEquals(preview, sender) || disposed || !selected)
                                     return;
                                 PreviewImage.Source = bitmap;
                                 PreviewImage.Visibility = bitmap is null ? Visibility.Collapsed : Visibility.Visible;
-                                PresentationPlaceholder.Visibility = bitmap is null ? Visibility.Visible : Visibility.Collapsed;
+                                PresentationPlaceholderPanel.Visibility = bitmap is null ? Visibility.Visible : Visibility.Collapsed;
                                 PresentationPlaceholder.Text = message;
                                 Status.Text = message;
                                 if (sender.IsStopped)
@@ -469,7 +768,7 @@ public partial class Apps : UserControl, IDisposable
                             QuickReleaseButton.Visibility = Visibility.Visible;
                             RefreshVisibilityButton.Visibility = Visibility.Visible;
                             RefreshVisibilityButton.IsEnabled = false;
-                            QuickRealignButton.Visibility = Visibility.Collapsed;
+                            UpdateRealignActions();
                             // Fluent expander transitions can retain their old height after UpdateLayout.
                             // Wait for the same settled aperture for both normal and maximized targets.
                             await WaitForVirtualLayoutAsync(source.Token);
@@ -479,7 +778,7 @@ public partial class Apps : UserControl, IDisposable
                             if (Window.GetWindow(this) is not { } workspace ||
                                 !RunningApplications.Matches(launched, path, processStarted))
                                 throw new InvalidOperationException("The workspace or selected process is no longer available.");
-                            PresentationPlaceholder.Visibility = Visibility.Hidden;
+                            PresentationPlaceholderPanel.Visibility = Visibility.Hidden;
                             DateTime alignmentProcessStarted = processStarted;
                             virtualView = new VirtualWindowPresentation(workspace, PresentationArea, handle, launched.Id,
                                 () => RunningApplications.Matches(launched, path, alignmentProcessStarted), TraceVirtual, message =>
@@ -490,7 +789,6 @@ public partial class Apps : UserControl, IDisposable
                                         StopVirtual();
                                         manuallyReleased = true;
                                         DetachButton.IsEnabled = false;
-                                        QuickRealignButton.Visibility = Visibility.Visible;
                                         ShowPlaceholder(message);
                                     }
                                     catch (Exception exception)
@@ -551,14 +849,16 @@ public partial class Apps : UserControl, IDisposable
             discovery = null;
             if (!disposed)
             {
+                if (selected && mode == ApplicationPresentationMode.VirtualEmbedding && virtualView is null && !releasingPermanently)
+                    ShowPlaceholder(Status.Text);
                 LaunchButton.IsEnabled = File.Exists(path);
                 AttachButton.IsEnabled = LaunchButton.IsEnabled;
                 DetachButton.IsEnabled = host.IsAttached || preview is not null || virtualView is not null;
-                QuickReleaseButton.Visibility = virtualView is null ? Visibility.Collapsed : Visibility.Visible;
+                UpdateNativeInputNotice();
                 RefreshVisibilityButton.Visibility = virtualView is null ? Visibility.Collapsed : Visibility.Visible;
                 RefreshVisibilityButton.IsEnabled = virtualView is not null;
-                QuickRealignButton.Visibility = mode == ApplicationPresentationMode.VirtualEmbedding && virtualView is null && process is not null ? Visibility.Visible : Visibility.Collapsed;
                 SetModeBusy(false);
+                UpdateRealignActions();
                 if (!host.IsAttached && preview is null && virtualView is null && mode != ApplicationPresentationMode.DesktopCompatibility)
                     ShowPlaceholder(Status.Text);
                 RefreshButton.IsEnabled = true;
@@ -575,6 +875,8 @@ public partial class Apps : UserControl, IDisposable
     internal bool Deactivate(bool keepBehind = true)
     {
         selected = false;
+        StopOfficeDiscovery();
+        OwnedDialogButton.IsEnabled = false;
         healthTimer.Stop();
         discovery?.Cancel();
         restartCancellation?.Cancel();
@@ -585,6 +887,7 @@ public partial class Apps : UserControl, IDisposable
                 ? new WindowInteropHelper(workspace).Handle : IntPtr.Zero;
             StopVirtual(behind);
             host.Detach(behind);
+            UpdateNativeInputNotice();
             ShowPlaceholder(mode == ApplicationPresentationMode.GraphicsCapture ? "Preview stopped. The original window remains on the desktop." : "Application remains on the desktop.");
             DetachButton.IsEnabled = false;
             AttachButton.IsEnabled = !disposed && File.Exists(path);
@@ -613,27 +916,58 @@ public partial class Apps : UserControl, IDisposable
         manuallyReleased = true;
         selected = true;
         healthTimer.Start();
+        if (mode == ApplicationPresentationMode.VirtualEmbedding && HasLiveSelection())
+        {
+            ShowPlaceholder("Virtual embedding stopped. Choose Realign window to resume.");
+            Status.Text = PresentationPlaceholder.Text;
+        }
+        UpdateRealignActions();
     }
 
     /// <summary>Copies local window diagnostics without activating or changing the selected application.</summary>
+    private void CopyExecutablePath_Click(object sender, RoutedEventArgs e)
+    {
+        try { Clipboard.SetText(path); CopyFeedback.Text = "Executable path copied."; }
+        catch (Exception exception) { CopyFeedback.Text = "Could not copy path: " + exception.Message; }
+    }
+
+    /// <summary>Builds an explicitly requested read-only native-window snapshot.</summary>
+    private string BuildWindowDiagnostics()
+    {
+        int id = process is not null && RunningApplications.Matches(process, path, processStarted) ? process.Id : 0;
+        IntPtr workspace = Window.GetWindow(this) is { } owner ? new WindowInteropHelper(owner).Handle : IntPtr.Zero;
+        string report = "Presentation: " + mode + Environment.NewLine +
+            "Status: " + Status.Text + Environment.NewLine +
+            host.DescribeLifecycle(preferredWindow, id, workspace) + Environment.NewLine +
+            "Workspace state: " + (Window.GetWindow(this)?.WindowState.ToString() ?? "Unavailable") + Environment.NewLine +
+            "Workspace native: " + NativeWindowDiagnostics.Snapshot(workspace, Environment.ProcessId, workspace) + Environment.NewLine +
+            "Selected input topology: " + NativeWindowDiagnostics.InputTopology(preferredWindow, id);
+        if (mode == ApplicationPresentationMode.VirtualEmbedding)
+            report += Environment.NewLine + "Virtual alignment trace:" + Environment.NewLine +
+                (virtualDiagnostics.Count == 0 ? "No virtual alignment recorded." : string.Join(Environment.NewLine, virtualDiagnostics));
+        return report;
+    }
+
+    /// <summary>Displays diagnostics without touching the clipboard or altering the hosted process.</summary>
+    private void ViewDiagnostics_Click(object sender, RoutedEventArgs e)
+    {
+        try { WorkspaceDialog.ShowReport(Window.GetWindow(this), "Application window diagnostics", BuildWindowDiagnostics()); }
+        catch (Exception exception) { CopyFeedback.Text = "Could not read diagnostics: " + exception.Message; }
+    }
+
+    /// <summary>Copies native diagnostics without replacing the original status.</summary>
     private void CopyDiagnostics_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            int id = process is not null && RunningApplications.Matches(process, path, processStarted) ? process.Id : 0;
-            IntPtr workspace = Window.GetWindow(this) is { } owner ? new WindowInteropHelper(owner).Handle : IntPtr.Zero;
-            string report = "Presentation: " + mode + Environment.NewLine +
-                "Status: " + Status.Text + Environment.NewLine +
-                host.DescribeLifecycle(preferredWindow, id, workspace);
-            if (mode == ApplicationPresentationMode.VirtualEmbedding)
-                report += Environment.NewLine + "Virtual alignment trace:" + Environment.NewLine +
-                    (virtualDiagnostics.Count == 0 ? "No virtual alignment recorded." : string.Join(Environment.NewLine, virtualDiagnostics));
+            string report = BuildWindowDiagnostics();
             Clipboard.SetText(report);
+            CopyFeedback.Text = "Window diagnostics copied.";
             // Keep the original error visible so copying diagnostics does not obscure the failure.
         }
         catch (Exception exception)
         {
-            Status.Text = "Could not copy diagnostics: " + exception.Message;
+            CopyFeedback.Text = "Could not copy diagnostics: " + exception.Message;
         }
     }
 
@@ -642,6 +976,17 @@ public partial class Apps : UserControl, IDisposable
     {
         if (disposed || !selected || restarting || discovery is not null)
             return;
+        if (officeLaunchDeadline != 0)
+        {
+            if (Environment.TickCount64 >= officeLaunchDeadline || process is null || !RunningApplications.Matches(process, path, processStarted))
+                StopOfficeDiscovery();
+            else if (preferredWindow != IntPtr.Zero)
+                RegisterOfficeDocuments(RunningApplications.LaunchedOfficeDocuments(process, path, processStarted));
+        }
+        OwnedDialogButton.IsEnabled = FindOwnedDialog() != IntPtr.Zero;
+        UpdateNativeInputNotice();
+        UpdateRealignActions();
+        RefreshDocumentCaption();
         if (virtualView is not null && (process is null || !RunningApplications.Matches(process, path, processStarted)))
         {
             try
@@ -665,6 +1010,7 @@ public partial class Apps : UserControl, IDisposable
         try
         {
             host.Detach();
+            UpdateNativeInputNotice();
             DetachButton.IsEnabled = false;
             AttachButton.IsEnabled = File.Exists(path);
             Status.Text = "The embedded window changed or closed. Refresh presentation, select another window or relaunch.";
@@ -691,6 +1037,13 @@ public partial class Apps : UserControl, IDisposable
         {
             preferredWindow = IntPtr.Zero;
             Status.Text = "No live selected process. Launch or select a running application.";
+            ShowPlaceholder(Status.Text);
+            return;
+        }
+        if (mode == ApplicationPresentationMode.VirtualEmbedding && !HasLiveSelection())
+        {
+            Status.Text = "The selected document is no longer available. Select an application window again.";
+            ShowPlaceholder(Status.Text);
             return;
         }
         await AttachAsync();
@@ -706,7 +1059,7 @@ public partial class Apps : UserControl, IDisposable
             Launch_Click(sender, e);
             return;
         }
-        if (!FocusDialog.Confirm(Window.GetWindow(this), "Release this application and request normal closure? Save any unsaved work in the application's own dialogs. If it stays open, relaunch is cancelled.", "Close and relaunch"))
+        if (!FocusDialog.Confirm(Window.GetWindow(this), "Release the selected window and request normal closure? Save any unsaved work in the application's own dialogs. Relaunch occurs only if the process exits; other documents are not closed automatically.", "Close and relaunch"))
             return;
         if (!Deactivate(keepBehind: false))
         {
@@ -735,7 +1088,21 @@ public partial class Apps : UserControl, IDisposable
             Status.Text = "Waiting for normal application closure. Use the application’s own save dialogs if needed.";
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             restartCancellation = timeout;
-            await target.WaitForExitAsync(timeout.Token);
+            IntPtr closingWindow = preferredWindow;
+            while (RunningApplications.Matches(target, path, processStarted) && RunningApplications.WindowExists(closingWindow, target.Id))
+                await Task.Delay(150, timeout.Token);
+            // Let the last document finish ordinary process shutdown, but do not wait for sibling documents.
+            if (!target.HasExited)
+                await Task.Delay(500, timeout.Token);
+            timeout.Token.ThrowIfCancellationRequested();
+            if (!target.HasExited)
+            {
+                StopOfficeDiscovery();
+                officeLaunch = false;
+                Status.Text = "Selected window closed or became unavailable. The application process remains open; select another document or use its desktop controls. No additional instance was launched.";
+                ShowPlaceholder(Status.Text);
+                return;
+            }
             if (!disposed && !releasingPermanently && selected)
             {
                 restarting = false;

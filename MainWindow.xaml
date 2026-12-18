@@ -4,8 +4,9 @@
         xmlns:local="clr-namespace:Lockdown_and_Focus"
         Title="Lockdown and Focus" Width="1200" Height="800" MinWidth="640" MinHeight="420"
         WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="NoResize" WindowState="Maximized"
-        FontSize="14" Background="{DynamicResource WorkspaceHeaderBrush}">
+        FontSize="14" Background="{DynamicResource WorkspaceHeaderBrush}" Foreground="{DynamicResource WorkspaceTextBrush}">
     <Window.Resources>
+        <FontFamily x:Key="WorkspaceHeadingFont">Segoe UI</FontFamily>
         <SolidColorBrush x:Key="WorkspaceHeaderBrush" Color="#202020"/>
         <SolidColorBrush x:Key="WorkspaceToolbarBrush" Color="#2A2A2A"/>
         <SolidColorBrush x:Key="WorkspaceTextBrush" Color="#FFFFFF"/>
@@ -22,13 +23,14 @@
             <Setter Property="Foreground" Value="{DynamicResource WorkspaceTextBrush}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Grid MinHeight="{DynamicResource WorkspaceTabHeight}">
                             <Border x:Name="TabSurface" Background="{TemplateBinding Background}" CornerRadius="3"
                                     Padding="{TemplateBinding Padding}" BorderThickness="1" BorderBrush="Transparent">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" RecognizesAccessKey="True"/>
                             </Border>
                             <Border x:Name="TabUnderline" Height="2" VerticalAlignment="Bottom" Margin="8,0"
                                     Background="{DynamicResource WorkspaceUnderlineBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
@@ -53,18 +55,30 @@
             </Setter>
         </Style>
     </Window.Resources>
-    <DockPanel LastChildFill="True">
+    <DockPanel x:Name="WorkspaceRoot" LastChildFill="True">
         <StackPanel DockPanel.Dock="Top" Background="{DynamicResource WorkspaceHeaderBrush}" TextElement.Foreground="{DynamicResource WorkspaceTextBrush}">
-            <TextBlock x:Name="InstructionsTitle" Text="Choose a task" FontSize="32" FontWeight="Normal"
-                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
-            <TextBlock x:Name="ToolbarHelper" Text="Below are tabs you may switch to." Margin="0,4,0,4" FontSize="16" TextAlignment="Center"/>
+            <DockPanel LastChildFill="True" Margin="8,2,8,2">
+                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Right">
+                    <Button local:WorkspaceIcons.Glyph="Bell" x:Name="NotificationButton" Content="Notifications" Click="Notification_Click"
+                            Padding="6,3" Margin="4,0" AutomationProperties.Name="Notifications" AutomationProperties.HelpText="Opens or closes the notification drawer. Notifications never open it automatically." ToolTip="Open the notification drawer. Notifications never open it automatically."/>
+                    <Button local:WorkspaceIcons.Glyph="Emoji" x:Name="EmojiPickerButton" Content="Emoji" Click="EmojiPicker_Click" Padding="6,3" Margin="4,0" ToolTip="Emoji, kaomoji and symbols" AutomationProperties.Name="Emoji and more"/>
+                    <Button local:WorkspaceIcons.Glyph="Settings" x:Name="SystemStatusButton" Content="System status" Click="SystemStatus_Click" Padding="6,3" Margin="4,0"
+                            AutomationProperties.Name="System status" AutomationProperties.HelpText="Keyboard language, network, audio and battery. Select for details."/>
+                    <Button local:WorkspaceIcons.Glyph="Clock" x:Name="LocalClockButton" Content="Local time" Click="LocalClock_Click"
+                            Padding="8,3" Margin="4,0,0,0" VerticalAlignment="Center"
+                            AutomationProperties.Name="Local time and date" AutomationProperties.HelpText="Select for calendar and local time; right-click for clock preferences."/>
+                </WrapPanel>
+                <TextBlock x:Name="InstructionsTitle" Text="Choose a task" FontSize="32" FontWeight="Normal"
+                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" AutomationProperties.Name="Workspace heading" AutomationProperties.HelpText="Shows the workspace start heading or the active task name."/>
+            </DockPanel>
+            <TextBlock x:Name="ToolbarHelper" Text="Below are tabs you may switch to." Margin="0,4,0,4" FontSize="16" TextAlignment="Center" AutomationProperties.Name="Toolbar guidance" AutomationProperties.HelpText="Explains that the tabs below can be switched without ending the session."/>
             <Border Background="{DynamicResource WorkspaceToolbarBrush}" Margin="0,0,0,8" Padding="0,2">
-                <ScrollViewer x:Name="TaskToolbarScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
-                              HorizontalContentAlignment="Center" Margin="10,0" AutomationProperties.Name="Task toolbar">
-                    <Grid MinWidth="{Binding ViewportWidth, ElementName=TaskToolbarScroll}">
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <DockPanel LastChildFill="True">
+                    <Button x:Name="TabManagerButton" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="List" Content="Tabs" Click="TabManager_Click" Visibility="Collapsed" Padding="8,4" Margin="4,0,8,0" VerticalAlignment="Top" MinHeight="{DynamicResource WorkspaceTabHeight}" ToolTip="Search, hide, restore, reorder, open or close workspace tools." AutomationProperties.Name="Workspace tabs" AutomationProperties.HelpText="Open the tab manager to search, hide, restore, reorder, open or close workspace tools."/>
+                    <Button x:Name="OpenUrlButton" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Web" Content="Open URL…" Click="OpenUrl_Click" Visibility="Collapsed" Padding="8,4" Margin="4,0,0,0" VerticalAlignment="Top" MinHeight="{DynamicResource WorkspaceTabHeight}" ToolTip="Open a website in a new workspace tab from any active task view." AutomationProperties.Name="Open URL" AutomationProperties.HelpText="Open a website in a new workspace tab from any active task view."/>
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Top" MinHeight="{DynamicResource WorkspaceTabHeight}" Margin="8,0,0,0">
                         <Button x:Name="ConfigurationTab" Style="{StaticResource WorkspaceTabButton}"
-                                Click="SwitchUser_Click" AutomationProperties.Name="Configuration"
+                                Click="SwitchUser_Click" AutomationProperties.Name="Configuration" AutomationProperties.HelpText="Switches to task selection and configuration without ending the current session."
                                 ToolTip="Choose a task, change your name, configure startup or end the session.">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="{DynamicResource WorkspaceIconSize}" Visibility="{DynamicResource WorkspaceIconVisibility}" Margin="0,0,6,0" Foreground="{DynamicResource WorkspaceConfigurationBrush}" VerticalAlignment="Center"/>
@@ -74,34 +88,67 @@
                         <Border Width="1" Height="16" Margin="5,0" VerticalAlignment="Center"
                                 Background="{DynamicResource WorkspaceSeparatorBrush}" Visibility="{Binding Visibility, ElementName=SessionHomeTab}"/>
                         <Button x:Name="SessionHomeTab" Style="{StaticResource WorkspaceTabButton}"
-                                Click="SessionHome_Click" Visibility="Collapsed" AutomationProperties.Name="Task home"
+                                Click="SessionHome_Click" Visibility="Collapsed" AutomationProperties.Name="Task home" AutomationProperties.HelpText="Returns to the current task overview without ending the session."
                                 ToolTip="Return to your task overview without ending the session."/>
                         <Border Width="1" Height="16" Margin="5,0" VerticalAlignment="Center"
                                 Background="{DynamicResource WorkspaceSeparatorBrush}" Visibility="{Binding Visibility, ElementName=FocusDeskTab}"/>
                         <Button x:Name="FocusDeskTab" Style="{StaticResource WorkspaceTabButton}"
-                                Click="FocusDesk_Click" Visibility="Collapsed" AutomationProperties.Name="Focus desk"
+                                Click="FocusDesk_Click" Visibility="Collapsed" AutomationProperties.Name="Focus desk" AutomationProperties.HelpText="Switches to the focus desk and its optional short focus intervals without leaving the session."
                                 ToolTip="Quiet work surface and optional short focus intervals."/>
                         <Border Width="1" Height="16" Margin="5,0" VerticalAlignment="Center"
                                 Background="{DynamicResource WorkspaceSeparatorBrush}" Visibility="{Binding Visibility, ElementName=WhitelistIcons}"/>
-                        <StackPanel x:Name="WhitelistIcons" Orientation="Horizontal" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Grid>
-                </ScrollViewer>
+                    </StackPanel>
+                    <StackPanel x:Name="PinnedResourceStrip" DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Top"
+                                Visibility="Collapsed" Margin="0,0,4,0" AutomationProperties.Name="Pinned resource shortcuts"/>
+                    <Button local:WorkspaceIcons.Glyph="Pin" x:Name="PinnedResourceMenu" DockPanel.Dock="Left" Content="Pinned" Visibility="Collapsed" VerticalAlignment="Top"
+                            MinHeight="{DynamicResource WorkspaceTabHeight}" Padding="6,2" Margin="0,0,4,0" Click="PinnedResourceMenu_Click"
+                            ToolTip="Open a pinned resource without scrolling the tab strip." AutomationProperties.Name="Pinned resources" AutomationProperties.HelpText="Open a pinned resource without scrolling the tab strip."/>
+                    <ScrollViewer x:Name="TaskToolbarScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                                  HorizontalContentAlignment="Center" Margin="0,0,8,0" PanningMode="HorizontalOnly" CanContentScroll="False"
+                                  AutomationProperties.Name="Task resources" ToolTip="Scroll sideways with a touchpad, horizontal wheel, or Shift+mouse wheel." >
+                        <!-- Reserve a separate layout row: Fluent's overlay scrollbar must not obscure the resource buttons. -->
+                        <ScrollViewer.Template>
+                            <ControlTemplate TargetType="{x:Type ScrollViewer}">
+                                <Grid Background="{TemplateBinding Background}">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <ScrollContentPresenter x:Name="PART_ScrollContentPresenter"
+                                                            Grid.Row="0" ClipToBounds="True"
+                                                            Content="{TemplateBinding Content}"
+                                                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                            CanContentScroll="{TemplateBinding CanContentScroll}"/>
+                                    <ScrollBar x:Name="PART_HorizontalScrollBar"
+                                               Grid.Row="1" Orientation="Horizontal" Margin="0,4,0,1"
+                                               Height="{DynamicResource {x:Static SystemParameters.HorizontalScrollBarHeightKey}}"
+                                               Minimum="0" Maximum="{TemplateBinding ScrollableWidth}"
+                                               ViewportSize="{TemplateBinding ViewportWidth}"
+                                               Value="{Binding HorizontalOffset, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                                               Visibility="{TemplateBinding ComputedHorizontalScrollBarVisibility}"/>
+                                </Grid>
+                            </ControlTemplate>
+                        </ScrollViewer.Template>
+                        <Grid MinWidth="{Binding ViewportWidth, ElementName=TaskToolbarScroll}">
+                            <StackPanel x:Name="WhitelistIcons" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Grid>
+                    </ScrollViewer>
+                </DockPanel>
             </Border>
-            <TextBlock x:Name="NextActionText" Visibility="Collapsed" TextAlignment="Center" TextWrapping="Wrap" FontSize="14" Margin="8,0,8,4" Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
+            <TextBlock x:Name="NextActionText" Visibility="Collapsed" TextAlignment="Center" TextWrapping="Wrap" FontSize="14" Margin="8,0,8,4" Foreground="{DynamicResource WorkspaceConfigurationBrush}" AutomationProperties.Name="Next action reminder" AutomationProperties.HelpText="Shows the saved next action for the active task."/>
             <WrapPanel HorizontalAlignment="Center">
-                <Button local:WorkspaceIcons.Glyph="Edit" x:Name="EditNextActionButton" Content="Set next action…" Click="EditNextAction_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,4,4" ToolTip="Set or clear your immediate objective without opening Focus Tools."/>
-                <Button local:WorkspaceIcons.Glyph="Check" x:Name="QuickStepButton" Content="Complete checklist step" Click="QuickStep_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,4,4"/>
-                <Button local:WorkspaceIcons.Glyph="Undo" x:Name="UndoStepButton" Content="Undo" Click="UndoStep_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,0,4"/>
+                <Button local:WorkspaceIcons.Glyph="Edit" x:Name="EditNextActionButton" Content="Set next action…" Click="EditNextAction_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,4,4" ToolTip="Set or clear your immediate objective without opening Focus Tools." AutomationProperties.Name="Set next action" AutomationProperties.HelpText="Set or clear your immediate objective without opening Focus Tools."/>
+                <Button local:WorkspaceIcons.Glyph="Check" x:Name="QuickStepButton" Content="Complete checklist step" Click="QuickStep_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,4,4" ToolTip="Complete the next open checklist step." AutomationProperties.Name="Complete next checklist step" AutomationProperties.HelpText="Mark the next open checklist step complete without opening Focus Tools."/>
+                <Button local:WorkspaceIcons.Glyph="Undo" x:Name="UndoStepButton" Content="Undo" Click="UndoStep_Click" Visibility="Collapsed" Padding="8,2" Margin="0,0,0,4" ToolTip="Undo the most recent checklist change." AutomationProperties.Name="Undo last checklist change" AutomationProperties.HelpText="Reverse the most recent checklist edit without changing other task settings."/>
             </WrapPanel>
             <TextBlock x:Name="InstructionsTextBlock" Text="Select a task to begin." FontSize="32"
-                       HorizontalAlignment="Stretch" TextAlignment="Center" TextWrapping="Wrap" Margin="8,0,8,8"/>
+                       HorizontalAlignment="Stretch" TextAlignment="Center" TextWrapping="Wrap" Margin="8,0,8,8" AutomationProperties.Name="Task instructions" AutomationProperties.HelpText="Shows configured task instructions or a prompt to select a task."/>
             <StackPanel x:Name="ProgressStrip" Visibility="Collapsed" Margin="16,0,16,6">
-                <TextBlock x:Name="ProgressStripLabel" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,3"/>
+                <TextBlock x:Name="ProgressStripLabel" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,3" AutomationProperties.Name="Progress summary" AutomationProperties.HelpText="Shows recorded progress, checklist and goal details for the active task."/>
                 <ProgressBar x:Name="ProgressStripBar" Minimum="0" Maximum="100" Height="5" Foreground="{DynamicResource WorkspaceConfigurationBrush}" AutomationProperties.Name="Recorded task progress"/>
             </StackPanel>
             <WrapPanel x:Name="ConfigurationActions" HorizontalAlignment="Center" Margin="0,0,0,8">
-                <Button local:WorkspaceIcons.Glyph="Play" x:Name="ResumeToolButton" Content="Resume last tool" Click="ResumeTool_Click" Visibility="Collapsed" Padding="12,6" Margin="0,0,6,4"/>
+                <Button local:WorkspaceIcons.Glyph="Play" x:Name="ResumeToolButton" Content="Resume last tool" Click="ResumeTool_Click" Visibility="Collapsed" Padding="12,6" Margin="0,0,6,4" ToolTip="Reopen the last used tool without restarting the session." AutomationProperties.Name="Resume last tool" AutomationProperties.HelpText="Reopen the last used tool without restarting the session."/>
                 <Menu Background="Transparent" Foreground="{DynamicResource WorkspaceTextBrush}"
                       FontSize="{DynamicResource WorkspaceTabFontSize}" VerticalAlignment="Center" Margin="0,0,0,4"
                       AutomationProperties.Name="Configuration categories">
@@ -114,6 +161,8 @@
                             </StackPanel>
                         </MenuItem.Header>
                         <MenuItem local:WorkspaceIcons.Glyph="Edit" Header="Edit tasks…" Click="EditTasks_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="History" Header="Task library and archive…" Click="ShowTaskLibrary_Click" ToolTip="Archive or restore task definitions, define recurring templates and save resource template sets in a draft." AutomationProperties.Name="Open task library and archive" AutomationProperties.HelpText="Archive or restore task definitions, define recurring task templates and save reusable resource template sets. Nothing launches or starts automatically."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="History" Header="Local data safety…" Click="ShowLocalDataSafety_Click" ToolTip="Review interruption recovery, export or restore explicit local backups, and inspect storage and retained revisions." AutomationProperties.Name="Open local data safety" AutomationProperties.HelpText="Review interruption recovery notices, selectively export or restore allowlisted local data, and inspect per-task storage and retained revisions. Nothing is restored, deleted or started automatically."/>
                         <MenuItem local:WorkspaceIcons.Glyph="List" Header="Advanced CSV editor…" Click="EditRawTasks_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Refresh" Header="Reload tasks" Click="ReloadTasks_Click"/>
                     </MenuItem>
@@ -126,7 +175,12 @@
                             </StackPanel>
                         </MenuItem.Header>
                         <MenuItem local:WorkspaceIcons.Glyph="Appearance" Header="Theme…" Click="WorkspaceSettings_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Appearance" Header="Visual comfort…" Click="WorkspaceComfort_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Expand" Header="Sizing and spacing…" Click="WorkspaceSizing_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="List" Header="Command toolbar…" Click="CustomizeCommandToolbar_Click" ToolTip="Choose and order optional secondary commands. Primary task, resource and recovery controls stay reachable." AutomationProperties.Name="Customize optional command toolbar" AutomationProperties.HelpText="Choose and order optional secondary commands. The bar stays hidden when empty; primary footer, task, resource and recovery controls are unchanged."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Undo" Header="Reset dialog sizes and positions" Click="ResetDialogGeometry_Click" ToolTip="Return remembered dialog sizes and positions to centered defaults." AutomationProperties.Name="Reset remembered dialog sizes and positions" AutomationProperties.HelpText="Clears saved dialog dimensions and locations after confirmation. Dialogs then open at centered defaults and clamp to the current monitor."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Edit" Header="Typography…" Click="WorkspaceTypography_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Note" Header="Notebook settings…" Click="WorkspaceNotebook_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Info" Header="Visibility…" Click="WorkspaceVisibility_Click"/>
                     </MenuItem>
                     <MenuItem Padding="6,3" AutomationProperties.Name="Focus">
@@ -138,8 +192,9 @@
                             </StackPanel>
                         </MenuItem.Header>
                         <MenuItem local:WorkspaceIcons.Glyph="Focus" Header="Session behavior…" Click="WorkspaceBehavior_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Info" Header="Keyboard filter status…" Click="KeyboardFilterStatus_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Exit" x:Name="ReleaseRestrictionsButton" Header="Disable focus restrictions…" Click="ReleaseRestrictions_Click"
-                                  IsEnabled="False" ToolTip="Release optional keyboard and browser restrictions for this session."/>
+                                  IsEnabled="False" ToolTip="Release optional keyboard and browser restrictions for this session." AutomationProperties.Name="Disable focus restrictions" AutomationProperties.HelpText="Release optional keyboard and browser restrictions for this session; this cannot be undone in the session."/>
                     </MenuItem>
                     <MenuItem Padding="6,3" AutomationProperties.Name="History">
                         <MenuItem.Header>
@@ -159,8 +214,15 @@
                                 <Path Data="M 0,0 L 3,3 L 6,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" StrokeThickness="1.3" Margin="6,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </MenuItem.Header>
+                        <MenuItem local:WorkspaceIcons.Glyph="Settings" Header="Quick settings…" Click="QuickSettingsMenu_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Edit" Header="Keybindings…" Click="Keybindings_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Calendar" Header="Calendar…" Click="LocalClock_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Bell" Header="Notifications" Click="Notification_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Emoji" Header="Emoji and more…" Click="EmojiPicker_Click"/>
+                        <Separator/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Search" Header="Windows Search &amp; Start menu… " Click="WindowsSearch_Click" ToolTip="Add, update or remove the current-user application shortcut; independent of startup." />
                         <MenuItem local:WorkspaceIcons.Glyph="App" x:Name="StartupButton" Header="Startup preference…" Click="Startup_Click"
-                                  ToolTip="Change optional launch at sign-in outside an active session."/>
+                                  ToolTip="Change optional launch at sign-in outside an active session." AutomationProperties.Name="Startup preference" AutomationProperties.HelpText="Change optional launch at sign-in outside an active session."/>
                     </MenuItem>
                     <MenuItem Padding="6,3" AutomationProperties.Name="Session">
                         <MenuItem.Header>
@@ -170,7 +232,7 @@
                                 <Path Data="M 0,0 L 3,3 L 6,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" StrokeThickness="1.3" Margin="6,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </MenuItem.Header>
-                        <MenuItem local:WorkspaceIcons.Glyph="Close" x:Name="EndSessionMenu" Header="End session…" Click="EndSession_Click" IsEnabled="False"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Close" x:Name="EndSessionMenu" Header="End session…" Click="EndSession_Click" IsEnabled="False" ToolTip="End the current session after the normal confirmation flow." AutomationProperties.Name="End session" AutomationProperties.HelpText="Open the normal end-session confirmation flow."/>
                         <Separator/>
                         <MenuItem local:WorkspaceIcons.Glyph="Exit" Header="Exit…" Click="Exit_Click" ToolTip="Open the ordinary typed exit confirmation."/>
                     </MenuItem>
@@ -179,26 +241,426 @@
         </StackPanel>
         <DockPanel x:Name="WorkspaceFooter" DockPanel.Dock="Bottom" Margin="16,10,16,16" TextElement.Foreground="{DynamicResource WorkspaceTextBrush}">
             <Button local:WorkspaceIcons.Glyph="Exit" x:Name="FooterEmergency" DockPanel.Dock="Right" VerticalAlignment="Top" Content="Emergency exit…" Click="EmergencyExit_Click" Margin="8,0,0,0"
-                    Padding="12,6" ToolTip="Open a task-independent typed emergency exit prompt. Windows recovery remains available."/>
-            <StackPanel>
+                    Padding="12,6" ToolTip="Open a task-independent typed emergency exit prompt. Windows recovery remains available." AutomationProperties.Name="Emergency exit" AutomationProperties.HelpText="Open the task-independent emergency exit prompt. Windows recovery remains available."/>
+            <StackPanel x:Name="WorkspaceFooterStack">
+                <TextBlock x:Name="StatusAnnouncer" Opacity="0" Height="1" Width="1" IsHitTestVisible="False" Focusable="False"
+                           AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Status announcements" TextWrapping="NoWrap" HorizontalAlignment="Left"/>
+                <Border x:Name="UndoNoticeBar" Visibility="Collapsed" BorderThickness="4,1,1,1" CornerRadius="5"
+                        BorderBrush="{DynamicResource WorkspaceConfigurationBrush}" Background="{DynamicResource WorkspaceSelectionBrush}"
+                        AutomationProperties.Name="Undo notification" Padding="10,6" Margin="0,0,0,6">
+                    <DockPanel LastChildFill="True">
+                        <Button x:Name="UndoNoticeDismiss" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Close" Content="Dismiss" Click="UndoNoticeDismiss_Click" Margin="6,0,0,0" Padding="8,4"
+                                ToolTip="Hide this undo offer without changing your work." AutomationProperties.Name="Dismiss undo offer"/>
+                        <Button x:Name="UndoNoticeAction" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Undo" Content="Undo" Click="UndoNotice_Click" Margin="6,0,0,0" Padding="8,4"
+                                ToolTip="Reverse the last exact reversible action without moving focus." AutomationProperties.Name="Undo last action" AutomationProperties.HelpText="Reverse the most recent reversible workspace action shown in the notice."/>
+                        <TextBlock x:Name="UndoNoticeText" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" AutomationProperties.Name="Undo notice" AutomationProperties.HelpText="Describes the most recent reversible workspace action available to undo."/>
+                    </DockPanel>
+                </Border>
+                <StackPanel x:Name="BreakReturnCard" Visibility="Collapsed" Margin="0,0,0,4">
+                    <TextBlock x:Name="ReturnAction" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Break return card" AutomationProperties.HelpText="Describes the notebook page and next action available after a break."/>
+                    <WrapPanel>
+                        <Button Content="Continue" local:WorkspaceIcons.Glyph="Check" Click="ContinueReturn_Click" ToolTip="Hide this reminder and keep the current tool."/>
+                        <Button x:Name="ReturnPage" local:WorkspaceIcons.Glyph="Note" Click="ReturnPage_Click" Margin="6,0" ToolTipService.ShowOnDisabled="True" Content="Open page" ToolTip="Open the notebook page linked from the undo notice." AutomationProperties.Name="Open linked notebook page" AutomationProperties.HelpText="Open the notebook page associated with the last reversible action."/>
+                        <Button Content="Dismiss for session" local:WorkspaceIcons.Glyph="Close" Click="DismissReturn_Click" ToolTip="Hide return cards for the rest of this session."/>
+                    </WrapPanel>
+                </StackPanel>
+                <Border x:Name="FocusReminderStrip" Visibility="Collapsed" BorderThickness="4,1,1,1" CornerRadius="5"
+                        BorderBrush="{DynamicResource WorkspaceConfigurationBrush}" Background="{DynamicResource WorkspaceSelectionBrush}"
+                        AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Focus reminders"
+                        Padding="10,6" Margin="0,0,0,6">
+                    <StackPanel>
+                        <TextBlock Text="FOCUS REMINDERS" FontWeight="SemiBold" Foreground="{DynamicResource WorkspaceConfigurationBrush}" Margin="0,0,0,3"/>
+                        <StackPanel x:Name="IntentionReminderRow" Visibility="Collapsed" Margin="0,0,0,4">
+                            <TextBlock x:Name="IntentionReminderText" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,0,4" AutomationProperties.Name="Working-time intention reminder" AutomationProperties.HelpText="Shows the current working-time intention reminder for the active session."/>
+                            <WrapPanel>
+                                <Button local:WorkspaceIcons.Glyph="Check" Content="Continue working" Click="IntentionReminderContinue_Click" Padding="10,4" Margin="0,0,6,4" ToolTip="Acknowledge this reminder without switching tools."/>
+                                <Button local:WorkspaceIcons.Glyph="Edit" Content="Review intention &amp; done…" Click="IntentionReminderReview_Click" Padding="10,4" Margin="0,0,6,4"/>
+                            </WrapPanel>
+                        </StackPanel>
+                        <WrapPanel x:Name="CheckInReminderRow" Visibility="Collapsed" VerticalAlignment="Center">
+                            <TextBlock x:Name="CheckInReminderText" Text="Time to check in" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,4" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Check-in reminder" AutomationProperties.HelpText="Prompts a voluntary check-in when the configured working interval is due."/>
+                            <Button local:WorkspaceIcons.Glyph="Check" Content="Check in now" Click="QuickCheckIn_Click" Padding="10,4" Margin="0,0,6,4"/>
+                            <Button local:WorkspaceIcons.Glyph="Clock" Content="Snooze 5 min" Click="SnoozeCheckIn_Click" Padding="10,4" Margin="0,0,6,4"/>
+                        </WrapPanel>
+                        <WrapPanel x:Name="BreakReminderRow" Visibility="Collapsed">
+                            <TextBlock x:Name="BreakReminderText" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,4" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Break reminder" AutomationProperties.HelpText="Shows an optional break reminder or notes that a suggested break has elapsed."/>
+                            <Button local:WorkspaceIcons.Glyph="Break" x:Name="BreakReminderAction" Content="Take a break" Click="Break_Click" Padding="10,4" Margin="0,0,6,4" ToolTip="Start or resume a voluntary break from the reminder." AutomationProperties.Name="Take a break" AutomationProperties.HelpText="Start a break now without ending the session or closing tools."/>
+                            <Button local:WorkspaceIcons.Glyph="Bell" x:Name="BreakReminderLater" Content="Remind me in 5 min" Click="BreakReminderLater_Click" Padding="10,4" Margin="0,0,6,4" ToolTip="Postpone this break reminder for five minutes." AutomationProperties.Name="Remind me in five minutes" AutomationProperties.HelpText="Snooze the break reminder for five minutes without changing the session."/>
+                        </WrapPanel>
+                        <WrapPanel x:Name="SprintReminderRow" Visibility="Collapsed">
+                            <TextBlock Text="Focus sprint complete. Nice work!" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,4" AutomationProperties.LiveSetting="Polite"/>
+                            <Button local:WorkspaceIcons.Glyph="Close" Content="Dismiss sprint" Click="QuickSprint_Click" Padding="10,4" Margin="0,0,6,4"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+                <Border x:Name="MediaStrip" Visibility="Collapsed" Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}" BorderThickness="1" Padding="8,4" Margin="0,0,0,6">
+                    <WrapPanel VerticalAlignment="Center">
+                        <ComboBox x:Name="MediaSessions" MinWidth="140" MaxWidth="220" Margin="0,0,6,4" DisplayMemberPath="SourceAppUserModelId" AutomationProperties.Name="Windows media player session" SelectionChanged="MediaSelection_Changed"/>
+                        <TextBlock x:Name="MediaTrack" MaxWidth="320" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                        <Button local:WorkspaceIcons.Glyph="Previous" local:WorkspaceIcons.IconOnly="True" x:Name="MediaPrevious" ToolTip="Previous track" AutomationProperties.Name="Previous track" Content="Previous" Click="MediaPrevious_Click" Margin="0,0,4,4" IsEnabled="False"/>
+                        <Button local:WorkspaceIcons.Glyph="Play" x:Name="MediaPlayPause" Content="Play / pause" Click="MediaPlayPause_Click" Margin="0,0,4,4" IsEnabled="False" ToolTip="Play or pause the selected media session." AutomationProperties.Name="Play or pause media" AutomationProperties.HelpText="Send play or pause to the selected Windows media session."/>
+                        <Button local:WorkspaceIcons.Glyph="Next" local:WorkspaceIcons.IconOnly="True" x:Name="MediaNext" ToolTip="Next track" AutomationProperties.Name="Next track" Content="Next" Click="MediaNext_Click" Margin="0,0,4,4" IsEnabled="False"/>
+                        <Button local:WorkspaceIcons.Glyph="Refresh" Content="Refresh players" Click="MediaRefresh_Click" Margin="0,0,4,4"/>
+                        <Button local:WorkspaceIcons.Glyph="Hide" Content="Hide" Click="MediaHide_Click" Margin="0,0,4,4"/>
+                    </WrapPanel>
+                </Border>
                 <WrapPanel x:Name="FooterActions" HorizontalAlignment="Right">
-            <Button local:WorkspaceIcons.Glyph="Focus" x:Name="RefocusButton" Content="Refocus…" Click="Refocus_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Review your next action and return to work without restarting the session."/>
-            <Button local:WorkspaceIcons.Glyph="Expand" x:Name="CompactButton" Content="Compact view" Click="Compact_Click" Padding="8,6" Margin="4,0,4,4" ToolTip="Toggle compact presentation across Configuration, Task home and all tools without changing the session."/>
+            <StackPanel Orientation="Horizontal" Margin="4,0,4,4" VerticalAlignment="Center">
+                <Button local:WorkspaceIcons.Glyph="Minus" local:WorkspaceIcons.IconOnly="True" x:Name="WorkspaceZoomOutButton" Content="−" Tag="out" Click="WorkspaceZoom_Click" Padding="8,6" ToolTip="Zoom out the Lockdown and Focus interface." AutomationProperties.Name="Decrease workspace zoom"/>
+                <Button local:WorkspaceIcons.Glyph="Zoom" x:Name="WorkspaceZoomResetButton" Content="UI 100%" Tag="reset" Click="WorkspaceZoom_Click" Padding="8,6" Margin="2,0" ToolTip="Reset workspace zoom to 100%." AutomationProperties.Name="Reset workspace zoom"/>
+                <Button local:WorkspaceIcons.Glyph="Add" local:WorkspaceIcons.IconOnly="True" x:Name="WorkspaceZoomInButton" Content="+" Tag="in" Click="WorkspaceZoom_Click" Padding="8,6" ToolTip="Zoom in the Lockdown and Focus interface." AutomationProperties.Name="Increase workspace zoom"/>
+            </StackPanel>
+            <Button local:WorkspaceIcons.Glyph="Focus" x:Name="RefocusButton" Content="Refocus…" Click="Refocus_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Review your next action and return to work without restarting the session." AutomationProperties.Name="Refocus on next action" AutomationProperties.HelpText="Review your next action and return to work without restarting the session."/>
+            <Button local:WorkspaceIcons.Glyph="Expand" x:Name="RestoreFullscreenButton" Content="Restore fullscreen" Click="RestoreFullscreen_Click"
+                    Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Explicitly maximize the workspace without restarting the task or changing restrictions." AutomationProperties.Name="Restore fullscreen workspace" AutomationProperties.HelpText="Maximize the workspace explicitly without changing restrictions or session state."/>
+            <Button local:WorkspaceIcons.Glyph="Volume" x:Name="AudioConsoleButton" Content="Audio…" Click="AudioConsole_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Open audio controls for soundscapes, mixes and local files." AutomationProperties.Name="Open audio console" AutomationProperties.HelpText="Open workspace audio controls without changing session settings."/>
+            <Button local:WorkspaceIcons.Glyph="Appearance" x:Name="ComfortButton" Content="Visual comfort…" Click="Comfort_Click" Padding="8,6" Margin="4,0,4,4"/>
+            <Button local:WorkspaceIcons.Glyph="Expand" x:Name="CompactButton" Content="Compact view" Click="Compact_Click" Padding="8,6" Margin="4,0,4,4" ToolTip="Toggle compact presentation across Configuration, Task home and all tools without changing the session." AutomationProperties.Name="Toggle compact view" AutomationProperties.HelpText="Switch compact presentation across Configuration, Task home and all tools without changing the session."/>
+            <Button local:WorkspaceIcons.Glyph="Play" x:Name="QuickSprintButton" Content="2 min sprint" Click="QuickSprint_Click" Visibility="Collapsed"
+                    Padding="8,6" Margin="4,0,4,4" ToolTip="Start a voluntary two-minute sprint in the current tool."/>
+            <Button local:WorkspaceIcons.Glyph="Check" x:Name="QuickCheckInButton" Content="Checked in" Click="QuickCheckIn_Click" Visibility="Collapsed"
+                    Padding="8,6" Margin="4,0,4,4" ToolTip="Acknowledge the due check-in without opening Focus Tools."/>
+            <Button local:WorkspaceIcons.Glyph="Break" x:Name="SnoozeCheckInButton" Content="Snooze 5m" Click="SnoozeCheckIn_Click" Visibility="Collapsed"
+                    Padding="8,6" Margin="4,0,4,4" ToolTip="Defer the due check-in for five minutes."/>
             <Button local:WorkspaceIcons.Glyph="Back" x:Name="PreviousToolButton" Content="Previous tool" Click="PreviousTool_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Switch to the previously viewed cached tool."/>
             <Button local:WorkspaceIcons.Glyph="Close" x:Name="CloseTabButton" Content="Close current tab" Click="CloseTab_Click"
                     Padding="12,6" Margin="4,0,4,4" IsEnabled="False" Visibility="Collapsed"/>
             <Button local:WorkspaceIcons.Glyph="Break" x:Name="BreakButton" Content="Take a break" Click="Break_Click" Padding="12,6" Margin="4,0,4,4" IsEnabled="False" ToolTip="Start or end a voluntary break."/>
+            <Button local:WorkspaceIcons.Glyph="Note" x:Name="ParkDistractionButton" Content="Park distraction…" Click="ParkDistraction_Click"
+                    Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Save an urge or unrelated task for later."/>
             <Button local:WorkspaceIcons.Glyph="Note" x:Name="ParkThoughtButton" Content="Park thought…" Click="ParkThought_Click" Padding="8,6" Margin="4,0,4,4" Visibility="Collapsed"/>
+            <Button local:WorkspaceIcons.Glyph="Tasks" x:Name="PlanButton" Content="Plan…" Click="StudyPlan_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4"/>
             <Button local:WorkspaceIcons.Glyph="Tasks" x:Name="ProgressButton" Content="Focus tools…" Click="Progress_Click" Padding="12,6" Margin="4,0,4,4" IsEnabled="False" ToolTip="Progress, checklist, parked thoughts, breaks and history preferences."/>
-            <Button x:Name="QuickDecrementButton" Content="−1" Click="QuickDecrement_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Correct recorded progress by one unit." AutomationProperties.Name="Decrement completed units"/>
-            <Button x:Name="QuickProgressButton" Content="+1" Click="QuickProgress_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Record one completed unit without opening a dialog."/>
+            <Button local:WorkspaceIcons.Glyph="Minus" x:Name="QuickDecrementButton" Content="−1" Click="QuickDecrement_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Correct recorded progress by one unit." AutomationProperties.Name="Decrement completed units"/>
+            <Button local:WorkspaceIcons.Glyph="Add" x:Name="QuickProgressButton" Content="+1" Click="QuickProgress_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Record one completed unit without opening a dialog."/>
+            <Button x:Name="CommandCenterButton" local:WorkspaceIcons.Glyph="Search" Content="Find actions…" Click="CommandCenter_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Search workspace commands and task resources."/>
+            <Button x:Name="MoreFocusButton" local:WorkspaceIcons.Glyph="Menu" Content="Tools &amp; actions…" Click="MoreFocus_Click" Visibility="Collapsed" Padding="8,6" Margin="4,0,4,4" ToolTip="Additional focus and workspace actions."/>
             <Button local:WorkspaceIcons.Glyph="History" x:Name="HistoryButton" Content="History…" Click="History_Click" Padding="8,6" Margin="4,0,4,4"/>
-            <TextBlock x:Name="SessionState" Visibility="Collapsed" VerticalAlignment="Center" Margin="8,0" Foreground="{DynamicResource WorkspaceConfigurationBrush}" AutomationProperties.LiveSetting="Polite"/>
+            <TextBlock x:Name="SessionState" Visibility="Collapsed" VerticalAlignment="Center" Margin="8,0" Foreground="{DynamicResource WorkspaceConfigurationBrush}" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Session state" AutomationProperties.HelpText="Reports whether the active session is working, on a voluntary break or subject to released restrictions."/>
             <TextBlock x:Name="SessionTime" Text="No active session" VerticalAlignment="Center" Margin="8,0"/>
                 </WrapPanel>
+                <WrapPanel x:Name="SecondaryCommandToolbar" Visibility="Collapsed" Margin="0,0,0,4" HorizontalAlignment="Left" AutomationProperties.Name="Optional secondary command toolbar" AutomationProperties.HelpText="User-chosen optional secondary commands. Primary footer, task, resource and recovery controls remain in their normal places."/>
                 <TextBlock x:Name="Status" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
             </StackPanel>
         </DockPanel>
-        <ContentControl x:Name="MainContentFrame" Margin="16" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+        <Border x:Name="NotificationDrawer" DockPanel.Dock="Right" Visibility="Collapsed" Width="340" Margin="4"
+                Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}" BorderThickness="1" CornerRadius="4" Padding="12">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Top">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Close" Content="Hide" Click="Notification_Click" Margin="4,0,0,0"/>
+                        <TextBlock Text="Notifications" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock x:Name="NotificationSummary" TextWrapping="Wrap" Margin="0,8,0,4" AutomationProperties.LiveSetting="Polite"/>
+                    <TextBlock x:Name="NotificationSourcesSummary" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                    <DockPanel Margin="0,0,0,6">
+                        <ComboBox x:Name="NotificationSource" DockPanel.Dock="Right" Width="106" SelectedIndex="0" AutomationProperties.Name="Notification source" Margin="4,0,0,0">
+                            <ComboBoxItem Content="All sources"/>
+                            <ComboBoxItem Content="Workspace"/>
+                            <ComboBoxItem Content="Windows"/>
+                        </ComboBox>
+                        <TextBox x:Name="NotificationSearch" AutomationProperties.Name="Search notifications" ToolTip="Search sender, title or message. Escape clears search."/>
+                    </DockPanel>
+                    <ComboBox x:Name="NotificationSort" SelectedIndex="0" AutomationProperties.Name="Notification sort order" Margin="0,0,0,6">
+                        <ComboBoxItem Content="Newest first"/>
+                        <ComboBoxItem Content="Oldest first"/>
+                        <ComboBoxItem Content="Sender, then newest"/>
+                        <ComboBoxItem Content="Title A–Z"/>
+                        <ComboBoxItem Content="Longest message first"/>
+                        <ComboBoxItem Content="Windows first"/>
+                    </ComboBox>
+                    <WrapPanel x:Name="NotificationActions" Margin="0,0,0,6"/>
+                    <TextBlock x:Name="NotificationFeedback" TextWrapping="Wrap" Margin="0,0,0,6" AutomationProperties.LiveSetting="Polite"/>
+                </StackPanel>
+                <ListBox x:Name="NotificationList" AutomationProperties.Name="Notification inbox" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,3,0,7">
+                                <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" Margin="0,3"/>
+                                <TextBlock Text="{Binding TimeLabel}" Opacity="0.8" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+        <Grid x:Name="WorkspaceContent" SizeChanged="NotebookLayout_SizeChanged">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="WorkspaceToolColumn" Width="*"/>
+                <ColumnDefinition x:Name="WorkspaceDividerColumn" Width="Auto"/>
+                <ColumnDefinition x:Name="NotebookColumn" Width="0"/>
+            </Grid.ColumnDefinitions>
+            <ContentControl x:Name="MainContentFrame" Grid.Column="0" Margin="16" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+            <Thumb x:Name="NotebookSplitter" Grid.Column="1" Width="8" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                   Cursor="SizeWE" Focusable="True" IsTabStop="True" Visibility="Collapsed"
+                   Background="{DynamicResource WorkspaceSeparatorBrush}"
+                   DragStarted="NotebookSplitter_DragStarted" DragDelta="NotebookSplitter_DragDelta"
+                   DragCompleted="NotebookSplitter_DragCompleted" PreviewKeyDown="NotebookSplitter_KeyDown"
+                   AutomationProperties.Name="Resize notebook sidebar"
+                   AutomationProperties.HelpText="Drag left to widen or right to narrow. Keyboard: Left and Right arrows."
+                   ToolTip="Drag left to widen the notebook, right to narrow it. Release to apply. Use Left or Right when focused.">
+                <Thumb.Template>
+                    <ControlTemplate TargetType="{x:Type Thumb}">
+                        <Border x:Name="Grip" Background="Transparent" Padding="2,0">
+                            <Border Background="{TemplateBinding Background}" CornerRadius="1"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Grip" Property="Background" Value="{DynamicResource WorkspaceConfigurationBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Grip" Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"/>
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="Grip" Property="Background" Value="{DynamicResource WorkspaceConfigurationBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Thumb.Template>
+            </Thumb>
+            <Border x:Name="NotebookPanel" Grid.Column="2" TextElement.FontSize="14" Visibility="Collapsed" Margin="0,4,4,4" Padding="12" CornerRadius="4"
+                    Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}" BorderThickness="1">
+                <DockPanel LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Top">
+                        <DockPanel>
+                            <Button x:Name="WritingReturn" DockPanel.Dock="Right" Visibility="Collapsed" local:WorkspaceIcons.Glyph="Back" Content="Return" Padding="6,3" Click="WritingReturn_Click" ToolTip="Restore notebook sidebar"/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Close" Content="Hide" Click="ParkThought_Click"
+                                    Padding="6,3" Margin="4,0,0,0" VerticalAlignment="Center" ToolTip="Hide the notebook without deleting its notes."/>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE70B;" Foreground="{DynamicResource WorkspaceConfigurationBrush}"
+                                           FontSize="{Binding FontSize, ElementName=NotebookHeading}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="NotebookHeading" Text="Notebook" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock x:Name="NotebookTask" TextWrapping="Wrap" Margin="0,8,0,4" Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
+                        <DockPanel Margin="0,0,0,4">
+                            <Button local:WorkspaceIcons.Glyph="Settings" DockPanel.Dock="Right" Content="Page options…" Click="NotebookPageOptions_Click" Padding="6,2" Margin="4,0,0,0"
+                                    FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"/>
+                            <ComboBox x:Name="NotebookPageList" DisplayMemberPath="Title" SelectionChanged="NotebookPage_Changed"
+                                      FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" AutomationProperties.Name="Notebook page"/>
+                        </DockPanel>
+                        <TextBlock x:Name="NotebookResizeHint" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,4"
+                                   Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
+                        <TextBlock x:Name="NotebookStorageHint" Text="Markdown notes are stored locally for this task." TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <WrapPanel x:Name="NotebookCommandRow" Margin="0,0,0,4">
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Search" Content="Find…" Click="NotebookFind_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Find text in the editable Markdown source."/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" Content="Outline…" Click="NotebookOutline_Click"
+                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Search and jump to headings in source or formatted mode."/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" Content="Structure…" Click="NotebookStructure_Click"
+                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Inspect parser-derived headings, lists, tables, footnotes and fenced blocks; fold sections and move headings."/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" x:Name="NotebookLinksButton" Content="Links…" Click="NotebookLinks_Click"
+                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Insert stable page/heading links and review backlinks and broken targets."/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Edit" x:Name="NotebookTableButton" Content="Table…" Click="NotebookTable_Click"
+                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Edit a simple Markdown pipe table with row, column and alignment controls and an exact source preview."/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Note" x:Name="NotebookFootnotesButton" Content="Footnotes…" Click="NotebookFootnotes_Click"
+                                    Padding="6,2" Margin="0,0,4,4" ToolTip="List footnote definitions, uses, missing references and duplicates; insert or rename labels."/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Note" x:Name="NotebookSnippetsButton" Content="Snippet…" Click="NotebookSnippets_Click"
+                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Search, manage and insert reusable plain-text snippets at the verified active selection." AutomationProperties.Name="Insert text snippet" AutomationProperties.HelpText="Opens reusable plain-text snippets for search, management and insertion at the verified active notebook selection."/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Save" x:Name="NotebookExportButton" Content="Export…" Click="NotebookExport_Click"
+                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Export selected pages as formatted Markdown, HTML, PDF or DOCX with output profiles and preview." AutomationProperties.Name="Export formatted document" AutomationProperties.HelpText="Opens formatted document export for selected pages as Markdown, HTML, PDF or DOCX with profiles and preview."/>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Source:" VerticalAlignment="Center" Margin="4,0,4,4"/>
+                            <Button local:WorkspaceIcons.Glyph="Minus" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookSmallerButton" Content="A−" Tag="smaller" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease notebook text size" AutomationProperties.Name="Decrease notebook text size"/>
+                            <Button local:WorkspaceIcons.Glyph="Refresh" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookFontResetButton" Content="14 DIP" Tag="reset" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Reset Markdown source text size to 14 DIP" AutomationProperties.Name="Reset notebook text size"/>
+                            <Button local:WorkspaceIcons.Glyph="Add" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookLargerButton" Content="A+" Tag="larger" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase Markdown source text size" AutomationProperties.Name="Increase notebook source text size"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Rendered:" VerticalAlignment="Center" Margin="8,0,4,4"/>
+                            <Button local:WorkspaceIcons.Glyph="Minus" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookZoomOutButton" Content="−" Tag="out" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease preview and formatted editor zoom." AutomationProperties.Name="Decrease rendered notebook zoom"/>
+                            <Button local:WorkspaceIcons.Glyph="Zoom" x:Name="NotebookZoomResetButton" Content="100%" Tag="reset" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Reset rendered notebook zoom to 100%." AutomationProperties.Name="Reset rendered notebook zoom"/>
+                            <Button local:WorkspaceIcons.Glyph="Add" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookZoomInButton" Content="+" Tag="in" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase preview and formatted editor zoom." AutomationProperties.Name="Increase rendered notebook zoom"/>
+                            </StackPanel>
+                        </WrapPanel>
+                        <StackPanel x:Name="NotebookStructurePanel" Visibility="Collapsed" Margin="0,0,0,6">
+                            <TreeView x:Name="NotebookStructureTree" Height="168" SelectedItemChanged="NotebookStructureTree_SelectedItemChanged"
+                                      AutomationProperties.Name="Document structure" AutomationProperties.HelpText="Headings, lists, tables, footnotes and fenced blocks with exact parser-derived source spans. Select a row to locate its source without rewriting."/>
+                            <WrapPanel Margin="0,4,0,0">
+                                <Button local:WorkspaceIcons.Glyph="Forward" Content="Locate" Click="NotebookStructureLocate_Click" Padding="6,2" Margin="0,0,4,4" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Select the chosen element's exact source span."/>
+                                <Button local:WorkspaceIcons.Glyph="Edit" Content="Fold / unfold" Click="NotebookFoldSelected_Click" Padding="6,2" Margin="0,0,4,4" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Fold or unfold the selected heading body or fenced code block."/>
+                                <CheckBox x:Name="NotebookFoldViewToggle" Content="Fold view" Click="NotebookFoldView_Click" Margin="0,0,8,4" VerticalAlignment="Center" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Show a read-only presentation with hidden-line counts; source, caret, undo and search stay intact." AutomationProperties.Name="Show folded source view"/>
+                                <Button local:WorkspaceIcons.Glyph="Close" Content="Unfold all" Click="NotebookFoldClear_Click" Padding="6,2" Margin="0,0,4,4" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Clear fold choices for the active page."/>
+                                <Button local:WorkspaceIcons.Glyph="Edit" Content="Outline editor…" Click="NotebookStructureOutline_Click" Padding="6,2" Margin="0,0,4,4" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Move heading sections with a Markdown and affected-link preview as one undoable edit."/>
+                            </WrapPanel>
+                            <TextBlock x:Name="NotebookStructureStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                        </StackPanel>
+                        <StackPanel x:Name="NotebookOutlinePanel" Visibility="Collapsed" Margin="0,0,0,6">
+                            <TextBox x:Name="NotebookOutlineSearch" TextChanged="NotebookOutlineSearch_Changed" PreviewKeyDown="NotebookOutline_KeyDown"
+                                     AutomationProperties.Name="Search notebook headings" ToolTip="Search heading text, H1–H6 or line number." Margin="0,0,0,4"/>
+                            <ListBox x:Name="NotebookOutlineList" MaxHeight="148" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
+                                     DisplayMemberPath="Label" AutomationProperties.Name="Markdown headings" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                     VirtualizingPanel.ScrollUnit="Pixel" PreviewKeyDown="NotebookOutline_KeyDown" MouseDoubleClick="NotebookOutline_DoubleClick"/>
+                            <WrapPanel Margin="0,4,0,0">
+                                <Button local:WorkspaceIcons.Glyph="Forward" Content="Jump" Click="NotebookOutlineJump_Click" Padding="6,2" Margin="0,0,4,4" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"/>
+                                <Button local:WorkspaceIcons.Glyph="Close" Content="Close" Click="NotebookOutline_Click" Padding="6,2" Margin="0,0,4,4" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="NotebookOutlineStatus" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel x:Name="NotebookSearchPanel" Visibility="Collapsed" Margin="0,0,0,6">
+                            <TextBox x:Name="NotebookSearchInput" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
+                                     AutomationProperties.Name="Find in notebook" PreviewKeyDown="NotebookSearch_KeyDown" TextChanged="NotebookSearchInput_Changed"/>
+                            <WrapPanel Margin="0,4,0,0">
+                                <Button local:WorkspaceIcons.Glyph="Back" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Previous" Click="NotebookFindPrevious_Click" Padding="6,2" Margin="0,0,4,4"/>
+                                <Button local:WorkspaceIcons.Glyph="Forward" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Next" Click="NotebookFindNext_Click" Padding="6,2" Margin="0,0,4,4"/>
+                                <Button local:WorkspaceIcons.Glyph="Close" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Close" Click="NotebookFind_Click" Padding="6,2" Margin="0,0,4,4"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="NotebookSearchStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                        </StackPanel>
+                        <WrapPanel x:Name="NotebookViewRow" Margin="0,0,0,6">
+                            <CheckBox FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookPreviewMode" Content="Live preview" Click="NotebookMode_Click" Margin="0,0,8,4" ToolTip="Show formatted Markdown alongside the editable source."/>
+                            <CheckBox x:Name="NotebookRichMode" IsChecked="False" Content="Edit formatted" Click="NotebookRichMode_Click" Margin="0,0,8,4"
+                                      FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Type directly in rendered prose and table cells; source remains authoritative."/>
+                            <CheckBox x:Name="NotebookSyncToggle" Content="Sync scroll" Click="NotebookSync_Click" Margin="0,0,8,4"
+                                      FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Approximately synchronize vertical scrolling by relative position."/>
+                            <CheckBox x:Name="NotebookMinimapToggle" Content="Minimap" Click="NotebookMinimap_Click" Margin="0,0,8,4"
+                                      FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" AutomationProperties.Name="Show document minimap"
+                                      ToolTip="Show a compact map of the primary notebook page. Click or drag the map to scroll."/>
+                            <CheckBox x:Name="NotebookSpellCheckToggle" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
+                                      Content="Spelling" Click="NotebookSpellCheck_Click" Margin="0,0,8,4"
+                                      AutomationProperties.Name="Check notebook spelling"
+                                      ToolTip="Check prose across available English dialects. Right-click for suggestions or Add to personal dictionary."/>
+                            <CheckBox x:Name="NotebookPlainPreview" Content="Plain preview fonts" Click="NotebookPlainPreview_Click" Margin="0,0,8,4"
+                                      FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" ToolTip="Use Segoe UI and Consolas for rendered notes only; retain your theme and source font."/>
+                        </WrapPanel>
+                        <Expander x:Name="NotebookFormattingTools" Header="Formatting &amp; spelling tools" ToolTip="Use arrow keys between buttons, Enter or Space to format, and Tab to leave the toolbar." IsExpanded="False" Margin="0,0,0,6" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}">
+                            <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="0,4,0,0">
+                                <TextBlock Text="Inline formatting" FontWeight="SemiBold" Margin="0,3,0,3"/>
+                                <WrapPanel>
+                                    <Button local:WorkspaceIcons.Glyph="Bold" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="B" Tag="bold" Click="NotebookFormat_Click" ToolTip="Bold" AutomationProperties.Name="Bold" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Italic" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="I" Tag="italic" Click="NotebookFormat_Click" ToolTip="Italic" AutomationProperties.Name="Italic" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Underline" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="U" Tag="underline" Click="NotebookFormat_Click" ToolTip="Underline" AutomationProperties.Name="Underline" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Strike" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="S" Tag="strike" Click="NotebookFormat_Click" ToolTip="Strikethrough" AutomationProperties.Name="Strikethrough" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Hide" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Spoiler" Tag="spoiler" Click="NotebookFormat_Click" ToolTip="Discord spoiler" AutomationProperties.Name="Discord spoiler" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Code" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Code" Tag="code" Click="NotebookFormat_Click" ToolTip="Inline code" AutomationProperties.Name="Inline code" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Link" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Link" Tag="link" Click="NotebookFormat_Click" ToolTip="Insert link template" AutomationProperties.Name="Insert link template" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Image" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Image" Tag="image" Click="NotebookFormat_Click" ToolTip="Insert inert image placeholder" AutomationProperties.Name="Insert inert image placeholder" Margin="0,0,3,3" Padding="7,3"/>
+                                </WrapPanel>
+                                <TextBlock Text="Headings &amp; lists" FontWeight="SemiBold" Margin="0,3,0,3"/>
+                                <WrapPanel>
+                                    <Button local:WorkspaceIcons.Glyph="Heading" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H1" Tag="h1" Click="NotebookFormat_Click" ToolTip="Heading level 1" AutomationProperties.Name="Heading level 1" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Heading" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H2" Tag="h2" Click="NotebookFormat_Click" ToolTip="Heading level 2" AutomationProperties.Name="Heading level 2" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Heading" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H3" Tag="h3" Click="NotebookFormat_Click" ToolTip="Heading level 3" AutomationProperties.Name="Heading level 3" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Heading" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H4" Tag="h4" Click="NotebookFormat_Click" ToolTip="Heading level 4" AutomationProperties.Name="Heading level 4" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Heading" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H5" Tag="h5" Click="NotebookFormat_Click" ToolTip="Heading level 5" AutomationProperties.Name="Heading level 5" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Heading" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="H6" Tag="h6" Click="NotebookFormat_Click" ToolTip="Heading level 6" AutomationProperties.Name="Heading level 6" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Bullets" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="• Bullets" Tag="list" Click="NotebookFormat_Click" ToolTip="Bullet list" AutomationProperties.Name="Bullet list" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Numbered" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="1. Numbered" Tag="numbered" Click="NotebookFormat_Click" ToolTip="Numbered list" AutomationProperties.Name="Numbered list" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Tasks" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="☐ Task" Tag="task" Click="NotebookFormat_Click" ToolTip="Unchecked task" AutomationProperties.Name="Unchecked task" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Check" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="☑ Done" Tag="checked" Click="NotebookFormat_Click" ToolTip="Checked task" AutomationProperties.Name="Checked task" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Indent" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Indent" Tag="indent" Click="NotebookFormat_Click" ToolTip="Indent selected lines" AutomationProperties.Name="Indent selected lines" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Outdent" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Outdent" Tag="outdent" Click="NotebookFormat_Click" ToolTip="Outdent selected lines" AutomationProperties.Name="Outdent selected lines" Margin="0,0,3,3" Padding="7,3"/>
+                                </WrapPanel>
+                                <TextBlock Text="Blocks &amp; tables" FontWeight="SemiBold" Margin="0,3,0,3"/>
+                                <WrapPanel>
+                                    <Button local:WorkspaceIcons.Glyph="Quote" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Quote" Tag="quote" Click="NotebookFormat_Click" ToolTip="Block quote" AutomationProperties.Name="Block quote" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Note" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Subtext" Tag="subtext" Click="NotebookFormat_Click" ToolTip="Discord subtext" AutomationProperties.Name="Discord subtext" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Minus" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Rule" Tag="rule" Click="NotebookFormat_Click" ToolTip="Horizontal rule" AutomationProperties.Name="Horizontal rule" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Code" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Code block" Tag="codeblock" Click="NotebookFormat_Click" ToolTip="Fenced code block" AutomationProperties.Name="Fenced code block" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Table" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Table" Tag="table" Click="NotebookFormat_Click" ToolTip="Insert Markdown table" AutomationProperties.Name="Insert Markdown table" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Align" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Align" Tag="align" Click="NotebookFormat_Click" ToolTip="Cycle selected table separator alignment" AutomationProperties.Name="Cycle selected table separator alignment" Margin="0,0,3,3" Padding="7,3"/>
+                                </WrapPanel>
+                                <TextBlock Text="Callouts" FontWeight="SemiBold" Margin="0,3,0,3"/>
+                                <WrapPanel>
+                                    <Button local:WorkspaceIcons.Glyph="Note" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Note" Tag="alert-note" Click="NotebookFormat_Click" ToolTip="GitHub note callout" AutomationProperties.Name="GitHub note callout" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Info" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Tip" Tag="alert-tip" Click="NotebookFormat_Click" ToolTip="GitHub tip callout" AutomationProperties.Name="GitHub tip callout" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Info" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Important" Tag="alert-important" Click="NotebookFormat_Click" ToolTip="GitHub important callout" AutomationProperties.Name="GitHub important callout" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Warning" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Warning" Tag="alert-warning" Click="NotebookFormat_Click" ToolTip="GitHub warning callout" AutomationProperties.Name="GitHub warning callout" Margin="0,0,3,3" Padding="7,3"/>
+                                    <Button local:WorkspaceIcons.Glyph="Warning" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Caution" Tag="alert-caution" Click="NotebookFormat_Click" ToolTip="GitHub caution callout" AutomationProperties.Name="GitHub caution callout" Margin="0,0,3,3" Padding="7,3"/>
+                                </WrapPanel>
+                                <Button local:WorkspaceIcons.Glyph="Check" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" Content="Review spelling…" Click="NotebookSpellingReview_Click" HorizontalAlignment="Left" Padding="7,3" Margin="0,3,0,3"/>
+                            </StackPanel>
+                            </ScrollViewer>
+                        </Expander>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                        <TextBlock x:Name="NotebookActivePaneLabel" TextWrapping="Wrap" Margin="0,0,0,3" Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
+                        <TextBlock x:Name="NotebookCounts" Text="0 words · 0 chars · 0 paragraphs" TextWrapping="Wrap" Margin="0,0,0,3"
+                                   FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
+                                   AutomationProperties.Name="Notebook text statistics"/>
+                        <Button x:Name="ReadingLinkButton" Visibility="Collapsed" Click="ReadingLink_Click"
+                                local:WorkspaceIcons.Glyph="Tasks" HorizontalAlignment="Left" Margin="0,0,0,3" Padding="6,3"/>
+                        <TextBlock x:Name="NotebookWritingTargetStatus" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,3"
+                                   FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"
+                                   AutomationProperties.Name="Current notebook page writing target"/>
+                        <TextBlock x:Name="NotebookStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,6"/>
+                        <WrapPanel>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Save" Content="Save now" Click="NotebookSave_Click" Padding="8,5" Margin="0,0,6,4"/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Copy" Content="Copy" Click="NotebookCopy_Click" Padding="8,5" Margin="0,0,6,4"/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Add" Content="Add note…" Click="QuickCapture_Click" Padding="8,5" Margin="0,0,6,4"/>
+                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" Content="Parking lot…" Click="OpenParkingLot_Click" Padding="8,5" Margin="0,0,0,4"
+                                    ToolTip="Review distractions separately from your work notebook."/>
+                        </WrapPanel>
+                    </StackPanel>
+                    <Grid x:Name="WritingGrid">
+                        <Grid.RowDefinitions>
+                            <RowDefinition x:Name="NotebookEditorRow" Height="*"/>
+                            <RowDefinition x:Name="NotebookDividerRow" Height="Auto"/>
+                            <RowDefinition x:Name="NotebookPreviewRow" Height="0"/>
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition x:Name="NotebookEditorColumn" Width="*"/>
+                            <ColumnDefinition x:Name="NotebookCommentColumn" Width="0"/>
+                            <ColumnDefinition x:Name="NotebookMinimapColumn" Width="0"/>
+                            <ColumnDefinition x:Name="NotebookPaneDividerColumn" Width="0"/>
+                            <ColumnDefinition x:Name="NotebookPreviewColumn" Width="0"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="NotebookText" CaretBrush="{DynamicResource WorkspaceTextBrush}" IsInactiveSelectionHighlightEnabled="True" SnapsToDevicePixels="True" UndoLimit="-1" FontSize="14" AcceptsReturn="True" TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Top"
+                                 TextChanged="NotebookText_Changed" SelectionChanged="NotebookSelection_Changed"
+                                 AutomationProperties.Name="Task notebook Markdown source" Padding="8"/>
+                        <RichTextBox x:Name="NotebookRichPrimary" CaretBrush="{DynamicResource WorkspaceTextBrush}" IsInactiveSelectionHighlightEnabled="True" SnapsToDevicePixels="True" Visibility="Collapsed" IsReadOnly="True" IsReadOnlyCaretVisible="True"
+                                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                     AutomationProperties.Name="Formatted primary notebook editor" Padding="4"/>
+                        <TextBox x:Name="NotebookFoldView" Visibility="Collapsed" IsReadOnly="True" SnapsToDevicePixels="True" FontSize="14" AcceptsReturn="True" TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Top" Padding="8"
+                                 PreviewKeyDown="NotebookFoldView_KeyDown" AutomationProperties.Name="Folded primary notebook source preview"
+                                 ToolTip="Presentation-only fold view. Escape hides it; toggling Fold view off returns to editing the unchanged source."/>
+                        <Border x:Name="NotebookCommentMargin" Grid.Row="0" Grid.Column="1" Visibility="Collapsed" Padding="0" CornerRadius="3"
+                                Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}" BorderThickness="1">
+                            <Canvas x:Name="NotebookCommentCanvas" Background="Transparent" ClipToBounds="True" Focusable="False"
+                                    KeyboardNavigation.TabNavigation="Cycle" SizeChanged="NotebookCommentMargin_SizeChanged" AutomationProperties.Name="Passage comment margin for the active notebook page"
+                                    AutomationProperties.HelpText="Shows saved private passage comment markers for the active notebook page. Select a marker to jump to its saved passage without editing source."/>
+                        </Border>
+                        <Border x:Name="NotebookMinimapPanel" Grid.Row="0" Grid.Column="2" Visibility="Collapsed" Margin="4,0,0,0" Padding="2" CornerRadius="3"
+                                Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}" BorderThickness="1">
+                            <DockPanel LastChildFill="True">
+                                <TextBlock x:Name="NotebookMinimapHeader" DockPanel.Dock="Top" Text="Map" FontSize="10" HorizontalAlignment="Center" Margin="0,1,0,2"
+                                           Foreground="{DynamicResource WorkspaceConfigurationBrush}" AutomationProperties.Name="Document minimap header"/>
+                                <Canvas x:Name="NotebookMinimapCanvas" ClipToBounds="True" Background="Transparent" Focusable="True"
+                                        MouseLeftButtonDown="NotebookMinimap_MouseDown" MouseMove="NotebookMinimap_MouseMove" MouseLeftButtonUp="NotebookMinimap_MouseUp"
+                                        LostMouseCapture="NotebookMinimap_LostMouseCapture" MouseWheel="NotebookMinimap_MouseWheel" PreviewKeyDown="NotebookMinimap_KeyDown"
+                                        SizeChanged="NotebookMinimap_SizeChanged" AutomationProperties.Name="Notebook document minimap"
+                                        AutomationProperties.HelpText="Click or drag to scroll the primary notebook page. Use Up, Down, Page Up, Page Down, Home and End. Enter jumps to the next heading."/>
+                            </DockPanel>
+                        </Border>
+                        <GridSplitter x:Name="NotebookPreviewSplitter" Grid.Row="1" Height="6" HorizontalAlignment="Stretch" ResizeDirection="Rows"
+                                      ResizeBehavior="PreviousAndNext" Visibility="Collapsed" Background="{DynamicResource WorkspaceSeparatorBrush}" DragCompleted="NotebookPreviewResize_Completed" AutomationProperties.Name="Resize Markdown preview"/>
+                        <FlowDocumentScrollViewer x:Name="NotebookPreview" Grid.Row="2" Visibility="Collapsed" IsToolBarVisible="False" MinZoom="75" MaxZoom="200"
+                                                  VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Formatted notebook preview"/>
+                        <DockPanel x:Name="NotebookSecondPanel" Grid.Row="2" Visibility="Collapsed">
+                            <DockPanel DockPanel.Dock="Top" Margin="0,4">
+                                <Button local:WorkspaceIcons.Glyph="Close" DockPanel.Dock="Right" Content="Close split" Click="NotebookCloseSplit_Click" Padding="6,2" Margin="4,0,0,0"
+                                        FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}"/>
+                                <ComboBox x:Name="NotebookSecondList" DisplayMemberPath="Title" SelectionChanged="NotebookSecond_Changed"
+                                          FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" AutomationProperties.Name="Second notebook page"/>
+                            </DockPanel>
+                            <Grid>
+                                <TextBox x:Name="NotebookSecondText" CaretBrush="{DynamicResource WorkspaceTextBrush}" IsInactiveSelectionHighlightEnabled="True" SnapsToDevicePixels="True" UndoLimit="-1" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Top"
+                                         FontSize="14" Padding="8"
+                                         TextChanged="NotebookSecondText_Changed" SelectionChanged="NotebookSelection_Changed" AutomationProperties.Name="Second notebook Markdown source"/>
+                                <RichTextBox x:Name="NotebookRichSecond" CaretBrush="{DynamicResource WorkspaceTextBrush}" IsInactiveSelectionHighlightEnabled="True" SnapsToDevicePixels="True" Visibility="Collapsed" IsReadOnly="True" IsReadOnlyCaretVisible="True"
+                                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                             AutomationProperties.Name="Formatted second notebook editor" Padding="4"/>
+                                <TextBox x:Name="NotebookSecondFoldView" Visibility="Collapsed" IsReadOnly="True" SnapsToDevicePixels="True" FontSize="14" AcceptsReturn="True" TextWrapping="Wrap"
+                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Top" Padding="8"
+                                         PreviewKeyDown="NotebookFoldView_KeyDown" AutomationProperties.Name="Folded second notebook source preview"
+                                         ToolTip="Presentation-only fold view for the second page. Escape hides it without changing source or folds."/>
+                            </Grid>
+                        </DockPanel>
+                    </Grid>
+                </DockPanel>
+            </Border>
+        </Grid>
     </DockPanel>
 </Window>
