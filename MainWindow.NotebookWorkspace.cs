@@ -768,6 +768,9 @@ public partial class MainWindow
         Add("Correct progress (−1)", () => AdjustQuickProgress(-1), progress.Target > 0 && progress.Completed > 0);
         section.Items.Add(new Separator());
         Add("Focus block queue…", ShowFocusBlocks);
+        Add("Weekly planning board…", ShowWeeklyPlanningBoard);
+        Add("Estimate vs elapsed review…", ShowEstimateReview);
+        Add("End-of-day review…", ShowEndOfDayReview);
         Add("Pace calculator…", ShowFocusPace);
         Add("Reset & checkpoint…", ShowFocusCheckpoint);
         Add("Flashcard decks…", ShowFlashcardDecks);

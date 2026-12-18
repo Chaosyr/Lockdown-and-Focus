@@ -95,6 +95,9 @@ public partial class MainWindow
         var overview = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         section.Children.Insert(section.Children.Count - 1, overview);
         WorkspacePicker.Action(actions, "Focus block queue…", "Tasks", ShowFocusBlocks);
+        WorkspacePicker.Action(actions, "Weekly planning board…", "Calendar", ShowWeeklyPlanningBoard);
+        WorkspacePicker.Action(actions, "Estimate vs elapsed…", "Info", ShowEstimateReview);
+        WorkspacePicker.Action(actions, "End-of-day review…", "Copy", ShowEndOfDayReview);
         var next = WorkspacePicker.Action(actions, "Use next planned action", "Play", UseNextPlannedAction);
         WorkspacePicker.Action(actions, "Find actions…", "Search", ShowCommandCenter);
         WorkspacePicker.Action(actions, "Find notebook pages…", "Search", ShowNotebookPageFinder);

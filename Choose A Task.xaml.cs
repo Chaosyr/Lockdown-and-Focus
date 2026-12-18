@@ -30,6 +30,9 @@ public partial class Choose_A_Task : UserControl
         this.activeTaskName = activeTaskName;
         updating = true;
         InitializeComponent();
+        System.Windows.Automation.AutomationProperties.SetHelpText(TaskSearch, "Searches configured task names. Enter or Down moves to the task list; Escape clears search text. Starting requires explicit confirmation of a selected task.");
+        TaskSearch.ToolTip = "Search configured tasks. Enter or Down moves to the list; Escape clears your text. Nothing starts automatically.";
+        TaskList.ToolTip = "Select a configured task to review it. Filters preserve a still-visible selection; they never select an unrelated task or start a session.";
         ConfigurationGrid.SizeChanged += (_, _) => Reflow();
         Loaded += (_, _) => { Reflow(); UpdatePreview(); };
         Unloaded += (_, _) =>
@@ -82,6 +85,13 @@ public partial class Choose_A_Task : UserControl
         TaskPane.Visibility = wide || !showNarrowPreview ? Visibility.Visible : Visibility.Collapsed;
         ConfigurationDetails.Visibility = wide || showNarrowPreview ? Visibility.Visible : Visibility.Collapsed;
         PreviewToggle.Content = showNarrowPreview ? "Show tasks" : "Show task preview";
+        System.Windows.Automation.AutomationProperties.SetName(PreviewToggle, showNarrowPreview ? "Show task list pane" : "Show task preview pane");
+        System.Windows.Automation.AutomationProperties.SetHelpText(PreviewToggle, showNarrowPreview
+            ? "Switches from the read-only task preview back to the task list in this narrow layout. Selection, filters and display-name draft are kept."
+            : "Switches from the task list to the read-only task preview in this narrow layout. Selection and display-name draft are kept; nothing starts.");
+        PreviewToggle.ToolTip = showNarrowPreview
+            ? "Return to the task list. Selection and display-name draft stay unchanged."
+            : "Show the read-only task preview. Selection and display-name draft stay unchanged.";
     }
 
     /// <summary>Switches the visible pane without changing the selected task or its draft.</summary>
@@ -197,7 +207,24 @@ public partial class Choose_A_Task : UserControl
         PreviewSessionState.Visibility = task is not null && activeTaskName is not null ? Visibility.Visible : Visibility.Collapsed;
         PreviewSessionState.Text = sameTask ? "Current session · confirmation returns to your work." :
             "Different task · switching uses the existing session confirmation.";
+        System.Windows.Automation.AutomationProperties.SetName(PreviewSessionState, "Session relationship for selected task");
+        System.Windows.Automation.AutomationProperties.SetHelpText(PreviewSessionState, sameTask
+            ? "The selected task matches the active session. Confirming returns to current work without switching."
+            : "The selected task differs from the active session. Confirming opens the existing switch confirmation; Cancel keeps the current session.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(PreviewSessionState, System.Windows.Automation.AutomationLiveSetting.Polite);
+        PreviewSessionState.ToolTip = sameTask ? "Current task session; confirming returns to existing work." : "Different task; switching requires the existing session confirmation.";
         ConfirmButton.Content = activeTaskName is null ? "Start focus session" : sameTask ? "Return to current task" : "Switch focus task…";
+        System.Windows.Automation.AutomationProperties.SetName(ConfirmButton, task is null ? "Start focus session" : ConfirmButton.Content + " for " + task.TaskName);
+        System.Windows.Automation.AutomationProperties.SetHelpText(ConfirmButton, task is null
+            ? "Unavailable until a configured task is selected. No session starts while disabled."
+            : activeTaskName is null
+                ? "Starts a new focus session for the selected configured task after this explicit activation."
+                : sameTask
+                    ? "Returns to the existing focus session for this task without switching."
+                    : "Starts the existing confirmation flow before switching from the current task. Cancel keeps the current session.");
+        ConfirmButton.ToolTip = task is null ? "Select a configured task to start a session." :
+            activeTaskName is null ? "Start a focus session with the selected task." :
+            sameTask ? "Return to the current focus session." : "Open the existing confirmation before switching tasks.";
         ConfirmHint.Text = task is null ? "Choose a configured task." : sameTask ? "Resume the current session." :
             activeTaskName is null ? "Ready: " + task.TaskName : "Review before switching from your current task.";
         ActiveSessionHint.Text = activeTaskName is null ? "" : "Current session: " + FocusTasks.Personalize(activeTaskName, TextEntry.Text);
@@ -205,6 +232,11 @@ public partial class Choose_A_Task : UserControl
         int websites = task?.Tools.Count(tool => tool.IsWebsite) ?? 0;
         PreviewSummary.Text = task is null ? "Select a result to see the objective and tools." :
             $"{websites} web tools · {task.Tools.Count - websites} desktop tools" + (sameTask ? " · Current session" : "");
+        System.Windows.Automation.AutomationProperties.SetName(PreviewSummary, "Selected task tool summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(PreviewSummary, task is null
+            ? "No task is selected; choose a result to review its configured tools."
+            : $"Read-only summary: {websites} website tool(s) and {task.Tools.Count - websites} desktop tool(s)" + (sameTask ? ", matching the current session." : "."));
+        PreviewSummary.ToolTip = task is null ? "Select a task to see its web and desktop tool counts." : "Read-only tool count for the selected task; no tool is loaded or launched by previewing.";
         Preview.Text = task is null ? "No instructions to preview." : FocusTasks.Personalize(task.Instructions, TextEntry.Text);
         if (!ReferenceEquals(previewedTask, task))
         {

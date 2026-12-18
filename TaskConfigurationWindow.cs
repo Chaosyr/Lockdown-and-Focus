@@ -29,6 +29,9 @@ internal sealed class TaskConfigurationWindow : Window
                 "Use double quotes around CSV fields containing commas. Tools are optional. Nothing is launched while editing.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
         };
+        System.Windows.Automation.AutomationProperties.SetName(heading, "CSV format guidance");
+        System.Windows.Automation.AutomationProperties.SetHelpText(heading, "Explains the legacy task-per-line CSV format, comma quoting and that editing never launches tasks.");
+        heading.ToolTip = "Legacy CSV format guidance for this editor.";
         var header = WorkspaceDialog.Heading("Advanced CSV editor", "Edit");
         header.Children.Add(heading);
         var draftSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
@@ -60,7 +63,9 @@ internal sealed class TaskConfigurationWindow : Window
         status.ToolTip = "Validation results for the current draft.";
         var copyStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
         System.Windows.Automation.AutomationProperties.SetName(copyStatus, "CSV draft action feedback");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyStatus, "Announces copy, restore, wrap and draft feedback. Messages never write the configuration file by themselves.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(copyStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
+        copyStatus.ToolTip = "Feedback for copy, restore and view-only wrap actions; nothing is saved until Save tasks.";
         validation.Children.Add(copyStatus);
         var editor = new TextBox
         {
@@ -113,6 +118,9 @@ internal sealed class TaskConfigurationWindow : Window
             bool matchesLoaded = string.Equals(editor.Text, loadedText, StringComparison.Ordinal);
             draftSummary.Text = $"Current draft: {lineCount:N0} line(s) · {editor.Text.Length:N0} character(s) · " +
                 (matchesLoaded ? "matches loaded text." : "differs from loaded text.");
+            System.Windows.Automation.AutomationProperties.SetHelpText(draftSummary,
+                $"Draft summary: {lineCount:N0} line(s), {editor.Text.Length:N0} character(s), " +
+                (matchesLoaded ? "matching the loaded text." : "different from the loaded text.") + " Updates live without saving.");
             draftSummary.ToolTip = matchesLoaded ? "The draft matches the text loaded when this editor opened." :
                 "The draft differs from the text loaded when this editor opened. Restore loaded text discards these draft changes.";
         }
@@ -156,8 +164,10 @@ internal sealed class TaskConfigurationWindow : Window
             updateValidationState();
         };
         var validateButton = Action("Validate", () => Validate(false));
+        System.Windows.Automation.AutomationProperties.SetName(validateButton, "Validate draft without saving");
         validateButton.ToolTip = "Check the draft without saving (F5 or Ctrl+Enter).";
         var saveButton = Action("Save tasks", () => Validate(true));
+        System.Windows.Automation.AutomationProperties.SetName(saveButton, "Save valid CSV tasks");
         System.Windows.Automation.AutomationProperties.SetHelpText(validateButton, "Parses the current draft and reports problems without writing the configuration file. Shortcut: F5 or Ctrl+Enter.");
         saveButton.ToolTip = "Validate and save tasks (Ctrl+S). No file changes if validation fails.";
         System.Windows.Automation.AutomationProperties.SetHelpText(saveButton, "Validates the current draft and atomically saves the configuration. Shortcut: Ctrl+S. Nothing is saved when problems exist.");
@@ -173,12 +183,16 @@ internal sealed class TaskConfigurationWindow : Window
             editor.TextWrapping = TextWrapping.Wrap;
             editor.HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
             copyStatus.Text = "Long-line wrapping on for this editor (view only). Draft text is unchanged.";
+            wrapLines.ToolTip = "Long-line wrapping is on for this editor (view only). Draft text is unchanged. Press Alt+Z to turn wrapping off.";
+            System.Windows.Automation.AutomationProperties.SetHelpText(wrapLines, "Wrap long CSV lines is currently on for this view only. Saved text, validation and line counts are unchanged. Press Alt+Z to turn wrapping off.");
         };
         wrapLines.Unchecked += (_, _) =>
         {
             editor.TextWrapping = TextWrapping.NoWrap;
             editor.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
             copyStatus.Text = "Long-line wrapping off for this editor (view only). Draft text is unchanged.";
+            wrapLines.ToolTip = "Long-line wrapping is off for this editor. Lines scroll horizontally. Press Alt+Z to turn wrapping on (view only).";
+            System.Windows.Automation.AutomationProperties.SetHelpText(wrapLines, "Wrap long CSV lines is currently off for this view. Horizontal scrolling is used without changing saved text or validation. Press Alt+Z to turn wrapping on.");
         };
         PreviewKeyDown += (_, args) =>
         {

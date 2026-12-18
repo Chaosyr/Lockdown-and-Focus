@@ -36,6 +36,8 @@ internal sealed class RunningWindowPicker : Window
         var list = new ListBox { SelectionMode = multiple ? SelectionMode.Extended : SelectionMode.Single };
         WorkspacePicker.Describe(list, "Title", "Detail");
         System.Windows.Automation.AutomationProperties.SetName(list, "Matching application windows");
+        System.Windows.Automation.AutomationProperties.SetHelpText(list, "Choose one or more windows from the current discovery results. Use arrow keys, and Ctrl or Shift for multi-selection when enabled. Selection changes nothing until an explicit action confirms it.");
+        list.ToolTip = "Select matching windows. Right-click a row for copy and confirmation actions. Selection never changes process ownership or the native window.";
         var header = WorkspaceDialog.Heading(Title, "App", multiple
             ? "Select documents to add as inactive tabs. Hidden filtered rows are not included."
             : additional ? "Select another document to open in a new tab."
@@ -49,6 +51,7 @@ internal sealed class RunningWindowPicker : Window
         }
         var executable = new TextBlock { Text = Path.GetFileName(path) + Environment.NewLine + path, TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetName(executable, "Read-only executable identity and full path");
+        System.Windows.Automation.AutomationProperties.SetHelpText(executable, "Read-only executable filename and full path used to discover these windows. Reading it launches or attaches nothing.");
         identity.Children.Add(executable);
         var identityDetails = new Expander { Header = Path.GetFileName(path) + " · executable details", Content = identity,
             Margin = new Thickness(0, 4, 0, 4), ToolTip = "Show the verified executable filename and path for this picker. Expanding does not launch or attach a process." };
@@ -89,11 +92,17 @@ internal sealed class RunningWindowPicker : Window
         options.Children.Add(repeated);
         options.Children.Add(siblings);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetName(status, "Window discovery status");
+        System.Windows.Automation.AutomationProperties.SetHelpText(status, "Reports matching and visible window counts, selected count and process count, or a discovery error. Updates after filtering or explicit refresh only.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
+        status.ToolTip = "Read-only window discovery and filter status.";
         header.Children.Add(status);
         var tools = new WrapPanel();
         var advancedTools = new WrapPanel();
-        var toolDetails = new Expander { Header = "Selection and clipboard tools", Content = advancedTools, Margin = new Thickness(0, 4, 0, 0) };
+        var toolDetails = new Expander { Header = "Selection and clipboard tools", Content = advancedTools, Margin = new Thickness(0, 4, 0, 0),
+            ToolTip = "Expand selection helpers and clipboard copy actions for visible or selected windows. No action changes process state." };
+        System.Windows.Automation.AutomationProperties.SetName(toolDetails, "Selection and clipboard tools");
+        System.Windows.Automation.AutomationProperties.SetHelpText(toolDetails, "Expands selection helpers and copy actions. Copying or selecting here changes no process or native window; confirmation is still required.");
         header.Children.Add(tools);
         advanced.Children.Add(toolDetails);
         var footer = new StackPanel();
@@ -109,7 +118,10 @@ internal sealed class RunningWindowPicker : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(detailDisclosure, "Expands read-only details for the currently selected windows. Expanding changes no selection, process state or native window.");
         footer.Children.Add(detailDisclosure);
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetName(feedback, "Window picker action feedback");
+        System.Windows.Automation.AutomationProperties.SetHelpText(feedback, "Announces copy, filter, search, selection and refresh feedback. Messages do not activate, attach or change windows.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
+        feedback.ToolTip = "Feedback for copy, filter and refresh actions in this picker.";
         footer.Children.Add(feedback);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         var copyActions = new WrapPanel();
@@ -148,6 +160,8 @@ internal sealed class RunningWindowPicker : Window
             Text = "F5 refreshes window discovery. Refresh never launches, attaches or activates a window." };
         System.Windows.Automation.AutomationProperties.SetName(lastRefresh, "Last window discovery refresh");
         System.Windows.Automation.AutomationProperties.SetHelpText(lastRefresh, "Reports the time of the last explicit refresh and how many windows appeared or disappeared. Discovery remains read-only.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(lastRefresh, System.Windows.Automation.AutomationLiveSetting.Polite);
+        lastRefresh.ToolTip = "Shows when window discovery was last explicitly refreshed and how many windows appeared or disappeared. Discovery is never automatic.";
         advanced.Children.Add(lastRefresh);
         void Update()
         {

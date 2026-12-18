@@ -39,6 +39,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | MainWindow.NotebookTemplates.cs | 27, 132 | 106, 178 | 84, 111, 182 | – | – | – |
 | MainWindow.NotebookWorkspace.cs | 192, 217, 299, 484, 545 | 201, 241 | 203, 243, 262, 336, 344, 361, 536, 633 | 25, 27, 131, 667 | 285 | – |
 | MainWindow.NotebookWritingTargets.cs | 122 | 198 | 202 | – | – | – |
+| MainWindow.PlanningReview.cs | – | 27, 245, 314 | 22, 225, 242, 271, 282, 400 | – | – | – |
 | MainWindow.Notifications.cs | – | – | 74, 78, 148, 253 | 62, 63, 66, 235 | – | – |
 | MainWindow.ReadingLinks.cs | 42 | 94 | 40, 96 | – | – | – |
 | MainWindow.ReadingQueue.cs | – | 25 | 22, 207 | – | – | – |

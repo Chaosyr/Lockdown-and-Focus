@@ -8,6 +8,10 @@
   <ItemGroup>
     <Compile Include="../ReportExcerpt.cs" Link="ReportExcerpt.cs" />
     <Compile Include="../StudyPlan.cs" Link="StudyPlan.cs" />
+    <Compile Include="../WeeklyPlanning.cs" Link="WeeklyPlanning.cs" />
+    <Compile Include="../EstimateReview.cs" Link="EstimateReview.cs" />
+    <Compile Include="../EndOfDayReview.cs" Link="EndOfDayReview.cs" />
+    <Compile Include="../PlanningReviewStore.cs" Link="PlanningReviewStore.cs" />
     <Compile Include="../ResearchNote.cs" Link="ResearchNote.cs" />
     <Compile Include="../FocusTasks.cs" Link="FocusTasks.cs" />
     <Compile Include="../WebsiteCitation.cs" Link="WebsiteCitation.cs" />

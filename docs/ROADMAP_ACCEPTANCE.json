@@ -2971,7 +2971,7 @@
     {
       "id": "081",
       "title": "Weekly task planning board [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Calendar-linked list of user-chosen assignments, dates and priorities; drag or keyboard reorder with explicit save.",
@@ -2984,8 +2984,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "WeeklyPlanning.cs (WeeklyAssignment, WeeklyPlanning); PlanningReviewStore.cs (LoadWeeklyPlanning, SaveWeeklyPlanning); MainWindow.PlanningReview.cs (ShowWeeklyPlanningBoard); MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; MainWindow.WriterTools.cs; MainWindow.NotebookWorkspace.cs; Tests/Program.cs",
+      "remaining": "Source-side local weekly planning board, explicit draft add/edit/remove/move, priority/date normalization, live summary, Markdown copy helper, weekly-planning-v1.json storage with backup/stale checks and Save/Cancel behavior are implemented. Owner-run Windows/WPF interaction, keyboard reorder, invalid-date, stale-change, backup, layout, accessibility and regression checks remain required before acceptance."
     },
     {
       "id": "082",
@@ -3009,7 +3009,7 @@
     {
       "id": "083",
       "title": "Estimated versus actual review [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Optional comparison of manually entered estimates and recorded non-break elapsed time across opted-in sessions.",
@@ -3022,8 +3022,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "EstimateReview.cs (EstimateReviewResult, EstimateReview.Summarize); MainWindow.PlanningReview.cs (ShowEstimateReview); MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; MainWindow.WriterTools.cs; MainWindow.NotebookWorkspace.cs; Tests/Program.cs",
+      "remaining": "Source-side read-only estimate-versus-elapsed review uses the active task's entered remaining-time estimate and existing opted-in local session history with case-insensitive task matching, break clamping, unfinished/skipped counts, explicit elapsed/entered labels, comparison wording, Copy review and no scoring or tracking. Owner-run Windows/WPF interaction, history-read error, focus/copy, high-contrast and regression checks remain required before acceptance."
     },
     {
       "id": "084",
@@ -3209,7 +3209,7 @@
     {
       "id": "089",
       "title": "End-of-day review sheet [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Optional aggregate of selected task progress, upcoming deadlines and next actions with copyable Markdown.",
@@ -3222,8 +3222,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "EndOfDayReview.cs (EndOfDayEntry, EndOfDayReview.Build, EndOfDayReview.EntryMarkdown); MainWindow.PlanningReview.cs (ShowEndOfDayReview); MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; MainWindow.WriterTools.cs; MainWindow.NotebookWorkspace.cs; Tests/Program.cs",
+      "remaining": "Source-side end-of-day review task selection, live copyable Markdown preview of progress, minimum, additional objectives, deadlines with past-due labels, entered estimate, checklist and next-action fallback, read-error reporting and Copy Markdown are implemented without files, grading, tracking or retention. Owner-run Windows/WPF interaction, inactive-task loading, read-error, checklist fallback, clipboard, layout and regression checks remain required before acceptance."
     },
     {
       "id": "090",
@@ -6246,6 +6246,45 @@
         },
         {
           "requirement": "18 numbered FocusHistoryWindow, ExecutablePickerWindow and WorkspacePalettePicker improvements add accessible names/help/tooltips, state-dependent disabled reasons, live feedback and keyboard guidance while preserving handlers, saved data, filtering, selection, theme preview, file discovery and recovery semantics.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-PLANNINGREVIEW-001",
+      "title": "Weekly planning, estimate review and end-of-day review helpers plus task-configuration, task-selection and running-window-picker improvements",
+      "status": "awaiting-windows",
+      "sourceLocations": "WeeklyPlanning.cs; EstimateReview.cs; EndOfDayReview.cs; PlanningReviewStore.cs; MainWindow.PlanningReview.cs; MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; MainWindow.WriterTools.cs; MainWindow.NotebookWorkspace.cs; TaskConfigurationWindow.cs; Choose A Task.xaml.cs; RunningWindowPicker.cs; Tests/Program.cs",
+      "remaining": "Verify the weekly planning, estimate review and end-of-day review helpers and dialogs plus all 18 numbered task-configuration, task-selection and running-window-picker UX actions in TESTING.md and DEVELOPMENT.md on Windows. Proposals 081, 083 and 089 Windows validation is tracked separately.",
+      "criteria": [
+        {
+          "requirement": "Weekly planning helpers validate fresh identity, trimmed nonempty title, optional exact configured task association, date and Low/Normal/High priority; edit preserves identity; move swaps one explicit step without mutating snapshots; board validation requires valid unique identities; order-sensitive comparisons, summary counts/date range and local-only Markdown behavior work without scheduling, timing, launching or switching anything.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Weekly planning persists in task-independent weekly-planning-v1.json with read-without-file-creation, atomic writes, backup copy, stale-snapshot rejection and invalid/duplicate-file rejection; dialog supports add/edit/remove, button and Alt+Up/Alt+Down reorder, Today/Tomorrow shortcuts, live summary, explicit Save board/Cancel and task/session isolation.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Estimate review aggregates only case-insensitive trimmed matching opted-in local session records, clamps breaks to elapsed, reports session/unfinalized/skipped counts and unset/no-session states, labels entered estimate versus elapsed time without work claims, applies no score, starts no tracking, writes no file and changes no task or session.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "End-of-day review builds copyable Markdown only from explicitly selected local tasks' checkpoints, saved plans and accepted active values; lists progress, minimum, additional objectives, past-due/local deadline, entered estimate label, checklist and first-unchecked-step fallback; reports read errors without inventing data; adds no automatic grading, tracking, retention or writes.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "All three features open from command search, Focus planning dashboard actions, Tools & actions and the workspace planning group without changing session state, restrictions, exit or recovery behavior.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "18 numbered TaskConfigurationWindow, Choose A Task and RunningWindowPicker improvements add accessible names/help/tooltips, dynamic state-dependent guidance and polite live feedback while preserving handlers, drafts, validation, save/cancel, selection, discovery, cancellation and recovery semantics and adding no stored settings or exit gates.",
           "result": "pending",
           "evidence": []
         }

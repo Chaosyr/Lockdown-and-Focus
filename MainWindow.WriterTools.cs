@@ -454,6 +454,9 @@ public partial class MainWindow
         WriterAction(panel, "Passage comments…", ShowPassageComments);
         WriterAction(panel, "Source comparison…", ShowSourceComparison);
         WriterAction(panel, "Research export bundle…", ShowResearchExportBundle);
+        WriterAction(panel, "Weekly planning board…", ShowWeeklyPlanningBoard);
+        WriterAction(panel, "Estimate vs elapsed review…", ShowEstimateReview);
+        WriterAction(panel, "End-of-day review…", ShowEndOfDayReview);
         Button? chosen = null;
         WriterAction(panel, "Reading queue…", () =>
         {

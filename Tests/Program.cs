@@ -872,7 +872,7 @@ foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
 }
 int[] curatedPoolFamilies = Enumerable.Range(18, 17).Append(47).Append(94).ToArray();
-int[] curatedPoolCounts = { 102, 102, 102, 102, 100, 99, 101, 100, 101, 102, 98, 102, 102, 102, 100, 102, 100, 100, 102 };
+int[] curatedPoolCounts = { 104, 104, 104, 104, 102, 101, 103, 102, 103, 104, 100, 104, 104, 104, 102, 104, 102, 102, 104 };
 for (int index = 0; index < curatedPoolFamilies.Length; index++)
 {
     int family = curatedPoolFamilies[index];
@@ -882,7 +882,7 @@ for (int index = 0; index < curatedPoolFamilies.Length; index++)
     Check(observed == curatedPoolCounts[index], "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
 }
 var suffixRandom = new Random(3571);
-Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 100, "equalized suffix curated pool");
+Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 102, "equalized suffix curated pool");
 foreach (int family in Enumerable.Range(57, 33))
 {
     var diversity = new Random(9901 + family);
@@ -891,7 +891,7 @@ foreach (int family in Enumerable.Range(57, 33))
 foreach (int family in new[] { 63, 68, 73, 78, 83, 88 })
 {
     var poolRandom = new Random(7171 + family);
-    int expectedPool = family switch { 63 => 102, 68 => 102, 73 => 99, 78 => 100, 83 => 98, 88 => 96, _ => 80 };
+    int expectedPool = family switch { 63 => 104, 68 => 104, 73 => 101, 78 => 102, 83 => 100, 88 => 98, _ => 80 };
     Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() == expectedPool,
         "equalized vocabulary bank: " + FocusExitPuzzleSpec.Families[family]);
 }
@@ -957,7 +957,7 @@ foreach (int family in Enumerable.Range(90, 6))
         "new balanced batch diversity: " + FocusExitPuzzleSpec.Families[family]);
 }
 var expandedWordsRandom = new Random(11263);
-Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 208,
+Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 210,
     "expanded word-definition pool");
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).Count() == 8 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).All(group => group.Count() == 16), "eight categories exactly equal after card and minigame migration");
@@ -1036,6 +1036,8 @@ Check(FocusExitPuzzleSpec.FamilyGroups.Skip(529).Take(9).GroupBy(group => group)
     FocusExitPuzzleSpec.FamilyGroups.Skip(529).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "third corrective balanced family group cycle");
 Check(FocusExitPuzzleSpec.FamilyGroups.Skip(538).Take(9).GroupBy(group => group).Count() == 9 &&
     FocusExitPuzzleSpec.FamilyGroups.Skip(538).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "fourth balanced roadmap family group cycle");
+Check(FocusExitPuzzleSpec.FamilyGroups.Skip(547).Take(9).GroupBy(group => group).Count() == 9 &&
+    FocusExitPuzzleSpec.FamilyGroups.Skip(547).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "fifth balanced planning-review family group cycle");
 Check(InscryptionSliderBoard.Parse("|||\n|||\n|MantisGod||\n|||").Evaluate().Damage == 3, "trifurcated strike");
 Check(InscryptionSliderBoard.Parse("|||\n|||\nDireWolf|||\n|||").Evaluate().Damage == 4, "double strike");
 Check(InscryptionSliderBoard.Parse("|||\nSkunk|||\nWolf|||\n|||").Evaluate().Damage == 0, "stinky and blocking");
@@ -1096,8 +1098,8 @@ bool InvalidWorkshopCell()
     catch (ArgumentOutOfRangeException) { return true; }
 }
 Check(InvalidWorkshopCard() && InvalidWorkshopCell(), "workshop rejects unsupported cards and coordinates");
-Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 59) &&
-    FocusExitPuzzleSpec.SelectableFamilyCount == 531 && FocusExitPuzzleSpec.Families.Count == 547 &&
+Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 60) &&
+    FocusExitPuzzleSpec.SelectableFamilyCount == 540 && FocusExitPuzzleSpec.Families.Count == 556 &&
     FocusExitPuzzleSpec.Groups.Single(group => group.Key == "Minigames").Count(id => id == 128) == 1 &&
     Enumerable.Range(128, 16).Append(152).All(id => FocusExitPuzzleSpec.FamilyIdentity(id) == 128 && FocusExitPuzzleSpec.FamilyGroups[id] == "Minigames") &&
     Enumerable.Range(0, FocusExitPuzzleSpec.Families.Count).Count(FocusExitPuzzleSpec.IsSliderVariant) == 17,
@@ -1219,12 +1221,21 @@ foreach (int family in Enumerable.Range(538, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
         "roadmap-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
 }
-Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 125 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 108,
+foreach (int family in Enumerable.Range(547, 9))
+{
+    var planningReviewTaxRandom = new Random(55601 + family);
+    var samples = Enumerable.Range(0, 2048).Select(_ => FocusExitPuzzleSpec.Generate(planningReviewTaxRandom, family)).ToArray();
+    Check(samples.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
+        (!puzzle.IsChoice || puzzle.Choices.Count(puzzle.Matches) == 1)) &&
+        samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
+        "planning-review-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
+}
+Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 127 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 110,
     "equalized shared five-letter and visual symbol pools");
 Check(FocusExitPuzzleSpec.ClassificationInventoryValid &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Length == 62 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 6236 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 104) == 58 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 6352 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 106) == 58 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 50) == 2 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 52) == 2,
     "classification expanded without fabricating members of complete finite domains");
@@ -1243,15 +1254,15 @@ foreach (int family in Enumerable.Range(178, 9))
 }
 var grammarPoolRandom = new Random(6423);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(grammarPoolRandom, 183))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 104,
-    "part-of-speech bank reaches the doubled curated target");
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 106,
+    "part-of-speech bank keeps 106 distinct pairs across 107 entries and one historical duplicate");
 var instrumentPoolRandom = new Random(6424);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(instrumentPoolRandom, 158))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 114,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 116,
     "instrument terminology expanded with contextual definition recall");
 var contextPoolRandom = new Random(6425);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(contextPoolRandom, 149))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 114,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 116,
     "contextual definition recall reaches every expanded entry");
 foreach (int family in Enumerable.Range(187, 9))
 {
@@ -1263,7 +1274,7 @@ foreach (int family in Enumerable.Range(187, 9))
 }
 var adjectivePoolRandom = new Random(5513);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(adjectivePoolRandom, 192))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 97,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 99,
     "adjective degree pool reaches the doubled target and keeps recorded duplicate entries separate");
 foreach (int family in Enumerable.Range(196, 162))
 {
@@ -1276,11 +1287,11 @@ foreach (int family in Enumerable.Range(196, 162))
 }
 Random prefixPoolRandom = new(5515);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(prefixPoolRandom, 273))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 104,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 106,
     "negative-prefix bank reaches the doubled target");
 Random tensePoolRandom = new(5514);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(tensePoolRandom, 201))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 100,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 102,
     "tense bank covers every example");
 var sliderSelectionRandom = new Random(8191);
 var sliderSelection = Enumerable.Range(0, 180 * FocusExitPuzzleSpec.SelectableFamilyCount).Select(_ => FocusExitPuzzleSpec.Generate(sliderSelectionRandom)).ToArray();
@@ -1297,7 +1308,7 @@ Check(textPuzzle.Matches("  COMPUTER   Keyboard ") && textPuzzle.Matches("a keyb
 var integerPuzzle = new FocusExitPuzzleSpec("Math", 12, "Hint", "Explanation");
 Check(integerPuzzle.Matches("  +012 ") && !integerPuzzle.Matches("13") && !integerPuzzle.IsValidSubmission("twelve"), "original numeric parsing and wrong-answer rejection");
 var exitPrompts = new FocusExitPrompts();
-Check(FocusExitPrompts.Count == 146, "reflective exit template count");
+Check(FocusExitPrompts.Count == 148, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
 var firstCycle = Enumerable.Range(0, FocusExitPrompts.Count).Select(_ => cyclePrompts.Next("Raven", "Reading", "exit")).ToArray();
 Check(firstCycle.All(statement => statement.Contains("\"Reading\"") && !statement.Contains("\"\"Reading\"\"")),
@@ -1314,7 +1325,7 @@ foreach (bool final in new[] { false, true })
     var certaintyRandom = new Random(8716);
     string[] invitations = Enumerable.Range(0, 1024).Select(_ => FocusExitPrompts.Certainty(
         FocusProgress.Empty, FocusCompanion.Empty, onBreak, final, certaintyRandom)).ToArray();
-    Check(invitations.Distinct().Count() == (onBreak ? 58 : 60) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
+    Check(invitations.Distinct().Count() == (onBreak ? 60 : 62) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
         "certainty reflection varies by stage and break state");
 }
 string lastPrompt = "";
@@ -2172,17 +2183,17 @@ Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocea
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-Check(WorkspacePreferences.AuthoredPaletteCount == 2344 && themeFamilies.Length == 1367 &&
-    WorkspacePreferences.Palettes.Count == 10936 &&
+Check(WorkspacePreferences.AuthoredPaletteCount == 2360 && themeFamilies.Length == 1369 &&
+    WorkspacePreferences.Palettes.Count == 10952 &&
     WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
     themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");
 Check(WorkspacePreferences.ThemeFamilyName("Citrus enamel midnight", "Citrus enamel") == "Citrus enamel" &&
     WorkspacePreferences.ThemeFamilyName("Forest · early dusk", "Nature") == "Forest" &&
     WorkspacePreferences.ThemeFamilyName("Teal dusk", "Nature") == "Teal dusk", "explicit historical aliases and independent names");
-Check(WorkspacePreferences.ReviewedThemeCompanionCount == 3748 &&
+Check(WorkspacePreferences.ReviewedThemeCompanionCount == 3832 &&
     WorkspacePreferences.LegacyThemeCompanionCount == 8592 - WorkspacePreferences.ReviewedThemeCompanionCount &&
-    WorkspacePreferences.LegacyThemeCompanionCount == 4844,
+    WorkspacePreferences.LegacyThemeCompanionCount == 4760,
     "historical design debt accounted separately from new themes");
 Check(themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").Count() == 2 &&
     themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").All(group => group.Count() == 8 &&
@@ -2477,6 +2488,17 @@ Check(roadmapRemediations.Length == 12 && roadmapRemediations.All(name => themeF
         themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
     "roadmap pass reviews twelve complete historical theme families");
+Check(new[] { "Tidal glasshouse ledger", "Apricot dusk scriptorium" }.All(name => themeFamilies.Single(group => group.Key == name).Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "planning-review pass adds two complete eight-phase theme families");
+string[] planningReviewRemediations = { "Spruce tide dusk", "Icy peach glass", "Lime sorbet sheet", "Ultramarine milk",
+    "Deep aubergine radio", "Amber CRT", "Dark ocean teal", "Dusty salmon dawn", "Lavender zinc dawn", "Mint stone dawn",
+    "Grape velvet dusk", "Rust brick dusk" };
+Check(planningReviewRemediations.Length == 12 && planningReviewRemediations.All(name => themeFamilies.Single(group => group.Key == name).Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "planning-review pass reviews twelve complete historical theme families");
 var forestFamily = themeFamilies.Single(group => group.Key == "Forest").ToArray();
 Check(forestFamily.Length == 8 && forestFamily.All(palette => palette.Colors.Typography == forestPalette.Typography && palette.Category == "Nature" &&
     palette.Colors.IsValid && !WorkspacePreferences.IsLegacyThemeCompanion(palette.Name)) &&
@@ -3546,3 +3568,174 @@ finally
     try { Directory.Delete(readingSourcesDir, true); }
     catch (IOException) { }
 }
+
+// Planning and review helpers use explicit local drafts, selected snapshots and entered values only.
+var planningDate = new DateOnly(2026, 12, 18);
+var planningFirstId = Guid.NewGuid();
+var planningSecondId = Guid.NewGuid();
+Check(WeeklyPlanning.Priorities.SequenceEqual(new[] { "Low", "Normal", "High" }) &&
+    WeeklyPlanning.NormalizePriority(" high ") == "High" && WeeklyPlanning.NormalizePriority("urgent").Length == 0 &&
+    WeeklyPlanning.Summary(Array.Empty<WeeklyAssignment>()) == "No dated assignments planned." &&
+    !WeeklyPlanning.ValidBoard(null) && WeeklyPlanning.ValidBoard(Array.Empty<WeeklyAssignment>()),
+    "weekly planning priority normalization and empty board");
+WeeklyAssignment planningFirst = WeeklyPlanning.Create(planningFirstId, "  Review notes  ", " Study ", planningDate, "high",
+    out string planningCreateError) ?? throw new InvalidOperationException("valid assignment rejected: " + planningCreateError);
+WeeklyAssignment planningSecond = WeeklyPlanning.Create(planningSecondId, "General cleanup", "", planningDate.AddDays(1), "Low",
+    out string planningSecondError) ?? throw new InvalidOperationException("valid assignment rejected: " + planningSecondError);
+Check(planningCreateError.Length == 0 && planningFirst.Id == planningFirstId && planningFirst.Title == "Review notes" &&
+    planningFirst.TaskName == "Study" && planningFirst.Priority == "High" && planningFirst.DateLabel == "2026-12-18" &&
+    planningFirst.IsValid && planningFirst.Label.Contains("Task: Study") && planningSecond.Label.Contains("General assignment"),
+    "weekly planning create trims fields and labels linked and general assignments");
+string planningEmptyIdError = "";
+string planningBlankTitleError = "";
+string planningInvalidDateError = "";
+string planningInvalidPriorityError = "";
+string planningLongTitleError = "";
+Check(WeeklyPlanning.Create(Guid.Empty, "Title", "", planningDate, "Normal", out planningEmptyIdError) is null &&
+    planningEmptyIdError.Length > 0 &&
+    WeeklyPlanning.Create(Guid.NewGuid(), "   ", "", planningDate, "Normal", out planningBlankTitleError) is null &&
+    planningBlankTitleError.Length > 0 &&
+    WeeklyPlanning.Create(Guid.NewGuid(), "Title", "", null, "Normal", out planningInvalidDateError) is null &&
+    planningInvalidDateError.Length > 0 &&
+    WeeklyPlanning.Create(Guid.NewGuid(), "Title", "", planningDate, "Urgent", out planningInvalidPriorityError) is null &&
+    planningInvalidPriorityError.Length > 0 &&
+    WeeklyPlanning.Create(Guid.NewGuid(), new string('x', WeeklyPlanning.MaximumTextLength + 1), "", planningDate, "Low", out planningLongTitleError) is null &&
+    planningLongTitleError.Length > 0, "weekly planning create rejects invalid identity, text, date and priority");
+WeeklyAssignment planningEdited = WeeklyPlanning.Edit(planningFirst, "Revised notes", "", planningDate, "normal",
+    out string planningEditError) ?? throw new InvalidOperationException("valid edit rejected: " + planningEditError);
+Check(planningEditError.Length == 0 && planningEdited.Id == planningFirstId && planningEdited.Title == "Revised notes" &&
+    planningEdited.TaskName == "" && planningEdited.Priority == "Normal" && !WeeklyPlanning.SameAssignment(planningFirst, planningEdited) &&
+    WeeklyPlanning.Edit(planningFirst with { Title = "" }, "Title", "", planningDate, "Low", out string invalidEditError) is null &&
+    invalidEditError.Length > 0, "weekly planning edit preserves identity and rejects invalid originals");
+WeeklyAssignment[] planningBoard = { planningFirst, planningSecond };
+Check(WeeklyPlanning.Move(planningBoard, 0, 1, out WeeklyAssignment[] planningMoved) &&
+    planningMoved[0].Id == planningSecondId && planningMoved[1].Id == planningFirstId && planningBoard[0].Id == planningFirstId &&
+    !WeeklyPlanning.Move(planningBoard, 0, -1, out _) && !WeeklyPlanning.Move(planningBoard, 1, 1, out _) &&
+    !WeeklyPlanning.Move(planningBoard, 2, -1, out _) && !WeeklyPlanning.Move(planningBoard, 0, 0, out _),
+    "weekly planning moves one explicit step without mutating the snapshot");
+Check(WeeklyPlanning.ValidBoard(planningBoard) && !WeeklyPlanning.ValidBoard(new[] { planningFirst, planningFirst }) &&
+    !WeeklyPlanning.ValidBoard(new[] { planningFirst, planningFirst with { Title = "" } }) &&
+    WeeklyPlanning.SameBoard(planningBoard, planningBoard.ToArray()) && !WeeklyPlanning.SameBoard(planningBoard, planningMoved) &&
+    WeeklyPlanning.Summary(planningBoard) == "2 assignments · 1 high · 0 normal · 1 low · 2026-12-18 to 2026-12-19" &&
+    WeeklyPlanning.Summary(new[] { planningEdited }) == "1 assignment · 0 high · 1 normal · 0 low · 2026-12-18",
+    "weekly planning validation, order-sensitive snapshots and summaries");
+string planningMarkdown = WeeklyPlanning.Markdown(planningBoard);
+Check(planningMarkdown.Contains("# Weekly planning board") &&
+    planningMarkdown.Contains("- 2026-12-18 · High · Review notes · Task: Study") &&
+    planningMarkdown.Contains("- 2026-12-19 · Low · General cleanup · General assignment") &&
+    planningMarkdown.Contains("Nothing was scheduled, timed, launched or switched automatically."),
+    "weekly planning Markdown keeps explicit order and local-only wording");
+string planningDir = Path.Combine(Path.GetTempPath(), "laf-planning-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var planningStore = new FocusLocalStore(planningDir);
+    Check(planningStore.LoadWeeklyPlanning().Length == 0 && !Directory.Exists(planningDir),
+        "weekly planning reads empty without creating files");
+    planningStore.SaveWeeklyPlanning(Array.Empty<WeeklyAssignment>(), planningBoard);
+    Check(new FocusLocalStore(planningDir).LoadWeeklyPlanning().SequenceEqual(planningBoard),
+        "weekly planning save and restart round trip");
+    bool stalePlanning = false;
+    try { planningStore.SaveWeeklyPlanning(Array.Empty<WeeklyAssignment>(), new[] { planningEdited }); }
+    catch (IOException) { stalePlanning = true; }
+    Check(stalePlanning && planningStore.LoadWeeklyPlanning().SequenceEqual(planningBoard), "weekly planning rejects stale snapshots");
+    WeeklyAssignment[] planningUpdated = { planningEdited, planningSecond };
+    planningStore.SaveWeeklyPlanning(planningBoard, planningUpdated);
+    string planningPath = Path.Combine(planningDir, "weekly-planning-v1.json");
+    Check(planningStore.LoadWeeklyPlanning().SequenceEqual(planningUpdated) &&
+        File.Exists(planningPath + ".bak") && File.ReadAllText(planningPath + ".bak").Contains("Review notes"),
+        "weekly planning save keeps the prior board as backup");
+    bool invalidPlanningSave = false;
+    try { planningStore.SaveWeeklyPlanning(planningUpdated, new[] { planningEdited, planningEdited }); }
+    catch (ArgumentException) { invalidPlanningSave = true; }
+    Check(invalidPlanningSave, "weekly planning store rejects invalid boards");
+    File.WriteAllText(planningPath, System.Text.Json.JsonSerializer.Serialize(new[] { planningEdited, planningEdited }));
+    bool invalidPlanningFile = false;
+    try { planningStore.LoadWeeklyPlanning(); }
+    catch (FormatException) { invalidPlanningFile = true; }
+    Check(invalidPlanningFile, "weekly planning load rejects duplicate identities");
+}
+finally
+{
+    try { Directory.Delete(planningDir, true); }
+    catch (IOException) { }
+}
+
+var estimateStart = new DateTimeOffset(2026, 12, 18, 9, 0, 0, TimeSpan.Zero);
+FocusSessionRecord[] estimateRecords =
+{
+    new FocusSessionRecord(Guid.NewGuid(), "Study", estimateStart, estimateStart.AddHours(1), 3600, 600, 2, "", 0, 0, 0, 0, "Ended session"),
+    new FocusSessionRecord(Guid.NewGuid(), " study ", estimateStart.AddHours(1), estimateStart.AddHours(2), 1800, 0, 0, "", 0, 0, 0, 0, FocusSessionRecord.InProgress),
+    new FocusSessionRecord(Guid.NewGuid(), "Other", estimateStart, estimateStart.AddHours(3), 9999, 0, 0, "", 0, 0, 0, 0, "Ended session")
+};
+EstimateReviewResult estimateReview = EstimateReview.Summarize(" study ", 60, estimateRecords, 2);
+Check(estimateReview.TaskName == "study" && estimateReview.EnteredEstimateMinutes == 60 && estimateReview.HasEnteredEstimate &&
+    estimateReview.SessionCount == 2 && estimateReview.ElapsedSeconds == 5400m && estimateReview.BreakSeconds == 600m &&
+    estimateReview.NonBreakSeconds == 4800m && estimateReview.UnfinalizedCount == 1 && estimateReview.SkippedFiles == 2,
+    "estimate review filters task case-insensitively and aggregates opted-in sessions");
+Check(estimateReview.Summary.Contains("entered estimate 1 h") && estimateReview.Summary.Contains("2 recorded sessions") &&
+    estimateReview.Summary.Contains("no-break elapsed 1:20:00") &&
+    estimateReview.Details.Contains("not measured elapsed time") &&
+    estimateReview.Details.Contains("includes 1 unfinished checkpoint record(s)") &&
+    estimateReview.Details.Contains("0:20:00 more than the entered estimate") &&
+    estimateReview.Details.Contains("Unreadable local history files omitted: 2") &&
+    estimateReview.Details.Contains("not a measurement of work") && estimateReview.Details.Contains("applies no score"),
+    "estimate review labels entered estimate, elapsed limits and skipped history");
+EstimateReviewResult estimateUnset = EstimateReview.Summarize("Study", null, estimateRecords);
+EstimateReviewResult estimateEmpty = EstimateReview.Summarize("Other", 30, new[] { estimateRecords[0] });
+Check(!estimateUnset.HasEnteredEstimate && estimateUnset.EnteredEstimateMinutes is null &&
+    estimateUnset.Summary.Contains("no entered estimate") && estimateUnset.Details.Contains("Entered remaining-time estimate: not set") &&
+    estimateUnset.Details.Contains("Comparison: enter an optional remaining-time estimate") &&
+    EstimateReview.Summarize("Study", -5, estimateRecords).EnteredEstimateMinutes is null &&
+    estimateEmpty.SessionCount == 0 && estimateEmpty.Details.Contains("no opted-in sessions are recorded for this task yet") &&
+    EstimateReview.Summarize("Clamped", null, new[]
+    {
+        new FocusSessionRecord(Guid.NewGuid(), "Clamped", estimateStart, estimateStart.AddMinutes(2), 100, 500, 1, "", 0, 0, 0, 0, "Ended session")
+    }).NonBreakSeconds == 0m, "estimate review handles unset estimates, no sessions and clamped breaks");
+
+var eodDay = new DateOnly(2026, 12, 18);
+var eodProgress = new FocusProgress("pages", 20, 8, "Review notes", 25) { MinimumTarget = 5 };
+var eodSteps = new[] { new FocusStep("Outline", true), new FocusStep("Draft", false) };
+var eodObjectives = new[]
+{
+    new StudyObjective(Guid.NewGuid(), "cards", 4, 10),
+    new StudyObjective(Guid.NewGuid(), "drafts", 3, 0),
+    new StudyObjective(Guid.NewGuid(), "quizzes", 5, 5)
+};
+var eodPlan = new StudyPlan(eodDay.AddDays(-1), new TimeOnly(9, 30), eodObjectives) { EstimatedRemainingMinutes = 45 };
+var eodEntry = new EndOfDayEntry("Study", eodProgress, eodSteps, eodPlan, true, "");
+string eodEntryText = string.Join(Environment.NewLine, EndOfDayReview.EntryMarkdown(eodEntry, eodDay));
+Check(eodEntryText.StartsWith("## Study · active session") && eodEntryText.Contains("- Progress: 8/20 pages · 12 remaining") &&
+    eodEntryText.Contains("- Minimum viable progress: 5 pages · reached") &&
+    eodEntryText.Contains("- Deadline: 2026-12-17 09:30 · past due") &&
+    eodEntryText.Contains("- Entered remaining-time estimate: 45 min (entered, not elapsed time)") &&
+    eodEntryText.Contains("- Additional objective: 4/10 cards") &&
+    eodEntryText.Contains("- Additional objective: 3 drafts · open-ended") &&
+    eodEntryText.Contains("- Additional objective: 5/5 quizzes · reached") &&
+    eodEntryText.Contains("- Checklist: 1/2 completed") && eodEntryText.Contains("- Next action: Review notes"),
+    "end-of-day entry lists selected progress, minimum, deadline, estimate, objectives and next action");
+var eodMinimumOpen = new EndOfDayEntry("Study", new FocusProgress("pages", 20, 3, "", 25) { MinimumTarget = 12 }, eodSteps,
+    new StudyPlan(eodDay, null, Array.Empty<StudyObjective>()), false, "");
+string eodMinimumText = string.Join(Environment.NewLine, EndOfDayReview.EntryMarkdown(eodMinimumOpen, eodDay));
+Check(eodMinimumText.StartsWith("## Study") && eodMinimumText.Contains("- Progress: 3/20 pages · 17 remaining") &&
+    eodMinimumText.Contains("- Minimum viable progress: 12 pages · 9 remaining") &&
+    eodMinimumText.Contains("- Deadline: 2026-12-18") && !eodMinimumText.Contains("past due") &&
+    eodMinimumText.Contains("- Next action: Draft"),
+    "end-of-day entry falls back to the first unchecked step and does not mark today past due");
+var eodNoTarget = new EndOfDayEntry("Open", new FocusProgress("notes", 0, 2, "", 0), Array.Empty<FocusStep>(), null, false, "");
+Check(string.Join(Environment.NewLine, EndOfDayReview.EntryMarkdown(eodNoTarget, eodDay)).Contains("- Progress: 2 notes · no numerical target") &&
+    string.Join(Environment.NewLine, EndOfDayReview.EntryMarkdown(eodNoTarget, eodDay)).Contains("- Next action: not set"),
+    "end-of-day entry handles open-ended progress without deadline or checklist");
+var eodBroken = new EndOfDayEntry("Broken", null, null, null, false, "Could not read saved local data: invalid JSON");
+string eodBrokenText = string.Join(Environment.NewLine, EndOfDayReview.EntryMarkdown(eodBroken, eodDay));
+Check(eodBrokenText.StartsWith("## Broken") && eodBrokenText.Contains("- Local data note: Could not read saved local data: invalid JSON") &&
+    !eodBrokenText.Contains("Progress:"), "end-of-day entry reports local read errors without inventing data");
+var eodEmptyData = new EndOfDayEntry("Nothing", null, null, null, false, "");
+Check(string.Join(Environment.NewLine, EndOfDayReview.EntryMarkdown(eodEmptyData, eodDay)).Contains("- No saved progress, deadline or next action recorded."),
+    "end-of-day entry describes unavailable data honestly");
+string eodMarkdown = EndOfDayReview.Build(eodDay, new[] { eodEntry });
+string eodNone = EndOfDayReview.Build(eodDay, Array.Empty<EndOfDayEntry>());
+Check(eodMarkdown.StartsWith("# End-of-day review · 2026-12-18") && eodMarkdown.Contains("## Study · active session") &&
+    !eodMarkdown.Contains("## Other") && eodMarkdown.Contains("adds no automatic grading") &&
+    eodMarkdown.Contains("Nothing was saved") &&
+    eodNone.Contains("No tasks selected for review.") && eodNone.Contains("adds no automatic grading"),
+    "end-of-day Markdown includes only selected tasks and states local-only limits");

@@ -64,6 +64,9 @@ public partial class MainWindow
         Add("Deadline and objectives", "Plan", "Set a due date or additional counters", () => ShowStudyPlan(this), aliases: "goals progress agenda");
         Add("Set next action", "Plan", "Edit immediate objective", () => EditNextAction_Click(this, new RoutedEventArgs()));
         Add("Focus block queue", "Plan", "Plan, order and mark blocks", ShowFocusBlocks);
+        Add("Weekly planning board", "Plan", "Plan dated assignments with priorities and explicit order without launching anything", ShowWeeklyPlanningBoard, aliases: "week calendar assignments priorities board dated plan");
+        Add("Estimate versus elapsed review", "Plan", "Compare an entered remaining-time estimate with recorded non-break elapsed time", ShowEstimateReview, aliases: "estimate actual elapsed history comparison review");
+        Add("End-of-day review", "Plan", "Build a copyable Markdown review from selected local task checkpoints", ShowEndOfDayReview, aliases: "daily review summary end of day copy markdown tasks");
         Add("Pace calculator", "Plan", "Estimate units per hour", ShowFocusPace);
         Add("Reset and checkpoint", "Plan", "Reorient, park distractions and append note", ShowFocusCheckpoint);
         Add("Intention and stopping point", "Plan", "Define satisfactory stopping point", () => OpenFocusTools(FocusToolsPage.Intention));
