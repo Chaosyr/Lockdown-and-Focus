@@ -48,6 +48,16 @@ internal sealed class WorkspaceGroupPicker : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(selectedCount, "Reports selected resource preview matches. Filtering this preview only hides rows here and never changes grouping, toolbar order or live views.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(selectedCount, System.Windows.Automation.AutomationLiveSetting.Polite);
         names.Children.Add(selectedCount);
+        var previewActions = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
+        names.Children.Add(previewActions);
+        var clearPreviewFilter = WorkspacePicker.ActionButton(previewActions, "Clear preview filter", "Close");
+        var copyVisibleSelected = WorkspacePicker.ActionButton(previewActions, "Copy visible selected", "Copy");
+        System.Windows.Automation.AutomationProperties.SetName(clearPreviewFilter, "Clear selected resource preview filter");
+        System.Windows.Automation.AutomationProperties.SetHelpText(clearPreviewFilter, "Clear only the selected-resource preview filter and return focus to the preview search. Selected resources, grouping and live views do not change.");
+        clearPreviewFilter.ToolTip = "Clear the selected-resource preview filter only.";
+        System.Windows.Automation.AutomationProperties.SetName(copyVisibleSelected, "Copy visible selected resources preview");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyVisibleSelected, "Copy only the selected resource names and current groups currently visible under the preview filter. No grouping or live view changes.");
+        copyVisibleSelected.ToolTip = "Copy selected resources visible under the preview filter.";
         var selectedRows = new List<TextBlock>();
         foreach (var item in selected)
         {
@@ -67,6 +77,14 @@ internal sealed class WorkspaceGroupPicker : Window
             detail.Header = selectedSearch.Text.Length > 0 ? $"Selected resources ({shown} of {selected.Length} shown)" : $"Selected resources ({selected.Length})";
             selectedCount.Text = selectedRows.Count == 0 ? "No selected resources to list." :
                 shown == selectedRows.Count ? $"{selectedRows.Count} selected resource(s)." : $"{shown} of {selectedRows.Count} selected resource(s) shown.";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(selectedSearch,
+                selectedRows.Count == 0 ? "No selected resources are available." : $"{shown} of {selectedRows.Count} selected resource(s) visible in preview.");
+            WorkspacePicker.SetActionState(clearPreviewFilter, selectedSearch.Text.Length > 0,
+                "Clear the selected-resource preview filter only and return focus to preview search.",
+                "The selected-resource preview filter is already empty.");
+            WorkspacePicker.SetActionState(copyVisibleSelected, shown > 0,
+                "Copy only the selected resource names and current groups visible under the preview filter.",
+                selectedRows.Count == 0 ? "No selected resources are available to copy." : "No selected resources are visible under the preview filter.");
         }
         selectedSearch.PreviewKeyDown += (_, args) =>
         {
@@ -110,10 +128,30 @@ internal sealed class WorkspaceGroupPicker : Window
         options.Children.Add(members);
         options.Children.Add(exactSearch);
         heading.Children.Add(options);
+        var shortcutsHelp = new Expander
+        {
+            Header = "Resource grouping shortcuts and preview rules",
+            Margin = new Thickness(0, 4, 0, 4),
+            ToolTip = "Read-only reference for grouping shortcuts and preview boundaries. Opening it changes nothing."
+        };
+        System.Windows.Automation.AutomationProperties.SetName(shortcutsHelp, "Resource grouping shortcuts and preview rules");
+        System.Windows.Automation.AutomationProperties.SetHelpText(shortcutsHelp,
+            "Explains Ctrl+F group search, Ctrl+N new-group name, Alt+P preview filter, Alt+R reset filters, Alt+L locate current group, and Escape, arrow and Enter behavior. Preview and copy actions never change live resources.");
+        shortcutsHelp.Content = new TextBlock
+        {
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 4, 0, 0),
+            Text = "Shortcuts: Ctrl+F focuses the group search; Ctrl+N focuses the new-group name; Alt+P focuses the selected-resource preview filter; Alt+R resets all view filters; Alt+L locates the shared current group; Escape clears the focused search or preview filter, or cancels when no filter is active; arrow keys move through matching groups; Enter assigns to the selected group.\n\nPreview rules: search, scope, sort, checkboxes, preview actions and copy actions only change this window. Group membership changes only after Assign to selected group, Create & assign or Remove grouping. Cancel, Close or Escape changes nothing in the workspace."
+        };
+        heading.Children.Add(shortcutsHelp);
         var browseActions = new WrapPanel();
         heading.Children.Add(browseActions);
         var resetFilters = WorkspacePicker.Action(browseActions, "Reset filters", "Refresh", () => { search.Clear(); sort.SelectedIndex = scope.SelectedIndex = 0; members.IsChecked = exactSearch.IsChecked = false; search.Focus(); });
         var clearQuery = WorkspacePicker.Action(browseActions, "Clear search", "Close", () => { search.Clear(); search.Focus(); });
+        var copyFilterSummary = WorkspacePicker.ActionButton(browseActions, "Copy filter summary", "Copy");
+        System.Windows.Automation.AutomationProperties.SetName(copyFilterSummary, "Copy resource group filter summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyFilterSummary, "Copy the active group search, scope, sort, option flags and visible counts without changing filters, membership or live views.");
+        copyFilterSummary.ToolTip = "Copy the active group filter summary and visible counts.";
         var locateCurrent = WorkspacePicker.Action(browseActions, "Locate current group", "Search", () => { if (identities.Length == 1) { scope.SelectedIndex = 0; search.Clear(); list.SelectedItem = list.Items.Cast<Choice>().FirstOrDefault(choice => choice.Name == identities[0]); if (list.SelectedItem is not null) { list.ScrollIntoView(list.SelectedItem); list.Focus(); count.Text = $"Located current group “{identities[0]}” · {list.Items.Count} group(s) shown."; } else count.Text = "Current group is not visible under the active filters. Reset filters to locate it."; } });
         WorkspacePicker.SetActionState(locateCurrent, identities.Length == 1 && !string.IsNullOrWhiteSpace(identities[0]),
             "Clear group filters and locate the shared current group.",
@@ -160,6 +198,22 @@ internal sealed class WorkspaceGroupPicker : Window
         var copySelected = WorkspacePicker.Action(groupActions, "Copy selected resources", "Copy", () => WorkspacePicker.CopyText(string.Join(Environment.NewLine, selected.Select(item => item.Name)), message => feedback.Text = message, "selected resource names"));
         var useGroupName = WorkspacePicker.Action(groupActions, "Use group name as draft", "Edit", () => { if (list.SelectedItem is Choice choice) { newName.Text = choice.Name; newName.Focus(); newName.SelectAll(); feedback.Text = "Copied selected group name into the new-group draft."; } });
         var clearDraft = WorkspacePicker.Action(groupActions, "Clear draft", "Close", () => { newName.Clear(); newName.Focus(); feedback.Text = "New-group draft cleared; selected resources are unchanged."; });
+        var copyDestinationDetails = WorkspacePicker.Action(groupActions, "Copy destination details", "Copy", () =>
+        {
+            if (list.SelectedItem is not Choice destination) { feedback.Text = "Choose a destination group first."; return; }
+            string details = $"Destination group: {destination.Name}\nExisting resources: {destination.Count:N0}\nAlready selected: {destination.SelectedCount:N0}\n{impact.Text}\n\n{previewText.Text}";
+            WorkspacePicker.CopyText(details, message => feedback.Text = message, "destination group details");
+        });
+        System.Windows.Automation.AutomationProperties.SetName(copyDestinationDetails, "Copy destination group membership and move details");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyDestinationDetails, "Copy the selected destination group's membership counts, move impact, open, pinned and hidden counts, and already-here and moving resource lists. No grouping changes until confirmation.");
+        copyDestinationDetails.ToolTip = "Copy the selected destination group's details and move preview.";
+        clearPreviewFilter.Click += (_, _) => { selectedSearch.Clear(); selectedSearch.Focus(); feedback.Text = "Preview filter cleared; selected resources, grouping and live views are unchanged."; };
+        copyVisibleSelected.Click += (_, _) =>
+        {
+            var visibleRows = selectedRows.Where(row => row.Visibility == Visibility.Visible).Select(row => row.Text).ToArray();
+            if (visibleRows.Length == 0) { feedback.Text = "No selected resources are visible under the preview filter."; return; }
+            WorkspacePicker.CopyText(string.Join(Environment.NewLine, visibleRows), message => feedback.Text = message, "visible selected resources");
+        };
         var actions = WorkspaceDialog.Actions();
         var create = new Button { Content = "Create & assign", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 6, 4) };
         WorkspaceIcons.SetGlyph(create, "Add");
@@ -188,6 +242,14 @@ internal sealed class WorkspaceGroupPicker : Window
             .Select(group => new Choice(group.Name, group.Count, selected.Count(item => item.Group == group.Name))).ToArray();
         var byGroup = all.ToLookup(item => item.Group, StringComparer.Ordinal);
         var counts = choices.ToDictionary(choice => choice.Name, choice => byGroup[choice.Name].Count(item => item.IsOpen), StringComparer.Ordinal);
+        copyFilterSummary.Click += (_, _) =>
+        {
+            string query = string.IsNullOrWhiteSpace(search.Text) ? "(empty)" : search.Text;
+            string scopeLabel = scope.SelectedItem as string ?? "All groups";
+            string sortLabel = sort.SelectedItem as string ?? "Name A–Z";
+            string summary = $"Group search: {query}\nScope: {scopeLabel}\nSort: {sortLabel}\nSearch resource names too: {(members.IsChecked == true ? "yes" : "no")}\nExact case and spelling: {(exactSearch.IsChecked == true ? "yes" : "no")}\nGroups shown: {list.Items.Count:N0} of {choices.Length:N0}\nSelected resources: {selected.Length:N0}";
+            WorkspacePicker.CopyText(summary, message => feedback.Text = message, "group filter summary");
+        };
         void Accept(string group)
         {
             Result = group;
@@ -201,6 +263,7 @@ internal sealed class WorkspaceGroupPicker : Window
                 !hasDestination ? "Select an existing destination group first." : "All selected resources already belong to this group.");
             WorkspacePicker.SetActionState(copyGroup, hasDestination, "Copy the selected group name.", "Select an existing group first.");
             WorkspacePicker.SetActionState(useGroupName, hasDestination, "Put the selected group name into the new-group draft.", "Select an existing group first.");
+            WorkspacePicker.SetActionState(copyDestinationDetails, hasDestination, "Copy the selected destination group's membership counts, move preview and resource lists.", "Select an existing group first.");
             preview.IsEnabled = hasDestination;
             string previewHelp = hasDestination ? "Preview open, pinned, hidden and moving resources for the selected destination." : "Select an existing group first to preview membership and moves.";
             preview.ToolTip = previewHelp;
@@ -216,6 +279,9 @@ internal sealed class WorkspaceGroupPicker : Window
             }
             else previewText.Text = "";
             impact.Text = list.SelectedItem is Choice target ? $"{selected.Length - target.SelectedCount:N0} resources will change group · {target.Count + selected.Length - target.SelectedCount:N0} in this group afterward." : "Select an existing group to preview the change.";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(list, list.SelectedItem is Choice selectedChoice
+                ? $"{list.Items.Count:N0} of {choices.Length:N0} groups shown; selected {selectedChoice.Name}."
+                : $"{list.Items.Count:N0} of {choices.Length:N0} groups shown; no group selected.");
         }
         Choice[] displayed = Array.Empty<Choice>();
         Button? copyVisible = null;
@@ -267,6 +333,9 @@ internal sealed class WorkspaceGroupPicker : Window
                 WorkspacePicker.SetActionState(copyVisible, visible.Length > 0, "Copy visible group names and counts.", "No matching groups to copy.");
             count.Text = choices.Length == 0 ? "No groups yet. Create one below." :
                 visible.Length == 0 ? "No matching groups. Reset filters to see all groups." : $"{visible.Length} of {choices.Length} groups · Down/Enter to select, Enter to assign";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(list, list.SelectedItem is Choice selectedChoice
+                ? $"{visible.Length:N0} of {choices.Length:N0} groups shown; selected {selectedChoice.Name}."
+                : $"{visible.Length:N0} of {choices.Length:N0} groups shown; no group selected.");
             UpdateChoice();
         }
         void SelectExistingGroup(string name, string feedbackPrefix)
@@ -336,6 +405,9 @@ internal sealed class WorkspaceGroupPicker : Window
                 "The new-group draft is already empty.");
             hint.Text = name.Length == 0 ? "Blank text never removes grouping." : exact ? "This group already exists; press Enter to select it or choose it above." :
                 similar is not null ? $"Similar group: {similar}. A new group will remain distinct." : $"Create “{name}” for {selected.Length} resource(s).";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(newName,
+                name.Length == 0 ? "Blank draft; enter a name to create a group." : exact ? $"Existing group name: {name}." :
+                similar is not null ? $"New group name: {name}; similar existing group: {similar}." : $"New group name: {name}.");
         }
         assign.Click += (_, _) => { if (assign.IsEnabled && list.SelectedItem is Choice choice) Accept(choice.Name); };
         create.Click += (_, _) => { if (create.IsEnabled) Accept(newName.Text.Trim()); };
@@ -350,6 +422,30 @@ internal sealed class WorkspaceGroupPicker : Window
         }
         PreviewKeyDown += (_, args) =>
         {
+            Key pressed = args.Key == Key.System ? args.SystemKey : args.Key;
+            if (Keyboard.Modifiers == ModifierKeys.Alt && pressed == Key.P)
+            {
+                selectedSearch.Focus();
+                selectedSearch.SelectAll();
+                args.Handled = true;
+                return;
+            }
+            if (Keyboard.Modifiers == ModifierKeys.Alt && pressed == Key.R)
+            {
+                args.Handled = true;
+                if (resetFilters.IsEnabled) resetFilters.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, resetFilters));
+                else feedback.Text = "All view filters already use the default unfiltered view.";
+                return;
+            }
+            if (Keyboard.Modifiers == ModifierKeys.Alt && pressed == Key.L)
+            {
+                args.Handled = true;
+                if (locateCurrent.IsEnabled) locateCurrent.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, locateCurrent));
+                else feedback.Text = identities.Length == 0 ? "No selected resources are available." :
+                    identities.Length > 1 ? "Selected resources belong to mixed groups; locate requires one shared group." :
+                    "Selected resources are ungrouped; there is no named current group to locate.";
+                return;
+            }
             if (Keyboard.Modifiers != ModifierKeys.Control) return;
             if (args.Key == Key.F) { search.Focus(); search.SelectAll(); args.Handled = true; }
             if (args.Key == Key.N) { newName.Focus(); newName.SelectAll(); args.Handled = true; }

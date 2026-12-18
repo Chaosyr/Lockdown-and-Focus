@@ -229,6 +229,31 @@ internal sealed class CabinetWorkshopWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(copyLayout, "Copy workshop layout text");
         System.Windows.Automation.AutomationProperties.SetHelpText(copyLayout, "Copies the current workshop layout as local text without saving a file or changing the puzzle.");
         copyLayout.ToolTip = "Copy the current layout as local text.";
+        var copySummary = WorkspacePicker.Action(footer, "Copy board summary", "Copy", () =>
+        {
+            var slots = new List<string>();
+            for (int row = 0; row < InscryptionSliderBoard.Size; row++)
+            {
+                for (int col = 0; col < InscryptionSliderBoard.Size; col++)
+                {
+                    var tile = board.At(row, col);
+                    if (tile is null) continue;
+                    var card = InscryptionSliderBoard.Cards[tile.Id];
+                    slots.Add($"Row {row + 1}, lane {col + 1}: {SliderPresentation.CardName(tile.Id)} ({card.PowerLabel}/{card.Health})" + (tile.Locked ? ", locked" : ""));
+                }
+            }
+            string roster = slots.Count == 0 ? "No cards are placed." : "Placed slots:" + Environment.NewLine + string.Join(Environment.NewLine, slots);
+            WorkspacePicker.CopyText(boardSummary.Text + Environment.NewLine + roster, message => status.Text = message, "workshop board summary");
+        });
+        System.Windows.Automation.AutomationProperties.SetName(copySummary, "Copy workshop board summary and filled slot roster");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copySummary, "Copies the current board summary and filled slot card, stat and lock roster as local text. No file is saved and the puzzle is unchanged.");
+        copySummary.ToolTip = "Copy the current board summary and filled slot roster.";
+        var copyExplanation = WorkspacePicker.Action(footer, "Copy explanation", "Copy", () =>
+            WorkspacePicker.CopyText("Local combat preview (model only; no game engine, file or session change):" + Environment.NewLine + explanation.Text,
+                message => status.Text = message, "combat explanation"));
+        System.Windows.Automation.AutomationProperties.SetName(copyExplanation, "Copy workshop combat explanation");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyExplanation, "Copies the read-only local combat explanation for the current workshop board. The calling puzzle, saved files and session state are unchanged.");
+        copyExplanation.ToolTip = "Copy the local combat explanation.";
         var openPdef = WorkspacePicker.Action(footer, "Open .pdef…", "Open", OpenFile);
         System.Windows.Automation.AutomationProperties.SetName(openPdef, "Open local pdef layout file");
         System.Windows.Automation.AutomationProperties.SetHelpText(openPdef, "Opens a local supported .pdef file only after validation. Unsupported or malformed files leave the current board unchanged.");
@@ -250,12 +275,36 @@ internal sealed class CabinetWorkshopWindow : Window
         closeButton.ToolTip = "Close without applying this workshop board (Escape).";
         closeButton.IsCancel = true;
 
-        var layout = WorkspaceDialog.Form(
-            WorkspaceDialog.Heading("Cabinet puzzle workshop", "Edit", "Optional local four-by-four slider editor; no game installation is required."),
-            body, footer);
+        var heading = WorkspaceDialog.Heading("Cabinet puzzle workshop", "Edit", "Optional local four-by-four slider editor; no game installation is required.");
+        var shortcutsHelp = new Expander
+        {
+            Header = "Workshop shortcuts and local-only rules",
+            Margin = new Thickness(0, 4, 0, 4),
+            ToolTip = "Read-only reference for workshop shortcuts and local-only model boundaries. Opening it changes nothing."
+        };
+        System.Windows.Automation.AutomationProperties.SetName(shortcutsHelp, "Workshop shortcuts and local-only rules");
+        System.Windows.Automation.AutomationProperties.SetHelpText(shortcutsHelp,
+            "Explains Ctrl+Z undo, Ctrl+Home and Ctrl+End slot focus, Alt+C layout copy, Alt+B board summary copy, Alt+E explanation copy, grid navigation and local-only file boundaries. Opening it changes nothing.");
+        shortcutsHelp.Content = new TextBlock
+        {
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 4, 0, 0),
+            Text = "Shortcuts: Ctrl+Z undoes the last workshop edit; Ctrl+Home or Ctrl+End moves focus to the first or last slot card selector; Tab moves between slot selectors and Locked checkboxes; arrow keys change a focused card selector; Space toggles a focused Locked checkbox; Alt+C copies the current layout; Alt+B copies the board summary and filled-slot roster; Alt+E copies the combat explanation; Escape closes without applying edits to the calling puzzle.\n\nLocal-only rules: the editor accepts only allowlisted local vanilla card IDs. No mods, DLLs, external overrides, network access or game installation are loaded or executed. Open and Save .pdef use only local files chosen by you. Edits remain in this workshop until Use this board or saving a .pdef file; cancelling, Open rejection or closing leaves the calling puzzle unchanged. Combat explanation is a model preview only, not a game-engine claim."
+        };
+        heading.Children.Add(shortcutsHelp);
+        var layout = WorkspaceDialog.Form(heading, body, footer);
         Content = layout;
         PreviewKeyDown += (_, args) =>
         {
+            Key pressed = args.Key == Key.System ? args.SystemKey : args.Key;
+            if (Keyboard.Modifiers == ModifierKeys.Alt && pressed is Key.C or Key.B or Key.E)
+            {
+                args.Handled = true;
+                if (pressed == Key.C) copyLayout.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, copyLayout));
+                else if (pressed == Key.B) copySummary.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, copySummary));
+                else copyExplanation.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, copyExplanation));
+                return;
+            }
             if (Keyboard.Modifiers == ModifierKeys.Control && args.Key == Key.Z)
             {
                 Undo();
@@ -348,7 +397,10 @@ internal sealed class CabinetWorkshopWindow : Window
     {
         var picker = new Microsoft.Win32.OpenFileDialog { Filter = "Slider puzzle (*.pdef)|*.pdef", CheckFileExists = true, Multiselect = false };
         if (picker.ShowDialog(this) != true)
+        {
+            status.Text = "Open cancelled; existing board and starting layout are unchanged.";
             return;
+        }
         try
         {
             var candidate = InscryptionSliderBoard.LoadFile(picker.FileName);
@@ -367,7 +419,10 @@ internal sealed class CabinetWorkshopWindow : Window
     {
         var picker = new Microsoft.Win32.SaveFileDialog { Filter = "Slider puzzle (*.pdef)|*.pdef", DefaultExt = ".pdef", AddExtension = true };
         if (picker.ShowDialog(this) != true)
+        {
+            status.Text = "Save cancelled; no layout file was written and the workshop board is unchanged.";
             return;
+        }
         try
         {
             File.WriteAllText(picker.FileName, board.Export());
@@ -412,6 +467,26 @@ internal sealed class CabinetWorkshopWindow : Window
                         $"{(tile.Locked ? "Unlock" : "Lock")} {tile.Id} in row {row + 1}, lane {col + 1} against movement. Changes stay in this workshop until Use this board or saving a .pdef file.";
                     lockBoxes[row, col].ToolTip = lockHelp;
                     System.Windows.Automation.AutomationProperties.SetHelpText(lockBoxes[row, col], lockHelp);
+                    string cardHelp, cardStatus, lockStatus;
+                    if (tile is null)
+                    {
+                        cardHelp = $"Row {row + 1}, lane {col + 1}: Empty slot. Choose Empty or a supported local vanilla card. Locked is disabled until a card is selected. Changes stay in this workshop until Use this board or saving a .pdef file.";
+                        cardStatus = "Empty";
+                        lockStatus = "Lock disabled; slot is Empty.";
+                    }
+                    else
+                    {
+                        var card = InscryptionSliderBoard.Cards[tile.Id];
+                        string cardName = SliderPresentation.CardName(tile.Id);
+                        string abilities = card.Ability.Length == 0 ? "no printed sigils" : card.Ability;
+                        cardHelp = $"Row {row + 1}, lane {col + 1}: {cardName} with {card.PowerLabel}/{card.Health}; {abilities}. Choose another local vanilla card or Empty. Changes stay in this workshop until Use this board or saving a .pdef file.";
+                        cardStatus = $"{cardName}, {card.PowerLabel}/{card.Health}, {(tile.Locked ? "locked" : "unlocked")}; {abilities}.";
+                        lockStatus = tile.Locked ? "Locked against movement." : "Unlocked; allowed to move.";
+                    }
+                    cardBoxes[row, col].ToolTip = cardHelp;
+                    System.Windows.Automation.AutomationProperties.SetHelpText(cardBoxes[row, col], cardHelp);
+                    System.Windows.Automation.AutomationProperties.SetItemStatus(cardBoxes[row, col], cardStatus);
+                    System.Windows.Automation.AutomationProperties.SetItemStatus(lockBoxes[row, col], lockStatus);
                 }
             }
         }
@@ -434,6 +509,7 @@ internal sealed class CabinetWorkshopWindow : Window
                     previewCells[row, col].Opacity = .55;
                     previewCells[row, col].ToolTip = "Empty slot";
                     System.Windows.Automation.AutomationProperties.SetName(previewTiles[row, col], $"Row {row + 1}, lane {col + 1} preview: Empty");
+                    System.Windows.Automation.AutomationProperties.SetItemStatus(previewTiles[row, col], "Row " + (row + 1) + ", lane " + (col + 1) + " preview: empty slot.");
                     continue;
                 }
                 var card = InscryptionSliderBoard.Cards[tile.Id];
@@ -444,6 +520,8 @@ internal sealed class CabinetWorkshopWindow : Window
                 previewCells[row, col].ToolTip = $"{cardName}: {card.PowerLabel}/{card.Health}; {abilities}";
                 System.Windows.Automation.AutomationProperties.SetName(previewTiles[row, col],
                     $"Row {row + 1}, lane {col + 1} preview: {cardName}, {card.PowerLabel}/{card.Health}" + (tile.Locked ? ", locked" : ""));
+                System.Windows.Automation.AutomationProperties.SetItemStatus(previewTiles[row, col],
+                    $"Row {row + 1}, lane {col + 1} preview: {cardName}, {card.PowerLabel}/{card.Health}, {(tile.Locked ? "locked" : "unlocked")}; {abilities}.");
             }
         }
     }

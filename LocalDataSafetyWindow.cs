@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace Lockdown_and_Focus;
 
@@ -46,6 +47,22 @@ internal sealed class LocalDataSafetyWindow : Window
         AutomationProperties.SetName(headingSummary, "Local data safety summary");
         AutomationProperties.SetLiveSetting(headingSummary, AutomationLiveSetting.Polite);
         heading.Children.Add(headingSummary);
+        var shortcutsHelp = new Expander
+        {
+            Header = "Local data safety shortcuts and file rules",
+            Margin = new Thickness(0, 4, 0, 4),
+            ToolTip = "Read-only reference for keyboard shortcuts and local-file boundaries. Opening it changes nothing."
+        };
+        AutomationProperties.SetName(shortcutsHelp, "Local data safety shortcuts and file rules");
+        AutomationProperties.SetHelpText(shortcutsHelp,
+            "Explains Alt+1, Alt+2 and Alt+3 section shortcuts, F5 current-section refresh, Escape close, and the explicit restore, backup and deletion boundaries. Opening or closing this reference never changes local data.");
+        shortcutsHelp.Content = new TextBlock
+        {
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 4, 0, 0),
+            Text = "Shortcuts: Alt+1 opens Recovery; Alt+2 opens Backup and restore; Alt+3 opens Storage and revisions; F5 refreshes the current section from local metadata; arrow keys move between tabs; Tab moves through section controls; Escape closes this window. Copy actions only write the selected read-only summary to the clipboard.\n\nFile rules: opening this window changes nothing. Backup export writes only the chosen archive path. Restore requires a validated preview, explicit confirmation and overwrite approval for different entries, keeps .bak copies and never deletes unlisted files. Revision deletion requires an impact confirmation and preserves current accepted pages, checkpoints, checklists and notes. No section starts a session, launches an application, restores automatically or deletes files in the background."
+        };
+        heading.Children.Add(shortcutsHelp);
         root.Children.Add(WorkspaceDialog.Band(heading, Dock.Top));
 
         var footer = new StackPanel();
@@ -63,6 +80,7 @@ internal sealed class LocalDataSafetyWindow : Window
         InterruptedSessionMarker? marker = null;
         LocalDataRestorePreview? restorePreview = null;
         string? selectedArchive = null;
+        string? tasksLoadError = null;
         LocalStorageInventory? inventory = null;
 
         // Recovery tab.
@@ -87,10 +105,14 @@ internal sealed class LocalDataSafetyWindow : Window
         var inspectCheckpoint = WorkspacePicker.ActionButton(recoveryButtons, "Inspect checkpoint…", "History");
         var historyButton = WorkspacePicker.ActionButton(recoveryButtons, "Open task history…", "Tasks");
         var clearMarker = WorkspacePicker.ActionButton(recoveryButtons, "Clear recovery notice…", "Delete");
+        var copyRecoveryReport = WorkspacePicker.ActionButton(recoveryButtons, "Copy recovery report", "Copy");
         AutomationProperties.SetHelpText(refreshRecovery, "Re-read the interruption marker and checkpoint metadata without changing files or starting a session.");
         AutomationProperties.SetHelpText(inspectCheckpoint, "Read the checkpoint and linked revision chain independently and show the existing read-only integrity report.");
         AutomationProperties.SetHelpText(historyButton, "Open the existing task history window to inspect, compare and explicitly restore retained revisions. No task session starts.");
         AutomationProperties.SetHelpText(clearMarker, "Remove only the interrupted-session marker after confirmation. Checkpoints, revisions, notebooks and history are not deleted.");
+        AutomationProperties.SetHelpText(copyRecoveryReport, "Copy the read-only recovery report to the clipboard without changing files or starting a session.");
+        copyRecoveryReport.ToolTip = "Copy the read-only recovery report.";
+        WorkspacePicker.SetActionState(copyRecoveryReport, false, "Copy the read-only recovery report to the clipboard.", "Wait for the recovery report to load.");
 
         // Backup and restore tab.
         var backupPanel = new StackPanel();
@@ -126,6 +148,10 @@ internal sealed class LocalDataSafetyWindow : Window
         AutomationProperties.SetName(backupTasks, "Configured tasks selected for local backup");
         AutomationProperties.SetHelpText(backupTasks, "Choose one or more configured tasks. Ctrl and Shift select multiple rows. Task definitions, task-local data and task palettes use this selection.");
         backupPanel.Children.Add(WorkspaceDialog.Surface(backupTasks, 0));
+        var backupTasksEmpty = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4), Visibility = Visibility.Collapsed };
+        AutomationProperties.SetName(backupTasksEmpty, "Configured task selection guidance");
+        AutomationProperties.SetHelpText(backupTasksEmpty, "Explains when no configured tasks are available for backup selection and which workspace-only categories remain exportable.");
+        backupPanel.Children.Add(backupTasksEmpty);
         var taskButtons = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
         backupPanel.Children.Add(taskButtons);
         var selectAllTasks = WorkspacePicker.ActionButton(taskButtons, "Select all tasks", "Check");
@@ -140,8 +166,12 @@ internal sealed class LocalDataSafetyWindow : Window
         backupPanel.Children.Add(backupButtons);
         var exportBackupButton = WorkspacePicker.ActionButton(backupButtons, "Export backup…", "Save");
         var previewRestoreButton = WorkspacePicker.ActionButton(backupButtons, "Preview restore from backup…", "Undo");
+        var copyBackupSelection = WorkspacePicker.ActionButton(backupButtons, "Copy backup selection", "Copy");
         AutomationProperties.SetHelpText(exportBackupButton, "Export the selected allowlisted categories and tasks to a zip backup file chosen by you.");
         AutomationProperties.SetHelpText(previewRestoreButton, "Choose a local backup zip, validate its manifest and hashes, and show a conflict preview before any restore action.");
+        AutomationProperties.SetHelpText(copyBackupSelection, "Copy the current backup summary and selected configured task names without exporting or changing files.");
+        copyBackupSelection.ToolTip = "Copy the current backup selection summary.";
+        WorkspacePicker.SetActionState(copyBackupSelection, false, "Copy the current backup summary and selected configured task names.", "Choose at least one backup category before copying the selection summary.");
         var restorePreviewText = new TextBox
         {
             IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 120, MaxHeight = 230,
@@ -186,9 +216,13 @@ internal sealed class LocalDataSafetyWindow : Window
         var refreshStorageButton = WorkspacePicker.ActionButton(storageButtons, "Refresh storage", "Refresh");
         var exportTaskButton = WorkspacePicker.ActionButton(storageButtons, "Export selected task data…", "Save");
         var deleteRevisionsButton = WorkspacePicker.ActionButton(storageButtons, "Delete retained revisions…", "Delete");
+        var copyStorageDetails = WorkspacePicker.ActionButton(storageButtons, "Copy storage details", "Copy");
         AutomationProperties.SetHelpText(refreshStorageButton, "Re-scan known local file metadata and revision batches for configured tasks. Nothing is changed or deleted.");
         AutomationProperties.SetHelpText(exportTaskButton, "Export the selected task's known notebook and task data to a zip backup after choosing a path.");
         AutomationProperties.SetHelpText(deleteRevisionsButton, "Explicitly delete only the selected task's retained notebook revisions after an impact confirmation. Current accepted pages and checkpoint content stay intact.");
+        AutomationProperties.SetHelpText(copyStorageDetails, "Copy the storage summary and selected task metadata or impact preview to the clipboard without changing files.");
+        copyStorageDetails.ToolTip = "Copy the selected task storage details.";
+        WorkspacePicker.SetActionState(copyStorageDetails, false, "Copy the selected task storage details.", "Storage metadata has not loaded yet.");
 
         void UpdateRestoreButton()
         {
@@ -200,6 +234,15 @@ internal sealed class LocalDataSafetyWindow : Window
                 !restorePreview.HasChanges ? "Every reviewed entry is already identical to local data." :
                 restorePreview.ConflictCount > 0 && overwriteCheck.IsChecked != true ? "Confirm replacement of different entries before restoring." : "");
             overwriteCheck.IsEnabled = restorePreview is { IsValid: true, ConflictCount: > 0 };
+            string previewStatus = restorePreview is null ? "No restore preview is open." :
+                !restorePreview.IsValid ? "Restore preview rejected: " + restorePreview.Error :
+                $"Valid restore preview: {restorePreview.Items.Length:N0} reviewed entries · {restorePreview.ConflictCount:N0} different · " +
+                (restorePreview.HasChanges ? "changes ready for explicit confirmation." : "every entry already matches local data.");
+            AutomationProperties.SetItemStatus(restorePreviewText, previewStatus);
+            AutomationProperties.SetItemStatus(overwriteCheck, !overwriteCheck.IsEnabled ? "Overwrite approval is not needed for the current preview." :
+                overwriteCheck.IsChecked == true ? "Overwrite approval is checked for different entries." : "Overwrite approval is required before replacing different entries.");
+            AutomationProperties.SetItemStatus(restoreButton, !hasPreview ? "Restore is unavailable until a valid backup preview has changes." :
+                !canReplace ? "Restore is unavailable until overwrite approval is checked." : "Restore is ready after explicit confirmation.");
         }
 
         void RefreshBackupSummary()
@@ -210,8 +253,22 @@ internal sealed class LocalDataSafetyWindow : Window
             if (notebookCheck.IsChecked == true) categories.Add("notebook and task data");
             if (settingsCheck.IsChecked == true) categories.Add("workspace settings");
             if (paletteCheck.IsChecked == true) categories.Add("palettes");
+            if (backupTasks.Items.Count == 0)
+            {
+                backupTasksEmpty.Text = tasksLoadError is null
+                    ? "No configured tasks are available. Task definitions, task data and task palettes are skipped; workspace settings and palettes can still be exported."
+                    : "Configured tasks could not be listed: " + tasksLoadError + " Task definitions, task data and task palettes remain available only after the task list reloads; workspace settings and palettes can still be exported.";
+                backupTasksEmpty.Visibility = Visibility.Visible;
+            }
+            else backupTasksEmpty.Visibility = Visibility.Collapsed;
+            AutomationProperties.SetItemStatus(backupTasks, backupTasks.Items.Count == 0
+                ? "No configured tasks are listed."
+                : $"{count:N0} of {backupTasks.Items.Count:N0} configured tasks selected for backup.");
             backupSummary.Text = $"{count:N0} configured task(s) selected · categories: {(categories.Count == 0 ? "none" : string.Join(", ", categories))}. " +
                 "Only allowlisted local files are included; no files are exported until you choose Export backup.";
+            WorkspacePicker.SetActionState(copyBackupSelection, categories.Count > 0,
+                "Copy the current backup category and configured-task selection summary without exporting files.",
+                "Choose at least one backup category before copying the selection summary.");
             UpdateRestoreButton();
         }
 
@@ -225,12 +282,14 @@ internal sealed class LocalDataSafetyWindow : Window
                     recoveryText.Text = "No interrupted-session recovery notice is pending. The previous session closed explicitly, or no session marker exists. Task checkpoints and retained revisions remain available through the task history window.";
                     WorkspacePicker.SetActionState(inspectCheckpoint, false, "Inspect the checkpoint associated with an interrupted session.", "No interrupted-session notice is pending.");
                     WorkspacePicker.SetActionState(clearMarker, false, "Clear only the interrupted-session notice.", "No interrupted-session notice is pending.");
+                    WorkspacePicker.SetActionState(copyRecoveryReport, true, "Copy the read-only recovery report to the clipboard.", "");
                     return;
                 }
                 var details = store.InspectRecovery(marker.TaskName);
                 recoveryText.Text = LocalDataSafety.FormatRecoveryReport(marker, details);
                 WorkspacePicker.SetActionState(inspectCheckpoint, details.HasCheckpoint, "Inspect the checkpoint and linked revision chain for the interrupted task.", "No checkpoint file was found for this task.");
                 WorkspacePicker.SetActionState(clearMarker, true, "Clear only the interrupted-session notice after confirmation.", "");
+                WorkspacePicker.SetActionState(copyRecoveryReport, true, "Copy the read-only recovery report to the clipboard.", "");
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or FormatException)
             {
@@ -238,6 +297,7 @@ internal sealed class LocalDataSafetyWindow : Window
                 recoveryText.Text = "The interruption notice could not be read: " + exception.Message + "\nNo session was started and no files were changed.";
                 WorkspacePicker.SetActionState(inspectCheckpoint, false, "Inspect the checkpoint associated with an interrupted session.", "The interruption notice is unreadable.");
                 WorkspacePicker.SetActionState(clearMarker, false, "Clear only the interrupted-session notice.", "The interruption notice is unreadable.");
+                WorkspacePicker.SetActionState(copyRecoveryReport, true, "Copy the read-only recovery report to the clipboard.", "");
             }
         }
 
@@ -265,6 +325,8 @@ internal sealed class LocalDataSafetyWindow : Window
                 storageDetails.Text = "No storage details are available.";
                 WorkspacePicker.SetActionState(exportTaskButton, false, "Export the selected task's known local data.", "Storage information is unavailable.");
                 WorkspacePicker.SetActionState(deleteRevisionsButton, false, "Delete selected retained revisions after confirmation.", "Storage information is unavailable.");
+                WorkspacePicker.SetActionState(copyStorageDetails, false, "Copy the selected task storage details.", "Storage information is unavailable.");
+                AutomationProperties.SetItemStatus(storageList, "Storage scan did not complete.");
             }
         }
 
@@ -276,9 +338,13 @@ internal sealed class LocalDataSafetyWindow : Window
             var selected = SelectedStorageTask();
             if (selected is null)
             {
-                storageDetails.Text = "Select a task row to see detailed storage metadata and the explicit deletion impact preview.";
+                storageDetails.Text = inventory is { Tasks.Length: 0 }
+                    ? "No configured tasks are available. Refresh storage after adding tasks; no files were changed."
+                    : "Select a task row to see detailed storage metadata and the explicit deletion impact preview.";
                 WorkspacePicker.SetActionState(exportTaskButton, false, "Export the selected task's known local data.", "Select a task row first.");
                 WorkspacePicker.SetActionState(deleteRevisionsButton, false, "Delete selected retained revisions after confirmation.", "Select a task row first.");
+                WorkspacePicker.SetActionState(copyStorageDetails, false, "Copy the selected task storage details.", "Select a task row first.");
+                AutomationProperties.SetItemStatus(storageList, inventory is { Tasks.Length: 0 } ? "No configured tasks are listed." : "No task is selected.");
                 return;
             }
             storageDetails.Text = selected.Details +
@@ -287,6 +353,9 @@ internal sealed class LocalDataSafetyWindow : Window
             WorkspacePicker.SetActionState(deleteRevisionsButton, selected.RevisionFiles > 0 || selected.RevisionCount > 0,
                 "Delete only the selected task's retained revisions after an impact confirmation.",
                 "This task has no retained revision files to delete.");
+            WorkspacePicker.SetActionState(copyStorageDetails, true, "Copy the storage summary and selected task metadata or impact preview.", "");
+            AutomationProperties.SetItemStatus(storageList,
+                $"Selected task {selected.TaskName}: {selected.FileCount:N0} known file(s), {selected.RevisionCount:N0} retained revision(s) across {selected.RevisionFiles:N0} revision batch file(s).");
         }
 
         var tabs = new TabControl();
@@ -348,6 +417,7 @@ internal sealed class LocalDataSafetyWindow : Window
         }
         catch (Exception exception)
         {
+            tasksLoadError = exception.Message;
             feedback.Text = "Could not list configured tasks: " + exception.Message;
         }
         taskDefinitionsCheck.IsChecked = true;
@@ -359,6 +429,23 @@ internal sealed class LocalDataSafetyWindow : Window
         backupTasks.SelectionChanged += (_, _) => RefreshBackupSummary();
         overwriteCheck.Checked += (_, _) => UpdateRestoreButton();
         overwriteCheck.Unchecked += (_, _) => UpdateRestoreButton();
+        copyRecoveryReport.Click += (_, _) => WorkspacePicker.CopyText(recoveryText.Text, message => feedback.Text = message, "recovery report");
+        copyBackupSelection.Click += (_, _) =>
+        {
+            var selectedNames = backupTasks.SelectedItems.Cast<string>().ToArray();
+            string tasksLine = selectedNames.Length == 0 ? "Tasks: none selected." : "Tasks: " + string.Join(", ", selectedNames);
+            WorkspacePicker.CopyText(backupSummary.Text + Environment.NewLine + tasksLine, message => feedback.Text = message, "backup selection summary");
+        };
+        copyStorageDetails.Click += (_, _) =>
+        {
+            if (SelectedStorageTask() is null)
+            {
+                feedback.Text = "Select a task row before copying storage details.";
+                return;
+            }
+            WorkspacePicker.CopyText(storageSummary.Text + Environment.NewLine + Environment.NewLine + storageDetails.Text,
+                message => feedback.Text = message, "selected task storage details");
+        };
 
         LocalDataBackupSelection CurrentBackupSelection()
         {
@@ -491,6 +578,33 @@ internal sealed class LocalDataSafetyWindow : Window
             }
         };
 
+        PreviewKeyDown += (_, args) =>
+        {
+            Key pressed = args.Key == Key.System ? args.SystemKey : args.Key;
+            if (Keyboard.Modifiers == ModifierKeys.Alt && pressed is Key.D1 or Key.D2 or Key.D3)
+            {
+                tabs.SelectedIndex = pressed == Key.D1 ? 0 : pressed == Key.D2 ? 1 : 2;
+                args.Handled = true;
+                return;
+            }
+            if (args.Key != Key.F5) return;
+            args.Handled = true;
+            if (tabs.SelectedIndex == 0)
+            {
+                LoadRecovery();
+                feedback.Text = "Recovery notice refreshed from local metadata. No session or application was started.";
+            }
+            else if (tabs.SelectedIndex == 1)
+            {
+                RefreshBackupSummary();
+                feedback.Text = "Backup selection summary refreshed. Selected categories, tasks and files are unchanged.";
+            }
+            else
+            {
+                LoadStorage(SelectedStorageTask()?.TaskName);
+                feedback.Text = "Storage metadata refreshed. Nothing was deleted or changed.";
+            }
+        };
         Loaded += (_, _) =>
         {
             LoadRecovery();

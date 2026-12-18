@@ -489,6 +489,9 @@ public partial class MainWindow : Window
         WorkspacePicker.Action(notesActions, "New page from template…", "Add", ShowNotebookTemplates);
         WorkspacePicker.Action(notesActions, "Text snippets…", "Note", () => ShowNotebookSnippets(secondNotebookTarget, formattedNotebookTarget));
         WorkspacePicker.Action(notesActions, "Export formatted document…", "Save", ShowDocumentExport);
+        WorkspacePicker.Action(notesActions, "Research capture inbox…", "Note", ShowResearchInbox);
+        WorkspacePicker.Action(notesActions, "Concept relationship board…", "List", ShowConceptBoard);
+        WorkspacePicker.Action(notesActions, "Search all retained notes…", "Search", ShowRetainedNoteSearch);
         WorkspacePicker.Action(notesActions, "Add notebook note…", "Note", () => CaptureThought(false));
         WorkspacePicker.Action(notesActions, "Session scratchpad…", "Note", ShowScratchpad);
         var distraction = new Button { Content = "Park distraction…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };

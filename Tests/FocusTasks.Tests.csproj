@@ -67,6 +67,11 @@
     <Compile Include="../NotebookSnippets.cs" Link="NotebookSnippets.cs" />
     <Compile Include="../DocumentExport.cs" Link="DocumentExport.cs" />
     <Compile Include="../WritingExportStore.cs" Link="WritingExportStore.cs" />
+    <Compile Include="../ResearchInbox.cs" Link="ResearchInbox.cs" />
+    <Compile Include="../ResearchInboxStore.cs" Link="ResearchInboxStore.cs" />
+    <Compile Include="../RetainedNoteSearch.cs" Link="RetainedNoteSearch.cs" />
+    <Compile Include="../ConceptBoard.cs" Link="ConceptBoard.cs" />
+    <Compile Include="../ConceptBoardStore.cs" Link="ConceptBoardStore.cs" />
     <Compile Include="../WorkspaceDiagnostics.cs" Link="WorkspaceDiagnostics.cs" />
     <Compile Include="../RunningApplications.cs" Link="RunningApplications.cs" />
     <Compile Include="../ToolbarScrollMath.cs" Link="ToolbarScrollMath.cs" />

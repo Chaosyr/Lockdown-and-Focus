@@ -48,6 +48,9 @@ public partial class MainWindow
             WorkspacePicker.MenuAction(pageMenu, "Writing aids…", ShowNotebookWritingAids, available, "Note");
             WorkspacePicker.MenuAction(pageMenu, "Passage comments…", ShowPassageComments, available, "Note");
             WorkspacePicker.MenuAction(pageMenu, "Source comparison…", ShowSourceComparison, available, "List");
+            WorkspacePicker.MenuAction(pageMenu, "Research capture inbox…", ShowResearchInbox, available, "Note");
+            WorkspacePicker.MenuAction(pageMenu, "Concept relationship board…", ShowConceptBoard, available, "List");
+            WorkspacePicker.MenuAction(pageMenu, "Search retained notes across tasks…", ShowRetainedNoteSearch, available, "Search");
             WorkspacePicker.MenuAction(pageMenu, "Duplicate active page…", DuplicateNotebookPage, available, "Add");
             WorkspacePicker.MenuAction(pageMenu, "Rename active page…", () => EditNotebookPageName(true), available && ActiveNotebookPageId != Guid.Empty, "Edit");
             pageMenu.Items.Add(new Separator());
@@ -200,6 +203,9 @@ public partial class MainWindow
         Add("Bookmarks…", ShowNotebookBookmarks);
         Add("Passage comments…", ShowPassageComments);
         Add("Source comparison…", ShowSourceComparison);
+        Add("Research capture inbox…", ShowResearchInbox);
+        Add("Concept relationship board…", ShowConceptBoard);
+        Add("Search retained notes across tasks…", ShowRetainedNoteSearch);
         Add("Review reference links…", ShowNotebookReferenceReview);
         Add("Writing aids…", ShowNotebookWritingAids);
         Add("Personal dictionary…", ShowPersonalDictionary);

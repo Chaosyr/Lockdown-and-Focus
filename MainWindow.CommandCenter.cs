@@ -61,6 +61,9 @@ public partial class MainWindow
         Add("Passage comments", "Notes", "Attach private notes to notebook passages, review margin markers and resolve or reopen", ShowPassageComments, aliases: "comments annotation margin review resolve reopen passage private note");
         Add("Source comparison", "Research", "Compare selected excerpts or local documents as exact textual differences in two panes", ShowSourceComparison, aliases: "compare diff documents two pane side by side textual difference local file excerpt");
         Add("Research export bundle", "Research", "Choose notes, metadata, citations and excerpts for a local ZIP with manifest preview", ShowResearchExportBundle, aliases: "export zip bundle manifest share research citations notes excerpts");
+        Add("Research capture inbox", "Research", "Stage links or excerpts explicitly in a task-local queue, review exact previews, then merge or dismiss", ShowResearchInbox, aliases: "inbox capture staging queue links excerpts clipboard review merge dismiss");
+        Add("Concept relationship board", "Research", "Create user-authored nodes and labeled edges linked to notebook pages with an accessible text alternative", ShowConceptBoard, aliases: "concept map board nodes edges relationships notebook pages graph");
+        Add("Search retained notes across tasks", "Notes", "Explicitly search configured tasks' retained notebook pages with filters and bounded snippets", ShowRetainedNoteSearch, aliases: "cross task search retained notes notebooks snippets history");
         Add("Deadline and objectives", "Plan", "Set a due date or additional counters", () => ShowStudyPlan(this), aliases: "goals progress agenda");
         Add("Set next action", "Plan", "Edit immediate objective", () => EditNextAction_Click(this, new RoutedEventArgs()));
         Add("Focus block queue", "Plan", "Plan, order and mark blocks", ShowFocusBlocks);

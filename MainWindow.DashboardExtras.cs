@@ -118,6 +118,9 @@ public partial class MainWindow
         WorkspacePicker.Action(actions, "Source comparison…", "List", ShowSourceComparison);
         WorkspacePicker.Action(actions, "Reading desk…", "Note", ShowReadingDesk);
         WorkspacePicker.Action(actions, "Research export bundle…", "Save", ShowResearchExportBundle);
+        WorkspacePicker.Action(actions, "Research capture inbox…", "Note", ShowResearchInbox);
+        WorkspacePicker.Action(actions, "Concept relationship board…", "List", ShowConceptBoard);
+        WorkspacePicker.Action(actions, "Search all retained notes…", "Search", ShowRetainedNoteSearch);
         WorkspacePicker.Action(actions, "Task handoff…", "Copy", ShowTaskHandoff);
         WorkspacePicker.Action(actions, "Parking triage…", "Tasks", ShowParkingTriage);
         WorkspacePicker.Action(actions, "Session retrospective…", "Note", ShowSessionRetrospective);

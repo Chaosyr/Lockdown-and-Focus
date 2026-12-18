@@ -1229,7 +1229,7 @@
     {
       "id": "033",
       "title": "Concept relationship board [P3]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Lightweight nodes and labeled edges linked to notebook pages; list alternative, zoom, pan and keyboard movement.",
@@ -1242,8 +1242,22 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "ConceptBoard.cs; ConceptBoardStore.cs; MainWindow.ConceptBoard.cs; MainWindow.CommandCenter.cs; MainWindow.xaml.cs; MainWindow.DashboardExtras.cs; MainWindow.NotebookWorkspace.cs; LocalDataSafety.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source-side task-local concept board nodes/edges, stable notebook page Guid links with missing-page state, accessible text alternative and side lists, zoom/pan, arrow-key movement, copy and confirmed deletion with explicit Save/Cancel and .bak/stale checks are implemented. Owner-run Windows/WPF interaction, canvas rendering, keyboard focus and accessibility checks remain required before acceptance.",
+      "checks": [
+        {
+          "requirement": "Lightweight nodes and labeled edges linked to notebook pages; list alternative, zoom, pan and keyboard movement.",
+          "sourceObservation": "ConceptBoard.cs validates nodes/edges, page links, clamped movement and viewport zoom/pan plus TextAlternative/Summary; MainWindow.ConceptBoard.cs adds ShowConceptBoard with code-drawn canvas, list views, zoom/pan controls, mouse drag/wheel and arrow-key movement.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Use local stable references, accessible text representation and explicit deletion; no automatic semantic claims.",
+          "sourceObservation": "Nodes link by stable notebook page Guid with verified page opening; missing pages are labelled; node/edge deletion requires confirmation and removes incident edges; ConceptBoardStore persists concept-board-v1 with .bak and stale rejection; no semantic inference exists.",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "034",
@@ -2751,7 +2765,7 @@
     {
       "id": "075",
       "title": "Research capture inbox [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "One-click explicit capture of links or excerpts into a task-local staging queue with review/merge/dismiss.",
@@ -2764,8 +2778,22 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "ResearchInbox.cs; ResearchInboxStore.cs; MainWindow.ResearchInbox.cs; MainWindow.CommandCenter.cs; MainWindow.xaml.cs; MainWindow.DashboardExtras.cs; MainWindow.NotebookWorkspace.cs; MainWindow.NotebookEditing.cs; LocalDataSafety.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source-side explicit link/excerpt capture in a task-local queue with selection capture route, exact previews, edit, copy, confirmed dismissal, merge preview/confirmation to an existing notebook page, Save/Cancel and .bak/stale checks is implemented. Owner-run Windows/WPF interaction, clipboard boundary, undo and accessibility checks remain required before acceptance.",
+      "checks": [
+        {
+          "requirement": "One-click explicit capture of links or excerpts into a task-local staging queue with review/merge/dismiss.",
+          "sourceObservation": "ResearchInbox.cs validates links/excerpts and formats previews/merge text; ResearchInboxStore persists task-local research-inbox-v1 with .bak and stale rejection; MainWindow.ResearchInbox.cs adds explicit capture/selection-capture, preview/edit/copy, confirmed dismiss, merge preview and final confirmation via NotebookWorkspace.SetText/NotebookMarkup.AppendDraft, and Save changes/Cancel.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "No automatic clipboard monitoring; preview what will be kept and retain originals until accepted.",
+          "sourceObservation": "ShowResearchInbox only reads input when the user enters, pastes or captures a selection explicitly; no timer, Clipboard polling or automatic capture exists; exact link/excerpt bodies are shown before save and merge confirmation previews the exact appended text while Cancel leaves queue and notebook unchanged.",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "076",
@@ -3322,7 +3350,7 @@
     {
       "id": "090",
       "title": "Task search across retained notes [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Explicit cross-task search with filters and result snippets; open chosen page or copy excerpt without switching task automatically.",
@@ -3335,8 +3363,22 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "RetainedNoteSearch.cs; MainWindow.RetainedNoteSearch.cs; MainWindow.CommandCenter.cs; MainWindow.xaml.cs; MainWindow.DashboardExtras.cs; MainWindow.NotebookWorkspace.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source-side explicit literal cross-task search with filters, bounded snippets, background single-checkpoint scan, cancellation and previews without automatic task switching is implemented. Owner-run Windows/WPF interaction, responsiveness, cancellation timing, boundary and accessibility checks remain required before acceptance.",
+      "checks": [
+        {
+          "requirement": "Explicit cross-task search with filters and result snippets; open chosen page or copy excerpt without switching task automatically.",
+          "sourceObservation": "RetainedNoteSearch.cs implements literal/case/whole-word/field/task filters, bounded snippets and line labels; MainWindow.RetainedNoteSearch.cs requires explicit Search/Enter, supports Copy excerpt, read-only other-task previews, active-task page opening only after checkpoint recheck and never switches tasks automatically.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Respect task boundaries, cancel outdated searches and avoid loading all full documents into UI memory.",
+          "sourceObservation": "RetainedNoteSearch.SearchTasks reads one task-checkpoint-*.json file at a time off the UI thread with per-task error reporting and cancellation; ShowRetainedNoteSearch tracks generations, cancels outdated or closed scans and discards late results; all scanned results use existing configured tasks and read-only paths.",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "091",
@@ -6631,6 +6673,35 @@
         },
         {
           "requirement": "18 independent accessible improvements cover WorkspaceDiagnosticsWindow, WorkspaceTabManager and ExecutablePickerWindow without changing existing handlers, drafts, validation, save/cancel, selection, discovery, launch or recovery behavior.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-RESEARCHNOTES-001",
+      "title": "Research capture inbox, retained-note search and concept board helpers plus 18 local-data-safety, group-picker and cabinet-workshop improvements",
+      "status": "awaiting-windows",
+      "sourceLocations": "ResearchInbox.cs; ResearchInboxStore.cs; RetainedNoteSearch.cs; ConceptBoard.cs; ConceptBoardStore.cs; MainWindow.ResearchInbox.cs; MainWindow.RetainedNoteSearch.cs; MainWindow.ConceptBoard.cs; MainWindow.CommandCenter.cs; MainWindow.xaml.cs; MainWindow.DashboardExtras.cs; MainWindow.NotebookWorkspace.cs; MainWindow.NotebookEditing.cs; LocalDataSafety.cs; LocalDataSafetyWindow.cs; WorkspaceGroupPicker.cs; CabinetWorkshopWindow.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Verify proposals 075, 090 and 033 and all 18 numbered local-data-safety, group-picker and cabinet-workshop improvements in TESTING.md and DEVELOPMENT.md on Windows. Proposals 075/090/033 Windows validation is tracked separately.",
+      "criteria": [
+        {
+          "requirement": "Pure research inbox helpers validate links/excerpts, preserve exact originals and format preview/merge text; task-local storage keeps .bak backup, stale rejection and explicit save/cancel with no clipboard polling.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Retained-note search implements literal filters, bounded snippets, one-checkpoint-at-a-time background scanning, per-task errors and cancellation-friendly generation guards without automatic task switching.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Concept board helpers validate user-authored nodes/edges, stable page links, clamped movement, zoom/pan, accessible text alternative and explicit deletion with task-local .bak/stale-checked storage.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "18 independent accessible improvements cover LocalDataSafetyWindow, WorkspaceGroupPicker and CabinetWorkshopWindow without changing existing handlers, drafts, validation, save/cancel, selection, discovery, launch or recovery behavior.",
           "result": "pending",
           "evidence": []
         }

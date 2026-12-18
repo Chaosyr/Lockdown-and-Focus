@@ -25,6 +25,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | InscryptionSliderView.cs | – | 145 | – | – | 247, 275, 404, 445 | – |
 | InteractiveTaskWindow.cs | 9, 360 | 415 | 348, 354, 417, 603, 654 | – | 131, 274, 422 | – |
 | MainWindow.CommandCenter.cs | 170 | – | 298 | – | – | – |
+| MainWindow.ConceptBoard.cs | 11 | – | 58, 599, 694, 939 | – | – | – |
 | MainWindow.Communication.cs | – | 239 | 293 | – | – | – |
 | MainWindow.DateRange.cs | – | 14 | 197 | – | – | – |
 | MainWindow.FocusPlanning.cs | – | 29, 218, 248 | 192, 239, 257 | – | – | – |
@@ -47,12 +48,14 @@ Static source review at the popup pass. Cells are source line numbers, including
 | MainWindow.ReadingSources.cs | – | 208, 442, 487, 758 | 427, 477, 710, 991 | – | – | – |
 | MainWindow.ReminderSpeech.cs | – | 72 | 107 | – | – | – |
 | MainWindow.Research.cs | – | 36, 158, 243 | 32, 145, 228, 232, 270 | – | 261 | – |
+| MainWindow.ResearchInbox.cs | 9 | – | 37, 387, 642, 667 | – | – | – |
+| MainWindow.RetainedNoteSearch.cs | 11 | – | 38, 301, 479 | – | – | – |
 | MainWindow.ResearchSynthesis.cs | – | 144, 274, 341, 639, 721, 895, 930 | 141, 246, 269, 324, 337, 537, 618, 627, 696, 715, 872, 881, 921, 945 | – | – | – |
 | MainWindow.SessionPlanning.cs | 19 | 63 | 65 | – | – | – |
 | MainWindow.SourceReview.cs | – | 21, 148 | 137, 165, 189 | – | 52 | – |
 | MainWindow.StudyCards.cs | – | 30, 137, 595, 708 | 110, 128, 558, 577, 590, 696, 887 | – | 446, 492 | – |
 | MainWindow.StudyTools.cs | – | 33, 345, 542, 803, 947, 1135, 1339, 1393 | 25, 324, 520, 537, 779, 885, 906, 919, 924, 942, 1116, 1330, 1385, 1504 | – | – | – |
-| CabinetWorkshopWindow.cs | 11 | 229 | – | – | 326, 345 | – |
+| CabinetWorkshopWindow.cs | 11 | 229 | – | – | 398, 420 | – |
 | MainWindow.StudyPlan.cs | 32, 67 | 96, 164 | 30, 97, 113, 166 | – | – | – |
 | MainWindow.SystemStatus.cs | 98, 212 | 155 | 65, 160, 349 | 79, 81 | – | – |
 | MainWindow.TaskOverview.cs | 42 | – | 301, 315 | 279, 281, 282 | – | – |
@@ -60,7 +63,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | MainWindow.WrapUp.cs | – | 21, 230, 397 | 195, 386, 456 | – | – | – |
 | MainWindow.WriterTools.cs | 166, 168, 346 | 214, 378, 404, 449, 566 | 244, 306, 360, 391, 426, 471, 708, 794, 868, 880, 914, 923 | 512 | 279, 297, 706, 833 | – |
 | MainWindow.xaml | 1, 8 | – | – | – | – | – |
-| LocalDataSafetyWindow.cs | 10 | – | 307 | – | 379, 402, 456 | – |
+| LocalDataSafetyWindow.cs | 11 | – | 376 | – | 466, 489, 543 | – |
 | MainWindow.LocalDataSafety.cs | – | – | 22, 44 | – | – | – |
 | MainWindow.xaml.cs | 17, 1152, 2065, 2483, 2737, 3212, 3520, 3820, 4095, 4217 | 1170, 2522, 2747, 3228, 3577, 3845 | 1172, 1196, 1399, 2118, 2138, 2252, 2525, 2541, 2749, 2896, 2926, 3147, 3229, 3237, 3581, 3839, 3846, 3876, 3923, 4163, 4230 | 1356, 2863, 2867, 3092 | 2554 | 3658 |
 | RunningWindowPicker.cs | 9 | – | – | – | – | – |

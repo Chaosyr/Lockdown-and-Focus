@@ -874,7 +874,7 @@ foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
 }
 int[] curatedPoolFamilies = Enumerable.Range(18, 17).Append(47).Append(94).ToArray();
-int[] curatedPoolCounts = { 120, 120, 120, 120, 118, 117, 119, 118, 119, 120, 116, 120, 120, 120, 118, 120, 118, 118, 120 };
+int[] curatedPoolCounts = { 122, 122, 122, 122, 120, 119, 121, 120, 121, 122, 118, 122, 122, 122, 120, 122, 120, 120, 122 };
 for (int index = 0; index < curatedPoolFamilies.Length; index++)
 {
     int family = curatedPoolFamilies[index];
@@ -884,7 +884,7 @@ for (int index = 0; index < curatedPoolFamilies.Length; index++)
     Check(observed == curatedPoolCounts[index], "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
 }
 var suffixRandom = new Random(3571);
-Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 118, "equalized suffix curated pool");
+Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 120, "equalized suffix curated pool");
 foreach (int family in Enumerable.Range(57, 33))
 {
     var diversity = new Random(9901 + family);
@@ -893,7 +893,7 @@ foreach (int family in Enumerable.Range(57, 33))
 foreach (int family in new[] { 63, 68, 73, 78, 83, 88 })
 {
     var poolRandom = new Random(7171 + family);
-    int expectedPool = family switch { 63 => 120, 68 => 120, 73 => 117, 78 => 118, 83 => 116, 88 => 114, _ => 80 };
+    int expectedPool = family switch { 63 => 122, 68 => 122, 73 => 119, 78 => 120, 83 => 118, 88 => 116, _ => 80 };
     Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() == expectedPool,
         "equalized vocabulary bank: " + FocusExitPuzzleSpec.Families[family]);
 }
@@ -959,7 +959,7 @@ foreach (int family in Enumerable.Range(90, 6))
         "new balanced batch diversity: " + FocusExitPuzzleSpec.Families[family]);
 }
 var expandedWordsRandom = new Random(11263);
-Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 226,
+Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 228,
     "expanded word-definition pool");
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).Count() == 8 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).All(group => group.Count() == 16), "eight categories exactly equal after card and minigame migration");
@@ -1062,6 +1062,10 @@ string[] workspacePresentationPuzzles = { "Alternating sign series sum", "Repeat
 Check(FocusExitPuzzleSpec.Families.Skip(610).Take(9).SequenceEqual(workspacePresentationPuzzles), "workspace-presentation tax nine newly balanced ordinary puzzle families");
 Check(FocusExitPuzzleSpec.FamilyGroups.Skip(619).Take(9).GroupBy(group => group).Count() == 9 &&
     FocusExitPuzzleSpec.FamilyGroups.Skip(619).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "thirteenth balanced writing-export family group cycle");
+Check(FocusExitPuzzleSpec.FamilyGroups.Skip(628).Take(9).GroupBy(group => group).Count() == 9 &&
+    FocusExitPuzzleSpec.FamilyGroups.Skip(628).Take(9).GroupBy(group => group).All(group => group.Count() == 1),
+    "fourteenth balanced research-notes family group cycle");
+Check(FocusExitPuzzleSpec.Families.Skip(628).Take(9).SequenceEqual(new[] { "Fifth-score integer mean", "Last letter moved to front", "Consonant Atbash decode", "Four-book clue order", "Two-leg grid endpoint", "Editing term definitions", "First heart in five cards", "Five-letter anagram choice", "Three-pile Nim winning moves" }), "fourteenth tax nine new balanced puzzle families");
 string[] writingExportPuzzles = { "Weighted three-score total", "Cyclic vowel encoder", "Paired swap Caesar cipher", "Two-rule membership chain", "Polygon diagonal fan triangles", "Research verb definitions", "Three-card aces-low total", "Positional word mismatch count", "Five-tile inversion count" };
 Check(FocusExitPuzzleSpec.Families.Skip(619).Take(9).SequenceEqual(writingExportPuzzles), "writing-export tax nine newly balanced ordinary puzzle families");
 Check(InscryptionSliderBoard.Parse("|||\n|||\n|MantisGod||\n|||").Evaluate().Damage == 3, "trifurcated strike");
@@ -1124,9 +1128,9 @@ bool InvalidWorkshopCell()
     catch (ArgumentOutOfRangeException) { return true; }
 }
 Check(InvalidWorkshopCard() && InvalidWorkshopCell(), "workshop rejects unsupported cards and coordinates");
-Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 68) &&
-    FocusExitPuzzleSpec.SelectableFamilyCount == 612 && FocusExitPuzzleSpec.Families.Count == 628 &&
-    FocusExitPuzzleSpec.BalanceTaxBatchEnds.Last() == 628 &&
+Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 69) &&
+    FocusExitPuzzleSpec.SelectableFamilyCount == 621 && FocusExitPuzzleSpec.Families.Count == 637 &&
+    FocusExitPuzzleSpec.BalanceTaxBatchEnds.Last() == 637 &&
     FocusExitPuzzleSpec.Groups.Single(group => group.Key == "Minigames").Count(id => id == 128) == 1 &&
     Enumerable.Range(128, 16).Append(152).All(id => FocusExitPuzzleSpec.FamilyIdentity(id) == 128 && FocusExitPuzzleSpec.FamilyGroups[id] == "Minigames") &&
     Enumerable.Range(0, FocusExitPuzzleSpec.Families.Count).Count(FocusExitPuzzleSpec.IsSliderVariant) == 17,
@@ -1329,12 +1333,21 @@ foreach (int family in Enumerable.Range(619, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
         "writing-export-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
 }
-Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 143 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 126,
+foreach (int family in Enumerable.Range(628, 9))
+{
+    var researchNotesTaxRandom = new Random(83401 + family);
+    var samples = Enumerable.Range(0, 2048).Select(_ => FocusExitPuzzleSpec.Generate(researchNotesTaxRandom, family)).ToArray();
+    Check(samples.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
+        (!puzzle.IsChoice || puzzle.Choices.Count(puzzle.Matches) == 1)) &&
+        samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
+        "research-notes-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
+}
+Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 145 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 128,
     "equalized shared five-letter and visual symbol pools");
 Check(FocusExitPuzzleSpec.ClassificationInventoryValid &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Length == 62 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 7280 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 122) == 58 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 7396 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 124) == 58 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 50) == 2 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 52) == 2,
     "classification expanded without fabricating members of complete finite domains");
@@ -1353,15 +1366,15 @@ foreach (int family in Enumerable.Range(178, 9))
 }
 var grammarPoolRandom = new Random(6423);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(grammarPoolRandom, 183))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 122,
-    "part-of-speech bank keeps 122 distinct pairs across 123 entries and one historical duplicate");
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 124,
+    "part-of-speech bank keeps 124 distinct pairs across 125 entries and one historical duplicate");
 var instrumentPoolRandom = new Random(6424);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(instrumentPoolRandom, 158))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 132,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 134,
     "instrument terminology expanded with contextual definition recall");
 var contextPoolRandom = new Random(6425);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(contextPoolRandom, 149))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 132,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 134,
     "contextual definition recall reaches every expanded entry");
 foreach (int family in Enumerable.Range(187, 9))
 {
@@ -1373,7 +1386,7 @@ foreach (int family in Enumerable.Range(187, 9))
 }
 var adjectivePoolRandom = new Random(5513);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(adjectivePoolRandom, 192))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 115,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 117,
     "adjective degree pool reaches the doubled target and keeps recorded duplicate entries separate");
 foreach (int family in Enumerable.Range(196, 162))
 {
@@ -1386,11 +1399,11 @@ foreach (int family in Enumerable.Range(196, 162))
 }
 Random prefixPoolRandom = new(5515);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(prefixPoolRandom, 273))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 122,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 124,
     "negative-prefix bank reaches the doubled target");
 Random tensePoolRandom = new(5514);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(tensePoolRandom, 201))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 118,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 120,
     "tense bank covers every example");
 var sliderSelectionRandom = new Random(8191);
 var sliderSelection = Enumerable.Range(0, 180 * FocusExitPuzzleSpec.SelectableFamilyCount).Select(_ => FocusExitPuzzleSpec.Generate(sliderSelectionRandom)).ToArray();
@@ -1407,7 +1420,7 @@ Check(textPuzzle.Matches("  COMPUTER   Keyboard ") && textPuzzle.Matches("a keyb
 var integerPuzzle = new FocusExitPuzzleSpec("Math", 12, "Hint", "Explanation");
 Check(integerPuzzle.Matches("  +012 ") && !integerPuzzle.Matches("13") && !integerPuzzle.IsValidSubmission("twelve"), "original numeric parsing and wrong-answer rejection");
 var exitPrompts = new FocusExitPrompts();
-Check(FocusExitPrompts.Count == 164, "reflective exit template count");
+Check(FocusExitPrompts.Count == 166, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
 var firstCycle = Enumerable.Range(0, FocusExitPrompts.Count).Select(_ => cyclePrompts.Next("Raven", "Reading", "exit")).ToArray();
 Check(firstCycle.All(statement => statement.Contains("\"Reading\"") && !statement.Contains("\"\"Reading\"\"")),
@@ -1424,7 +1437,7 @@ foreach (bool final in new[] { false, true })
     var certaintyRandom = new Random(8716);
     string[] invitations = Enumerable.Range(0, 1024).Select(_ => FocusExitPrompts.Certainty(
         FocusProgress.Empty, FocusCompanion.Empty, onBreak, final, certaintyRandom)).ToArray();
-    Check(invitations.Distinct().Count() == (onBreak, final) switch { (true, false) => 78, (true, true) => 77, (false, false) => 80, _ => 79 } &&
+    Check(invitations.Distinct().Count() == (onBreak, final) switch { (true, false) => 80, (true, true) => 79, (false, false) => 82, _ => 81 } &&
         invitations.All(text => !string.IsNullOrWhiteSpace(text)),
         "certainty reflection varies by stage and break state");
 }
@@ -2283,17 +2296,17 @@ Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocea
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-Check(WorkspacePreferences.AuthoredPaletteCount == 2488 && themeFamilies.Length == 1385 &&
-    WorkspacePreferences.Palettes.Count == 11080 &&
+Check(WorkspacePreferences.AuthoredPaletteCount == 2504 && themeFamilies.Length == 1387 &&
+    WorkspacePreferences.Palettes.Count == 11096 &&
     WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
     themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");
 Check(WorkspacePreferences.ThemeFamilyName("Citrus enamel midnight", "Citrus enamel") == "Citrus enamel" &&
     WorkspacePreferences.ThemeFamilyName("Forest · early dusk", "Nature") == "Forest" &&
     WorkspacePreferences.ThemeFamilyName("Teal dusk", "Nature") == "Teal dusk", "explicit historical aliases and independent names");
-Check(WorkspacePreferences.ReviewedThemeCompanionCount == 4504 &&
+Check(WorkspacePreferences.ReviewedThemeCompanionCount == 4588 &&
     WorkspacePreferences.LegacyThemeCompanionCount == 8592 - WorkspacePreferences.ReviewedThemeCompanionCount &&
-    WorkspacePreferences.LegacyThemeCompanionCount == 4088,
+    WorkspacePreferences.LegacyThemeCompanionCount == 4004,
     "historical design debt accounted separately from new themes");
 Check(themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").Count() == 2 &&
     themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").All(group => group.Count() == 8 &&
@@ -2328,6 +2341,17 @@ string[] writingExportRemediations = { "Crimson silk slate dusk", "Periwinkle sl
 Check(writingExportRemediations.Length == 12 && writingExportRemediations.All(name =>
     themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 &&
         !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))), "twelve writing-export historical families individually remediated");
+Check(themeFamilies.Where(group => group.Key is "Laurel index folio" or "Pomelo margin ledger").Count() == 2 &&
+    themeFamilies.Where(group => group.Key is "Laurel index folio" or "Pomelo margin ledger").All(group => group.Count() == 8 &&
+        group.Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        group.All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "two wholly explicit research-notes theme families");
+string[] researchNotesRemediations = { "Almond lace stationery", "Apricot linen morning", "Arctic glass blueprint", "Abyssal indigo velvet",
+    "Black fig jam", "Deep cypress library", "Amber vellum dawn", "Aster frost dawn", "Archive paper dawn", "Amber olive atlas dusk",
+    "Chartreuse inkwash dusk", "Amethyst slate dusk" };
+Check(researchNotesRemediations.Length == 12 && researchNotesRemediations.All(name =>
+    themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 &&
+        !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))), "twelve research-notes historical families individually remediated");
 Check(themeFamilies.Where(group => group.Key is "Baltic sailcloth" or "Saffron kiln").Count() == 2 &&
     themeFamilies.Where(group => group.Key is "Baltic sailcloth" or "Saffron kiln").All(group => group.Count() == 8 &&
         group.Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
@@ -4667,8 +4691,9 @@ Check(densityPreferences.IsValid && !(WorkspacePreferences.Default with { Densit
     WorkspaceProfiles.Apply(densityPreferences, WorkspaceProfiles.All[0]).DensityPreset == "Comfortable",
     "density preset persists in workspace settings, compares and resets independently from focus profiles");
 Check(LocalDataSafety.SettingsFiles.Contains("command-toolbar-v1.json") && LocalDataSafety.SettingsFiles.Contains("dialog-geometry-v1.json") &&
-    LocalDataSafety.SettingsFiles.Contains("document-export-profiles-v1.json"),
-    "workspace chrome and export profile files join the explicit backup allowlist");
+    LocalDataSafety.SettingsFiles.Contains("document-export-profiles-v1.json") && LocalDataSafety.TaskFileKinds.Contains("research-inbox-v1") &&
+    LocalDataSafety.TaskFileKinds.Contains("concept-board-v1"),
+    "workspace chrome, export profile and research notes files join the explicit backup allowlist");
 Check(WorkspaceCommandToolbar.Catalogue.Length == 10 && WorkspaceCommandToolbar.Catalogue.All(item =>
     WorkspaceCommandToolbar.IsKnown(item.Id) && !string.IsNullOrWhiteSpace(item.Label) && !string.IsNullOrWhiteSpace(item.Description)) &&
     !WorkspaceCommandToolbar.IsKnown("exit-session") && WorkspaceCommandToolbarState.Empty.IsValid,
@@ -4936,6 +4961,163 @@ try
 finally
 {
     try { Directory.Delete(writingExportTemp, true); } catch (IOException) { }
+}
+var inboxNow = new DateTimeOffset(2026, 12, 18, 10, 0, 0, TimeSpan.Zero);
+Guid inboxPageId = Guid.NewGuid();
+ResearchInboxItem? stagedLink = ResearchInbox.Create(Guid.NewGuid(), "url", "Source", "https://example.org/a", "Note {{not rendered}}", inboxNow, inboxPageId, out string inboxError);
+ResearchInboxItem? stagedExcerpt = ResearchInbox.Create(Guid.NewGuid(), "passage", "Quote", "Book", "Exact\r\ntext", inboxNow, null, out inboxError);
+Check(stagedLink is { IsValid: true, IsLink: true } && stagedExcerpt is { IsValid: true, IsExcerpt: true } && inboxError.Length == 0 &&
+    ResearchInbox.FormatForNotebook(stagedExcerpt!).Contains("Exact\r\ntext") &&
+    ResearchInbox.Create(Guid.NewGuid(), "link", "", "https://example.org", "", inboxNow, null, out _) is null &&
+    ResearchInbox.Create(Guid.NewGuid(), "excerpt", "Quote", "", "   ", inboxNow, null, out _) is null &&
+    ResearchInbox.Create(Guid.NewGuid(), "link", "Bad\nTitle", "https://example.org", "", inboxNow, null, out _) is null,
+    "research inbox validates explicit captures and preserves exact excerpt text");
+ResearchInboxItem? editedInbox = ResearchInbox.Edit(stagedExcerpt, "Quote edited", "Book 2", "Exact\r\ntext", out string inboxEditError);
+Check(editedInbox is { IsValid: true } && editedInbox.Id == stagedExcerpt!.Id && editedInbox.CapturedAt == inboxNow &&
+    editedInbox.SourcePageId is null && inboxEditError.Length == 0, "research inbox edit keeps stable identity and source link");
+var stagedItems = new[] { stagedLink!, editedInbox! };
+Check(ResearchInbox.Filter(stagedItems, "quote", "Excerpt").Length == 1 && ResearchInbox.Filter(stagedItems, "", "Link").Single().Id == stagedLink!.Id &&
+    ResearchInbox.Summary(stagedItems).Contains("staged capture") &&
+    ResearchInbox.SourceDetails(stagedLink!, new Dictionary<Guid, string> { [inboxPageId] = "Notes page" }).Contains("Notes page") &&
+    ResearchInbox.SourceDetails(editedInbox!, null).Contains("No notebook page association") &&
+    ResearchInbox.ValidCatalogue(stagedItems) &&
+    !ResearchInbox.ValidCatalogue(new[] { stagedItems[0], stagedItems[1] with { Id = stagedItems[0].Id } }) &&
+    ResearchInbox.SameCatalogue(stagedItems, stagedItems.ToArray()) && !ResearchInbox.ValidKind("Note"),
+    "research inbox filters, summarizes, validates and detects stale duplicates");
+string inboxTemp = Path.Combine(Path.GetTempPath(), "laf-research-inbox-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var inboxStore = new FocusLocalStore(inboxTemp);
+    string inboxTask = "Private Task";
+    Check(!Directory.Exists(inboxTemp) && inboxStore.LoadResearchInbox(inboxTask).Length == 0,
+        "research inbox store reads defaults without creating files");
+    inboxStore.SaveResearchInbox(inboxTask, Array.Empty<ResearchInboxItem>(), stagedItems);
+    Check(new FocusLocalStore(inboxTemp).LoadResearchInbox(inboxTask).SequenceEqual(stagedItems) &&
+        Directory.EnumerateFiles(inboxTemp, "research-inbox-v1-*.json").Any(), "research inbox round trips in task-local storage");
+    inboxStore.SaveResearchInbox(inboxTask, stagedItems, new[] { stagedLink! });
+    bool inboxStaleBlocked = false;
+    try { inboxStore.SaveResearchInbox(inboxTask, stagedItems, stagedItems); }
+    catch (IOException) { inboxStaleBlocked = true; }
+    Check(inboxStore.LoadResearchInbox(inboxTask).Length == 1 && inboxStaleBlocked &&
+        Directory.EnumerateFiles(inboxTemp, "research-inbox-v1-*.json*").Any(path => path.EndsWith(".bak", StringComparison.Ordinal)),
+        "research inbox keeps a backup and rejects stale queue snapshots");
+}
+finally
+{
+    try { Directory.Delete(inboxTemp, true); } catch (IOException) { }
+}
+RetainedNotePage searchRetainedPage = new("Alpha", Guid.NewGuid(), "Second page", "First line\nA needle here and needle again");
+RetainedNoteSearchResult? retainedTitle = RetainedNoteSearch.SearchPage(new RetainedNoteSearchQuery("Second", "", RetainedNoteSearchField.Title), searchRetainedPage);
+RetainedNoteSearchResult? retainedWhole = RetainedNoteSearch.SearchPage(new RetainedNoteSearchQuery("needle", "", RetainedNoteSearchField.Body, false, true), searchRetainedPage);
+RetainedNoteSearchResult? retainedCase = RetainedNoteSearch.SearchPage(new RetainedNoteSearchQuery("NEEDLE", "", RetainedNoteSearchField.All, true, false), searchRetainedPage);
+Check(RetainedNoteSearch.Validate(new RetainedNoteSearchQuery(" ")) is not null && RetainedNoteSearch.TaskMatchesFilter("Alpha", " alpha ") &&
+    retainedTitle is { LineNumber: 0, TitleMatched: true } && retainedWhole is { LineNumber: 2, MatchCount: 2, TitleMatched: false } &&
+    retainedCase is null, "retained note search validates literal whole-word, case and title/body fields");
+Check(RetainedNoteSearch.SearchPage(new RetainedNoteSearchQuery("needle", "", RetainedNoteSearchField.Title), searchRetainedPage) is null &&
+    RetainedNoteSearch.SearchPage(new RetainedNoteSearchQuery("needle", "", RetainedNoteSearchField.Body, true, false), searchRetainedPage) is null &&
+    RetainedNoteSearch.FindBodyMatch("first\nneedle", new RetainedNoteSearchQuery("needle")) == 6 &&
+    RetainedNoteSearch.LineNumberAt("a\r\nb", 3) == 2 &&
+    RetainedNoteSearch.Snippet(new string('x', 300) + "needle" + new string('y', 40), 300, 6).Length <= RetainedNoteSearch.MaximumSnippetLength,
+    "retained note search bounds snippets and computes source lines without full documents");
+string retainedTemp = Path.Combine(Path.GetTempPath(), "laf-retained-search-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var retainedStore = new FocusLocalStore(retainedTemp);
+    Guid secondRetainedPage = Guid.NewGuid();
+    retainedStore.SaveTaskCheckpoint("Alpha", new FocusTaskCheckpoint(FocusProgress.Empty, Array.Empty<FocusStep>(), "")
+    {
+        Notebook = "Needle in alpha body\nSecond line",
+        NotebookPages = new[] { new NotebookPage(secondRetainedPage, "Second page", "Another needle here") }
+    });
+    retainedStore.SaveTaskCheckpoint("Beta", new FocusTaskCheckpoint(FocusProgress.Empty, Array.Empty<FocusStep>(), "") { Notebook = "Beta has NEEDLE too" });
+    retainedStore.SaveTaskCheckpoint("Gamma", new FocusTaskCheckpoint(FocusProgress.Empty, Array.Empty<FocusStep>(), "") { Notebook = "No match" });
+    var retainedTasks = new[]
+    {
+        new FocusTask("Alpha", Array.Empty<FocusTool>(), "", ""),
+        new FocusTask("Beta", Array.Empty<FocusTool>(), "", ""),
+        new FocusTask("Gamma", Array.Empty<FocusTool>(), "", "")
+    };
+    RetainedNoteSearchOutcome alphaOutcome = RetainedNoteSearch.SearchTasks(new RetainedNoteSearchQuery("needle", "Alpha", RetainedNoteSearchField.Body, false, true), retainedTasks, retainedTemp);
+    RetainedNoteSearchOutcome betaOutcome = RetainedNoteSearch.SearchTasks(new RetainedNoteSearchQuery("NEEDLE", "", RetainedNoteSearchField.Body, true, false), retainedTasks, retainedTemp);
+    RetainedNoteSearchOutcome cancelledOutcome = RetainedNoteSearch.SearchTasks(new RetainedNoteSearchQuery("needle"), retainedTasks, retainedTemp, new CancellationToken(true));
+    Check(alphaOutcome.Results.Length == 2 && alphaOutcome.Results.All(item => item.Task == "Alpha") &&
+        alphaOutcome.Results.Any(item => item.PageId == Guid.Empty && item.LineNumber == 1) &&
+        alphaOutcome.Results.Any(item => item.PageId == secondRetainedPage && item.Snippet.Contains("needle")) &&
+        alphaOutcome.Results.All(item => item.Snippet.Length <= RetainedNoteSearch.MaximumSnippetLength) &&
+        betaOutcome.Results.Length == 1 && betaOutcome.Results[0].Task == "Beta" &&
+        RetainedNoteSearch.Summary(alphaOutcome).Contains("page(s) scanned") && cancelledOutcome.Cancelled &&
+        cancelledOutcome.Results.Length == 0, "retained note search scans configured task checkpoints with filters, isolation and cancellation");
+    string brokenHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("BROKEN TASK")));
+    File.WriteAllText(Path.Combine(retainedTemp, "task-checkpoint-" + brokenHash + ".json"), "{not json");
+    var brokenTasks = retainedTasks.Append(new FocusTask("Broken Task", Array.Empty<FocusTool>(), "", "")).ToArray();
+    RetainedNoteSearchOutcome brokenOutcome = RetainedNoteSearch.SearchTasks(new RetainedNoteSearchQuery("needle"), brokenTasks, retainedTemp);
+    Check(brokenOutcome.Errors.Length == 1 && brokenOutcome.Errors[0].Task == "Broken Task" && brokenOutcome.Results.Length == 3,
+        "retained note search reports malformed task checkpoints without hiding valid task results");
+}
+finally
+{
+    try { Directory.Delete(retainedTemp, true); } catch (IOException) { }
+}
+Guid conceptFirstId = Guid.NewGuid(), conceptSecondId = Guid.NewGuid(), conceptPageId = Guid.NewGuid();
+ConceptBoardNode? conceptFirst = ConceptBoard.CreateNode(conceptFirstId, "First idea", "Plain note", conceptPageId, 30, 40, out string conceptError);
+ConceptBoardNode? conceptSecond = ConceptBoard.CreateNode(conceptSecondId, "Second idea", "", null, 200, 80, out conceptError);
+ConceptBoardEdge? conceptEdge = ConceptBoard.CreateEdge(Guid.NewGuid(), conceptFirstId, conceptSecondId, "relates to", out conceptError);
+Check(conceptFirst is { IsValid: true } && conceptSecond is { IsValid: true } && conceptEdge is { IsValid: true } && conceptError.Length == 0 &&
+    ConceptBoard.CreateEdge(Guid.NewGuid(), conceptFirstId, conceptFirstId, "self", out _) is null &&
+    ConceptBoard.CreateNode(Guid.NewGuid(), " ", "", null, 0, 0, out _) is null &&
+    ConceptBoard.CreateNode(Guid.NewGuid(), "Outside", "", null, 9999, 0, out _) is null,
+    "concept board validates nodes, positions, labeled edges and no self-links");
+var conceptBoard1 = ConceptBoard.AddNode(ConceptBoard.Empty, conceptFirst!, out conceptError);
+var conceptBoard2 = ConceptBoard.AddNode(conceptBoard1, conceptSecond!, out conceptError);
+var conceptBoardWithEdge = ConceptBoard.AddEdge(conceptBoard2, conceptEdge!, out conceptError);
+Check(ConceptBoard.ValidBoard(conceptBoardWithEdge) && ConceptBoard.AddEdge(conceptBoardWithEdge, conceptEdge! with { Id = Guid.NewGuid() }, out _) is null &&
+    ConceptBoard.DeleteNode(conceptBoardWithEdge, conceptFirstId, false, out _, out _) is null &&
+    ConceptBoard.DeleteEdge(conceptBoardWithEdge, conceptEdge!.Id, false, out _) is null,
+    "concept board rejects duplicate or unconfirmed deletions");
+ConceptBoardData? conceptAfterDelete = ConceptBoard.DeleteNode(conceptBoardWithEdge, conceptFirstId, true, out conceptError, out int conceptRemovedEdges);
+ConceptBoardData? conceptMoved = ConceptBoard.NudgeNode(conceptBoardWithEdge, conceptFirstId, 1000, -1000, out conceptError);
+Check(conceptAfterDelete is { Nodes.Length: 1, Edges.Length: 0 } && conceptRemovedEdges == 1 &&
+    conceptMoved is not null && conceptMoved.Nodes[0].X == ConceptBoard.MaxX && conceptMoved.Nodes[0].Y == ConceptBoard.MinY &&
+    ConceptBoard.NudgeNode(conceptBoardWithEdge, conceptFirstId, double.NaN, 0, out _) is null &&
+    ConceptBoard.ZoomBy(new ConceptBoardViewport(), 5).Zoom == ConceptBoard.MaxZoom &&
+    ConceptBoard.PanBy(new ConceptBoardViewport(), 1000, -1000).PanX == ConceptBoard.PanLimit &&
+    ConceptBoard.Project(conceptFirst!, new ConceptBoardViewport(1, 10, 20)) == (40d, 60d),
+    "concept board explicit deletion removes incident edges and movement, zoom and pan clamp safely");
+var conceptPages = new[] { new NotebookPage(conceptPageId, "Linked page", "Body") };
+ConceptBoardNode? conceptMissing = ConceptBoard.CreateNode(Guid.NewGuid(), "Missing", "", Guid.NewGuid(), 10, 10, out conceptError);
+string conceptText = ConceptBoard.TextAlternative(conceptBoardWithEdge, conceptPages);
+Check(ConceptBoard.PageState(conceptFirst, conceptPages) == ConceptPageState.Linked &&
+    ConceptBoard.PageState(conceptSecond, conceptPages) == ConceptPageState.Unlinked &&
+    ConceptBoard.PageState(conceptMissing, conceptPages) == ConceptPageState.Missing &&
+    ConceptBoard.NodeLabel(conceptFirst, conceptPages).Contains("Linked page") &&
+    ConceptBoard.NodeLabel(conceptMissing, conceptPages).Contains("missing linked page") &&
+    conceptText.Contains("First idea") && conceptText.Contains("relates to") &&
+    conceptText.Contains("No automatic relationships") && conceptText.Contains("Labeled edges") &&
+    ConceptBoard.Summary(conceptBoardWithEdge, conceptPages).Contains("1 linked page") &&
+    ConceptBoard.SameBoard(conceptBoardWithEdge, new ConceptBoardData(conceptBoardWithEdge!.Nodes.ToArray(), conceptBoardWithEdge.Edges.ToArray())) &&
+    !ConceptBoard.ValidBoard(new ConceptBoardData(conceptBoardWithEdge.Nodes, new[] { conceptEdge!, conceptEdge! with { Id = Guid.NewGuid() } })),
+    "concept board preserves stable page references, accessible text alternative and no semantic claims");
+string conceptTemp = Path.Combine(Path.GetTempPath(), "laf-concept-board-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var conceptStore = new FocusLocalStore(conceptTemp);
+    string conceptTask = "Private Task";
+    Check(!Directory.Exists(conceptTemp) && conceptStore.LoadConceptBoard(conceptTask) is { Nodes.Length: 0, Edges.Length: 0 },
+        "concept board store reads empty defaults without creating files");
+    conceptStore.SaveConceptBoard(conceptTask, ConceptBoard.Empty, conceptBoardWithEdge!);
+    Check(ConceptBoard.SameBoard(new FocusLocalStore(conceptTemp).LoadConceptBoard(conceptTask), conceptBoardWithEdge) &&
+        Directory.EnumerateFiles(conceptTemp, "concept-board-v1-*.json").Any(), "concept board round trips in task-local storage");
+    conceptStore.SaveConceptBoard(conceptTask, conceptBoardWithEdge!, conceptMoved!);
+    bool conceptStaleBlocked = false;
+    try { conceptStore.SaveConceptBoard(conceptTask, ConceptBoard.Empty, ConceptBoard.Empty); }
+    catch (IOException) { conceptStaleBlocked = true; }
+    Check(ConceptBoard.SameBoard(conceptStore.LoadConceptBoard(conceptTask), conceptMoved) && conceptStaleBlocked &&
+        Directory.EnumerateFiles(conceptTemp, "concept-board-v1-*.json*").Any(path => path.EndsWith(".bak", StringComparison.Ordinal)),
+        "concept board keeps a backup and rejects stale snapshots");
+}
+finally
+{
+    try { Directory.Delete(conceptTemp, true); } catch (IOException) { }
 }
 static bool docxArchiveContains(byte[] bytes)
 {
