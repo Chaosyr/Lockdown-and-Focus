@@ -36,7 +36,7 @@ internal sealed class RunningWindowPicker : Window
         var list = new ListBox { SelectionMode = multiple ? SelectionMode.Extended : SelectionMode.Single };
         WorkspacePicker.Describe(list, "Title", "Detail");
         System.Windows.Automation.AutomationProperties.SetName(list, "Matching application windows");
-        System.Windows.Automation.AutomationProperties.SetHelpText(list, "Choose one or more windows from the current discovery results. Use arrow keys, and Ctrl or Shift for multi-selection when enabled. Selection changes nothing until an explicit action confirms it.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(list, "Choose one or more windows from the current discovery results. Use arrow keys, and Ctrl or Shift for multi-selection when enabled." + (multiple ? " Press Ctrl+A in the list to select every visible window." : "") + " Selection changes nothing until an explicit action confirms it.");
         list.ToolTip = "Select matching windows. Right-click a row for copy and confirmation actions. Selection never changes process ownership or the native window.";
         var header = WorkspaceDialog.Heading(Title, "App", multiple
             ? "Select documents to add as inactive tabs. Hidden filtered rows are not included."
@@ -132,6 +132,7 @@ internal sealed class RunningWindowPicker : Window
         Choice[] displayed = Array.Empty<Choice>();
         Button? copyVisibleCaptions = null, resetFiltersButton = null, clearQueryButton = null;
         Button? includeSame = null, onePerProcess = null, selectVisible = null, clearSelection = null, invertVisible = null;
+        Button? copyVisibleDetails = null, copyFilterSummary = null;
         var copy = WorkspacePicker.Action(copyActions, "Copy selected window details", "Copy", () =>
             WorkspacePicker.CopyText(string.Join(Environment.NewLine + Environment.NewLine, list.SelectedItems.Cast<Choice>().Select(choice => choice.Title + Environment.NewLine + choice.Detail)), message => feedback.Text = message, "selected window details"));
         var copyPath = WorkspacePicker.Action(copyActions, "Copy executable path", "Copy", () => WorkspacePicker.CopyText(path, message => feedback.Text = message, "executable path"));
@@ -147,6 +148,8 @@ internal sealed class RunningWindowPicker : Window
         var accept = WorkspacePicker.Action(actions, multiple ? "Add selected" : additional ? "Open in new tab" : "Use selected window", "Check", Confirm);
         var cancel = WorkspacePicker.Action(actions, "Cancel", "Close", () => DialogResult = false);
         cancel.IsCancel = true;
+        cancel.ToolTip = "Close this picker without selecting a window.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(cancel, "Closes this picker without changing selection, attachment or process state. Press Escape to cancel.");
         var captions = new HashSet<string>();
         var counts = new Dictionary<int, int>();
         void IndexCandidates()
@@ -176,10 +179,12 @@ internal sealed class RunningWindowPicker : Window
             status.Text = discoveryError ?? $"{list.Items.Count} of {candidates.Length} matching windows";
             if (list.Items.Count == 0 && discoveryError is null)
                 status.Text += candidates.Length == 0 ? ". No matching windows are known; refresh after restoring or opening one." : ". No window matches the active search or filters; reset filters or change the search.";
-            else if (multiple && discoveryError is null)
-                status.Text += $" · {selectedCount} selected";
             if (discoveryError is null)
+            {
+                status.Text += $" · {selectedCount} selected";
                 status.Text += $" · {displayed.Select(row => row.Entry.Id).Distinct().Count()} processes";
+            }
+            System.Windows.Automation.AutomationProperties.SetItemStatus(list, status.Text);
 
             detailDisclosure.Header = selectedCount == 0 ? "Selected window details" : $"Selected window details ({selectedCount} of {list.Items.Count})";
             int filters = (sort.SelectedIndex != 0 ? 1 : 0) + (mode.SelectedIndex != 0 ? 1 : 0) +
@@ -199,6 +204,12 @@ internal sealed class RunningWindowPicker : Window
             if (copyVisibleCaptions is not null)
                 WorkspacePicker.SetActionState(copyVisibleCaptions, displayed.Length > 0,
                     "Copy captions of all visible windows.", "No visible captions to copy.");
+            if (copyVisibleDetails is not null)
+                WorkspacePicker.SetActionState(copyVisibleDetails, displayed.Length > 0,
+                    "Copy captions and process details of all visible windows.", "No visible windows to copy details for.");
+            if (copyFilterSummary is not null)
+                WorkspacePicker.SetActionState(copyFilterSummary, filters > 0 || search.Text.Length > 0,
+                    "Copy a summary of the active window search, match mode, sort and view options.", "No active search or filters to summarize.");
             var selectedIds = list.SelectedItems.Cast<Choice>().Select(choice => choice.Entry.Id).ToHashSet();
             int selectedRows = list.SelectedItems.Count;
             if (includeSame is not null)
@@ -313,6 +324,30 @@ internal sealed class RunningWindowPicker : Window
             if (displayed.Length > 0) WorkspacePicker.CopyText(string.Join(Environment.NewLine, displayed.Select(row => row.Caption)), message => feedback.Text = message, "visible window captions");
             else feedback.Text = "No visible captions to copy.";
         });
+        copyVisibleDetails = WorkspacePicker.Action(advancedTools, "Copy visible window details", "Copy", () =>
+        {
+            if (displayed.Length == 0) { feedback.Text = "No visible windows to copy details for."; return; }
+            WorkspacePicker.CopyText(string.Join(Environment.NewLine + Environment.NewLine,
+                displayed.Select(row => row.Title + Environment.NewLine + row.Detail + $" · {counts.GetValueOrDefault(row.Entry.Id)} window(s) in process")),
+                message => feedback.Text = message, "visible window details");
+        });
+        copyFilterSummary = WorkspacePicker.Action(advancedTools, "Copy filter summary", "Note", () =>
+        {
+            bool caseAppliesNow = mode.SelectedIndex != 4;
+            string summary = "Search filter: " + (string.IsNullOrWhiteSpace(search.Text) ? "none" : $"present ({search.Text.Trim().Length} character(s))") + Environment.NewLine +
+                "Match mode: " + (mode.SelectedItem?.ToString() ?? "Title and process") + Environment.NewLine +
+                "Sort: " + (sort.SelectedItem?.ToString() ?? "Discovery order") + Environment.NewLine +
+                "Match case: " + (!caseAppliesNow ? "Not applicable" : sensitive.IsChecked == true ? "On" : "Off") + Environment.NewLine +
+                "Repeated titles only: " + (repeated.IsChecked == true ? "On" : "Off") + Environment.NewLine +
+                "Multi-window processes only: " + (siblings.IsChecked == true ? "On" : "Off") + Environment.NewLine +
+                $"Showing {displayed.Length} of {candidates.Length} matching window(s), {list.SelectedItems.Count} selected. No titles, paths or process IDs are included in this summary.";
+            WorkspacePicker.CopyText(summary, message => feedback.Text = message, "window filter summary");
+        });
+        var shortcutSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0),
+            Text = "Keyboard: F5 refreshes discovery · Ctrl+F focuses search · Alt+F expands or collapses filters · Enter confirms the selected window · Escape clears search text, then cancels." + (multiple ? " Ctrl+A selects every visible window while the list has focus." : "") };
+        System.Windows.Automation.AutomationProperties.SetName(shortcutSummary, "Window picker keyboard shortcuts");
+        System.Windows.Automation.AutomationProperties.SetHelpText(shortcutSummary, "Lists keyboard shortcuts available in this picker. Shortcuts affect only this dialog and never launch, attach or activate a window.");
+        advancedTools.Children.Add(shortcutSummary);
         void Locate(bool backwards)
         {
             var selected = list.SelectedItems.Cast<Choice>().ToHashSet();
@@ -373,7 +408,16 @@ internal sealed class RunningWindowPicker : Window
         };
         list.PreviewKeyDown += (_, args) =>
         {
-
+            if (multiple && args.Key == System.Windows.Input.Key.A && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
+            {
+                updating = true;
+                try { list.SelectAll(); }
+                finally { updating = false; }
+                Update();
+                feedback.Text = $"Selected {list.SelectedItems.Count} visible window(s).";
+                args.Handled = true;
+                return;
+            }
             if (args.Key == System.Windows.Input.Key.Escape && search.Text.Length > 0) { search.Clear(); search.Focus(); args.Handled = true; return; }
             if (args.Key == System.Windows.Input.Key.Enter && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None && accept.IsEnabled)
             { args.Handled = true; Confirm(); }

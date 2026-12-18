@@ -453,6 +453,7 @@ public partial class MainWindow
         WriterAction(panel, "Citation passages…", ShowCitationNavigator);
         WriterAction(panel, "Passage comments…", ShowPassageComments);
         WriterAction(panel, "Source comparison…", ShowSourceComparison);
+        WriterAction(panel, "Reading bookmarks and local desk…", ShowReadingDesk);
         WriterAction(panel, "Research export bundle…", ShowResearchExportBundle);
         WriterAction(panel, "Weekly planning board…", ShowWeeklyPlanningBoard);
         WriterAction(panel, "Estimate vs elapsed review…", ShowEstimateReview);

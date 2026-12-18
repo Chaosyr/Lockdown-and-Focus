@@ -811,6 +811,7 @@ public partial class MainWindow
         Add("Settings comparison, profiles and layout preview…", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Review));
         Group("Desktop utilities", "Settings");
         Add("Workspace diagnostics…", ShowWorkspaceDiagnostics);
+        Add("Reading bookmarks and local desk…", ShowReadingDesk);
         Add("Quick settings…", ShowQuickSettings);
         Add("Calendar…", ShowLocalCalendar);
         Add("Notifications", ToggleNotificationDrawer);

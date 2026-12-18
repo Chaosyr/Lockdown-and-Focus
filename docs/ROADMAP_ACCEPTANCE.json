@@ -869,21 +869,25 @@
     {
       "id": "017",
       "title": "Reading position bookmarks [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Explicitly save a heading, text locator or scroll position with a note and Resume reading action.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "Explicitly save a heading, text locator or bounded scroll position with a required note and a Resume reading action through the browser Page menu and task-local reading desk; never persist browsing positions automatically."
+          ]
         },
         {
           "requirement": "Validate current URL and anchor; offer fallback if page changes; never persist browsing positions implicitly.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "Resume validates the current top-level HTTP(S) page address and tries the saved heading/text locator, reports when the page changed and offers an explicit Open saved address action plus the saved percentage fallback."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "ReadingDesk.cs; ReadingDeskStore.cs; ReadingDeskWindow.cs; MainWindow.ReadingDesk.cs; Browser.ReadingDesk.cs; Browser.xaml; Browser.xaml.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookWorkspace.cs; MainWindow.WriterTools.cs; MainWindow.DashboardExtras.cs",
+      "remaining": "Source implemented; verify saving from the browser Page menu, selective locator capture, redaction of private content in copied details, task-local persistence/backup/stale rejection, matching-page resume, locator fallback, page-changed fallback and explicit address opening on Windows."
     },
     {
       "id": "018",
@@ -2537,21 +2541,25 @@
     {
       "id": "073",
       "title": "Local document reading desk [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Explicit local PDF/text opening via compatible viewer with side notebook and manually saved reading position.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "Explicitly open a local text/Markdown file read-only beside a read-only notebook snapshot, or choose an explicit local PDF for the compatible Windows viewer while storing only a manual page/section locator and note; no arbitrary folder scanning or PDF rendering claims."
+          ]
         },
         {
           "requirement": "Use established resource consent and file boundaries; no arbitrary file scanning or implicit host support claims.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "Manually save local text line positions or PDF page/section positions with a required note to the task-local reading desk, validate path kind and bounds, and resume with a bounded percentage fallback when local text changed or a missing-file report."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "ReadingDesk.cs; ReadingDeskStore.cs; ReadingDeskWindow.cs; MainWindow.ReadingDesk.cs; Browser.ReadingDesk.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookWorkspace.cs; MainWindow.WriterTools.cs; MainWindow.DashboardExtras.cs",
+      "remaining": "Source implemented; verify explicit text opening/read-only source/outline navigation, side notebook snapshot and copy, manual text line save/resume and changed-document fallback, PDF viewer confirmation/launch, manual PDF locator save/resume, no automatic positions and task boundaries on Windows."
     },
     {
       "id": "074",
@@ -2945,21 +2953,25 @@
     {
       "id": "079",
       "title": "Browser reading ruler [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Optional movable line guide or paragraph emphasis for supported top-level pages; independent per-site setting.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "Reading accessibility exposes an optional off/line-guide/paragraph-emphasis top-level reading ruler with a movable bounded vertical position, independent per-site/tab override persistence through existing saved website profiles."
+          ]
         },
         {
           "requirement": "Reversible CSS-only presentation; no changes to page data or foreign windows, preserve accessibility.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "Ruler rendering is reversible CSS-only presentation on the top-level page (no page data edits, no foreign-window changes, no frames, no network) and preserves existing reading overrides and high-contrast fallbacks."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "BrowserReadingSettings.cs; Browser.Reading.cs; Browser.ReadingDesk.cs; Browser.xaml; Browser.xaml.cs",
+      "remaining": "Source implemented; verify line guide movement, paragraph emphasis hover/focus behavior, site/tab scoping and saved website profiles, reversible off state, top-level-only CSS and Windows high-contrast behavior."
     },
     {
       "id": "080",
@@ -6406,6 +6418,35 @@
         },
         {
           "requirement": "18 independent accessible-name, help, tooltip, live-region and selection-state improvements cover FocusHistoryWindow, WorkspaceGroupPicker and ApplicationCatalogWindow without changing existing handlers, persistence, validation, selection, discovery, launch or recovery behavior.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-READINGDESK-001",
+      "title": "Reading position bookmarks, local reading desk and browser reading ruler helpers plus 18 task-configuration, interactive task manager and running window picker improvements",
+      "status": "awaiting-windows",
+      "sourceLocations": "ReadingDesk.cs; ReadingDeskStore.cs; ReadingDeskWindow.cs; MainWindow.ReadingDesk.cs; Browser.ReadingDesk.cs; BrowserReadingSettings.cs; Browser.Reading.cs; Browser.xaml; Browser.xaml.cs; TaskConfigurationWindow.cs; InteractiveTaskWindow.cs; RunningWindowPicker.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Verify proposals 017, 073 and 079 and all 18 numbered task-configuration, interactive task manager and running-window-picker improvements in TESTING.md and DEVELOPMENT.md on Windows. Proposals 017/073/079 Windows validation is tracked separately.",
+      "criteria": [
+        {
+          "requirement": "Explicit web reading positions save a heading, visible text locator or bounded scroll fallback with a required note; resume validates the current URL and locator, falls back to the percentage when missing and explicitly opens a saved address after page change without automatic persistence.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "The local reading desk opens explicit local text read-only beside a read-only notebook snapshot, stores manual text line or PDF page/section locators with required notes, validates paths and bounds, and reports missing/changed file fallbacks without scanning or rendering PDFs.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "The per-site browser reading ruler offers off, movable CSS-only top-level line guide and paragraph emphasis modes with reversible presentation, existing saved-profile scope and no page data or foreign-window changes.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "18 independent accessible improvements cover TaskConfigurationWindow, InteractiveTaskWindow and RunningWindowPicker without changing existing handlers, drafts, validation, save/cancel, selection, discovery, launch or recovery behavior.",
           "result": "pending",
           "evidence": []
         }

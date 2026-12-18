@@ -86,6 +86,9 @@ public partial class Browser : UserControl, IDisposable
             WorkspacePicker.MenuAction(menu, "Duplicate page in new tab", () => DuplicatePage_Click(this, new RoutedEventArgs()), valid, "Add");
             WorkspacePicker.MenuAction(menu, "Open URL…", () => OpenUrl_Click(this, new RoutedEventArgs()), !disposed, "Web");
             WorkspacePicker.MenuAction(menu, "Reading accessibility…", () => ReadingOptions_Click(this, new RoutedEventArgs()), ReadingOptionsButton.IsEnabled, "Appearance");
+            WorkspacePicker.MenuAction(menu, "Reading ruler…", () => ReadingRuler_Click(this, new RoutedEventArgs()), ReadingOptionsButton.IsEnabled, "Appearance");
+            WorkspacePicker.MenuAction(menu, "Save reading bookmark…", () => SaveReadingBookmark_Click(this, new RoutedEventArgs()), valid, "Save");
+            WorkspacePicker.MenuAction(menu, "Reading bookmarks and local desk…", () => ReadingBookmarks_Click(this, new RoutedEventArgs()), !disposed, "Info");
             WorkspacePicker.MenuAction(menu, "Dark and light appearance…", ShowAppearanceOptions, DarkOptionsButton.IsEnabled, "Appearance");
             WorkspacePicker.MenuAction(menu, "Website profiles…", ShowWebsiteProfiles, ProfilesButton.IsEnabled, "Settings");
             WorkspacePicker.MenuAction(menu, "Save current site settings", () => SaveWebsiteProfile_Click(this, new RoutedEventArgs()), CanSaveCurrentWebsite(), "Save");

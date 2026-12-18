@@ -52,6 +52,7 @@ internal sealed class InteractiveTaskWindow : Window
         var listHeader = new StackPanel();
         listHeader.Children.Add(listHeading);
         var taskSearch = WorkspacePicker.Search(listHeader, "Filter tasks", list);
+        System.Windows.Automation.AutomationProperties.SetHelpText(taskSearch, "Filter draft tasks by name. Press Escape while text is entered to clear this filter before closing the manager. Filtering changes no task data or saved order.");
         var includeDetails = new CheckBox { Content = "Include instructions and tools", Margin = new Thickness(0, 0, 0, 6),
             ToolTip = "Also match task instructions, tool names and tool targets when filtering. This changes only the visible task list." };
         System.Windows.Automation.AutomationProperties.SetName(includeDetails, "Include instructions and tools in task filter");
@@ -63,6 +64,13 @@ internal sealed class InteractiveTaskWindow : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(taskSort, "Changes the visible order of tasks in this editor only. Saved configuration order and task data stay unchanged; reordering requires Configuration order with no filter.");
         listHeader.Children.Add(new Label { Content = "Display order", Target = taskSort });
         listHeader.Children.Add(taskSort);
+        var taskViewActions = new WrapPanel();
+        listHeader.Children.Add(taskViewActions);
+        var emptyHint = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4), Visibility = Visibility.Collapsed };
+        System.Windows.Automation.AutomationProperties.SetName(emptyHint, "Task list empty-state guidance");
+        System.Windows.Automation.AutomationProperties.SetHelpText(emptyHint, "Explains whether no tasks are configured or no tasks match the current view, and suggests the next action without changing task data.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(emptyHint, System.Windows.Automation.AutomationLiveSetting.Polite);
+        listHeader.Children.Add(emptyHint);
         DockPanel.SetDock(listHeader, Dock.Top);
         side.Children.Add(listHeader);
         System.Windows.Automation.AutomationProperties.SetName(list, "Tasks in configuration order");
@@ -77,6 +85,7 @@ internal sealed class InteractiveTaskWindow : Window
         editor.Children.Add(WorkspaceDialog.Band(selectedHeading, Dock.Top));
         var tabs = new TabControl();
         System.Windows.Automation.AutomationProperties.SetName(tabs, "Task configuration sections");
+        System.Windows.Automation.AutomationProperties.SetHelpText(tabs, "Choose Details or Work tools. Native arrow-key tab navigation works; Alt+1 opens Details and Alt+2 opens Work tools without saving or changing draft data.");
         editor.Children.Add(tabs);
         root.Children.Add(editor);
         void Reflow()
@@ -115,6 +124,11 @@ internal sealed class InteractiveTaskWindow : Window
             return button;
         }
         var name = Field("Task name");
+        var nameHint = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(nameHint, "Task name and rename status");
+        System.Windows.Automation.AutomationProperties.SetHelpText(nameHint, "Explains whether the selected draft task is new, unchanged, renamed, active-session protected or shares a name. It adds no validation or save behavior.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(nameHint, System.Windows.Automation.AutomationLiveSetting.Polite);
+        fields.Children.Add(nameHint);
         var instructions = Field("Task instructions (%PreficedToBeCalled% inserts the display name)");
         System.Windows.Automation.AutomationProperties.SetHelpText(name, "Task name used in the manager and saved configuration. Renaming an existing task validates and moves its task-local data on Save tasks; an active task cannot be renamed until its session ends.");
         System.Windows.Automation.AutomationProperties.SetHelpText(instructions, "Instructions shown when this task starts. Use %PreficedToBeCalled% to insert the display name. Changes are draft-only until Save tasks.");
@@ -144,7 +158,7 @@ internal sealed class InteractiveTaskWindow : Window
         var toolSearch = new TextBox { Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 0, 4),
             ToolTip = "Filter work tools by name or target for this task. All rows stay in their original order." };
         System.Windows.Automation.AutomationProperties.SetName(toolSearch, "Find a work tool by name or target");
-        System.Windows.Automation.AutomationProperties.SetHelpText(toolSearch, "Enter search text to find work-tool rows in this task. Press Enter for the next match or Shift+Enter for the previous match. Filtering never reorders or launches tools.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(toolSearch, "Enter search text to find work-tool rows in this task. Press Enter for the next match or Shift+Enter for the previous match. Press Escape while text is entered to clear this search before closing. Filtering never reorders or launches tools.");
         finder.Children.Add(new Label { Content = "Find a work tool by name or target", Target = toolSearch, Padding = new Thickness(0, 0, 0, 4) });
         finder.Children.Add(toolSearch);
         var finderActions = new WrapPanel();
@@ -210,6 +224,8 @@ internal sealed class InteractiveTaskWindow : Window
             int desktop = rows.Count(row => !FocusTasks.TryWebUri(row.Target.Text.Trim(), out _) && row.Target.Text.Trim().EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
             toolCount.Text = rows.Count == 0 ? "No work tools yet. Choose a website or application above." :
                 $"{rows.Count} work tools · {websites} web · {desktop} desktop · {rows.Count - websites - desktop} other / incomplete";
+            System.Windows.Automation.AutomationProperties.SetHelpText(toolCount,
+                "Counts classify draft target text only; nothing is launched, attached or verified. Incomplete or other rows can still be edited before validation or saving.");
             RefreshFinder();
             if (focusMatch is not null)
                 WorkspacePicker.SetActionState(focusMatch, lastMatch is not null && rows.Any(row => ReferenceEquals(row.Row, lastMatch) && Matches(row)), "Focus the active matching work-tool name to edit it.", lastMatch is null ? "Choose Previous match or Next match first." : "The active match is no longer in the search results.");
@@ -217,6 +233,12 @@ internal sealed class InteractiveTaskWindow : Window
         toolSearch.TextChanged += (_, _) => { lastMatch = null; RefreshToolCount(); };
         toolSearch.PreviewKeyDown += (_, args) =>
         {
+            if (args.Key == System.Windows.Input.Key.Escape && toolSearch.Text.Length > 0)
+            {
+                toolSearch.Clear();
+                args.Handled = true;
+                return;
+            }
             if (args.Key != System.Windows.Input.Key.Enter) return;
             args.Handled = true;
             JumpMatch(System.Windows.Input.Keyboard.Modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift) ? -1 : 1);
@@ -237,6 +259,10 @@ internal sealed class InteractiveTaskWindow : Window
             {
                 WorkspacePicker.SetActionState(rows[i].Up, i > 0, "Move this work tool up in the draft toolbar.", "This work tool is already first.");
                 WorkspacePicker.SetActionState(rows[i].Down, i < rows.Count - 1, "Move this work tool down in the draft toolbar.", "This work tool is already last.");
+                System.Windows.Automation.AutomationProperties.SetPositionInSet(rows[i].Row, i + 1);
+                System.Windows.Automation.AutomationProperties.SetSizeOfSet(rows[i].Row, rows.Count);
+                System.Windows.Automation.AutomationProperties.SetHelpText(rows[i].Row,
+                    $"Draft work tool {i + 1} of {rows.Count}. Reorder with its up and down buttons or drag the row header. Nothing launches or saves until Save tasks.");
             }
             RefreshToolCount();
         }
@@ -472,11 +498,33 @@ internal sealed class InteractiveTaskWindow : Window
         int selected = -1;
         int[] visibleIndices = Array.Empty<int>();
         bool updating = false;
-        Button? moveUp = null, moveDown = null, delete = null;
+        Button? moveUp = null, moveDown = null, delete = null, clearTaskView = null;
+        void RefreshNameHint()
+        {
+            if (selected < 0)
+            {
+                nameHint.Text = "Select a task or choose New to start a task draft.";
+                return;
+            }
+            string current = name.Text.Trim();
+            string? oldName = originalNames[selected];
+            string state = oldName is null ? "New draft task. Save tasks adds it to the configuration." :
+                string.Equals(oldName, current, StringComparison.Ordinal) ? "Existing task. The name is unchanged." :
+                activeTaskName is not null && string.Equals(oldName, activeTaskName, StringComparison.OrdinalIgnoreCase)
+                    ? "Active task. End the session before renaming; Save tasks reports this instead of saving." :
+                    "Rename pending. Save tasks validates and moves this task's local data after confirmation.";
+            bool duplicate = tasks.Where((task, index) => index != selected &&
+                string.Equals(task.TaskName.Trim(), current, StringComparison.OrdinalIgnoreCase)).Any();
+            nameHint.Text = state + (duplicate ? " Another draft task uses this name; rename one for distinct task identities." : "");
+        }
         void RefreshTaskActions()
         {
             bool unfiltered = string.IsNullOrWhiteSpace(taskSearch.Text) && taskSort.SelectedIndex == 0;
+            bool viewChanged = !string.IsNullOrWhiteSpace(taskSearch.Text) || includeDetails.IsChecked == true || taskSort.SelectedIndex != 0;
             string reorderBlocked = "Clear the task filter and choose Configuration order before reordering tasks.";
+            if (clearTaskView is not null)
+                WorkspacePicker.SetActionState(clearTaskView, viewChanged, "Clear the task search, include-details matching and display order without changing draft tasks.",
+                    "The task list already uses the default view.");
             if (moveUp is not null)
                 WorkspacePicker.SetActionState(moveUp, unfiltered && selected > 0, "Move the selected task up in configuration order.",
                     !unfiltered ? reorderBlocked : selected < 0 ? "Select a task first." : "This task is already first.");
@@ -504,6 +552,7 @@ internal sealed class InteractiveTaskWindow : Window
             RefreshToolActions();
             loading = false;
             RefreshTaskActions();
+            RefreshNameHint();
         }
         void Capture()
         {
@@ -530,6 +579,10 @@ internal sealed class InteractiveTaskWindow : Window
                 list.SelectedIndex = Array.IndexOf(visibleIndices, index);
                 listHeading.Text = visibleIndices.Length == 0 ? (tasks.Count == 0 ? "No tasks yet" : "No matching tasks") :
                     $"{visibleIndices.Length} of {tasks.Count} tasks";
+                emptyHint.Visibility = visibleIndices.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+                emptyHint.Text = visibleIndices.Length > 0 ? "" : tasks.Count == 0
+                    ? "No tasks are configured. Choose New to start a task draft; nothing is saved until Save tasks."
+                    : "No tasks match the current task filter or display order. Choose Reset task view or change the filter; draft tasks are unchanged.";
                 if (list.SelectedItem is not null)
                     list.ScrollIntoView(list.SelectedItem);
                 int visibleSelection = list.SelectedIndex < 0 ? -1 : visibleIndices[list.SelectedIndex];
@@ -546,7 +599,27 @@ internal sealed class InteractiveTaskWindow : Window
             Capture();
             Refresh(selected, reload: false);
         }
+        void ResetTaskView()
+        {
+            updating = true;
+            try { taskSearch.Clear(); includeDetails.IsChecked = false; taskSort.SelectedIndex = 0; }
+            finally { updating = false; }
+            Capture();
+            Refresh(selected, reload: false);
+            status.Text = "Task view reset. Draft tasks are unchanged.";
+            taskSearch.Focus();
+        }
+        clearTaskView = WorkspacePicker.Action(taskViewActions, "Reset task view", "Refresh", ResetTaskView);
+        System.Windows.Automation.AutomationProperties.SetHelpText(clearTaskView, "Clears the task search text, include-details matching and display order without changing draft tasks or their configured order. Filtering and display sorting never save or launch anything.");
         taskSearch.TextChanged += (_, _) => FilterTasks();
+        taskSearch.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key == System.Windows.Input.Key.Escape && taskSearch.Text.Length > 0)
+            {
+                taskSearch.Clear();
+                args.Handled = true;
+            }
+        };
         includeDetails.Checked += (_, _) => FilterTasks();
         includeDetails.Unchecked += (_, _) => FilterTasks();
         taskSort.SelectionChanged += (_, _) => FilterTasks();
@@ -633,6 +706,7 @@ internal sealed class InteractiveTaskWindow : Window
         name.TextChanged += (_, _) =>
         {
             if (selected >= 0) selectedHeading.Text = name.Text;
+            RefreshNameHint();
             DraftChanged();
         };
         instructions.TextChanged += (_, _) => DraftChanged();
@@ -727,6 +801,21 @@ internal sealed class InteractiveTaskWindow : Window
             {
                 args.Handled = true;
                 if (!args.IsRepeat) validate.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, validate));
+            }
+            else if (System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Alt)
+            {
+                var key = args.Key == System.Windows.Input.Key.System ? args.SystemKey : args.Key;
+                if (selected >= 0 && (key == System.Windows.Input.Key.D1 || key == System.Windows.Input.Key.NumPad1 ||
+                    key == System.Windows.Input.Key.D2 || key == System.Windows.Input.Key.NumPad2))
+                {
+                    int tabIndex = key == System.Windows.Input.Key.D1 || key == System.Windows.Input.Key.NumPad1 ? 0 : 1;
+                    tabs.SelectedIndex = tabIndex;
+                    if (tabIndex == 0) name.Focus(); else addWebsiteButton.Focus();
+                    status.Text = tabIndex == 0
+                        ? "Details section selected. Draft changes remain unsaved."
+                        : "Work tools section selected. Draft changes remain unsaved.";
+                    args.Handled = true;
+                }
             }
         };
         Content = root;

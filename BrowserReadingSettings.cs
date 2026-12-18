@@ -23,13 +23,18 @@ namespace Lockdown_and_Focus;
 /// <param name="HideImages">Whether image opacity is reduced to zero without changing layout.</param>
 /// <param name="StrongFocus">Whether visible keyboard focus receives a stronger outline.</param>
 /// <param name="LeftAlign">Whether document paragraphs use start alignment.</param>
+/// <param name="ReadingRulerMode">Optional CSS-only top-level reading ruler: 0 off, 1 movable line guide, 2 paragraph emphasis.</param>
+/// <param name="ReadingRulerPosition">Line guide vertical position as a viewport percentage from 10 to 90.</param>
 internal sealed record BrowserReadingSettings(string DocumentFont = "", string CodeFont = "", int TextSize = 100,
     int CodeSize = 100, int LineHeight = 0, int LetterSpacing = 0, int WordSpacing = 0,
     int CodeLineHeight = 0, int CodeLetterSpacing = 0, int CodeWordSpacing = 0,
     int HeadingLineHeight = 0, int HeadingLetterSpacing = 0, int HeadingWordSpacing = 0,
     bool HighlightLinks = false, bool ReduceMotion = false, bool HideImages = false,
-    bool StrongFocus = false, bool LeftAlign = false)
+    bool StrongFocus = false, bool LeftAlign = false, int ReadingRulerMode = 0, int ReadingRulerPosition = 35)
 {
+    /// <summary>Display names for the optional top-level reading ruler modes.</summary>
+    internal static readonly string[] RulerModeNames = { "Off", "Line guide", "Paragraph emphasis" };
+
     /// <summary>Only permits bounded plain font family names, never CSS fragments or remote font URLs.</summary>
     /// <param name="font">Candidate plain local font family name.</param>
     /// <returns>Trimmed safe font name or an empty string for unsupported input.</returns>
@@ -43,7 +48,8 @@ internal sealed record BrowserReadingSettings(string DocumentFont = "", string C
         TextSize = Math.Clamp(TextSize, 100, 200), CodeSize = Math.Clamp(CodeSize, 100, 200),
         LineHeight = Math.Clamp(LineHeight, 0, 25), LetterSpacing = Math.Clamp(LetterSpacing, 0, 30), WordSpacing = Math.Clamp(WordSpacing, 0, 50),
         CodeLineHeight = Math.Clamp(CodeLineHeight, 0, 25), CodeLetterSpacing = Math.Clamp(CodeLetterSpacing, 0, 30), CodeWordSpacing = Math.Clamp(CodeWordSpacing, 0, 50),
-        HeadingLineHeight = Math.Clamp(HeadingLineHeight, 0, 25), HeadingLetterSpacing = Math.Clamp(HeadingLetterSpacing, 0, 30), HeadingWordSpacing = Math.Clamp(HeadingWordSpacing, 0, 50)
+        HeadingLineHeight = Math.Clamp(HeadingLineHeight, 0, 25), HeadingLetterSpacing = Math.Clamp(HeadingLetterSpacing, 0, 30), HeadingWordSpacing = Math.Clamp(HeadingWordSpacing, 0, 50),
+        ReadingRulerMode = Math.Clamp(ReadingRulerMode, 0, 2), ReadingRulerPosition = Math.Clamp(ReadingRulerPosition, 10, 90)
     };
 
     /// <summary>Produces reversible CSS only for explicitly changed settings. Does not modify text, controls, or page data.</summary>
@@ -83,6 +89,16 @@ internal sealed record BrowserReadingSettings(string DocumentFont = "", string C
         if (v.StrongFocus) Rule(":focus-visible", "outline: 3px solid currentColor !important; outline-offset: 3px !important;");
         if (v.ReduceMotion) Rule("*,*::before,*::after", "animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; scroll-behavior: auto !important;");
         if (v.HideImages) Rule("img,picture", "opacity: 0 !important;");
+        if (v.ReadingRulerMode == 1)
+            Rule("html::after", "content: \"\" !important; position: fixed !important; left: 0 !important; right: 0 !important; " +
+                $"top: {v.ReadingRulerPosition}vh !important; height: 2.8em !important; " +
+                "border-top: 2px solid currentColor !important; border-bottom: 2px solid currentColor !important; " +
+                "background: rgba(128,128,128,.06) !important; pointer-events: none !important; z-index: 2147483647 !important;");
+        else if (v.ReadingRulerMode == 2)
+        {
+            Rule(":where(p,li,dt,dd,blockquote,figcaption)", "transition: opacity .15s linear !important;");
+            Rule(":where(p,li,dt,dd,blockquote,figcaption):not(:hover):not(:focus-within)", "opacity: .62 !important;");
+        }
         return css.ToString();
     }
 }

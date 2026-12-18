@@ -40,6 +40,11 @@ internal sealed class TaskConfigurationWindow : Window
         System.Windows.Automation.AutomationProperties.SetLiveSetting(draftSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
         draftSummary.ToolTip = "Draft size and loaded-text comparison; updates live without saving.";
         header.Children.Add(draftSummary);
+        var cursorSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(cursorSummary, "CSV caret and selection position");
+        System.Windows.Automation.AutomationProperties.SetHelpText(cursorSummary, "Shows the caret line and column plus selected character count in the draft. Moving the caret or selecting text changes nothing and saves nothing.");
+        cursorSummary.ToolTip = "Current draft caret position and selection length. View-only information.";
+        header.Children.Add(cursorSummary);
         var wrapLines = new CheckBox
         {
             Content = "Wrap long lines (view only)",
@@ -50,11 +55,27 @@ internal sealed class TaskConfigurationWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(wrapLines, "Wrap long CSV lines in editor");
         System.Windows.Automation.AutomationProperties.SetHelpText(wrapLines, "View-only wrapping for this editor. Saved text, validation and line counts are unchanged. Shortcut: Alt+Z.");
         header.Children.Add(wrapLines);
+        var shortcutsBody = new StackPanel();
+        var shortcutsSummary = new TextBlock { TextWrapping = TextWrapping.Wrap,
+            Text = "Keyboard: Ctrl+S validates and saves tasks · F5 or Ctrl+Enter validates without saving · Ctrl+Shift+C copies the draft · Ctrl+Shift+R restores loaded text · Alt+Z toggles view-only wrapping. CSV: quote fields containing commas or quotes; tools are optional and nothing launches while editing." };
+        System.Windows.Automation.AutomationProperties.SetName(shortcutsSummary, "CSV editor keyboard shortcuts and format rules");
+        System.Windows.Automation.AutomationProperties.SetHelpText(shortcutsSummary, "Lists CSV editor shortcuts and quoting rules. Shortcuts change only this draft or its view; only Ctrl+S and Save tasks can write the configuration file.");
+        shortcutsBody.Children.Add(shortcutsSummary);
+        var shortcutsDetails = new Expander { Header = "Keyboard shortcuts and CSV rules", Content = shortcutsBody,
+            IsExpanded = false, Margin = new Thickness(0, 6, 0, 0),
+            ToolTip = "Expand shortcuts, CSV quoting rules and a copy-guidance action. Collapsed by default; expanding changes nothing." };
+        System.Windows.Automation.AutomationProperties.SetName(shortcutsDetails, "Keyboard shortcuts and CSV rules reference");
+        System.Windows.Automation.AutomationProperties.SetHelpText(shortcutsDetails, "Expands a read-only reference for shortcuts and CSV formatting. No file is written just by expanding this section.");
+        header.Children.Add(shortcutsDetails);
         layout.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
+        System.Windows.Automation.AutomationProperties.SetName(actions, "CSV editor action buttons");
+        System.Windows.Automation.AutomationProperties.SetHelpText(actions, "Contains copy, restore, validate, save and cancel actions. Only Save tasks writes the configuration file after validation.");
         layout.Children.Add(WorkspaceDialog.Band(actions, Dock.Bottom));
         var status = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, Height = 90, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         var validation = WorkspaceDialog.Heading("Validation", "Check");
+        System.Windows.Automation.AutomationProperties.SetName(validation, "CSV validation region");
+        System.Windows.Automation.AutomationProperties.SetHelpText(validation, "Contains read-only validation results, copy/restore feedback and status for the current draft. Validation never writes the file unless Save tasks is chosen.");
         validation.Children.Add(status);
         layout.Children.Add(WorkspaceDialog.Band(validation, Dock.Bottom));
         System.Windows.Automation.AutomationProperties.SetName(status, "CSV validation results");
@@ -67,6 +88,12 @@ internal sealed class TaskConfigurationWindow : Window
         System.Windows.Automation.AutomationProperties.SetLiveSetting(copyStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         copyStatus.ToolTip = "Feedback for copy, restore and view-only wrap actions; nothing is saved until Save tasks.";
         validation.Children.Add(copyStatus);
+        var copyGuidance = WorkspacePicker.Action(shortcutsBody, "Copy guidance", "Copy", () =>
+            WorkspacePicker.CopyText(heading.Text + Environment.NewLine + shortcutsSummary.Text, message => copyStatus.Text = message, "CSV guidance"));
+        System.Windows.Automation.AutomationProperties.SetName(copyGuidance, "Copy CSV format and shortcut guidance");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyGuidance, "Copies the visible CSV format guidance and keyboard shortcut reference without changing or saving the draft.");
+        copyGuidance.ToolTip = "Copy the CSV format guidance and shortcut list.";
+        copyGuidance.Margin = new Thickness(0, 6, 0, 0);
         var editor = new TextBox
         {
             Text = text, AcceptsReturn = true, AcceptsTab = true, FontFamily = new FontFamily("Consolas"),
@@ -77,6 +104,15 @@ internal sealed class TaskConfigurationWindow : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(editor, "Edit one task per line using the legacy CSV format. Nothing is launched while editing and no file changes until Save tasks. Shortcuts: Ctrl+S saves, F5 or Ctrl+Enter validates, Ctrl+Shift+C copies, Ctrl+Shift+R restores and Alt+Z wraps long lines.");
         editor.ToolTip = "Draft only. Ctrl+S validates and saves; F5 or Ctrl+Enter validates; Ctrl+Shift+C copies; Ctrl+Shift+R restores; Alt+Z wraps long lines.";
         layout.Children.Add(WorkspaceDialog.Surface(editor, 4));
+        void UpdateCursorInfo()
+        {
+            int caret = Math.Clamp(editor.CaretIndex, 0, editor.Text.Length);
+            int line = Math.Max(0, editor.GetLineIndexFromCharacterIndex(caret));
+            int lineStart = Math.Max(0, editor.GetCharacterIndexFromLineIndex(line));
+            int column = Math.Max(0, caret - lineStart) + 1;
+            cursorSummary.Text = $"Caret: line {line + 1:N0}, column {column:N0} · selection: {editor.SelectionLength:N0} of {editor.Text.Length:N0} character(s).";
+        }
+        editor.SelectionChanged += (_, _) => UpdateCursorInfo();
         bool hasValidated = false;
         Action updateValidationState = () => { };
         void Validate(bool save)
@@ -89,6 +125,7 @@ internal sealed class TaskConfigurationWindow : Window
             else
                 status.Text = (save ? "Not saved. Fix these problems:" : "Validation problems found:") +
                     Environment.NewLine + string.Join(Environment.NewLine, result.Problems);
+            System.Windows.Automation.AutomationProperties.SetItemStatus(status, status.Text);
             if (!save || result.Problems.Count > 0)
             {
                 updateValidationState();
@@ -100,6 +137,7 @@ internal sealed class TaskConfigurationWindow : Window
             else
             {
                 status.Text = "Not saved: " + problem;
+                System.Windows.Automation.AutomationProperties.SetItemStatus(status, status.Text);
                 updateValidationState();
             }
         }
@@ -111,11 +149,17 @@ internal sealed class TaskConfigurationWindow : Window
             return button;
         }
         string loadedText = text;
+        static int LineCountOf(string value)
+        {
+            string normalized = value.Replace("\r\n", "\n").Replace('\r', '\n');
+            return normalized.Length == 0 ? 0 : normalized.Split('\n').Length;
+        }
         void UpdateDraftInfo()
         {
             string normalized = editor.Text.Replace("\r\n", "\n").Replace('\r', '\n');
             int lineCount = normalized.Length == 0 ? 0 : normalized.Split('\n').Length;
             bool matchesLoaded = string.Equals(editor.Text, loadedText, StringComparison.Ordinal);
+            Title = matchesLoaded ? "Advanced CSV editor" : "Advanced CSV editor — unsaved changes";
             draftSummary.Text = $"Current draft: {lineCount:N0} line(s) · {editor.Text.Length:N0} character(s) · " +
                 (matchesLoaded ? "matches loaded text." : "differs from loaded text.");
             System.Windows.Automation.AutomationProperties.SetHelpText(draftSummary,
@@ -132,7 +176,10 @@ internal sealed class TaskConfigurationWindow : Window
                 copyStatus.Text = "The draft already matches the loaded text.";
                 return;
             }
-            if (!FocusDialog.Confirm(this, "Replace the current draft with the text loaded when this editor opened? Save tasks writes changes only when you choose it.", "Restore loaded text"))
+            string comparison = $"Current draft: {LineCountOf(editor.Text):N0} line(s), {editor.Text.Length:N0} character(s).{Environment.NewLine}" +
+                $"Loaded text: {LineCountOf(loadedText):N0} line(s), {loadedText.Length:N0} character(s).{Environment.NewLine}{Environment.NewLine}" +
+                "Replace the current draft with the text loaded when this editor opened? Save tasks writes changes only when you choose it.";
+            if (!FocusDialog.Confirm(this, comparison, "Restore loaded text"))
                 return;
             editor.Text = loadedText;
             copyStatus.Text = "Draft restored to the loaded text.";
@@ -156,8 +203,10 @@ internal sealed class TaskConfigurationWindow : Window
         {
             hasValidated = false;
             status.Text = "Draft changed. Validate or save to check the current text.";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(status, status.Text);
             copyStatus.Text = "";
             UpdateDraftInfo();
+            UpdateCursorInfo();
             WorkspacePicker.SetActionState(copySource, editor.Text.Length > 0, "Copy the current draft CSV source.", "The draft is empty.");
             WorkspacePicker.SetActionState(restore, !string.Equals(editor.Text, loadedText, StringComparison.Ordinal),
                 "Restore the text loaded when this editor opened.", "The draft already matches the loaded text.");
@@ -227,6 +276,7 @@ internal sealed class TaskConfigurationWindow : Window
             }
         };
         UpdateDraftInfo();
+        UpdateCursorInfo();
         WorkspacePicker.SetActionState(copySource, editor.Text.Length > 0, "Copy the current draft CSV source.", "The draft is empty.");
         WorkspacePicker.SetActionState(restore, !string.Equals(editor.Text, loadedText, StringComparison.Ordinal),
             "Restore the text loaded when this editor opened.", "The draft already matches the loaded text.");

@@ -89,6 +89,9 @@
                         <MenuItem local:WorkspaceIcons.Glyph="Note" Header="Cite website page (MLA 9)…" Click="CitePage_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Note" Header="Quote selection to notebook…" Click="QuoteSelection_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Note" Header="Add selection to vocabulary…" Click="VocabularySelection_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Save" Header="Save reading bookmark…" Click="SaveReadingBookmark_Click" AutomationProperties.Name="Save reading bookmark" AutomationProperties.HelpText="Save the current page, URL, bounded scroll fallback and your note in the task-local reading desk. Positions are never saved automatically."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Info" Header="Reading bookmarks and local desk…" Click="ReadingBookmarks_Click" AutomationProperties.Name="Open reading bookmarks and local desk" AutomationProperties.HelpText="Open saved reading positions for this task, the local text reading desk and resume actions."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Appearance" Header="Reading ruler…" Click="ReadingRuler_Click" AutomationProperties.Name="Reading ruler options" AutomationProperties.HelpText="Open per-site line guide and paragraph emphasis options for the top-level webpage."/>
                         <MenuItem local:WorkspaceIcons.Glyph="Info" Header="Page information…" Click="PageInformation_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Add" Header="Duplicate page in new tab" Click="DuplicatePage_Click"/>
                     </MenuItem>

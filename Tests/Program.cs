@@ -872,7 +872,7 @@ foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
 }
 int[] curatedPoolFamilies = Enumerable.Range(18, 17).Append(47).Append(94).ToArray();
-int[] curatedPoolCounts = { 110, 110, 110, 110, 108, 107, 109, 108, 109, 110, 106, 110, 110, 110, 108, 110, 108, 108, 110 };
+int[] curatedPoolCounts = { 112, 112, 112, 112, 110, 109, 111, 110, 111, 112, 108, 112, 112, 112, 110, 112, 110, 110, 112 };
 for (int index = 0; index < curatedPoolFamilies.Length; index++)
 {
     int family = curatedPoolFamilies[index];
@@ -882,7 +882,7 @@ for (int index = 0; index < curatedPoolFamilies.Length; index++)
     Check(observed == curatedPoolCounts[index], "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
 }
 var suffixRandom = new Random(3571);
-Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 108, "equalized suffix curated pool");
+Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 110, "equalized suffix curated pool");
 foreach (int family in Enumerable.Range(57, 33))
 {
     var diversity = new Random(9901 + family);
@@ -891,7 +891,7 @@ foreach (int family in Enumerable.Range(57, 33))
 foreach (int family in new[] { 63, 68, 73, 78, 83, 88 })
 {
     var poolRandom = new Random(7171 + family);
-    int expectedPool = family switch { 63 => 110, 68 => 110, 73 => 107, 78 => 108, 83 => 106, 88 => 104, _ => 80 };
+    int expectedPool = family switch { 63 => 112, 68 => 112, 73 => 109, 78 => 110, 83 => 108, 88 => 106, _ => 80 };
     Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() == expectedPool,
         "equalized vocabulary bank: " + FocusExitPuzzleSpec.Families[family]);
 }
@@ -957,7 +957,7 @@ foreach (int family in Enumerable.Range(90, 6))
         "new balanced batch diversity: " + FocusExitPuzzleSpec.Families[family]);
 }
 var expandedWordsRandom = new Random(11263);
-Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 216,
+Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 218,
     "expanded word-definition pool");
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).Count() == 8 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).All(group => group.Count() == 16), "eight categories exactly equal after card and minigame migration");
@@ -1044,6 +1044,8 @@ Check(FocusExitPuzzleSpec.FamilyGroups.Skip(565).Take(9).GroupBy(group => group)
     FocusExitPuzzleSpec.FamilyGroups.Skip(565).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "seventh balanced workspace-settings family group cycle");
 Check(FocusExitPuzzleSpec.FamilyGroups.Skip(574).Take(9).GroupBy(group => group).Count() == 9 &&
     FocusExitPuzzleSpec.FamilyGroups.Skip(574).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "eighth balanced diagnostics family group cycle");
+Check(FocusExitPuzzleSpec.FamilyGroups.Skip(583).Take(9).GroupBy(group => group).Count() == 9 &&
+    FocusExitPuzzleSpec.FamilyGroups.Skip(583).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "ninth balanced reading-desk family group cycle");
 Check(InscryptionSliderBoard.Parse("|||\n|||\n|MantisGod||\n|||").Evaluate().Damage == 3, "trifurcated strike");
 Check(InscryptionSliderBoard.Parse("|||\n|||\nDireWolf|||\n|||").Evaluate().Damage == 4, "double strike");
 Check(InscryptionSliderBoard.Parse("|||\nSkunk|||\nWolf|||\n|||").Evaluate().Damage == 0, "stinky and blocking");
@@ -1104,8 +1106,8 @@ bool InvalidWorkshopCell()
     catch (ArgumentOutOfRangeException) { return true; }
 }
 Check(InvalidWorkshopCard() && InvalidWorkshopCell(), "workshop rejects unsupported cards and coordinates");
-Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 63) &&
-    FocusExitPuzzleSpec.SelectableFamilyCount == 567 && FocusExitPuzzleSpec.Families.Count == 583 &&
+Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 64) &&
+    FocusExitPuzzleSpec.SelectableFamilyCount == 576 && FocusExitPuzzleSpec.Families.Count == 592 &&
     FocusExitPuzzleSpec.Groups.Single(group => group.Key == "Minigames").Count(id => id == 128) == 1 &&
     Enumerable.Range(128, 16).Append(152).All(id => FocusExitPuzzleSpec.FamilyIdentity(id) == 128 && FocusExitPuzzleSpec.FamilyGroups[id] == "Minigames") &&
     Enumerable.Range(0, FocusExitPuzzleSpec.Families.Count).Count(FocusExitPuzzleSpec.IsSliderVariant) == 17,
@@ -1263,12 +1265,21 @@ foreach (int family in Enumerable.Range(574, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
         "diagnostics-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
 }
-Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 133 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 116,
+foreach (int family in Enumerable.Range(583, 9))
+{
+    var readingDeskTaxRandom = new Random(59201 + family);
+    var samples = Enumerable.Range(0, 2048).Select(_ => FocusExitPuzzleSpec.Generate(readingDeskTaxRandom, family)).ToArray();
+    Check(samples.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
+        (!puzzle.IsChoice || puzzle.Choices.Count(puzzle.Matches) == 1)) &&
+        samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
+        "reading-desk-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
+}
+Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 135 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 118,
     "equalized shared five-letter and visual symbol pools");
 Check(FocusExitPuzzleSpec.ClassificationInventoryValid &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Length == 62 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 6700 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 112) == 58 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 6816 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 114) == 58 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 50) == 2 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 52) == 2,
     "classification expanded without fabricating members of complete finite domains");
@@ -1287,15 +1298,15 @@ foreach (int family in Enumerable.Range(178, 9))
 }
 var grammarPoolRandom = new Random(6423);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(grammarPoolRandom, 183))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 112,
-    "part-of-speech bank keeps 112 distinct pairs across 113 entries and one historical duplicate");
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 114,
+    "part-of-speech bank keeps 114 distinct pairs across 115 entries and one historical duplicate");
 var instrumentPoolRandom = new Random(6424);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(instrumentPoolRandom, 158))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 122,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 124,
     "instrument terminology expanded with contextual definition recall");
 var contextPoolRandom = new Random(6425);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(contextPoolRandom, 149))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 122,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 124,
     "contextual definition recall reaches every expanded entry");
 foreach (int family in Enumerable.Range(187, 9))
 {
@@ -1307,7 +1318,7 @@ foreach (int family in Enumerable.Range(187, 9))
 }
 var adjectivePoolRandom = new Random(5513);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(adjectivePoolRandom, 192))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 105,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 107,
     "adjective degree pool reaches the doubled target and keeps recorded duplicate entries separate");
 foreach (int family in Enumerable.Range(196, 162))
 {
@@ -1320,11 +1331,11 @@ foreach (int family in Enumerable.Range(196, 162))
 }
 Random prefixPoolRandom = new(5515);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(prefixPoolRandom, 273))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 112,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 114,
     "negative-prefix bank reaches the doubled target");
 Random tensePoolRandom = new(5514);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(tensePoolRandom, 201))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 108,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 110,
     "tense bank covers every example");
 var sliderSelectionRandom = new Random(8191);
 var sliderSelection = Enumerable.Range(0, 180 * FocusExitPuzzleSpec.SelectableFamilyCount).Select(_ => FocusExitPuzzleSpec.Generate(sliderSelectionRandom)).ToArray();
@@ -1341,7 +1352,7 @@ Check(textPuzzle.Matches("  COMPUTER   Keyboard ") && textPuzzle.Matches("a keyb
 var integerPuzzle = new FocusExitPuzzleSpec("Math", 12, "Hint", "Explanation");
 Check(integerPuzzle.Matches("  +012 ") && !integerPuzzle.Matches("13") && !integerPuzzle.IsValidSubmission("twelve"), "original numeric parsing and wrong-answer rejection");
 var exitPrompts = new FocusExitPrompts();
-Check(FocusExitPrompts.Count == 154, "reflective exit template count");
+Check(FocusExitPrompts.Count == 156, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
 var firstCycle = Enumerable.Range(0, FocusExitPrompts.Count).Select(_ => cyclePrompts.Next("Raven", "Reading", "exit")).ToArray();
 Check(firstCycle.All(statement => statement.Contains("\"Reading\"") && !statement.Contains("\"\"Reading\"\"")),
@@ -1358,7 +1369,7 @@ foreach (bool final in new[] { false, true })
     var certaintyRandom = new Random(8716);
     string[] invitations = Enumerable.Range(0, 1024).Select(_ => FocusExitPrompts.Certainty(
         FocusProgress.Empty, FocusCompanion.Empty, onBreak, final, certaintyRandom)).ToArray();
-    Check(invitations.Distinct().Count() == (onBreak ? 68 : 70) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
+    Check(invitations.Distinct().Count() == (onBreak ? 70 : 72) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
         "certainty reflection varies by stage and break state");
 }
 string lastPrompt = "";
@@ -2216,17 +2227,17 @@ Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocea
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-Check(WorkspacePreferences.AuthoredPaletteCount == 2408 && themeFamilies.Length == 1375 &&
-    WorkspacePreferences.Palettes.Count == 11000 &&
+Check(WorkspacePreferences.AuthoredPaletteCount == 2424 && themeFamilies.Length == 1377 &&
+    WorkspacePreferences.Palettes.Count == 11016 &&
     WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
     themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");
 Check(WorkspacePreferences.ThemeFamilyName("Citrus enamel midnight", "Citrus enamel") == "Citrus enamel" &&
     WorkspacePreferences.ThemeFamilyName("Forest · early dusk", "Nature") == "Forest" &&
     WorkspacePreferences.ThemeFamilyName("Teal dusk", "Nature") == "Teal dusk", "explicit historical aliases and independent names");
-Check(WorkspacePreferences.ReviewedThemeCompanionCount == 4084 &&
+Check(WorkspacePreferences.ReviewedThemeCompanionCount == 4168 &&
     WorkspacePreferences.LegacyThemeCompanionCount == 8592 - WorkspacePreferences.ReviewedThemeCompanionCount &&
-    WorkspacePreferences.LegacyThemeCompanionCount == 4508,
+    WorkspacePreferences.LegacyThemeCompanionCount == 4424,
     "historical design debt accounted separately from new themes");
 Check(themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").Count() == 2 &&
     themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").All(group => group.Count() == 8 &&
@@ -4130,3 +4141,108 @@ Check(offlineReport.IsValid && offlineReport.Items.Length == 3 && offlineReport.
     offlineReport.Text.Contains("never delays puzzle skipping or recovery", StringComparison.Ordinal) &&
     WorkspaceOfflineReadiness.Evaluate(Array.Empty<WorkspaceOfflineItem>()).Summary.Contains("Nothing was downloaded or scanned", StringComparison.Ordinal),
     "offline readiness reports explicit local items with redacted references and no network probing");
+
+// Reading positions, local reading desk and reading ruler: proposals 017, 073 and 079.
+Check(themeFamilies.Where(group => group.Key is "Quartz rooftop observatory" or "Saffron conservatory atlas").Count() == 2 &&
+    themeFamilies.Where(group => group.Key is "Quartz rooftop observatory" or "Saffron conservatory atlas").All(group => group.Count() == 8 &&
+        group.Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        group.All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "two wholly explicit reading-desk theme families");
+string[] readingDeskRemediations = { "Cantaloupe clay dawn", "Glacier jade dawn", "Raspberry ink dusk", "Blackwater kelp",
+    "Custard recipe card", "Cherry blossom paper", "Pistachio chalkboard", "Midnight tram upholstery", "Cobalt ink terminal",
+    "Saffron cellar", "Pear sorbet ledger", "Snowfield porcelain" };
+Check(readingDeskRemediations.Length == 12 && readingDeskRemediations.All(name =>
+    themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 &&
+        !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))), "twelve reading-desk historical families individually remediated");
+Check(BrowserReadingSettings.RulerModeNames.Length == 3 && new BrowserReadingSettings().Css() == "",
+    "reading ruler default is off and leaves authored CSS unchanged");
+var rulerGuide = new BrowserReadingSettings(ReadingRulerMode: 1, ReadingRulerPosition: 120).Normalize();
+string rulerGuideCss = rulerGuide.Css();
+Check(rulerGuide.ReadingRulerMode == 1 && rulerGuide.ReadingRulerPosition == 90 &&
+    rulerGuideCss.Contains("html::after", StringComparison.Ordinal) && rulerGuideCss.Contains("top: 90vh", StringComparison.Ordinal) &&
+    rulerGuideCss.Contains("pointer-events: none", StringComparison.Ordinal),
+    "reading ruler line guide is movable, CSS-only and top-level guarded");
+string rulerParagraphCss = new BrowserReadingSettings(ReadingRulerMode: 2).Css();
+Check(new BrowserReadingSettings(ReadingRulerMode: 99, ReadingRulerPosition: 1).Normalize() is { ReadingRulerMode: 2, ReadingRulerPosition: 10 } &&
+    rulerParagraphCss.Contains(":not(:hover)", StringComparison.Ordinal) && rulerParagraphCss.Contains("opacity: .62", StringComparison.Ordinal) &&
+    rulerParagraphCss.Contains("transition: opacity", StringComparison.Ordinal),
+    "reading ruler paragraph emphasis is reversible CSS presentation with clamped bounds");
+var readingSavedAt = new DateTimeOffset(2026, 12, 18, 9, 0, 0, TimeSpan.Zero);
+var webReading = ReadingDesk.CreateWeb(Guid.NewGuid(), " https://example.org/article?q=1#old ", " Article ",
+    ReadingDesk.HeadingLocator, " Methods ", 34.56, " Return to methods ", readingSavedAt, out string webReadingError);
+Check(webReading is { IsValid: true } && webReading.Kind == ReadingDesk.WebKind &&
+    webReading.Reference == "https://example.org/article?q=1#old" && webReading.PositionPercent == 34.6 &&
+    webReadingError.Length == 0 && webReading.ListLabel.Contains("heading \"Methods\"", StringComparison.Ordinal) &&
+    ReadingDesk.FormatDetails(webReading).Contains("Return to methods", StringComparison.Ordinal) &&
+    ReadingDesk.SamePage(webReading.Reference, "https://example.org/article?q=1#new") &&
+    !ReadingDesk.SamePage(webReading.Reference, "https://example.org/other"),
+    "web reading bookmark validates URL, locator, note and fallback");
+ReadingResumeResult webResumeMatch = ReadingDesk.PlanWebResume(webReading!, "https://example.org/article?q=1#new");
+ReadingResumeResult webResumeMismatch = ReadingDesk.PlanWebResume(webReading!, "https://example.org/other");
+Check(webResumeMatch.PageMatched && !webResumeMatch.UsedFallback && webResumeMatch.Message.Contains("Methods", StringComparison.Ordinal) &&
+    !webResumeMismatch.PageMatched && webResumeMismatch.UsedFallback && webResumeMismatch.Message.Contains("Saved page differs", StringComparison.Ordinal) &&
+    webResumeMismatch.Message.Contains("34.6%", StringComparison.Ordinal), "web reading resume validates page and reports fallback on change");
+Check(ReadingDesk.CreateWeb(Guid.NewGuid(), "file:///tmp/page.html", "Page", ReadingDesk.ScrollLocator, "", 10, "note", readingSavedAt, out _) is null &&
+    ReadingDesk.CreateWeb(Guid.NewGuid(), "https://example.org/", "Page", ReadingDesk.HeadingLocator, "", 10, "note", readingSavedAt, out string headingError) is null &&
+    headingError.Length > 0 &&
+    ReadingDesk.CreateWeb(Guid.NewGuid(), "https://example.org/", "Page", ReadingDesk.ScrollLocator, "", 10, "  ", readingSavedAt, out _) is null &&
+    !new ReadingDeskBookmark(Guid.NewGuid(), ReadingDesk.WebKind, "https://example.org/", "Page", ReadingDesk.ScrollLocator, "stale", 10, "note", readingSavedAt).IsValid,
+    "reading bookmark creation rejects unsupported addresses, empty locators and missing notes");
+string readingTemp = Path.Combine(Path.GetTempPath(), "laf-reading-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(readingTemp);
+try
+{
+    string markdownPath = Path.Combine(readingTemp, "Reading notes.md");
+    string markdownText = "# Intro\nBody\n```\n# Fenced heading stays ignored\n```\n## Detail\nEnd";
+    File.WriteAllText(markdownPath, markdownText, new System.Text.UTF8Encoding(false));
+    LocalReadingDocument? localDoc = ReadingDesk.OpenText(markdownPath, out string localDocError);
+    Check(localDoc is not null && localDocError.Length == 0 && localDoc.LineCount == 7 && localDoc.Outline.Length == 2 &&
+        localDoc.Outline[0] == new ReadingOutlineEntry(1, 1, "Intro") && localDoc.Outline[1] == new ReadingOutlineEntry(6, 2, "Detail") &&
+        File.ReadAllText(markdownPath) == markdownText, "local reading desk opens text read-only and parses Markdown headings");
+    var textReading = ReadingDesk.CreateLocal(Guid.NewGuid(), markdownPath, "Reading notes", ReadingDesk.LineLocator, "6",
+        ReadingDesk.PercentForLine(6, localDoc!.LineCount), "Detail section", readingSavedAt, out string textReadingError);
+    var pdfReading = ReadingDesk.CreateLocal(Guid.NewGuid(), Path.Combine(readingTemp, "Paper.pdf"), "Paper", ReadingDesk.PageLocator,
+        "p. 12", 0, "Methods and results", readingSavedAt, out string pdfReadingError);
+    Check(textReading is { IsValid: true } && pdfReading is { IsValid: true } && textReadingError.Length == 0 && pdfReadingError.Length == 0 &&
+        textReading.Kind == ReadingDesk.TextKind && pdfReading.Kind == ReadingDesk.PdfKind &&
+        ReadingDesk.CreateLocal(Guid.NewGuid(), markdownPath, "Reading notes", ReadingDesk.PageLocator, "p. 1", 0, "note", readingSavedAt, out _) is null &&
+        ReadingDesk.CreateLocal(Guid.NewGuid(), "relative/notes.md", "Notes", ReadingDesk.LineLocator, "1", 0, "note", readingSavedAt, out _) is null &&
+        ReadingDesk.CreateLocal(Guid.NewGuid(), Path.Combine(readingTemp, "image.png"), "Image", ReadingDesk.PageLocator, "p. 1", 0, "note", readingSavedAt, out _) is null,
+        "local reading positions validate path kind, line locator, PDF page locator and note");
+    ReadingDesk.ResolveLine(6, 0, localDoc.LineCount, out int resolvedLine, out bool usedFallback);
+    ReadingDesk.ResolveLine(99, 20, 9, out int fallbackLine, out bool fallbackUsed);
+    Check(resolvedLine == 6 && !usedFallback && fallbackUsed && fallbackLine == 3 &&
+        Math.Abs(ReadingDesk.PercentForLine(6, 7) - 83.33333333333333) < .0001,
+        "local line resolution uses saved line and bounded percentage fallback when the document changed");
+    Check(ReadingDesk.OpenText(Path.Combine(readingTemp, "missing.txt"), out string missingDocError) is null &&
+        missingDocError.Contains("could not be found", StringComparison.Ordinal) &&
+        ReadingDesk.OpenText(Path.Combine(readingTemp, "Paper.pdf"), out string pdfReadError) is null &&
+        pdfReadError.Contains("PDF", StringComparison.Ordinal),
+        "local reading desk reports missing or PDF documents without reading them");
+    var readingOriginal = Array.Empty<ReadingDeskBookmark>();
+    var readingFirst = new[] { webReading!, textReading!, pdfReading! };
+    Check(ReadingDesk.ValidDeck(readingFirst) && !ReadingDesk.SameDeck(readingOriginal, readingFirst) &&
+        !ReadingDesk.ValidDeck(new[] { webReading!, webReading! }) &&
+        ReadingDesk.Filter(readingFirst, "methods", "Web").Length == 1 &&
+        ReadingDesk.Filter(readingFirst, "", "PDF").Single().Id == pdfReading!.Id &&
+        ReadingDesk.Summary(readingFirst).Contains("1 web", StringComparison.Ordinal) &&
+        ReadingDesk.Summary(readingFirst).Contains("saved only when you choose Save bookmarks", StringComparison.Ordinal),
+        "reading bookmark deck validation, filtering and explicit-save summary");
+    var readingStore = new FocusLocalStore(readingTemp);
+    Check(readingStore.LoadReadingBookmarks("Study").Length == 0, "reading bookmark store reads empty without creating data");
+    readingStore.SaveReadingBookmarks("Study", readingOriginal, readingFirst);
+    Check(readingStore.LoadReadingBookmarks("Study").SequenceEqual(readingFirst),
+        "reading bookmark store saves and reloads explicit task-local positions");
+    bool staleRejected = false;
+    try { readingStore.SaveReadingBookmarks("Study", readingOriginal, new[] { webReading! }); }
+    catch (IOException exception) { staleRejected = exception.Message.Contains("changed", StringComparison.Ordinal); }
+    Check(staleRejected && readingStore.LoadReadingBookmarks("Study").SequenceEqual(readingFirst),
+        "reading bookmark store rejects stale snapshots without overwriting");
+    readingStore.SaveReadingBookmarks("Study", readingFirst, new[] { webReading!, textReading! });
+    Check(readingStore.LoadReadingBookmarks("Study").Length == 2 && Directory.GetFiles(readingTemp, "*.bak").Length == 1,
+        "reading bookmark store backs up the prior snapshot before an explicit update");
+}
+finally
+{
+    try { Directory.Delete(readingTemp, true); } catch (IOException) { }
+}

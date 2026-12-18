@@ -47,8 +47,12 @@ public partial class Browser
         appearanceTimer.Start();
     }
 
+    /// <summary>Opens reading preferences for the standard Document tab without changing the page until Apply.</summary>
+    private async void ReadingOptions_Click(object sender, RoutedEventArgs e) => await ShowReadingOptionsAsync(0);
+
     /// <summary>Edits independent reading preferences without touching the page until Apply is chosen.</summary>
-    private async void ReadingOptions_Click(object sender, RoutedEventArgs e)
+    /// <param name="initialTab">Zero-based reading section to select; 3 opens Accessibility for the reading ruler.</param>
+    private async Task ShowReadingOptionsAsync(int initialTab)
     {
         if (disposed || Browse.CoreWebView2 is null) return;
         string? site = BrowserAppearance.SiteKey(Address.Text);
@@ -120,6 +124,44 @@ public partial class Browser
         var motion = Check("Reduce CSS animations and transitions", current.ReduceMotion);
         var images = Check("Visually hide images (retain layout)", current.HideImages);
         var align = Check("Align paragraph text to the reading direction", current.LeftAlign);
+        var rulerHeading = new TextBlock { Text = "Reading ruler (top-level page only)", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 4) };
+        visibilityPanel.Children.Add(rulerHeading);
+        var rulerMode = new ComboBox
+        {
+            ItemsSource = BrowserReadingSettings.RulerModeNames,
+            SelectedIndex = Math.Clamp(current.ReadingRulerMode, 0, BrowserReadingSettings.RulerModeNames.Length - 1),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            MinWidth = 190
+        };
+        System.Windows.Automation.AutomationProperties.SetName(rulerMode, "Reading ruler mode");
+        System.Windows.Automation.AutomationProperties.SetHelpText(rulerMode, "Off leaves the page unchanged. Line guide draws a movable CSS-only reading line over this top-level webpage. Paragraph emphasis dims paragraphs except the one under the pointer or keyboard focus. Both are reversible and independent per exact site.");
+        visibilityPanel.Children.Add(new Label { Content = "Reading ruler", Target = rulerMode });
+        visibilityPanel.Children.Add(rulerMode);
+        var rulerPositionLabel = new TextBlock { Text = "Line guide position: " + current.ReadingRulerPosition + "%", Margin = new Thickness(0, 6, 0, 2) };
+        visibilityPanel.Children.Add(rulerPositionLabel);
+        var rulerPosition = new Slider
+        {
+            Minimum = 10, Maximum = 90, Value = current.ReadingRulerPosition, TickFrequency = 5, SmallChange = 5, LargeChange = 10,
+            IsSnapToTickEnabled = true, HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        System.Windows.Automation.AutomationProperties.SetName(rulerPosition, "Reading ruler line guide vertical position");
+        System.Windows.Automation.AutomationProperties.SetHelpText(rulerPosition, "Moves the line guide between 10 and 90 percent of the top-level viewport when Line guide is selected. Moving the guide changes nothing until Apply.");
+        rulerPosition.ValueChanged += (_, _) => rulerPositionLabel.Text = "Line guide position: " + (int)Math.Round(rulerPosition.Value) + "%";
+        void SyncRulerPosition()
+        {
+            rulerPosition.IsEnabled = rulerMode.SelectedIndex == 1;
+            rulerPositionLabel.Text = rulerPosition.IsEnabled
+                ? "Line guide position: " + (int)Math.Round(rulerPosition.Value) + "%"
+                : rulerMode.SelectedIndex == 2 ? "Paragraph emphasis follows the pointer or keyboard focus; no line guide is drawn." : "Reading ruler is off.";
+        }
+        rulerMode.SelectionChanged += (_, _) => SyncRulerPosition();
+        SyncRulerPosition();
+        visibilityPanel.Children.Add(rulerPosition);
+        visibilityPanel.Children.Add(new TextBlock
+        {
+            Text = "The ruler is CSS-only presentation on the top-level page. It adds no page data, never changes links or controls, does not run in embedded frames or foreign windows and is removed when set to Off. High contrast and page styles may limit visibility.",
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0)
+        });
         var common = new StackPanel();
         body = common;
         var siteOnly = Check("Only for this exact site in this tab", site is not null && (siteReading.ContainsKey(site) || FindSavedProfile(site) is not null));
@@ -141,6 +183,8 @@ public partial class Browser
             size.Value = codeSize.Value = 100;
             foreach (var slider in new[] { height, letter, word, codeHeight, codeLetter, codeWord, headingHeight, headingLetter, headingWord }) slider.Value = 0;
             links.IsChecked = focus.IsChecked = motion.IsChecked = images.IsChecked = align.IsChecked = false;
+            rulerMode.SelectedIndex = 0;
+            rulerPosition.Value = 35;
         }
         WorkspacePicker.Action(presets, "Comfortable reading", "Appearance", () => { size.Value = 115; height.Value = 16; letter.Value = 3; word.Value = 6; links.IsChecked = focus.IsChecked = true; });
         WorkspacePicker.Action(presets, "Reduced motion", "Clock", () => motion.IsChecked = true);
@@ -159,14 +203,15 @@ public partial class Browser
         root.Children.Add(WorkspaceDialog.Band(common, Dock.Bottom));
         root.Children.Add(tabs);
         dialog.Content = root;
-        tabs.SelectedIndex = 0;
+        tabs.SelectedIndex = Math.Clamp(initialTab, 0, tabs.Items.Count - 1);
         if (WorkspaceDialog.Show(dialog, owner) != true || disposed || site != BrowserAppearance.SiteKey(Address.Text)) return;
         if (inherit && site is not null) siteReading.Remove(site);
         else
         {
             var value = new BrowserReadingSettings(Font(document), Font(code), Value(size), Value(codeSize), Value(height), Value(letter), Value(word),
                 Value(codeHeight), Value(codeLetter), Value(codeWord), Value(headingHeight), Value(headingLetter), Value(headingWord),
-                links.IsChecked == true, motion.IsChecked == true, images.IsChecked == true, focus.IsChecked == true, align.IsChecked == true).Normalize();
+                links.IsChecked == true, motion.IsChecked == true, images.IsChecked == true, focus.IsChecked == true, align.IsChecked == true,
+                ReadingRulerMode: Math.Max(0, rulerMode.SelectedIndex), ReadingRulerPosition: (int)Math.Round(rulerPosition.Value)).Normalize();
             if (siteOnly.IsChecked == true && site is not null) siteReading[site] = value;
             else { if (site is not null) siteReading.Remove(site); tabReading = value; }
         }

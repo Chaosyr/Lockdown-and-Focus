@@ -116,6 +116,7 @@ public partial class MainWindow
         WorkspacePicker.Action(actions, "Citation passages…", "Forward", ShowCitationNavigator);
         WorkspacePicker.Action(actions, "Passage comments…", "Note", ShowPassageComments);
         WorkspacePicker.Action(actions, "Source comparison…", "List", ShowSourceComparison);
+        WorkspacePicker.Action(actions, "Reading desk…", "Note", ShowReadingDesk);
         WorkspacePicker.Action(actions, "Research export bundle…", "Save", ShowResearchExportBundle);
         WorkspacePicker.Action(actions, "Task handoff…", "Copy", ShowTaskHandoff);
         WorkspacePicker.Action(actions, "Parking triage…", "Tasks", ShowParkingTriage);
