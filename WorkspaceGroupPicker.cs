@@ -42,7 +42,10 @@ internal sealed class WorkspaceGroupPicker : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(selectedSearch, "Type to filter the selected-resource preview by resource name or current group. Escape clears this filter without changing the destination search or group selection.");
         names.Children.Add(new Label { Content = "Find selected resources", Target = selectedSearch });
         names.Children.Add(selectedSearch);
-        var selectedCount = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        var selectedCount = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4),
+            ToolTip = "Shows how many selected resources are visible in this preview. Filtering or clearing this preview changes no live resource or group." };
+        System.Windows.Automation.AutomationProperties.SetName(selectedCount, "Selected resource preview count");
+        System.Windows.Automation.AutomationProperties.SetHelpText(selectedCount, "Reports selected resource preview matches. Filtering this preview only hides rows here and never changes grouping, toolbar order or live views.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(selectedCount, System.Windows.Automation.AutomationLiveSetting.Polite);
         names.Children.Add(selectedCount);
         var selectedRows = new List<TextBlock>();
@@ -79,7 +82,10 @@ internal sealed class WorkspaceGroupPicker : Window
         WorkspacePicker.Describe(list, nameof(Choice.Name), nameof(Choice.Detail));
         System.Windows.Automation.AutomationProperties.SetName(list, "Existing resource groups");
         var search = WorkspacePicker.Search(heading, "Find existing groups", list);
-        var count = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var count = new TextBlock { TextWrapping = TextWrapping.Wrap,
+            ToolTip = "Shows how many existing groups match the current filters. Down/Enter selects a group; grouping changes only after explicit confirmation." };
+        System.Windows.Automation.AutomationProperties.SetName(count, "Existing resource groups shown count");
+        System.Windows.Automation.AutomationProperties.SetHelpText(count, "Reports matching and total existing groups plus keyboard selection guidance. Filtering this list never changes membership, toolbar order or open views.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(count, System.Windows.Automation.AutomationLiveSetting.Polite);
         heading.Children.Add(count);
         var sort = new ComboBox { ItemsSource = new[] { "Name A–Z", "Most resources", "Most selected resources", "Fewest resources", "Fewest moves", "Name Z–A", "Most open resources" }, SelectedIndex = 0, Margin = new Thickness(0, 4, 0, 4),
@@ -120,21 +126,32 @@ internal sealed class WorkspaceGroupPicker : Window
         var assign = new Button { Content = "Assign to selected group", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 6, 4), HorizontalAlignment = HorizontalAlignment.Left };
         WorkspaceIcons.SetGlyph(assign, "Check");
         footer.Children.Add(assign);
-        var impact = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        var impact = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4),
+            ToolTip = "Read-only preview of how many selected resources would move to the chosen group. No resource changes group until Assign to selected group or Create & assign is activated." };
+        System.Windows.Automation.AutomationProperties.SetName(impact, "Resource group move impact preview");
+        System.Windows.Automation.AutomationProperties.SetHelpText(impact, "Summarizes the selected destination group's resulting size and number of resources that would change group. This is a preview only; assignment requires explicit confirmation.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(impact, System.Windows.Automation.AutomationLiveSetting.Polite);
         footer.Children.Add(impact);
         var previewText = new TextBlock { TextWrapping = TextWrapping.Wrap };
         var preview = new Expander { Header = "Preview membership and moves", Content = previewText, ToolTip = "Preview open, pinned, hidden and moving resources for the selected destination." };
         System.Windows.Automation.AutomationProperties.SetHelpText(preview, "Expands a read-only membership and move preview for the selected group. No resource moves until you confirm assignment.");
         footer.Children.Add(preview);
-        var newName = new TextBox { Margin = new Thickness(0, 0, 0, 4) };
+        var newName = new TextBox { Margin = new Thickness(0, 0, 0, 4),
+            ToolTip = "Optional new group name. Enter selects an existing exact match, creates a distinct new group when allowed, or finds a similar name. Blank text never removes grouping." };
         footer.Children.Add(new Label { Content = "Or create a new group", Target = newName, Padding = new Thickness(0, 4, 0, 4) });
         System.Windows.Automation.AutomationProperties.SetName(newName, "New group name");
+        System.Windows.Automation.AutomationProperties.SetHelpText(newName, "Type a new group name. Exact existing names select that group; similar names stay distinct unless you choose one. Creating a group requires explicit Create & assign, and blank text never removes grouping.");
         footer.Children.Add(newName);
-        var hint = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        var hint = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4),
+            ToolTip = "Explains whether the draft name is blank, matches an existing group, is similar to one, or will create a distinct group. Nothing changes until explicit confirmation." };
+        System.Windows.Automation.AutomationProperties.SetName(hint, "New group name validation hint");
+        System.Windows.Automation.AutomationProperties.SetHelpText(hint, "Explains draft name validation and similar-group guidance. It never assigns resources or removes grouping by itself.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(hint, System.Windows.Automation.AutomationLiveSetting.Polite);
         footer.Children.Add(hint);
-        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap,
+            ToolTip = "Reports copy and selection feedback. Copying names or choosing a group changes no live resource until assignment is confirmed." };
+        System.Windows.Automation.AutomationProperties.SetName(feedback, "Resource grouping action feedback");
+        System.Windows.Automation.AutomationProperties.SetHelpText(feedback, "Announces copy, locate, draft and selection outcomes. Messages are informational; grouping changes only after Assign to selected group, Create & assign or Remove grouping is activated.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
         footer.Children.Add(feedback);
         var groupActions = new WrapPanel();

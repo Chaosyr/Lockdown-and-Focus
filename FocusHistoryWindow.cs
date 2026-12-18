@@ -195,13 +195,18 @@ internal sealed class FocusHistoryWindow : Window
         header.Children.Add(dateFeedback);
         var autoRefresh = new CheckBox { Content = "Automatically refresh every 5 seconds", IsChecked = true, Margin = new Thickness(0, 4, 0, 4),
             ToolTip = "Re-read local history every 5 seconds without changing saved records or the current selection." };
+        System.Windows.Automation.AutomationProperties.SetName(autoRefresh, "Automatically refresh history every 5 seconds (on)");
         System.Windows.Automation.AutomationProperties.SetHelpText(autoRefresh, "Automatic refresh only updates this view; manual Refresh remains available with F5.");
         header.Children.Add(autoRefresh);
         var reverseOrder = new CheckBox { Content = "Reverse sort order", Margin = new Thickness(0, 4, 12, 4),
             ToolTip = "Reverse the current sort result without changing the selected sort field." };
-        System.Windows.Automation.AutomationProperties.SetHelpText(reverseOrder, "Reverses the sorted result order only.");
+        System.Windows.Automation.AutomationProperties.SetName(reverseOrder, "Reverse sort order");
+        System.Windows.Automation.AutomationProperties.SetHelpText(reverseOrder, "Reverses the sorted result order only; the selected sort field is unchanged.");
         header.Children.Add(reverseOrder);
         var pageLabel = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 8, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(pageLabel, "History page position");
+        System.Windows.Automation.AutomationProperties.SetHelpText(pageLabel, "Shows the current result page and total page count. Page changes update this view only and never change saved records.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(pageLabel, System.Windows.Automation.AutomationLiveSetting.Polite);
         var pageJump = new ComboBox { MinWidth = 86, Margin = new Thickness(0, 4, 8, 4), ToolTip = "Jump directly to a history page." };
         System.Windows.Automation.AutomationProperties.SetName(pageJump, "Jump to history page");
         System.Windows.Automation.AutomationProperties.SetHelpText(pageJump, "Select a page number to show that page of results.");
@@ -218,12 +223,18 @@ internal sealed class FocusHistoryWindow : Window
             ToolTip = "Delete all stored local session summaries after confirmation." };
         WorkspaceIcons.SetGlyph(clear, "Delete");
         System.Windows.Automation.AutomationProperties.SetHelpText(clear, "Deletes all stored history after confirmation; current recording stops and reusable checklists remain.");
-        var close = new Button { Content = "Close", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 0, 4) };
+        var close = new Button { Content = "Close", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 0, 4),
+            ToolTip = "Close history (Escape). Saved records, filters and current task state stay unchanged; automatic view refresh stops." };
         WorkspaceIcons.SetGlyph(close, "Close");
+        System.Windows.Automation.AutomationProperties.SetName(close, "Close local history");
+        System.Windows.Automation.AutomationProperties.SetHelpText(close, "Closes this history window (Escape). It stops automatic view refresh and changes no saved record, session or task.");
         var refresh = new Button { Content = "Refresh", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4),
-            ToolTip = "Read saved local history again (F5)." };
+            ToolTip = "Read saved local history again (F5) without changing the automatic refresh setting or saved records." };
         WorkspaceIcons.SetGlyph(refresh, "Refresh");
-        System.Windows.Automation.AutomationProperties.SetHelpText(refresh, "Re-reads local history and announces how many saved sessions were read.");
+        System.Windows.Automation.AutomationProperties.SetName(refresh, "Refresh saved local history");
+        System.Windows.Automation.AutomationProperties.SetHelpText(refresh, "Re-reads saved local history and announces how many saved sessions were read. Automatic refresh options stay unchanged.");
+        System.Windows.Automation.AutomationProperties.SetName(clear, "Delete all stored local history");
+        System.Windows.Automation.AutomationProperties.SetHelpText(clear, "Asks for confirmation, then deletes all stored history and stops current recording; reusable checklists remain and future-session recording preference is unchanged.");
         int page = 0;
         int pageSize = 50;
         var previous = new Button { Content = "Previous page", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4) };
@@ -238,6 +249,10 @@ internal sealed class FocusHistoryWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(previous, "Previous page");
         System.Windows.Automation.AutomationProperties.SetName(next, "Next page");
         System.Windows.Automation.AutomationProperties.SetName(lastPage, "Last page");
+        System.Windows.Automation.AutomationProperties.SetHelpText(firstPage, "Show the first history page (Ctrl+Home). Changes the view only; saved records stay unchanged.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(previous, "Show the previous history page (Ctrl+PageUp). Changes the view only; saved records stay unchanged.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(next, "Show the next history page (Ctrl+PageDown). Changes the view only; saved records stay unchanged.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(lastPage, "Show the last history page (Ctrl+End). Changes the view only; saved records stay unchanged.");
         footer.Children.Add(firstPage);
         footer.Children.Add(previous);
         footer.Children.Add(pageLabel);
@@ -865,8 +880,16 @@ internal sealed class FocusHistoryWindow : Window
             feedback.Text = $"Showing up to {pageSize} history record(s) per page.";
         };
         searchScope.SelectionChanged += (_, _) => FilterChanged();
-        reverseOrder.Checked += (_, _) => FilterChanged();
-        reverseOrder.Unchecked += (_, _) => FilterChanged();
+        reverseOrder.Checked += (_, _) =>
+        {
+            System.Windows.Automation.AutomationProperties.SetHelpText(reverseOrder, "Reverse sort is on: matching records are shown in reverse order; the selected sort field is unchanged.");
+            FilterChanged();
+        };
+        reverseOrder.Unchecked += (_, _) =>
+        {
+            System.Windows.Automation.AutomationProperties.SetHelpText(reverseOrder, "Reverse sort is off: matching records follow the selected sort field only.");
+            FilterChanged();
+        };
         pageJump.SelectionChanged += (_, _) =>
         {
             if (updatingPageJump || pageJump.SelectedIndex < 0)
@@ -997,12 +1020,14 @@ internal sealed class FocusHistoryWindow : Window
         {
             feedback.Text = "Automatic refresh is on. The view re-reads local history every 5 seconds without changing saved records.";
             autoRefresh.ToolTip = "Automatic refresh is on; the view re-reads local history every 5 seconds without changing saved records or the current selection. Press F5 to refresh now.";
+            System.Windows.Automation.AutomationProperties.SetName(autoRefresh, "Automatically refresh history every 5 seconds (on)");
             System.Windows.Automation.AutomationProperties.SetHelpText(autoRefresh, autoRefresh.ToolTip.ToString());
         };
         autoRefresh.Unchecked += (_, _) =>
         {
             feedback.Text = "Automatic refresh is off. Use Refresh (F5) to read local history again.";
             autoRefresh.ToolTip = "Automatic refresh is off; local history is only re-read when you choose Refresh (F5).";
+            System.Windows.Automation.AutomationProperties.SetName(autoRefresh, "Automatically refresh history every 5 seconds (off)");
             System.Windows.Automation.AutomationProperties.SetHelpText(autoRefresh, autoRefresh.ToolTip.ToString());
         };
         var refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };

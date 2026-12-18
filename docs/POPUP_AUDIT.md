@@ -24,7 +24,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | FocusProgressWindow.cs | 21, 43 | 131 | 135 | – | 579 | – |
 | InscryptionSliderView.cs | – | 145 | – | – | 247, 275, 404, 445 | – |
 | InteractiveTaskWindow.cs | 9, 360 | 415 | 348, 354, 417, 603, 654 | – | 131, 274, 422 | – |
-| MainWindow.CommandCenter.cs | 154 | – | 282 | – | – | – |
+| MainWindow.CommandCenter.cs | 167 | – | 295 | – | – | – |
 | MainWindow.Communication.cs | – | 239 | 293 | – | – | – |
 | MainWindow.DateRange.cs | – | 14 | 197 | – | – | – |
 | MainWindow.FocusPlanning.cs | – | 29, 218, 248 | 192, 239, 257 | – | – | – |
@@ -63,6 +63,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | MainWindow.xaml.cs | 17, 1151, 2064, 2482, 2735, 3207, 3515, 3815, 4090, 4211 | 1169, 2521, 2745, 3223, 3572, 3840 | 1171, 1195, 1398, 2117, 2137, 2251, 2524, 2540, 2747, 2891, 2921, 3142, 3224, 3232, 3576, 3834, 3841, 3871, 3918, 4158, 4224 | 1355, 2858, 2862, 3087 | 2552 | 3653 |
 | RunningWindowPicker.cs | 9 | – | – | – | – | – |
 | TaskConfigurationWindow.cs | 11 | – | 127 | – | – | – |
+| WorkspaceDiagnosticsWindow.cs | 8 | – | 41 | – | 134 | – |
 | WorkspaceDialog.cs | 210, 644 | – | 632 | – | – | – |
 | WorkspaceGroupPicker.cs | 8 | – | – | – | – | – |
 | WorkspaceMarkdownEditor.cs | – | – | – | 43, 44, 241, 244, 259, 261 | – | – |

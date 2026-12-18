@@ -18,6 +18,7 @@ internal sealed class ApplicationCatalogWindow : Window
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var list = new ListBox();
         System.Windows.Automation.AutomationProperties.SetName(list, "Application catalogue results");
+        System.Windows.Automation.AutomationProperties.SetHelpText(list, "Matching catalogue entries. Use arrow keys to select, Ctrl+Home or Ctrl+End to jump, Enter or double-click to open Find selected executable, and Shift+F10 or the Menu key for row actions. Selecting or copying never launches an application.");
         WorkspacePicker.Describe(list, "Name", "Description", "Executable");
         var header = WorkspaceDialog.Heading(Title, "App", "Choose a work application to locate its exact executable. Catalogue entries do not launch applications or certify native hosting.");
         var search = WorkspacePicker.Search(header, "Search applications, categories or filenames", list);
@@ -51,8 +52,11 @@ internal sealed class ApplicationCatalogWindow : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(shortlistFilter, "Filters to entries in the private temporary shortlist. Shortlist entries are not saved. Use Catalogue tools to add or clear entries.");
         header.Children.Add(shortlistFilter);
         ApplicationPreset? rememberedSelection = null;
-        var resetFilters = new Button { Content = "Reset filters", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4), HorizontalAlignment = HorizontalAlignment.Left };
+        var resetFilters = new Button { Content = "Reset filters", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4), HorizontalAlignment = HorizontalAlignment.Left,
+            ToolTip = "Reset search, category, sort, match mode and shortlist filter without launching or saving anything." };
         WorkspaceIcons.SetGlyph(resetFilters, "Refresh");
+        System.Windows.Automation.AutomationProperties.SetName(resetFilters, "Reset application catalogue filters");
+        System.Windows.Automation.AutomationProperties.SetHelpText(resetFilters, "Clears search, category, sort, match mode and shortlist filtering, then returns focus to search. Saved tasks and discovery entries stay unchanged.");
         header.Children.Add(resetFilters);
         var count = new TextBlock { TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetName(count, "Application catalogue result count");
@@ -67,12 +71,19 @@ internal sealed class ApplicationCatalogWindow : Window
         var clearQuery = WorkspacePicker.Action(browseActions, "Clear search", "Close", () => { search.Clear(); feedback.Text = "Search cleared; other filters remain."; search.Focus(); });
         var first = WorkspacePicker.Action(browseActions, "First result", "Search", () => { if (list.Items.Count > 0) { list.SelectedIndex = 0; list.ScrollIntoView(list.SelectedItem); list.Focus(); } });
         var last = WorkspacePicker.Action(browseActions, "Last result", "Search", () => { if (list.Items.Count > 0) { list.SelectedIndex = list.Items.Count - 1; list.ScrollIntoView(list.SelectedItem); list.Focus(); } });
-        var categoryCount = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var categoryCount = new TextBlock { TextWrapping = TextWrapping.Wrap,
+            ToolTip = "Shows how many categories current matches cover, or the full entry count of the selected category before search." };
         System.Windows.Automation.AutomationProperties.SetName(categoryCount, "Application catalogue category coverage");
-        System.Windows.Automation.AutomationProperties.SetHelpText(categoryCount, "Reports how many categories are represented by current matches or how many entries the selected category contains before search.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(categoryCount, "Reports how many categories are represented by current matches or how many entries the selected category contains before search. Filtering changes only this dialog view.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(categoryCount, System.Windows.Automation.AutomationLiveSetting.Polite);
         header.Children.Add(categoryCount);
-        var tools = new Menu { Margin = new Thickness(0, 4, 0, 0) };
+        var tools = new Menu { Margin = new Thickness(0, 4, 0, 0),
+            ToolTip = "Catalogue tools: temporary shortlist, filter and copy commands. None launches an application or changes saved tasks." };
+        System.Windows.Automation.AutomationProperties.SetName(tools, "Application catalogue tools menu");
+        System.Windows.Automation.AutomationProperties.SetHelpText(tools, "Provides temporary shortlist, selection, filter and copy commands for this dialog only. The shortlist is private and is never saved.");
         var toolMenu = new MenuItem { Header = "Catalogue tools" };
+        System.Windows.Automation.AutomationProperties.SetName(toolMenu, "Catalogue tools");
+        System.Windows.Automation.AutomationProperties.SetHelpText(toolMenu, "Open for shortlist, filter, selection and copy commands. Actions change only this dialog and never launch or certify an application.");
         tools.Items.Add(toolMenu);
         header.Children.Add(tools);
         var shortlistStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
@@ -81,9 +92,11 @@ internal sealed class ApplicationCatalogWindow : Window
         System.Windows.Automation.AutomationProperties.SetLiveSetting(shortlistStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         header.Children.Add(shortlistStatus);
         var footer = new StackPanel();
-        var detail = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var detail = new TextBlock { TextWrapping = TextWrapping.Wrap,
+            ToolTip = "Read-only details for the selected catalogue entry. Use Find selected executable to search for its exact executable; nothing launches automatically." };
         System.Windows.Automation.AutomationProperties.SetName(detail, "Selected application details");
         System.Windows.Automation.AutomationProperties.SetHelpText(detail, "Read-only information for the selected catalogue entry. Confirm with Find selected executable to search for its exact executable; nothing launches automatically.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(detail, System.Windows.Automation.AutomationLiveSetting.Polite);
         footer.Children.Add(detail);
         footer.Children.Add(feedback);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
@@ -108,7 +121,18 @@ internal sealed class ApplicationCatalogWindow : Window
         void Selection()
         {
             if (list.SelectedItem is ApplicationPreset selected) rememberedSelection = selected;
-            accept.IsEnabled = copyFilename.IsEnabled = copyDetails.IsEnabled = copyName.IsEnabled = copyDescription.IsEnabled = list.SelectedItem is ApplicationPreset;
+            bool hasSelection = list.SelectedItem is ApplicationPreset;
+            WorkspacePicker.SetActionState(accept, hasSelection,
+                "Open executable discovery for the selected catalogue entry; nothing launches automatically.",
+                "Select an application entry to search for its exact executable.");
+            WorkspacePicker.SetActionState(copyFilename, hasSelection,
+                "Copy the selected entry's executable filename without launching it.", "Select an application entry to copy its filename.");
+            WorkspacePicker.SetActionState(copyDetails, hasSelection,
+                "Copy the selected entry's name, category and executable filename without launching it.", "Select an application entry to copy its details.");
+            WorkspacePicker.SetActionState(copyName, hasSelection,
+                "Copy the selected entry's application name without launching it.", "Select an application entry to copy its name.");
+            WorkspacePicker.SetActionState(copyDescription, hasSelection,
+                "Copy the selected entry's description without launching it.", "Select an application entry to copy its description.");
             detail.Text = list.SelectedItem is ApplicationPreset preset ? $"Selected {list.SelectedIndex + 1} of {list.Items.Count}: {preset.Name} · {preset.Category} · {preset.Executable}" + (shortlist.Contains(preset) ? " · Shortlisted" : "") :
                 "Select an application to search for its installation.";
         }

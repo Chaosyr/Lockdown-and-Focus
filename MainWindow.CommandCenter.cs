@@ -151,6 +151,7 @@ public partial class MainWindow
         Add("Local date and time", "Help", "Show Windows local time, date and UTC offset", ShowLocalClockDetails, aliases: "clock real world time timezone");
         Add("Toggle local clock", "Appearance", "Show or hide the real-world header clock", () => SaveClockPreferences(workspacePreferences with { ShowLocalClock = !workspacePreferences.ShowLocalClock }), aliases: "time date clock");
         Add("System status", "Help", "Battery, network, output audio and keyboard language", ShowSystemStatus, aliases: "tray wifi volume power language");
+        Add("Workspace diagnostic centre", "Help", "Read-only WebView2, embedding, storage, speech, spelling, offline readiness and performance reports", ShowWorkspaceDiagnostics, aliases: "diagnostic diagnostics health offline readiness webview2 speech spelling storage performance");
         Add("Workspace quick settings", "Appearance", "Quick access to system status and local controls", ShowQuickSettings, aliases: "tray control center");
         Add("Calendar", "Help", "Browse and copy local dates or start a voluntary sprint", ShowLocalCalendar, aliases: "date today month");
         Add("Notifications", "Help", "Open or hide the notification drawer", ToggleNotificationDrawer, aliases: "inbox alerts notification center do not disturb");

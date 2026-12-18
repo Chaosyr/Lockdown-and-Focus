@@ -27,6 +27,22 @@ internal static class WebsiteIconCache
     private static string FileFor(string origin) =>
         Path.Combine(DirectoryPath, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(origin))) + ".png");
 
+    /// <summary>Reports whether a bounded cached PNG exists without opening the website or decoding an image.</summary>
+    /// <param name="address">Restorable HTTP(S) address whose origin may have a cached icon.</param>
+    /// <returns>True only when a cached file exists within the encoded size limit.</returns>
+    internal static bool HasCached(string? address)
+    {
+        try
+        {
+            return Origin(address) is { } origin && File.Exists(FileFor(origin)) && new FileInfo(FileFor(origin)).Length <= MaximumBytes;
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine("Cached website icon lookup unavailable: " + exception.Message);
+            return false;
+        }
+    }
+
     /// <summary>Loads a previously observed icon without opening the website.</summary>
     internal static BitmapSource? Read(string? address)
     {

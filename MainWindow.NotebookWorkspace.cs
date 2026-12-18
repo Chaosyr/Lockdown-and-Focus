@@ -810,6 +810,7 @@ public partial class MainWindow
         Add("Visibility settings…", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Visibility));
         Add("Settings comparison, profiles and layout preview…", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Review));
         Group("Desktop utilities", "Settings");
+        Add("Workspace diagnostics…", ShowWorkspaceDiagnostics);
         Add("Quick settings…", ShowQuickSettings);
         Add("Calendar…", ShowLocalCalendar);
         Add("Notifications", ToggleNotificationDrawer);

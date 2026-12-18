@@ -1624,21 +1624,25 @@
     {
       "id": "050",
       "title": "Diagnostic centre [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Consolidate local read-only WebView2, embedding, storage, speech and spelling reports; selective copy/export.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "WorkspaceDiagnosticCenter.Build produces five read-only local reports for WebView2 runtime, workspace embedding state, local storage metadata, local speech voice state and notebook spelling configuration with redacted paths and explicit boundaries."
+          ]
         },
         {
           "requirement": "Redact sensitive paths and content by default; distinguish observed state from compatibility claims.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "WorkspaceDiagnosticsWindow supports filtering by section checkbox, previewing selected text, copying or exporting only selected sections, and refreshing observations; reports contain no note text, task names, dictionary words or raw error content."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "MainWindow.Diagnostics.cs; WorkspaceDiagnostics.cs; WorkspaceDiagnosticsWindow.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookWorkspace.cs; WebsiteIconCache.cs",
+      "remaining": "Source implemented; verify every diagnostic section, selective copy/export, redaction and honest boundaries on Windows."
     },
     {
       "id": "051",
@@ -3354,40 +3358,48 @@
     {
       "id": "096",
       "title": "Performance health panel [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "On-demand local measurements for notebook save latency, preview refresh and rendering; show last measured sample and conditions.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "WorkspacePerformanceHealth records one on-demand local sample for notebook save preparation, preview parsing and preview rendering with conditions and explicit limits; no background timer or persisted history exists."
+          ]
         },
         {
           "requirement": "No background activity tracking; use reproducible metrics, not unsupported speed claims.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "MainWindow.Diagnostics.cs MeasureWorkspacePerformance runs Stopwatch timing on the current in-memory snapshot only after Measure now is activated; the last sample stays in the window and clear/copy actions preserve saved data."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "WorkspaceDiagnostics.cs; WorkspaceDiagnosticsWindow.cs; MainWindow.Diagnostics.cs",
+      "remaining": "Source implemented; verify on-demand measurement, conditions, clearing and that no background timing is started on Windows."
     },
     {
       "id": "097",
       "title": "Local offline readiness [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Show which explicitly selected local resources, icons and soundscapes are available offline and offer intentional retry.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "WorkspaceOfflineReadiness evaluates only explicitly selected local resources, cached website icons and selected soundscapes; references are redacted and each row explains local availability or missing offline material."
+          ]
         },
         {
           "requirement": "Do not prefetch private websites or bypass restrictions; failures cannot delay puzzle skipping or recovery.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "The offline readiness tab offers intentional local recheck and copy, performs no website probing or prefetching, launches nothing and never delays puzzle skipping or recovery."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "WorkspaceDiagnostics.cs; WorkspaceDiagnosticsWindow.cs; MainWindow.Diagnostics.cs; WebsiteIconCache.cs",
+      "remaining": "Source implemented; verify local readiness rows, cached icon/soundscape states, retry behavior and no network access on Windows."
     },
     {
       "id": "098",
@@ -6365,6 +6377,35 @@
         },
         {
           "requirement": "18 independent accessible-name, help, tooltip and live-region improvements cover FocusProgressWindow, WorkspaceTabManager and CabinetWorkshopWindow without changing existing handlers, drafts, validation, selection, discovery or recovery.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-DIAGNOSTICS-001",
+      "title": "Diagnostic centre, performance health and local offline readiness helpers plus 18 history, group-picker and application-catalogue UX improvements",
+      "status": "awaiting-windows",
+      "sourceLocations": "WorkspaceDiagnostics.cs; WorkspaceDiagnosticsWindow.cs; MainWindow.Diagnostics.cs; WebsiteIconCache.cs; FocusHistoryWindow.cs; WorkspaceGroupPicker.cs; ApplicationCatalogWindow.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookWorkspace.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Verify proposals 050, 096 and 097 and all 18 numbered history, group-picker and application-catalogue improvements in TESTING.md and DEVELOPMENT.md on Windows. Proposals 050/096/097 Windows validation is tracked separately.",
+      "criteria": [
+        {
+          "requirement": "The read-only diagnostic centre builds redacted local WebView2, embedding, storage, speech and spelling reports with explicit boundaries and supports selective preview, copy/export and refresh without changing state.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Performance health records only a deliberate on-demand local notebook preparation, preview parse and preview render sample with conditions, clear/copy actions and no background tracking or persisted sample.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Local offline readiness reports only explicitly selected local resources, cached icons and selected soundscapes with intentional local retry, redacted paths and no website probing, prefetching or delay to puzzle/recovery.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "18 independent accessible-name, help, tooltip, live-region and selection-state improvements cover FocusHistoryWindow, WorkspaceGroupPicker and ApplicationCatalogWindow without changing existing handlers, persistence, validation, selection, discovery, launch or recovery behavior.",
           "result": "pending",
           "evidence": []
         }
