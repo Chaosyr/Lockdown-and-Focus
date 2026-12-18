@@ -591,6 +591,7 @@
                         </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition x:Name="NotebookEditorColumn" Width="*"/>
+                            <ColumnDefinition x:Name="NotebookCommentColumn" Width="0"/>
                             <ColumnDefinition x:Name="NotebookMinimapColumn" Width="0"/>
                             <ColumnDefinition x:Name="NotebookPaneDividerColumn" Width="0"/>
                             <ColumnDefinition x:Name="NotebookPreviewColumn" Width="0"/>
@@ -606,7 +607,13 @@
                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Top" Padding="8"
                                  PreviewKeyDown="NotebookFoldView_KeyDown" AutomationProperties.Name="Folded primary notebook source preview"
                                  ToolTip="Presentation-only fold view. Escape hides it; toggling Fold view off returns to editing the unchanged source."/>
-                        <Border x:Name="NotebookMinimapPanel" Grid.Row="0" Grid.Column="1" Visibility="Collapsed" Margin="4,0,0,0" Padding="2" CornerRadius="3"
+                        <Border x:Name="NotebookCommentMargin" Grid.Row="0" Grid.Column="1" Visibility="Collapsed" Padding="0" CornerRadius="3"
+                                Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}" BorderThickness="1">
+                            <Canvas x:Name="NotebookCommentCanvas" Background="Transparent" ClipToBounds="True" Focusable="False"
+                                    KeyboardNavigation.TabNavigation="Cycle" SizeChanged="NotebookCommentMargin_SizeChanged" AutomationProperties.Name="Passage comment margin for the active notebook page"
+                                    AutomationProperties.HelpText="Shows saved private passage comment markers for the active notebook page. Select a marker to jump to its saved passage without editing source."/>
+                        </Border>
+                        <Border x:Name="NotebookMinimapPanel" Grid.Row="0" Grid.Column="2" Visibility="Collapsed" Margin="4,0,0,0" Padding="2" CornerRadius="3"
                                 Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}" BorderThickness="1">
                             <DockPanel LastChildFill="True">
                                 <TextBlock x:Name="NotebookMinimapHeader" DockPanel.Dock="Top" Text="Map" FontSize="10" HorizontalAlignment="Center" Margin="0,1,0,2"

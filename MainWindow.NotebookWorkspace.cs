@@ -44,6 +44,8 @@ public partial class MainWindow
             WorkspacePicker.MenuAction(pageMenu, "Footnotes and references…", ShowNotebookFootnotes, available, "Note");
             WorkspacePicker.MenuAction(pageMenu, "Review reference links…", ShowNotebookReferenceReview, available, "Check");
             WorkspacePicker.MenuAction(pageMenu, "Writing aids…", ShowNotebookWritingAids, available, "Note");
+            WorkspacePicker.MenuAction(pageMenu, "Passage comments…", ShowPassageComments, available, "Note");
+            WorkspacePicker.MenuAction(pageMenu, "Source comparison…", ShowSourceComparison, available, "List");
             WorkspacePicker.MenuAction(pageMenu, "Duplicate active page…", DuplicateNotebookPage, available, "Add");
             WorkspacePicker.MenuAction(pageMenu, "Rename active page…", () => EditNotebookPageName(true), available && ActiveNotebookPageId != Guid.Empty, "Edit");
             pageMenu.Items.Add(new Separator());
@@ -66,6 +68,7 @@ public partial class MainWindow
             RefreshFormattedEditors();
             RefreshNotebookSpelling();
             RefreshNotebookMinimap();
+            RefreshPassageCommentMargin();
         };
         NotebookText.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, args) =>
         {
@@ -113,6 +116,7 @@ public partial class MainWindow
         ResetNotebookMinimap();
         ResetNotebookStructureState();
         ResetNotebookReferenceState();
+        ResetReadingSourcesState();
         StopReminderSpeech();
         synchronizingNotebook = true;
         try { NotebookPageList.ItemsSource = null; }
@@ -191,6 +195,8 @@ public partial class MainWindow
         Add("Delete active page…", DeleteNotebookPage, ActiveNotebookPageId != Guid.Empty);
         Group("Reference", "Edit");
         Add("Bookmarks…", ShowNotebookBookmarks);
+        Add("Passage comments…", ShowPassageComments);
+        Add("Source comparison…", ShowSourceComparison);
         Add("Review reference links…", ShowNotebookReferenceReview);
         Add("Writing aids…", ShowNotebookWritingAids);
         Add("Personal dictionary…", ShowPersonalDictionary);
@@ -203,6 +209,7 @@ public partial class MainWindow
         Group("Backup, export and history", "Save");
         Add("Export this page (.md)…", ExportNotebookPage);
         Add("Backup all notebook pages…", ExportNotebookBackup);
+        Add("Research export bundle…", ShowResearchExportBundle);
         Add("Import notebook backup…", ImportNotebookBackup);
         Add("Revision history…", ShowNotebookRevisions);
         Add("Inspect checkpoint…", InspectNotebookCheckpoint);

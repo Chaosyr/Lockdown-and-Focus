@@ -451,6 +451,9 @@ public partial class MainWindow
         WriterAction(panel, "Evidence cards…", ShowEvidenceCards);
         WriterAction(panel, "Research questions…", ShowResearchQuestions);
         WriterAction(panel, "Citation passages…", ShowCitationNavigator);
+        WriterAction(panel, "Passage comments…", ShowPassageComments);
+        WriterAction(panel, "Source comparison…", ShowSourceComparison);
+        WriterAction(panel, "Research export bundle…", ShowResearchExportBundle);
         Button? chosen = null;
         WriterAction(panel, "Reading queue…", () =>
         {

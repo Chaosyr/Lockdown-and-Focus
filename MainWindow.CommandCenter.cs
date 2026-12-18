@@ -58,6 +58,9 @@ public partial class MainWindow
         Add("Evidence cards", "Research", "Expandable claim cards keeping source claims separate from analysis", ShowEvidenceCards, aliases: "research claim evidence counterevidence uncertainty personal analysis");
         Add("Research questions", "Research", "Track open, partial and resolved questions with resource and notebook links", ShowResearchQuestions, aliases: "question tracker open partial resolved resources notebook passages");
         Add("Citation passages", "Research", "Check citation associations and jump to verified notebook excerpts", ShowCitationNavigator, aliases: "citation source passage notebook excerpt metadata missing association");
+        Add("Passage comments", "Notes", "Attach private notes to notebook passages, review margin markers and resolve or reopen", ShowPassageComments, aliases: "comments annotation margin review resolve reopen passage private note");
+        Add("Source comparison", "Research", "Compare selected excerpts or local documents as exact textual differences in two panes", ShowSourceComparison, aliases: "compare diff documents two pane side by side textual difference local file excerpt");
+        Add("Research export bundle", "Research", "Choose notes, metadata, citations and excerpts for a local ZIP with manifest preview", ShowResearchExportBundle, aliases: "export zip bundle manifest share research citations notes excerpts");
         Add("Deadline and objectives", "Plan", "Set a due date or additional counters", () => ShowStudyPlan(this), aliases: "goals progress agenda");
         Add("Set next action", "Plan", "Edit immediate objective", () => EditNextAction_Click(this, new RoutedEventArgs()));
         Add("Focus block queue", "Plan", "Plan, order and mark blocks", ShowFocusBlocks);

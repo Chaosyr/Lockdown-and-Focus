@@ -196,9 +196,18 @@ internal sealed class WorkspacePalettePicker : StackPanel
         detailedCards.Checked += (_, _) => RenderPage();
         detailedCards.Unchecked += (_, _) => RenderPage();
         results.Margin = new Thickness(0, 0, 0, 8);
+        System.Windows.Automation.AutomationProperties.SetName(results, "Theme gallery results");
+        System.Windows.Automation.AutomationProperties.SetHelpText(results,
+            "Shows the matching theme count, visible range or an empty-result explanation. This text never applies or saves a palette.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(results, System.Windows.Automation.AutomationLiveSetting.Polite);
         Children.Add(results);
+        System.Windows.Automation.AutomationProperties.SetName(filterSummary, "Theme subdivision counts");
+        System.Windows.Automation.AutomationProperties.SetHelpText(filterSummary,
+            "Lists how many matching themes belong to each brightness subdivision. It describes the filtered gallery only and never changes the draft.");
         Children.Add(filterSummary);
+        System.Windows.Automation.AutomationProperties.SetName(feedback, "Theme picker feedback");
+        System.Windows.Automation.AutomationProperties.SetHelpText(feedback,
+            "Announces preview, favorite, comparison and filter feedback. Previewing still requires explicit Save in workspace settings.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
         Children.Add(feedback);
         var paging = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
@@ -231,6 +240,12 @@ internal sealed class WorkspacePalettePicker : StackPanel
         };
         paging.Children.Add(nextPage);
         paging.Children.Add(finalPage);
+        System.Windows.Automation.AutomationProperties.SetName(pageLabel, "Theme gallery page position");
+        System.Windows.Automation.AutomationProperties.SetHelpText(pageLabel,
+            "Reports the current gallery page and total page count. Page changes never apply a palette.");
+        System.Windows.Automation.AutomationProperties.SetName(bottomPageLabel, "Theme gallery page position at bottom");
+        System.Windows.Automation.AutomationProperties.SetHelpText(bottomPageLabel,
+            "Repeats the current gallery page and total page count beside the bottom paging buttons.");
         previousPage.Click += (_, _) => { page--; RenderPage(); };
         nextPage.Click += (_, _) => { page++; RenderPage(); };
         Children.Add(paging);
@@ -614,7 +629,11 @@ internal sealed class WorkspacePalettePicker : StackPanel
         if (clearAllFilters is not null)
         {
             clearAllFilters.IsEnabled = activeFilters;
-            clearAllFilters.ToolTip = activeFilters ? "Clear the search, filters and ordering and return to the full catalogue." : "No filters are active; the full catalogue is showing.";
+            string clearHelp = activeFilters ? "Clear the search, filters and ordering and return to the full catalogue." : "No filters are active; the full catalogue is showing.";
+            clearAllFilters.ToolTip = clearHelp;
+            System.Windows.Automation.AutomationProperties.SetName(clearAllFilters, "Clear filters");
+            System.Windows.Automation.AutomationProperties.SetHelpText(clearAllFilters,
+                clearHelp + " This changes the gallery view only; the draft and saved settings stay unchanged.");
         }
         if (filtered.SequenceEqual(next) && (cards.Count > 0 || results.Text.Length > 0)) { UpdateMarkers(); return; }
         filtered = next;
@@ -857,6 +876,10 @@ internal sealed class WorkspacePalettePicker : StackPanel
         System.Windows.Automation.AutomationProperties.SetHelpText(search, search.ToolTip.ToString());
         UpdateMarkers();
         UpdateSurpriseState();
+        string galleryHelp = cards.Count == 0
+            ? "No theme cards are visible. Adjust filters or search, or use Clear filters."
+            : $"Page {page + 1} of {lastPage + 1} with {cards.Count} visible theme card(s). Use arrow keys to move between cards, Home or End for page edges, Ctrl+PageUp or Ctrl+PageDown for pages, and Enter to preview the focused card.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(gallery, galleryHelp);
     }
 
     /// <summary>Creates a native keyboard-operable button with six literal color swatches and a sample toolbar.</summary>

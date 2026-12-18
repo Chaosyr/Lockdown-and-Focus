@@ -33,7 +33,13 @@ internal sealed class FocusHistoryWindow : Window
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 12) };
         var totals = new TextBlock { FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 8, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(totals, "History totals summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(totals,
+            "Shows matching and all-recorded elapsed, non-break and break time plus session counts. Recorded time is not a measurement of activity and totals exclude unrecorded time.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
+        System.Windows.Automation.AutomationProperties.SetName(status, "History status and record count");
+        System.Windows.Automation.AutomationProperties.SetHelpText(status,
+            "Reports the active view, saved and matching session counts, skipped unreadable files, the current session and the last refresh. This is a view summary only.");
         header.Children.Add(totals);
         header.Children.Add(status);
         var list = new ListBox();
@@ -41,6 +47,9 @@ internal sealed class FocusHistoryWindow : Window
         var emptyState = new TextBlock { TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 10), IsHitTestVisible = false };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(emptyState, System.Windows.Automation.AutomationLiveSetting.Polite);
+        System.Windows.Automation.AutomationProperties.SetName(emptyState, "History empty state");
+        System.Windows.Automation.AutomationProperties.SetHelpText(emptyState,
+            "Explains why no session rows are visible and how to adjust filters, reset the view or enable recording.");
         var emptyReset = new Button { Content = "Show all sessions", Padding = WorkspaceDialog.ButtonPadding,
             HorizontalAlignment = HorizontalAlignment.Center, Visibility = Visibility.Collapsed };
         WorkspaceIcons.SetGlyph(emptyReset, "Refresh");
@@ -120,8 +129,16 @@ internal sealed class FocusHistoryWindow : Window
         AddFilter("Numeric progress", goal);
         AddFilter("Checklist status", checklist);
         AddFilter("Maximum elapsed", maxTime);
-        var searchScope = new ComboBox { ItemsSource = new[] { "Task and outcome", "Task only", "Outcome only", "Progress and unit" }, SelectedIndex = 0 };
-        var taskSelect = new ComboBox { ItemsSource = new[] { "Any task" }, SelectedIndex = 0 };
+        var searchScope = new ComboBox { ItemsSource = new[] { "Task and outcome", "Task only", "Outcome only", "Progress and unit" }, SelectedIndex = 0,
+            ToolTip = "Choose which saved session fields the search box checks. Applies only to this history view." };
+        System.Windows.Automation.AutomationProperties.SetName(searchScope, "Search fields");
+        System.Windows.Automation.AutomationProperties.SetHelpText(searchScope,
+            "Chooses whether task search checks task and outcome, task only, outcome only or progress and unit. Saved records stay unchanged.");
+        var taskSelect = new ComboBox { ItemsSource = new[] { "Any task" }, SelectedIndex = 0,
+            ToolTip = "Filter results to one exact task from saved history. Clearing keeps other filters." };
+        System.Windows.Automation.AutomationProperties.SetName(taskSelect, "Exact task");
+        System.Windows.Automation.AutomationProperties.SetHelpText(taskSelect,
+            "Filters the view to one exact saved task. Choosing Any task clears only this task filter; no record is changed.");
         var timeOfDay = new ComboBox { ItemsSource = new[] { "Any time of day", "Morning (05:00–11:59)", "Afternoon (12:00–16:59)", "Evening (17:00–21:59)", "Night (22:00–04:59)" }, SelectedIndex = 0 };
         var dayOfWeek = new ComboBox { ItemsSource = new[] { "Any day", "Weekdays (Mon–Fri)", "Weekends (Sat–Sun)", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" }, SelectedIndex = 0 };
         var unitFilter = new ComboBox { ItemsSource = new[] { "Any unit" }, SelectedIndex = 0 };
@@ -156,6 +173,9 @@ internal sealed class FocusHistoryWindow : Window
         DayOfWeek[] dayFilterValues = { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday };
 
         var dateFeedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetName(dateFeedback, "History filter validation");
+        System.Windows.Automation.AutomationProperties.SetHelpText(dateFeedback,
+            "Explains reversed start or through dates and conflicting minimum or maximum duration filters. Matching pauses until corrected; saved records never change.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(dateFeedback, System.Windows.Automation.AutomationLiveSetting.Polite);
         header.Children.Add(dateFeedback);
         var autoRefresh = new CheckBox { Content = "Automatically refresh every 5 seconds", IsChecked = true, Margin = new Thickness(0, 4, 0, 4),
@@ -216,6 +236,9 @@ internal sealed class FocusHistoryWindow : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(list, "Ctrl+PageUp or PageDown changes pages. Ctrl+Home or End jumps to the first or last page. Alt+Up or Alt+Down selects the previous or next visible record.");
         footer.Children.Add(refresh);
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(feedback, "History action feedback");
+        System.Windows.Automation.AutomationProperties.SetHelpText(feedback,
+            "Announces copy, refresh, reset and deletion outcomes. Messages are informational and do not change stored records by themselves.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
         const string copyEnabledTip = "Copy selected session details (Ctrl+C while the list is focused).";
         var copy = WorkspacePicker.Action(footer, "Copy selected", "Copy", () =>
@@ -230,6 +253,9 @@ internal sealed class FocusHistoryWindow : Window
         footer.Children.Add(close);
         var selectedSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4),
             Text = "Select a session to inspect exact timing, progress and outcome." };
+        System.Windows.Automation.AutomationProperties.SetName(selectedSummary, "Selected session details");
+        System.Windows.Automation.AutomationProperties.SetHelpText(selectedSummary,
+            "Live summary of the selected session's start, end, elapsed, non-break time, breaks, progress and checklist. Selection only; no saved record is changed.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(selectedSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
         var footerPanel = new StackPanel();
         footerPanel.Children.Add(selectedSummary);

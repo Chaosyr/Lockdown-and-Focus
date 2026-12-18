@@ -64,6 +64,8 @@ internal sealed class ExecutablePickerWindow : Window
         VirtualizingPanel.SetVirtualizationMode(choices, VirtualizationMode.Recycling);
         ScrollViewer.SetCanContentScroll(choices, true);
         System.Windows.Automation.AutomationProperties.SetName(choices, "Matching executable paths");
+        System.Windows.Automation.AutomationProperties.SetHelpText(choices,
+            "Select an executable path with arrow keys. Press Enter or double-click to use the selection when available. No files are changed by selecting.");
         var results = new DockPanel();
         var resultsHeader = new StackPanel();
         var resultFilter = WorkspacePicker.Search(resultsHeader, "Filter discovered paths", choices);
@@ -126,7 +128,12 @@ internal sealed class ExecutablePickerWindow : Window
         var browse = ButtonFor("Browse executable…", searchActions);
         var accept = ButtonFor("Use selected");
         var resultActions = new WrapPanel();
-        resultsHeader.Children.Add(new Expander { Header = "Result actions", Content = resultActions, Margin = new Thickness(0, 4, 0, 4) });
+        var resultActionsExpander = new Expander { Header = "Result actions", Content = resultActions, Margin = new Thickness(0, 4, 0, 4),
+            ToolTip = "Copy paths, verify the selected file, clear results or change the result list without changing files." };
+        System.Windows.Automation.AutomationProperties.SetName(resultActionsExpander, "Result actions");
+        System.Windows.Automation.AutomationProperties.SetHelpText(resultActionsExpander,
+            "Holds secondary actions for discovered paths, selection and filters. Actions stay disabled with a reason until needed.");
+        resultsHeader.Children.Add(resultActionsExpander);
         var copyPath = WorkspacePicker.Action(resultActions, "Copy selected path", "Copy", () =>
         {
             if (choices.SelectedItem is not string path) return;
@@ -191,6 +198,9 @@ internal sealed class ExecutablePickerWindow : Window
         WorkspacePicker.SetActionState(stop, false, "Stop the current search; previous results remain available.", "No search is running.");
         System.Windows.Automation.AutomationProperties.SetHelpText(stop, "Cancels the active local discovery operation without closing the picker or discarding previous results.");
         cancel.IsCancel = true;
+        cancel.ToolTip = "Close the executable picker without choosing a path. No files are changed.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(cancel,
+            "Cancels this picker and closes it without changing files or applications. Escape also closes.");
         void UpdateSelection()
         {
             bool busy = pending is not null;
@@ -199,6 +209,12 @@ internal sealed class ExecutablePickerWindow : Window
             string? selectedPath = choices.SelectedItem as string;
             string? selectedDirectory = selectedPath is null ? null : Path.GetDirectoryName(selectedPath);
             bool hasSelection = selectedPath is not null;
+            resultActionsExpander.Header = hasSelection ? "Result actions (selection available)" : "Result actions";
+            string resultActionsHelp = hasSelection
+                ? "Selected path actions are available. Copy, verify, remove or clear results without changing any files."
+                : "Select a discovered path to enable path-specific actions. Filter, reset and clear actions remain available when their conditions apply.";
+            resultActionsExpander.ToolTip = resultActionsHelp;
+            System.Windows.Automation.AutomationProperties.SetHelpText(resultActionsExpander, resultActionsHelp);
             bool validName = ExecutableFileSearch.IsName(name.Text.Trim());
             WorkspacePicker.SetActionState(accept, hasSelection && !busy, "Use the selected verified executable path.", busy ? busyReason : selectionReason);
             WorkspacePicker.SetActionState(copyPath, hasSelection, "Copy the selected executable path.", selectionReason);
@@ -276,6 +292,17 @@ internal sealed class ExecutablePickerWindow : Window
             resultCount.Text = paths.Count == 0 ? "No paths discovered yet. Enter an exact filename and search, or browse directly." :
                 visible.Length == 0 ? $"No paths match the active filters ({activeFilters} active). Press Alt+R or Reset result filters to see all {paths.Count} discovered paths." :
                 activeFilters == 0 ? $"{visible.Length} discovered path(s)." : $"{visible.Length} of {paths.Count} discovered paths · {activeFilters} active filter(s).";
+            string filterHelp = paths.Count == 0
+                ? "Filter discovered paths. Search or browse first to add results."
+                : visible.Length == 0
+                    ? $"No visible paths match ({activeFilters} active filter(s)). Escape clears this box; Alt+R resets all result filters."
+                    : $"Filter {visible.Length:N0} visible of {paths.Count:N0} discovered paths. Escape clears this box; Alt+R resets all result filters.";
+            resultFilter.ToolTip = filterHelp;
+            System.Windows.Automation.AutomationProperties.SetHelpText(resultFilter, filterHelp);
+            string choicesHelp = visible.Length == 0
+                ? "No matching executable paths are visible. Adjust result filters, search again or browse."
+                : "Select an executable path with arrow keys. Press Enter or double-click to use the selection when available. The row menu offers copy, verify and removal actions.";
+            System.Windows.Automation.AutomationProperties.SetHelpText(choices, choicesHelp + " No files are changed by selection.");
             UpdateSelection();
         }
         resultFilter.TextChanged += (_, _) => RefreshResults();

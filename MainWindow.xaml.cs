@@ -1536,6 +1536,7 @@ public partial class MainWindow : Window
         NotebookSplitter.Visibility = writingMode ? Visibility.Collapsed : Visibility.Visible;
         ResizeNotebook(notebookWidth);
         ApplyNotebookPaneLayout();
+        RefreshPassageCommentMargin();
         ScheduleNotebookMinimapRefresh();
     }
 
@@ -1650,6 +1651,7 @@ public partial class MainWindow : Window
         RefreshFormattedEditors();
         RefreshNotebookSpelling();
         RefreshNotebookMinimap(true);
+        RefreshPassageCommentMargin();
         if (notebookFoldViewVisible) RefreshNotebookFoldView();
         else ApplyNotebookFoldPresentation();
         UpdateNotebookStatus();

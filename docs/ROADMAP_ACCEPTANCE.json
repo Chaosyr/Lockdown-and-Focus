@@ -333,7 +333,7 @@
     {
       "id": "005",
       "title": "Passage comments [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Attach private notes to selected passages; show margin markers and a review pane with resolve/reopen.",
@@ -346,8 +346,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "PassageComments.cs (PassageComment, PassageCommentMarker, PassageComments); ReadingSourcesStore.cs (LoadPassageComments, SavePassageComments); MainWindow.ReadingSources.cs (ShowPassageComments, ShowPassageCommentEditor, RefreshPassageCommentMargin, JumpToPassageComment); MainWindow.xaml; MainWindow.NotebookOrientation.cs; MainWindow.NotebookWorkspace.cs; MainWindow.WriterTools.cs; MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; Tests/Program.cs",
+      "remaining": "Source-side private passage comments, task-local passage-comments-v1 storage with backup and stale checks, active-page comment margin markers with click-to-jump, review pane with resolve/reopen and explicit default-off exports are implemented. Owner-run Windows/WPF interaction, stale-anchor, layout, keyboard, high-contrast and regression checks remain required before acceptance."
     },
     {
       "id": "006",
@@ -850,7 +850,7 @@
     {
       "id": "016",
       "title": "Source comparison [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Two-pane comparison of selected excerpts or local documents; independent scroll and optional synchronized alignment.",
@@ -863,8 +863,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "NotebookDifference.cs (shared exact line comparison); SourceComparison.cs (SourceComparisonChange, SourceComparisonResult, SourceComparison); MainWindow.ReadingSources.cs (ShowSourceComparison); MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; MainWindow.NotebookWorkspace.cs; MainWindow.WriterTools.cs; Tests/Program.cs",
+      "remaining": "Source-side exact textual comparison helpers, explicit selected excerpt/local document loading, two-pane read-only view with independent scroll and optional synchronized alignment, narrow-width stacking and retained originals are implemented. Owner-run Windows/WPF interaction, mixed-ending, scrolling, keyboard, high-contrast and regression checks remain required before acceptance."
     },
     {
       "id": "017",
@@ -888,7 +888,7 @@
     {
       "id": "018",
       "title": "Research export bundle [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Select notes, group metadata, citations and captured excerpts for a local ZIP; show contents and destination before export.",
@@ -901,8 +901,8 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "ResearchExportBundle.cs (ResearchExportResource, ResearchExportRequest, ResearchExportFile, ResearchExportBundleResult, ResearchExportBundle); ReadingSourcesStore.cs; PassageComments.cs; MainWindow.ReadingSources.cs (ShowResearchExportBundle); MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; MainWindow.NotebookWorkspace.cs; MainWindow.WriterTools.cs; Tests/Program.cs",
+      "remaining": "Source-side validated manifest and ZIP builder plus explicit selection dialog with destination chooser and live contents preview are implemented; cookies, browser storage, secrets, unrelated local files and private annotations are excluded and comments require explicit opt-in. Owner-run Windows/WPF interaction, ZIP round trip, large selection, keyboard, high-contrast and regression checks remain required before acceptance."
     },
     {
       "id": "019",
@@ -6197,6 +6197,55 @@
         },
         {
           "requirement": "All 18 UX improvements preserve save, discovery, launch, draft, validation, cancel and task-isolation semantics, work in keyboard and screen-reader order, and add no stored settings or exit gates.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-READINGSOURCES-001",
+      "title": "Passage comments, source comparison and research export helpers plus history, executable-picker and palette-picker improvements",
+      "status": "awaiting-windows",
+      "sourceLocations": "PassageComments.cs; SourceComparison.cs; ResearchExportBundle.cs; ReadingSourcesStore.cs; MainWindow.ReadingSources.cs; MainWindow.xaml; MainWindow.NotebookOrientation.cs; MainWindow.NotebookWorkspace.cs; MainWindow.WriterTools.cs; MainWindow.CommandCenter.cs; MainWindow.DashboardExtras.cs; FocusHistoryWindow.cs; ExecutablePickerWindow.cs; WorkspacePalettePicker.cs; Tests/Program.cs",
+      "remaining": "Verify the passage comment, source comparison and research export helpers and dialogs plus all 18 numbered history, executable-picker and palette-picker UX actions in TESTING.md and DEVELOPMENT.md on Windows. Proposal 005, 016 and 018 Windows validation is tracked separately.",
+      "criteria": [
+        {
+          "requirement": "Passage comment helpers require a fresh identity, valid page/heading/exact-excerpt locator, trimmed nonempty private note and valid creation time; editing preserves locator and identity; resolve/reopen is reversible; literal search/status filters, summaries, margin markers, stale-anchor detection and explicit Markdown export (default excluding resolved or unselected records) work without editing page source.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Passage comments persist in task-local passage-comments-v1 storage with read-without-file-creation, backup copy, stale-snapshot rejection and duplicate-identity rejection; review pane and margin markers support explicit draft Save/Cancel, selection capture, jump-to-passage, resolve/reopen, remove and task/session change guards.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Source comparison helpers retain both original sources, use exact line comparison preserving mixed CRLF/LF/CR endings and trailing newlines, report insertion/deletion/replacement blocks, label results as textual differences only, mark changed lines for presentation without editing source, and read only explicitly chosen local text files with clear binary/missing-path errors.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Source comparison dialog provides two read-only panes with independent scrolling and optional synchronized relative alignment, explicit active-page, selection or local-file loading per side, stacked responsive layout at narrow widths, copy-differences feedback, keyboard Escape/cancel and no source writes or network access.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Research export helpers build a validated manifest.json plus UTF-8 text entries and ZIP bytes only from explicitly selected pages, resources, citations, excerpts and optional comments; safe relative archive paths avoid traversal and collisions; cookies, browser storage, secrets, unrelated local files and private annotations are excluded; comments are excluded by default and included only when explicitly enabled; empty or invalid selections fail visibly.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Research export dialog lists selectable notebook pages, resources, metadata/citation/excerpt categories and an off-by-default private comments option, requires an explicit destination chooser, shows live manifest contents and destination before export, writes nothing until Export bundle is activated, guards task/session changes and never fetches remote content.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "All three features open from command search, Focus planning dashboard actions, notebook page/context menus and Tools & actions without changing session state, restrictions, exit or recovery behavior.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "18 numbered FocusHistoryWindow, ExecutablePickerWindow and WorkspacePalettePicker improvements add accessible names/help/tooltips, state-dependent disabled reasons, live feedback and keyboard guidance while preserving handlers, saved data, filtering, selection, theme preview, file discovery and recovery semantics.",
           "result": "pending",
           "evidence": []
         }

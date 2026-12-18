@@ -40,7 +40,7 @@ public partial class MainWindow
     private void PositionNotebookSecondary(UIElement element, bool secondary)
     {
         Grid.SetRow(element, secondary && !notebookLayout.SideBySide ? 2 : 0);
-        Grid.SetColumn(element, secondary && notebookLayout.SideBySide ? 3 : 0);
+        Grid.SetColumn(element, secondary && notebookLayout.SideBySide ? 4 : 0);
     }
 
     /// <summary>Applies independent remembered horizontal and vertical split proportions.</summary>
@@ -55,7 +55,7 @@ public partial class MainWindow
         NotebookPaneDividerColumn.Width = horizontal ? GridLength.Auto : new GridLength(0);
         NotebookPreviewColumn.Width = new GridLength(horizontal ? notebookLayout.HorizontalRatio : 0, horizontal ? GridUnitType.Star : GridUnitType.Pixel);
         Grid.SetRow(NotebookPreviewSplitter, horizontal ? 0 : 1);
-        Grid.SetColumn(NotebookPreviewSplitter, horizontal ? 2 : 0);
+        Grid.SetColumn(NotebookPreviewSplitter, horizontal ? 3 : 0);
         NotebookPreviewSplitter.Width = horizontal ? 6 : double.NaN;
         NotebookPreviewSplitter.Height = horizontal ? double.NaN : 6;
         NotebookPreviewSplitter.HorizontalAlignment = HorizontalAlignment.Stretch;

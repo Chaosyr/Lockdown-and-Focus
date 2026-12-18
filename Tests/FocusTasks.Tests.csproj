@@ -36,6 +36,10 @@
     <Compile Include="../StudyTools.cs" Link="StudyTools.cs" />
     <Compile Include="../ResearchSynthesis.cs" Link="ResearchSynthesis.cs" />
     <Compile Include="../ResearchSynthesisStore.cs" Link="ResearchSynthesisStore.cs" />
+    <Compile Include="../PassageComments.cs" Link="PassageComments.cs" />
+    <Compile Include="../SourceComparison.cs" Link="SourceComparison.cs" />
+    <Compile Include="../ResearchExportBundle.cs" Link="ResearchExportBundle.cs" />
+    <Compile Include="../ReadingSourcesStore.cs" Link="ReadingSourcesStore.cs" />
     <Compile Include="../ExecutableFileSearch.cs" Link="ExecutableFileSearch.cs" />
     <Compile Include="../ApplicationCatalog.cs" Link="ApplicationCatalog.cs" />
     <Compile Include="../FocusCompanion.cs" Link="FocusCompanion.cs" />

@@ -872,7 +872,7 @@ foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
 }
 int[] curatedPoolFamilies = Enumerable.Range(18, 17).Append(47).Append(94).ToArray();
-int[] curatedPoolCounts = { 100, 100, 100, 100, 98, 97, 99, 98, 99, 100, 96, 100, 100, 100, 98, 100, 98, 98, 100 };
+int[] curatedPoolCounts = { 102, 102, 102, 102, 100, 99, 101, 100, 101, 102, 98, 102, 102, 102, 100, 102, 100, 100, 102 };
 for (int index = 0; index < curatedPoolFamilies.Length; index++)
 {
     int family = curatedPoolFamilies[index];
@@ -882,7 +882,7 @@ for (int index = 0; index < curatedPoolFamilies.Length; index++)
     Check(observed == curatedPoolCounts[index], "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
 }
 var suffixRandom = new Random(3571);
-Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 98, "equalized suffix curated pool");
+Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 100, "equalized suffix curated pool");
 foreach (int family in Enumerable.Range(57, 33))
 {
     var diversity = new Random(9901 + family);
@@ -891,7 +891,7 @@ foreach (int family in Enumerable.Range(57, 33))
 foreach (int family in new[] { 63, 68, 73, 78, 83, 88 })
 {
     var poolRandom = new Random(7171 + family);
-    int expectedPool = family switch { 63 => 100, 68 => 100, 73 => 97, 78 => 98, 83 => 96, 88 => 94, _ => 80 };
+    int expectedPool = family switch { 63 => 102, 68 => 102, 73 => 99, 78 => 100, 83 => 98, 88 => 96, _ => 80 };
     Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() == expectedPool,
         "equalized vocabulary bank: " + FocusExitPuzzleSpec.Families[family]);
 }
@@ -957,7 +957,7 @@ foreach (int family in Enumerable.Range(90, 6))
         "new balanced batch diversity: " + FocusExitPuzzleSpec.Families[family]);
 }
 var expandedWordsRandom = new Random(11263);
-Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 206,
+Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 208,
     "expanded word-definition pool");
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).Count() == 8 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).All(group => group.Count() == 16), "eight categories exactly equal after card and minigame migration");
@@ -1034,6 +1034,8 @@ Check(FocusExitPuzzleSpec.FamilyGroups.Skip(520).Take(9).GroupBy(group => group)
     FocusExitPuzzleSpec.FamilyGroups.Skip(520).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "second corrective balanced family group cycle");
 Check(FocusExitPuzzleSpec.FamilyGroups.Skip(529).Take(9).GroupBy(group => group).Count() == 9 &&
     FocusExitPuzzleSpec.FamilyGroups.Skip(529).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "third corrective balanced family group cycle");
+Check(FocusExitPuzzleSpec.FamilyGroups.Skip(538).Take(9).GroupBy(group => group).Count() == 9 &&
+    FocusExitPuzzleSpec.FamilyGroups.Skip(538).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "fourth balanced roadmap family group cycle");
 Check(InscryptionSliderBoard.Parse("|||\n|||\n|MantisGod||\n|||").Evaluate().Damage == 3, "trifurcated strike");
 Check(InscryptionSliderBoard.Parse("|||\n|||\nDireWolf|||\n|||").Evaluate().Damage == 4, "double strike");
 Check(InscryptionSliderBoard.Parse("|||\nSkunk|||\nWolf|||\n|||").Evaluate().Damage == 0, "stinky and blocking");
@@ -1094,8 +1096,8 @@ bool InvalidWorkshopCell()
     catch (ArgumentOutOfRangeException) { return true; }
 }
 Check(InvalidWorkshopCard() && InvalidWorkshopCell(), "workshop rejects unsupported cards and coordinates");
-Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 58) &&
-    FocusExitPuzzleSpec.SelectableFamilyCount == 522 && FocusExitPuzzleSpec.Families.Count == 538 &&
+Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 59) &&
+    FocusExitPuzzleSpec.SelectableFamilyCount == 531 && FocusExitPuzzleSpec.Families.Count == 547 &&
     FocusExitPuzzleSpec.Groups.Single(group => group.Key == "Minigames").Count(id => id == 128) == 1 &&
     Enumerable.Range(128, 16).Append(152).All(id => FocusExitPuzzleSpec.FamilyIdentity(id) == 128 && FocusExitPuzzleSpec.FamilyGroups[id] == "Minigames") &&
     Enumerable.Range(0, FocusExitPuzzleSpec.Families.Count).Count(FocusExitPuzzleSpec.IsSliderVariant) == 17,
@@ -1208,12 +1210,21 @@ foreach (int family in Enumerable.Range(529, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
         "third correction-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
 }
-Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 123 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 106,
+foreach (int family in Enumerable.Range(538, 9))
+{
+    var roadmapTaxRandom = new Random(54701 + family);
+    var samples = Enumerable.Range(0, 2048).Select(_ => FocusExitPuzzleSpec.Generate(roadmapTaxRandom, family)).ToArray();
+    Check(samples.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
+        (!puzzle.IsChoice || puzzle.Choices.Count(puzzle.Matches) == 1)) &&
+        samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
+        "roadmap-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
+}
+Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 125 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 108,
     "equalized shared five-letter and visual symbol pools");
 Check(FocusExitPuzzleSpec.ClassificationInventoryValid &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Length == 62 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 6120 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 102) == 58 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 6236 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 104) == 58 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 50) == 2 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 52) == 2,
     "classification expanded without fabricating members of complete finite domains");
@@ -1232,15 +1243,15 @@ foreach (int family in Enumerable.Range(178, 9))
 }
 var grammarPoolRandom = new Random(6423);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(grammarPoolRandom, 183))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 102,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 104,
     "part-of-speech bank reaches the doubled curated target");
 var instrumentPoolRandom = new Random(6424);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(instrumentPoolRandom, 158))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 112,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 114,
     "instrument terminology expanded with contextual definition recall");
 var contextPoolRandom = new Random(6425);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(contextPoolRandom, 149))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 112,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 114,
     "contextual definition recall reaches every expanded entry");
 foreach (int family in Enumerable.Range(187, 9))
 {
@@ -1252,7 +1263,7 @@ foreach (int family in Enumerable.Range(187, 9))
 }
 var adjectivePoolRandom = new Random(5513);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(adjectivePoolRandom, 192))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 95,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 97,
     "adjective degree pool reaches the doubled target and keeps recorded duplicate entries separate");
 foreach (int family in Enumerable.Range(196, 162))
 {
@@ -1265,11 +1276,11 @@ foreach (int family in Enumerable.Range(196, 162))
 }
 Random prefixPoolRandom = new(5515);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(prefixPoolRandom, 273))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 102,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 104,
     "negative-prefix bank reaches the doubled target");
 Random tensePoolRandom = new(5514);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(tensePoolRandom, 201))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 98,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 100,
     "tense bank covers every example");
 var sliderSelectionRandom = new Random(8191);
 var sliderSelection = Enumerable.Range(0, 180 * FocusExitPuzzleSpec.SelectableFamilyCount).Select(_ => FocusExitPuzzleSpec.Generate(sliderSelectionRandom)).ToArray();
@@ -1286,7 +1297,7 @@ Check(textPuzzle.Matches("  COMPUTER   Keyboard ") && textPuzzle.Matches("a keyb
 var integerPuzzle = new FocusExitPuzzleSpec("Math", 12, "Hint", "Explanation");
 Check(integerPuzzle.Matches("  +012 ") && !integerPuzzle.Matches("13") && !integerPuzzle.IsValidSubmission("twelve"), "original numeric parsing and wrong-answer rejection");
 var exitPrompts = new FocusExitPrompts();
-Check(FocusExitPrompts.Count == 144, "reflective exit template count");
+Check(FocusExitPrompts.Count == 146, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
 var firstCycle = Enumerable.Range(0, FocusExitPrompts.Count).Select(_ => cyclePrompts.Next("Raven", "Reading", "exit")).ToArray();
 Check(firstCycle.All(statement => statement.Contains("\"Reading\"") && !statement.Contains("\"\"Reading\"\"")),
@@ -1303,7 +1314,7 @@ foreach (bool final in new[] { false, true })
     var certaintyRandom = new Random(8716);
     string[] invitations = Enumerable.Range(0, 1024).Select(_ => FocusExitPrompts.Certainty(
         FocusProgress.Empty, FocusCompanion.Empty, onBreak, final, certaintyRandom)).ToArray();
-    Check(invitations.Distinct().Count() == (onBreak ? 56 : 58) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
+    Check(invitations.Distinct().Count() == (onBreak ? 58 : 60) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
         "certainty reflection varies by stage and break state");
 }
 string lastPrompt = "";
@@ -2161,17 +2172,17 @@ Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocea
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-Check(WorkspacePreferences.AuthoredPaletteCount == 2328 && themeFamilies.Length == 1365 &&
-    WorkspacePreferences.Palettes.Count == 10920 &&
+Check(WorkspacePreferences.AuthoredPaletteCount == 2344 && themeFamilies.Length == 1367 &&
+    WorkspacePreferences.Palettes.Count == 10936 &&
     WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
     themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");
 Check(WorkspacePreferences.ThemeFamilyName("Citrus enamel midnight", "Citrus enamel") == "Citrus enamel" &&
     WorkspacePreferences.ThemeFamilyName("Forest · early dusk", "Nature") == "Forest" &&
     WorkspacePreferences.ThemeFamilyName("Teal dusk", "Nature") == "Teal dusk", "explicit historical aliases and independent names");
-Check(WorkspacePreferences.ReviewedThemeCompanionCount == 3664 &&
+Check(WorkspacePreferences.ReviewedThemeCompanionCount == 3748 &&
     WorkspacePreferences.LegacyThemeCompanionCount == 8592 - WorkspacePreferences.ReviewedThemeCompanionCount &&
-    WorkspacePreferences.LegacyThemeCompanionCount == 4928,
+    WorkspacePreferences.LegacyThemeCompanionCount == 4844,
     "historical design debt accounted separately from new themes");
 Check(themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").Count() == 2 &&
     themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").All(group => group.Count() == 8 &&
@@ -2455,6 +2466,17 @@ Check(thirdCorrectionRemediations.Length == 12 && thirdCorrectionRemediations.Al
         themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
     "third correction-tax pass reviews twelve complete historical theme families");
+Check(new[] { "Cedar observatory folio", "Mulberry greenhouse journal" }.All(name => themeFamilies.Single(group => group.Key == name).Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "roadmap pass adds two complete eight-phase theme families");
+string[] roadmapRemediations = { "Sage olive dusk", "Chilled rose soda", "Citrine glass sheet", "Sprout green paper",
+    "Black orchid radio", "Marine trench", "Sangria cinema", "Peach plaster dawn", "Pale denim dawn", "Jade porcelain dawn",
+    "Blackberry wine dusk", "Sepia brass dusk" };
+Check(roadmapRemediations.Length == 12 && roadmapRemediations.All(name => themeFamilies.Single(group => group.Key == name).Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "roadmap pass reviews twelve complete historical theme families");
 var forestFamily = themeFamilies.Single(group => group.Key == "Forest").ToArray();
 Check(forestFamily.Length == 8 && forestFamily.All(palette => palette.Colors.Typography == forestPalette.Typography && palette.Category == "Nature" &&
     palette.Colors.IsValid && !WorkspacePreferences.IsLegacyThemeCompanion(palette.Name)) &&
@@ -3363,5 +3385,164 @@ try
 finally
 {
     try { Directory.Delete(researchSynthesisDir, true); }
+    catch (IOException) { }
+}
+
+// Passage comments keep private notes separate from page source and detect stale anchors.
+var commentPageId = Guid.NewGuid();
+var commentPage = new NotebookPage(commentPageId, "Comment page", "# Intro\nQuantum note.\nSecond line.\n");
+var commentPages = new[] { commentPage };
+var createdComment = PassageComments.Create(Guid.NewGuid(), commentPageId, "intro", "Quantum note.", "  check this claim  ",
+    DateTimeOffset.Now, out string commentCreateError) ?? throw new InvalidOperationException("passage comment should be valid");
+var editedComment = PassageComments.Edit(createdComment, "revised note", out string commentEditError)
+    ?? throw new InvalidOperationException("passage comment edit should be valid");
+var resolvedComment = PassageComments.SetResolved(createdComment with { Id = Guid.NewGuid() }, true);
+var missingComment = PassageComments.Create(Guid.NewGuid(), commentPageId, "", "not in page", "missing locator",
+    DateTimeOffset.Now, out _) ?? throw new InvalidOperationException("comment may reference a stale excerpt");
+var commentMarkers = PassageComments.Markers(new[] { createdComment, resolvedComment, missingComment }, commentPages, commentPageId);
+var commentLocation = PassageComments.Locate(createdComment, commentPages);
+Check(createdComment.IsValid && createdComment.Note == "check this claim" && commentCreateError.Length == 0 &&
+    createdComment.Excerpt == "Quantum note." && createdComment.Anchor == "intro" &&
+    editedComment.Id == createdComment.Id && editedComment.Note == "revised note" && editedComment.Excerpt == createdComment.Excerpt &&
+    commentEditError.Length == 0 && resolvedComment.Resolved && !createdComment.Resolved &&
+    PassageComments.Edit(createdComment, "  ", out string blankCommentError) is null && blankCommentError.Length > 0 &&
+    PassageComments.SetResolved(new PassageComment(Guid.Empty, commentPageId, "", "x", "note", false, DateTimeOffset.Now), true).Id == Guid.Empty,
+    "passage comments validate trimmed notes, preserve locators and toggle resolved state reversibly");
+Check(commentLocation.Verified && commentLocation.ExcerptFound && !PassageComments.IsStale(createdComment, commentLocation) &&
+    PassageComments.IsStale(missingComment, PassageComments.Locate(missingComment, commentPages)) &&
+    commentMarkers.Length == 3 && commentMarkers.Count(marker => marker.Stale) == 1 &&
+    commentMarkers.Any(marker => marker.Id == resolvedComment.Id && marker.Glyph == "✓" && marker.Line == 1) &&
+    commentMarkers.Any(marker => marker.Id == createdComment.Id && marker.Glyph == "●" && marker.Line == 1),
+    "passage comment markers resolve verified lines and flag stale anchors");
+Check(PassageComments.Filter(new[] { createdComment, resolvedComment, missingComment }, "quantum", PassageComments.All).Length == 2 &&
+    PassageComments.Filter(new[] { createdComment, resolvedComment }, "", PassageComments.Resolved).Single().Id == resolvedComment.Id &&
+    PassageComments.Filter(new[] { createdComment, resolvedComment }, "", PassageComments.Open).Single().Id == createdComment.Id &&
+    PassageComments.Summary(new[] { createdComment, resolvedComment }) == "2 comments · 1 open · 1 resolved" &&
+    PassageComments.ExportMarkdown(new[] { createdComment, resolvedComment }, commentPages, commentPageId, false).Contains("check this claim", StringComparison.Ordinal) &&
+    !PassageComments.ExportMarkdown(new[] { resolvedComment }, commentPages, commentPageId, false).Contains("revised note", StringComparison.Ordinal) &&
+    PassageComments.ExportMarkdown(new[] { resolvedComment }, commentPages, commentPageId, true).Contains("revised note", StringComparison.Ordinal) &&
+    !PassageComments.ExportMarkdown(new[] { createdComment }, commentPages, Guid.NewGuid(), true).Contains("check this claim", StringComparison.Ordinal),
+    "passage comment filtering, summaries and explicit exports stay separated from ordinary Markdown");
+Check(PassageComments.ValidDeck(new[] { createdComment, resolvedComment }) && !PassageComments.ValidDeck(new[] { createdComment, createdComment }) &&
+    PassageComments.SameDeck(new[] { createdComment, resolvedComment }, new[] { createdComment, resolvedComment }) &&
+    !PassageComments.SameDeck(new[] { createdComment, resolvedComment }, new[] { resolvedComment, createdComment }) &&
+    !PassageComments.SameDeck(new[] { editedComment }, new[] { createdComment }),
+    "passage comment snapshots require unique identities and ordered equality");
+
+// Source comparison keeps exact originals and labels only textual differences.
+var textDiff = SourceComparison.Compare("Left", "A\nkeep\nold\n", "Right", "A\nkeep\nnew");
+var sameDiff = SourceComparison.Compare("", "same", " ", "same");
+Check(!textDiff.Identical && textDiff.Changes.Length == 1 && textDiff.Changes[0].Kind == "Replacement" &&
+    textDiff.Changes[0].LeftLine == 3 && textDiff.Changes[0].RightLine == 3 &&
+    textDiff.Changes[0].LeftLines.Single() == "old\n" && textDiff.Changes[0].RightLines.Single() == "new" &&
+    textDiff.Disclaimer.Contains("Textual difference only", StringComparison.Ordinal) &&
+    textDiff.LeftSource == "A\nkeep\nold\n" && textDiff.RightSource == "A\nkeep\nnew" &&
+    sameDiff.Identical && sameDiff.LeftLabel == "Left source" && sameDiff.RightLabel == "Right source" &&
+    sameDiff.Changes.Length == 0, "source comparison labels exact textual differences and retains both originals");
+var decoratedLeft = SourceComparison.Decorate(textDiff.LeftSource, true, textDiff);
+var decoratedRight = SourceComparison.Decorate(textDiff.RightSource, false, textDiff);
+Check(decoratedLeft.Split('\n').Length == 3 && decoratedLeft.Contains("≠", StringComparison.Ordinal) &&
+    decoratedRight.Contains("≠", StringComparison.Ordinal) &&
+    SourceComparison.ChangedLines(textDiff, true).SetEquals(new[] { 3 }) &&
+    SourceComparison.ChangedLines(textDiff, false).SetEquals(new[] { 3 }) &&
+    SourceComparison.LineCount("a\r\nb\rc\n") == 3 && SourceComparison.LineCount("") == 0 &&
+    SourceComparison.Decorate("", true, sameDiff) == "" && textDiff.Summary.Contains("1 textual difference block", StringComparison.Ordinal),
+    "source comparison decoration marks changed lines without altering text");
+string comparisonFile = Path.Combine(Path.GetTempPath(), "laf-compare-" + Guid.NewGuid().ToString("N") + ".txt");
+File.WriteAllText(comparisonFile, "first\nsecond\n");
+try
+{
+    Check(SourceComparison.TryReadLocalText(comparisonFile, out string localCompared, out string localCompareError) &&
+        localCompared == "first\nsecond\n" && localCompareError.Length == 0 &&
+        !SourceComparison.TryReadLocalText(comparisonFile + ".missing", out _, out string missingCompareError) &&
+        missingCompareError.Length > 0 && !SourceComparison.TryReadLocalText("", out _, out string emptyCompareError) &&
+        emptyCompareError.Length > 0, "source comparison reads explicit local documents and reports missing paths");
+}
+finally
+{
+    try { File.Delete(comparisonFile); }
+    catch (IOException) { }
+}
+
+// Research export bundles include an explicit manifest and exclude secrets, annotations and unselected comments.
+var bundlePageId = Guid.NewGuid();
+var bundlePageTwoId = Guid.NewGuid();
+var bundleComment = PassageComments.Create(Guid.NewGuid(), bundlePageId, "heading", "Body text", "private passage comment",
+    DateTimeOffset.Now, out _) ?? throw new InvalidOperationException("export comment should be valid");
+var bundlePages = new[]
+{
+    new NotebookPage(bundlePageId, "Bundle page", "# Heading\nBody text"),
+    new NotebookPage(bundlePageTwoId, "Bundle: page", "# Second\nMore")
+};
+var bundleNote = new ResearchNote("Reading", "To read", "private annotation text", "Author. Work. 2025.", true, null)
+    { Locator = "p. 2" };
+var bundleResource = new ResearchExportResource("res-key-1", "Example source", "Reading group", bundleNote);
+var bundleCitation = CitationPassages.Create(Guid.NewGuid(), "res-key-1", "Claim", bundlePageId, "heading",
+    "Body text", "citation note", out string bundleCitationError) ?? throw new InvalidOperationException();
+var bundleQuestion = ResearchQuestions.Create(Guid.NewGuid(), "Why?", "Open", "", new[] { "res-key-1" },
+    new[] { new ResearchPassageLink(bundlePageId, "heading", "Body text") }, "", out _) ?? throw new InvalidOperationException();
+var bundleRequest = new ResearchExportRequest("Study", bundlePages, new[] { bundlePageId, bundlePageTwoId },
+    new[] { bundleResource }, new[] { "res-key-1" }, new[] { bundleCitation }, new[] { bundleQuestion },
+    new[] { bundleComment }, true, true, true, false);
+var bundle = ResearchExportBundle.Build(bundleRequest, new DateTimeOffset(2026, 12, 18, 10, 0, 0, TimeSpan.Zero), out string bundleError)
+    ?? throw new InvalidOperationException("research export bundle should build: " + bundleError);
+var bundlePaths = bundle.Files.Select(file => file.Path).ToArray();
+Check(bundle.IsValid && bundleError.Length == 0 && bundle.FileCount == bundle.Files.Length &&
+    bundlePaths.Contains(ResearchExportBundle.ManifestPath) && bundlePaths.Count(path => path.StartsWith("notes/", StringComparison.Ordinal)) == 2 &&
+    bundlePaths.Distinct(StringComparer.OrdinalIgnoreCase).Count() == bundlePaths.Length &&
+    bundlePaths.Contains("metadata/resources.json") && bundlePaths.Contains("citations/citations.md") &&
+    bundlePaths.Contains("excerpts/captured-excerpts.md") && !bundlePaths.Any(path => path.StartsWith("comments/", StringComparison.Ordinal)) &&
+    !bundle.Manifest.Contains("private annotation text", StringComparison.Ordinal) &&
+    !bundle.Files.Single(file => file.Category == "Group metadata").Content.Contains("private annotation text", StringComparison.Ordinal) &&
+    bundle.Files.Single(file => file.Category == "Group metadata").Content.Contains("Example source", StringComparison.Ordinal) &&
+    bundle.Files.Any(file => file.Category == "Citations" && file.Content.Contains("Author. Work. 2025.", StringComparison.Ordinal)) &&
+    bundle.Files.Any(file => file.Category == "Captured excerpts" && file.Content.Contains("Body text", StringComparison.Ordinal)) &&
+    bundle.Manifest.Contains("lockdown-research-export-v1", StringComparison.Ordinal) && bundleCitationError.Length == 0,
+    "research export bundle builds manifest, selected notes, metadata, citations and excerpts without private annotations");
+using (var bundleStream = new MemoryStream(bundle.ZipBytes))
+using (var bundleArchive = new System.IO.Compression.ZipArchive(bundleStream, System.IO.Compression.ZipArchiveMode.Read))
+{
+    var entryNames = bundleArchive.Entries.Select(entry => entry.FullName).ToArray();
+    Check(entryNames.Length == bundle.Files.Length && entryNames.SequenceEqual(bundlePaths) &&
+        new StreamReader(bundleArchive.GetEntry(ResearchExportBundle.ManifestPath)!.Open()).ReadToEnd() == bundle.Manifest,
+        "research export ZIP contains every selected file plus the exact manifest");
+}
+var explicitCommentRequest = bundleRequest with { IncludeComments = true };
+var explicitCommentBundle = ResearchExportBundle.Build(explicitCommentRequest, DateTimeOffset.Now, out string explicitCommentError)
+    ?? throw new InvalidOperationException("explicit comment bundle should build: " + explicitCommentError);
+Check(explicitCommentError.Length == 0 && explicitCommentBundle.Files.Any(file => file.Path == "comments/passage-comments.md" &&
+    file.Content.Contains("private passage comment", StringComparison.Ordinal)) &&
+    ResearchExportBundle.Build(bundleRequest with { SelectedPageIds = Array.Empty<Guid>(), SelectedResourceKeys = Array.Empty<string>(),
+        CitationPassages = Array.Empty<CitationPassageLink>(), ResearchQuestions = Array.Empty<ResearchQuestion>(), Comments = Array.Empty<PassageComment>(),
+        IncludeGroupMetadata = false, IncludeCitations = false, IncludeExcerpts = false, IncludeComments = false }, DateTimeOffset.Now, out string emptyBundleError) is null &&
+    emptyBundleError.Length > 0 && ResearchExportBundle.Build(null, DateTimeOffset.Now, out string nullBundleError) is null &&
+    nullBundleError.Length > 0 && ResearchExportBundle.SafeSegment(" a/b:c ", "fallback") == "a_b_c" &&
+    ResearchExportBundle.SafeSegment("   ", "fallback") == "fallback",
+    "research export bundle excludes comments unless explicitly selected and rejects empty or invalid selections");
+
+string readingSourcesDir = Path.Combine(Path.GetTempPath(), "laf-reading-sources-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var readingStore = new FocusLocalStore(readingSourcesDir);
+    Check(readingStore.LoadPassageComments("Study").Length == 0 && !Directory.Exists(readingSourcesDir),
+        "passage comment store reads without creating files");
+    readingStore.SavePassageComments("Study", Array.Empty<PassageComment>(), new[] { createdComment });
+    Check(PassageComments.SameDeck(new FocusLocalStore(readingSourcesDir).LoadPassageComments("study"), new[] { createdComment }) &&
+        readingStore.LoadPassageComments("Other").Length == 0, "passage comment persistence, restart round trip and task isolation");
+    bool staleComments = false;
+    try { readingStore.SavePassageComments("Study", Array.Empty<PassageComment>(), new[] { resolvedComment }); }
+    catch (IOException) { staleComments = true; }
+    Check(staleComments, "passage comments reject stale snapshots");
+    readingStore.SavePassageComments("Study", new[] { createdComment }, new[] { resolvedComment });
+    Check(PassageComments.SameDeck(readingStore.LoadPassageComments("Study"), new[] { resolvedComment }) &&
+        Directory.GetFiles(readingSourcesDir, "*.bak").Length >= 1, "passage comment save keeps a backup");
+    bool invalidComments = false;
+    try { readingStore.SavePassageComments("Study", new[] { resolvedComment }, new[] { createdComment, createdComment }); }
+    catch (ArgumentException) { invalidComments = true; }
+    Check(invalidComments, "passage comment store rejects duplicate identities");
+}
+finally
+{
+    try { Directory.Delete(readingSourcesDir, true); }
     catch (IOException) { }
 }
