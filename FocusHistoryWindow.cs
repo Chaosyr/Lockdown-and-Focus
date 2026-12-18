@@ -103,7 +103,8 @@ internal sealed class FocusHistoryWindow : Window
         var breaksOnly = new CheckBox { Content = "Has recorded breaks", Margin = new Thickness(0, 8, 12, 4) };
         var excludeLive = new CheckBox { Content = "Hide current session", Margin = breaksOnly.Margin,
             ToolTip = "Exclude the current live recording or last checkpoint from results while keeping it saved." };
-        System.Windows.Automation.AutomationProperties.SetHelpText(excludeLive, "Shows only records other than the current live session or last checkpoint.");
+        System.Windows.Automation.AutomationProperties.SetName(excludeLive, "Hide current session checkbox");
+        System.Windows.Automation.AutomationProperties.SetHelpText(excludeLive, "Shows only records other than the current live session or last checkpoint. Hiding it is a view filter only; the live record is still saved.");
         var pageSizeChoice = new ComboBox { ItemsSource = new[] { "25", "50", "100", "200" }, SelectedIndex = 1 };
         System.Windows.Automation.AutomationProperties.SetName(pageSizeChoice, "Records per page");
         pageSizeChoice.ToolTip = "Choose how many matching history records to show on each page.";
@@ -156,9 +157,18 @@ internal sealed class FocusHistoryWindow : Window
             ToolTip = "Filter by the local start day of recorded sessions. Weekday and weekend choices cover the whole week; saved records stay unchanged." };
         System.Windows.Automation.AutomationProperties.SetName(dayOfWeek, "Start day of week filter");
         System.Windows.Automation.AutomationProperties.SetHelpText(dayOfWeek, "Choose any day, weekdays Monday through Friday, weekends Saturday and Sunday or one named day based on the local start date. View-only filter; saved records stay unchanged.");
-        var unitFilter = new ComboBox { ItemsSource = new[] { "Any unit" }, SelectedIndex = 0 };
-        var minimumBreaks = new ComboBox { ItemsSource = new[] { "Any break count", "At least 1 break", "At least 2 breaks", "At least 3 breaks", "At least 5 breaks" }, SelectedIndex = 0 };
-        var maximumWork = new ComboBox { ItemsSource = new[] { "No non-break maximum", "Up to 10 min non-break", "Up to 25 min non-break", "Up to 50 min non-break", "Up to 2 hours non-break" }, SelectedIndex = 0 };
+        var unitFilter = new ComboBox { ItemsSource = new[] { "Any unit" }, SelectedIndex = 0,
+            ToolTip = "Filter saved sessions by one exact progress unit label. View-only; saved records stay unchanged." };
+        System.Windows.Automation.AutomationProperties.SetName(unitFilter, "Progress unit filter");
+        System.Windows.Automation.AutomationProperties.SetHelpText(unitFilter, "Choose Any unit or one exact unit from saved history. Options update when history changes; no record is modified.");
+        var minimumBreaks = new ComboBox { ItemsSource = new[] { "Any break count", "At least 1 break", "At least 2 breaks", "At least 3 breaks", "At least 5 breaks" }, SelectedIndex = 0,
+            ToolTip = "Require at least this many recorded breaks. View-only; saved records stay unchanged." };
+        System.Windows.Automation.AutomationProperties.SetName(minimumBreaks, "Minimum recorded break count filter");
+        System.Windows.Automation.AutomationProperties.SetHelpText(minimumBreaks, "Show sessions with at least the selected recorded break count, or any break count. Saved records stay unchanged.");
+        var maximumWork = new ComboBox { ItemsSource = new[] { "No non-break maximum", "Up to 10 min non-break", "Up to 25 min non-break", "Up to 50 min non-break", "Up to 2 hours non-break" }, SelectedIndex = 0,
+            ToolTip = "Limit recorded non-break time. If a larger minimum non-break filter conflicts, matching pauses and explains the conflict; saved records stay unchanged." };
+        System.Windows.Automation.AutomationProperties.SetName(maximumWork, "Maximum recorded non-break time filter");
+        System.Windows.Automation.AutomationProperties.SetHelpText(maximumWork, "Show sessions whose recorded non-break time is at most the selected interval. Recorded time is not a measurement of activity and saved records stay unchanged.");
         AddFilter("Search fields", searchScope);
         AddFilter("Exact task", taskSelect);
         AddFilter("Start time of day", timeOfDay);
@@ -193,6 +203,17 @@ internal sealed class FocusHistoryWindow : Window
             "Explains reversed start or through dates and conflicting minimum or maximum duration filters. Matching pauses until corrected; saved records never change.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(dateFeedback, System.Windows.Automation.AutomationLiveSetting.Polite);
         header.Children.Add(dateFeedback);
+        var shortcutsHelp = new Expander { Header = "History shortcuts and data rules", Margin = new Thickness(0, 4, 0, 4),
+            ToolTip = "Read-only list of history shortcuts and local-data boundaries. Opening it changes nothing." };
+        System.Windows.Automation.AutomationProperties.SetName(shortcutsHelp, "History shortcuts and data rules");
+        System.Windows.Automation.AutomationProperties.SetHelpText(shortcutsHelp,
+            "Explains F5 refresh, Ctrl+F search, Alt+R reset, Alt+A advanced filters, Alt+Up or Alt+Down record selection, Ctrl+PageUp or PageDown paging, Ctrl+Home or End first and last page, Ctrl+C copy selected session and row menu actions. Delete history removes saved summaries after confirmation.");
+        shortcutsHelp.Content = new TextBlock
+        {
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0),
+            Text = "Shortcuts: F5 refreshes local history. Ctrl+F focuses search; Escape clears search outside text boxes and search fields. Alt+R resets every view filter. Alt+A expands or collapses advanced filters. Alt+Up or Alt+Down selects the previous or next visible record. Ctrl+PageUp or PageDown changes pages; Ctrl+Home or End jumps to the first or last page. Ctrl+C copies the selected session while the results list has focus. The row menu adds filters, copy options and locate-current actions.\n\nData rules: history stores explicit local session summaries only. Filters, sorting, paging, copy and selection are view-only. Recorded time is not a measurement of activity and excludes unrecorded time. Delete history asks for confirmation, removes all saved summaries and stops current recording; reusable checklists and the future-session recording preference remain."
+        };
+        header.Children.Add(shortcutsHelp);
         var autoRefresh = new CheckBox { Content = "Automatically refresh every 5 seconds", IsChecked = true, Margin = new Thickness(0, 4, 0, 4),
             ToolTip = "Re-read local history every 5 seconds without changing saved records or the current selection." };
         System.Windows.Automation.AutomationProperties.SetName(autoRefresh, "Automatically refresh history every 5 seconds (on)");
@@ -495,6 +516,11 @@ internal sealed class FocusHistoryWindow : Window
         clearSearch.ToolTip = "Clear the search text only.";
         System.Windows.Automation.AutomationProperties.SetHelpText(reset, "Clears all active filters and sorting, then returns focus to search (Alt+R).");
         System.Windows.Automation.AutomationProperties.SetHelpText(clearSearch, "Clears only the search text and returns focus to the search box.");
+        string viewSummary = "No history view is available yet.";
+        var copyView = WorkspacePicker.Action(footer, "Copy view summary", "Copy", () =>
+            WorkspacePicker.CopyText(viewSummary, message => feedback.Text = message, "current history view summary"));
+        copyView.ToolTip = "Copy active filters, counts, totals, page position and selected session details without changing saved history.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyView, "Copies the current history view summary, including active filters, saved and matching counts, totals, page position and selected session details. Clipboard content stays local and no record changes.");
         var copyMatching = WorkspacePicker.Action(footer, "Copy matching summaries", "Copy", () =>
             WorkspacePicker.CopyText(string.Join(Environment.NewLine + Environment.NewLine, matchingRecords.Select(record =>
                 $"{record.Task} · {record.Started.ToLocalTime():g} · {record.DisplayOutcome(record.Id == liveId ? true : record.Outcome == FocusSessionRecord.InProgress ? record.OwnerAlive() : null)} · Elapsed {FocusHistoryTotals.FormatDuration(record.ElapsedSeconds)} · Breaks {FocusHistoryTotals.FormatDuration(record.BreakSeconds)}")),
@@ -657,8 +683,8 @@ internal sealed class FocusHistoryWindow : Window
             WorkspacePicker.SetActionState(lastPage, hasNextPage, "Last page (Ctrl+End)", filtered.Length == 0 ? "No matching sessions to page through." : "Already on the last page.");
             int pageCount = filtered.Length == 0 ? 0 : (filtered.Length - 1) / pageSize + 1;
             pageLabel.Text = filtered.Length == 0 ? "No pages" : $"Page {page + 1} of {pageCount}";
-            pageJump.ToolTip = pageCount <= 1 ? (pageCount == 0 ? "No results to page through." : "All matching sessions fit on one page.") : "Jump directly to a history page.";
-            System.Windows.Automation.AutomationProperties.SetHelpText(pageJump, pageJump.ToolTip.ToString());
+            pageJump.ToolTip = pageCount <= 1 ? (pageCount == 0 ? "No results to page through." : "All matching sessions fit on one page.") : $"Jump directly to a history page · page {page + 1:N0} of {pageCount:N0}.";
+            System.Windows.Automation.AutomationProperties.SetHelpText(pageJump, pageJump.ToolTip + (pageCount == 0 ? "" : $" Current page {page + 1:N0} of {pageCount:N0}."));
             updatingPageJump = true;
             try
             {
@@ -685,6 +711,16 @@ internal sealed class FocusHistoryWindow : Window
                     ? "No sessions are visible in this view. Refresh history to try again."
                     : $"No matching sessions across {activeViewCount} active view option(s). Adjust the filters or choose Show all sessions (Alt+R).";
             int first = filtered.Length == 0 ? 0 : page * pageSize + 1;
+            string pagePosition = filtered.Length == 0 ? "No matching session rows on this page." :
+                $"{visible.Length:N0} row(s) on page {page + 1:N0} of {pageCount:N0}; showing {first:N0}–{first + visible.Length - 1:N0} of {filtered.Length:N0} matching sessions.";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(list, pagePosition);
+            string listGuidance = filtered.Length == 0
+                ? "No matching session rows are visible. Adjust filters, reset the view or refresh history."
+                : $"{pagePosition} Use Up or Down to move; Alt+Up or Alt+Down selects the previous or next record; Ctrl+PageUp or PageDown changes page; Ctrl+C copies the selected session; the row menu offers more actions.";
+            list.ToolTip = listGuidance;
+            System.Windows.Automation.AutomationProperties.SetHelpText(list, listGuidance + " Selection and navigation never change saved records.");
+            System.Windows.Automation.AutomationProperties.SetItemStatus(pageLabel, pageLabel.Text);
+            System.Windows.Automation.AutomationProperties.SetItemStatus(pageJump, pageCount == 0 ? "No pages available." : $"Current page {page + 1:N0} of {pageCount:N0}.");
             var activeParts = new List<string>();
             if (!string.IsNullOrWhiteSpace(search.Text)) activeParts.Add($"search \"{search.Text}\"");
             if (exactTask is not null) activeParts.Add("task " + exactTask);
@@ -705,6 +741,8 @@ internal sealed class FocusHistoryWindow : Window
             search.ToolTip = $"Type to filter. {filtered.Length:N0} matching session(s) of {merged.Length:N0}. Escape clears; Ctrl+Backspace clears; Alt+Down moves to results.";
             System.Windows.Automation.AutomationProperties.SetHelpText(search, search.ToolTip.ToString());
             UpdateSelectedSummary();
+            viewSummary = status.Text + Environment.NewLine + totals.Text + Environment.NewLine + selectedSummary.Text;
+            WorkspacePicker.SetActionState(copyView, true, "Copy the current history view summary, filters and selected session details without changing saved history.", "Render the history view first.");
         }
         void RefreshFromUser()
         {

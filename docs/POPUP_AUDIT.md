@@ -24,7 +24,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | FocusProgressWindow.cs | 21, 43 | 131 | 135 | – | 579 | – |
 | InscryptionSliderView.cs | – | 145 | – | – | 247, 275, 404, 445 | – |
 | InteractiveTaskWindow.cs | 9, 360 | 415 | 348, 354, 417, 603, 654 | – | 131, 274, 422 | – |
-| MainWindow.CommandCenter.cs | 169 | – | 297 | – | – | – |
+| MainWindow.CommandCenter.cs | 170 | – | 298 | – | – | – |
 | MainWindow.Communication.cs | – | 239 | 293 | – | – | – |
 | MainWindow.DateRange.cs | – | 14 | 197 | – | – | – |
 | MainWindow.FocusPlanning.cs | – | 29, 218, 248 | 192, 239, 257 | – | – | – |
@@ -60,7 +60,9 @@ Static source review at the popup pass. Cells are source line numbers, including
 | MainWindow.WrapUp.cs | – | 21, 230, 397 | 195, 386, 456 | – | – | – |
 | MainWindow.WriterTools.cs | 166, 168, 346 | 214, 378, 404, 449, 566 | 244, 306, 360, 391, 426, 471, 708, 794, 868, 880, 914, 923 | 512 | 279, 297, 706, 833 | – |
 | MainWindow.xaml | 1, 8 | – | – | – | – | – |
-| MainWindow.xaml.cs | 17, 1151, 2064, 2482, 2736, 3208, 3516, 3816, 4091, 4212 | 1169, 2521, 2746, 3224, 3573, 3841 | 1171, 1195, 1398, 2117, 2137, 2251, 2524, 2540, 2748, 2892, 2922, 3143, 3225, 3233, 3577, 3835, 3842, 3872, 3919, 4159, 4225 | 1355, 2859, 2863, 3088 | 2553 | 3654 |
+| LocalDataSafetyWindow.cs | 10 | – | 307 | – | 379, 402, 456 | – |
+| MainWindow.LocalDataSafety.cs | – | – | 22, 44 | – | – | – |
+| MainWindow.xaml.cs | 17, 1152, 2065, 2483, 2737, 3212, 3520, 3820, 4095, 4217 | 1170, 2522, 2747, 3228, 3577, 3845 | 1172, 1196, 1399, 2118, 2138, 2252, 2525, 2541, 2749, 2896, 2926, 3147, 3229, 3237, 3581, 3839, 3846, 3876, 3923, 4163, 4230 | 1356, 2863, 2867, 3092 | 2554 | 3658 |
 | RunningWindowPicker.cs | 9 | – | – | – | – | – |
 | TaskConfigurationWindow.cs | 11 | – | 127 | – | – | – |
 | TaskLibraryWindow.cs | 10 | 782, 854, 921, 986 | 843, 910, 975, 1040 | 513, 539, 594, 634, 658, 676, 1033 | – | – |

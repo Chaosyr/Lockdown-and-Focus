@@ -1371,21 +1371,25 @@
     {
       "id": "041",
       "title": "Interruption recovery [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Offer last successful checkpoint, timestamp, revision recovery and clear pending-save limitations after unexpected closure.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "LocalDataSafety interrupted-session marker and recovery report, LocalDataSafetyStore marker and recovery inspection and LocalDataSafetyWindow Recovery tab show the last successful checkpoint timestamp, current notebook page count, retained revision count and existing read-only checkpoint inspection after unexpected closure."
+          ]
         },
         {
           "requirement": "Do not claim unflushed edits recovered; never restart sessions or native apps automatically.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "MainWindow.LocalDataSafety CheckInterruptedRecovery opens the read-only recovery notice without starting a session, task, browser resource or native application; the report states that edits after the last successful checkpoint were never flushed and cannot be recovered, and Clear recovery notice removes only the marker after confirmation."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "LocalDataSafety.cs; LocalDataSafetyStore.cs; LocalDataSafetyWindow.cs; MainWindow.LocalDataSafety.cs; MainWindow.xaml.cs; MainWindow.xaml; MainWindow.CommandCenter.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source implemented; verify on Windows that an unexpected closure leaves a recovery notice with checkpoint timestamp, page and revision details and honest pending-save limits, that Inspect checkpoint and Open task history are read-only routes, and that startup never restarts a task session, browser resource or native application."
     },
     {
       "id": "042",
@@ -3344,40 +3348,48 @@
     {
       "id": "094",
       "title": "Selective local backup and restore [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Export chosen task definitions, notebook data, settings or palettes with a manifest and conflict preview.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "LocalDataSafety selection and manifest rules plus LocalDataSafetyStore ExportLocalBackup and PreviewLocalRestore and the LocalDataSafetyWindow Backup and restore tab export chosen categories and configured tasks with a versioned manifest and SHA-256 hashes, then show a read-only New/Same/Different preview with explicit overwrite approval."
+          ]
         },
         {
           "requirement": "Exclude secrets by default; validate schema, paths and sizes; restore copies or explicitly reviewed changes only.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "Export is limited to selected task definitions, known task-local records and revision batches, named workspace settings and palette files; browser caches, session history, last-task file, temporary files and unknown files are excluded. Manifest validation rejects unsupported schema, unsafe archive or target paths, wrong categories, duplicate targets, mismatched task hashes, invalid hashes and oversize entries; differing entries require an explicit checkbox, replaced files keep .bak copies, task definitions merge only selected tasks while preserving unrelated tasks, and malformed current Contexts.csv blocks restore without discarding rows or deleting unlisted files."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "LocalDataSafety.cs; LocalDataSafetyStore.cs; LocalDataSafetyWindow.cs; MainWindow.LocalDataSafety.cs; MainWindow.xaml.cs; MainWindow.xaml; MainWindow.CommandCenter.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source implemented; verify on Windows selective category/task export, excluded cache/session/unknown files, manifest and tampered archive rejection, New/Same/Different preview, conflict blocking without overwrite, .bak retention, task-definition merge preserving unrelated tasks, malformed current CSV blocking and no automatic restore or launch."
     },
     {
       "id": "095",
       "title": "Storage usage and revision management [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Show per-task revision count and disk usage; optional selective export and deletion with a clear impact preview.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "LocalDataSafetyStore ScanTaskStorage and ClearTaskRevisions plus the LocalDataSafetyWindow Storage and revisions tab list per-task known file counts, byte totals, retained revision count, revision batch count and bytes, checkpoint timestamp and readable state, offer selective export of one task through ExportLocalBackup, and show an impact preview before explicit revision deletion."
+          ]
         },
         {
           "requirement": "No automatic eviction or arbitrary ceilings; confirm irreversible deletion and preserve current accepted text.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "Storage scans and window opening only read metadata, report that no automatic eviction or size ceiling is applied, and require FocusDialog confirmation that lists retained revision count and bytes before ClearTaskRevisions calls the existing SaveTaskCheckpoint with empty revisions and clearNotebookRevisions:true; current accepted notebook pages, progress, checklist and notes are preserved."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "LocalDataSafety.cs; LocalDataSafetyStore.cs; LocalDataSafetyWindow.cs; MainWindow.LocalDataSafety.cs; MainWindow.xaml.cs; MainWindow.xaml; MainWindow.CommandCenter.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source implemented; verify on Windows that per-task storage totals and revision counts match disk, selected task export works, the impact preview is clear, explicit deletion removes retained revisions while preserving current accepted pages and checkpoint content, and no automatic eviction or arbitrary ceiling exists."
     },
     {
       "id": "096",
@@ -6483,6 +6495,30 @@
         },
         {
           "requirement": "18 independent accessible improvements cover TaskConfigurationWindow, InteractiveTaskWindow and RunningWindowPicker without changing existing handlers, drafts, validation, save/cancel, selection, discovery, launch or recovery behavior.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-LOCALDATA-001",
+      "title": "Interruption recovery marker, selective local backup/restore, storage usage and revision management helpers plus 18 history-window, workspace-preferences and executable-picker improvements",
+      "status": "awaiting-windows",
+      "sourceLocations": "LocalDataSafety.cs; LocalDataSafetyStore.cs; LocalDataSafetyWindow.cs; MainWindow.LocalDataSafety.cs; MainWindow.xaml; MainWindow.xaml.cs; MainWindow.CommandCenter.cs; FocusHistoryWindow.cs; WorkspacePreferencesWindow.cs; ExecutablePickerWindow.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Verify proposals 041, 094 and 095 and all 18 numbered history-window, workspace-preferences and executable-picker improvements in TESTING.md and DEVELOPMENT.md on Windows. Proposals 041/094/095 Windows validation is tracked separately.",
+      "criteria": [
+        {
+          "requirement": "Pure local data safety helpers validate marker, backup selection, manifest, archive path, hash and size rules, allowlisted targets, task-hash matching and task-definition merge conflicts; restore preview and recovery/storage formatting expose truthful states.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "The explicit Local data safety window and MainWindow wiring provide recovery inspection and notice clearing, selective zip export and preview/confirm restore, per-task storage inventory, selected task export and confirmed revision deletion without automatic sessions, resource launches, scans, restore or eviction.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "18 independent accessible improvements cover FocusHistoryWindow, WorkspacePreferencesWindow and ExecutablePickerWindow without changing existing handlers, drafts, validation, save/cancel, selection, discovery, launch or recovery behavior.",
           "result": "pending",
           "evidence": []
         }

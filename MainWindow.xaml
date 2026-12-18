@@ -162,6 +162,7 @@
                         </MenuItem.Header>
                         <MenuItem local:WorkspaceIcons.Glyph="Edit" Header="Edit tasks…" Click="EditTasks_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="History" Header="Task library and archive…" Click="ShowTaskLibrary_Click" ToolTip="Archive or restore task definitions, define recurring templates and save resource template sets in a draft." AutomationProperties.Name="Open task library and archive" AutomationProperties.HelpText="Archive or restore task definitions, define recurring task templates and save reusable resource template sets. Nothing launches or starts automatically."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="History" Header="Local data safety…" Click="ShowLocalDataSafety_Click" ToolTip="Review interruption recovery, export or restore explicit local backups, and inspect storage and retained revisions." AutomationProperties.Name="Open local data safety" AutomationProperties.HelpText="Review interruption recovery notices, selectively export or restore allowlisted local data, and inspect per-task storage and retained revisions. Nothing is restored, deleted or started automatically."/>
                         <MenuItem local:WorkspaceIcons.Glyph="List" Header="Advanced CSV editor…" Click="EditRawTasks_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Refresh" Header="Reload tasks" Click="ReloadTasks_Click"/>
                     </MenuItem>

@@ -134,6 +134,11 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(previewMode, "Shows workspace and notebook samples, workspace only or notebook only. Changing the preview area never changes the settings draft.");
         previewPanel.Children.Add(new Label { Content = "Preview area", Target = previewMode });
         previewPanel.Children.Add(previewMode);
+        var previewVisibilityStatus = new TextBlock { Text = "Live preview pane shown for this dialog; draft changes stay unsaved until Save.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(previewVisibilityStatus, "Live preview visibility status");
+        System.Windows.Automation.AutomationProperties.SetHelpText(previewVisibilityStatus, "Reports whether the live preview pane is shown or hidden for this dialog. Toggling preview never changes the settings draft.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(previewVisibilityStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
+        previewPanel.Children.Add(previewVisibilityStatus);
         previewMode.SelectionChanged += (_, _) =>
         {
             workspaceSample.Visibility = previewMode.SelectedIndex == 2 ? Visibility.Collapsed : Visibility.Visible;
@@ -148,6 +153,16 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(showPreview, "Show live preview pane");
         System.Windows.Automation.AutomationProperties.SetHelpText(showPreview, "Toggles the live preview pane that shows unsaved appearance changes without changing the draft. Shortcut: Ctrl+Shift+P.");
         settingsHeading.Children.Add(showPreview);
+        var settingsHelp = new Expander { Header = "Settings shortcuts and draft rules", Margin = new Thickness(0, 4, 0, 0),
+            ToolTip = "Read-only list of settings shortcuts, draft boundaries and navigation routes. Opening it changes nothing." };
+        System.Windows.Automation.AutomationProperties.SetName(settingsHelp, "Settings shortcuts and draft rules");
+        System.Windows.Automation.AutomationProperties.SetHelpText(settingsHelp, "Explains Ctrl+1 through Ctrl+8 section navigation, Ctrl+Tab switching, Ctrl+Shift+P preview visibility, Ctrl+S validated save, Escape cancel, draft-only restore actions and live preview scope.");
+        settingsHelp.Content = new TextBlock
+        {
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0),
+            Text = "Shortcuts: Ctrl+1 through Ctrl+8 select a settings section; Ctrl+Tab moves between sections. Ctrl+Shift+P shows or hides the live preview without changing the draft. Ctrl+S validates and saves the draft; Escape or Cancel discards it.\n\nDraft rules: every section and preview edits only this dialog's draft. Restore and reset actions inside sections change only the draft until Save. The live preview shows unsaved appearance changes and never applies restrictions, starts sessions or changes saved files. Cancel or closing the window leaves accepted settings and the current workspace unchanged. Theme exchange and palette copy actions read the draft only."
+        };
+        settingsHeading.Children.Add(settingsHelp);
         root.Children.Add(WorkspaceDialog.Band(settingsHeading, Dock.Top));
 
         var footer = new StackPanel();
@@ -165,7 +180,23 @@ internal sealed class WorkspacePreferencesWindow : Window
         var draftStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetName(draftStatus, "Settings draft change status");
         System.Windows.Automation.AutomationProperties.SetHelpText(draftStatus, "Indicates whether the draft differs from accepted settings. Save applies the draft; Cancel discards it.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(draftStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         footer.Children.Add(draftStatus);
+        var copyChangedSections = WorkspacePicker.ActionButton(footer, "Copy changed sections", "Copy");
+        copyChangedSections.ToolTip = "Copy the list of changed settings sections and draft status without saving or changing settings.";
+        System.Windows.Automation.AutomationProperties.SetName(copyChangedSections, "Copy changed settings sections");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyChangedSections, "Copies which settings sections differ from accepted settings plus the draft status. Clipboard content is local; Save is still required to apply the draft.");
+        WorkspacePicker.SetActionState(copyChangedSections, false, "Copy the changed settings sections and draft status without saving.", "No draft changes to list yet.");
+        copyChangedSections.Click += (_, _) =>
+        {
+            UpdatePreview();
+            WorkspacePicker.CopyText(changedSectionStatus.Text + Environment.NewLine + draftStatus.Text, message => operationStatus.Text = message, "changed settings sections");
+        };
+        var sectionStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(sectionStatus, "Current settings section status");
+        System.Windows.Automation.AutomationProperties.SetHelpText(sectionStatus, "Reports the selected settings section and whether it has unsaved draft changes. Navigation only; no setting changes.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(sectionStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
+        footer.Children.Add(sectionStatus);
         var save = new Button { Content = "Save", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         footer.Children.Add(actions);
@@ -226,6 +257,8 @@ internal sealed class WorkspacePreferencesWindow : Window
         var separator = ColorField("Separators", current.Separator);
         string[] colorLabels = { "Workspace background", "Toolbar background", "Selected / hovered tab", "Text", "Accent", "Separators" };
         var colorHealthStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(colorHealthStatus, "Draft palette color validation status");
+        System.Windows.Automation.AutomationProperties.SetHelpText(colorHealthStatus, "Reports how many of the six draft color fields use valid #RRGGBB values and names any invalid fields. Draft only; Save applies.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(colorHealthStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         var customActions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
         var revertColors = new Button { Content = "Revert to saved colors", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
@@ -552,6 +585,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         behavior.Children.Add(new TextBlock { Text = "Concise live-region announcements cover saved state, errors, reminders, puzzle feedback, undo and optional focus navigation. They never read notebook or task text and never steal keyboard focus. Standard is the default.", TextWrapping = TextWrapping.Wrap });
         var intentionInterval = new Slider { Minimum = 0, Maximum = 120, TickFrequency = 5, SmallChange = 5, LargeChange = 15, Value = current.IntentionReminderMinutes };
         var intentionIntervalLabel = new TextBlock { Margin = new Thickness(0, 12, 0, 4), TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetName(intentionIntervalLabel, "Intention reminder interval summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(intentionIntervalLabel, "Shows whether working-time intention reminders are off or the selected interval in working minutes. Draft only until Save.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(intentionIntervalLabel, System.Windows.Automation.AutomationLiveSetting.Polite);
         void UpdateIntentionIntervalLabel() => intentionIntervalLabel.Text = intentionInterval.Value < 1 ? "Intention reminders: Off" : $"Intention reminders: every {(int)intentionInterval.Value} working minutes";
         System.Windows.Automation.AutomationProperties.SetName(intentionInterval, "Intention reminder interval in working minutes; zero disables reminders");
         UpdateIntentionIntervalLabel();
@@ -607,6 +643,19 @@ internal sealed class WorkspacePreferencesWindow : Window
         Action refreshReview = () => { };
         previewDelay.Tick += (_, _) => { previewDelay.Stop(); UpdatePreview(); };
         Closed += (_, _) => previewDelay.Stop();
+        void UpdateSectionStatus()
+        {
+            if (tabs.SelectedItem is not TabItem selectedTab) return;
+            string title = System.Windows.Automation.AutomationProperties.GetName(selectedTab);
+            if (string.IsNullOrWhiteSpace(title)) title = selectedTab.Header?.ToString() ?? "Settings";
+            var draft = Read();
+            var changed = ChangedSections(draft, current);
+            sectionStatus.Text = $"Current section: {title} ({tabs.SelectedIndex + 1} of {tabs.Items.Count}). " +
+                (changed.Contains(title) ? "This section has unsaved draft changes." :
+                 tabs.SelectedIndex == tabs.Items.Count - 1 ? "Preview and comparison tools change only the draft; use Save to apply any draft changes." : "This section matches accepted settings.");
+            sectionStatus.ToolTip = sectionStatus.Text;
+            System.Windows.Automation.AutomationProperties.SetItemStatus(sectionStatus, sectionStatus.Text);
+        }
         void UpdatePreview()
         {
             if (applyingColors)
@@ -647,6 +696,11 @@ internal sealed class WorkspacePreferencesWindow : Window
                 : "Changed sections: " + (changedSectionNames.Length == 0 ? "none" : string.Join(", ", changedSectionNames)) +
                     ((compactNow.IsChecked == true) != compactView ? (changedSectionNames.Length == 0 ? "" : ", ") + "Compact presentation" : "") + ".";
             draftStatus.Text = changedSectionNames.Length == 0 && (compactNow.IsChecked == true) == compactView ? "No changes to the accepted settings." : "Unsaved draft changes. Save applies them; Cancel discards them.";
+            draftStatus.ToolTip = draftStatus.Text;
+            System.Windows.Automation.AutomationProperties.SetItemStatus(draftStatus, draftStatus.Text);
+            WorkspacePicker.SetActionState(copyChangedSections, changedSectionNames.Length > 0 || (compactNow.IsChecked == true) != compactView,
+                "Copy the changed settings sections and draft status without saving.", "No draft changes to list yet.");
+            UpdateSectionStatus();
             bool[] colorValid = colorFields.Select(field => WorkspacePreferences.IsColor(field.Text)).ToArray();
             string[] invalidColorLabels = colorLabels.Where((_, index) => index < colorValid.Length && !colorValid[index]).ToArray();
             colorHealthStatus.Text = invalidColorLabels.Length == 0
@@ -1307,11 +1361,23 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(cancel, "Discards all unsaved draft changes and closes the dialog without applying them. Accepted settings, the current workspace and stored files stay unchanged; Escape has the same effect.");
         actions.Children.Add(cancel);
         System.Windows.Automation.AutomationProperties.SetHelpText(tabs, "Switch settings sections with Ctrl+Tab or Ctrl+1 through Ctrl+8. Ctrl+Shift+P toggles the live preview pane without changing the draft. Draft changes remain intact across sections; Save applies, Cancel discards.");
-        void AnnouncePreviewVisibility() => operationStatus.Text = showPreview.IsChecked == true
-            ? "Live preview shown for this dialog. Draft changes remain unsaved until Save."
-            : "Live preview hidden for this dialog. Draft changes remain intact until Save or Cancel.";
+        void AnnouncePreviewVisibility()
+        {
+            bool shown = showPreview.IsChecked == true;
+            previewVisibilityStatus.Text = shown
+                ? "Live preview pane shown for this dialog; draft changes stay unsaved until Save."
+                : "Live preview pane hidden; draft changes stay intact until Save or Cancel.";
+            showPreview.ToolTip = shown ? "Live preview pane is shown for this dialog (Ctrl+Shift+P). Hiding it changes no draft or saved setting." : "Live preview pane is hidden for this dialog (Ctrl+Shift+P). The draft stays intact.";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(showPreview, shown ? "Live preview shown." : "Live preview hidden.");
+            System.Windows.Automation.AutomationProperties.SetHelpText(showPreview, showPreview.ToolTip.ToString());
+            operationStatus.Text = shown
+                ? "Live preview shown for this dialog. Draft changes remain unsaved until Save."
+                : "Live preview hidden for this dialog. Draft changes remain intact until Save or Cancel.";
+        }
         showPreview.Checked += (_, _) => AnnouncePreviewVisibility();
         showPreview.Unchecked += (_, _) => AnnouncePreviewVisibility();
+        AnnouncePreviewVisibility();
+        tabs.SelectionChanged += (_, _) => UpdateSectionStatus();
         PreviewKeyDown += (_, args) =>
         {
             ModifierKeys modifiers = Keyboard.Modifiers;
@@ -1335,7 +1401,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             if (section >= 0 && section < tabs.Items.Count)
             {
                 tabs.SelectedIndex = section;
-                operationStatus.Text = "Section: " + (((TabItem)tabs.SelectedItem).Header?.ToString() ?? "Settings") + ".";
+                operationStatus.Text = "Section: " + (System.Windows.Automation.AutomationProperties.GetName((TabItem)tabs.SelectedItem) is { Length: > 0 } sectionName ? sectionName : "Settings") + ".";
                 args.Handled = true;
             }
         };

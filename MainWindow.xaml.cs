@@ -182,6 +182,7 @@ public partial class MainWindow : Window
         {
             ApplyCompactLayout();
             UpdateFullscreenAction();
+            CheckInterruptedRecovery();
         };
         RefreshWorkspacePalette();
         SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
@@ -2760,6 +2761,7 @@ public partial class MainWindow : Window
             exitPuzzle = FocusExitPuzzleSpec.Generate(Random.Shared);
             exitCabinet = null;
             focusSessionStarted = DateTimeOffset.Now;
+            SaveInterruptedRecoveryMarker();
             focusExitOutcome = "Exited";
             taskCheckpointError = null;
             taskCheckpointPending = false;
@@ -2855,6 +2857,8 @@ public partial class MainWindow : Window
             Status.Text += " " + taskCheckpointError;
         if (workspaceRetentionError is not null)
             Status.Text += " " + workspaceRetentionError;
+        if (localDataSafetyError is not null)
+            Status.Text += " " + localDataSafetyError;
     }
 
     /// <summary>Expands the original display-name placeholder.</summary>
@@ -4181,6 +4185,7 @@ public partial class MainWindow : Window
         SaveRetainedTabs();
         string? taskProblem = taskCheckpointError ?? workspaceRetentionError;
         string? historyProblem = RecordFocusSession("Ended session");
+        ClearInterruptedRecoveryMarker();
         keyboardHook.Stop();
         StopReminderSpeech();
         session.Reset();
@@ -4212,7 +4217,7 @@ public partial class MainWindow : Window
         InstructionsTextBlock.Text = "Select a task to begin.";
         ApplyCompactLayout();
         Status.Text = "Session ended. Hosted applications were released." + (historyProblem is null ? "" : " " + historyProblem) +
-            (taskProblem is null ? "" : " " + taskProblem);
+            (taskProblem is null ? "" : " " + taskProblem) + (localDataSafetyError is null ? "" : " " + localDataSafetyError);
         ShowSelector();
     }
 
@@ -4229,6 +4234,7 @@ public partial class MainWindow : Window
             if (taskCheckpointPending)
                 SaveTaskCheckpoint();
             RecordFocusSession(focusExitOutcome);
+            ClearInterruptedRecoveryMarker();
             ClearTabs();
             return;
         }
@@ -4248,6 +4254,7 @@ public partial class MainWindow : Window
     /// <param name="e">Operating system session-ending event.</param>
     private void OnSessionEnding(object sender, SessionEndingCancelEventArgs e)
     {
+        ClearInterruptedRecoveryMarker();
         keyboardHook.Stop();
         focusExitOutcome = "Windows session ending";
         allowClose = true;

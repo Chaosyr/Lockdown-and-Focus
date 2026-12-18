@@ -1,4 +1,6 @@
 using Lockdown_and_Focus;
+using System.IO.Compression;
+using System.Text;
 
 static void Check(bool condition, string name)
 {
@@ -872,7 +874,7 @@ foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
 }
 int[] curatedPoolFamilies = Enumerable.Range(18, 17).Append(47).Append(94).ToArray();
-int[] curatedPoolCounts = { 114, 114, 114, 114, 112, 111, 113, 112, 113, 114, 110, 114, 114, 114, 112, 114, 112, 112, 114 };
+int[] curatedPoolCounts = { 116, 116, 116, 116, 114, 113, 115, 114, 115, 116, 112, 116, 116, 116, 114, 116, 114, 114, 116 };
 for (int index = 0; index < curatedPoolFamilies.Length; index++)
 {
     int family = curatedPoolFamilies[index];
@@ -882,7 +884,7 @@ for (int index = 0; index < curatedPoolFamilies.Length; index++)
     Check(observed == curatedPoolCounts[index], "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
 }
 var suffixRandom = new Random(3571);
-Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 112, "equalized suffix curated pool");
+Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 114, "equalized suffix curated pool");
 foreach (int family in Enumerable.Range(57, 33))
 {
     var diversity = new Random(9901 + family);
@@ -891,7 +893,7 @@ foreach (int family in Enumerable.Range(57, 33))
 foreach (int family in new[] { 63, 68, 73, 78, 83, 88 })
 {
     var poolRandom = new Random(7171 + family);
-    int expectedPool = family switch { 63 => 114, 68 => 114, 73 => 111, 78 => 112, 83 => 110, 88 => 108, _ => 80 };
+    int expectedPool = family switch { 63 => 116, 68 => 116, 73 => 113, 78 => 114, 83 => 112, 88 => 110, _ => 80 };
     Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() == expectedPool,
         "equalized vocabulary bank: " + FocusExitPuzzleSpec.Families[family]);
 }
@@ -957,7 +959,7 @@ foreach (int family in Enumerable.Range(90, 6))
         "new balanced batch diversity: " + FocusExitPuzzleSpec.Families[family]);
 }
 var expandedWordsRandom = new Random(11263);
-Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 220,
+Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 222,
     "expanded word-definition pool");
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).Count() == 8 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).All(group => group.Count() == 16), "eight categories exactly equal after card and minigame migration");
@@ -1050,6 +1052,10 @@ Check(FocusExitPuzzleSpec.FamilyGroups.Skip(592).Take(9).GroupBy(group => group)
     FocusExitPuzzleSpec.FamilyGroups.Skip(592).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "tenth balanced task-library family group cycle");
 string[] taskLibraryPuzzles = { "Integer triangle side count", "Odd-position letter reversal", "Adjacent-pair reversal cipher", "Mislabeled-box deduction", "Vertical mirror letter count", "Occupation term from description", "Same-suit card pair count", "Wordle matched letter value sum", "Coin adjacent-change sequence count" };
 Check(FocusExitPuzzleSpec.Families.Skip(592).Take(9).SequenceEqual(taskLibraryPuzzles), "task-library tax nine newly balanced ordinary puzzle families");
+Check(FocusExitPuzzleSpec.FamilyGroups.Skip(601).Take(9).GroupBy(group => group).Count() == 9 &&
+    FocusExitPuzzleSpec.FamilyGroups.Skip(601).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "eleventh balanced local-data-safety family group cycle");
+string[] localDataSafetyPuzzles = { "Square frame interior count", "Middle letter position value", "Reversed Caesar decode", "Two-clue seating first", "Two diagonal cell union", "Reference term definition", "Minimum red cards in oversized hand", "Wordle feedback pattern string", "2048 left-merge result" };
+Check(FocusExitPuzzleSpec.Families.Skip(601).Take(9).SequenceEqual(localDataSafetyPuzzles), "local-data-safety tax nine newly balanced ordinary puzzle families");
 Check(InscryptionSliderBoard.Parse("|||\n|||\n|MantisGod||\n|||").Evaluate().Damage == 3, "trifurcated strike");
 Check(InscryptionSliderBoard.Parse("|||\n|||\nDireWolf|||\n|||").Evaluate().Damage == 4, "double strike");
 Check(InscryptionSliderBoard.Parse("|||\nSkunk|||\nWolf|||\n|||").Evaluate().Damage == 0, "stinky and blocking");
@@ -1110,8 +1116,8 @@ bool InvalidWorkshopCell()
     catch (ArgumentOutOfRangeException) { return true; }
 }
 Check(InvalidWorkshopCard() && InvalidWorkshopCell(), "workshop rejects unsupported cards and coordinates");
-Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 65) &&
-    FocusExitPuzzleSpec.SelectableFamilyCount == 585 && FocusExitPuzzleSpec.Families.Count == 601 &&
+Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 66) &&
+    FocusExitPuzzleSpec.SelectableFamilyCount == 594 && FocusExitPuzzleSpec.Families.Count == 610 &&
     FocusExitPuzzleSpec.Groups.Single(group => group.Key == "Minigames").Count(id => id == 128) == 1 &&
     Enumerable.Range(128, 16).Append(152).All(id => FocusExitPuzzleSpec.FamilyIdentity(id) == 128 && FocusExitPuzzleSpec.FamilyGroups[id] == "Minigames") &&
     Enumerable.Range(0, FocusExitPuzzleSpec.Families.Count).Count(FocusExitPuzzleSpec.IsSliderVariant) == 17,
@@ -1287,12 +1293,21 @@ foreach (int family in Enumerable.Range(592, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
         "task-library-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
 }
-Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 137 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 120,
+foreach (int family in Enumerable.Range(601, 9))
+{
+    var localDataSafetyTaxRandom = new Random(70101 + family);
+    var samples = Enumerable.Range(0, 2048).Select(_ => FocusExitPuzzleSpec.Generate(localDataSafetyTaxRandom, family)).ToArray();
+    Check(samples.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
+        (!puzzle.IsChoice || puzzle.Choices.Count(puzzle.Matches) == 1)) &&
+        samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
+        "local-data-safety-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
+}
+Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 139 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 122,
     "equalized shared five-letter and visual symbol pools");
 Check(FocusExitPuzzleSpec.ClassificationInventoryValid &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Length == 62 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 6932 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 116) == 58 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 7048 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 118) == 58 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 50) == 2 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 52) == 2,
     "classification expanded without fabricating members of complete finite domains");
@@ -1311,15 +1326,15 @@ foreach (int family in Enumerable.Range(178, 9))
 }
 var grammarPoolRandom = new Random(6423);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(grammarPoolRandom, 183))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 116,
-    "part-of-speech bank keeps 116 distinct pairs across 117 entries and one historical duplicate");
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 118,
+    "part-of-speech bank keeps 118 distinct pairs across 119 entries and one historical duplicate");
 var instrumentPoolRandom = new Random(6424);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(instrumentPoolRandom, 158))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 126,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 128,
     "instrument terminology expanded with contextual definition recall");
 var contextPoolRandom = new Random(6425);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(contextPoolRandom, 149))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 126,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 128,
     "contextual definition recall reaches every expanded entry");
 foreach (int family in Enumerable.Range(187, 9))
 {
@@ -1331,7 +1346,7 @@ foreach (int family in Enumerable.Range(187, 9))
 }
 var adjectivePoolRandom = new Random(5513);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(adjectivePoolRandom, 192))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 109,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 111,
     "adjective degree pool reaches the doubled target and keeps recorded duplicate entries separate");
 foreach (int family in Enumerable.Range(196, 162))
 {
@@ -1344,11 +1359,11 @@ foreach (int family in Enumerable.Range(196, 162))
 }
 Random prefixPoolRandom = new(5515);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(prefixPoolRandom, 273))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 116,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 118,
     "negative-prefix bank reaches the doubled target");
 Random tensePoolRandom = new(5514);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(tensePoolRandom, 201))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 112,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 114,
     "tense bank covers every example");
 var sliderSelectionRandom = new Random(8191);
 var sliderSelection = Enumerable.Range(0, 180 * FocusExitPuzzleSpec.SelectableFamilyCount).Select(_ => FocusExitPuzzleSpec.Generate(sliderSelectionRandom)).ToArray();
@@ -1365,7 +1380,7 @@ Check(textPuzzle.Matches("  COMPUTER   Keyboard ") && textPuzzle.Matches("a keyb
 var integerPuzzle = new FocusExitPuzzleSpec("Math", 12, "Hint", "Explanation");
 Check(integerPuzzle.Matches("  +012 ") && !integerPuzzle.Matches("13") && !integerPuzzle.IsValidSubmission("twelve"), "original numeric parsing and wrong-answer rejection");
 var exitPrompts = new FocusExitPrompts();
-Check(FocusExitPrompts.Count == 158, "reflective exit template count");
+Check(FocusExitPrompts.Count == 160, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
 var firstCycle = Enumerable.Range(0, FocusExitPrompts.Count).Select(_ => cyclePrompts.Next("Raven", "Reading", "exit")).ToArray();
 Check(firstCycle.All(statement => statement.Contains("\"Reading\"") && !statement.Contains("\"\"Reading\"\"")),
@@ -1382,7 +1397,7 @@ foreach (bool final in new[] { false, true })
     var certaintyRandom = new Random(8716);
     string[] invitations = Enumerable.Range(0, 1024).Select(_ => FocusExitPrompts.Certainty(
         FocusProgress.Empty, FocusCompanion.Empty, onBreak, final, certaintyRandom)).ToArray();
-    Check(invitations.Distinct().Count() == (onBreak ? 72 : 74) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
+    Check(invitations.Distinct().Count() == (onBreak ? 74 : 76) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
         "certainty reflection varies by stage and break state");
 }
 string lastPrompt = "";
@@ -2240,17 +2255,17 @@ Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocea
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-Check(WorkspacePreferences.AuthoredPaletteCount == 2440 && themeFamilies.Length == 1379 &&
-    WorkspacePreferences.Palettes.Count == 11032 &&
+Check(WorkspacePreferences.AuthoredPaletteCount == 2456 && themeFamilies.Length == 1381 &&
+    WorkspacePreferences.Palettes.Count == 11048 &&
     WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
     themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");
 Check(WorkspacePreferences.ThemeFamilyName("Citrus enamel midnight", "Citrus enamel") == "Citrus enamel" &&
     WorkspacePreferences.ThemeFamilyName("Forest · early dusk", "Nature") == "Forest" &&
     WorkspacePreferences.ThemeFamilyName("Teal dusk", "Nature") == "Teal dusk", "explicit historical aliases and independent names");
-Check(WorkspacePreferences.ReviewedThemeCompanionCount == 4252 &&
+Check(WorkspacePreferences.ReviewedThemeCompanionCount == 4336 &&
     WorkspacePreferences.LegacyThemeCompanionCount == 8592 - WorkspacePreferences.ReviewedThemeCompanionCount &&
-    WorkspacePreferences.LegacyThemeCompanionCount == 4340,
+    WorkspacePreferences.LegacyThemeCompanionCount == 4256,
     "historical design debt accounted separately from new themes");
 Check(themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").Count() == 2 &&
     themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").All(group => group.Count() == 8 &&
@@ -2589,6 +2604,20 @@ Check(diagnosticsThemeRemediations.Length == 12 && diagnosticsThemeRemediations.
         themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
     "diagnostics pass reviews twelve complete historical theme families");
+Check(themeFamilies.Where(group => group.Key is "Balsam lantern chronicle" or "Quince harbor atlas").Count() == 2 &&
+    themeFamilies.Where(group => group.Key is "Balsam lantern chronicle" or "Quince harbor atlas").All(group => group.Count() == 8 &&
+        group.Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        group.All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "local-data-safety pass adds two complete eight-phase theme families");
+string[] localDataSafetyThemeRemediations = { "Olive bronze manuscript dusk", "Vanilla vellum astronomer", "Frozen aquifer stationery",
+    "Pistachio porcelain folio", "Nocturnal petrol typecase", "Black currant observatory", "Blackened walnut engraver",
+    "Honeyclay typesetter dawn", "Thistle graphite typesetter dawn", "Celadon limestone typesetter dawn",
+    "Mulled berry typesetter dusk", "Tidal basalt typesetter dusk" };
+Check(localDataSafetyThemeRemediations.Length == 12 && localDataSafetyThemeRemediations.All(name =>
+    themeFamilies.Single(group => group.Key == name).Count() == 8 &&
+    themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+    themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "local-data-safety pass reviews twelve complete historical theme families");
 var forestFamily = themeFamilies.Single(group => group.Key == "Forest").ToArray();
 Check(forestFamily.Length == 8 && forestFamily.All(palette => palette.Colors.Typography == forestPalette.Typography && palette.Category == "Nature" &&
     palette.Colors.IsValid && !WorkspacePreferences.IsLegacyThemeCompanion(palette.Name)) &&
@@ -4383,4 +4412,188 @@ try
 finally
 {
     try { Directory.Delete(taskLibraryTemp, true); } catch (IOException) { }
+}
+
+// Local data safety: interruption recovery, selective local backup/restore and storage/revision management: proposals 041, 094 and 095; independent feature UX-LOCALDATA-001.
+var safetyStamp = new DateTimeOffset(2026, 12, 18, 9, 30, 0, TimeSpan.Zero);
+var safetyTool = new FocusTool("Lesson", "https://example.org/lesson", true);
+var safetyTask = new FocusTask("Maths practice", new[] { safetyTool }, "Practise fractions", "");
+var safetyTaskEdited = safetyTask with { Instructions = "Practise decimals" };
+var safetyEssay = new FocusTask("Essay", Array.Empty<FocusTool>(), "Draft essay", "");
+var safetyExtra = new FocusTask("Revision", Array.Empty<FocusTool>(), "Review notes", "");
+Check(LocalDataSafety.SelectionProblem(new LocalDataBackupSelection(false, false, false, false, Array.Empty<string>())) is not null &&
+    LocalDataSafety.SelectionProblem(new LocalDataBackupSelection(true, false, false, false, Array.Empty<string>())) is not null &&
+    LocalDataSafety.SelectionProblem(new LocalDataBackupSelection(false, false, true, false, Array.Empty<string>())) is null &&
+    LocalDataSafety.ValidArchivePath("payload/0001-settings.bin") &&
+    !LocalDataSafety.ValidArchivePath("payload/../settings.bin") && !LocalDataSafety.ValidArchivePath("payload/0001-settings.exe") &&
+    LocalDataSafety.IsValidTarget("settings", "workspace.json") && !LocalDataSafety.IsValidTarget("settings", "browser-cache.bin") &&
+    LocalDataSafety.IsValidTarget("palette", "theme-favorites.json") &&
+    LocalDataSafety.TaskTargetMatches("task-workspace-" + LocalDataSafety.TaskHash("Maths practice") + ".json", "maths practice") &&
+    !LocalDataSafety.TaskTargetMatches("task-workspace-" + LocalDataSafety.TaskHash("Maths practice") + ".json", "Essay") &&
+    LocalDataSafety.CompareEntry(new LocalDataBackupEntry("payload/0001-settings.bin", "settings", "", "workspace.json", 2, LocalDataSafety.Sha256(new byte[] { 1, 2 })),
+        new byte[] { 1, 2 }, new byte[] { 1, 2 }) == LocalRestoreState.Same &&
+    LocalDataSafety.CompareEntry(new LocalDataBackupEntry("payload/0001-settings.bin", "settings", "", "workspace.json", 2, LocalDataSafety.Sha256(new byte[] { 1, 2 })),
+        new byte[] { 1, 3 }, null) == LocalRestoreState.Different,
+    "local data validation rejects unsafe paths, categories, hashes and mismatched task targets");
+var safetyMergeConflict = LocalDataSafety.MergeTaskDefinitions(new[] { safetyTask, safetyEssay }, new[] { safetyTaskEdited }, false);
+var safetyMergeApproved = LocalDataSafety.MergeTaskDefinitions(new[] { safetyTask, safetyEssay }, new[] { safetyTaskEdited }, true);
+var safetyMergeNew = LocalDataSafety.MergeTaskDefinitions(new[] { safetyTask, safetyEssay }, new[] { safetyExtra }, false);
+Check(safetyMergeConflict.Error is not null && safetyMergeApproved.Error is null && safetyMergeApproved.Tasks.Length == 2 &&
+    safetyMergeApproved.Tasks[0].Instructions == safetyTaskEdited.Instructions &&
+    safetyMergeApproved.Tasks[1].TaskName == "Essay" && safetyMergeApproved.Tasks[1].Instructions == "Draft essay" &&
+    safetyMergeNew.Error is null && safetyMergeNew.Tasks.Length == 3 && safetyMergeNew.Tasks[2].TaskName == "Revision" &&
+    LocalDataSafety.CompareTaskDefinition(safetyExtra, null) == LocalRestoreState.New &&
+    LocalDataSafety.CompareTaskDefinition(safetyTask, safetyTask) == LocalRestoreState.Same,
+    "task-definition merge preserves unrelated tasks, blocks unreviewed conflicts and adds reviewed new tasks");
+string safetyTemp = Path.Combine(Path.GetTempPath(), "laf-safety-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var safetyStore = new FocusLocalStore(safetyTemp);
+    Check(!Directory.Exists(safetyTemp) && safetyStore.LoadInterruptedSession() is null && !Directory.Exists(safetyTemp),
+        "interrupted-session notice reads empty without creating files");
+    var safetySession = Guid.NewGuid();
+    safetyStore.SaveInterruptedSession("Maths practice", safetySession, safetyStamp);
+    var safetyNotice = safetyStore.LoadInterruptedSession();
+    Check(safetyNotice is { IsValid: true } && safetyNotice.SessionId == safetySession && safetyNotice.TaskName == "Maths practice" && safetyNotice.StartedAt == safetyStamp &&
+        !new InterruptedSessionMarker(Guid.Empty, "Maths practice", safetyStamp).IsValid &&
+        !new InterruptedSessionMarker(Guid.NewGuid(), "bad\ntask", safetyStamp).IsValid,
+        "interrupted-session marker round-trips explicit session identity and validates input");
+    string markerPath = Path.Combine(safetyTemp, "interrupted-session-v1.json");
+    File.WriteAllText(markerPath, "not valid json");
+    bool badNoticeRejected = false;
+    try { safetyStore.LoadInterruptedSession(); } catch (FormatException) { badNoticeRejected = true; }
+    Check(badNoticeRejected, "malformed interruption notice is rejected with a visible error and no session start");
+    safetyStore.ClearInterruptedSession();
+    Check(safetyStore.LoadInterruptedSession() is null && !File.Exists(markerPath), "clearing the interruption notice removes only its marker");
+    string safetyHash = LocalDataSafety.TaskHash("Maths practice");
+    string safetyPaletteTarget = "task-palette-" + safetyHash + ".json";
+    Guid safetyPageId = Guid.NewGuid();
+    var safetyCheckpoint = new FocusTaskCheckpoint(new FocusProgress("pages", 4, 2, "Draft", 25), new[] { new FocusStep("Plan", true) }, "Parked item")
+    {
+        Notebook = "Notes",
+        NotebookPages = new[] { new NotebookPage(safetyPageId, "Notes", "Current accepted text") },
+        NotebookRevisions = new[] { new NotebookRevision(new NotebookPage(safetyPageId, "Notes", "Earlier accepted text"), safetyStamp) }
+    };
+    Check(safetyStore.SaveTaskCheckpoint("Maths practice", safetyCheckpoint) is null,
+        "task checkpoint saves current notebook pages and retained revision batch");
+    string safetyRevisionDirectory = Path.Combine(safetyTemp, "task-notebook-revisions-" + safetyHash);
+    var loadedSafetyCheckpoint = safetyStore.LoadTaskCheckpoint("Maths practice");
+    Check(Directory.Exists(safetyRevisionDirectory) && loadedSafetyCheckpoint is { NotebookRevisions.Length: 1 } &&
+        loadedSafetyCheckpoint.NotebookPages.Single().Text == "Current accepted text",
+        "checkpoint retains one linked revision without replacing current accepted page");
+    var safetyRecovery = safetyStore.InspectRecovery("Maths practice");
+    string safetyReport = LocalDataSafety.FormatRecoveryReport(safetyNotice!, safetyRecovery);
+    Check(safetyRecovery.HasCheckpoint && safetyRecovery.NotebookPages == 1 && safetyRecovery.RevisionCount == 1 &&
+        safetyReport.Contains("Pending-save limitation", StringComparison.Ordinal) &&
+        safetyReport.Contains("Nothing was restarted automatically", StringComparison.Ordinal) &&
+        safetyReport.Contains("cannot recover unsaved text", StringComparison.Ordinal),
+        "recovery report states checkpoint details, retained revisions and honest pending-save limits");
+    string configPath = Path.Combine(safetyTemp, "Configuration", "Contexts.csv");
+    string initialConfig = FocusTasks.Serialize(new[] { safetyTask, safetyEssay });
+    Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
+    File.WriteAllText(configPath, initialConfig);
+    string safetyWorkspacePath = Path.Combine(safetyTemp, "workspace.json");
+    string safetyPalettePath = Path.Combine(safetyTemp, "theme-favorites.json");
+    string safetyTaskPalettePath = Path.Combine(safetyTemp, safetyPaletteTarget);
+    File.WriteAllText(safetyWorkspacePath, "{\"version\":1}");
+    File.WriteAllText(safetyPalettePath, "{}");
+    File.WriteAllText(safetyTaskPalettePath, "{}");
+    File.WriteAllText(Path.Combine(safetyTemp, "secret.txt"), "excluded");
+    File.WriteAllText(Path.Combine(safetyTemp, "last-task.json"), "\"Maths practice\"");
+    File.WriteAllText(Path.Combine(safetyTemp, "browser-cache.bin"), "cache");
+    var safetyInventory = safetyStore.ScanTaskStorage(new[] { "Maths practice" });
+    Check(safetyInventory.Tasks.Length == 1 && safetyInventory.Tasks[0].RevisionFiles == 1 && safetyInventory.Tasks[0].RevisionCount == 1 &&
+        safetyInventory.TotalBytes > 0 && safetyInventory.Summary.Contains("No automatic eviction or size ceiling", StringComparison.Ordinal) &&
+        safetyInventory.Tasks[0].Details.Contains("Retained notebook revisions: 1", StringComparison.Ordinal),
+        "storage inventory reports task-local files, revision batches and honest no-eviction boundaries");
+    var safetySelection = new LocalDataBackupSelection(true, true, true, true, new[] { "Maths practice" });
+    string backupPath = Path.Combine(safetyTemp, "backup", "safety.zip");
+    var exportedManifest = safetyStore.ExportLocalBackup(backupPath, configPath, safetySelection, new[] { safetyTask, safetyEssay });
+    Check(exportedManifest.IsValid && File.Exists(backupPath) &&
+        exportedManifest.Entries.Any(entry => entry.Kind == "task-definitions" && entry.Target == "contexts.csv") &&
+        exportedManifest.Entries.Any(entry => entry.Kind == "settings" && entry.Target == "workspace.json") &&
+        exportedManifest.Entries.Any(entry => entry.Kind == "palette" && entry.Target == "theme-favorites.json") &&
+        exportedManifest.Entries.Any(entry => entry.Kind == "palette" && entry.Task == "Maths practice" && entry.Target == safetyPaletteTarget) &&
+        exportedManifest.Entries.Any(entry => entry.Kind == "notebook" && entry.Target == "task-checkpoint-" + safetyHash + ".json") &&
+        exportedManifest.Entries.Any(entry => entry.Kind == "notebook" && entry.Target.StartsWith("task-notebook-revisions-" + safetyHash + "/", StringComparison.Ordinal)) &&
+        exportedManifest.Entries.All(entry => entry.Target != "secret.txt" && entry.Target != "last-task.json" && entry.Target != "browser-cache.bin"),
+        "selective backup manifest includes only selected allowlisted categories and excludes caches, session files and unknown files");
+    string editedConfig = FocusTasks.Serialize(new[] { safetyTaskEdited, safetyEssay, safetyExtra });
+    Check(FocusTasks.SaveConfiguration(configPath, initialConfig, editedConfig) is null,
+        "local backup test setup edits current configuration with stale protection");
+    string changedWorkspace = "{\"version\":2}";
+    File.WriteAllText(safetyWorkspacePath, changedWorkspace);
+    var safetyPreview = safetyStore.PreviewLocalRestore(backupPath, configPath);
+    Check(safetyPreview.IsValid &&
+        safetyPreview.Items.Any(item => item.Kind == "task-definitions" && item.Task == "Maths practice" && item.State == LocalRestoreState.Different) &&
+        safetyPreview.Items.Any(item => item.Kind == "settings" && item.State == LocalRestoreState.Different) &&
+        safetyPreview.ConflictCount >= 2 && safetyPreview.HasChanges,
+        "restore preview lists task definition and workspace conflicts with explicit Different states");
+    bool restoreBlocked = false;
+    try { safetyStore.ApplyLocalRestore(backupPath, configPath, false); } catch (IOException) { restoreBlocked = true; }
+    Check(restoreBlocked && File.ReadAllText(configPath).Contains("Practise decimals", StringComparison.Ordinal) &&
+        File.ReadAllText(safetyWorkspacePath) == changedWorkspace,
+        "restore without explicit approval blocks all differing entries and changes nothing");
+    var safetyResult = safetyStore.ApplyLocalRestore(backupPath, configPath, true);
+    var restoredSafetyConfig = FocusTasks.Parse(File.ReadAllText(configPath));
+    Check(safetyResult.Added + safetyResult.Replaced >= 2 && safetyResult.Unchanged >= 1 &&
+        File.ReadAllText(safetyWorkspacePath) == "{\"version\":1}" && File.Exists(safetyWorkspacePath + ".bak") &&
+        File.ReadAllText(safetyWorkspacePath + ".bak") == changedWorkspace &&
+        restoredSafetyConfig.Problems.Count == 0 && restoredSafetyConfig.Tasks.Count == 3 &&
+        restoredSafetyConfig.Tasks.Single(task => task.TaskName == "Maths practice").Instructions == "Practise fractions" &&
+        restoredSafetyConfig.Tasks.Single(task => task.TaskName == "Essay").Instructions == "Draft essay" &&
+        restoredSafetyConfig.Tasks.Single(task => task.TaskName == "Revision").Instructions == "Review notes" &&
+        File.Exists(Path.Combine(safetyTemp, "secret.txt")) && File.Exists(Path.Combine(safetyTemp, "browser-cache.bin")) &&
+        File.Exists(Path.Combine(safetyTemp, "last-task.json")),
+        "confirmed restore replaces reviewed conflicts with .bak copies, merges selected task definitions and preserves unrelated and unlisted local files");
+    string tamperedPath = Path.Combine(safetyTemp, "backup", "tampered.zip");
+    using (var sourceArchive = ZipFile.OpenRead(backupPath))
+    using (var tamperedArchive = ZipFile.Open(tamperedPath, ZipArchiveMode.Create))
+    {
+        bool tamperedPayload = false;
+        foreach (var sourceEntry in sourceArchive.Entries)
+        {
+            if (!tamperedPayload && sourceEntry.FullName.StartsWith("payload/", StringComparison.Ordinal))
+            {
+                using var tamperedStream = tamperedArchive.CreateEntry(sourceEntry.FullName).Open();
+                tamperedStream.WriteByte(0xFF);
+                tamperedPayload = true;
+                continue;
+            }
+            using var sourceStream = sourceEntry.Open();
+            using var destinationStream = tamperedArchive.CreateEntry(sourceEntry.FullName).Open();
+            sourceStream.CopyTo(destinationStream);
+        }
+        Check(tamperedPayload, "tampered backup archive test setup changed one payload");
+    }
+    var tamperedPreview = safetyStore.PreviewLocalRestore(tamperedPath, configPath);
+    Check(!tamperedPreview.IsValid && tamperedPreview.Error.Length > 0,
+        "tampered backup payload fails integrity validation before any restore");
+    string validSafetyConfig = File.ReadAllText(configPath);
+    string malformedConfig = validSafetyConfig + "Malformed row with too few columns\n";
+    File.WriteAllText(configPath, malformedConfig);
+    var malformedPreview = safetyStore.PreviewLocalRestore(backupPath, configPath);
+    bool malformedBlocked = false;
+    try { safetyStore.ApplyLocalRestore(backupPath, configPath, true); } catch (InvalidOperationException) { malformedBlocked = true; }
+    Check(!malformedPreview.IsValid && malformedPreview.Error.Contains("malformed", StringComparison.OrdinalIgnoreCase) &&
+        malformedBlocked && File.ReadAllText(configPath) == malformedConfig,
+        "malformed current task configuration blocks restore and is never rewritten or discarded");
+    File.WriteAllText(configPath, validSafetyConfig);
+    var beforeSafetyClear = safetyStore.LoadTaskCheckpoint("Maths practice");
+    string? safetyClearWarning = safetyStore.ClearTaskRevisions("Maths practice");
+    var afterSafetyClear = safetyStore.LoadTaskCheckpoint("Maths practice");
+    Check(safetyClearWarning is null && beforeSafetyClear is not null && afterSafetyClear is not null &&
+        afterSafetyClear.NotebookRevisions.Length == 0 && afterSafetyClear.NotebookRevisionHead is null &&
+        afterSafetyClear.NotebookPages.Single().Text == "Current accepted text" &&
+        afterSafetyClear.Progress == beforeSafetyClear.Progress && afterSafetyClear.Steps.SequenceEqual(beforeSafetyClear.Steps) &&
+        afterSafetyClear.Parked == beforeSafetyClear.Parked && afterSafetyClear.Notebook == beforeSafetyClear.Notebook &&
+        !Directory.Exists(safetyRevisionDirectory) && File.Exists(Path.Combine(safetyTemp, "secret.txt")),
+        "explicit revision deletion clears retained history while preserving current accepted checkpoint content and unrelated files");
+    var storageAfterSafetyClear = safetyStore.ScanTaskStorage(new[] { "Maths practice" });
+    Check(storageAfterSafetyClear.Tasks.Single().RevisionCount == 0 && storageAfterSafetyClear.Tasks.Single().RevisionFiles == 0,
+        "storage inventory reports cleared revisions without automatic eviction or ceiling");
+}
+finally
+{
+    try { Directory.Delete(safetyTemp, true); } catch (IOException) { }
 }

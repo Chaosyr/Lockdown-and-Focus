@@ -50,6 +50,8 @@
     <Compile Include="../ReadingDeskStore.cs" Link="ReadingDeskStore.cs" />
     <Compile Include="../TaskLibrary.cs" Link="TaskLibrary.cs" />
     <Compile Include="../TaskLibraryStore.cs" Link="TaskLibraryStore.cs" />
+    <Compile Include="../LocalDataSafety.cs" Link="LocalDataSafety.cs" />
+    <Compile Include="../LocalDataSafetyStore.cs" Link="LocalDataSafetyStore.cs" />
     <Compile Include="../ExecutableFileSearch.cs" Link="ExecutableFileSearch.cs" />
     <Compile Include="../ApplicationCatalog.cs" Link="ApplicationCatalog.cs" />
     <Compile Include="../FocusCompanion.cs" Link="FocusCompanion.cs" />
