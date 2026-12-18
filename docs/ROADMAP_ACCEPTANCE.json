@@ -6730,6 +6730,30 @@
           "evidence": []
         }
       ]
+    },
+    {
+      "id": "UX-BUILDCHECK-001",
+      "title": "Real compiler build checker plus compile repair and one ordinary tax set following the Windows Release failure of 14b5588",
+      "status": "awaiting-windows",
+      "sourceLocations": "docs/tools/build-check; DocumentExport.cs; ExecutablePickerWindow.cs; LocalDataSafety.cs; LocalDataSafetyWindow.cs; ReadingDeskWindow.cs; RetainedNoteSearch.cs; TaskLibrary.cs; WorkspaceCommandToolbarWindow.cs; WorkspaceDiagnostics.cs; WorkspaceDiagnosticsWindow.cs; WorkspacePreferencesWindow.cs; MainWindow.ProgressDetails.cs; MainWindow.WritingExport.cs; FocusExitPrompts.cs; FocusCompanion.cs; Choose A Task.xaml; Apps.xaml; Browser.xaml; MainWindow.xaml; Tests/Program.cs; README.md; TESTING.md; docs/DEVELOPMENT.md; docs/USER_GUIDE.md; docs/ROADMAP_WORKFLOW.md",
+      "remaining": "Verify `docs/tools/build-check` and the full Windows Release rebuild without warnings, sample the 655–663 puzzle families and 18 accessible XAML metadata improvements on Windows, and check the theme contrast catalogue in WPF. No proposal validation is claimed here.",
+      "criteria": [
+        {
+          "requirement": "A repository checker invokes a real C# compiler with Windows targeting and warnings as errors, reports every compiler diagnostic and fails on any error or warning; it catches the reported CS0165/CS8602/CS8604/CS0103/CS1061/CS1503/CS0029/CS0266/CS1628/CS1729/CS0122/CS9135/CS0219/CS0170 classes.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "All 159 errors and 105 warnings from the 14b5588 build log are fixed without changing handlers, bindings, persistence, validation, save/cancel or recovery behavior.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "One complete ordinary tax set is paid: nine balanced puzzle families IDs 655–663 with +2 per expandable pool and expanded parameter/route/certainty/classification counts, two new complete theme families plus twelve remediated theme families, and 18 accessible metadata improvements across four XAML surfaces, with tests and living docs updated.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
     }
   ]
 }

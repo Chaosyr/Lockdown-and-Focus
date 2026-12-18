@@ -67,10 +67,10 @@ internal sealed record LocalDataBackupManifest(int SchemaVersion, string Format,
                 if (total > LocalDataSafety.MaxTotalBytes) return false;
                 if (entry.Kind == "task-definitions" && entry.Task.Length != 0) return false;
                 if ((entry.Kind == "settings" || entry.Kind == "task-definitions") && entry.Task.Length != 0) return false;
-                bool taskTarget = IsKnownTaskTarget(entry.Target, out _, out _);
+                bool taskTarget = LocalDataSafety.IsKnownTaskTarget(entry.Target, out _, out _);
                 if (taskTarget)
                 {
-                    if (entry.Task.Length == 0 || !TaskTargetMatches(entry.Target, entry.Task)) return false;
+                    if (entry.Task.Length == 0 || !LocalDataSafety.TaskTargetMatches(entry.Target, entry.Task)) return false;
                 }
                 else if (entry.Task.Length != 0 && !Tasks.Contains(entry.Task, StringComparer.OrdinalIgnoreCase)) return false;
             }

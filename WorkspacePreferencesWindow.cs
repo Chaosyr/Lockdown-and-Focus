@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -187,11 +188,6 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(copyChangedSections, "Copy changed settings sections");
         System.Windows.Automation.AutomationProperties.SetHelpText(copyChangedSections, "Copies which settings sections differ from accepted settings plus the draft status. Clipboard content is local; Save is still required to apply the draft.");
         WorkspacePicker.SetActionState(copyChangedSections, false, "Copy the changed settings sections and draft status without saving.", "No draft changes to list yet.");
-        copyChangedSections.Click += (_, _) =>
-        {
-            UpdatePreview();
-            WorkspacePicker.CopyText(changedSectionStatus.Text + Environment.NewLine + draftStatus.Text, message => operationStatus.Text = message, "changed settings sections");
-        };
         var sectionStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetName(sectionStatus, "Current settings section status");
         System.Windows.Automation.AutomationProperties.SetHelpText(sectionStatus, "Reports the selected settings section and whether it has unsaved draft changes. Navigation only; no setting changes.");
@@ -1431,6 +1427,11 @@ internal sealed class WorkspacePreferencesWindow : Window
         Content = root;
         tabs.SelectedIndex = (int)page;
         WorkspacePicker.EnableActionArrows(root);
+        copyChangedSections.Click += (_, _) =>
+        {
+            UpdatePreview();
+            WorkspacePicker.CopyText(changedSectionStatus.Text + Environment.NewLine + draftStatus.Text, message => operationStatus.Text = message, "changed settings sections");
+        };
         UpdatePreview();
     }
 

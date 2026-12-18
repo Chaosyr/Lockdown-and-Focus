@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -341,7 +342,7 @@ internal static class RetainedNoteSearch
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             RetainedCheckpointFile? file = JsonSerializer.Deserialize<RetainedCheckpointFile>(stream);
             if (file is null || !ValidCheckpoint(file))
-                return new(Array.Empty<RetainedNotePage>(), "Invalid retained task checkpoint.", false);
+                return new(Array.Empty<RetainedNotePage>(), "Invalid retained task checkpoint.");
             NotebookPage[] additional;
             if (file.NotebookPages is null)
             {
@@ -354,11 +355,11 @@ internal static class RetainedNoteSearch
                 {
                     RetainedPageFile? raw = file.NotebookPages[index];
                     if (raw is null || raw.Id == Guid.Empty || string.IsNullOrWhiteSpace(raw.Title) || raw.Text is null)
-                        return new(Array.Empty<RetainedNotePage>(), "Invalid retained notebook pages.", false);
+                        return new(Array.Empty<RetainedNotePage>(), "Invalid retained notebook pages.");
                     additional[index] = new NotebookPage(raw.Id, raw.Title, raw.Text);
                 }
                 if (!NotebookWorkspace.ValidPages(additional))
-                    return new(Array.Empty<RetainedNotePage>(), "Invalid retained notebook pages.", false);
+                    return new(Array.Empty<RetainedNotePage>(), "Invalid retained notebook pages.");
             }
             string primary = file.Notebook ?? file.Parked ?? "";
             var pages = new List<RetainedNotePage>(additional.Length + 1)

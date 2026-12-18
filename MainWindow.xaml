@@ -60,7 +60,7 @@
             <DockPanel LastChildFill="True" Margin="8,2,8,2">
                 <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Right">
                     <Button local:WorkspaceIcons.Glyph="Bell" x:Name="NotificationButton" Content="Notifications" Click="Notification_Click"
-                            Padding="6,3" Margin="4,0" AutomationProperties.Name="Notifications" ToolTip="Open the notification drawer. Notifications never open it automatically."/>
+                            Padding="6,3" Margin="4,0" AutomationProperties.Name="Notifications" AutomationProperties.HelpText="Opens or closes the notification drawer. Notifications never open it automatically." ToolTip="Open the notification drawer. Notifications never open it automatically."/>
                     <Button local:WorkspaceIcons.Glyph="Emoji" x:Name="EmojiPickerButton" Content="Emoji" Click="EmojiPicker_Click" Padding="6,3" Margin="4,0" ToolTip="Emoji, kaomoji and symbols" AutomationProperties.Name="Emoji and more"/>
                     <Button local:WorkspaceIcons.Glyph="Settings" x:Name="SystemStatusButton" Content="System status" Click="SystemStatus_Click" Padding="6,3" Margin="4,0"
                             AutomationProperties.Name="System status" AutomationProperties.HelpText="Keyboard language, network, audio and battery. Select for details."/>
@@ -78,7 +78,7 @@
                     <Button x:Name="OpenUrlButton" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Web" Content="Open URL…" Click="OpenUrl_Click" Visibility="Collapsed" Padding="8,4" Margin="4,0,0,0" VerticalAlignment="Top" MinHeight="{DynamicResource WorkspaceTabHeight}" ToolTip="Open a website in a new workspace tab from any active task view." AutomationProperties.Name="Open URL" AutomationProperties.HelpText="Open a website in a new workspace tab from any active task view."/>
                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Top" MinHeight="{DynamicResource WorkspaceTabHeight}" Margin="8,0,0,0">
                         <Button x:Name="ConfigurationTab" Style="{StaticResource WorkspaceTabButton}"
-                                Click="SwitchUser_Click" AutomationProperties.Name="Configuration"
+                                Click="SwitchUser_Click" AutomationProperties.Name="Configuration" AutomationProperties.HelpText="Switches to task selection and configuration without ending the current session."
                                 ToolTip="Choose a task, change your name, configure startup or end the session.">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="{DynamicResource WorkspaceIconSize}" Visibility="{DynamicResource WorkspaceIconVisibility}" Margin="0,0,6,0" Foreground="{DynamicResource WorkspaceConfigurationBrush}" VerticalAlignment="Center"/>
@@ -88,12 +88,12 @@
                         <Border Width="1" Height="16" Margin="5,0" VerticalAlignment="Center"
                                 Background="{DynamicResource WorkspaceSeparatorBrush}" Visibility="{Binding Visibility, ElementName=SessionHomeTab}"/>
                         <Button x:Name="SessionHomeTab" Style="{StaticResource WorkspaceTabButton}"
-                                Click="SessionHome_Click" Visibility="Collapsed" AutomationProperties.Name="Task home"
+                                Click="SessionHome_Click" Visibility="Collapsed" AutomationProperties.Name="Task home" AutomationProperties.HelpText="Returns to the current task overview without ending the session."
                                 ToolTip="Return to your task overview without ending the session."/>
                         <Border Width="1" Height="16" Margin="5,0" VerticalAlignment="Center"
                                 Background="{DynamicResource WorkspaceSeparatorBrush}" Visibility="{Binding Visibility, ElementName=FocusDeskTab}"/>
                         <Button x:Name="FocusDeskTab" Style="{StaticResource WorkspaceTabButton}"
-                                Click="FocusDesk_Click" Visibility="Collapsed" AutomationProperties.Name="Focus desk"
+                                Click="FocusDesk_Click" Visibility="Collapsed" AutomationProperties.Name="Focus desk" AutomationProperties.HelpText="Switches to the focus desk and its optional short focus intervals without leaving the session."
                                 ToolTip="Quiet work surface and optional short focus intervals."/>
                         <Border Width="1" Height="16" Margin="5,0" VerticalAlignment="Center"
                                 Background="{DynamicResource WorkspaceSeparatorBrush}" Visibility="{Binding Visibility, ElementName=WhitelistIcons}"/>
@@ -456,9 +456,9 @@
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Note" x:Name="NotebookFootnotesButton" Content="Footnotes…" Click="NotebookFootnotes_Click"
                                     Padding="6,2" Margin="0,0,4,4" ToolTip="List footnote definitions, uses, missing references and duplicates; insert or rename labels."/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Note" x:Name="NotebookSnippetsButton" Content="Snippet…" Click="NotebookSnippets_Click"
-                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Search, manage and insert reusable plain-text snippets at the verified active selection." AutomationProperties.Name="Insert text snippet"/>
+                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Search, manage and insert reusable plain-text snippets at the verified active selection." AutomationProperties.Name="Insert text snippet" AutomationProperties.HelpText="Opens reusable plain-text snippets for search, management and insertion at the verified active notebook selection."/>
                             <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Save" x:Name="NotebookExportButton" Content="Export…" Click="NotebookExport_Click"
-                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Export selected pages as formatted Markdown, HTML, PDF or DOCX with output profiles and preview." AutomationProperties.Name="Export formatted document"/>
+                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Export selected pages as formatted Markdown, HTML, PDF or DOCX with output profiles and preview." AutomationProperties.Name="Export formatted document" AutomationProperties.HelpText="Opens formatted document export for selected pages as Markdown, HTML, PDF or DOCX with profiles and preview."/>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="Source:" VerticalAlignment="Center" Margin="4,0,4,4"/>
                             <Button local:WorkspaceIcons.Glyph="Minus" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookSmallerButton" Content="A−" Tag="smaller" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease notebook text size" AutomationProperties.Name="Decrease notebook text size"/>

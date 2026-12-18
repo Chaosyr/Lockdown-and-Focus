@@ -104,15 +104,6 @@ public partial class MainWindow
         panel.Children.Add(details);
 
         var manage = new WrapPanel();
-        var addButton = WorkspacePicker.Action(manage, "Add snippet…", "Add", AddSnippet);
-        var editButton = WorkspacePicker.Action(manage, "Edit snippet…", "Edit", EditSnippet);
-        var deleteButton = WorkspacePicker.Action(manage, "Delete saved snippet…", "Delete", DeleteSnippet);
-        var copyBody = WorkspacePicker.Action(manage, "Copy snippet", "Copy", CopySnippetBody);
-        var copySummary = WorkspacePicker.Action(manage, "Copy summary", "Copy", CopySnippetSummary);
-        AutomationProperties.SetName(addButton, "Add saved text snippet");
-        AutomationProperties.SetName(editButton, "Edit selected saved text snippet");
-        AutomationProperties.SetName(deleteButton, "Delete selected saved text snippet");
-        AutomationProperties.SetHelpText(deleteButton, "Deletes only the selected task-local snippet after confirmation. Built-in snippets cannot be deleted and existing notebook text is unchanged.");
         panel.Children.Add(manage);
 
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
@@ -123,10 +114,20 @@ public partial class MainWindow
         WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
 
         bool refreshing = false;
-        bool choosing = false;
         var builtInIds = NotebookSnippets.BuiltIn.Select(item => item.Id).ToHashSet();
         NotebookSnippet? chosen = null;
         string? chosenRendered = null;
+
+        Button editButton = null!, deleteButton = null!, copyBody = null!, copySummary = null!;
+        var addButton = WorkspacePicker.Action(manage, "Add snippet…", "Add", AddSnippet);
+        editButton = WorkspacePicker.Action(manage, "Edit snippet…", "Edit", EditSnippet);
+        deleteButton = WorkspacePicker.Action(manage, "Delete saved snippet…", "Delete", DeleteSnippet);
+        copyBody = WorkspacePicker.Action(manage, "Copy snippet", "Copy", CopySnippetBody);
+        copySummary = WorkspacePicker.Action(manage, "Copy summary", "Copy", CopySnippetSummary);
+        AutomationProperties.SetName(addButton, "Add saved text snippet");
+        AutomationProperties.SetName(editButton, "Edit selected saved text snippet");
+        AutomationProperties.SetName(deleteButton, "Delete selected saved text snippet");
+        AutomationProperties.SetHelpText(deleteButton, "Deletes only the selected task-local snippet after confirmation. Built-in snippets cannot be deleted and existing notebook text is unchanged.");
 
         bool IsSaved(NotebookSnippet? snippet) => snippet is not null && saved.Any(item => item.Id == snippet.Id);
 

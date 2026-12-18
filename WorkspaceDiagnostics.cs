@@ -218,7 +218,7 @@ internal static class WorkspaceDiagnosticCenter
             string normalized = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             if (normalized.Length == 0) continue;
             if (!full.StartsWith(normalized, StringComparison.OrdinalIgnoreCase)) continue;
-            if (full.Length > normalized.Length && full[normalized.Length] is not (Path.DirectorySeparatorChar or Path.AltDirectorySeparatorChar)) continue;
+            if (full.Length > normalized.Length && full[normalized.Length] != Path.DirectorySeparatorChar && full[normalized.Length] != Path.AltDirectorySeparatorChar) continue;
             string suffix = full[normalized.Length..].TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             return token + (suffix.Length == 0 ? "" : "\\" + suffix);
         }

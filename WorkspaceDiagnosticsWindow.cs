@@ -88,8 +88,6 @@ internal sealed class WorkspaceDiagnosticsWindow : Window
             var check = new CheckBox { Content = report.Title, Margin = new Thickness(0, 2, 0, 2), ToolTip = "Include " + report.Title + " in copied or exported diagnostic text. Selection changes nothing else." };
             System.Windows.Automation.AutomationProperties.SetName(check, "Include " + report.Title + " diagnostic report");
             System.Windows.Automation.AutomationProperties.SetHelpText(check, "Includes the " + report.Title + " section in the preview, copied text and exported report. No observation is changed by toggling this option.");
-            check.Checked += (_, _) => { if (!settingReportChecks) UpdateReportPreview(); };
-            check.Unchecked += (_, _) => { if (!settingReportChecks) UpdateReportPreview(); };
             reportChecks[report.Id] = check;
             reportPanel.Children.Add(check);
         }
@@ -147,6 +145,11 @@ internal sealed class WorkspaceDiagnosticsWindow : Window
                 "Clear every report section selection without changing observations.", "No report sections are currently selected.");
         }
 
+        foreach (var check in reportChecks.Values)
+        {
+            check.Checked += (_, _) => { if (!settingReportChecks) UpdateReportPreview(); };
+            check.Unchecked += (_, _) => { if (!settingReportChecks) UpdateReportPreview(); };
+        }
         selectAllReports.Click += (_, _) =>
         {
             settingReportChecks = true;

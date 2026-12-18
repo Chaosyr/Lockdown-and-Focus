@@ -135,14 +135,6 @@ internal sealed class LocalDataSafetyWindow : Window
         var notebookCheck = MakeCategory("Notebook and task data", "Include known task-local checkpoints, notebooks, revisions, templates, plans, study and research records for selected tasks.");
         var settingsCheck = MakeCategory("Workspace settings", "Include allowlisted workspace preference and layout JSON files. Does not include browser caches, credentials, session history or arbitrary files.");
         var paletteCheck = MakeCategory("Palettes", "Include theme favorites and selected task palette files. Workspace palette selection is part of workspace settings.");
-        taskDefinitionsCheck.Checked += (_, _) => RefreshBackupSummary();
-        taskDefinitionsCheck.Unchecked += (_, _) => RefreshBackupSummary();
-        notebookCheck.Checked += (_, _) => RefreshBackupSummary();
-        notebookCheck.Unchecked += (_, _) => RefreshBackupSummary();
-        settingsCheck.Checked += (_, _) => RefreshBackupSummary();
-        settingsCheck.Unchecked += (_, _) => RefreshBackupSummary();
-        paletteCheck.Checked += (_, _) => RefreshBackupSummary();
-        paletteCheck.Unchecked += (_, _) => RefreshBackupSummary();
         backupPanel.Children.Add(new TextBlock { Text = "Configured tasks for task definitions, notebook/task data and task palettes", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 2) });
         var backupTasks = new ListBox { Height = 108, SelectionMode = SelectionMode.Extended, Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(backupTasks, "Configured tasks selected for local backup");
@@ -408,6 +400,15 @@ internal sealed class LocalDataSafetyWindow : Window
                 feedback.Text = "Could not clear the recovery notice: " + exception.Message;
             }
         };
+
+        taskDefinitionsCheck.Checked += (_, _) => RefreshBackupSummary();
+        taskDefinitionsCheck.Unchecked += (_, _) => RefreshBackupSummary();
+        notebookCheck.Checked += (_, _) => RefreshBackupSummary();
+        notebookCheck.Unchecked += (_, _) => RefreshBackupSummary();
+        settingsCheck.Checked += (_, _) => RefreshBackupSummary();
+        settingsCheck.Unchecked += (_, _) => RefreshBackupSummary();
+        paletteCheck.Checked += (_, _) => RefreshBackupSummary();
+        paletteCheck.Unchecked += (_, _) => RefreshBackupSummary();
 
         try
         {

@@ -681,56 +681,6 @@ public partial class MainWindow
             RefreshCorrectionState(-1);
         };
         correctionList.SelectionChanged += (_, _) => UpdateCorrectionActions();
-        recordCorrection.Click += (_, _) =>
-        {
-            if (!draft.RetainCorrectionLedger)
-            {
-                status.Text = "Turn on the correction ledger preference before recording a correction.";
-                return;
-            }
-            if (!int.TryParse(correctionTarget.Text.Trim(), out int newTarget) || newTarget < 0 ||
-                !int.TryParse(correctionCompleted.Text.Trim(), out int newCompleted) || newCompleted < 0)
-            {
-                status.Text = "Enter whole numbers from 0 to 2,147,483,647 for the corrected target and completed count.";
-                return;
-            }
-            FocusProgress after = draftProgress with { Target = newTarget, Completed = newCompleted };
-            if (!ProgressDetails.TryAddCorrection(draft, Guid.NewGuid(), DateTimeOffset.Now, draftProgress, after,
-                correctionReason.Text, out ProgressDetails added, out string error))
-            {
-                status.Text = error;
-                return;
-            }
-            draft = added;
-            draftProgress = after;
-            correctionReason.Clear();
-            status.Text = "Correction recorded in draft and applied to the draft checkpoint goal. Save details to keep both.";
-            RefreshCorrectionState(draft.Corrections.Length - 1);
-            RefreshMilestoneState();
-        };
-        undoCorrection.Click += (_, _) =>
-        {
-            int index = correctionList.SelectedIndex;
-            if (index < 0 || index >= draft.Corrections.Length)
-            {
-                status.Text = "Select a correction entry first.";
-                return;
-            }
-            Guid correctionId = draft.Corrections[index].Id;
-            if (!ProgressDetails.TryUndoCorrection(draft, correctionId, draftProgress, out ProgressDetails undone,
-                out FocusProgress restored, out string error))
-            {
-                status.Text = error;
-                return;
-            }
-            draft = undone;
-            draftProgress = restored;
-            correctionTarget.Text = draftProgress.Target.ToString();
-            correctionCompleted.Text = draftProgress.Completed.ToString();
-            status.Text = "Correction undone safely in draft: previous goal values restored and entry removed. Save details to keep both.";
-            RefreshCorrectionState(Math.Min(index, draft.Corrections.Length - 1));
-            RefreshMilestoneState();
-        };
         deleteCorrection.Click += (_, _) =>
         {
             int index = correctionList.SelectedIndex;
@@ -898,6 +848,56 @@ public partial class MainWindow
             UpdateMilestoneActions();
         }
 
+        recordCorrection.Click += (_, _) =>
+        {
+            if (!draft.RetainCorrectionLedger)
+            {
+                status.Text = "Turn on the correction ledger preference before recording a correction.";
+                return;
+            }
+            if (!int.TryParse(correctionTarget.Text.Trim(), out int newTarget) || newTarget < 0 ||
+                !int.TryParse(correctionCompleted.Text.Trim(), out int newCompleted) || newCompleted < 0)
+            {
+                status.Text = "Enter whole numbers from 0 to 2,147,483,647 for the corrected target and completed count.";
+                return;
+            }
+            FocusProgress after = draftProgress with { Target = newTarget, Completed = newCompleted };
+            if (!ProgressDetails.TryAddCorrection(draft, Guid.NewGuid(), DateTimeOffset.Now, draftProgress, after,
+                correctionReason.Text, out ProgressDetails added, out string error))
+            {
+                status.Text = error;
+                return;
+            }
+            draft = added;
+            draftProgress = after;
+            correctionReason.Clear();
+            status.Text = "Correction recorded in draft and applied to the draft checkpoint goal. Save details to keep both.";
+            RefreshCorrectionState(draft.Corrections.Length - 1);
+            RefreshMilestoneState();
+        };
+        undoCorrection.Click += (_, _) =>
+        {
+            int index = correctionList.SelectedIndex;
+            if (index < 0 || index >= draft.Corrections.Length)
+            {
+                status.Text = "Select a correction entry first.";
+                return;
+            }
+            Guid correctionId = draft.Corrections[index].Id;
+            if (!ProgressDetails.TryUndoCorrection(draft, correctionId, draftProgress, out ProgressDetails undone,
+                out FocusProgress restored, out string error))
+            {
+                status.Text = error;
+                return;
+            }
+            draft = undone;
+            draftProgress = restored;
+            correctionTarget.Text = draftProgress.Target.ToString();
+            correctionCompleted.Text = draftProgress.Completed.ToString();
+            status.Text = "Correction undone safely in draft: previous goal values restored and entry removed. Save details to keep both.";
+            RefreshCorrectionState(Math.Min(index, draft.Corrections.Length - 1));
+            RefreshMilestoneState();
+        };
         milestoneOffer.SelectionChanged += (_, _) =>
         {
             if (syncingMilestones || milestoneOffer.SelectedIndex < 0 || milestoneOffer.SelectedIndex >= currentOffers.Length)

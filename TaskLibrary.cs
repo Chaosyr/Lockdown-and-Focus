@@ -127,7 +127,7 @@ internal static class TaskLibrary
     internal static bool ValidTools(FocusTool[]? tools) =>
         tools is { Length: > 0 } && ValidTaskRoundTrip(new FocusTask("Resource set check", tools.Select(tool => tool with { }).ToArray(), "", ""));
 
-    private static bool ValidTaskRoundTrip(FocusTask task)
+    internal static bool ValidTaskRoundTrip(FocusTask task)
     {
         try
         {

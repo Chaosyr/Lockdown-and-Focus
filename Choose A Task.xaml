@@ -34,7 +34,7 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="0"/>
             </Grid.ColumnDefinitions>
-            <Border x:Name="TaskPane" Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}"
+            <Border x:Name="TaskPane" AutomationProperties.Name="Task selection pane" AutomationProperties.HelpText="Choose a configured task from the list and review its saved details without starting a session." Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}"
                     BorderThickness="1" CornerRadius="4" Padding="10">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top">
@@ -92,14 +92,14 @@
                             </ListBox>
                 </DockPanel>
             </Border>
-            <Border x:Name="ConfigurationDetails" Grid.Column="1" Visibility="Collapsed" Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}"
+            <Border x:Name="ConfigurationDetails" Grid.Column="1" Visibility="Collapsed" AutomationProperties.Name="Selected task details pane" AutomationProperties.HelpText="Read-only preview area for the selected task's instructions and configured tools." Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}"
                     BorderThickness="1" CornerRadius="4" Padding="10" Margin="8,0,0,0">
                 <ScrollViewer x:Name="PreviewScroll" AutomationProperties.Name="Task preview details" AutomationProperties.HelpText="Scroll read-only instruction and configured tool details for the selected task." VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
                     <StackPanel>
                         <TextBlock Text="TASK PREVIEW" Foreground="{DynamicResource WorkspaceConfigurationBrush}" FontWeight="SemiBold" Margin="0,0,0,6"/>
                             <TextBlock x:Name="PreviewTitle" AutomationProperties.Name="Previewed task name" AutomationProperties.HelpText="Shows the name of the currently selected task." FontFamily="{DynamicResource WorkspaceHeadingFont}" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6"/>
-                            <TextBlock x:Name="PreviewSummary" TextWrapping="Wrap" Margin="0,0,0,12"/>
-                            <TextBlock x:Name="PreviewSessionState" Foreground="{DynamicResource WorkspaceConfigurationBrush}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
+                            <TextBlock x:Name="PreviewSummary" TextWrapping="Wrap" Margin="0,0,0,12" AutomationProperties.Name="Selected task summary" AutomationProperties.HelpText="Summarizes the selected task's configured details and saved progress without changing it."/>
+                            <TextBlock x:Name="PreviewSessionState" Foreground="{DynamicResource WorkspaceConfigurationBrush}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed" AutomationProperties.Name="Selected task session state" AutomationProperties.HelpText="Reports whether the selected task is active or available before starting a focus session."/>
                             <TextBlock Text="Instructions" FontWeight="SemiBold" Margin="0,0,0,4"/>
                             <TextBlock x:Name="Preview" FontSize="16" TextWrapping="Wrap" Margin="0,0,0,12" AutomationProperties.Name="Task preview instructions" AutomationProperties.HelpText="Read-only personalized instructions for the selected task. Previewing does not start a focus session."/>
                             <TextBlock Text="Configured tools" FontWeight="SemiBold" Margin="0,0,0,6"/>

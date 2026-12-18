@@ -451,8 +451,9 @@ internal static class DocumentExport
         fence = '\0';
         count = 0;
         if (trimmed.Length < 3 || trimmed[0] is not ('`' or '~')) return false;
-        fence = trimmed[0];
-        count = trimmed.TakeWhile(character => character == fence).Count();
+        char fenceCharacter = trimmed[0];
+        fence = fenceCharacter;
+        count = trimmed.TakeWhile(character => character == fenceCharacter).Count();
         return count >= 3;
     }
 
@@ -849,7 +850,7 @@ internal static class DocumentExport
                 case '\u00A0': output.Append(' '); break;
                 default:
                     if (character is >= ' ' and <= '~') output.Append(character);
-                    else if (character is >= 160 and <= 255) output.Append('?');
+                    else if (character is >= '\u00A0' and <= '\u00FF') output.Append('?');
                     else { output.Append('?'); replaced++; }
                     break;
             }

@@ -209,7 +209,7 @@ internal sealed class ReadingDeskWindow : Window
 
         BookmarkRow[] visibleRows = Array.Empty<BookmarkRow>();
         ReadingOutlineEntry[] localOutline = Array.Empty<ReadingOutlineEntry>();
-        NotebookPage? SelectedBookmark() => list.SelectedIndex >= 0 && list.SelectedIndex < visibleRows.Length ? visibleRows[list.SelectedIndex].Bookmark : null;
+        ReadingDeskBookmark? SelectedBookmark() => list.SelectedIndex >= 0 && list.SelectedIndex < visibleRows.Length ? visibleRows[list.SelectedIndex].Bookmark : null;
 
         void UpdateSummary()
         {

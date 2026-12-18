@@ -8,7 +8,7 @@
     <DockPanel>
         <StackPanel DockPanel.Dock="Top">
             <DockPanel Margin="0,0,0,2">
-                <ContentControl x:Name="ApplicationIcon" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                <ContentControl x:Name="ApplicationIcon" DockPanel.Dock="Left" VerticalAlignment="Center" AutomationProperties.Name="Selected application icon" AutomationProperties.HelpText="Shows the icon for the selected application or document. It is decorative and does not launch anything."/>
                 <TextBlock x:Name="Title" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.Name="Selected application title" AutomationProperties.HelpText="Shows the name of the selected application or document without launching it."/>
             </DockPanel>
             <Expander x:Name="ApplicationControls" AutomationProperties.Name="Application controls" AutomationProperties.HelpText="Expand to review presentation, window, link and recovery actions for the selected application." ToolTip="Show or hide application controls without launching or switching sessions." IsExpanded="False" Margin="0,2,0,4">
@@ -33,7 +33,7 @@
                             <ComboBoxItem Content="Desktop compatibility"/>
                             <ComboBoxItem Content="Virtual embedding (experimental)"/>
                         </ComboBox>
-                        <Button local:WorkspaceIcons.Glyph="Save" x:Name="SaveModeButton" AutomationProperties.HelpText="Saves the selected presentation mode for this executable without launching it." ToolTip="Remember the selected presentation mode for this executable." Content="Remember for this executable" Click="SaveMode_Click" Padding="12,6" Margin="0,0,8,4"/>
+                        <Button local:WorkspaceIcons.Glyph="Save" x:Name="SaveModeButton" AutomationProperties.Name="Remember presentation mode for this executable" AutomationProperties.HelpText="Saves the selected presentation mode for this executable without launching it." ToolTip="Remember the selected presentation mode for this executable." Content="Remember for this executable" Click="SaveMode_Click" Padding="12,6" Margin="0,0,8,4"/>
                     </WrapPanel>
                     <TextBlock x:Name="ModeHint" AutomationProperties.Name="Presentation mode guidance" AutomationProperties.LiveSetting="Polite" AutomationProperties.HelpText="Explains the selected presentation mode and when remembering it applies." TextWrapping="Wrap" Margin="0,0,0,4"/>
                     <Expander Header="Additional windows and links" AutomationProperties.Name="Additional windows and links" AutomationProperties.HelpText="Expand to open another window, add matching open windows, show an application dialog or open a web link." Margin="0,4,0,4">
@@ -81,11 +81,11 @@
             <TextBlock x:Name="InputNotice" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,4" AutomationProperties.Name="Application input availability notice" AutomationProperties.HelpText="Explains when native application input is unavailable or blocked by the application's own dialog, and notes that the window can be released to the desktop."/>
         </StackPanel>
         <Border BorderThickness="1" BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}">
-            <Grid x:Name="PresentationArea">
+            <Grid x:Name="PresentationArea" AutomationProperties.Name="Application presentation area" AutomationProperties.HelpText="Displays the hosted, attached or previewed application in the selected presentation mode without changing input or files.">
                 <ContentControl x:Name="HostSlot" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed" AutomationProperties.Name="Hosted application area" AutomationProperties.HelpText="Contains the launched or attached application in the selected presentation mode."/>
                 <Image x:Name="PreviewImage" Stretch="Uniform" Visibility="Collapsed" IsHitTestVisible="False"
                        AutomationProperties.Name="Read-only application preview" AutomationProperties.HelpText="Read-only captured preview of the selected application. Use the original application window for input."/>
-                <StackPanel x:Name="PresentationPlaceholderPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16" MaxWidth="520">
+                <StackPanel x:Name="PresentationPlaceholderPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16" MaxWidth="520" AutomationProperties.Name="Application presentation guidance area" AutomationProperties.HelpText="Holds the presentation placeholder and optional realign action shown before or instead of an embedded window.">
                     <TextBlock x:Name="PresentationPlaceholder" Text="Choose a presentation and launch or select an application."
                                TextWrapping="Wrap" TextAlignment="Center" AutomationProperties.Name="Application presentation placeholder" AutomationProperties.HelpText="Explains the current presentation state or what to do before launching or selecting an application."/>
                     <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="PlaceholderRealignButton" Content="Realign window"

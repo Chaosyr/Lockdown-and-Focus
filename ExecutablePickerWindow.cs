@@ -199,6 +199,7 @@ internal sealed class ExecutablePickerWindow : Window
         Button? copyVisible = null, copyVisibleFolders = null, copyVisibleNames = null, repeatFolder = null, forget = null, forgetHidden = null, verify = null, deselect = null, containing = null;
         Button? clearResults = null;
         Button? resetFilters = null;
+        Button copyFilterSummary = null!;
         clearResults = WorkspacePicker.Action(resultActions, "Clear discovered paths", "Delete", () =>
         {
             if (pending is not null) return;
@@ -217,7 +218,7 @@ internal sealed class ExecutablePickerWindow : Window
         {
             if (displayed.Length > 0) WorkspacePicker.CopyText(string.Join(Environment.NewLine, displayed), message => feedback.Text = message, "visible executable paths");
         });
-        var copyFilterSummary = WorkspacePicker.Action(resultActions, "Copy filter summary", "Copy", () =>
+        copyFilterSummary = WorkspacePicker.Action(resultActions, "Copy filter summary", "Copy", () =>
             WorkspacePicker.CopyText(activeFilterSummary, message => feedback.Text = message, "result filter summary"));
         copyFilterSummary.ToolTip = "Copy active result filters, sorting, discovery counts and selection state without changing files or results.";
         System.Windows.Automation.AutomationProperties.SetName(copyFilterSummary, "Copy executable result filter summary");
