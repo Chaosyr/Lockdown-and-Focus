@@ -145,6 +145,9 @@ public partial class MainWindow
         Add("Visual comfort", "Appearance", "Adjust optional reading tint", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Comfort));
         Add("Sizing and spacing", "Appearance", "Adjust dimensions", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Sizing));
         Add("Visibility settings", "Appearance", "Choose optional workspace elements", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Visibility));
+        Add("Workspace settings comparison", "Appearance", "Compare draft, saved and default settings and restore selected rows", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Review), aliases: "settings diff compare default saved");
+        Add("Focus profile presets", "Appearance", "Preview and apply reading, writing, coding, research or revision presentation presets", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Review), aliases: "profile preset reading writing coding research revision");
+        Add("Responsive layout preview", "Appearance", "Preview representative controls at narrow, standard and wide widths with zoom and density", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Review), aliases: "responsive layout preview width zoom density overflow");
         Add("Local date and time", "Help", "Show Windows local time, date and UTC offset", ShowLocalClockDetails, aliases: "clock real world time timezone");
         Add("Toggle local clock", "Appearance", "Show or hide the real-world header clock", () => SaveClockPreferences(workspacePreferences with { ShowLocalClock = !workspacePreferences.ShowLocalClock }), aliases: "time date clock");
         Add("System status", "Help", "Battery, network, output audio and keyboard language", ShowSystemStatus, aliases: "tray wifi volume power language");

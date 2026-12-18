@@ -80,11 +80,17 @@ internal sealed class WorkspaceTabManager : Window
             ItemsSource = new[] { "All tools", "Loaded", "Retained", "Not open", "Pinned", "Unpinned", "Current tab only" },
             SelectedIndex = 0, Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap)
         };
+        System.Windows.Automation.AutomationProperties.SetName(filter, "Filter tabs by view state");
+        System.Windows.Automation.AutomationProperties.SetHelpText(filter, "Show all tools, loaded or retained views, tools not open, pinned or unpinned tools, or only the current tab. Filtering changes no tab visibility, order or selection.");
+        filter.ToolTip = "Filter the list by session view state without changing toolbar order or open views.";
         var visibilityFilter = new ComboBox
         {
             ItemsSource = new[] { "All visibility", "Shown in toolbar", "Hidden from toolbar" },
             SelectedIndex = 0, Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap)
         };
+        System.Windows.Automation.AutomationProperties.SetName(visibilityFilter, "Filter tabs by toolbar visibility");
+        System.Windows.Automation.AutomationProperties.SetHelpText(visibilityFilter, "Show all tabs, only tabs shown in the toolbar or only hidden tabs. This is a view filter; use Hide selected or Show selected to change visibility.");
+        visibilityFilter.ToolTip = "Filter the list by toolbar visibility only; does not show or hide any tab.";
         var filters = new Grid();
         filters.ColumnDefinitions.Add(new ColumnDefinition());
         filters.ColumnDefinitions.Add(new ColumnDefinition());
@@ -98,9 +104,18 @@ internal sealed class WorkspaceTabManager : Window
         filters.Children.Add(statePanel);
         filters.Children.Add(visibilityPanel);
         var groupFilter = new ComboBox { Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap), DisplayMemberPath = nameof(GroupChoice.Label) };
+        System.Windows.Automation.AutomationProperties.SetName(groupFilter, "Filter tabs by resource group");
+        System.Windows.Automation.AutomationProperties.SetHelpText(groupFilter, "Show only session tools assigned to one group, or all groups. Filtering does not edit group assignments or toolbar order.");
+        groupFilter.ToolTip = "Show tools from one resource group without changing assignments.";
         var filterPanel = new StackPanel();
         var kindFilter = new ComboBox { Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap), DisplayMemberPath = nameof(GroupChoice.Label) };
+        System.Windows.Automation.AutomationProperties.SetName(kindFilter, "Filter tabs by resource type");
+        System.Windows.Automation.AutomationProperties.SetHelpText(kindFilter, "Show only website, application or other session-tool types that match the selected kind. This changes the list view only and never closes a view.");
+        kindFilter.ToolTip = "Show one resource kind without changing open views.";
         var sort = new ComboBox { ItemsSource = new[] { "Toolbar order", "Name A–Z", "Kind, then name", "Current and loaded first", "Name Z–A", "Group, then name", "Hidden first", "Pinned first" }, SelectedIndex = 0, Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
+        System.Windows.Automation.AutomationProperties.SetName(sort, "Sort session tools list");
+        System.Windows.Automation.AutomationProperties.SetHelpText(sort, "Choose how matching tools are ordered in this dialog. Sorting is view-only and never reorders the toolbar; use Move earlier, Move later, Move to start or Move to end to change order.");
+        sort.ToolTip = "Sort this list only; does not change toolbar order.";
         filterPanel.Children.Add(filters);
         filterPanel.Children.Add(new Label { Content = "Resource group", Target = groupFilter, Padding = new Thickness(0, 0, 0, WorkspaceDialog.SmallGap) });
         filterPanel.Children.Add(groupFilter);
@@ -164,9 +179,13 @@ internal sealed class WorkspaceTabManager : Window
         var done = ActionButton(lifecycle, "Done", "Check");
         done.IsCancel = true;
         var selectionHint = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
+        System.Windows.Automation.AutomationProperties.SetName(selectionHint, "Selected tab details and constraints");
+        System.Windows.Automation.AutomationProperties.SetHelpText(selectionHint, "Describes the selected tool, loaded state and available actions. Read-only: changing the selection never closes or switches views.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(selectionHint, System.Windows.Automation.AutomationLiveSetting.Polite);
         var footer = new StackPanel();
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetName(feedback, "Tab manager action feedback");
+        System.Windows.Automation.AutomationProperties.SetHelpText(feedback, "Announces visibility, ordering, selection, copying, current-tab location and grouping results without changing open views or closing this dialog.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
         footer.Children.Add(new ScrollViewer { Content = selectionHint, MaxHeight = 64, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         footer.Children.Add(feedback);

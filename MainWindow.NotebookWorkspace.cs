@@ -808,6 +808,7 @@ public partial class MainWindow
         Add("Typography…", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Typography));
         Add("Notebook settings…", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Notebook));
         Add("Visibility settings…", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Visibility));
+        Add("Settings comparison, profiles and layout preview…", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Review));
         Group("Desktop utilities", "Settings");
         Add("Quick settings…", ShowQuickSettings);
         Add("Calendar…", ShowLocalCalendar);

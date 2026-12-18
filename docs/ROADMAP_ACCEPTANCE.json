@@ -1306,21 +1306,25 @@
     {
       "id": "038",
       "title": "Focus profile presets [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Named reading, writing, coding, research and revision presets layered onto existing preferences; preview differences.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "WorkspaceSettingTools.cs defines reading, writing, coding, research and revision presentation-only presets with preview changes and explicit application."
+          ]
         },
         {
           "requirement": "Keep presentation settings separate from restrictions; changes require explicit application and remain reversible where allowed.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "WorkspacePreferencesWindow.cs Review page previews each preset, applies it to the draft only and offers Undo last preset; colors, typography, personal overrides, keybindings, behavior, history and restrictions stay unchanged."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "WorkspacePreferencesWindow.cs; WorkspaceSettingTools.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookWorkspace.cs",
+      "remaining": "Source implemented; verify preview/apply/undo, draft boundary and preserved personalization and restrictions on Windows."
     },
     {
       "id": "039",
@@ -1677,21 +1681,25 @@
     {
       "id": "053",
       "title": "Settings comparison [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Show current, saved and default values in a filterable diff; select scoped restore actions.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "WorkspaceSettingTools.cs builds filterable draft/saved/default comparison rows, scoped restore and Markdown of differences from saved."
+          ]
         },
         {
           "requirement": "Maintain draft/Save/Cancel boundary and preserve unrelated settings and user overrides.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "WorkspacePreferencesWindow.cs adds Review comparison controls that restore only selected rows into the draft; Save/Cancel boundary and validation remain intact."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "WorkspacePreferencesWindow.cs; WorkspaceSettingTools.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookWorkspace.cs",
+      "remaining": "Source implemented; verify filtering, scoped restore, copy differences and preserved unrelated settings and overrides on Windows."
     },
     {
       "id": "054",
@@ -3266,21 +3274,25 @@
     {
       "id": "092",
       "title": "Responsive layout simulator [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Settings preview for narrow/wide windows, zoom and density using representative controls and overflow markers.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "WorkspaceLayoutPreview evaluates narrow/standard/wide widths, zoom and density with representative controls and overflow markers as a model-only preview."
+          ]
         },
         {
           "requirement": "Never resize active foreign apps or persist a preview without Save; validate actual WPF layouts separately.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "WorkspacePreferencesWindow.cs Review page hosts the simulator; it never resizes the real workspace or foreign apps and persists nothing."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "WorkspacePreferencesWindow.cs; WorkspaceSettingTools.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookWorkspace.cs",
+      "remaining": "Source implemented; verify simulator controls and overflow markers and validate actual WPF layouts separately on Windows."
     },
     {
       "id": "093",
@@ -6324,6 +6336,35 @@
         },
         {
           "requirement": "18 numbered WorkspacePreferencesWindow, FocusHistoryWindow and WorkspacePalettePicker improvements add accessible names/help/tooltips, live feedback and dynamic guidance while preserving existing handlers, drafts, validation, save/cancel, filtering, selection, theme preview and recovery semantics and adding no stored settings or exit gates.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-WORKSPACESETTINGS-001",
+      "title": "Workspace settings review helpers and 18 progress-window, tab-manager and cabinet-workshop UX improvements",
+      "status": "awaiting-windows",
+      "sourceLocations": "WorkspaceSettingTools.cs; WorkspacePreferencesWindow.cs; FocusProgressWindow.cs; WorkspaceTabManager.cs; CabinetWorkshopWindow.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookWorkspace.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Verify proposals 038, 053 and 092 and all 18 numbered progress-window, tab-manager and cabinet-workshop improvements in TESTING.md and DEVELOPMENT.md on Windows; Windows validation for 038/053/092 is tracked separately.",
+      "criteria": [
+        {
+          "requirement": "Workspace settings comparison lists current draft, saved and default values, filters rows case-insensitively, restores only selected rows into the draft and copies differences from saved, preserving unrelated settings, validation and the Save/Cancel boundary.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Reading, writing, coding, research and revision focus profiles preview and apply presentation-only changes to the draft, support Undo last preset and preserve colors, typography, personal font overrides, keybindings, behavior, history and restrictions.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Responsive layout simulator previews narrow/standard/wide widths, zoom and density with representative controls and overflow markers without resizing the real workspace or foreign apps and without persisting.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "18 independent accessible-name, help, tooltip and live-region improvements cover FocusProgressWindow, WorkspaceTabManager and CabinetWorkshopWindow without changing existing handlers, drafts, validation, selection, discovery or recovery.",
           "result": "pending",
           "evidence": []
         }

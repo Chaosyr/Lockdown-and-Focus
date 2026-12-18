@@ -68,7 +68,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | WorkspaceMarkdownEditor.cs | – | – | – | 43, 44, 241, 244, 259, 261 | – | – |
 | WorkspacePalettePicker.cs | 668 | 776 | 779 | 793, 795 | – | – |
 | WorkspacePicker.cs | – | – | – | 169, 171, 173, 174 | – | – |
-| WorkspacePreferencesWindow.cs | 21 | – | 935 | – | 822, 847 | – |
+| WorkspacePreferencesWindow.cs | 22 | – | 1295 | – | 816, 841 | – |
 | WorkspaceTabManager.cs | 8 | – | 369, 401 | 502, 504 | – | – |
 | WorkspaceTextEditors.cs | – | – | – | 65, 106, 146, 152, 189 | – | – |
 

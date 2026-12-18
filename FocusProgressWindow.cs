@@ -158,6 +158,7 @@ internal sealed class FocusProgressWindow : Window
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var tabs = new TabControl();
         System.Windows.Automation.AutomationProperties.SetName(tabs, "Focus tools sections");
+        System.Windows.Automation.AutomationProperties.SetHelpText(tabs, "Switch between Progress, Checklist, Intention & done and Options with Ctrl+Tab or the arrow keys. No draft change applies until Save checkpoint; Cancel discards it.");
         var panel = new StackPanel();
         root.Children.Add(WorkspaceDialog.Band(WorkspaceDialog.Heading("Focus tools", "Focus", task), Dock.Top));
         panel.Children.Add(WorkspaceDialog.Heading("Recorded goal & next action", "Tasks"));
@@ -195,6 +196,17 @@ internal sealed class FocusProgressWindow : Window
         countActions.Children.Add(resetCount);
         panel.Children.Add(countActions);
         var resetGoal = WorkspacePicker.Action(countActions, "Restore saved goal", "Undo", () => { unit.Text = current.Unit; target.Text = current.Target.ToString(); completed.Text = current.Completed.ToString(); minimum.Text = current.MinimumTarget?.ToString() ?? ""; });
+        System.Windows.Automation.AutomationProperties.SetName(decrement, "Decrease completed count by one");
+        System.Windows.Automation.AutomationProperties.SetHelpText(decrement, "Lowers the draft completed count by one when it is a valid whole number. Recorded work stays self-reported and never gates leaving or breaks.");
+        decrement.ToolTip = "Lower the draft completed count by one.";
+        System.Windows.Automation.AutomationProperties.SetName(increment, "Increase completed count by one");
+        System.Windows.Automation.AutomationProperties.SetHelpText(increment, "Raises the draft completed count by one when it is a valid whole number. No automatic activity tracking is implied.");
+        increment.ToolTip = "Raise the draft completed count by one.";
+        System.Windows.Automation.AutomationProperties.SetName(resetCount, "Reset completed count to zero");
+        System.Windows.Automation.AutomationProperties.SetHelpText(resetCount, "Sets only the draft completed count to zero. Other draft goal values stay unchanged until Save checkpoint.");
+        resetCount.ToolTip = "Set the draft completed count to zero.";
+        System.Windows.Automation.AutomationProperties.SetName(resetGoal, "Restore saved goal values in draft");
+        System.Windows.Automation.AutomationProperties.SetHelpText(resetGoal, "Restores unit, target, completed count and minimum viable progress to saved values in the draft only. Save checkpoint applies or Cancel discards.");
         var bar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 8, Margin = new Thickness(0, 4, 0, 4) };
         WorkspaceDashboard.Accent(bar);
         System.Windows.Automation.AutomationProperties.SetName(bar, "Draft recorded progress");
@@ -213,6 +225,13 @@ internal sealed class FocusProgressWindow : Window
         System.Windows.Automation.AutomationProperties.SetLiveSetting(workloadPreview, System.Windows.Automation.AutomationLiveSetting.Polite);
         workloadPanel.Children.Add(workloadPreview);
         var applyWorkload = new Button { Content = "Apply revised target to draft", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left };
+        System.Windows.Automation.AutomationProperties.SetName(revisedTarget, "Revised full target for workload adjustment");
+        System.Windows.Automation.AutomationProperties.SetHelpText(revisedTarget, "Enter a smaller whole-number full target to preview the draft correction. Recorded work stays unchanged, and leaving or breaks are never blocked.");
+        revisedTarget.ToolTip = "Enter a smaller target to preview; nothing changes until you choose Apply revised target to draft and Save checkpoint.";
+        System.Windows.Automation.AutomationProperties.SetName(workloadPreview, "Workload adjustment preview");
+        System.Windows.Automation.AutomationProperties.SetHelpText(workloadPreview, "Explains how the entered revised target would change the draft goal without changing recorded work or achievement.");
+        System.Windows.Automation.AutomationProperties.SetName(applyWorkload, "Apply revised target to draft");
+        System.Windows.Automation.AutomationProperties.SetHelpText(applyWorkload, "Applies the previewed smaller target to the draft goal only. Save checkpoint retains it; Cancel discards it.");
         workloadPanel.Children.Add(applyWorkload);
         void UpdateWorkloadPreview()
         {
@@ -361,6 +380,9 @@ internal sealed class FocusProgressWindow : Window
         panel.Children.Add(goalCopyStatus);
         var intervals = new[] { 0, 15, 25, 45, 60 };
         var reminders = new ComboBox { ItemsSource = intervals.Select(value => value == 0 ? "Off" : value + " minutes").ToArray(), SelectedIndex = Array.IndexOf(intervals, current.CheckInMinutes), Margin = new Thickness(0, 0, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(reminders, "Gentle check-in reminder interval");
+        System.Windows.Automation.AutomationProperties.SetHelpText(reminders, "Choose Off or a working-time interval for a voluntary nonmodal check-in reminder. Reminders never force attention, change tools or block breaks and leaving.");
+        reminders.ToolTip = "Choose a gentle reminder interval. Off disables it; Save checkpoint applies the draft choice.";
         panel.Children.Add(new Label { Content = "Gentle check-in reminder", Target = reminders });
         panel.Children.Add(reminders);
         tabs.Items.Add(WorkspaceDialog.Page("Progress", "Tasks", panel));
@@ -463,13 +485,19 @@ internal sealed class FocusProgressWindow : Window
         UpdateDraftSummary();
         var entry = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 56, MaxHeight = 180, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, UndoLimit = -1,
             ToolTip = "Enter one step per line. Ctrl+Enter adds all steps; Enter starts a new line." };
-        System.Windows.Automation.AutomationProperties.SetHelpText(entry, "Type one or more steps, one per line. Press Ctrl+Enter to add them to the draft.");
+        System.Windows.Automation.AutomationProperties.SetName(entry, "New checklist steps");
+        System.Windows.Automation.AutomationProperties.SetHelpText(entry, "Type one or more steps, one per line. Press Ctrl+Enter to add them to the draft. Save checkpoint stores the draft; Cancel discards it.");
         var entryStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(entryStatus, "Checklist step entry feedback");
+        System.Windows.Automation.AutomationProperties.SetHelpText(entryStatus, "Reports how many draft checklist steps were added or why the entry was rejected without saving.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(entryStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         checklist.Children.Add(new Label { Content = "Add steps (one per line)", Target = entry });
         checklist.Children.Add(entry);
         var add = new Button { Content = "Add steps", Margin = new Thickness(0, 4, 0, 8) };
         WorkspaceIcons.SetGlyph(add, "Add");
+        System.Windows.Automation.AutomationProperties.SetName(add, "Add checklist steps to draft");
+        System.Windows.Automation.AutomationProperties.SetHelpText(add, "Adds each nonempty line as an unchecked step in the draft checklist. Existing steps and ticks stay unchanged until Save checkpoint.");
+        add.ToolTip = "Add one step per line to the draft checklist (Ctrl+Enter).";
         add.Click += (_, _) =>
         {
             FocusStep[] added = FocusCompanion.ParseSteps(entry.Text);
@@ -496,6 +524,9 @@ internal sealed class FocusProgressWindow : Window
         checklist.Children.Add(steps);
         var reset = new Button { Content = "Reset all ticks", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 0, 4) };
         WorkspaceIcons.SetGlyph(reset, "Undo");
+        System.Windows.Automation.AutomationProperties.SetName(reset, "Reset all draft checklist ticks");
+        System.Windows.Automation.AutomationProperties.SetHelpText(reset, "Clears ticks on every draft checklist step without deleting any step. Save checkpoint retains the draft; Cancel discards it.");
+        reset.ToolTip = "Clear all draft ticks; steps stay in place.";
         resetTicks = reset;
         reset.Click += (_, _) =>
         {
@@ -506,7 +537,9 @@ internal sealed class FocusProgressWindow : Window
         checklist.Children.Add(reset);
         removeChecked = new Button { Content = "Remove checked steps", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 0, 4) };
         WorkspaceIcons.SetGlyph(removeChecked, "Delete");
+        System.Windows.Automation.AutomationProperties.SetName(removeChecked, "Remove checked checklist steps from draft");
         System.Windows.Automation.AutomationProperties.SetHelpText(removeChecked, "Removes only the checked step rows from this draft after confirmation. Unchecked rows stay in order.");
+        removeChecked.ToolTip = "Remove checked draft rows after confirmation; unchecked rows stay in order.";
         removeChecked.Click += (_, _) =>
         {
             var checkedRows = steps.Children.OfType<DockPanel>().Where(row => row.Children.OfType<CheckBox>().Single().IsChecked == true).ToArray();
@@ -814,8 +847,14 @@ internal sealed class FocusProgressWindow : Window
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         var save = new Button { Content = "Save checkpoint", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 0) };
         WorkspaceIcons.SetGlyph(save, "Save");
+        System.Windows.Automation.AutomationProperties.SetName(save, "Save focus tools and checkpoint draft");
+        System.Windows.Automation.AutomationProperties.SetHelpText(save, "Validates and saves the draft goal, checklist, intention, definition of done, reminders and options. Leaving, breaks and recovery never depend on saving.");
+        save.ToolTip = "Validate and save the draft (Enter).";
         var cancel = new Button { Content = "Cancel", IsCancel = true, Padding = WorkspaceDialog.ButtonPadding };
         WorkspaceIcons.SetGlyph(cancel, "Close");
+        System.Windows.Automation.AutomationProperties.SetName(cancel, "Cancel and discard focus tools draft");
+        System.Windows.Automation.AutomationProperties.SetHelpText(cancel, "Closes without saving any draft goal, checklist, intention, definition of done, reminder or options change. Saved values stay intact; Escape has the same effect.");
+        cancel.ToolTip = "Discard the draft and close (Escape).";
         save.Click += (_, _) =>
         {
             int interval = reminders.SelectedIndex >= 0 ? intervals[reminders.SelectedIndex] : 0;

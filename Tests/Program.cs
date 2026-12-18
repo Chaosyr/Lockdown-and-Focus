@@ -872,7 +872,7 @@ foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
 }
 int[] curatedPoolFamilies = Enumerable.Range(18, 17).Append(47).Append(94).ToArray();
-int[] curatedPoolCounts = { 106, 106, 106, 106, 104, 103, 105, 104, 105, 106, 102, 106, 106, 106, 104, 106, 104, 104, 106 };
+int[] curatedPoolCounts = { 108, 108, 108, 108, 106, 105, 107, 106, 107, 108, 104, 108, 108, 108, 106, 108, 106, 106, 108 };
 for (int index = 0; index < curatedPoolFamilies.Length; index++)
 {
     int family = curatedPoolFamilies[index];
@@ -882,7 +882,7 @@ for (int index = 0; index < curatedPoolFamilies.Length; index++)
     Check(observed == curatedPoolCounts[index], "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
 }
 var suffixRandom = new Random(3571);
-Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 104, "equalized suffix curated pool");
+Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 106, "equalized suffix curated pool");
 foreach (int family in Enumerable.Range(57, 33))
 {
     var diversity = new Random(9901 + family);
@@ -891,7 +891,7 @@ foreach (int family in Enumerable.Range(57, 33))
 foreach (int family in new[] { 63, 68, 73, 78, 83, 88 })
 {
     var poolRandom = new Random(7171 + family);
-    int expectedPool = family switch { 63 => 106, 68 => 106, 73 => 103, 78 => 104, 83 => 102, 88 => 100, _ => 80 };
+    int expectedPool = family switch { 63 => 108, 68 => 108, 73 => 105, 78 => 106, 83 => 104, 88 => 102, _ => 80 };
     Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() == expectedPool,
         "equalized vocabulary bank: " + FocusExitPuzzleSpec.Families[family]);
 }
@@ -957,7 +957,7 @@ foreach (int family in Enumerable.Range(90, 6))
         "new balanced batch diversity: " + FocusExitPuzzleSpec.Families[family]);
 }
 var expandedWordsRandom = new Random(11263);
-Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 212,
+Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 214,
     "expanded word-definition pool");
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).Count() == 8 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).All(group => group.Count() == 16), "eight categories exactly equal after card and minigame migration");
@@ -1040,6 +1040,8 @@ Check(FocusExitPuzzleSpec.FamilyGroups.Skip(547).Take(9).GroupBy(group => group)
     FocusExitPuzzleSpec.FamilyGroups.Skip(547).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "fifth balanced planning-review family group cycle");
 Check(FocusExitPuzzleSpec.FamilyGroups.Skip(556).Take(9).GroupBy(group => group).Count() == 9 &&
     FocusExitPuzzleSpec.FamilyGroups.Skip(556).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "sixth balanced progress-details family group cycle");
+Check(FocusExitPuzzleSpec.FamilyGroups.Skip(565).Take(9).GroupBy(group => group).Count() == 9 &&
+    FocusExitPuzzleSpec.FamilyGroups.Skip(565).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "seventh balanced workspace-settings family group cycle");
 Check(InscryptionSliderBoard.Parse("|||\n|||\n|MantisGod||\n|||").Evaluate().Damage == 3, "trifurcated strike");
 Check(InscryptionSliderBoard.Parse("|||\n|||\nDireWolf|||\n|||").Evaluate().Damage == 4, "double strike");
 Check(InscryptionSliderBoard.Parse("|||\nSkunk|||\nWolf|||\n|||").Evaluate().Damage == 0, "stinky and blocking");
@@ -1100,8 +1102,8 @@ bool InvalidWorkshopCell()
     catch (ArgumentOutOfRangeException) { return true; }
 }
 Check(InvalidWorkshopCard() && InvalidWorkshopCell(), "workshop rejects unsupported cards and coordinates");
-Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 61) &&
-    FocusExitPuzzleSpec.SelectableFamilyCount == 549 && FocusExitPuzzleSpec.Families.Count == 565 &&
+Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 62) &&
+    FocusExitPuzzleSpec.SelectableFamilyCount == 558 && FocusExitPuzzleSpec.Families.Count == 574 &&
     FocusExitPuzzleSpec.Groups.Single(group => group.Key == "Minigames").Count(id => id == 128) == 1 &&
     Enumerable.Range(128, 16).Append(152).All(id => FocusExitPuzzleSpec.FamilyIdentity(id) == 128 && FocusExitPuzzleSpec.FamilyGroups[id] == "Minigames") &&
     Enumerable.Range(0, FocusExitPuzzleSpec.Families.Count).Count(FocusExitPuzzleSpec.IsSliderVariant) == 17,
@@ -1241,12 +1243,21 @@ foreach (int family in Enumerable.Range(556, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
         "progress-details-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
 }
-Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 129 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 112,
+foreach (int family in Enumerable.Range(565, 9))
+{
+    var workspaceSettingsTaxRandom = new Random(57401 + family);
+    var samples = Enumerable.Range(0, 2048).Select(_ => FocusExitPuzzleSpec.Generate(workspaceSettingsTaxRandom, family)).ToArray();
+    Check(samples.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
+        (!puzzle.IsChoice || puzzle.Choices.Count(puzzle.Matches) == 1)) &&
+        samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
+        "workspace-settings-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
+}
+Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 131 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 114,
     "equalized shared five-letter and visual symbol pools");
 Check(FocusExitPuzzleSpec.ClassificationInventoryValid &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Length == 62 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 6468 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 108) == 58 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 6584 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 110) == 58 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 50) == 2 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 52) == 2,
     "classification expanded without fabricating members of complete finite domains");
@@ -1265,15 +1276,15 @@ foreach (int family in Enumerable.Range(178, 9))
 }
 var grammarPoolRandom = new Random(6423);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(grammarPoolRandom, 183))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 108,
-    "part-of-speech bank keeps 108 distinct pairs across 109 entries and one historical duplicate");
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 110,
+    "part-of-speech bank keeps 110 distinct pairs across 111 entries and one historical duplicate");
 var instrumentPoolRandom = new Random(6424);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(instrumentPoolRandom, 158))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 118,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 120,
     "instrument terminology expanded with contextual definition recall");
 var contextPoolRandom = new Random(6425);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(contextPoolRandom, 149))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 118,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 120,
     "contextual definition recall reaches every expanded entry");
 foreach (int family in Enumerable.Range(187, 9))
 {
@@ -1285,7 +1296,7 @@ foreach (int family in Enumerable.Range(187, 9))
 }
 var adjectivePoolRandom = new Random(5513);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(adjectivePoolRandom, 192))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 101,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 103,
     "adjective degree pool reaches the doubled target and keeps recorded duplicate entries separate");
 foreach (int family in Enumerable.Range(196, 162))
 {
@@ -1298,11 +1309,11 @@ foreach (int family in Enumerable.Range(196, 162))
 }
 Random prefixPoolRandom = new(5515);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(prefixPoolRandom, 273))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 108,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 110,
     "negative-prefix bank reaches the doubled target");
 Random tensePoolRandom = new(5514);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(tensePoolRandom, 201))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 104,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 106,
     "tense bank covers every example");
 var sliderSelectionRandom = new Random(8191);
 var sliderSelection = Enumerable.Range(0, 180 * FocusExitPuzzleSpec.SelectableFamilyCount).Select(_ => FocusExitPuzzleSpec.Generate(sliderSelectionRandom)).ToArray();
@@ -1319,7 +1330,7 @@ Check(textPuzzle.Matches("  COMPUTER   Keyboard ") && textPuzzle.Matches("a keyb
 var integerPuzzle = new FocusExitPuzzleSpec("Math", 12, "Hint", "Explanation");
 Check(integerPuzzle.Matches("  +012 ") && !integerPuzzle.Matches("13") && !integerPuzzle.IsValidSubmission("twelve"), "original numeric parsing and wrong-answer rejection");
 var exitPrompts = new FocusExitPrompts();
-Check(FocusExitPrompts.Count == 150, "reflective exit template count");
+Check(FocusExitPrompts.Count == 152, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
 var firstCycle = Enumerable.Range(0, FocusExitPrompts.Count).Select(_ => cyclePrompts.Next("Raven", "Reading", "exit")).ToArray();
 Check(firstCycle.All(statement => statement.Contains("\"Reading\"") && !statement.Contains("\"\"Reading\"\"")),
@@ -1336,7 +1347,7 @@ foreach (bool final in new[] { false, true })
     var certaintyRandom = new Random(8716);
     string[] invitations = Enumerable.Range(0, 1024).Select(_ => FocusExitPrompts.Certainty(
         FocusProgress.Empty, FocusCompanion.Empty, onBreak, final, certaintyRandom)).ToArray();
-    Check(invitations.Distinct().Count() == (onBreak ? 62 : 64) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
+    Check(invitations.Distinct().Count() == (onBreak ? 66 : 68) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
         "certainty reflection varies by stage and break state");
 }
 string lastPrompt = "";
@@ -2194,17 +2205,17 @@ Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocea
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-Check(WorkspacePreferences.AuthoredPaletteCount == 2376 && themeFamilies.Length == 1371 &&
-    WorkspacePreferences.Palettes.Count == 10968 &&
+Check(WorkspacePreferences.AuthoredPaletteCount == 2392 && themeFamilies.Length == 1373 &&
+    WorkspacePreferences.Palettes.Count == 10984 &&
     WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
     themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");
 Check(WorkspacePreferences.ThemeFamilyName("Citrus enamel midnight", "Citrus enamel") == "Citrus enamel" &&
     WorkspacePreferences.ThemeFamilyName("Forest · early dusk", "Nature") == "Forest" &&
     WorkspacePreferences.ThemeFamilyName("Teal dusk", "Nature") == "Teal dusk", "explicit historical aliases and independent names");
-Check(WorkspacePreferences.ReviewedThemeCompanionCount == 3916 &&
+Check(WorkspacePreferences.ReviewedThemeCompanionCount == 4000 &&
     WorkspacePreferences.LegacyThemeCompanionCount == 8592 - WorkspacePreferences.ReviewedThemeCompanionCount &&
-    WorkspacePreferences.LegacyThemeCompanionCount == 4676,
+    WorkspacePreferences.LegacyThemeCompanionCount == 4592,
     "historical design debt accounted separately from new themes");
 Check(themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").Count() == 2 &&
     themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").All(group => group.Count() == 8 &&
@@ -2521,6 +2532,17 @@ Check(progressDetailsRemediations.Length == 12 && progressDetailsRemediations.Al
         themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
     "progress-details pass reviews twelve complete historical theme families");
+Check(new[] { "Juniper ferry almanac", "Copper plum archive" }.All(name => themeFamilies.Single(group => group.Key == name).Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "workspace-settings pass adds two complete eight-phase theme families");
+string[] workspaceSettingsRemediations = { "Indigo blacklight", "Bluebell ash dawn", "Fern forest dusk", "Chilled lavender milk",
+    "Tangerine cream print", "Spring jade paper", "Black cherry laser", "Midnight gold console", "Pacific midnight glass",
+    "Mauve clay dawn", "Golden linen dawn", "Frosted aquamarine dawn" };
+Check(workspaceSettingsRemediations.Length == 12 && workspaceSettingsRemediations.All(name => themeFamilies.Single(group => group.Key == name).Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "workspace-settings pass reviews twelve complete historical theme families");
 var forestFamily = themeFamilies.Single(group => group.Key == "Forest").ToArray();
 Check(forestFamily.Length == 8 && forestFamily.All(palette => palette.Colors.Typography == forestPalette.Typography && palette.Category == "Nature" &&
     palette.Colors.IsValid && !WorkspacePreferences.IsLegacyThemeCompanion(palette.Name)) &&
@@ -3921,3 +3943,98 @@ finally
     try { Directory.Delete(pdStoreDir, true); }
     catch (IOException) { }
 }
+
+// Workspace settings tools: comparison, scoped restore, presentation profiles and responsive model preview.
+var wsSaved = WorkspacePreferences.Default with
+{
+    HeadingSize = 34, InstructionSize = 30, ContentMargin = 12, AutoFitInstructions = false, MinimumInstructionSize = 20,
+    ToolbarTextSize = 16, IconSize = 32, TabSpacing = 10, TabVerticalSpacing = 5, DetailSize = 16, FooterSize = 15,
+    WorkspaceZoom = 110, NotebookFontSize = 16, NotebookPreviewZoom = 125, NotebookSpellCheck = false,
+    PlainNotebookPreview = true, ShowNextAction = false, ShowHelper = false, ShowClock = false, ShowBreakReturn = true,
+    ShowIcons = false, ShowQuickCapture = false, ShowProgressStrip = false, ShowLocalClock = false,
+    LocalClock24Hour = true, LocalClockSeconds = true, FollowWindowsClock = true, ShowLocalDate = false,
+    ShowSystemStatus = false, ShowEmojiPicker = false, CompactSystemStatus = true, StartCompact = true,
+    ExtendedShortcuts = true, MaskWindowsKey = true, LegacyLocalKeys = true, RecordHistoryByDefault = true,
+    SpokenRemindersByDefault = true, StatusAnnouncementLevel = "All", IntentionReminderMinutes = 35,
+    ComfortMode = "Reading tint", ComfortStrength = 25, ComfortTint = "#A9D9BF", Background = "#111111",
+    Toolbar = "#222222", Selection = "#333333", TextColor = "#FFFFFF", Accent = "#DDEEFF", Separator = "#555555",
+    Typography = WorkspaceTypography.Default with { Heading = "Georgia" }, UseThemeTypography = false,
+    FontOverrides = new WorkspaceFontOverrides(Interface: "Segoe UI", Heading: "Georgia", Source: "Consolas", Prose: "Georgia", Code: "Consolas")
+};
+Check(wsSaved.IsValid && WorkspaceSettingValues.All.Length >= 50 && WorkspaceSettingValues.All.Distinct().Count() == WorkspaceSettingValues.All.Length,
+    "workspace settings catalog is unique and saved test draft is valid");
+var wsRows = WorkspaceSettingsComparison.Build(WorkspacePreferences.Default, wsSaved);
+Check(wsRows.Length == WorkspaceSettingValues.All.Length &&
+    wsRows.Single(row => row.Key == WorkspaceSettingKey.HeadingSize).CurrentValue == "32" &&
+    wsRows.Single(row => row.Key == WorkspaceSettingKey.HeadingSize).SavedValue == "34" &&
+    wsRows.Single(row => row.Key == WorkspaceSettingKey.HeadingSize).DefaultValue == "32" &&
+    wsRows.Single(row => row.Key == WorkspaceSettingKey.HeadingSize).DiffersFromSaved &&
+    !wsRows.Single(row => row.Key == WorkspaceSettingKey.HeadingSize).DiffersFromDefault &&
+    wsRows.Single(row => row.Key == WorkspaceSettingKey.ShowNextAction).Summary.Contains("DRAFT DIFF") &&
+    wsRows.Single(row => row.Key == WorkspaceSettingKey.FollowWindowsClock).Summary.Contains("SAME") &&
+    wsRows.Single(row => row.Key == WorkspaceSettingKey.ExtendedShortcuts).DiffersFromSaved,
+    "settings comparison shows draft, saved and default values with diff markers");
+Check(WorkspaceSettingsComparison.Filter(wsRows, "  title SIZE ").Single().Key == WorkspaceSettingKey.HeadingSize &&
+    WorkspaceSettingsComparison.Filter(wsRows, "#DDEEFF").Single().Key == WorkspaceSettingKey.Accent &&
+    WorkspaceSettingsComparison.Filter(wsRows, "   ").Length == wsRows.Length &&
+    WorkspaceSettingsComparison.Filter(wsRows, "no such setting text").Length == 0,
+    "settings comparison filter is literal, trimmed and case-insensitive");
+var wsScoped = WorkspaceSettingsComparison.Restore(WorkspacePreferences.Default, wsSaved, WorkspacePreferences.Default,
+    new[] { WorkspaceSettingKey.HeadingSize, WorkspaceSettingKey.Background, WorkspaceSettingKey.ExtendedShortcuts, WorkspaceSettingKey.HeadingSize }, false);
+Check(wsScoped.HeadingSize == 34 && wsScoped.Background == "#111111" && wsScoped.ExtendedShortcuts &&
+    wsScoped.Toolbar == WorkspacePreferences.Default.Toolbar && wsScoped.ShowNextAction && !wsScoped.StartCompact &&
+    wsScoped.Typography == WorkspacePreferences.Default.Typography && wsScoped.FontOverrides == WorkspacePreferences.Default.FontOverrides,
+    "scoped settings restore copies only selected keys from saved values");
+var wsPartialReset = WorkspaceSettingsComparison.Restore(wsSaved, wsSaved, WorkspacePreferences.Default,
+    new[] { WorkspaceSettingKey.HeadingSize, WorkspaceSettingKey.ExtendedShortcuts, WorkspaceSettingKey.Background }, true);
+Check(wsPartialReset.HeadingSize == WorkspacePreferences.Default.HeadingSize && !wsPartialReset.ExtendedShortcuts &&
+    wsPartialReset.Background == WorkspacePreferences.Default.Background && wsPartialReset.Toolbar == wsSaved.Toolbar &&
+    wsPartialReset.RecordHistoryByDefault && wsPartialReset.FontOverrides == wsSaved.FontOverrides,
+    "scoped settings restore copies only selected keys from defaults");
+string wsMarkdown = WorkspaceSettingsComparison.Markdown(wsRows);
+Check(wsMarkdown.StartsWith("# Workspace settings comparison") &&
+    wsMarkdown.Contains("Title size") && wsMarkdown.Contains("differs from saved") &&
+    wsMarkdown.Contains("Show next action") && !wsMarkdown.Contains("Follow Windows regional clock format") &&
+    WorkspaceSettingsComparison.Markdown(
+        WorkspaceSettingsComparison.Build(wsSaved, wsSaved)).Contains("matches saved settings"),
+    "settings comparison Markdown includes only changed rows and reports matching drafts");
+Check(WorkspaceProfiles.All.Length == 5 &&
+    WorkspaceProfiles.All.Select(profile => profile.Id).SequenceEqual(new[] { "reading", "writing", "coding", "research", "revision" }) &&
+    WorkspaceProfiles.Find("RESEARCH")?.Name == "Research" && WorkspaceProfiles.Find("unknown") is null,
+    "five named focus profiles are stable and findable by identity");
+var wsProfileBase = wsSaved with { Keybindings = new Dictionary<string, string> { ["exit"] = "Ctrl+Q" } };
+foreach (var wsProfile in WorkspaceProfiles.All)
+{
+    WorkspaceProfileChange[] wsPreview = WorkspaceProfiles.Preview(wsProfileBase, wsProfile);
+    WorkspacePreferences wsApplied = WorkspaceProfiles.Apply(wsProfileBase, wsProfile);
+    Check(wsPreview.Length == WorkspaceProfiles.ChangedKeys.Length && wsPreview.Any(change => change.Changed) &&
+        wsPreview.All(change => change.Summary.Contains("→")) &&
+        WorkspaceSettingValues.All.All(key => WorkspaceProfiles.ChangedKeys.Contains(key) ||
+            WorkspaceSettingValues.Display(wsApplied, key) == WorkspaceSettingValues.Display(wsProfileBase, key)) &&
+        wsApplied.Background == wsProfileBase.Background && wsApplied.Typography == wsProfileBase.Typography &&
+        wsApplied.FontOverrides == wsProfileBase.FontOverrides && wsApplied.ExtendedShortcuts == wsProfileBase.ExtendedShortcuts &&
+        wsApplied.MaskWindowsKey == wsProfileBase.MaskWindowsKey && wsApplied.RecordHistoryByDefault == wsProfileBase.RecordHistoryByDefault &&
+        wsApplied.StatusAnnouncementLevel == wsProfileBase.StatusAnnouncementLevel && wsApplied.NotebookSpellCheck == wsProfileBase.NotebookSpellCheck &&
+        wsApplied.Keybindings == wsProfileBase.Keybindings && wsApplied.StartCompact == wsProfileBase.StartCompact,
+        "profile applies presentation keys only and preserves personalization, behavior, history and restrictions: " + wsProfile.Id);
+}
+var wsResearch = WorkspaceProfiles.Apply(wsProfileBase, WorkspaceProfiles.All.Single(profile => profile.Id == "research"));
+Check(wsResearch.ComfortMode == "Reading tint" && wsResearch.ComfortStrength == 25 && wsResearch.NotebookPreviewZoom == 115 &&
+    wsResearch.PlainNotebookPreview && wsResearch.HeadingSize == 30 && wsResearch.ShowProgressStrip &&
+    WorkspaceProfiles.Preview(wsProfileBase, WorkspaceProfiles.Find("research")!).Count(change => change.Changed) > 0,
+    "research profile sets readable notebook, capture and comfort presentation values");
+WorkspaceLayoutPreviewResult wsNarrow = WorkspaceLayoutPreview.Evaluate(360, 125, "Compact");
+WorkspaceLayoutPreviewResult wsWide = WorkspaceLayoutPreview.Evaluate(1200, 75, "Comfortable");
+Check(wsNarrow.IsPreviewOnly && wsNarrow.Density == "Compact" && wsNarrow.EdgePadding == 4 && wsNarrow.Gap == 4 &&
+    wsNarrow.OverflowControls.Length > 0 && wsNarrow.VisibleControls.Contains("More") &&
+    wsNarrow.OverflowMarkers.Any(marker => marker.Contains("Overflow marker")) &&
+    wsNarrow.Summary.Contains("overflow") && WorkspaceLayoutPreviewResult.ValidationNote.Contains("validated on Windows"),
+    "responsive layout simulator reports narrow overflow markers and preview-only limits");
+Check(wsWide.Density == "Comfortable" && wsWide.EdgePadding == 12 && wsWide.Gap == 8 &&
+    wsWide.OverflowControls.Length == 0 && wsWide.VisibleControls.SequenceEqual(WorkspaceLayoutPreview.Controls) &&
+    wsWide.OverflowMarkers.Single().Contains("No overflow"),
+    "responsive layout simulator fits all representative controls at wide width");
+WorkspaceLayoutPreviewResult wsClamped = WorkspaceLayoutPreview.Evaluate(100, 500, "unknown");
+Check(wsClamped.WindowWidth == 320 && wsClamped.ZoomPercent == 125 && wsClamped.Density == "Standard" &&
+    wsClamped.EffectiveWidth == 256 && WorkspaceDensity.Options.SequenceEqual(new[] { "Comfortable", "Standard", "Compact" }),
+    "responsive layout simulator clamps bounds and falls back to standard density");

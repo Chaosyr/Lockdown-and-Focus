@@ -64,6 +64,8 @@ internal sealed class CabinetWorkshopWindow : Window
         });
 
         var editor = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+        System.Windows.Automation.AutomationProperties.SetName(editor, "Workshop card editor grid");
+        System.Windows.Automation.AutomationProperties.SetHelpText(editor, "Four rows by four lanes of card selectors and locked checkboxes. Use Tab to move between slots, Space to toggle Locked, Ctrl+Home or Ctrl+End to jump to the first or last slot, and Ctrl+Z to undo edits. Changes stay in this workshop until Use this board or saving a .pdef file.");
         editor.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(76) });
         for (int col = 0; col < InscryptionSliderBoard.Size; col++)
             editor.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -145,7 +147,8 @@ internal sealed class CabinetWorkshopWindow : Window
         previewSurface.SetResourceReference(Border.BackgroundProperty, "WorkspaceHeaderBrush");
         previewSurface.SetResourceReference(Border.BorderBrushProperty, "WorkspaceSeparatorBrush");
         System.Windows.Automation.AutomationProperties.SetName(previewSurface, "Workshop board preview");
-        System.Windows.Automation.AutomationProperties.SetHelpText(previewSurface, "Read-only four-by-four preview of filled lanes, cards, stats and locks. Edit with the row and lane controls above.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(previewSurface, "Read-only four-by-four preview of filled lanes, cards, stats and locks. Edit with the row and lane controls above. Selecting or pointing at this preview never edits the board or starts combat.");
+        previewSurface.ToolTip = "Read-only board preview. Use the row and lane selectors above to edit; no combat runs here.";
         var preview = new Grid();
         for (int col = 0; col < InscryptionSliderBoard.Size; col++)
             preview.ColumnDefinitions.Add(new ColumnDefinition());
@@ -192,6 +195,9 @@ internal sealed class CabinetWorkshopWindow : Window
 
         body.Children.Add(new TextBlock { Text = "Combat explanation", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 2) });
         System.Windows.Automation.AutomationProperties.SetName(explanation, "Workshop combat explanation");
+        System.Windows.Automation.AutomationProperties.SetHelpText(explanation, "Live local combat preview for the current workshop board. It explains modeled damage and movement using the supported vanilla subset only and never changes the calling puzzle.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(explanation, System.Windows.Automation.AutomationLiveSetting.Polite);
+        explanation.ToolTip = "Read-only combat explanation for the current workshop board.";
         explanation.SetResourceReference(TextBox.ForegroundProperty, "WorkspaceTextBrush");
         body.Children.Add(explanation);
         System.Windows.Automation.AutomationProperties.SetName(status, "Workshop action status");
@@ -210,21 +216,39 @@ internal sealed class CabinetWorkshopWindow : Window
         undoButton = WorkspacePicker.Action(footer, "Undo edit", "Undo", Undo);
         resetButton = WorkspacePicker.Action(footer, "Reset to start", "Refresh", Reset);
         clearButton = WorkspacePicker.Action(footer, "Clear board", "Delete", Clear);
+        System.Windows.Automation.AutomationProperties.SetName(undoButton, "Undo last workshop edit");
         System.Windows.Automation.AutomationProperties.SetHelpText(undoButton, "Removes the last workshop edit from the current board without changing the starting layout. Shortcut: Ctrl+Z. Disabled when there is no edit to undo.");
+        undoButton.ToolTip = "Undo the last workshop edit (Ctrl+Z).";
+        System.Windows.Automation.AutomationProperties.SetName(resetButton, "Reset workshop board to starting layout");
         System.Windows.Automation.AutomationProperties.SetHelpText(resetButton, "Restores the starting layout in this workshop only. Disabled when the board already matches the start.");
+        resetButton.ToolTip = "Restore the starting layout in this workshop only.";
+        System.Windows.Automation.AutomationProperties.SetName(clearButton, "Clear all cards from workshop board");
         System.Windows.Automation.AutomationProperties.SetHelpText(clearButton, "Removes every card from this workshop board. Disabled when the board is already empty.");
+        clearButton.ToolTip = "Remove every card from this workshop board.";
         var copyLayout = WorkspacePicker.Action(footer, "Copy layout", "Copy", () => WorkspacePicker.CopyText(board.Export(), message => status.Text = message, "Cabinet layout"));
+        System.Windows.Automation.AutomationProperties.SetName(copyLayout, "Copy workshop layout text");
         System.Windows.Automation.AutomationProperties.SetHelpText(copyLayout, "Copies the current workshop layout as local text without saving a file or changing the puzzle.");
+        copyLayout.ToolTip = "Copy the current layout as local text.";
         var openPdef = WorkspacePicker.Action(footer, "Open .pdef…", "Open", OpenFile);
+        System.Windows.Automation.AutomationProperties.SetName(openPdef, "Open local pdef layout file");
         System.Windows.Automation.AutomationProperties.SetHelpText(openPdef, "Opens a local supported .pdef file only after validation. Unsupported or malformed files leave the current board unchanged.");
+        openPdef.ToolTip = "Open a validated local .pdef layout.";
         var savePdef = WorkspacePicker.Action(footer, "Save .pdef…", "Save", SaveFile);
+        System.Windows.Automation.AutomationProperties.SetName(savePdef, "Save workshop layout to pdef file");
         System.Windows.Automation.AutomationProperties.SetHelpText(savePdef, "Saves the current workshop board to a local .pdef file. Does not apply it to the puzzle.");
+        savePdef.ToolTip = "Save the current workshop layout locally; does not apply it.";
         if (useBoard is not null)
         {
             var useBoardButton = WorkspacePicker.Action(footer, "Use this board", "Check", ApplyToPuzzle);
+            System.Windows.Automation.AutomationProperties.SetName(useBoardButton, "Apply workshop board to puzzle");
             System.Windows.Automation.AutomationProperties.SetHelpText(useBoardButton, "Applies the current board to the calling puzzle view and closes the workshop. Cancelling or closing leaves the puzzle unchanged.");
+            useBoardButton.ToolTip = "Apply this board to the puzzle and close the workshop.";
         }
-        WorkspacePicker.Action(footer, "Close", "Close", Close).IsCancel = true;
+        var closeButton = WorkspacePicker.Action(footer, "Close", "Close", Close);
+        System.Windows.Automation.AutomationProperties.SetName(closeButton, "Close workshop without applying board");
+        System.Windows.Automation.AutomationProperties.SetHelpText(closeButton, "Closes the workshop without applying edits to the calling puzzle. Escape has the same effect.");
+        closeButton.ToolTip = "Close without applying this workshop board (Escape).";
+        closeButton.IsCancel = true;
 
         var layout = WorkspaceDialog.Form(
             WorkspaceDialog.Heading("Cabinet puzzle workshop", "Edit", "Optional local four-by-four slider editor; no game installation is required."),
@@ -385,7 +409,7 @@ internal sealed class CabinetWorkshopWindow : Window
                     lockBoxes[row, col].IsChecked = tile?.Locked == true;
                     lockBoxes[row, col].IsEnabled = tile is not null;
                     string lockHelp = tile is null ? "Disabled because this slot is Empty. Choose a card before locking it." :
-                        $"Lock the card in row {row + 1}, lane {col + 1} against movement.";
+                        $"{(tile.Locked ? "Unlock" : "Lock")} {tile.Id} in row {row + 1}, lane {col + 1} against movement. Changes stay in this workshop until Use this board or saving a .pdef file.";
                     lockBoxes[row, col].ToolTip = lockHelp;
                     System.Windows.Automation.AutomationProperties.SetHelpText(lockBoxes[row, col], lockHelp);
                 }

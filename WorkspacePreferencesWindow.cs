@@ -14,7 +14,8 @@ internal enum WorkspaceSettingsPage
     Behavior,
     Comfort,
     Typography,
-    Notebook
+    Notebook,
+    Review
 }
 
 /// <summary>Edits local workspace appearance without recreating tool views or modifying restrictions.</summary>
@@ -112,7 +113,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(dependencySummary, "Current indirect or scoped effects of the draft settings, such as auto-fit limits, theme fonts, visual comfort suspension and next-session defaults.");
         var dependencyRoutes = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
         System.Windows.Automation.AutomationProperties.SetName(dependencyRoutes, "Related settings sections");
-        foreach (var (routeLabel, routeIndex) in new[] { ("Theme", 0), ("Sizing", 1), ("Visibility", 2), ("Behavior", 3), ("Comfort", 4), ("Typography", 5), ("Notebook", 6) })
+        foreach (var (routeLabel, routeIndex) in new[] { ("Theme", 0), ("Sizing", 1), ("Visibility", 2), ("Behavior", 3), ("Comfort", 4), ("Typography", 5), ("Notebook", 6), ("Review", 7) })
         {
             var routeButton = new Button { Content = routeLabel, Padding = new Thickness(6, 1, 6, 1), Margin = new Thickness(0, 0, 4, 4), FontSize = 11 };
             int targetSection = routeIndex;
@@ -476,6 +477,8 @@ internal sealed class WorkspacePreferencesWindow : Window
         tabs.Items.Add(WorkspaceDialog.Page("Visual comfort", "Appearance", comfort));
         tabs.Items.Add(WorkspaceDialog.Page("Typography", "Edit", typographyPanel));
         tabs.Items.Add(WorkspaceDialog.Page("Notebook", "Note", notebook));
+        var review = new StackPanel();
+        tabs.Items.Add(WorkspaceDialog.Page("Profiles, compare & preview", "View", review));
         var comfortMode = new ComboBox { ItemsSource = new[] { "Off", "Reading tint", "Blue light reduction" }, SelectedItem = current.ComfortMode, Margin = new Thickness(0, 0, 0, 8),
             ToolTip = "Choose Off, Reading tint or Blue light reduction for the draft. Windows high contrast suspends adjustment; Save applies it." };
         System.Windows.Automation.AutomationProperties.SetName(comfortMode, "Visual comfort mode");
@@ -601,6 +604,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             previewDelay.Start();
         }
         Action<WorkspacePreferences> updateRestoreStates = _ => { };
+        Action refreshReview = () => { };
         previewDelay.Tick += (_, _) => { previewDelay.Stop(); UpdatePreview(); };
         Closed += (_, _) => previewDelay.Stop();
         void UpdatePreview()
@@ -742,6 +746,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             activeSurface.Padding = new Thickness(value.TabSpacing, value.TabVerticalSpacing, value.TabSpacing, value.TabVerticalSpacing);
             detail.FontSize = Math.Max(13, value.DetailSize);
             detail.Visibility = value.ShowNextAction ? Visibility.Visible : Visibility.Collapsed;
+            refreshReview();
         }
         void SetColors(WorkspacePreferences value)
         {
@@ -1002,6 +1007,281 @@ internal sealed class WorkspacePreferencesWindow : Window
                 operationStatus.Text = message;
             });
         };
+        review.Children.Add(WorkspaceDialog.Heading("Profiles, settings comparison and layout preview", "View",
+            "Compare draft, saved and default values, preview named focus presets and try representative responsive layouts. Everything on this page changes only the draft and only when an explicit apply or restore action is chosen; Save still applies and Cancel discards."));
+        void ApplyDraftValues(WorkspacePreferences value)
+        {
+            applyingColors = true;
+            try
+            {
+                heading.Value = value.HeadingSize;
+                instructions.Value = value.InstructionSize ?? value.HeadingSize;
+                margin.Value = value.ContentMargin;
+                autoFit.IsChecked = value.AutoFitInstructions;
+                minimumInstruction.Value = value.MinimumInstructionSize;
+                toolbarText.Value = value.ToolbarTextSize;
+                icon.Value = value.IconSize;
+                spacing.Value = value.TabSpacing;
+                vertical.Value = value.TabVerticalSpacing;
+                details.Value = value.DetailSize;
+                footerSize.Value = value.FooterSize;
+                workspaceZoom.Value = value.WorkspaceZoom;
+                notebookSize.Value = value.NotebookFontSize;
+                notebookZoom.Value = value.NotebookPreviewZoom;
+                notebookSpelling.IsChecked = value.NotebookSpellCheck;
+                plainPreview.IsChecked = value.PlainNotebookPreview;
+                next.IsChecked = value.ShowNextAction;
+                helper.IsChecked = value.ShowHelper;
+                clock.IsChecked = value.ShowClock;
+                returnCard.IsChecked = value.ShowBreakReturn;
+                icons.IsChecked = value.ShowIcons;
+                capture.IsChecked = value.ShowQuickCapture;
+                strip.IsChecked = value.ShowProgressStrip;
+                localClock.IsChecked = value.ShowLocalClock;
+                local24.IsChecked = value.LocalClock24Hour;
+                localSeconds.IsChecked = value.LocalClockSeconds;
+                followWindowsClock.IsChecked = value.FollowWindowsClock;
+                localDate.IsChecked = value.ShowLocalDate;
+                systemStatus.IsChecked = value.ShowSystemStatus;
+                emojiPicker.IsChecked = value.ShowEmojiPicker;
+                compactStatus.IsChecked = value.CompactSystemStatus;
+                compact.IsChecked = value.StartCompact;
+                shortcuts.IsChecked = value.ExtendedShortcuts;
+                windowsKey.IsChecked = value.MaskWindowsKey;
+                legacyLocal.IsChecked = value.LegacyLocalKeys;
+                historyDefault.IsChecked = value.RecordHistoryByDefault;
+                spokenDefault.IsChecked = value.SpokenRemindersByDefault;
+                announcementLevel.SelectedItem = value.StatusAnnouncementLevel;
+                intentionInterval.Value = value.IntentionReminderMinutes;
+                comfortMode.SelectedItem = value.ComfortMode;
+                comfortStrength.Value = value.ComfortStrength;
+                tint.Text = value.ComfortTint;
+                background.Text = value.Background;
+                toolbar.Text = value.Toolbar;
+                selection.Text = value.Selection;
+                textColor.Text = value.TextColor;
+                accent.Text = value.Accent;
+                separator.Text = value.Separator;
+                themeTypography = value.Typography;
+                useThemeFonts.IsChecked = value.UseThemeTypography;
+                foreach (var (field, family) in new[] { (uiFont, value.FontOverrides.Interface), (headingFont, value.FontOverrides.Heading), (sourceFont, value.FontOverrides.Source), (proseFont, value.FontOverrides.Prose), (codeFont, value.FontOverrides.Code) })
+                {
+                    string selectedFamily = family ?? follow;
+                    var choices = field.Items.Cast<string>().ToArray();
+                    if (!choices.Contains(selectedFamily, StringComparer.OrdinalIgnoreCase))
+                        field.ItemsSource = choices.Append(selectedFamily).ToArray();
+                    field.SelectedItem = field.Items.Cast<string>().First(name => string.Equals(name, selectedFamily, StringComparison.OrdinalIgnoreCase));
+                }
+                UpdateClockControls();
+                UpdateSystemStatusControls();
+            }
+            finally { applyingColors = false; }
+            UpdatePreview();
+        }
+
+        var compareHeading = WorkspaceDialog.Heading("Compare settings", "History");
+        review.Children.Add(compareHeading);
+        var compareFilterLabel = new TextBlock { Text = "Filters compare draft, saved and default values. Use the list to select rows, then restore only those rows.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        review.Children.Add(compareFilterLabel);
+        var compareFilter = new TextBox { Margin = new Thickness(0, 0, 0, 4), ToolTip = "Filter settings by section, name, or any displayed draft/saved/default value. Filtering changes nothing." };
+        System.Windows.Automation.AutomationProperties.SetName(compareFilter, "Filter settings comparison");
+        System.Windows.Automation.AutomationProperties.SetHelpText(compareFilter, "Literal case-insensitive filter over setting section, name, draft, saved and default values. Filtering changes no setting.");
+        review.Children.Add(new Label { Content = "Filter settings", Target = compareFilter });
+        review.Children.Add(compareFilter);
+        var compareCount = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(compareCount, "Settings comparison count and draft differences");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(compareCount, System.Windows.Automation.AutomationLiveSetting.Polite);
+        review.Children.Add(compareCount);
+        var compareList = new ListBox { DisplayMemberPath = "Summary", SelectionMode = SelectionMode.Extended, MinHeight = 120, MaxHeight = 190, Margin = new Thickness(0, 0, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(compareList, "Setting rows with draft saved and default values");
+        System.Windows.Automation.AutomationProperties.SetHelpText(compareList, "Select one or more settings with arrow keys and Ctrl or Shift. Restore copies only selected rows into the draft; Save applies and Cancel discards.");
+        review.Children.Add(compareList);
+        var compareStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(compareStatus, "Settings comparison and restore feedback");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(compareStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
+        review.Children.Add(compareStatus);
+        var compareActions = new WrapPanel();
+        review.Children.Add(compareActions);
+        var restoreSavedRows = WorkspacePicker.ActionButton(compareActions, "Restore selected to saved", "Undo");
+        var restoreDefaultRows = WorkspacePicker.ActionButton(compareActions, "Restore selected to defaults", "Refresh");
+        var copyCompare = WorkspacePicker.ActionButton(compareActions, "Copy differences", "Copy");
+        WorkspaceSettingComparisonRow[] allComparisonRows = Array.Empty<WorkspaceSettingComparisonRow>();
+        void UpdateCompareActions()
+        {
+            bool hasSelection = compareList.SelectedItems.Count > 0;
+            WorkspacePicker.SetActionState(restoreSavedRows, hasSelection,
+                "Restore only the selected rows from saved settings into the draft; Save to apply.", "Select one or more setting rows first.");
+            WorkspacePicker.SetActionState(restoreDefaultRows, hasSelection,
+                "Restore only the selected rows from default settings into the draft; Save to apply.", "Select one or more setting rows first.");
+            WorkspacePicker.SetActionState(copyCompare, allComparisonRows.Length > 0,
+                "Copy rows that differ from saved settings as Markdown without changing the draft.", "No settings are available to compare.");
+        }
+        void RefreshComparison()
+        {
+            var draft = Read();
+            allComparisonRows = WorkspaceSettingsComparison.Build(draft, current);
+            WorkspaceSettingComparisonRow[] shown = WorkspaceSettingsComparison.Filter(allComparisonRows, compareFilter.Text);
+            compareList.ItemsSource = shown;
+            compareCount.Text = $"{shown.Length:N0} of {allComparisonRows.Length:N0} row(s) shown · {allComparisonRows.Count(row => row.DiffersFromSaved):N0} differ from saved settings and {allComparisonRows.Count(row => row.DiffersFromDefault):N0} differ from defaults. Draft/current values update live without saving.";
+            UpdateCompareActions();
+        }
+        compareFilter.TextChanged += (_, _) => RefreshComparison();
+        compareList.SelectionChanged += (_, _) => UpdateCompareActions();
+        restoreSavedRows.Click += (_, _) =>
+        {
+            WorkspaceSettingKey[] keys = compareList.SelectedItems.OfType<WorkspaceSettingComparisonRow>().Select(row => row.Key).ToArray();
+            if (keys.Length == 0)
+            {
+                compareStatus.Text = "Select one or more setting rows to restore.";
+                return;
+            }
+            ApplyDraftValues(WorkspaceSettingsComparison.Restore(Read(), current, WorkspacePreferences.Default, keys, false));
+            compareStatus.Text = $"Restored {keys.Length:N0} selected setting row(s) from saved settings into the draft only. Save to apply; Cancel discards.";
+            RefreshComparison();
+        };
+        restoreDefaultRows.Click += (_, _) =>
+        {
+            WorkspaceSettingKey[] keys = compareList.SelectedItems.OfType<WorkspaceSettingComparisonRow>().Select(row => row.Key).ToArray();
+            if (keys.Length == 0)
+            {
+                compareStatus.Text = "Select one or more setting rows to restore.";
+                return;
+            }
+            ApplyDraftValues(WorkspaceSettingsComparison.Restore(Read(), current, WorkspacePreferences.Default, keys, true));
+            compareStatus.Text = $"Restored {keys.Length:N0} selected setting row(s) from defaults into the draft only. Save to apply; Cancel discards.";
+            RefreshComparison();
+        };
+        copyCompare.Click += (_, _) => WorkspacePicker.CopyText(WorkspaceSettingsComparison.Markdown(allComparisonRows),
+            message => compareStatus.Text = message);
+
+        var profileHeading = WorkspaceDialog.Heading("Focus profile presets", "View");
+        review.Children.Add(profileHeading);
+        review.Children.Add(new TextBlock { Text = "Layer a reading, writing, coding, research or revision preset onto the current draft. Presets adjust presentation sizing, spacing, visibility, notebook display and visual comfort only. Theme colors, typography, personal font overrides, keybindings, behavior, history and restrictions stay untouched. Save applies; Cancel discards.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) });
+        var profileChoice = new ComboBox { ItemsSource = WorkspaceProfiles.All, SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 4), ToolTip = "Choose a named presentation profile to preview. Selecting a profile alone changes no setting." };
+        System.Windows.Automation.AutomationProperties.SetName(profileChoice, "Focus profile preset");
+        System.Windows.Automation.AutomationProperties.SetHelpText(profileChoice, "Preview how a reading, writing, coding, research or revision preset would change the draft. Selection alone changes nothing; Apply preset to draft copies only presentation keys.");
+        review.Children.Add(new Label { Content = "Preset", Target = profileChoice });
+        review.Children.Add(profileChoice);
+        var profileDescription = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        review.Children.Add(profileDescription);
+        var profilePreview = new ListBox { DisplayMemberPath = "Summary", MinHeight = 95, MaxHeight = 165, Margin = new Thickness(0, 0, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(profilePreview, "Profile preset differences from the current draft");
+        System.Windows.Automation.AutomationProperties.SetHelpText(profilePreview, "Read-only preview of values the chosen preset would change in the draft. Nothing is applied until Apply preset to draft is chosen.");
+        review.Children.Add(profilePreview);
+        var profileStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(profileStatus, "Profile preset feedback");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(profileStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
+        review.Children.Add(profileStatus);
+        var profileActions = new WrapPanel();
+        review.Children.Add(profileActions);
+        var applyProfile = WorkspacePicker.ActionButton(profileActions, "Apply preset to draft", "Check");
+        var undoProfile = WorkspacePicker.ActionButton(profileActions, "Undo last preset", "Undo");
+        WorkspacePreferences? lastProfileDraft = null;
+        void RefreshProfilePreview()
+        {
+            if (profileChoice.SelectedItem is not WorkspaceProfile selected)
+                return;
+            profileDescription.Text = selected.Name + ": " + selected.Description + " Only presentation settings are previewed; restrictions and personalization stay unchanged.";
+            WorkspaceProfileChange[] changes = WorkspaceProfiles.Preview(Read(), selected);
+            profilePreview.ItemsSource = changes;
+            profileStatus.Text = $"{changes.Count(item => item.Changed)} presentation value(s) would change in the draft. Nothing applies until Apply preset to draft; Save is still required.";
+            WorkspacePicker.SetActionState(applyProfile, true,
+                "Apply this preset's presentation values to the draft only; Save applies and Cancel discards.", "");
+            WorkspacePicker.SetActionState(undoProfile, lastProfileDraft is not null,
+                "Undo the last profile application in the draft, restoring the values present immediately before it.", "No preset has been applied in this dialog yet.");
+        }
+        profileChoice.SelectionChanged += (_, _) => RefreshProfilePreview();
+        applyProfile.Click += (_, _) =>
+        {
+            if (profileChoice.SelectedItem is not WorkspaceProfile selected)
+                return;
+            lastProfileDraft = Read();
+            ApplyDraftValues(WorkspaceProfiles.Apply(Read(), selected));
+            profileStatus.Text = $"Applied {selected.Name} presentation values to the draft only. Undo last preset is available; Save applies and Cancel discards.";
+            RefreshProfilePreview();
+        };
+        undoProfile.Click += (_, _) =>
+        {
+            if (lastProfileDraft is null)
+                return;
+            WorkspacePreferences restored = lastProfileDraft;
+            lastProfileDraft = null;
+            ApplyDraftValues(restored);
+            profileStatus.Text = "Restored the draft values captured before the last preset application. Save applies; Cancel discards.";
+            RefreshProfilePreview();
+        };
+
+        var simulationHeading = WorkspaceDialog.Heading("Responsive layout simulator", "Expand");
+        review.Children.Add(simulationHeading);
+        review.Children.Add(new TextBlock { Text = "Try representative controls at narrow, standard and wide widths with zoom and density choices. This is a model preview only: it never resizes the real workspace or a foreign application and never saves a preview.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) });
+        var simWidth = new ComboBox { ItemsSource = new[] { "Narrow · 420 DIP", "Standard · 760 DIP", "Wide · 1080 DIP" }, SelectedIndex = 1, Margin = new Thickness(0, 0, 0, 4) };
+        var simZoom = new ComboBox { ItemsSource = new[] { "75%", "100%", "125%" }, SelectedIndex = 1, Margin = new Thickness(0, 0, 0, 4) };
+        var simDensity = new ComboBox { ItemsSource = WorkspaceDensity.Options, SelectedIndex = 1, Margin = new Thickness(0, 0, 0, 4) };
+        foreach (var (label, control, help) in new[]
+        {
+            ("Simulated width", simWidth, "Choose a representative narrow, standard or wide workspace width. Changes only the model preview."),
+            ("Simulated zoom", simZoom, "Choose representative application UI zoom. Browser content and foreign applications are never affected."),
+            ("Simulated density", simDensity, "Choose comfortable, standard or compact representative spacing. This does not apply the workspace compact mode or save a setting.")
+        })
+        {
+            System.Windows.Automation.AutomationProperties.SetName(control, label);
+            System.Windows.Automation.AutomationProperties.SetHelpText(control, help);
+            control.ToolTip = help;
+            review.Children.Add(new Label { Content = label, Target = control });
+            review.Children.Add(control);
+        }
+        var simulatedViewport = new Border { BorderThickness = new Thickness(1), BorderBrush = SystemColors.ControlDarkBrush, Background = SystemColors.ControlBrush, Padding = new Thickness(8), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(simulatedViewport, "Responsive layout representative controls");
+        System.Windows.Automation.AutomationProperties.SetHelpText(simulatedViewport, "Representative toolbar buttons and overflow markers for the chosen model width, zoom and density. This is not a live workspace and never resizes foreign apps.");
+        var simulatedBar = new WrapPanel();
+        simulatedViewport.Child = simulatedBar;
+        review.Children.Add(simulatedViewport);
+        var simulatorSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 2) };
+        System.Windows.Automation.AutomationProperties.SetName(simulatorSummary, "Responsive layout simulated condition summary");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(simulatorSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
+        review.Children.Add(simulatorSummary);
+        var simulatorMarkers = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(simulatorMarkers, "Responsive layout overflow markers");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(simulatorMarkers, System.Windows.Automation.AutomationLiveSetting.Polite);
+        review.Children.Add(simulatorMarkers);
+        void RefreshSimulator()
+        {
+            int[] widths = { 420, 760, 1080 };
+            int[] zooms = { 75, 100, 125 };
+            int width = widths[Math.Clamp(simWidth.SelectedIndex, 0, widths.Length - 1)];
+            int zoom = zooms[Math.Clamp(simZoom.SelectedIndex, 0, zooms.Length - 1)];
+            WorkspaceLayoutPreviewResult result = WorkspaceLayoutPreview.Evaluate(width, zoom, simDensity.SelectedItem as string);
+            simulatedViewport.MaxWidth = Math.Min(900, Math.Max(320, result.WindowWidth));
+            simulatedViewport.Padding = new Thickness(result.EdgePadding);
+            simulatedBar.Children.Clear();
+            foreach (string label in result.VisibleControls)
+            {
+                var sample = new Button
+                {
+                    Content = label, FontSize = result.RepresentativeFontSize,
+                    Padding = new Thickness(result.EdgePadding, Math.Max(2, result.EdgePadding / 2), result.EdgePadding, Math.Max(2, result.EdgePadding / 2)),
+                    Margin = new Thickness(0, 0, result.Gap, result.Gap),
+                    IsHitTestVisible = false, Focusable = false
+                };
+                AutomationProperties.SetName(sample, "Representative control: " + label);
+                simulatedBar.Children.Add(sample);
+            }
+            simulatorSummary.Text = result.Summary + " " + WorkspaceLayoutPreviewResult.ValidationNote;
+            simulatorMarkers.Text = string.Join(Environment.NewLine, result.OverflowMarkers);
+        }
+        simWidth.SelectionChanged += (_, _) => RefreshSimulator();
+        simZoom.SelectionChanged += (_, _) => RefreshSimulator();
+        simDensity.SelectionChanged += (_, _) => RefreshSimulator();
+
+        refreshReview = () =>
+        {
+            RefreshComparison();
+            RefreshProfilePreview();
+        };
+        RefreshComparison();
+        RefreshProfilePreview();
+        RefreshSimulator();
+
         WorkspaceIcons.SetGlyph(save, "Save");
         save.ToolTip = "Validate the draft and save settings (Ctrl+S or Enter).";
         System.Windows.Automation.AutomationProperties.SetName(save, "Save workspace settings");
@@ -1026,7 +1306,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(cancel, "Cancel workspace settings");
         System.Windows.Automation.AutomationProperties.SetHelpText(cancel, "Discards all unsaved draft changes and closes the dialog without applying them. Accepted settings, the current workspace and stored files stay unchanged; Escape has the same effect.");
         actions.Children.Add(cancel);
-        System.Windows.Automation.AutomationProperties.SetHelpText(tabs, "Switch settings sections with Ctrl+Tab or Ctrl+1 through Ctrl+7. Ctrl+Shift+P toggles the live preview pane without changing the draft. Draft changes remain intact across sections; Save applies, Cancel discards.");
+        System.Windows.Automation.AutomationProperties.SetHelpText(tabs, "Switch settings sections with Ctrl+Tab or Ctrl+1 through Ctrl+8. Ctrl+Shift+P toggles the live preview pane without changing the draft. Draft changes remain intact across sections; Save applies, Cancel discards.");
         void AnnouncePreviewVisibility() => operationStatus.Text = showPreview.IsChecked == true
             ? "Live preview shown for this dialog. Draft changes remain unsaved until Save."
             : "Live preview hidden for this dialog. Draft changes remain intact until Save or Cancel.";
@@ -1050,7 +1330,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             }
             int section = args.Key switch
             {
-                Key.D1 => 0, Key.D2 => 1, Key.D3 => 2, Key.D4 => 3, Key.D5 => 4, Key.D6 => 5, Key.D7 => 6, _ => -1
+                Key.D1 => 0, Key.D2 => 1, Key.D3 => 2, Key.D4 => 3, Key.D5 => 4, Key.D6 => 5, Key.D7 => 6, Key.D8 => 7, _ => -1
             };
             if (section >= 0 && section < tabs.Items.Count)
             {
