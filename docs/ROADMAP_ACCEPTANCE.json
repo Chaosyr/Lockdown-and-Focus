@@ -3014,21 +3014,25 @@
     {
       "id": "082",
       "title": "Recurring task templates [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Define repeatable task setup, resources and checklist defaults; preview each new instance.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "TaskLibrary CreateTemplate/InstanceProblem/FormatTemplate and the TaskLibraryWindow Recurring templates tab store explicit Manual/Daily/Weekly/Monthly templates with copied resources, unchecked checklist defaults and deterministic period keys; Create task instance previews a new definition and only adds it to the draft on explicit confirmation and Save changes."
+          ]
         },
         {
           "requirement": "Do not auto-create sessions or copy history, completion, private notes or consent; avoid duplicate instances.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "Cadence labels and period keys never schedule or create sessions; duplicate active task names and already-issued Daily, ISO Weekly or Monthly periods are rejected, Manual instances require distinct names, and instances copy only task definition fields without history, completion, private notes, consent or resource launch."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "TaskLibrary.cs; TaskLibraryStore.cs; TaskLibraryWindow.cs; MainWindow.TaskLibrary.cs; MainWindow.xaml; MainWindow.CommandCenter.cs; Choose A Task.xaml; Choose A Task.xaml.cs; Tests/Program.cs",
+      "remaining": "Source implemented; verify template creation and removal, checklist-default persistence, duplicate name and issued-period rejection, explicit instance preview, Save changes/Cancel draft boundaries, backup and stale rejection on Windows."
     },
     {
       "id": "083",
@@ -3090,40 +3094,48 @@
     {
       "id": "086",
       "title": "Task archive and restore [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Hide completed/inactive task definitions into a searchable archive; preview retained data and restore conflicts.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "TaskLibrary CreateArchivedTask/FilterArchives/FormatArchivedTask and the Archive and restore tab hide a definition with an optional note, search literal words across definitions and notes, preview definition and task-local retention counts without reading private content, and resolve restore conflicts with a unique name or confirmed replacement."
+          ]
         },
         {
           "requirement": "Keep original CSV compatibility and backups; do not delete associated notebooks or history implicitly.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "TaskLibrary ValidTaskDefinition enforces lossless legacy Contexts.csv round-trip; TaskLibraryWindow Save changes commits changed active definitions through FocusTasks.SaveConfiguration backup and stale checks and saves task-library-v1.json through SaveTaskLibrary with backup and stale rejection; archived or restored definitions never move, copy or delete task-local notebooks, checkpoints, revisions, checklist defaults or history."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "TaskLibrary.cs; TaskLibraryStore.cs; TaskLibraryWindow.cs; MainWindow.TaskLibrary.cs; MainWindow.xaml; MainWindow.xaml.cs; Choose A Task.xaml; Tests/Program.cs",
+      "remaining": "Source implemented; verify archive with note, retained-data summary boundaries, literal archive search, free-name and conflict restore (unique name and replacement), Cancel safety, legacy CSV backup/stale behavior and untouched task-local data on Windows."
     },
     {
       "id": "087",
       "title": "Task resource template sets [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Save reusable groups of configured resource descriptors and choose which to copy into a task.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "TaskLibrary CreateResourceSet/ApplyResourceSet/FilterResourceSets and the Resource template sets tab save named sets from configured descriptors; the user selects a target draft task and resource rows, and Copy selected resources to target task copies only selected nonduplicate descriptors with added/skipped preview and confirmation."
+          ]
         },
         {
           "requirement": "Use generic verified executable discovery; never launch or attach merely by applying a template.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "Resource sets reuse configured website or absolute executable descriptors and existing validation without folder or process scanning; saving, editing, applying or cancelling never launches, attaches, discovers or opens a resource."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "TaskLibrary.cs; TaskLibraryStore.cs; TaskLibraryWindow.cs; MainWindow.TaskLibrary.cs; MainWindow.xaml; MainWindow.CommandCenter.cs; Tests/Program.cs",
+      "remaining": "Source implemented; verify set creation and removal, selected resource copying, exact duplicate skipping with added/skipped feedback, empty and duplicate set rejection, and no launch, attach, discovery or scan behavior on Windows."
     },
     {
       "id": "088",
@@ -6418,6 +6430,30 @@
         },
         {
           "requirement": "18 independent accessible-name, help, tooltip, live-region and selection-state improvements cover FocusHistoryWindow, WorkspaceGroupPicker and ApplicationCatalogWindow without changing existing handlers, persistence, validation, selection, discovery, launch or recovery behavior.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-TASKLIBRARY-001",
+      "title": "Task library archive, restore, recurring template and resource set helpers plus 18 progress-window, tab-manager and theme-picker improvements",
+      "status": "awaiting-windows",
+      "sourceLocations": "TaskLibrary.cs; TaskLibraryStore.cs; TaskLibraryWindow.cs; MainWindow.TaskLibrary.cs; MainWindow.xaml; MainWindow.xaml.cs; MainWindow.CommandCenter.cs; Choose A Task.xaml; Choose A Task.xaml.cs; FocusProgressWindow.cs; WorkspaceTabManager.cs; WorkspacePalettePicker.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Verify proposals 082, 086 and 087 and all 18 numbered progress-window, tab-manager and theme-picker improvements in TESTING.md and DEVELOPMENT.md on Windows. Proposals 082/086/087 Windows validation is tracked separately.",
+      "criteria": [
+        {
+          "requirement": "Pure task library helpers validate template, resource-set and archive records, enforce legacy CSV round-trip compatibility, compute deterministic cadence period keys, reject duplicate names and issued periods, resolve restore conflicts uniquely, filter literal queries and compare snapshots field by field.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "The draft Task library window supports archive and restore, recurring templates and resource template sets with explicit Save changes/Cancel boundaries, legacy CSV backup and stale checks, workspace library backup and stale checks, and never starts sessions, launches or attaches resources, scans files or deletes task-local data.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "18 independent accessible improvements cover FocusProgressWindow, WorkspaceTabManager and WorkspacePalettePicker without changing existing handlers, drafts, validation, save/cancel, selection, discovery, launch or recovery behavior.",
           "result": "pending",
           "evidence": []
         }

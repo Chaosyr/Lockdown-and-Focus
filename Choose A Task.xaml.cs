@@ -16,6 +16,8 @@ public partial class Choose_A_Task : UserControl
     public event Action? OnEditTasksRequested;
     /// <summary>Requests the read-only cross-task overview.</summary>
     public event Action? OnOverviewRequested;
+    /// <summary>Opens the draft task library without starting a session.</summary>
+    public event Action? OnTaskLibraryRequested;
     private readonly List<FocusTask> allTasks;
     private readonly string? activeTaskName;
     private bool updating;
@@ -62,6 +64,7 @@ public partial class Choose_A_Task : UserControl
                 message => ConfirmHint.Text = message), glyph: "Copy");
             menu.Items.Add(new Separator());
             WorkspacePicker.MenuAction(menu, "Edit or create tasks…", () => OnEditTasksRequested?.Invoke(), glyph: "Edit");
+            WorkspacePicker.MenuAction(menu, "Task library and archive…", () => OnTaskLibraryRequested?.Invoke(), glyph: "History");
         });
         TaskList.PreviewKeyDown += (_, args) =>
         {
@@ -177,6 +180,9 @@ public partial class Choose_A_Task : UserControl
 
     /// <summary>Opens the cross-task overview without confirming this selection.</summary>
     private void Overview_Click(object sender, RoutedEventArgs e) => OnOverviewRequested?.Invoke();
+
+    /// <summary>Opens the draft task library without confirming this selection.</summary>
+    private void TaskLibrary_Click(object sender, RoutedEventArgs e) => OnTaskLibraryRequested?.Invoke();
 
     /// <summary>Reviews an exact configured task while keeping the current name draft.</summary>
     /// <param name="task">Previously reviewed configured task.</param>

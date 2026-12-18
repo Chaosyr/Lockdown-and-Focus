@@ -126,6 +126,18 @@ internal sealed class WorkspaceTabManager : Window
         var filterExpander = new Expander { Header = "State, visibility & group filters", Content = filterPanel,
             IsExpanded = false, Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
         header.Children.Add(filterExpander);
+        var shortcutDetails = new Expander { Header = "Keyboard shortcuts and session boundaries", IsExpanded = false, Margin = new Thickness(0, 0, 0, WorkspaceDialog.Gap) };
+        var shortcutText = new TextBlock
+        {
+            Text = "Ctrl+F focuses search · F5 refreshes the session snapshot · Ctrl+A selects visible results · Ctrl+Shift+C copies full details for selected results · Alt+Up or Alt+Down reorders one selected result · Enter or double-click opens one selected result · Escape clears search text, then closes the dialog. Visibility, order, groups and pins apply immediately to this task. Done closes the dialog without closing views; opening or closing views always requires its own action.",
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0)
+        };
+        System.Windows.Automation.AutomationProperties.SetName(shortcutDetails, "Tab manager keyboard shortcuts and session boundaries");
+        System.Windows.Automation.AutomationProperties.SetHelpText(shortcutDetails, "Expands a read-only reference for keyboard shortcuts and which actions change the current session. Viewing it changes no tab, draft or view.");
+        System.Windows.Automation.AutomationProperties.SetName(shortcutText, "Tab manager shortcut reference");
+        System.Windows.Automation.AutomationProperties.SetHelpText(shortcutText, "Lists search, refresh, selection, copy, reorder, open and close keys and notes that this manager never closes views merely by opening, filtering or selecting.");
+        shortcutDetails.Content = shortcutText;
+        header.Children.Add(shortcutDetails);
         var count = new TextBlock { TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(count, System.Windows.Automation.AutomationLiveSetting.Polite);
         header.Children.Add(count);
@@ -139,6 +151,13 @@ internal sealed class WorkspaceTabManager : Window
         Entry[] visibleEntries = Array.Empty<Entry>();
         WorkspaceIcons.SetGlyph(clearFilters, "Refresh");
         header.Children.Add(clearFilters);
+        var copyFilterSummary = new Button { Content = "Copy filter summary", Padding = new Thickness(8, 3, 8, 3),
+            HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
+        WorkspaceIcons.SetGlyph(copyFilterSummary, "Copy");
+        System.Windows.Automation.AutomationProperties.SetName(copyFilterSummary, "Copy active tab filters summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyFilterSummary, "Copies the active search, view state, visibility, group, resource type, sort and result counts without titles, targets or paths. It changes no tab or view.");
+        copyFilterSummary.ToolTip = "Copy active filter settings and result counts without names or targets.";
+        header.Children.Add(copyFilterSummary);
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         WorkspacePicker.Describe(list, "Name", "Summary", "Detail");
         System.Windows.Automation.AutomationProperties.SetName(list, "Workspace tabs in toolbar order");
@@ -170,6 +189,9 @@ internal sealed class WorkspaceTabManager : Window
         var group = ActionButton(grouping, "Assign group…", "List");
         var filterGroup = ActionButton(grouping, "Show selected group", "Search");
         var copyTarget = ActionButton(grouping, "Copy targets", "Copy");
+        var copySelectionSummary = ActionButton(grouping, "Copy selection summary", "Copy");
+        System.Windows.Automation.AutomationProperties.SetName(copySelectionSummary, "Copy selected tab state summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copySelectionSummary, "Copies counts of selected, open, retained, hidden, pinned, current and grouped results without names, targets or paths. It changes no selection or view.");
         var refresh = ActionButton(organization, "Refresh", "Refresh");
         var first = ActionButton(organization, "Move to start", "Back");
         var last = ActionButton(organization, "Move to end", "Forward");
@@ -203,12 +225,24 @@ internal sealed class WorkspaceTabManager : Window
             Margin = new Thickness(24), Visibility = Visibility.Collapsed };
         var emptyMessage = new TextBlock { Text = "No tools match the current search and filters.", TextWrapping = TextWrapping.Wrap,
             TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(emptyMessage, "Session tool results empty state");
+        System.Windows.Automation.AutomationProperties.SetHelpText(emptyMessage, "Explains whether no session tools exist or the active search and filters hide them. It never opens, closes or changes a view.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(emptyMessage, System.Windows.Automation.AutomationLiveSetting.Polite);
+        var emptyHelp = new TextBlock
+        {
+            Text = "Session tools come from configured resources and retained tabs. This dialog never opens or closes views on its own.",
+            TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8)
+        };
+        System.Windows.Automation.AutomationProperties.SetName(emptyHelp, "Session tools empty state guidance");
+        System.Windows.Automation.AutomationProperties.SetHelpText(emptyHelp, "Explains where session tools come from and clarifies that this dialog only manages the list unless you explicitly open or close a view.");
         var emptyClear = new Button { Content = "Clear search and filters", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Center };
         WorkspaceIcons.SetGlyph(emptyClear, "Refresh");
+        System.Windows.Automation.AutomationProperties.SetName(emptyClear, "Clear tab manager search and filters from empty state");
         System.Windows.Automation.AutomationProperties.SetHelpText(emptyClear, "Clears the search, state, visibility, group, type and sort filters and returns focus to the search box.");
+        emptyClear.ToolTip = "Show all session tools again and return focus to search.";
         emptyClear.Click += (_, _) => ClearFilters();
         emptyPanel.Children.Add(emptyMessage);
+        emptyPanel.Children.Add(emptyHelp);
         emptyPanel.Children.Add(emptyClear);
         var listArea = new Grid();
         listArea.Children.Add(list);
@@ -265,6 +299,14 @@ internal sealed class WorkspaceTabManager : Window
             bool hasFilters = search.Text.Length > 0 || filter.SelectedIndex > 0 || visibilityFilter.SelectedIndex > 0 || sort.SelectedIndex > 0 || (groupFilter.SelectedItem as GroupChoice)?.Value is not null || (kindFilter.SelectedItem as GroupChoice)?.Value is not null;
             clearFilters.IsEnabled = hasFilters;
             WorkspacePicker.SetActionState(clearFilters, hasFilters, "Clear the search, state, visibility, group, type and sort filters and return focus to the search box.", "No session tool filters are active.");
+            WorkspacePicker.SetActionState(copyFilterSummary, hasFilters,
+                "Copy the active search, filter, sort and result-count summary without names, targets or paths.",
+                "No filters or search text are active to summarize.");
+            copyFilterSummary.ToolTip = hasFilters ? "Copy active filter settings and result counts without names or targets." : "No filters or search text are active to summarize.";
+            WorkspacePicker.SetActionState(copySelectionSummary, selected.Length > 0,
+                "Copy counts of selected, open, retained, hidden, pinned and grouped results without names or targets.",
+                "Select at least one result to summarize its state.");
+            copySelectionSummary.ToolTip = selected.Length > 0 ? "Copy selected result state counts without names or targets." : "Select at least one result to summarize its state.";
             int activeFilterCount = ActiveFilterCount();
             filterExpander.Header = activeFilterCount == 0 ? "State, visibility & group filters" : $"State, visibility & group filters ({activeFilterCount} active)";
             filterExpander.ToolTip = activeFilterCount == 0 ? "Optional filters for view state, toolbar visibility, group, resource type and list order." : $"Optional filters for view state, toolbar visibility, group, resource type and list order · {activeFilterCount} active.";
@@ -274,6 +316,9 @@ internal sealed class WorkspaceTabManager : Window
                 $"{selected.Length} selected · {selected.Count(item => item.IsHidden)} hidden · {selected.Count(item => item.IsOpen)} open or retained · " +
                 (selected.Select(item => item.Group).Distinct(StringComparer.Ordinal).Count() == 1
                     ? (string.IsNullOrWhiteSpace(selected[0].Group) ? "Ungrouped" : "Group: " + selected[0].Group) : "Mixed groups");
+            System.Windows.Automation.AutomationProperties.SetItemStatus(list,
+                $"{visibleEntries.Length} visible result(s) · {selected.Length} selected" +
+                (selected.Length == 1 ? " · " + selected[0].Name + " · " + selected[0].Summary : ""));
         }
 
         void Refresh(bool first = false, bool filtersOnly = false)
@@ -360,11 +405,20 @@ internal sealed class WorkspaceTabManager : Window
                     visibilityFilter.SelectedItem as string ?? "All visibility", selectedGroup, selectedKind,
                     sort.SelectedItem as string ?? "Toolbar order", visible.Length, all.Length);
                 emptyMessage.Text = all.Length == 0 ? "No session tools are available yet." : "No tools match the current search and filters.";
+                emptyHelp.Text = all.Length == 0
+                    ? "Session tools come from configured resources and retained tabs. Start a configured resource or close this dialog to choose from the task workspace; this dialog never opens or closes views on its own."
+                    : "Clear the search or adjust the filters to show all session tools again. Filtering, sorting and selection never open or close views.";
                 emptyClear.Visibility = all.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
                 emptyPanel.Visibility = visible.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             }
             finally { refreshing = false; }
             UpdateActions();
+        }
+
+        void RefreshWithFeedback()
+        {
+            Refresh();
+            feedback.Text = $"Refreshed · {visibleEntries.Length} of {currentEntries.Length} session tool(s) shown · {list.SelectedItems.Count} selected. Loaded views are unchanged.";
         }
 
         void Reorder(int direction)
@@ -442,6 +496,24 @@ internal sealed class WorkspaceTabManager : Window
         };
         copyTarget.Click += (_, _) => WorkspacePicker.CopyText(string.Join(Environment.NewLine,
             list.SelectedItems.Cast<Entry>().Select(item => item.Detail)), message => feedback.Text = message, "selected tab targets");
+        copySelectionSummary.Click += (_, _) =>
+        {
+            var selected = list.SelectedItems.Cast<Entry>().ToArray();
+            if (selected.Length == 0) { feedback.Text = "Select at least one result to summarize its state."; return; }
+            string groupState = selected.Select(item => item.Group).Distinct(StringComparer.Ordinal).Count() == 1
+                ? (string.IsNullOrWhiteSpace(selected[0].Group) ? "Ungrouped" : "Group: " + selected[0].Group) : "Mixed groups";
+            string summary = $"Selection: {selected.Length} of {visibleEntries.Length} visible result(s) · {selected.Count(item => item.IsOpen)} open or retained · {selected.Count(item => item.IsHidden)} hidden · {selected.Count(item => item.IsPinned)} pinned · {selected.Count(item => item.IsCurrent)} current · {groupState}. No names, targets or paths are included.";
+            WorkspacePicker.CopyText(summary, message => feedback.Text = message, "selection summary");
+        };
+        copyFilterSummary.Click += (_, _) =>
+        {
+            string summary = FilterSummary(search.Text.Trim(), filter.SelectedItem as string ?? "All tools",
+                visibilityFilter.SelectedItem as string ?? "All visibility", (groupFilter.SelectedItem as GroupChoice)?.Value,
+                (kindFilter.SelectedItem as GroupChoice)?.Value, sort.SelectedItem as string ?? "Toolbar order",
+                visibleEntries.Length, currentEntries.Length) + Environment.NewLine +
+                $"Selected: {list.SelectedItems.Count} of {visibleEntries.Length} visible result(s). No names, targets or paths are included.";
+            WorkspacePicker.CopyText(summary, message => feedback.Text = message, "tab manager filter summary");
+        };
         earlier.Click += (_, _) => Reorder(-1);
         later.Click += (_, _) => Reorder(1);
         void MoveToEdge(bool end)
@@ -498,7 +570,7 @@ internal sealed class WorkspaceTabManager : Window
             finally { refreshing = false; }
             Refresh();
         };
-        refresh.Click += (_, _) => Refresh();
+        refresh.Click += (_, _) => RefreshWithFeedback();
         open.Click += (_, _) => OpenSelected();
         close.Click += (_, _) =>
         {
@@ -545,7 +617,7 @@ internal sealed class WorkspaceTabManager : Window
             }
             else if (args.Key == Key.F5 && Keyboard.Modifiers == ModifierKeys.None)
             {
-                Refresh();
+                RefreshWithFeedback();
                 args.Handled = true;
             }
             else if (args.Key == Key.Up && Keyboard.Modifiers == ModifierKeys.Alt && !inTextControl && list.IsKeyboardFocusWithin)

@@ -43,6 +43,8 @@
                                     Padding="8,4" Margin="0,0,6,4" ToolTip="Open the interactive task manager. No session starts."/>
                             <Button local:WorkspaceIcons.Glyph="Tasks" Content="All tasks overview…" AutomationProperties.Name="All tasks overview" AutomationProperties.HelpText="Review saved goals and deadlines without starting a session." Click="Overview_Click"
                                     Padding="8,4" Margin="0,0,6,4" ToolTip="Review saved goals and deadlines without starting a session."/>
+                            <Button local:WorkspaceIcons.Glyph="History" Content="Task library…" AutomationProperties.Name="Open task library and archive" AutomationProperties.HelpText="Archive or restore task definitions, define recurring task templates and save resource template sets without starting a session." Click="TaskLibrary_Click"
+                                    Padding="8,4" Margin="0,0,6,4" ToolTip="Archive, restore, templates and resource sets. No session starts."/>
                             <Button local:WorkspaceIcons.Glyph="Check" x:Name="SelectCurrentButton" AutomationProperties.Name="Select current session task" AutomationProperties.HelpText="Selects the task used by the current focus session without changing saved tasks." ToolTip="Restore the current session task." Content="Select current session task" Click="SelectCurrent_Click"
                                     Visibility="Collapsed" Padding="8,4" Margin="0,0,0,4"/>
                         </WrapPanel>

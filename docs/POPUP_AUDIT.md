@@ -24,7 +24,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | FocusProgressWindow.cs | 21, 43 | 131 | 135 | – | 579 | – |
 | InscryptionSliderView.cs | – | 145 | – | – | 247, 275, 404, 445 | – |
 | InteractiveTaskWindow.cs | 9, 360 | 415 | 348, 354, 417, 603, 654 | – | 131, 274, 422 | – |
-| MainWindow.CommandCenter.cs | 168 | – | 296 | – | – | – |
+| MainWindow.CommandCenter.cs | 169 | – | 297 | – | – | – |
 | MainWindow.Communication.cs | – | 239 | 293 | – | – | – |
 | MainWindow.DateRange.cs | – | 14 | 197 | – | – | – |
 | MainWindow.FocusPlanning.cs | – | 29, 218, 248 | 192, 239, 257 | – | – | – |
@@ -60,9 +60,11 @@ Static source review at the popup pass. Cells are source line numbers, including
 | MainWindow.WrapUp.cs | – | 21, 230, 397 | 195, 386, 456 | – | – | – |
 | MainWindow.WriterTools.cs | 166, 168, 346 | 214, 378, 404, 449, 566 | 244, 306, 360, 391, 426, 471, 708, 794, 868, 880, 914, 923 | 512 | 279, 297, 706, 833 | – |
 | MainWindow.xaml | 1, 8 | – | – | – | – | – |
-| MainWindow.xaml.cs | 17, 1151, 2064, 2482, 2735, 3207, 3515, 3815, 4090, 4211 | 1169, 2521, 2745, 3223, 3572, 3840 | 1171, 1195, 1398, 2117, 2137, 2251, 2524, 2540, 2747, 2891, 2921, 3142, 3224, 3232, 3576, 3834, 3841, 3871, 3918, 4158, 4224 | 1355, 2858, 2862, 3087 | 2552 | 3653 |
+| MainWindow.xaml.cs | 17, 1151, 2064, 2482, 2736, 3208, 3516, 3816, 4091, 4212 | 1169, 2521, 2746, 3224, 3573, 3841 | 1171, 1195, 1398, 2117, 2137, 2251, 2524, 2540, 2748, 2892, 2922, 3143, 3225, 3233, 3577, 3835, 3842, 3872, 3919, 4159, 4225 | 1355, 2859, 2863, 3088 | 2553 | 3654 |
 | RunningWindowPicker.cs | 9 | – | – | – | – | – |
 | TaskConfigurationWindow.cs | 11 | – | 127 | – | – | – |
+| TaskLibraryWindow.cs | 10 | 782, 854, 921, 986 | 843, 910, 975, 1040 | 513, 539, 594, 634, 658, 676, 1033 | – | – |
+| MainWindow.TaskLibrary.cs | – | ShowReport | 48 | 29, 41 | – | – |
 | ReadingDeskWindow.cs | 11 | 631, 697, 763 | 322, 383, 689, 755, 802 | – | 463, 484 | – |
 | MainWindow.ReadingDesk.cs | – | – | 34 | – | – | – |
 | WorkspaceDiagnosticsWindow.cs | 8 | – | 41 | – | 134 | – |

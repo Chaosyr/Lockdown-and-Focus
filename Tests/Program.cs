@@ -872,7 +872,7 @@ foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
 }
 int[] curatedPoolFamilies = Enumerable.Range(18, 17).Append(47).Append(94).ToArray();
-int[] curatedPoolCounts = { 112, 112, 112, 112, 110, 109, 111, 110, 111, 112, 108, 112, 112, 112, 110, 112, 110, 110, 112 };
+int[] curatedPoolCounts = { 114, 114, 114, 114, 112, 111, 113, 112, 113, 114, 110, 114, 114, 114, 112, 114, 112, 112, 114 };
 for (int index = 0; index < curatedPoolFamilies.Length; index++)
 {
     int family = curatedPoolFamilies[index];
@@ -882,7 +882,7 @@ for (int index = 0; index < curatedPoolFamilies.Length; index++)
     Check(observed == curatedPoolCounts[index], "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
 }
 var suffixRandom = new Random(3571);
-Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 110, "equalized suffix curated pool");
+Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 112, "equalized suffix curated pool");
 foreach (int family in Enumerable.Range(57, 33))
 {
     var diversity = new Random(9901 + family);
@@ -891,7 +891,7 @@ foreach (int family in Enumerable.Range(57, 33))
 foreach (int family in new[] { 63, 68, 73, 78, 83, 88 })
 {
     var poolRandom = new Random(7171 + family);
-    int expectedPool = family switch { 63 => 112, 68 => 112, 73 => 109, 78 => 110, 83 => 108, 88 => 106, _ => 80 };
+    int expectedPool = family switch { 63 => 114, 68 => 114, 73 => 111, 78 => 112, 83 => 110, 88 => 108, _ => 80 };
     Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() == expectedPool,
         "equalized vocabulary bank: " + FocusExitPuzzleSpec.Families[family]);
 }
@@ -957,7 +957,7 @@ foreach (int family in Enumerable.Range(90, 6))
         "new balanced batch diversity: " + FocusExitPuzzleSpec.Families[family]);
 }
 var expandedWordsRandom = new Random(11263);
-Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 218,
+Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 220,
     "expanded word-definition pool");
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).Count() == 8 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).All(group => group.Count() == 16), "eight categories exactly equal after card and minigame migration");
@@ -1046,6 +1046,10 @@ Check(FocusExitPuzzleSpec.FamilyGroups.Skip(574).Take(9).GroupBy(group => group)
     FocusExitPuzzleSpec.FamilyGroups.Skip(574).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "eighth balanced diagnostics family group cycle");
 Check(FocusExitPuzzleSpec.FamilyGroups.Skip(583).Take(9).GroupBy(group => group).Count() == 9 &&
     FocusExitPuzzleSpec.FamilyGroups.Skip(583).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "ninth balanced reading-desk family group cycle");
+Check(FocusExitPuzzleSpec.FamilyGroups.Skip(592).Take(9).GroupBy(group => group).Count() == 9 &&
+    FocusExitPuzzleSpec.FamilyGroups.Skip(592).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "tenth balanced task-library family group cycle");
+string[] taskLibraryPuzzles = { "Integer triangle side count", "Odd-position letter reversal", "Adjacent-pair reversal cipher", "Mislabeled-box deduction", "Vertical mirror letter count", "Occupation term from description", "Same-suit card pair count", "Wordle matched letter value sum", "Coin adjacent-change sequence count" };
+Check(FocusExitPuzzleSpec.Families.Skip(592).Take(9).SequenceEqual(taskLibraryPuzzles), "task-library tax nine newly balanced ordinary puzzle families");
 Check(InscryptionSliderBoard.Parse("|||\n|||\n|MantisGod||\n|||").Evaluate().Damage == 3, "trifurcated strike");
 Check(InscryptionSliderBoard.Parse("|||\n|||\nDireWolf|||\n|||").Evaluate().Damage == 4, "double strike");
 Check(InscryptionSliderBoard.Parse("|||\nSkunk|||\nWolf|||\n|||").Evaluate().Damage == 0, "stinky and blocking");
@@ -1106,8 +1110,8 @@ bool InvalidWorkshopCell()
     catch (ArgumentOutOfRangeException) { return true; }
 }
 Check(InvalidWorkshopCard() && InvalidWorkshopCell(), "workshop rejects unsupported cards and coordinates");
-Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 64) &&
-    FocusExitPuzzleSpec.SelectableFamilyCount == 576 && FocusExitPuzzleSpec.Families.Count == 592 &&
+Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 65) &&
+    FocusExitPuzzleSpec.SelectableFamilyCount == 585 && FocusExitPuzzleSpec.Families.Count == 601 &&
     FocusExitPuzzleSpec.Groups.Single(group => group.Key == "Minigames").Count(id => id == 128) == 1 &&
     Enumerable.Range(128, 16).Append(152).All(id => FocusExitPuzzleSpec.FamilyIdentity(id) == 128 && FocusExitPuzzleSpec.FamilyGroups[id] == "Minigames") &&
     Enumerable.Range(0, FocusExitPuzzleSpec.Families.Count).Count(FocusExitPuzzleSpec.IsSliderVariant) == 17,
@@ -1274,12 +1278,21 @@ foreach (int family in Enumerable.Range(583, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
         "reading-desk-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
 }
-Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 135 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 118,
+foreach (int family in Enumerable.Range(592, 9))
+{
+    var taskLibraryTaxRandom = new Random(60101 + family);
+    var samples = Enumerable.Range(0, 2048).Select(_ => FocusExitPuzzleSpec.Generate(taskLibraryTaxRandom, family)).ToArray();
+    Check(samples.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
+        (!puzzle.IsChoice || puzzle.Choices.Count(puzzle.Matches) == 1)) &&
+        samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
+        "task-library-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
+}
+Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 137 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 120,
     "equalized shared five-letter and visual symbol pools");
 Check(FocusExitPuzzleSpec.ClassificationInventoryValid &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Length == 62 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 6816 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 114) == 58 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 6932 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 116) == 58 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 50) == 2 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 52) == 2,
     "classification expanded without fabricating members of complete finite domains");
@@ -1298,15 +1311,15 @@ foreach (int family in Enumerable.Range(178, 9))
 }
 var grammarPoolRandom = new Random(6423);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(grammarPoolRandom, 183))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 114,
-    "part-of-speech bank keeps 114 distinct pairs across 115 entries and one historical duplicate");
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 116,
+    "part-of-speech bank keeps 116 distinct pairs across 117 entries and one historical duplicate");
 var instrumentPoolRandom = new Random(6424);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(instrumentPoolRandom, 158))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 124,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 126,
     "instrument terminology expanded with contextual definition recall");
 var contextPoolRandom = new Random(6425);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(contextPoolRandom, 149))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 124,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 126,
     "contextual definition recall reaches every expanded entry");
 foreach (int family in Enumerable.Range(187, 9))
 {
@@ -1318,7 +1331,7 @@ foreach (int family in Enumerable.Range(187, 9))
 }
 var adjectivePoolRandom = new Random(5513);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(adjectivePoolRandom, 192))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 107,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 109,
     "adjective degree pool reaches the doubled target and keeps recorded duplicate entries separate");
 foreach (int family in Enumerable.Range(196, 162))
 {
@@ -1331,11 +1344,11 @@ foreach (int family in Enumerable.Range(196, 162))
 }
 Random prefixPoolRandom = new(5515);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(prefixPoolRandom, 273))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 114,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 116,
     "negative-prefix bank reaches the doubled target");
 Random tensePoolRandom = new(5514);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(tensePoolRandom, 201))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 110,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 112,
     "tense bank covers every example");
 var sliderSelectionRandom = new Random(8191);
 var sliderSelection = Enumerable.Range(0, 180 * FocusExitPuzzleSpec.SelectableFamilyCount).Select(_ => FocusExitPuzzleSpec.Generate(sliderSelectionRandom)).ToArray();
@@ -1352,7 +1365,7 @@ Check(textPuzzle.Matches("  COMPUTER   Keyboard ") && textPuzzle.Matches("a keyb
 var integerPuzzle = new FocusExitPuzzleSpec("Math", 12, "Hint", "Explanation");
 Check(integerPuzzle.Matches("  +012 ") && !integerPuzzle.Matches("13") && !integerPuzzle.IsValidSubmission("twelve"), "original numeric parsing and wrong-answer rejection");
 var exitPrompts = new FocusExitPrompts();
-Check(FocusExitPrompts.Count == 156, "reflective exit template count");
+Check(FocusExitPrompts.Count == 158, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
 var firstCycle = Enumerable.Range(0, FocusExitPrompts.Count).Select(_ => cyclePrompts.Next("Raven", "Reading", "exit")).ToArray();
 Check(firstCycle.All(statement => statement.Contains("\"Reading\"") && !statement.Contains("\"\"Reading\"\"")),
@@ -1369,7 +1382,7 @@ foreach (bool final in new[] { false, true })
     var certaintyRandom = new Random(8716);
     string[] invitations = Enumerable.Range(0, 1024).Select(_ => FocusExitPrompts.Certainty(
         FocusProgress.Empty, FocusCompanion.Empty, onBreak, final, certaintyRandom)).ToArray();
-    Check(invitations.Distinct().Count() == (onBreak ? 70 : 72) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
+    Check(invitations.Distinct().Count() == (onBreak ? 72 : 74) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
         "certainty reflection varies by stage and break state");
 }
 string lastPrompt = "";
@@ -2227,17 +2240,17 @@ Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocea
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-Check(WorkspacePreferences.AuthoredPaletteCount == 2424 && themeFamilies.Length == 1377 &&
-    WorkspacePreferences.Palettes.Count == 11016 &&
+Check(WorkspacePreferences.AuthoredPaletteCount == 2440 && themeFamilies.Length == 1379 &&
+    WorkspacePreferences.Palettes.Count == 11032 &&
     WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
     themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");
 Check(WorkspacePreferences.ThemeFamilyName("Citrus enamel midnight", "Citrus enamel") == "Citrus enamel" &&
     WorkspacePreferences.ThemeFamilyName("Forest · early dusk", "Nature") == "Forest" &&
     WorkspacePreferences.ThemeFamilyName("Teal dusk", "Nature") == "Teal dusk", "explicit historical aliases and independent names");
-Check(WorkspacePreferences.ReviewedThemeCompanionCount == 4168 &&
+Check(WorkspacePreferences.ReviewedThemeCompanionCount == 4252 &&
     WorkspacePreferences.LegacyThemeCompanionCount == 8592 - WorkspacePreferences.ReviewedThemeCompanionCount &&
-    WorkspacePreferences.LegacyThemeCompanionCount == 4424,
+    WorkspacePreferences.LegacyThemeCompanionCount == 4340,
     "historical design debt accounted separately from new themes");
 Check(themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").Count() == 2 &&
     themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").All(group => group.Count() == 8 &&
@@ -4153,7 +4166,18 @@ string[] readingDeskRemediations = { "Cantaloupe clay dawn", "Glacier jade dawn"
     "Saffron cellar", "Pear sorbet ledger", "Snowfield porcelain" };
 Check(readingDeskRemediations.Length == 12 && readingDeskRemediations.All(name =>
     themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 &&
-        !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))), "twelve reading-desk historical families individually remediated");
+        !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),     "twelve reading-desk historical families individually remediated");
+Check(themeFamilies.Where(group => group.Key is "Cobalt ferry almanac" or "Ochre apiary ledger").Count() == 2 &&
+    themeFamilies.Where(group => group.Key is "Cobalt ferry almanac" or "Ochre apiary ledger").All(group => group.Count() == 8 &&
+        group.Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        group.All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "two wholly explicit task-library theme families");
+string[] taskLibraryRemediations = { "Periwinkle slate dawn", "Petrol sonar dusk", "Mulberry phonograph", "Rainy aquarium glass",
+    "Apricot terracotta wash", "Fig orchard evening", "Burnished olive brass", "Violet spectrometer", "Lilac sugar glass",
+    "Faded cinema ticket", "Hydrangea drafting paper", "Mauve typewriter ribbon" };
+Check(taskLibraryRemediations.Length == 12 && taskLibraryRemediations.All(name =>
+    themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 &&
+        !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))), "twelve task-library historical families individually remediated");
 Check(BrowserReadingSettings.RulerModeNames.Length == 3 && new BrowserReadingSettings().Css() == "",
     "reading ruler default is off and leaves authored CSS unchanged");
 var rulerGuide = new BrowserReadingSettings(ReadingRulerMode: 1, ReadingRulerPosition: 120).Normalize();
@@ -4245,4 +4269,118 @@ try
 finally
 {
     try { Directory.Delete(readingTemp, true); } catch (IOException) { }
+}
+
+// Task library: recurring task templates, task archive and restore, and resource template sets: proposals 082, 086 and 087.
+var librarySavedAt = new DateTimeOffset(2026, 12, 18, 10, 0, 0, TimeSpan.Zero);
+var libraryToolLesson = new FocusTool("Lesson", "https://example.org/lesson", true);
+var libraryToolSheet = new FocusTool("Worksheet", "https://example.org/sheet", true);
+var libraryTask = new FocusTask("Maths practice", new[] { libraryToolLesson }, "Drill fractions", "");
+var weeklyTemplate = TaskLibrary.CreateTemplate(Guid.NewGuid(), "Weekday maths", libraryTask,
+    new[] { " Read chapter ", "", "Review notes" }, "weekly", librarySavedAt, out string libraryTemplateError);
+Check(weeklyTemplate is { IsValid: true } && libraryTemplateError.Length == 0 && weeklyTemplate.Cadence == "Weekly" &&
+    weeklyTemplate.ChecklistItems.SequenceEqual(new[] { "Read chapter", "Review notes" }) &&
+    weeklyTemplate.Tools.Single() == libraryToolLesson && !ReferenceEquals(weeklyTemplate.Tools.Single(), libraryTask.Tools.Single()) &&
+    weeklyTemplate.UsedPeriods.Length == 0 && TaskLibrary.ValidTaskDefinition(weeklyTemplate.TaskDefinition),
+    "recurring task template validates, trims checklist defaults and copies resources independently");
+Check(TaskLibrary.CreateTemplate(Guid.Empty, "Bad", libraryTask, null, "Weekly", librarySavedAt, out _) is null &&
+    TaskLibrary.CreateTemplate(Guid.NewGuid(), " ", libraryTask, null, "Weekly", librarySavedAt, out _) is null &&
+    TaskLibrary.CreateTemplate(Guid.NewGuid(), "Bad cadence", libraryTask, null, "Yearly", librarySavedAt, out _) is null &&
+    TaskLibrary.CreateTemplate(Guid.NewGuid(), "Bad checklist", libraryTask, new[] { "line\nbreak" }, "Manual", librarySavedAt, out _) is null &&
+    TaskLibrary.CreateTemplate(Guid.NewGuid(), "Reserved", new FocusTask("Task Type", Array.Empty<FocusTool>(), "", ""), null, "Manual", librarySavedAt, out _) is null,
+    "task template rejects invalid names, cadence, multiline checklist defaults and reserved CSV header names");
+var libraryPeriod = new DateTimeOffset(2026, 1, 1, 9, 0, 0, TimeSpan.Zero);
+Check(TaskLibrary.PeriodKey("Manual", libraryPeriod) == "" && TaskLibrary.PeriodKey("daily", libraryPeriod) == "2026-01-01" &&
+    TaskLibrary.PeriodKey("Weekly", libraryPeriod) == "2026-W01" && TaskLibrary.PeriodKey("MONTHLY", libraryPeriod) == "2026-01" &&
+    TaskLibrary.NormalizeCadence(" weekly ") == "Weekly" && TaskLibrary.NormalizeCadence("Yearly") == "",
+    "template cadence produces explicit bounded period keys and never schedules sessions");
+Check(TaskLibrary.InstanceProblem(weeklyTemplate, Array.Empty<FocusTask>(), "Maths practice", libraryPeriod, out string firstKey) is null &&
+    firstKey == "2026-W01" &&
+    TaskLibrary.InstanceProblem(weeklyTemplate, new[] { libraryTask }, "maths PRACTICE", libraryPeriod, out _)!.Contains("already uses this name", StringComparison.Ordinal) &&
+    TaskLibrary.InstanceProblem(weeklyTemplate, Array.Empty<FocusTask>(), "Task Type", libraryPeriod, out _)!.Contains("reserved", StringComparison.Ordinal) &&
+    TaskLibrary.InstanceProblem(weeklyTemplate, Array.Empty<FocusTask>(), "bad\nname", libraryPeriod, out _) is not null,
+    "template instance checks duplicate active names, reserved header and malformed names");
+var usedTemplate = TaskLibrary.MarkPeriodUsed(weeklyTemplate!, libraryPeriod);
+Check(usedTemplate.UsedPeriods.SequenceEqual(new[] { "2026-W01" }) &&
+    TaskLibrary.MarkPeriodUsed(usedTemplate, libraryPeriod).UsedPeriods.Length == 1 &&
+    TaskLibrary.InstanceProblem(usedTemplate, Array.Empty<FocusTask>(), "Maths practice", libraryPeriod, out string repeatedKey)!.Contains("already issued", StringComparison.Ordinal) &&
+    repeatedKey == "2026-W01" &&
+    TaskLibrary.InstanceProblem(usedTemplate, Array.Empty<FocusTask>(), "Maths practice", libraryPeriod.AddDays(7), out string nextKey) is null &&
+    nextKey == "2026-W02" &&
+    TaskLibrary.TemplateEquals(usedTemplate, usedTemplate with { ChecklistItems = new[] { "Read chapter", "Review notes" } }) &&
+    !TaskLibrary.TemplateEquals(usedTemplate, usedTemplate with { Cadence = "Daily" }) &&
+    TaskLibrary.InstanceFromTemplate(usedTemplate, "Fresh maths").TaskName == "Fresh maths",
+    "weekly template tracks issued periods, blocks same-period duplicates and produces independent instances");
+var archivedMaths = TaskLibrary.CreateArchivedTask(Guid.NewGuid(), libraryTask, "Paused this term", librarySavedAt, out string archiveError);
+Check(archivedMaths is { IsValid: true } && archiveError.Length == 0 && archivedMaths.Reason == "Paused this term" &&
+    TaskLibrary.ArchiveEquals(archivedMaths, archivedMaths with { Task = libraryTask with { Tools = new[] { libraryToolLesson with { } } } }) &&
+    TaskLibrary.CreateArchivedTask(Guid.NewGuid(), libraryTask, "bad\nnote", librarySavedAt, out _) is null &&
+    TaskLibrary.CreateArchivedTask(Guid.NewGuid(), new FocusTask("Task Type", Array.Empty<FocusTool>(), "", ""), "", librarySavedAt, out _) is null,
+    "archive entry validates definition and single-line note without copying local task data");
+Check(TaskLibrary.RestoreConflict(archivedMaths, new[] { libraryTask }) is not null &&
+    TaskLibrary.RestoreConflict(archivedMaths, new[] { libraryTask with { TaskName = "Other" } }) is null &&
+    TaskLibrary.UniqueTaskName("Maths practice", new[] { libraryTask, new FocusTask("Maths practice 2", Array.Empty<FocusTool>(), "", "") }) == "Maths practice 3" &&
+    TaskLibrary.UniqueTaskName("", Array.Empty<FocusTask>()) == "Restored task" &&
+    TaskLibrary.FilterArchives(new[] { archivedMaths! }, "fractions paused").Length == 1 &&
+    TaskLibrary.FilterArchives(new[] { archivedMaths! }, "unrelated").Length == 0 &&
+    TaskLibrary.FormatArchivedTask(archivedMaths!).Contains("never deleted by archiving", StringComparison.Ordinal) &&
+    TaskLibrary.FormatArchivedTask(archivedMaths!).Contains("never copied into this archive", StringComparison.Ordinal),
+    "archive restore conflict resolution offers unique names and keeps task-local data out of the archive");
+var resourceSet = TaskLibrary.CreateResourceSet(Guid.NewGuid(), "Lesson pack", new[] { libraryToolLesson, libraryToolSheet }, librarySavedAt, out string resourceSetError);
+Check(resourceSet is { IsValid: true } && resourceSetError.Length == 0 &&
+    TaskLibrary.CreateResourceSet(Guid.NewGuid(), "", new[] { libraryToolSheet }, librarySavedAt, out _) is null &&
+    TaskLibrary.CreateResourceSet(Guid.NewGuid(), "Empty", Array.Empty<FocusTool>(), librarySavedAt, out _) is null &&
+    TaskLibrary.CreateResourceSet(Guid.NewGuid(), "Duplicate", new[] { libraryToolSheet, libraryToolSheet with { Name = "worksheet" } }, librarySavedAt, out _) is null,
+    "resource template set validates names, nonempty resources and duplicate descriptors");
+string? applyError = TaskLibrary.ApplyResourceSet(libraryTask, resourceSet, new[] { 0, 1 }, out FocusTask? appliedTask, out int applyAdded, out int applySkipped);
+Check(applyError is null && appliedTask is not null && applyAdded == 1 && applySkipped == 1 &&
+    appliedTask.Tools.Count == 2 && appliedTask.Tools[1] == libraryToolSheet && libraryTask.Tools.Count == 1 &&
+    TaskLibrary.ApplyResourceSet(libraryTask, resourceSet, new[] { 0 }, out FocusTask? unchangedTask, out int noAdded, out int noSkipped) is not null &&
+    unchangedTask is null && noAdded == 0 && noSkipped == 1 &&
+    TaskLibrary.ApplyResourceSet(libraryTask, resourceSet, Array.Empty<int>(), out _, out _, out _) is not null &&
+    TaskLibrary.FilterResourceSets(new[] { resourceSet! }, "worksheet example").Length == 1 &&
+    TaskLibrary.FilterResourceSets(new[] { resourceSet! }, "lesson").Length == 1 &&
+    TaskLibrary.ResourceSetEquals(resourceSet, resourceSet with { Tools = new[] { libraryToolLesson with { }, libraryToolSheet with { } } }) &&
+    TaskLibrary.FormatResourceSet(resourceSet!).Contains("never launches", StringComparison.Ordinal) &&
+    TaskLibrary.FormatTemplate(usedTemplate, Array.Empty<FocusTask>(), libraryPeriod).Contains("current period 2026-W01", StringComparison.Ordinal),
+    "applying a resource set copies only new descriptors, skips duplicates and never launches or attaches resources");
+var libraryData = new TaskLibraryData(new[] { usedTemplate }, new[] { resourceSet! }, new[] { archivedMaths! });
+var libraryDuplicate = new TaskLibraryData(new[] { usedTemplate, usedTemplate with { Id = Guid.NewGuid() } }, Array.Empty<TaskLibraryResourceSet>(), Array.Empty<TaskArchivedTask>());
+var libraryChanged = libraryData with { Templates = new[] { usedTemplate with { SavedAt = librarySavedAt.AddMinutes(1) } } };
+Check(libraryData.IsValid && !libraryDuplicate.IsValid && TaskLibrary.SameDeck(libraryData, libraryData with { }) &&
+    !TaskLibrary.SameDeck(libraryData, libraryChanged) && !TaskLibrary.SameDeck(TaskLibraryData.Empty, libraryData) &&
+    TaskLibrary.FilterTemplates(new[] { usedTemplate }, "weekday fractions").Length == 1 &&
+    TaskLibrary.FilterTemplates(new[] { usedTemplate }, "daily").Length == 0,
+    "task library validates unique identities and names, filters templates and compares snapshots field by field");
+string taskLibraryTemp = Path.Combine(Path.GetTempPath(), "laf-library-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var libraryStore = new FocusLocalStore(taskLibraryTemp);
+    Check(!Directory.Exists(taskLibraryTemp) && libraryStore.LoadTaskLibrary() is { Templates.Length: 0, ResourceSets.Length: 0, ArchivedTasks.Length: 0 } &&
+        !Directory.Exists(taskLibraryTemp), "task library store reads empty without creating files or reading task-local content");
+    libraryStore.SaveTemplate("Maths practice", new[] { new FocusStep("Read chapter", false) });
+    string librarySummaryBefore = libraryStore.TaskLocalDataSummary("Maths practice");
+    Check(librarySummaryBefore.Contains("1 associated task-local stored item", StringComparison.Ordinal) &&
+        librarySummaryBefore.Contains("never copied into the archive or deleted", StringComparison.Ordinal),
+        "task-local data summary counts associated items without reading or deleting them");
+    libraryStore.SaveTaskLibrary(TaskLibraryData.Empty, libraryData);
+    var reloadedLibrary = libraryStore.LoadTaskLibrary();
+    Check(TaskLibrary.SameDeck(reloadedLibrary, libraryData) && reloadedLibrary.Templates.Single().UsedPeriods.SequenceEqual(new[] { "2026-W01" }) &&
+        reloadedLibrary.ResourceSets.Single().Tools.Length == 2 && reloadedLibrary.ArchivedTasks.Single().Reason == "Paused this term",
+        "task library store round-trips validated templates, resource sets and archive entries");
+    bool libraryStaleRejected = false;
+    try { libraryStore.SaveTaskLibrary(TaskLibraryData.Empty, libraryChanged); }
+    catch (IOException exception) { libraryStaleRejected = exception.Message.Contains("changed", StringComparison.Ordinal); }
+    Check(libraryStaleRejected && TaskLibrary.SameDeck(libraryStore.LoadTaskLibrary(), libraryData),
+        "task library store rejects stale snapshots without overwriting explicit saved data");
+    var libraryNext = libraryData with { ArchivedTasks = Array.Empty<TaskArchivedTask>() };
+    libraryStore.SaveTaskLibrary(libraryData, libraryNext);
+    Check(TaskLibrary.SameDeck(libraryStore.LoadTaskLibrary(), libraryNext) && File.Exists(Path.Combine(taskLibraryTemp, "task-library-v1.json.bak")) &&
+        libraryStore.TaskLocalDataSummary("Maths practice").Contains("1 associated task-local stored item", StringComparison.Ordinal) &&
+        libraryStore.LoadTemplate("Maths practice").Single().Text == "Read chapter",
+        "task library store backs up the prior snapshot and leaves task-local notebooks, checkpoints and templates in place");
+}
+finally
+{
+    try { Directory.Delete(taskLibraryTemp, true); } catch (IOException) { }
 }

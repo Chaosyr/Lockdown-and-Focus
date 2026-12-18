@@ -153,6 +153,7 @@ public partial class MainWindow
         Add("System status", "Help", "Battery, network, output audio and keyboard language", ShowSystemStatus, aliases: "tray wifi volume power language");
         Add("Workspace diagnostic centre", "Help", "Read-only WebView2, embedding, storage, speech, spelling, offline readiness and performance reports", ShowWorkspaceDiagnostics, aliases: "diagnostic diagnostics health offline readiness webview2 speech spelling storage performance");
         Add("Reading bookmarks and local desk", "Notes", "Save explicit reading positions with notes, read local text beside the notebook and configure the per-site reading ruler", ShowReadingDesk, aliases: "reading bookmark bookmarks position resume local desk pdf text ruler line guide paragraph emphasis");
+        Add("Task library and archive", "Resources", "Archive or restore task definitions, define recurring task templates and save reusable resource template sets", ShowTaskLibrary, aliases: "task library archive restore recurring template resource set copy resources checklist defaults");
         Add("Workspace quick settings", "Appearance", "Quick access to system status and local controls", ShowQuickSettings, aliases: "tray control center");
         Add("Calendar", "Help", "Browse and copy local dates or start a voluntary sprint", ShowLocalCalendar, aliases: "date today month");
         Add("Notifications", "Help", "Open or hide the notification drawer", ToggleNotificationDrawer, aliases: "inbox alerts notification center do not disturb");

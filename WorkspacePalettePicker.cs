@@ -44,6 +44,9 @@ internal sealed class WorkspacePalettePicker : StackPanel
     private readonly CheckBox designDebtOnly = new() { Content = "Historical automatic companions only (design backlog)", Margin = new Thickness(0, 0, 0, 8) };
     private readonly CheckBox installedOnly = new() { Content = "Only themes with all fonts installed", Margin = new Thickness(0, 0, 0, 8) };
     private readonly TextBlock filterSummary = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock activeFilterSummary = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
+    private readonly Button copyFilters = new() { Content = "Copy filters", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
+    private readonly Button copyCurrent = new() { Content = "Copy current summary", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8), IsEnabled = false };
     private readonly TextBlock feedback = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Button firstPage = new() { Content = "First", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
     private readonly Button finalPage = new() { Content = "Last", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
@@ -81,6 +84,18 @@ internal sealed class WorkspacePalettePicker : StackPanel
     internal WorkspacePalettePicker()
     {
         Children.Add(WorkspaceDialog.Heading("Choose a theme", "Appearance", "Select a theme to preview its colors and typography. Save applies the changes to your workspace."));
+        var shortcutGuide = new Expander { Header = "Keyboard shortcuts and preview rules", IsExpanded = false, Margin = new Thickness(0, 8, 0, 8) };
+        var shortcutGuideText = new TextBlock
+        {
+            Text = "Ctrl+F focuses search · Escape clears search or returns to the first card · Enter or Down moves from search to the first card · arrow keys move between cards · Home or End selects the first or last card on the page · Ctrl+PageUp or Ctrl+PageDown changes pages · Ctrl+Home or Ctrl+End jumps to the first or last page · Alt+D toggles detailed cards. Previewing changes only the draft; Save in workspace settings applies it and Cancel keeps the accepted theme. Comparison and favorites are local only.",
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0)
+        };
+        System.Windows.Automation.AutomationProperties.SetName(shortcutGuide, "Theme picker keyboard shortcuts and preview rules");
+        System.Windows.Automation.AutomationProperties.SetHelpText(shortcutGuide, "Expands a read-only reference for theme keyboard navigation, preview and Save/Cancel boundaries. Viewing it changes no draft or saved setting.");
+        System.Windows.Automation.AutomationProperties.SetName(shortcutGuideText, "Theme picker shortcut reference");
+        System.Windows.Automation.AutomationProperties.SetHelpText(shortcutGuideText, "Lists search, card, page and detail shortcuts and explains that previews, comparisons and favorites never apply or save a theme by themselves.");
+        shortcutGuide.Content = shortcutGuideText;
+        Children.Add(shortcutGuide);
         current.Margin = new Thickness(0, 12, 0, 8);
         System.Windows.Automation.AutomationProperties.SetName(current, "Current draft theme summary");
         System.Windows.Automation.AutomationProperties.SetHelpText(current, "Reports the current draft palette name or custom colors, appearance subdivision, control polarity, minimum contrast and typography mode. Preview only; Save in workspace settings applies it and Cancel leaves accepted settings unchanged.");
@@ -163,6 +178,11 @@ internal sealed class WorkspacePalettePicker : StackPanel
         var filterActions = new WrapPanel();
         filterActions.Children.Add(clear);
         filterActions.Children.Add(clearSearch);
+        WorkspaceIcons.SetGlyph(copyFilters, "Copy");
+        System.Windows.Automation.AutomationProperties.SetName(copyFilters, "Copy active theme filters summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyFilters, "Copies the active search, category, appearance, contrast, font availability, favorites, design backlog, sort and match-count summary without colors or saved preferences. It changes no filter or draft.");
+        copyFilters.ToolTip = "Copy active theme filter settings and match counts.";
+        filterActions.Children.Add(copyFilters);
         WorkspaceIcons.SetGlyph(previousPreview, "Back");
         previousPreview.ToolTip = "No earlier theme preview in this picker yet.";
         System.Windows.Automation.AutomationProperties.SetName(previousPreview, "Previous preview");
@@ -193,6 +213,19 @@ internal sealed class WorkspacePalettePicker : StackPanel
         WorkspaceIcons.SetGlyph(favorite, "Pin");
         favorite.Click += (_, _) => ToggleFavorite();
         filterActions.Children.Add(favorite);
+        WorkspaceIcons.SetGlyph(copyCurrent, "Copy");
+        System.Windows.Automation.AutomationProperties.SetName(copyCurrent, "Copy current draft theme summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyCurrent, "Copies the current draft theme summary, six color roles and five typography role names without applying or saving a theme. It contains no saved preferences from other tasks.");
+        copyCurrent.ToolTip = "Copy current draft theme summary and role values.";
+        copyCurrent.Click += (_, _) =>
+        {
+            if (currentDraft is not { } draft) { feedback.Text = "No current draft theme is available to copy."; return; }
+            string summary = current.Text + Environment.NewLine +
+                $"Interface font: {draft.Typography.Interface}{Environment.NewLine}Heading font: {draft.Typography.Heading}{Environment.NewLine}Source font: {draft.Typography.Source}{Environment.NewLine}Prose font: {draft.Typography.Prose}{Environment.NewLine}Code font: {draft.Typography.Code}{Environment.NewLine}" +
+                $"Background: {draft.Background} · Toolbar: {draft.Toolbar} · Selection: {draft.Selection} · Text: {draft.TextColor} · Accent: {draft.Accent} · Separator: {draft.Separator}";
+            WorkspacePicker.CopyText(summary, message => feedback.Text = message, "current draft theme summary");
+        };
+        filterActions.Children.Add(copyCurrent);
         favoritesOnly.Checked += (_, _) => Filter();
         favoritesOnly.Unchecked += (_, _) => Filter();
         filterActions.Children.Add(favoritesOnly);
@@ -218,6 +251,11 @@ internal sealed class WorkspacePalettePicker : StackPanel
         System.Windows.Automation.AutomationProperties.SetHelpText(filterSummary,
             "Lists how many matching themes belong to each brightness subdivision. It describes the filtered gallery only and never changes the draft.");
         Children.Add(filterSummary);
+        System.Windows.Automation.AutomationProperties.SetName(activeFilterSummary, "Active theme gallery filters summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(activeFilterSummary,
+            "Reports the matching theme count and lists every active search, category, appearance, contrast, font, favorite, backlog, family and sort filter. It changes no draft and never applies a theme.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(activeFilterSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
+        Children.Add(activeFilterSummary);
         System.Windows.Automation.AutomationProperties.SetName(feedback, "Theme picker feedback");
         System.Windows.Automation.AutomationProperties.SetHelpText(feedback,
             "Announces preview, favorite, comparison and filter feedback. Previewing still requires explicit Save in workspace settings.");
@@ -239,7 +277,12 @@ internal sealed class WorkspacePalettePicker : StackPanel
         jump.ToolTip = "Jump directly to a theme page.";
         foreach (var (control, name) in new (Button, string)[] { (firstPage, "First page"), (finalPage, "Last page"),
             (previousPage, "Previous page"), (nextPage, "Next page"), (bottomPrevious, "Previous page"), (bottomNext, "Next page") })
+        {
             System.Windows.Automation.AutomationProperties.SetName(control, name);
+            System.Windows.Automation.AutomationProperties.SetHelpText(control, name + " changes only the gallery page. It never previews, applies or saves a theme; previewing still requires Save in workspace settings.");
+        }
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(pageLabel, System.Windows.Automation.AutomationLiveSetting.Polite);
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(bottomPageLabel, System.Windows.Automation.AutomationLiveSetting.Polite);
         paging.Children.Add(firstPage);
         paging.Children.Add(previousPage);
         paging.Children.Add(pageLabel);
@@ -369,7 +412,15 @@ internal sealed class WorkspacePalettePicker : StackPanel
         fallbackFontsOnly.Checked += (_, _) => Filter();
         fallbackFontsOnly.Unchecked += (_, _) => Filter();
         UpdatePreviewBackState();
+        UpdateCopyCurrentState();
         Filter();
+        copyFilters.Click += (_, _) =>
+        {
+            if (searchDelay.IsEnabled) Filter();
+            string summary = ActiveFilterText(filtered.Length) + Environment.NewLine +
+                "This summary contains no theme colors or saved preferences. Copying or previewing does not apply or save a theme.";
+            WorkspacePicker.CopyText(summary, message => feedback.Text = message, "theme gallery filters summary");
+        };
     }
 
     /// <summary>Moves to the first rendered card without choosing or applying its palette.</summary>
@@ -408,6 +459,7 @@ internal sealed class WorkspacePalettePicker : StackPanel
             isFavorite ? $"Remove {name} from local favorites." : $"Add {name} to local favorites.",
             "Custom colors cannot be favorited until they match a named theme.");
         System.Windows.Automation.AutomationProperties.SetName(favorite, favorite.Content?.ToString() ?? "Favorite current theme");
+        UpdateCopyCurrentState();
         bool customFonts = value.FontOverrides != WorkspaceFontOverrides.Empty || (name is not null &&
             value.Typography != WorkspacePreferences.Palettes.Single(palette => palette.Name == name).Colors.Typography);
         current.Text = "Current draft: " + (name ?? "Custom colors") + " · " + value.PaletteSubphase +
@@ -494,10 +546,44 @@ internal sealed class WorkspacePalettePicker : StackPanel
         foreach (var card in cards)
         {
             bool selected = string.Equals(currentName, card.Name, StringComparison.Ordinal);
-            card.Marker.Text = (selected ? "Selected · " + card.Category : card.Category) + (favorites.Contains(card.Name) ? " · Favorite" : "");
+            bool favorite = favorites.Contains(card.Name);
+            card.Marker.Text = (selected ? "Selected · " + card.Category : card.Category) + (favorite ? " · Favorite" : "");
             card.Marker.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
-            System.Windows.Automation.AutomationProperties.SetHelpText(card.Button, selected ? "Selected draft palette" : card.Category + " palette");
+            System.Windows.Automation.AutomationProperties.SetName(card.Button, "Theme " + card.Name + (selected ? ", selected draft" : ""));
+            System.Windows.Automation.AutomationProperties.SetHelpText(card.Button,
+                (selected ? "Selected draft palette" : "Theme palette") + ": " + card.Name + " · " + card.Category + (favorite ? " · Favorite" : "") +
+                ". Press Enter or Space to preview; open the context menu for compare, favorite, family and copy actions. Preview only; Save in workspace settings applies it and Cancel keeps the accepted theme.");
+            System.Windows.Automation.AutomationProperties.SetItemStatus(card.Button,
+                (selected ? "Selected draft" : "Not selected") + (favorite ? " · Favorite" : " · Not favorite") + " · " + card.Category);
         }
+    }
+
+    /// <summary>Updates the copy-current-summary control from the validated draft state.</summary>
+    private void UpdateCopyCurrentState() =>
+        WorkspacePicker.SetActionState(copyCurrent, currentDraft is { IsValid: true },
+            "Copy the current draft theme summary, color roles and typography roles without applying or saving a theme.",
+            "No current draft theme is available to copy.");
+
+    /// <summary>Builds a redacted textual summary of active gallery filters and the match count.</summary>
+    /// <param name="matchCount">Number of matching themes currently reported.</param>
+    /// <returns>Readable filter summary with no theme colors, names or saved preferences.</returns>
+    private string ActiveFilterText(int matchCount)
+    {
+        var parts = new List<string>();
+        string query = search.Text.Trim();
+        if (query.Length > 0) parts.Add("search \"" + query + "\"");
+        if (categories.SelectedIndex > 0 && categories.SelectedItem is string category) parts.Add("category " + category);
+        if (appearance.SelectedIndex > 0 && appearance.SelectedItem is string appearanceName) parts.Add("appearance " + appearanceName);
+        if (favoritesOnly.IsChecked == true) parts.Add("favorites only");
+        if (order.SelectedIndex > 0) parts.Add("sort " + (order.SelectedItem as string ?? "custom"));
+        if (contrastFilter.SelectedIndex > 0) parts.Add("contrast " + (contrastFilter.SelectedItem as string ?? "filtered"));
+        if (installedOnly.IsChecked == true) parts.Add("all fonts installed");
+        if (fallbackFontsOnly.IsChecked == true) parts.Add("fallback fonts only");
+        if (designDebtOnly.IsChecked == true) parts.Add("design backlog only");
+        if (familyFilter is not null) parts.Add("family " + familyFilter);
+        return parts.Count == 0
+            ? $"Showing all {matchCount:N0} theme(s) · no filters applied."
+            : $"Showing {matchCount:N0} theme(s) · {parts.Count} active: " + string.Join(" · ", parts) + ".";
     }
 
     /// <summary>Reveals the recognized draft card and moves keyboard focus to it without selecting a palette.</summary>
@@ -639,6 +725,11 @@ internal sealed class WorkspacePalettePicker : StackPanel
         }).ToArray();
         filterSummary.Text = next.Length == 0 ? "No matching phases." : string.Join(" · ", next.GroupBy(item => item.Colors.PaletteSubphase).OrderBy(group => group.Key, StringComparer.Ordinal).Select(group => $"{group.Key}: {group.Count()}"));
         bool activeFilters = HasActiveFilters();
+        activeFilterSummary.Text = ActiveFilterText(next.Length);
+        WorkspacePicker.SetActionState(copyFilters, activeFilters,
+            "Copy the active search, filter and sort settings and match count without colors or saved preferences.",
+            "No filters or search text are active to copy.");
+        copyFilters.ToolTip = activeFilters ? "Copy active theme filter settings and match counts." : "No filters or search text are active to copy.";
         if (clearAllFilters is not null)
         {
             clearAllFilters.IsEnabled = activeFilters;
@@ -889,6 +980,8 @@ internal sealed class WorkspacePalettePicker : StackPanel
         results.Text = emptyMessage;
         search.ToolTip = $"Search theme names, collections, font families, appearance phases or hex colors. {filtered.Length:N0} of {WorkspacePreferences.Palettes.Count:N0} presets match. Ctrl+F focuses; Escape clears; Enter or Down moves to results.";
         System.Windows.Automation.AutomationProperties.SetHelpText(search, search.ToolTip.ToString());
+        System.Windows.Automation.AutomationProperties.SetItemStatus(gallery,
+            filtered.Length == 0 ? "No matching theme cards." : $"Page {page + 1} of {lastPage + 1} · {cards.Count} visible card(s) · {filtered.Length} matching theme(s).");
         UpdateMarkers();
         UpdateSurpriseState();
         string galleryHelp = cards.Count == 0

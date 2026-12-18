@@ -2547,6 +2547,7 @@ public partial class MainWindow : Window
         selector.OnTaskConfirmed += StartSession;
         selector.OnEditTasksRequested += () => EditTasks_Click(this, new RoutedEventArgs());
         selector.OnOverviewRequested += ShowAllTasksOverview;
+        selector.OnTaskLibraryRequested += ShowTaskLibrary;
         ShowView(selector);
     }
 
