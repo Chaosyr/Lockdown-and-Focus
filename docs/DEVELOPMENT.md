@@ -2,6 +2,10 @@
 
 [README](../README.md) · [User guide](USER_GUIDE.md) · [Architecture](../APPLICATION_PRESENTATION.md) · [Testing](../TESTING.md) · [Project instructions](../AGENTS.md)
 
+## Interpolation compile-hazard corrective pass
+
+This source-only corrective pass follows `79c550d` on `review/native-titlebar-compatibility`. The owner-supplied Windows Release MSBuild output reported CS8076, CS8361 and CS1003 at `FocusExitPrompts.cs(9284)`. The `changes == 1 ? "" : "s"` conditional inside the interpolated string is now parenthesized as `{(changes == 1 ? "" : "s")}`, so the colon stays inside the interpolation hole. A full-repository scan of all 194 C# files checked interpolation holes for top-level unparenthesized conditionals and unbalanced braces, parentheses and brackets; no other hazards were found. Source-only verification must include that scan before every commit. No `.NET` SDK, Windows build, test execution, packaging or interactive check was available; the Windows Release rebuild remains owner-run.
+
 ## Research and notes roadmap pass · proposals 075, 090 and 033
 
 This source-only pass follows `312a909` on `review/native-titlebar-compatibility`. It implements P2 proposal 075 (Research capture inbox), P2 proposal 090 (Task search across retained notes) and P3 proposal 033 (Concept relationship board), now awaiting Windows validation, plus independent feature UX-RESEARCHNOTES-001 for the new helpers and 18 independent local-data-safety, group-picker and cabinet-workshop UX improvements. It pays one complete ordinary tax set across puzzles, pools, themes and independent UX. No `.NET` SDK, Windows/WPF runtime, restore, build, test execution, packaging, CI, PR or automation was available under this source-only mandate.

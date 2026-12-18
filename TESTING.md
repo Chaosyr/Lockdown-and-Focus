@@ -1,4 +1,11 @@
-## Research and notes roadmap pass qualification (current)
+## Interpolation compile-hazard corrective qualification (current)
+
+This source-only corrective pass follows `79c550d` on `review/native-titlebar-compatibility`. The owner-supplied Windows Release MSBuild output reported CS8076, CS8361 and CS1003 errors at `FocusExitPrompts.cs(9284)`. The `changes == 1 ? "" : "s"` conditional inside the interpolated string now has parentheses, so the colon no longer ends the interpolation hole. A full-repository scan of all 194 C# files checked interpolated holes for top-level unparenthesized conditionals and unbalanced braces, parentheses and brackets; it reported no other hazards. No build or test run was available here; the Windows Release rebuild remains owner-run.
+
+- [ ] Confirm the Windows Release rebuild compiles `FocusExitPrompts.cs` without CS8076, CS8361 or CS1003 and with no new warnings.
+- [ ] Keep this check in every source-only verification list: scan all `.cs` files for conditionals directly inside `$"..."` interpolation holes without parentheses and for unbalanced braces inside interpolation holes.
+
+## Research and notes roadmap pass qualification (previous snapshot)
 
 This source-only pass follows `312a909` on `review/native-titlebar-compatibility`. It implements P2 proposal 075 (Research capture inbox), P2 proposal 090 (Task search across retained notes) and P3 proposal 033 (Concept relationship board), now awaiting Windows validation, plus independent feature UX-RESEARCHNOTES-001 for the new helpers and 18 independent local-data-safety, group-picker and cabinet-workshop UX improvements. It pays one complete ordinary tax set across puzzles, pools, themes and independent UX. No `.NET` SDK, Windows build, C# regression run, packaging, CI or interactive UI check was available here; every statement below is source inspection only.
 

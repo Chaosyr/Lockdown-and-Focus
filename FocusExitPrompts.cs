@@ -9281,7 +9281,7 @@ internal sealed record FocusExitPuzzleSpec(string Question, string Answer, strin
                 int flips = random.Next(4, 9), changes = random.Next(0, flips);
                 int ways = Enumerable.Range(0, 1 << flips).Count(mask => Enumerable.Range(1, flips - 1).Count(index =>
                     ((mask >> (index - 1)) & 1) != ((mask >> index) & 1)) == changes);
-                return Make($"A coin is flipped {flips} times, producing an ordered sequence of heads and tails. How many of the {1 << flips} sequences have exactly {changes} adjacent change{changes == 1 ? "" : "s"} between different sides?", ways,
+                return Make($"A coin is flipped {flips} times, producing an ordered sequence of heads and tails. How many of the {1 << flips} sequences have exactly {changes} adjacent change{(changes == 1 ? "" : "s")} between different sides?", ways,
                     "Choose the first side, then choose which of the remaining boundaries change side.", $"There are 2 × C({flips - 1}, {changes}) = {ways} such sequences.");
             }
             default:
