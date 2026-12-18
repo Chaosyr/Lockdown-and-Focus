@@ -70,7 +70,9 @@ Static source review at the popup pass. Cells are source line numbers, including
 | ReadingDeskWindow.cs | 11 | 631, 697, 763 | 322, 383, 689, 755, 802 | – | 463, 484 | – |
 | MainWindow.ReadingDesk.cs | – | – | 34 | – | – | – |
 | WorkspaceDiagnosticsWindow.cs | 8 | – | 41 | – | 134 | – |
-| WorkspaceDialog.cs | 210, 644 | – | 632 | – | – | – |
+| WorkspaceCommandToolbarWindow.cs | 8 | – | – | – | – | – |
+| MainWindow.WorkspaceChrome.cs | – | – | 70, 95, 121 | – | – | – |
+| WorkspaceDialog.cs | 210, 730 | – | 593 | – | – | – |
 | WorkspaceGroupPicker.cs | 8 | – | – | – | – | – |
 | WorkspaceMarkdownEditor.cs | – | – | – | 43, 44, 241, 244, 259, 261 | – | – |
 | WorkspacePalettePicker.cs | 668 | 776 | 779 | 793, 795 | – | – |
@@ -86,4 +88,4 @@ Static source review at the popup pass. Cells are source line numbers, including
 - WriterDialog and short forms keep natural-height measurement and a scrollable draft. WriterActions inserts the footer ahead of the body. Verify expanding sections, validation, Save, Cancel and screen-reader traversal with the draft intact. Reports need particular attention because heading, search and footer all consume height.
 - Check custom content in normal exit, end session and emergency separately. The initial shared bounds apply, while the staged controls still own their internal layout. Exercise cancellation at each stage and direct independent recovery. Typed declaration remains last.
 - Context menus, native file dialogs, OS message boxes and WebView2 requests do not acquire a WPF window wrapper. Check theme, placement, arrow navigation and Escape on app menus, native ownership on file selection and retained in-app browser routing. No forced restyling of foreign UI.
-- Check narrow and wide work areas, 75/100/125% workspace zoom, 100/150/200% system scaling, secondary monitor opening and display changes. Bounds are sampled on open. Live monitor changes and very small desktops require Windows review. A band can scroll internally when even wrapped controls exceed the space available. No promise of simultaneous visibility on an arbitrarily small screen.
+- Check narrow and wide work areas, 75/100/125% workspace zoom, 100/150/200% system scaling, secondary monitor opening and display changes. Bounds are sampled on open. Resizable manually sized dialogs now remember validated logical size and usable position in `dialog-geometry-v1.json`, scale by current workspace zoom and clamp to the current owner work area with edge clearance on reopen; off-screen or disconnected-display positions fall back inside bounds, and reset returns centered defaults. Live monitor changes, mixed-DPI multi-monitor layouts and very small desktops still require Windows review. A band can scroll internally when even wrapped controls exceed the space available. No promise of simultaneous visibility on an arbitrarily small screen.

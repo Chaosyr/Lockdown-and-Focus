@@ -177,6 +177,8 @@
                         <MenuItem local:WorkspaceIcons.Glyph="Appearance" Header="Theme…" Click="WorkspaceSettings_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Appearance" Header="Visual comfort…" Click="WorkspaceComfort_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Expand" Header="Sizing and spacing…" Click="WorkspaceSizing_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="List" Header="Command toolbar…" Click="CustomizeCommandToolbar_Click" ToolTip="Choose and order optional secondary commands. Primary task, resource and recovery controls stay reachable." AutomationProperties.Name="Customize optional command toolbar" AutomationProperties.HelpText="Choose and order optional secondary commands. The bar stays hidden when empty; primary footer, task, resource and recovery controls are unchanged."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Undo" Header="Reset dialog sizes and positions" Click="ResetDialogGeometry_Click" ToolTip="Return remembered dialog sizes and positions to centered defaults." AutomationProperties.Name="Reset remembered dialog sizes and positions" AutomationProperties.HelpText="Clears saved dialog dimensions and locations after confirmation. Dialogs then open at centered defaults and clamp to the current monitor."/>
                         <MenuItem local:WorkspaceIcons.Glyph="Edit" Header="Typography…" Click="WorkspaceTypography_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Note" Header="Notebook settings…" Click="WorkspaceNotebook_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Info" Header="Visibility…" Click="WorkspaceVisibility_Click"/>
@@ -337,6 +339,7 @@
             <TextBlock x:Name="SessionState" Visibility="Collapsed" VerticalAlignment="Center" Margin="8,0" Foreground="{DynamicResource WorkspaceConfigurationBrush}" AutomationProperties.LiveSetting="Polite"/>
             <TextBlock x:Name="SessionTime" Text="No active session" VerticalAlignment="Center" Margin="8,0"/>
                 </WrapPanel>
+                <WrapPanel x:Name="SecondaryCommandToolbar" Visibility="Collapsed" Margin="0,0,0,4" HorizontalAlignment="Left" AutomationProperties.Name="Optional secondary command toolbar" AutomationProperties.HelpText="User-chosen optional secondary commands. Primary footer, task, resource and recovery controls remain in their normal places."/>
                 <TextBlock x:Name="Status" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
             </StackPanel>
         </DockPanel>

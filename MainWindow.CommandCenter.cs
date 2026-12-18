@@ -144,6 +144,9 @@ public partial class MainWindow
         Add("Keyboard filter status", "Help", "Compare active restrictions and future-session preferences", ShowKeyboardFilterStatus, aliases: "Windows key Start menu shortcut diagnostics");
         Add("Visual comfort", "Appearance", "Adjust optional reading tint", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Comfort));
         Add("Sizing and spacing", "Appearance", "Adjust dimensions", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Sizing));
+        Add("Custom command toolbar", "Appearance", "Choose and order optional secondary commands with reset and boundary notes", CustomizeCommandToolbar, aliases: "command toolbar secondary buttons customize compose order reset");
+        Add("Reset command toolbar", "Appearance", "Clear optional secondary commands without changing primary controls", ResetCommandToolbar, aliases: "reset command toolbar secondary buttons clear compose");
+        Add("Reset dialog sizes and positions", "Appearance", "Return remembered dialog dimensions and locations to centered defaults", ResetRememberedDialogGeometry, aliases: "dialog geometry window size position reset offscreen monitor");
         Add("Visibility settings", "Appearance", "Choose optional workspace elements", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Visibility));
         Add("Workspace settings comparison", "Appearance", "Compare draft, saved and default settings and restore selected rows", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Review), aliases: "settings diff compare default saved");
         Add("Focus profile presets", "Appearance", "Preview and apply reading, writing, coding, research or revision presentation presets", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Review), aliases: "profile preset reading writing coding research revision");

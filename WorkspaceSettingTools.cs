@@ -6,6 +6,7 @@ internal enum WorkspaceSettingKey
     HeadingSize,
     InstructionSize,
     ContentMargin,
+    DensityPreset,
     AutoFitInstructions,
     MinimumInstructionSize,
     ToolbarTextSize,
@@ -116,7 +117,7 @@ internal static class WorkspaceSettingValues
     /// <returns>Section label matching the settings dialog.</returns>
     internal static string Category(WorkspaceSettingKey key) => key switch
     {
-        WorkspaceSettingKey.HeadingSize or WorkspaceSettingKey.InstructionSize or WorkspaceSettingKey.ContentMargin or
+        WorkspaceSettingKey.HeadingSize or WorkspaceSettingKey.InstructionSize or WorkspaceSettingKey.ContentMargin or WorkspaceSettingKey.DensityPreset or
         WorkspaceSettingKey.AutoFitInstructions or WorkspaceSettingKey.MinimumInstructionSize or WorkspaceSettingKey.ToolbarTextSize or
         WorkspaceSettingKey.IconSize or WorkspaceSettingKey.TabSpacing or WorkspaceSettingKey.TabVerticalSpacing or
         WorkspaceSettingKey.DetailSize or WorkspaceSettingKey.FooterSize or WorkspaceSettingKey.WorkspaceZoom => "Sizing & spacing",
@@ -144,6 +145,7 @@ internal static class WorkspaceSettingValues
         WorkspaceSettingKey.HeadingSize => "Title size",
         WorkspaceSettingKey.InstructionSize => "Instruction size",
         WorkspaceSettingKey.ContentMargin => "Application content margin",
+        WorkspaceSettingKey.DensityPreset => "Spacing density preset",
         WorkspaceSettingKey.AutoFitInstructions => "Auto-fit instructions",
         WorkspaceSettingKey.MinimumInstructionSize => "Minimum fitted instruction size",
         WorkspaceSettingKey.ToolbarTextSize => "Toolbar text size",
@@ -204,6 +206,7 @@ internal static class WorkspaceSettingValues
         WorkspaceSettingKey.HeadingSize => preferences.HeadingSize.ToString(),
         WorkspaceSettingKey.InstructionSize => preferences.InstructionSize is int size ? size.ToString() : "Inherit title size",
         WorkspaceSettingKey.ContentMargin => preferences.ContentMargin.ToString(),
+        WorkspaceSettingKey.DensityPreset => WorkspaceDensity.Resolve(preferences.DensityPreset).Name,
         WorkspaceSettingKey.AutoFitInstructions => OnOff(preferences.AutoFitInstructions),
         WorkspaceSettingKey.MinimumInstructionSize => preferences.MinimumInstructionSize.ToString(),
         WorkspaceSettingKey.ToolbarTextSize => preferences.ToolbarTextSize.ToString(),
@@ -265,6 +268,7 @@ internal static class WorkspaceSettingValues
         WorkspaceSettingKey.HeadingSize => target with { HeadingSize = source.HeadingSize },
         WorkspaceSettingKey.InstructionSize => target with { InstructionSize = source.InstructionSize },
         WorkspaceSettingKey.ContentMargin => target with { ContentMargin = source.ContentMargin },
+        WorkspaceSettingKey.DensityPreset => target with { DensityPreset = source.DensityPreset },
         WorkspaceSettingKey.AutoFitInstructions => target with { AutoFitInstructions = source.AutoFitInstructions },
         WorkspaceSettingKey.MinimumInstructionSize => target with { MinimumInstructionSize = source.MinimumInstructionSize },
         WorkspaceSettingKey.ToolbarTextSize => target with { ToolbarTextSize = source.ToolbarTextSize },
@@ -507,11 +511,77 @@ internal static class WorkspaceProfiles
     };
 }
 
-/// <summary>Discriminates the density spacing choice used by the non-persistent layout simulator.</summary>
+/// <summary>Spacing values for one comfortable, standard or compact density preset.</summary>
+/// <param name="Name">Stable reader-facing name.</param>
+/// <param name="Description">Scope and boundary explanation.</param>
+/// <param name="ContentMarginAdjustment">Offset added to the configured content margin, clamped to 0–32.</param>
+/// <param name="FooterTop">Top footer spacing in DIPs.</param>
+/// <param name="FooterBottom">Bottom footer spacing in DIPs.</param>
+/// <param name="SectionGap">Representative spacing between workspace sections in DIPs.</param>
+/// <param name="ButtonPaddingX">Horizontal button padding in DIPs.</param>
+/// <param name="ButtonPaddingY">Vertical button padding in DIPs.</param>
+/// <param name="MinimumHitTarget">Minimum button height in DIPs, retained for every preset.</param>
+/// <param name="TabHorizontalAdjustment">Offset added to horizontal tab padding, clamped to 2–24.</param>
+/// <param name="TabVerticalAdjustment">Offset added to vertical tab padding, clamped to 2–12.</param>
+internal sealed record WorkspaceDensityProfile(string Name, string Description, int ContentMarginAdjustment,
+    int FooterTop, int FooterBottom, int SectionGap, int ButtonPaddingX, int ButtonPaddingY,
+    int MinimumHitTarget, int TabHorizontalAdjustment, int TabVerticalAdjustment);
+
+/// <summary>Spacing presets and layout calculations independent of font size and workspace zoom.</summary>
 internal static class WorkspaceDensity
 {
     /// <summary>Supported visible density labels.</summary>
     internal static readonly string[] Options = { "Comfortable", "Standard", "Compact" };
+
+    /// <summary>Default density that preserves the original workspace spacing.</summary>
+    internal const string DefaultName = "Standard";
+
+    /// <summary>All spacing profiles in option order.</summary>
+    internal static readonly WorkspaceDensityProfile[] Profiles =
+    {
+        new("Comfortable", "Roomier spacing around content, footer and controls while keeping every hit target at least 34 DIP high.",
+            4, 14, 20, 10, 14, 7, 34, 2, 1),
+        new("Standard", "Original workspace spacing with 30 DIP minimum button height.",
+            0, 10, 16, 8, 12, 6, 30, 0, 0),
+        new("Compact", "Tighter spacing without shrinking text or zoom, retaining at least 28 DIP hit targets.",
+            -4, 6, 10, 4, 10, 5, 28, -2, -1)
+    };
+
+    /// <summary>True when a preset name is one of the supported choices.</summary>
+    /// <param name="name">Candidate preset name.</param>
+    internal static bool IsValid(string? name) => !string.IsNullOrWhiteSpace(name) &&
+        Options.Contains(name, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Resolves a preset name to its canonical profile, falling back to Standard.</summary>
+    /// <param name="name">Preset name.</param>
+    internal static WorkspaceDensityProfile Resolve(string? name) =>
+        Profiles.FirstOrDefault(profile => string.Equals(profile.Name, name, StringComparison.OrdinalIgnoreCase)) ?? Profiles[1];
+
+    /// <summary>Applies a density adjustment to an accepted content margin without changing font or zoom.</summary>
+    /// <param name="contentMargin">Configured content margin in DIPs.</param>
+    /// <param name="name">Density preset name.</param>
+    internal static int ContentMargin(int contentMargin, string? name) =>
+        Math.Clamp(contentMargin + Resolve(name).ContentMarginAdjustment, 0, 32);
+
+    /// <summary>Applies a density adjustment to horizontal tab padding, preserving the minimum hit target spacing.</summary>
+    /// <param name="tabSpacing">Configured horizontal tab padding.</param>
+    /// <param name="name">Density preset name.</param>
+    internal static int TabSpacing(int tabSpacing, string? name) =>
+        Math.Clamp(tabSpacing + Resolve(name).TabHorizontalAdjustment, 2, 24);
+
+    /// <summary>Applies a density adjustment to vertical tab padding.</summary>
+    /// <param name="tabVerticalSpacing">Configured vertical tab padding.</param>
+    /// <param name="name">Density preset name.</param>
+    internal static int TabVerticalSpacing(int tabVerticalSpacing, string? name) =>
+        Math.Clamp(tabVerticalSpacing + Resolve(name).TabVerticalAdjustment, 2, 12);
+
+    /// <summary>Readable spacing and hit-target summary for previews and status text.</summary>
+    /// <param name="name">Density preset name.</param>
+    internal static string Summary(string? name)
+    {
+        WorkspaceDensityProfile profile = Resolve(name);
+        return $"{profile.Name} spacing: footer {profile.FooterTop}/{profile.FooterBottom} DIP, sections {profile.SectionGap} DIP, buttons {profile.ButtonPaddingX}×{profile.ButtonPaddingY} padding, minimum hit target {profile.MinimumHitTarget} DIP. Independent of font size and workspace zoom.";
+    }
 }
 
 /// <summary>Model-only result for one simulated responsive width, zoom and density combination.</summary>

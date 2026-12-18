@@ -377,6 +377,16 @@ internal sealed class WorkspacePreferencesWindow : Window
             sliderValues.Add(slider, value);
             return slider;
         }
+        var density = new ComboBox { ItemsSource = WorkspaceDensity.Options, SelectedItem = WorkspaceDensity.Resolve(current.DensityPreset).Name, Margin = new Thickness(0, 4, 0, 4), MinWidth = 220 };
+        System.Windows.Automation.AutomationProperties.SetName(density, "Spacing density preset independent of font size and zoom");
+        System.Windows.Automation.AutomationProperties.SetHelpText(density, "Choose Comfortable, Standard or Compact spacing. Changes footer placement, section gaps and control padding without changing font sizes, workspace zoom, theme or high-contrast behavior. Draft only until Save.");
+        density.ToolTip = "Choose spacing density independent of font size and workspace zoom. Minimum hit targets stay at least 28 DIP; Save applies this draft choice.";
+        sizes.Children.Add(new Label { Content = "Spacing density preset (independent of font size and zoom)", Target = density });
+        sizes.Children.Add(density);
+        var densityStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(densityStatus, "Density spacing and hit target summary");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(densityStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
+        sizes.Children.Add(densityStatus);
         var workspaceZoom = AddSlider("Workspace UI zoom (%)", WorkspacePreferences.MinimumWorkspaceZoom, WorkspacePreferences.MaximumWorkspaceZoom, current.WorkspaceZoom);
         sizes.Children.Add(new TextBlock { Text = "Scales the application interface and workspace dialogs; browser pages and embedded desktop applications keep their own content zoom.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) });
         var heading = AddSlider("Title size", 18, 48, current.HeadingSize);
@@ -610,6 +620,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             InstructionSize = (int)instructions.Value, AutoFitInstructions = autoFit.IsChecked == true,
             MinimumInstructionSize = (int)minimumInstruction.Value, ToolbarTextSize = (int)toolbarText.Value, IconSize = (int)icon.Value,
             TabSpacing = (int)spacing.Value, TabVerticalSpacing = (int)vertical.Value, DetailSize = (int)details.Value, FooterSize = (int)footerSize.Value,
+            DensityPreset = WorkspaceDensity.Resolve(density.SelectedItem as string).Name,
             WorkspaceZoom = (int)workspaceZoom.Value, NotebookPreviewZoom = (int)notebookZoom.Value,
             NotebookFontSize = (int)notebookSize.Value, NotebookSpellCheck = notebookSpelling.IsChecked == true,
             PlainNotebookPreview = plainPreview.IsChecked == true,
@@ -761,6 +772,14 @@ internal sealed class WorkspacePreferencesWindow : Window
             previewFooter.Foreground = notebookHeading.Foreground = Brush(value.TextColor);
             notebookHeading.FontFamily = WorkspaceFonts.Resolve(typography.Heading);
             previewFooter.FontSize = value.FooterSize;
+            WorkspaceDensityProfile densityProfile = WorkspaceDensity.Resolve(value.DensityPreset);
+            workspaceSample.Margin = new Thickness(densityProfile.SectionGap);
+            goalPanel.Margin = new Thickness(densityProfile.SectionGap);
+            previewFooter.Padding = new Thickness(densityProfile.ButtonPaddingX, densityProfile.ButtonPaddingY, densityProfile.ButtonPaddingX, densityProfile.ButtonPaddingY);
+            previewFooter.MinHeight = densityProfile.MinimumHitTarget;
+            densityStatus.Text = WorkspaceDensity.Summary(densityProfile.Name);
+            densityStatus.ToolTip = densityStatus.Text;
+            System.Windows.Automation.AutomationProperties.SetItemStatus(densityStatus, densityStatus.Text);
             var footerItems = new List<string>();
             if (value.ShowQuickCapture) footerItems.Add("Park a thought");
             if (value.ShowClock) footerItems.Add("Session 00:24");
@@ -915,6 +934,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         tint.TextChanged += (_, _) => QueuePreview();
         foreach (var field in colorFields) field.TextChanged += (_, _) => QueuePreview();
         foreach (var slider in sliders) slider.ValueChanged += (_, _) => QueuePreview();
+        density.SelectionChanged += (_, _) => QueuePreview();
         intentionInterval.ValueChanged += (_, _) => QueuePreview();
         plainPreview.Checked += (_, _) => UpdatePreview();
         plainPreview.Unchecked += (_, _) => UpdatePreview();
@@ -933,6 +953,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         var restoreSizing = WorkspacePicker.Action(sizingActions, "Restore saved sizing", "Undo", () =>
         {
             foreach (var slider in sliders.Where(slider => slider != notebookSize && slider != notebookZoom)) slider.Value = sliderValues[slider];
+            density.SelectedItem = WorkspaceDensity.Resolve(current.DensityPreset).Name;
             autoFit.IsChecked = current.AutoFitInstructions;
             UpdatePreview();
             operationStatus.Text = "Sizing restored to saved settings in the draft. Save to apply.";
@@ -1024,6 +1045,7 @@ internal sealed class WorkspacePreferencesWindow : Window
             SetOverrides(value.FontOverrides);
             heading.Value = value.HeadingSize; instructions.Value = value.InstructionSize ?? value.HeadingSize; toolbarText.Value = value.ToolbarTextSize;
             autoFit.IsChecked = value.AutoFitInstructions; minimumInstruction.Value = value.MinimumInstructionSize;
+            density.SelectedItem = WorkspaceDensity.Resolve(value.DensityPreset).Name;
             icon.Value = value.IconSize; spacing.Value = value.TabSpacing; vertical.Value = value.TabVerticalSpacing;
             details.Value = value.DetailSize; footerSize.Value = value.FooterSize; notebookSize.Value = value.NotebookFontSize; margin.Value = value.ContentMargin;
             workspaceZoom.Value = value.WorkspaceZoom;
@@ -1075,6 +1097,7 @@ internal sealed class WorkspacePreferencesWindow : Window
                 minimumInstruction.Value = value.MinimumInstructionSize;
                 toolbarText.Value = value.ToolbarTextSize;
                 icon.Value = value.IconSize;
+                density.SelectedItem = WorkspaceDensity.Resolve(value.DensityPreset).Name;
                 spacing.Value = value.TabSpacing;
                 vertical.Value = value.TabVerticalSpacing;
                 details.Value = value.DetailSize;
@@ -1270,7 +1293,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         review.Children.Add(new TextBlock { Text = "Try representative controls at narrow, standard and wide widths with zoom and density choices. This is a model preview only: it never resizes the real workspace or a foreign application and never saves a preview.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) });
         var simWidth = new ComboBox { ItemsSource = new[] { "Narrow · 420 DIP", "Standard · 760 DIP", "Wide · 1080 DIP" }, SelectedIndex = 1, Margin = new Thickness(0, 0, 0, 4) };
         var simZoom = new ComboBox { ItemsSource = new[] { "75%", "100%", "125%" }, SelectedIndex = 1, Margin = new Thickness(0, 0, 0, 4) };
-        var simDensity = new ComboBox { ItemsSource = WorkspaceDensity.Options, SelectedIndex = 1, Margin = new Thickness(0, 0, 0, 4) };
+        var simDensity = new ComboBox { ItemsSource = WorkspaceDensity.Options, SelectedItem = WorkspaceDensity.Resolve(current.DensityPreset).Name, Margin = new Thickness(0, 0, 0, 4) };
         foreach (var (label, control, help) in new[]
         {
             ("Simulated width", simWidth, "Choose a representative narrow, standard or wide workspace width. Changes only the model preview."),
@@ -1427,7 +1450,8 @@ internal sealed class WorkspacePreferencesWindow : Window
             draft.ToolbarTextSize != accepted.ToolbarTextSize || draft.IconSize != accepted.IconSize ||
             draft.TabSpacing != accepted.TabSpacing || draft.TabVerticalSpacing != accepted.TabVerticalSpacing ||
             draft.DetailSize != accepted.DetailSize || draft.FooterSize != accepted.FooterSize ||
-            draft.WorkspaceZoom != accepted.WorkspaceZoom || draft.ContentMargin != accepted.ContentMargin)
+            draft.WorkspaceZoom != accepted.WorkspaceZoom || draft.ContentMargin != accepted.ContentMargin ||
+            !string.Equals(WorkspaceDensity.Resolve(draft.DensityPreset).Name, WorkspaceDensity.Resolve(accepted.DensityPreset).Name, StringComparison.Ordinal))
             changed.Add("Sizing & spacing");
         if (draft.ShowBreakReturn != accepted.ShowBreakReturn || draft.ShowNextAction != accepted.ShowNextAction ||
             draft.ShowHelper != accepted.ShowHelper || draft.ShowClock != accepted.ShowClock ||

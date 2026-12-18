@@ -478,6 +478,7 @@ internal static class WorkspaceDialog
 
     /// <summary>Preferred unzoomed DIPs by fixed surface kind. No task names or coordinates.</summary>
     private static readonly Dictionary<string, Size> Sizes = new();
+    private static readonly object GeometryGate = new();
 
     /// <summary>Restores a per-process preference before monitor and workspace constraints apply.</summary>
     /// <param name="dialog">Resizable picker or report.</param>
@@ -542,10 +543,10 @@ internal static class WorkspaceDialog
     [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
     private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorBounds info);
 
-    /// <summary>Converts the owner monitor's work area into WPF units before applying workspace zoom.</summary>
+    /// <summary>Converts the owner monitor's usable work rectangle into WPF units.</summary>
     /// <param name="owner">Parent window or null during startup.</param>
-    /// <returns>Available size or the primary display fallback.</returns>
-    private static Size AvailableArea(Window? owner)
+    /// <returns>Monitor-aware work area with finite positive dimensions.</returns>
+    private static DialogWorkArea AvailableWorkArea(Window? owner)
     {
         if (owner is not null && PresentationSource.FromVisual(owner) is System.Windows.Interop.HwndSource source)
         {
@@ -553,10 +554,36 @@ internal static class WorkspaceDialog
             if (GetMonitorInfo(MonitorFromWindow(source.Handle, 2), ref info))
             {
                 var dpi = VisualTreeHelper.GetDpi(owner);
-                return new Size((info.Right - info.Left) / dpi.DpiScaleX, (info.Bottom - info.Top) / dpi.DpiScaleY);
+                double scaleX = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1;
+                double scaleY = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1;
+                var area = new DialogWorkArea(info.Left / scaleX, info.Top / scaleY,
+                    (info.Right - info.Left) / scaleX, (info.Bottom - info.Top) / scaleY);
+                if (area.IsValid) return area;
             }
         }
-        return SystemParameters.WorkArea.Size;
+        Rect work = SystemParameters.WorkArea;
+        return new DialogWorkArea(work.Left, work.Top, work.Width, work.Height);
+    }
+
+    /// <summary>Converts the owner monitor's work area into WPF units before applying workspace zoom.</summary>
+    /// <param name="owner">Parent window or null during startup.</param>
+    /// <returns>Available size or the primary display fallback.</returns>
+    private static Size AvailableArea(Window? owner)
+    {
+        DialogWorkArea area = AvailableWorkArea(owner);
+        return new Size(area.Width, area.Height);
+    }
+
+    /// <summary>Clears per-process remembered sizes and persisted dialog geometry after explicit user reset.</summary>
+    /// <param name="store">Workspace-level store whose geometry file is reset after a backup.</param>
+    /// <returns>Empty geometry book.</returns>
+    internal static DialogGeometryBook ResetRememberedGeometry(FocusLocalStore store)
+    {
+        lock (GeometryGate)
+        {
+            Sizes.Clear();
+            return store.ResetDialogGeometry();
+        }
     }
 
     /// <summary>Centers a dialog on its existing owner and limits its size to the available work area.</summary>
@@ -585,6 +612,22 @@ internal static class WorkspaceDialog
         WorkspacePicker.EnableActionArrows(dialog);
         dialog.ShowInTaskbar = false;
         dialog.WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
+        bool rememberGeometry = dialog.SizeToContent == SizeToContent.Manual && dialog.ResizeMode != ResizeMode.NoResize &&
+            double.IsFinite(dialog.Width) && double.IsFinite(dialog.Height) && dialog.Content is not ContentFittingForm;
+        string geometryKey = DialogGeometry.KeyFor(dialog.GetType().FullName ?? dialog.GetType().Name, dialog.Title, dialog.Tag as string);
+        DialogGeometryEntry? savedGeometry = null;
+        if (rememberGeometry)
+        {
+            try
+            {
+                lock (GeometryGate)
+                    savedGeometry = new FocusLocalStore().LoadDialogGeometry().Find(geometryKey);
+            }
+            catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException or FormatException or System.Text.Json.JsonException)
+            {
+                savedGeometry = null;
+            }
+        }
         Size area = AvailableArea(owner);
         double width = area.Width;
         double height = area.Height;
@@ -620,6 +663,22 @@ internal static class WorkspaceDialog
         dialog.MaxHeight = Math.Min(dialog.MaxHeight, height);
         if (double.IsFinite(dialog.Width))
             dialog.Width = Math.Min(dialog.Width, dialog.MaxWidth);
+        if (rememberGeometry)
+        {
+            DialogPlacement placement = DialogGeometry.Resolve(savedGeometry, AvailableWorkArea(owner),
+                dialog.Width, dialog.Height, dialog.MinWidth, dialog.MinHeight, dialog.MaxWidth, dialog.MaxHeight, scale);
+            if (savedGeometry is not null)
+            {
+                dialog.Width = placement.Width;
+                dialog.Height = placement.Height;
+                if (placement.HasPosition)
+                {
+                    dialog.WindowStartupLocation = WindowStartupLocation.Manual;
+                    dialog.Left = placement.Left;
+                    dialog.Top = placement.Top;
+                }
+            }
+        }
         if (dialog.Content is ContentFittingForm)
         {
             // WPF measures the form at the bounded width; the scrolling body gets the remaining
@@ -629,7 +688,34 @@ internal static class WorkspaceDialog
         }
         else if (double.IsFinite(dialog.Height))
             dialog.Height = Math.Min(dialog.Height, dialog.MaxHeight);
-        return dialog.ShowDialog();
+        bool? result = dialog.ShowDialog();
+        if (rememberGeometry && dialog.WindowState == WindowState.Normal)
+        {
+            double actualWidth = dialog.ActualWidth > 0 ? dialog.ActualWidth : dialog.Width;
+            double actualHeight = dialog.ActualHeight > 0 ? dialog.ActualHeight : dialog.Height;
+            bool hasPosition = double.IsFinite(dialog.Left) && double.IsFinite(dialog.Top);
+            DialogGeometryEntry? entry = DialogGeometry.CreateEntry(geometryKey, actualWidth / scale, actualHeight / scale,
+                dialog.Left, dialog.Top, hasPosition);
+            if (entry is not null)
+            {
+                try
+                {
+                    lock (GeometryGate)
+                    {
+                        var store = new FocusLocalStore();
+                        DialogGeometryBook book = store.LoadDialogGeometry();
+                        DialogGeometryEntry? existing = book.Find(geometryKey);
+                        if (existing != entry)
+                            store.SaveDialogGeometry(book.With(entry));
+                    }
+                }
+                catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException or FormatException or System.Text.Json.JsonException)
+                {
+                    // Layout memory is optional; dialogs still close normally if storage is unavailable.
+                }
+            }
+        }
+        return result;
     }
 
     /// <summary>Prepares a temporary filtered copy without changing the original report or clipboard on entry.</summary>

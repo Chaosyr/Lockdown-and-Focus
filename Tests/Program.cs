@@ -874,7 +874,7 @@ foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
 }
 int[] curatedPoolFamilies = Enumerable.Range(18, 17).Append(47).Append(94).ToArray();
-int[] curatedPoolCounts = { 116, 116, 116, 116, 114, 113, 115, 114, 115, 116, 112, 116, 116, 116, 114, 116, 114, 114, 116 };
+int[] curatedPoolCounts = { 118, 118, 118, 118, 116, 115, 117, 116, 117, 118, 114, 118, 118, 118, 116, 118, 116, 116, 118 };
 for (int index = 0; index < curatedPoolFamilies.Length; index++)
 {
     int family = curatedPoolFamilies[index];
@@ -884,7 +884,7 @@ for (int index = 0; index < curatedPoolFamilies.Length; index++)
     Check(observed == curatedPoolCounts[index], "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
 }
 var suffixRandom = new Random(3571);
-Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 114, "equalized suffix curated pool");
+Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 116, "equalized suffix curated pool");
 foreach (int family in Enumerable.Range(57, 33))
 {
     var diversity = new Random(9901 + family);
@@ -1056,6 +1056,10 @@ Check(FocusExitPuzzleSpec.FamilyGroups.Skip(601).Take(9).GroupBy(group => group)
     FocusExitPuzzleSpec.FamilyGroups.Skip(601).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "eleventh balanced local-data-safety family group cycle");
 string[] localDataSafetyPuzzles = { "Square frame interior count", "Middle letter position value", "Reversed Caesar decode", "Two-clue seating first", "Two diagonal cell union", "Reference term definition", "Minimum red cards in oversized hand", "Wordle feedback pattern string", "2048 left-merge result" };
 Check(FocusExitPuzzleSpec.Families.Skip(601).Take(9).SequenceEqual(localDataSafetyPuzzles), "local-data-safety tax nine newly balanced ordinary puzzle families");
+Check(FocusExitPuzzleSpec.FamilyGroups.Skip(610).Take(9).GroupBy(group => group).Count() == 9 &&
+    FocusExitPuzzleSpec.FamilyGroups.Skip(610).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "twelfth balanced workspace-presentation family group cycle");
+string[] workspacePresentationPuzzles = { "Alternating sign series sum", "Repeated-letter word match", "Vowel-consonant shift cipher", "Two-negative matching deduction", "Checkerboard shaded cell count", "Culinary technique definition", "Distinct ranked hand count", "Common-letter tally between guesses", "Connect-four landing row" };
+Check(FocusExitPuzzleSpec.Families.Skip(610).Take(9).SequenceEqual(workspacePresentationPuzzles), "workspace-presentation tax nine newly balanced ordinary puzzle families");
 Check(InscryptionSliderBoard.Parse("|||\n|||\n|MantisGod||\n|||").Evaluate().Damage == 3, "trifurcated strike");
 Check(InscryptionSliderBoard.Parse("|||\n|||\nDireWolf|||\n|||").Evaluate().Damage == 4, "double strike");
 Check(InscryptionSliderBoard.Parse("|||\nSkunk|||\nWolf|||\n|||").Evaluate().Damage == 0, "stinky and blocking");
@@ -1116,8 +1120,9 @@ bool InvalidWorkshopCell()
     catch (ArgumentOutOfRangeException) { return true; }
 }
 Check(InvalidWorkshopCard() && InvalidWorkshopCell(), "workshop rejects unsupported cards and coordinates");
-Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 66) &&
-    FocusExitPuzzleSpec.SelectableFamilyCount == 594 && FocusExitPuzzleSpec.Families.Count == 610 &&
+Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 67) &&
+    FocusExitPuzzleSpec.SelectableFamilyCount == 603 && FocusExitPuzzleSpec.Families.Count == 619 &&
+    FocusExitPuzzleSpec.BalanceTaxBatchEnds.Last() == 619 &&
     FocusExitPuzzleSpec.Groups.Single(group => group.Key == "Minigames").Count(id => id == 128) == 1 &&
     Enumerable.Range(128, 16).Append(152).All(id => FocusExitPuzzleSpec.FamilyIdentity(id) == 128 && FocusExitPuzzleSpec.FamilyGroups[id] == "Minigames") &&
     Enumerable.Range(0, FocusExitPuzzleSpec.Families.Count).Count(FocusExitPuzzleSpec.IsSliderVariant) == 17,
@@ -1302,12 +1307,21 @@ foreach (int family in Enumerable.Range(601, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
         "local-data-safety-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
 }
-Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 139 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 122,
+foreach (int family in Enumerable.Range(610, 9))
+{
+    var workspacePresentationTaxRandom = new Random(81101 + family);
+    var samples = Enumerable.Range(0, 2048).Select(_ => FocusExitPuzzleSpec.Generate(workspacePresentationTaxRandom, family)).ToArray();
+    Check(samples.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") &&
+        (!puzzle.IsChoice || puzzle.Choices.Count(puzzle.Matches) == 1)) &&
+        samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
+        "workspace-presentation-tax balanced family diversity and answer contract: " + FocusExitPuzzleSpec.Families[family]);
+}
+Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 141 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 124,
     "equalized shared five-letter and visual symbol pools");
 Check(FocusExitPuzzleSpec.ClassificationInventoryValid &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Length == 62 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 7048 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 118) == 58 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 7164 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 120) == 58 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 50) == 2 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 52) == 2,
     "classification expanded without fabricating members of complete finite domains");
@@ -1326,15 +1340,15 @@ foreach (int family in Enumerable.Range(178, 9))
 }
 var grammarPoolRandom = new Random(6423);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(grammarPoolRandom, 183))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 118,
-    "part-of-speech bank keeps 118 distinct pairs across 119 entries and one historical duplicate");
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 120,
+    "part-of-speech bank keeps 120 distinct pairs across 121 entries and one historical duplicate");
 var instrumentPoolRandom = new Random(6424);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(instrumentPoolRandom, 158))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 128,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 130,
     "instrument terminology expanded with contextual definition recall");
 var contextPoolRandom = new Random(6425);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(contextPoolRandom, 149))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 128,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 130,
     "contextual definition recall reaches every expanded entry");
 foreach (int family in Enumerable.Range(187, 9))
 {
@@ -1346,7 +1360,7 @@ foreach (int family in Enumerable.Range(187, 9))
 }
 var adjectivePoolRandom = new Random(5513);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(adjectivePoolRandom, 192))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 111,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 113,
     "adjective degree pool reaches the doubled target and keeps recorded duplicate entries separate");
 foreach (int family in Enumerable.Range(196, 162))
 {
@@ -1359,11 +1373,11 @@ foreach (int family in Enumerable.Range(196, 162))
 }
 Random prefixPoolRandom = new(5515);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(prefixPoolRandom, 273))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 118,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 120,
     "negative-prefix bank reaches the doubled target");
 Random tensePoolRandom = new(5514);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(tensePoolRandom, 201))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 114,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 116,
     "tense bank covers every example");
 var sliderSelectionRandom = new Random(8191);
 var sliderSelection = Enumerable.Range(0, 180 * FocusExitPuzzleSpec.SelectableFamilyCount).Select(_ => FocusExitPuzzleSpec.Generate(sliderSelectionRandom)).ToArray();
@@ -1397,7 +1411,8 @@ foreach (bool final in new[] { false, true })
     var certaintyRandom = new Random(8716);
     string[] invitations = Enumerable.Range(0, 1024).Select(_ => FocusExitPrompts.Certainty(
         FocusProgress.Empty, FocusCompanion.Empty, onBreak, final, certaintyRandom)).ToArray();
-    Check(invitations.Distinct().Count() == (onBreak ? 74 : 76) && invitations.All(text => !string.IsNullOrWhiteSpace(text)),
+    Check(invitations.Distinct().Count() == (onBreak, final) switch { (true, false) => 76, (true, true) => 75, (false, false) => 78, _ => 77 } &&
+        invitations.All(text => !string.IsNullOrWhiteSpace(text)),
         "certainty reflection varies by stage and break state");
 }
 string lastPrompt = "";
@@ -2255,17 +2270,17 @@ Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocea
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-Check(WorkspacePreferences.AuthoredPaletteCount == 2456 && themeFamilies.Length == 1381 &&
-    WorkspacePreferences.Palettes.Count == 11048 &&
+Check(WorkspacePreferences.AuthoredPaletteCount == 2472 && themeFamilies.Length == 1383 &&
+    WorkspacePreferences.Palettes.Count == 11064 &&
     WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
     themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");
 Check(WorkspacePreferences.ThemeFamilyName("Citrus enamel midnight", "Citrus enamel") == "Citrus enamel" &&
     WorkspacePreferences.ThemeFamilyName("Forest · early dusk", "Nature") == "Forest" &&
     WorkspacePreferences.ThemeFamilyName("Teal dusk", "Nature") == "Teal dusk", "explicit historical aliases and independent names");
-Check(WorkspacePreferences.ReviewedThemeCompanionCount == 4336 &&
+Check(WorkspacePreferences.ReviewedThemeCompanionCount == 4420 &&
     WorkspacePreferences.LegacyThemeCompanionCount == 8592 - WorkspacePreferences.ReviewedThemeCompanionCount &&
-    WorkspacePreferences.LegacyThemeCompanionCount == 4256,
+    WorkspacePreferences.LegacyThemeCompanionCount == 4172,
     "historical design debt accounted separately from new themes");
 Check(themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").Count() == 2 &&
     themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").All(group => group.Count() == 8 &&
@@ -2278,6 +2293,17 @@ string[] settingsGuidanceRemediations = { "Royal ultraviolet", "Lagoon ceramic d
 Check(settingsGuidanceRemediations.Length == 12 && settingsGuidanceRemediations.All(name =>
     themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 &&
         !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))), "twelve settings-guidance historical families individually remediated");
+Check(themeFamilies.Where(group => group.Key is "Plumeria tide ledger" or "Wheatfield lantern atlas").Count() == 2 &&
+    themeFamilies.Where(group => group.Key is "Plumeria tide ledger" or "Wheatfield lantern atlas").All(group => group.Count() == 8 &&
+        group.Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        group.All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "two wholly explicit workspace-chrome theme families");
+string[] workspaceChromeRemediations = { "Verdigris workshop", "Cranberry wool dusk", "Stormy slate archive", "Sundial vellum dawn",
+    "Rose petal vellum dawn", "Bluebell vellum dawn", "Tea chest porcelain dawn", "Wisteria porcelain dawn", "Marigold linen dawn",
+    "Periwinkle linen dawn", "Honeycomb plaster dawn", "Brasswork paper dawn" };
+Check(workspaceChromeRemediations.Length == 12 && workspaceChromeRemediations.All(name =>
+    themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 &&
+        !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))), "twelve workspace-chrome historical families individually remediated");
 Check(themeFamilies.Where(group => group.Key is "Baltic sailcloth" or "Saffron kiln").Count() == 2 &&
     themeFamilies.Where(group => group.Key is "Baltic sailcloth" or "Saffron kiln").All(group => group.Count() == 8 &&
         group.Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
@@ -4596,4 +4622,115 @@ try
 finally
 {
     try { Directory.Delete(safetyTemp, true); } catch (IOException) { }
+}
+
+// Workspace presentation cluster: proposals 043, 044 and 046.
+Check(WorkspaceDensity.Options.SequenceEqual(new[] { "Comfortable", "Standard", "Compact" }) &&
+    WorkspaceDensity.Profiles.Length == 3 && WorkspaceDensity.Profiles.All(profile => profile.MinimumHitTarget >= 28) &&
+    WorkspaceDensity.Resolve(null).Name == "Standard" && WorkspaceDensity.Resolve("COMPACT").Name == "Compact" &&
+    !WorkspaceDensity.IsValid("Tight") && WorkspaceDensity.ContentMargin(16, "Comfortable") == 20 &&
+    WorkspaceDensity.ContentMargin(16, "Compact") == 12 && WorkspaceDensity.ContentMargin(0, "Compact") == 0 &&
+    WorkspaceDensity.ContentMargin(30, "Comfortable") == 32 &&
+    WorkspaceDensity.TabSpacing(2, "Compact") == 2 && WorkspaceDensity.TabSpacing(24, "Comfortable") == 24 &&
+    WorkspaceDensity.TabVerticalSpacing(2, "Compact") == 2 && WorkspaceDensity.TabVerticalSpacing(12, "Comfortable") == 12 &&
+    WorkspaceDensity.Summary("Compact").Contains("28 DIP"), "density presets clamp spacing and keep accessible hit targets independent of font and zoom");
+var densityPreferences = WorkspacePreferences.Default with { DensityPreset = "Comfortable" };
+Check(densityPreferences.IsValid && !(WorkspacePreferences.Default with { DensityPreset = "Invalid" }).IsValid &&
+    WorkspaceSettingValues.Display(densityPreferences, WorkspaceSettingKey.DensityPreset) == "Comfortable" &&
+    WorkspaceSettingsComparison.Build(densityPreferences, WorkspacePreferences.Default)
+        .Single(row => row.Key == WorkspaceSettingKey.DensityPreset).DiffersFromSaved &&
+    WorkspaceSettingValues.Apply(WorkspacePreferences.Default, WorkspaceSettingKey.DensityPreset, densityPreferences).DensityPreset == "Comfortable" &&
+    WorkspaceProfiles.Apply(densityPreferences, WorkspaceProfiles.All[0]).DensityPreset == "Comfortable",
+    "density preset persists in workspace settings, compares and resets independently from focus profiles");
+Check(LocalDataSafety.SettingsFiles.Contains("command-toolbar-v1.json") && LocalDataSafety.SettingsFiles.Contains("dialog-geometry-v1.json"),
+    "workspace chrome files join the explicit backup allowlist");
+Check(WorkspaceCommandToolbar.Catalogue.Length == 10 && WorkspaceCommandToolbar.Catalogue.All(item =>
+    WorkspaceCommandToolbar.IsKnown(item.Id) && !string.IsNullOrWhiteSpace(item.Label) && !string.IsNullOrWhiteSpace(item.Description)) &&
+    !WorkspaceCommandToolbar.IsKnown("exit-session") && WorkspaceCommandToolbarState.Empty.IsValid,
+    "secondary command catalogue is optional and excludes primary session or recovery controls");
+var commandDraft = WorkspaceCommandToolbar.SetIncluded(WorkspaceCommandToolbarState.Empty, "history", true);
+commandDraft = WorkspaceCommandToolbar.SetIncluded(commandDraft, "focus-tools", true);
+commandDraft = WorkspaceCommandToolbar.SetIncluded(commandDraft, "focus-tools", true);
+commandDraft = WorkspaceCommandToolbar.Move(commandDraft, "focus-tools", -1);
+Check(commandDraft.IsValid && commandDraft.Commands.SequenceEqual(new[] { "focus-tools", "history" }) &&
+    WorkspaceCommandToolbar.Move(commandDraft, "focus-tools", -1).Commands.SequenceEqual(commandDraft.Commands) &&
+    WorkspaceCommandToolbar.SetIncluded(commandDraft, "unknown", true).Commands.SequenceEqual(commandDraft.Commands) &&
+    WorkspaceCommandToolbar.SetIncluded(commandDraft, "history", false).Commands.SequenceEqual(new[] { "focus-tools" }) &&
+    WorkspaceCommandToolbar.Same(commandDraft, new WorkspaceCommandToolbarState(1, new[] { "focus-tools", "history" })) &&
+    !WorkspaceCommandToolbar.Same(commandDraft, WorkspaceCommandToolbarState.Empty) &&
+    !new WorkspaceCommandToolbarState(1, new[] { "history", "history" }).IsValid &&
+    !new WorkspaceCommandToolbarState(2, new[] { "history" }).IsValid &&
+    WorkspaceCommandToolbar.Summary(WorkspaceCommandToolbarState.Empty).Contains("Primary footer") &&
+    WorkspaceCommandToolbar.Summary(commandDraft).Contains("Focus tools") && WorkspaceCommandToolbar.Reset().Commands.Length == 0,
+    "optional command composition validates, adds, removes, moves and resets without hiding primary controls");
+Check(DialogGeometry.KeyFor("Lockdown_and_Focus.TaskLibraryWindow", "Task library · Private task") == "TaskLibraryWindow" &&
+    DialogGeometry.KeyFor("Window", "Exit review · Private task") == "Exit review" &&
+    DialogGeometry.KeyFor("Window", " ") == "Dialog" &&
+    DialogGeometry.KeyFor("Window", "Title", "Custom:Key") == "Custom Key" &&
+    DialogGeometry.CreateEntry("TaskLibraryWindow", 720, 520, 120, 90, true) is { IsValid: true } &&
+    DialogGeometry.CreateEntry("TaskLibraryWindow", double.NaN, 500, 0, 0, true) is null &&
+    DialogGeometry.CreateEntry("TaskLibraryWindow", 100, 100, 0, 0, true) is null,
+    "dialog geometry keys avoid task titles and reject invalid dimensions");
+var geometryArea = new DialogWorkArea(0, 0, 1280, 720);
+var savedGeometry = new DialogGeometryEntry("TaskLibraryWindow", 600, 400, 5000, -200, true);
+DialogPlacement geometryPlacement = DialogGeometry.Resolve(savedGeometry, geometryArea, 800, 500, 320, 240, double.PositiveInfinity, double.PositiveInfinity, 1);
+Check(geometryPlacement.UsedSavedGeometry && geometryPlacement.HasPosition && geometryPlacement.Width == 600 && geometryPlacement.Height == 400 &&
+    geometryPlacement.Left == 672 && geometryPlacement.Top == 8, "remembered off-screen dialog position clamps inside the current work area");
+DialogPlacement oversizedPlacement = DialogGeometry.Resolve(new DialogGeometryEntry("Oversized", 5000, 4000, 20, 30, true),
+    geometryArea, 700, 500, 320, 240, double.PositiveInfinity, double.PositiveInfinity, 1);
+Check(oversizedPlacement.Width == 1264 && oversizedPlacement.Height == 704 && oversizedPlacement.Left == 8 && oversizedPlacement.Top == 8,
+    "oversized dialog dimensions and disconnected-display locations clamp to monitor bounds");
+DialogPlacement scaledPlacement = DialogGeometry.Resolve(savedGeometry, geometryArea, 600, 400, 360, 380, 1200, 700, 1.25);
+Check(scaledPlacement.Width == 750 && scaledPlacement.Height == 500 && scaledPlacement.Left == 522 && scaledPlacement.Top == 8,
+    "remembered logical dimensions scale with current zoom before clamping");
+DialogPlacement centeredPlacement = DialogGeometry.Resolve(null, geometryArea, 600, 400, 320, 240, 900, 700, 1);
+Check(!centeredPlacement.UsedSavedGeometry && !centeredPlacement.HasPosition && centeredPlacement.Left == 340 && centeredPlacement.Top == 160,
+    "first-use dialogs center without implying a saved position");
+var geometryBook = DialogGeometryBook.Empty.With(savedGeometry!);
+Check(geometryBook.IsValid && geometryBook.With(new DialogGeometryEntry("TaskLibraryWindow", 650, 450, 100, 80, true)).Entries.Length == 1 &&
+    geometryBook.With(new DialogGeometryEntry("OtherDialog", 640, 420, 100, 80, true)).Entries.Length == 2 &&
+    DialogGeometry.SameBook(geometryBook, new DialogGeometryBook(1, geometryBook.Entries.ToArray())) &&
+    !new DialogGeometryBook(1, new[] { savedGeometry!, savedGeometry! }).IsValid &&
+    DialogGeometry.Summary(geometryBook).Contains("1 remembered"), "dialog geometry book replaces by stable key and validates uniqueness");
+WorkspaceDensityProfile testProfile = WorkspaceDensity.Resolve("Comfortable");
+Check(testProfile.MinimumHitTarget == 34 && testProfile.SectionGap == 10 && testProfile.ButtonPaddingX == 14,
+    "comfortable density exposes representative preview spacing and hit targets");
+string chromeTemp = Path.Combine(Path.GetTempPath(), "laf-chrome-" + Guid.NewGuid().ToString("N"));
+try
+{
+    var chromeStore = new FocusLocalStore(chromeTemp);
+    Check(!Directory.Exists(chromeTemp) && chromeStore.LoadWorkspaceCommandToolbar().Commands.Length == 0 &&
+        chromeStore.LoadDialogGeometry().Entries.Length == 0, "workspace chrome stores read defaults without creating files");
+    var emptyToolbar = WorkspaceCommandToolbarState.Empty;
+    var savedToolbar = WorkspaceCommandToolbar.SetIncluded(emptyToolbar, "history", true);
+    savedToolbar = WorkspaceCommandToolbar.SetIncluded(savedToolbar, "focus-tools", true);
+    savedToolbar = WorkspaceCommandToolbar.Move(savedToolbar, "focus-tools", -1);
+    chromeStore.SaveWorkspaceCommandToolbar(emptyToolbar, savedToolbar);
+    Check(chromeStore.LoadWorkspaceCommandToolbar().Commands.SequenceEqual(new[] { "focus-tools", "history" }) &&
+        File.Exists(Path.Combine(chromeTemp, "command-toolbar-v1.json")), "optional command toolbar round trip persists ordered commands");
+    bool toolbarStaleBlocked = false;
+    try { chromeStore.SaveWorkspaceCommandToolbar(emptyToolbar, WorkspaceCommandToolbar.SetIncluded(emptyToolbar, "compact", true)); }
+    catch (IOException) { toolbarStaleBlocked = true; }
+    Check(toolbarStaleBlocked && chromeStore.LoadWorkspaceCommandToolbar().Commands.SequenceEqual(savedToolbar.Commands),
+        "optional command save rejects stale snapshots without overwriting");
+    var resetToolbar = chromeStore.ResetWorkspaceCommandToolbar(savedToolbar);
+    Check(resetToolbar.Commands.Length == 0 && chromeStore.LoadWorkspaceCommandToolbar().Commands.Length == 0 &&
+        File.Exists(Path.Combine(chromeTemp, "command-toolbar-v1.json.bak")), "optional command reset clears commands and keeps a backup");
+    chromeStore.SaveDialogGeometry(geometryBook);
+    var loadedGeometry = chromeStore.LoadDialogGeometry();
+    Check(loadedGeometry.Entries.Length == 1 && loadedGeometry.Find("TaskLibraryWindow") == savedGeometry,
+        "remembered dialog geometry round trips by stable key");
+    var updatedGeometry = geometryBook.With(new DialogGeometryEntry("OtherDialog", 640, 420, 100, 80, true));
+    chromeStore.SaveDialogGeometry(updatedGeometry);
+    Check(chromeStore.LoadDialogGeometry().Entries.Length == 2 &&
+        File.Exists(Path.Combine(chromeTemp, "dialog-geometry-v1.json.bak")) &&
+        File.ReadAllText(Path.Combine(chromeTemp, "dialog-geometry-v1.json.bak")).Contains("TaskLibraryWindow"),
+        "dialog geometry saves a backup of the previous book");
+    var resetGeometry = chromeStore.ResetDialogGeometry();
+    Check(resetGeometry.Entries.Length == 0 && chromeStore.LoadDialogGeometry().Entries.Length == 0 &&
+        File.Exists(Path.Combine(chromeTemp, "dialog-geometry-v1.json.bak")), "dialog geometry reset clears layouts and keeps a backup");
+}
+finally
+{
+    try { Directory.Delete(chromeTemp, true); } catch (IOException) { }
 }

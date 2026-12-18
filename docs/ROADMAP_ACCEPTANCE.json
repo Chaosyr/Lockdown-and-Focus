@@ -1413,40 +1413,48 @@
     {
       "id": "043",
       "title": "Customizable command toolbar [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Extend existing tab ordering to optional secondary command composition, with reset and discoverability via Find actions.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "WorkspaceChrome.cs defines the optional secondary command catalogue plus pure add/remove/move/reset and validation rules; WorkspaceChromeStore.cs saves command-toolbar-v1.json with a .bak copy and stale-snapshot rejection; WorkspaceCommandToolbarWindow.cs edits a draft; MainWindow.WorkspaceChrome.cs renders the optional footer strip; MainWindow.xaml exposes Appearance > Command toolbar and MainWindow.CommandCenter.cs adds Customize, Reset command toolbar and reset-dialog Find actions."
+          ]
         },
         {
           "requirement": "Keep primary task, configured resources and recovery controls reachable at all sizes.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "SecondaryCommandToolbar is an additional hidden-when-empty WrapPanel in WorkspaceFooterStack; existing primary footer buttons, responsive footer behavior, task selector, configured resource toolbar, Tab manager and Emergency exit remain unchanged. Task-dependent optional commands show disabled reasons, and reset or saving never changes primary controls."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "WorkspaceChrome.cs; WorkspaceChromeStore.cs; WorkspaceCommandToolbarWindow.cs; MainWindow.WorkspaceChrome.cs; MainWindow.xaml; MainWindow.xaml.cs; MainWindow.CommandCenter.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source implemented; verify on Windows that optional command composition persists, orders and resets with backup recovery, Find actions remain discoverable, disabled reasons are announced, narrow layout keeps primary task, resources, recovery and emergency controls reachable, and no automatic session or resource launch occurs."
     },
     {
       "id": "044",
       "title": "Density presets [P1]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Comfortable/standard/compact spacing independent of font size and global zoom; representative preview.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "WorkspaceDensity and WorkspaceDensityProfile in WorkspaceSettingTools.cs define Comfortable, Standard and Compact spacing and pure margin, tab-padding and summary calculations; WorkspacePreferences.DensityPreset persists in workspace.json with IsValid validation and settings-comparison support; WorkspacePreferencesWindow.cs exposes a draft preset selector, live hit-target summary and representative preview/simulator; MainWindow.WorkspaceChrome.cs ApplyDensityLayout applies footer, content, tab and button spacing without changing font sizes or WorkspaceZoom."
+          ]
         },
         {
           "requirement": "Respect native templates, high contrast and minimum hit targets; retain active draft controls.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "Density changes only DIP spacing and minimum button heights (28/30/34 DIP) through existing WPF padding, margin and resource values; native templates, high-contrast system resources and foreign content are untouched. All existing draft controls, Save/Cancel, settings comparison and profile behavior remain, while density stays independent of focus profiles."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "WorkspaceSettingTools.cs (WorkspaceDensity, WorkspaceDensityProfile, Density Preset setting key); FocusCompanion.cs (WorkspacePreferences.DensityPreset); WorkspacePreferencesWindow.cs; MainWindow.WorkspaceChrome.cs; MainWindow.xaml.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source implemented; verify on Windows that Comfortable, Standard and Compact spacing changes independent of font size and UI zoom, minimum hit targets and high contrast hold, native templates and embedded content are unchanged, representative preview matches, and active drafts and controls remain usable."
     },
     {
       "id": "045",
@@ -1470,21 +1478,25 @@
     {
       "id": "046",
       "title": "Remembered dialog geometry [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Restore dimensions and usable location for individual dialogs, with reset and monitor-aware bounds.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "DialogGeometry.cs provides stable non-task keys, validated per-dialog geometry entries and monitor-aware clamping; WorkspaceChromeStore.cs loads, saves with .bak and resets dialog-geometry-v1.json; WorkspaceDialog.cs remembers dimensions and positions for resizable manually sized dialogs after close and applies them on reopen; MainWindow.xaml and MainWindow.CommandCenter.cs expose confirmed reset through Appearance and Find actions; LocalDataSafety.SettingsFiles includes the explicit workspace file."
+          ]
         },
         {
           "requirement": "Handle disconnected displays, DPI changes and keyboard-only use without off-screen dialogs.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "DialogGeometry.Resolve clamps logical dimensions scaled by current workspace zoom and positions into the current owner work area in DIPs with edge clearance; disconnected-monitor coordinates clamp inside available bounds and missing or invalid geometry falls back to centered defaults. Existing keyboard navigation, action arrows, Escape handling and optional-storage failure tolerance remain unchanged."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "DialogGeometry.cs; WorkspaceChromeStore.cs; WorkspaceDialog.cs; MainWindow.WorkspaceChrome.cs; MainWindow.xaml; MainWindow.CommandCenter.cs; LocalDataSafety.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source implemented; verify on Windows that individual dialog size and location restore, reset clears persisted and per-process layout, disconnected displays and DPI/zoom changes never open an off-screen dialog, multiple monitors clamp correctly, and keyboard-only operation and Escape remain usable."
     },
     {
       "id": "047",
@@ -6519,6 +6531,35 @@
         },
         {
           "requirement": "18 independent accessible improvements cover FocusHistoryWindow, WorkspacePreferencesWindow and ExecutablePickerWindow without changing existing handlers, drafts, validation, save/cancel, selection, discovery, launch or recovery behavior.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-WORKSPACECHROME-001",
+      "title": "Optional secondary command toolbar, density presets and remembered dialog geometry plus 18 task-library, task-configuration and palette-picker improvements",
+      "status": "awaiting-windows",
+      "sourceLocations": "WorkspaceChrome.cs; WorkspaceChromeStore.cs; WorkspaceCommandToolbarWindow.cs; DialogGeometry.cs; MainWindow.WorkspaceChrome.cs; MainWindow.xaml; MainWindow.xaml.cs; MainWindow.CommandCenter.cs; WorkspaceSettingTools.cs; FocusCompanion.cs; WorkspacePreferencesWindow.cs; WorkspaceDialog.cs; LocalDataSafety.cs; TaskLibraryWindow.cs; TaskConfigurationWindow.cs; WorkspacePalettePicker.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Verify proposals 043, 044 and 046 and all 18 numbered task-library, task-configuration and palette-picker improvements in TESTING.md and DEVELOPMENT.md on Windows. Proposals 043/044/046 Windows validation is tracked separately.",
+      "criteria": [
+        {
+          "requirement": "Pure optional command toolbar helpers validate known unique command order, add/remove/move and reset; store persistence backs up and rejects stale snapshots without touching primary controls.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Density profiles define Comfortable, Standard and Compact spacing independent of font size and zoom with bounded hit targets and settings-comparison support.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Dialog geometry helpers derive non-task keys, validate bounded entries/books and clamp restored dimensions and locations to current monitor bounds across zoom and disconnected displays.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "18 independent accessible improvements cover TaskLibraryWindow, TaskConfigurationWindow and WorkspacePalettePicker without changing existing handlers, drafts, validation, save/cancel, selection, discovery, launch or recovery behavior.",
           "result": "pending",
           "evidence": []
         }

@@ -58,8 +58,26 @@ internal sealed class TaskLibraryWindow : Window
             "Define recurring task templates, save reusable resource template sets, and hide or restore task definitions. All edits stay in a draft until Save changes. Archiving never copies, shows or deletes task-local notebooks, checkpoints, revisions, checklist defaults or history, and nothing here starts sessions, discovers processes, launches or attaches resources.");
         var headingSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
         AutomationProperties.SetName(headingSummary, "Task library summary");
+        AutomationProperties.SetHelpText(headingSummary, "Shows active, archived, recurring template, resource set and pending checklist counts. Viewing or editing the draft changes no files until Save changes.");
         AutomationProperties.SetLiveSetting(headingSummary, AutomationLiveSetting.Polite);
         heading.Children.Add(headingSummary);
+        var shortcutsBody = new StackPanel();
+        var shortcutsSummary = new TextBlock
+        {
+            Text = "Use Tab and arrow keys between tabs and lists. Enter or Space activates the focused button; Escape cancels and discards all draft changes. Save changes writes reviewed changes only when pending, with existing CSV backup and stale checks, library backup and stale checks, and checklist defaults. Archive, restore, template instance, resource-set and remove actions change only the draft until Save changes; no session, resource launch, attach, discovery or task-local notebook, checkpoint, revision, checklist or history deletion happens here.",
+            TextWrapping = TextWrapping.Wrap
+        };
+        AutomationProperties.SetName(shortcutsSummary, "Task library keyboard shortcuts and draft boundaries");
+        AutomationProperties.SetHelpText(shortcutsSummary, "Explains keyboard navigation, Save changes/Cancel boundaries and that archive, restore, template and resource-set actions never launch, attach, discover or delete task-local data.");
+        shortcutsBody.Children.Add(shortcutsSummary);
+        var shortcutsDetails = new Expander
+        {
+            Header = "Keyboard shortcuts and draft boundaries", Content = shortcutsBody, IsExpanded = false,
+            Margin = new Thickness(0, 6, 0, 0), ToolTip = "Expand keyboard guidance and draft, Save changes and Cancel boundaries. Expanding changes nothing."
+        };
+        AutomationProperties.SetName(shortcutsDetails, "Task library shortcuts and draft boundaries reference");
+        AutomationProperties.SetHelpText(shortcutsDetails, "Expands read-only keyboard guidance and explicit boundaries for draft edits, Save changes, Cancel and untouched task-local data. Expanding writes nothing.");
+        heading.Children.Add(shortcutsDetails);
         root.Children.Add(WorkspaceDialog.Band(heading, Dock.Top));
 
         var footer = new StackPanel();
@@ -69,6 +87,10 @@ internal sealed class TaskLibraryWindow : Window
         AutomationProperties.SetLiveSetting(feedback, AutomationLiveSetting.Polite);
         footer.Children.Add(feedback);
         var actions = WorkspaceDialog.Actions();
+        var copySummary = WorkspacePicker.ActionButton(actions, "Copy summary", "Copy");
+        AutomationProperties.SetName(copySummary, "Copy task library draft summary");
+        AutomationProperties.SetHelpText(copySummary, "Copies draft counts, pending state and selection summaries without task notes, clickable targets or saving. Cancel still discards all pending changes.");
+        copySummary.ToolTip = "Copy draft counts and pending state without saving. No session or task-local data changes.";
         var saveChanges = WorkspacePicker.ActionButton(actions, "Save changes", "Save");
         AutomationProperties.SetHelpText(saveChanges, "Save all reviewed archive, restore, recurring template and resource-set changes with backups and stale-change checks. Cancel discards all pending changes and writes nothing.");
         var cancel = WorkspacePicker.Action(actions, "Cancel", "Close", () => DialogResult = false);
@@ -113,7 +135,21 @@ internal sealed class TaskLibraryWindow : Window
         var archiveSearch = new TextBox { Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(archiveSearch, "Search archived task definitions");
         AutomationProperties.SetHelpText(archiveSearch, "Filter archived definitions by literal words in task name, instructions, resources or archive note. Filtering changes nothing.");
-        archivePanel.Children.Add(archiveSearch);
+        var clearArchiveSearch = new Button { Content = "Clear", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(6, 0, 0, 4), VerticalAlignment = VerticalAlignment.Top };
+        WorkspaceIcons.SetGlyph(clearArchiveSearch, "Close");
+        AutomationProperties.SetName(clearArchiveSearch, "Clear archived task search");
+        AutomationProperties.SetHelpText(clearArchiveSearch, "Clear the archived task search text and show every archived definition. Filtering changes nothing.");
+        var archiveSearchRow = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+        DockPanel.SetDock(clearArchiveSearch, Dock.Right);
+        archiveSearchRow.Children.Add(clearArchiveSearch);
+        archiveSearchRow.Children.Add(archiveSearch);
+        archivePanel.Children.Add(archiveSearchRow);
+        clearArchiveSearch.Click += (_, _) => { archiveSearch.Clear(); archiveSearch.Focus(); };
+        var archiveSearchSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        AutomationProperties.SetName(archiveSearchSummary, "Archived task search result count");
+        AutomationProperties.SetHelpText(archiveSearchSummary, "Reports how many archived task definitions exist and how many match the search text. Filtering changes nothing.");
+        AutomationProperties.SetLiveSetting(archiveSearchSummary, AutomationLiveSetting.Polite);
+        archivePanel.Children.Add(archiveSearchSummary);
         var archiveList = new ListBox { Height = 92, Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(archiveList, "Archived task definitions");
         AutomationProperties.SetHelpText(archiveList, "Select an archived definition to preview retained details and restore options.");
@@ -154,7 +190,21 @@ internal sealed class TaskLibraryWindow : Window
         var templateSearch = new TextBox { Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(templateSearch, "Search recurring task templates");
         AutomationProperties.SetHelpText(templateSearch, "Filter templates by literal words in template name, task name, cadence, instructions or resources. Filtering changes nothing.");
-        templatePanel.Children.Add(templateSearch);
+        var clearTemplateSearch = new Button { Content = "Clear", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(6, 0, 0, 4), VerticalAlignment = VerticalAlignment.Top };
+        WorkspaceIcons.SetGlyph(clearTemplateSearch, "Close");
+        AutomationProperties.SetName(clearTemplateSearch, "Clear recurring template search");
+        AutomationProperties.SetHelpText(clearTemplateSearch, "Clear the recurring template search text and show every template in the draft.");
+        var templateSearchRow = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+        DockPanel.SetDock(clearTemplateSearch, Dock.Right);
+        templateSearchRow.Children.Add(clearTemplateSearch);
+        templateSearchRow.Children.Add(templateSearch);
+        templatePanel.Children.Add(templateSearchRow);
+        clearTemplateSearch.Click += (_, _) => { templateSearch.Clear(); templateSearch.Focus(); };
+        var templateSearchSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        AutomationProperties.SetName(templateSearchSummary, "Recurring template search result count");
+        AutomationProperties.SetHelpText(templateSearchSummary, "Reports how many recurring templates exist and how many match the search text. Filtering changes nothing.");
+        AutomationProperties.SetLiveSetting(templateSearchSummary, AutomationLiveSetting.Polite);
+        templatePanel.Children.Add(templateSearchSummary);
         var templateList = new ListBox { Height = 92, Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(templateList, "Recurring task templates");
         AutomationProperties.SetHelpText(templateList, "Select a recurring template to preview its definition, checklist defaults and current-period conflict state.");
@@ -191,7 +241,21 @@ internal sealed class TaskLibraryWindow : Window
         var setSearch = new TextBox { Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(setSearch, "Search resource template sets");
         AutomationProperties.SetHelpText(setSearch, "Filter resource sets by literal words in set name, resource names or targets. Filtering changes nothing.");
-        setPanel.Children.Add(setSearch);
+        var clearSetSearch = new Button { Content = "Clear", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(6, 0, 0, 4), VerticalAlignment = VerticalAlignment.Top };
+        WorkspaceIcons.SetGlyph(clearSetSearch, "Close");
+        AutomationProperties.SetName(clearSetSearch, "Clear resource template set search");
+        AutomationProperties.SetHelpText(clearSetSearch, "Clear the resource template set search text and show every set in the draft.");
+        var setSearchRow = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+        DockPanel.SetDock(clearSetSearch, Dock.Right);
+        setSearchRow.Children.Add(clearSetSearch);
+        setSearchRow.Children.Add(setSearch);
+        setPanel.Children.Add(setSearchRow);
+        clearSetSearch.Click += (_, _) => { setSearch.Clear(); setSearch.Focus(); };
+        var setSearchSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        AutomationProperties.SetName(setSearchSummary, "Resource template set search result count");
+        AutomationProperties.SetHelpText(setSearchSummary, "Reports how many resource template sets exist and how many match the search text. Filtering changes nothing.");
+        AutomationProperties.SetLiveSetting(setSearchSummary, AutomationLiveSetting.Polite);
+        setPanel.Children.Add(setSearchSummary);
         var setList = new ListBox { Height = 80, Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(setList, "Saved resource template sets");
         AutomationProperties.SetHelpText(setList, "Select a resource template set to choose resources and preview copying them into the target task.");
@@ -251,6 +315,7 @@ internal sealed class TaskLibraryWindow : Window
         void UpdateSummary()
         {
             headingSummary.Text = $"{activeDraft.Count:N0} active task definition(s) · {archives.Count:N0} archived · {templates.Count:N0} recurring template(s) · {resourceSets.Count:N0} resource set(s) · {pendingChecklists.Count:N0} pending checklist default(s).";
+            AutomationProperties.SetItemStatus(headingSummary, headingSummary.Text + (IsDirty() ? " Pending draft changes; Save changes writes them." : " No pending draft changes."));
         }
 
         void UpdateDirtyState()
@@ -259,6 +324,10 @@ internal sealed class TaskLibraryWindow : Window
             WorkspacePicker.SetActionState(saveChanges, dirty,
                 "Save all reviewed task library changes with a backup and stale-change check. Cancel discards pending changes.",
                 "No pending task library changes. Archiving, restoring, templates and resource sets stay in a draft until changed.");
+            AutomationProperties.SetItemStatus(saveChanges, dirty ? "Pending draft changes are ready to save." : "No pending draft changes to save.");
+            AutomationProperties.SetHelpText(saveChanges, dirty
+                ? "Save changes writes reviewed archive, restore, template, resource-set and checklist-default changes with backups and stale checks. Cancel discards every pending change and writes nothing."
+                : "No pending changes. Save changes is disabled; archive, restore, template and resource-set actions stay in the draft until changed.");
             WorkspacePicker.SetActionState(archiveTaskButton, SelectedActive() is { } task &&
                 !(activeTaskName is not null && string.Equals(activeTaskName, task.TaskName, StringComparison.OrdinalIgnoreCase)) &&
                 activeDraft.Count > 1,
@@ -274,6 +343,19 @@ internal sealed class TaskLibraryWindow : Window
             UpdateSummary();
         }
 
+        copySummary.Click += (_, _) =>
+        {
+            string selectedTask = SelectedActive()?.TaskName ?? "none";
+            string selectedArchive = SelectedArchive()?.Task.TaskName ?? "none";
+            string selectedTemplate = SelectedTemplate()?.Name ?? "none";
+            string selectedSet = SelectedSet()?.Name ?? "none";
+            string summary = "Task library draft summary" + Environment.NewLine + headingSummary.Text + Environment.NewLine +
+                $"Pending changes: {(IsDirty() ? "yes" : "no")}" + Environment.NewLine +
+                $"Selected active task: {selectedTask} · archived: {selectedArchive} · template: {selectedTemplate} · resource set: {selectedSet}" + Environment.NewLine +
+                "This summary contains no notebook text, notes, targets or resources. List changes only edit the draft; Save changes writes when pending and Cancel discards every pending change. No task, session or resource is started or attached and task-local data is never deleted.";
+            WorkspacePicker.CopyText(summary, message => feedback.Text = message, "task library draft summary");
+        };
+
         void UpdateActiveDetails()
         {
             var task = SelectedActive();
@@ -287,6 +369,8 @@ internal sealed class TaskLibraryWindow : Window
                 activeDetails.Text = TaskLibrary.FormatTask(task);
                 activeRetained.Text = store.TaskLocalDataSummary(task.TaskName);
             }
+            AutomationProperties.SetItemStatus(activeDetails, task is null ? "No active task selected." : $"Read-only active preview for {task.TaskName}. Editing or archiving changes only the draft; task-local data stays untouched.");
+            AutomationProperties.SetItemStatus(activeRetained, task is null ? "No task-local summary." : "Read-only task-local storage counts and sizes; no note content read or deleted.");
             UpdateDirtyState();
         }
 
@@ -319,6 +403,7 @@ internal sealed class TaskLibraryWindow : Window
                 WorkspacePicker.SetActionState(restoreButton, true, "Restore the selected archived definition to the draft with conflict preview.", "");
                 WorkspacePicker.SetActionState(deleteArchivedButton, true, "Remove only this archive entry after confirmation; associated task-local data is never deleted.", "");
             }
+            AutomationProperties.SetItemStatus(archiveDetails, item is null ? "No archived definition selected." : $"Read-only archived preview for {item.Task.TaskName}. Restore or remove edits the archive draft only after confirmation and Save changes.");
             UpdateDirtyState();
         }
 
@@ -326,6 +411,12 @@ internal sealed class TaskLibraryWindow : Window
         {
             Guid? keep = keepId ?? SelectedArchive()?.Id;
             visibleArchives = TaskLibrary.FilterArchives(archives, archiveSearch.Text);
+            WorkspacePicker.SetActionState(clearArchiveSearch, archiveSearch.Text.Length > 0,
+                "Clear the archived task search text and show every archived definition.", "Archive search is empty.");
+            archiveSearchSummary.Text = archives.Count == 0 ? "No archived task definitions yet." :
+                visibleArchives.Length == archives.Count ? $"{archives.Count:N0} archived definition(s) shown." :
+                $"{visibleArchives.Length:N0} of {archives.Count:N0} archived definition(s) match \"{archiveSearch.Text.Trim()}\".";
+            AutomationProperties.SetItemStatus(archiveSearchSummary, archiveSearchSummary.Text);
             updating = true;
             try
             {
@@ -353,6 +444,7 @@ internal sealed class TaskLibraryWindow : Window
                 WorkspacePicker.SetActionState(createInstanceButton, true, "Open the instance preview form for the selected template. No session is started automatically.", "");
                 WorkspacePicker.SetActionState(removeTemplateButton, true, "Remove the selected template draft after confirmation. Existing tasks are unchanged.", "");
             }
+            AutomationProperties.SetItemStatus(templateDetails, template is null ? "No recurring template selected." : $"Read-only recurring template preview for {template.Name}. Instances require explicit preview and Save changes; no session starts automatically.");
             UpdateDirtyState();
         }
 
@@ -360,6 +452,12 @@ internal sealed class TaskLibraryWindow : Window
         {
             Guid? keep = keepId ?? SelectedTemplate()?.Id;
             visibleTemplates = TaskLibrary.FilterTemplates(templates, templateSearch.Text);
+            WorkspacePicker.SetActionState(clearTemplateSearch, templateSearch.Text.Length > 0,
+                "Clear the recurring template search text and show every template.", "Template search is empty.");
+            templateSearchSummary.Text = templates.Count == 0 ? "No recurring templates yet." :
+                visibleTemplates.Length == templates.Count ? $"{templates.Count:N0} recurring template(s) shown." :
+                $"{visibleTemplates.Length:N0} of {templates.Count:N0} recurring template(s) match \"{templateSearch.Text.Trim()}\".";
+            AutomationProperties.SetItemStatus(templateSearchSummary, templateSearchSummary.Text);
             updating = true;
             try
             {
@@ -405,6 +503,7 @@ internal sealed class TaskLibraryWindow : Window
                     "Open the resource set form for the selected target task.",
                     target is null ? "Select a target task first." : "The selected target task has no configured resources to save.");
                 WorkspacePicker.SetActionState(removeSetButton, set is not null, "Remove the selected resource set draft after confirmation.", "Select a resource template set first.");
+                AutomationProperties.SetItemStatus(setPreview, set is null ? "No resource template set selected." : "No target task selected; preview only, nothing launched or saved.");
                 UpdateDirtyState();
                 return;
             }
@@ -437,6 +536,9 @@ internal sealed class TaskLibraryWindow : Window
                 "Open the resource set form for the selected target task.",
                 "The selected target task has no configured resources to save.");
             WorkspacePicker.SetActionState(removeSetButton, true, "Remove the selected resource set draft after confirmation.", "");
+            AutomationProperties.SetItemStatus(setPreview, plannedUpdatedTask is null
+                ? $"Read-only resource-set preview for {set.Name} and target {target.TaskName} with a validation message. Copying changes only this draft until Save changes and never launches or attaches resources."
+                : $"Read-only resource-set preview for {set.Name} and target {target.TaskName}: {plannedAdded} added, {plannedSkipped} skipped. Copying changes only this draft until Save changes and never launches or attaches resources.");
             UpdateDirtyState();
         }
 
@@ -444,6 +546,12 @@ internal sealed class TaskLibraryWindow : Window
         {
             Guid? keep = keepId ?? SelectedSet()?.Id;
             visibleSets = TaskLibrary.FilterResourceSets(resourceSets, setSearch.Text);
+            WorkspacePicker.SetActionState(clearSetSearch, setSearch.Text.Length > 0,
+                "Clear the resource template set search text and show every set.", "Resource set search is empty.");
+            setSearchSummary.Text = resourceSets.Count == 0 ? "No resource template sets yet." :
+                visibleSets.Length == resourceSets.Count ? $"{resourceSets.Count:N0} resource template set(s) shown." :
+                $"{visibleSets.Length:N0} of {resourceSets.Count:N0} resource template set(s) match \"{setSearch.Text.Trim()}\".";
+            AutomationProperties.SetItemStatus(setSearchSummary, setSearchSummary.Text);
             updating = true;
             try
             {

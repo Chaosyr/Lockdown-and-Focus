@@ -226,6 +226,7 @@ public partial class MainWindow : Window
         catch (Exception exception) { Status.Text = "Could not load workspace settings: " + exception.Message; }
         compactView = workspacePreferences.StartCompact;
         ApplyWorkspacePreferences();
+        LoadSecondaryCommandToolbar();
     }
 
     /// <summary>Updates the elapsed clock and optional progress reminder without interrupting work.</summary>
@@ -305,6 +306,7 @@ public partial class MainWindow : Window
             (progress.Target > 0 ? $"\nProgress: {progress.Completed}/{progress.Target} {progress.Unit}" : "") +
             (taskCheckpointError is null ? "" : "\n" + taskCheckpointError);
         ApplyResponsiveFooter();
+        RefreshSecondaryCommandToolbarState();
     }
 
     /// <summary>Removes duplicate dashboard controls while keeping the regular tool and configuration chrome.</summary>
@@ -1245,7 +1247,7 @@ public partial class MainWindow : Window
         InstructionsTitle.FontSize = compact ? Math.Min(22, workspacePreferences.HeadingSize) : workspacePreferences.HeadingSize;
         FitInstructionText(compact);
         ToolbarHelper.Visibility = !compact && workspacePreferences.ShowHelper ? Visibility.Visible : Visibility.Collapsed;
-        MainContentFrame.Margin = new Thickness(compact ? Math.Min(4, workspacePreferences.ContentMargin) : workspacePreferences.ContentMargin);
+        ApplyDensityLayout(compact);
         RefreshHistoryVisibility();
         NextActionText.TextWrapping = compact ? TextWrapping.NoWrap : TextWrapping.Wrap;
         NextActionText.TextTrimming = compact ? TextTrimming.CharacterEllipsis : TextTrimming.None;
