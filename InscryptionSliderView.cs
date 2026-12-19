@@ -94,7 +94,7 @@ internal sealed class InscryptionSliderView : UserControl
         var body = new StackPanel();
         body.Children.Add(new TextBlock
         {
-            Text = "Slide cards vertically into empty slots. Locked cards cannot move. Row 2 is enemy active; row 3 attacks it, and lanes resolve left to right. Planning boards need at least nine moves in the shortest plan and several stages: read frozen lanes, move defenders or blockers first, free temporary space and choose which lanes reach the attack row before ringing the bell for five direct damage. Click a card's middle to select it, or click its upper or lower edge to slide it directly.",
+            Text = "Slide cards vertically into empty slots. Locked cards cannot move. Row 2 is enemy active; row 3 attacks it, and lanes resolve left to right. Planning boards need at least ten moves in the shortest plan and several stages: plan all four lanes, use Airborne cards through blockers or past decoys, clear unlocked defenders first and free temporary space before ringing the bell for five direct damage. Click a card's middle to select it, or click its upper or lower edge to slide it directly.",
             TextWrapping = TextWrapping.Wrap
         });
         for (int i = 0; i < 5; i++)

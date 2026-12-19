@@ -1,4 +1,21 @@
-## Notebook section copy, nine-move planning sliders, fifty theme remediations and ordinary taxes (current)
+## Four-lane ten-move planning sliders, fifty theme remediations and ordinary taxes (current)
+
+This pass follows `c64c84ec4e7b636b64d228d71548674f97fce580` on `review/native-titlebar-compatibility`. It adds source-only independent feature `UX-SLIDERPLAN-001`: a four-lane planning revamp of generated cabinet slider practice boards requiring at least ten moves in the shortest plan, Airborne-only lanes past locked reserves, locked-blocker bypass lanes and unlocked guarded lanes. It pays one complete ordinary tax set, including fifty historical theme family remediations under the owner's recurring per-pass rule. No proposal status changes: all 100 proposals remain awaiting Windows validation, 0 partial, 0 unassessed; independent features are now 56. The strict release checker passes with zero errors and zero warnings:
+
+```text
+$ PATH=/tmp/dotnet:$PATH docs/tools/build-check
+----------------------------------------
+    0 Warning(s)
+    0 Error(s)
+BUILD CHECK PASSED: 0 errors, 0 warnings
+```
+
+- [ ] Verify generated cabinet slider boards on Windows: every seeded board starts below five direct damage, is fair and solvable with a shortest plan of at least ten moves, needs all four lanes for five damage, and combines zero-attack decoys, low-power attackers, Airborne-only lanes past a locked reserve, locked-blocker bypass lanes, unlocked guarded lanes with Airborne bypass attackers and a four-swap fallback whose shortest plan is twelve moves; Hint names a lane and shortest remaining moves without showing the arrangement; Check reports shortest plan length; reset, undo, new board, import/export, clipboard, skip and recovery remain available; locked cards never move.
+- [ ] Verify the ordinary tax set on Windows: nine balanced puzzle families 727–735 (736 stable IDs, 720 selectable, 80 per category), every expandable curated and procedural pool expanded by at least +2 with parameter/route/classification/certainty expansion, two new theme families and fifty remediations (2,680 authored, 1,409 families, 11,272 presets, 2,818 per phase, 1,409 per subdivision, 6,310 reviewed, 2,282 legacy, changed/new minimum contrast 4.510404108142609:1, full minimum 4.5028075307024835:1), and 34 accessible metadata/help improvements across FocusHistoryWindow and WorkspacePreferencesWindow.
+- [ ] Confirm `Tests/FocusTasks.Tests.csproj` links the slider, export and tax suites; pure tests cover 256 seeded slider boards at least ten moves with Airborne-only, locked bypass and unlocked guarded lanes, twelve-move fallback, copy/export output, filename suggestion, preview summary, stale-source rejection, updated puzzle/pool/classification/theme counts and two new families plus fifty remediations. The pre-existing regression-project compile errors unrelated to this pass remain owner-run; no Windows UI interaction was run here.
+- [ ] Source-only checks cover JSON parse and ledger invariants, compile hazards, targeted pure harnesses, UTF-8 and `git diff --check`. Raven's Windows Release output was not available in the workspace.
+
+## Notebook section copy, nine-move planning sliders, fifty theme remediations and ordinary taxes (previous)
 
 This pass follows `04673c2d8862fd7f241fa234def5769090d1d8eb` on `review/native-titlebar-compatibility`. It adds source-only independent feature `UX-SECTIONCOPY-001`: non-destructive notebook heading section clipboard copy, plus a further slider revamp requiring at least nine moves in the shortest plan with frozen locked lanes and unlocked Airborne-guarded lanes. It pays one complete ordinary tax set, including fifty historical theme family remediations under the owner's recurring per-pass rule. No proposal status changes: all 100 proposals remain awaiting Windows validation, 0 partial, 0 unassessed; independent features are now 55. The strict release checker passes with zero errors and zero warnings:
 

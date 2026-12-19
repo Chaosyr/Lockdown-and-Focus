@@ -29,6 +29,9 @@ internal sealed class FocusHistoryWindow : Window
         ShowInTaskbar = false;
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
         var header = new StackPanel();
+        System.Windows.Automation.AutomationProperties.SetName(header, "History summary and filter region");
+        System.Windows.Automation.AutomationProperties.SetHelpText(header, "Contains history totals, search, filters, sorting and guidance. Changing any control here affects only this history view; saved records stay unchanged.");
+        header.ToolTip = "History summary, search and filter controls for this view only.";
         header.Children.Add(WorkspaceDialog.Heading("Session history", "History", "Locally recorded sessions only."));
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 12) };
         var totals = new TextBlock { FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap,
@@ -63,9 +66,15 @@ internal sealed class FocusHistoryWindow : Window
             Margin = new Thickness(24), Visibility = Visibility.Collapsed };
         emptyPanel.Children.Add(emptyState);
         emptyPanel.Children.Add(emptyReset);
+        System.Windows.Automation.AutomationProperties.SetName(emptyPanel, "History empty results panel");
+        System.Windows.Automation.AutomationProperties.SetHelpText(emptyPanel, "Groups the empty-result explanation and optional Show all sessions reset shown only when no matching rows are visible. Nothing here changes saved history.");
+        emptyPanel.ToolTip = "Empty-result explanation and optional reset; view-only.";
         var listArea = new Grid();
         listArea.Children.Add(list);
         listArea.Children.Add(emptyPanel);
+        System.Windows.Automation.AutomationProperties.SetName(listArea, "History results and empty state area");
+        System.Windows.Automation.AutomationProperties.SetHelpText(listArea, "Holds the recorded session results list and its overlay empty-state panel. Selection, scrolling and paging are view-only and never change saved records.");
+        listArea.ToolTip = "Recorded session results and empty-state area; view-only.";
         WorkspacePicker.Describe(list, nameof(HistoryRow.Title), nameof(HistoryRow.Detail));
         var search = WorkspacePicker.Search(header, "Filter by task or outcome", list);
         var state = new ComboBox { ItemsSource = new[] { "All records", "In-progress checkpoints", "Finalized records" }, SelectedIndex = 0 };
@@ -74,6 +83,9 @@ internal sealed class FocusHistoryWindow : Window
         state.ToolTip = "Show all records, in-progress checkpoints or finalized records. View filter only.";
         var filters = new WrapPanel();
         var statePanel = new StackPanel { Margin = new Thickness(0, 0, 8, 0), MinWidth = 170 };
+        System.Windows.Automation.AutomationProperties.SetName(statePanel, "Record state filter group");
+        System.Windows.Automation.AutomationProperties.SetHelpText(statePanel, "Groups the Record state label and filter. Changing it affects only this history view; saved records stay unchanged.");
+        statePanel.ToolTip = "Record state filter group; view-only.";
         statePanel.Children.Add(new Label { Content = "Record state", Target = state });
         statePanel.Children.Add(state);
         filters.Children.Add(statePanel);
@@ -82,6 +94,9 @@ internal sealed class FocusHistoryWindow : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(sort, "Choose how matching sessions are ordered in this history view. Sorting and reverse order never modify saved records.");
         sort.ToolTip = "Choose how matching sessions are ordered; reverse order flips the result without changing this field.";
         var sortPanel = new StackPanel { MinWidth = 150 };
+        System.Windows.Automation.AutomationProperties.SetName(sortPanel, "Sort records filter group");
+        System.Windows.Automation.AutomationProperties.SetHelpText(sortPanel, "Groups the Sort records label and filter. Sorting changes only the display order in this history view; saved records stay unchanged.");
+        sortPanel.ToolTip = "Sort records filter group; changes the view order only.";
         sortPanel.Children.Add(new Label { Content = "Sort records", Target = sort });
         sortPanel.Children.Add(sort);
         filters.Children.Add(sortPanel);
@@ -119,6 +134,9 @@ internal sealed class FocusHistoryWindow : Window
         void AddFilter(string label, Control control)
         {
             var panel = new StackPanel { Margin = new Thickness(0, 0, 8, 4), MinWidth = 125 };
+            System.Windows.Automation.AutomationProperties.SetName(panel, label + " filter group");
+            System.Windows.Automation.AutomationProperties.SetHelpText(panel, "Groups the " + label + " label and control. Changes affect only this history view; saved records stay unchanged.");
+            panel.ToolTip = label + " filter group; view-only.";
             panel.Children.Add(new Label { Content = label, Target = control });
             panel.Children.Add(control);
             advancedBody.Children.Add(panel);
@@ -219,11 +237,15 @@ internal sealed class FocusHistoryWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(shortcutsHelp, "History shortcuts and data rules");
         System.Windows.Automation.AutomationProperties.SetHelpText(shortcutsHelp,
             "Explains F5 refresh, Ctrl+F search, Alt+R reset, Alt+A advanced filters, Alt+Up or Alt+Down record selection, Ctrl+PageUp or PageDown paging, Ctrl+Home or End first and last page, Ctrl+C copy selected session and row menu actions. Delete history removes saved summaries after confirmation.");
-        shortcutsHelp.Content = new TextBlock
+        var shortcutsHelpText = new TextBlock
         {
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0),
             Text = "Shortcuts: F5 refreshes local history. Ctrl+F focuses search; Escape clears search outside text boxes and search fields. Alt+R resets every view filter. Alt+A expands or collapses advanced filters. Alt+Up or Alt+Down selects the previous or next visible record. Ctrl+PageUp or PageDown changes pages; Ctrl+Home or End jumps to the first or last page. Ctrl+C copies the selected session while the results list has focus. The row menu adds filters, copy options and locate-current actions.\n\nData rules: history stores explicit local session summaries only. Filters, sorting, paging, copy and selection are view-only. Recorded time is not a measurement of activity and excludes unrecorded time. Delete history asks for confirmation, removes all saved summaries and stops current recording; reusable checklists and the future-session recording preference remain."
         };
+        System.Windows.Automation.AutomationProperties.SetName(shortcutsHelpText, "History shortcuts and data rules content");
+        System.Windows.Automation.AutomationProperties.SetHelpText(shortcutsHelpText, "Read-only reference for history shortcuts and local-data boundaries. Reading it changes no saved record, filter or task.");
+        shortcutsHelpText.ToolTip = "Read-only history shortcut and data-rule reference.";
+        shortcutsHelp.Content = shortcutsHelpText;
         header.Children.Add(shortcutsHelp);
         var autoRefresh = new CheckBox { Content = "Automatically refresh every 5 seconds", IsChecked = true, Margin = new Thickness(0, 4, 0, 4),
             ToolTip = "Re-read local history every 5 seconds without changing saved records or the current selection." };
@@ -255,6 +277,9 @@ internal sealed class FocusHistoryWindow : Window
         SizeChanged += (_, _) => headerScroll.MaxHeight = Math.Max(120, ActualHeight * .52);
         root.Children.Add(WorkspaceDialog.Band(headerScroll, Dock.Top));
         var footer = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(footer, "History paging and record action buttons");
+        System.Windows.Automation.AutomationProperties.SetHelpText(footer, "Groups paging buttons and history actions including copy, refresh, delete and close. Actions change only the view or local clipboard unless deletion is confirmed separately.");
+        footer.ToolTip = "History paging and action buttons; deletion requires separate confirmation.";
         var clear = new Button { Content = "Delete history…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4),
             ToolTip = "Delete all stored local session summaries after confirmation." };
         WorkspaceIcons.SetGlyph(clear, "Delete");
@@ -328,6 +353,9 @@ internal sealed class FocusHistoryWindow : Window
         selectedSummary.ToolTip = "Details for the selected recorded session only; changing selection never alters saved history.";
         System.Windows.Automation.AutomationProperties.SetLiveSetting(selectedSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
         var footerPanel = new StackPanel();
+        System.Windows.Automation.AutomationProperties.SetName(footerPanel, "Selected history session details and actions region");
+        System.Windows.Automation.AutomationProperties.SetHelpText(footerPanel, "Groups the selected session summary, action feedback and paging/action buttons. Selection and copy are view-only; only confirmed deletion changes stored history.");
+        footerPanel.ToolTip = "Selected session details, feedback and history actions; view-only except confirmed deletion.";
         footerPanel.Children.Add(selectedSummary);
         footerPanel.Children.Add(feedback);
         footerPanel.Children.Add(footer);

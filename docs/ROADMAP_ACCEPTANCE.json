@@ -7050,6 +7050,30 @@
           "evidence": []
         }
       ]
+    },
+    {
+      "id": "UX-SLIDERPLAN-001",
+      "title": "Four-lane ten-move planning slider revamp, fifty theme remediations and one ordinary tax set",
+      "status": "awaiting-windows",
+      "sourceLocations": "InscryptionSliderBoard.cs; InscryptionSliderView.cs; FocusExitPrompts.cs; FocusCompanion.cs; FocusHistoryWindow.cs; WorkspacePreferencesWindow.cs; Tests/Program.cs; README.md; TESTING.md; docs/DEVELOPMENT.md; docs/USER_GUIDE.md; docs/FEATURE_ROADMAP_STATUS.md; docs/ROADMAP_ACCEPTANCE.json",
+      "remaining": "Verify the four-lane ten-move planning cabinet sliders on Windows with keyboard, screen reader, high contrast, zoom and narrow layout review, confirm the ordinary tax counts, fifty theme remediations and Release rebuild. `docs/tools/build-check` passes locally; the Windows regression executable and UI interactions were not run here. No proposal acceptance is claimed.",
+      "criteria": [
+        {
+          "requirement": "Generated cabinet slider practice boards require at least ten moves in the shortest plan on every seeded board while remaining below the initial damage goal, solvable, fair and varied; boards require all four lanes for five damage and use zero-attack decoys, low-power attackers, Airborne-only lanes past locked reserves, locked-blocker bypass lanes, unlocked guarded lanes whose Airborne attacker can bypass, lane choices and a twelve-move four-swap fallback; Hint/Check shortest-move feedback and all existing slider controls and recovery behavior stay unchanged.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "One complete ordinary tax set is paid: nine balanced puzzle families IDs 727–735, +2 entries per every expandable curated and procedural pool plus parameter/route/classification/certainty expansion, two complete new theme families plus fifty remediated historical theme families under the recurring per-pass rule, and at least 15 (34 delivered) accessible metadata/help improvements across FocusHistoryWindow and WorkspacePreferencesWindow.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tests and living docs record the slider revamp, fifty theme remediations, observed counts, numbered improvements and finalized strict compiler build check showing zero errors and warnings before commit and push.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
     }
   ]
 }

@@ -144,7 +144,7 @@ internal sealed class InscryptionSliderBoard
     internal static IReadOnlyList<string> PracticeCards { get; } = Array.AsReadOnly(new[] { "Coyote", "Wolf", "Raven", "Sparrow", "Vulture", "MantisGod", "Automaton", "Adder", "Stoat_Talking", "Bullfrog", "Porcupine", "Mantis", "Cuckoo", "Elk", "Otter", "MudTurtle", "Bloodhound", "RatKing", "Cockroach", "Shieldbot", "Moose", "Skink", "ElkCub", "DireWolf", "Pronghorn", "Beaver", "Hodag", "Wolverine", "SwapBot", "Skeleton", "DireWolfCub", "Bombbot", "Alpha", "Ant", "AntFlying", "AntQueen", "SquidBell", "RingWorm", "Mole", "MoleMan", "Skunk", "LeapBot", "Warren", "Goat", "Cat", "Trap", "Squirrel", "Rabbit", "MoxEmerald", "MoxRuby", "MoxSapphire", "MoxTriple", "ForceMage", "AttackConduit", "NullConduit", "TechMoxTriple", "Boulder", "Dam" });
 
     /// <summary>Shortest plan length required for every generated planning board.</summary>
-    internal const int PlanningMinimumMoves = 9;
+    internal const int PlanningMinimumMoves = 10;
 
     /// <summary>Zero-power reserve decoys used to create planning boards that need several slides.</summary>
     private static readonly string[] PracticeDecoys = { "RingWorm", "Squirrel", "Rabbit", "Goat", "Cat" };
@@ -161,16 +161,16 @@ internal sealed class InscryptionSliderBoard
     /// <summary>Locked blockers without Mighty Leap so Airborne attackers have a fair bypass.</summary>
     private static readonly string[] PracticeBlockers = { "Wolf", "Coyote", "Skink", "Porcupine", "MudTurtle", "Stoat_Talking", "Mole", "Shieldbot" };
 
-    /// <summary>Fallback planning board requiring three three-move swaps to reach the damage goal.</summary>
-    private const string PracticeFallback = "|||\n|||\nRingWorm|RingWorm|RingWorm|RingWorm\nCoyote|Elk|MudTurtle|Bloodhound";
+    /// <summary>Fallback planning board requiring four three-move swaps to reach the damage goal.</summary>
+    private const string PracticeFallback = "|||\n|||\nRingWorm|RingWorm|RingWorm|RingWorm\nCoyote|Stoat_Talking|Automaton|Adder";
 
-    /// <summary>Creates a fair, solvable planning board whose shortest solution needs at least nine moves.</summary>
+    /// <summary>Creates a fair, solvable planning board whose shortest solution needs at least ten moves.</summary>
     /// <param name="random">Seedable source for cards, lanes, defenders and blockers.</param>
     /// <returns>An independent cabinet board with a reachable multi-stage solution.</returns>
     internal static InscryptionSliderBoard Practice(Random random)
     {
         ArgumentNullException.ThrowIfNull(random);
-        for (int attempt = 0; attempt < 96; attempt++)
+        for (int attempt = 0; attempt < 192; attempt++)
         {
             var slots = new SliderTile?[16];
             for (int col = 0; col < Size; col++)
@@ -178,31 +178,46 @@ internal sealed class InscryptionSliderBoard
                 slots[2 * Size + col] = new SliderTile(PracticeDecoys[random.Next(PracticeDecoys.Length)]);
                 slots[3 * Size + col] = new SliderTile(PracticeAttackers[random.Next(PracticeAttackers.Length)]);
             }
-            int pattern = random.Next(3);
+            int pattern = random.Next(4);
             if (pattern == 0)
             {
-                int dead = random.Next(Size);
-                slots[1 * Size + dead] = new SliderTile(PracticeBlockers[random.Next(PracticeBlockers.Length)], true);
+                int bypass = random.Next(Size);
+                slots[2 * Size + bypass] = null;
+                slots[1 * Size + bypass] = new SliderTile(PracticeBlockers[random.Next(PracticeBlockers.Length)], true);
+                slots[3 * Size + bypass] = new SliderTile(PracticeAirborneAttackers[random.Next(PracticeAirborneAttackers.Length)]);
             }
             else if (pattern == 1)
             {
-                int guarded = random.Next(Size);
+                int airborneOnly = random.Next(Size);
+                slots[0 * Size + airborneOnly] = new SliderTile(PracticeBlockers[random.Next(PracticeBlockers.Length)], true);
+                slots[1 * Size + airborneOnly] = null;
+                slots[3 * Size + airborneOnly] = new SliderTile(PracticeAirborneAttackers[random.Next(PracticeAirborneAttackers.Length)]);
+            }
+            else if (pattern == 2)
+            {
+                int bypass = random.Next(Size);
+                int guarded = (bypass + 1 + random.Next(Size - 1)) % Size;
+                slots[2 * Size + bypass] = null;
+                slots[1 * Size + bypass] = new SliderTile(PracticeBlockers[random.Next(PracticeBlockers.Length)], true);
+                slots[3 * Size + bypass] = new SliderTile(PracticeAirborneAttackers[random.Next(PracticeAirborneAttackers.Length)]);
                 slots[1 * Size + guarded] = new SliderTile(PracticeDefenders[random.Next(PracticeDefenders.Length)]);
                 slots[3 * Size + guarded] = new SliderTile(PracticeAirborneAttackers[random.Next(PracticeAirborneAttackers.Length)]);
             }
             else
             {
-                int guarded = random.Next(Size);
-                int dead = (guarded + 1 + random.Next(Size - 1)) % Size;
+                int airborneOnly = random.Next(Size);
+                int guarded = (airborneOnly + 1 + random.Next(Size - 1)) % Size;
+                slots[0 * Size + airborneOnly] = new SliderTile(PracticeBlockers[random.Next(PracticeBlockers.Length)], true);
+                slots[1 * Size + airborneOnly] = null;
+                slots[3 * Size + airborneOnly] = new SliderTile(PracticeAirborneAttackers[random.Next(PracticeAirborneAttackers.Length)]);
                 slots[1 * Size + guarded] = new SliderTile(PracticeDefenders[random.Next(PracticeDefenders.Length)]);
                 slots[3 * Size + guarded] = new SliderTile(PracticeAirborneAttackers[random.Next(PracticeAirborneAttackers.Length)]);
-                slots[1 * Size + dead] = new SliderTile(PracticeBlockers[random.Next(PracticeBlockers.Length)], true);
             }
             var candidate = new InscryptionSliderBoard(slots);
             if (candidate.Evaluate().Damage >= Goal) continue;
-            bool Frozen(int col) => candidate.At(1, col) is { Locked: true } && candidate.At(2, col) is not null && candidate.At(3, col) is not null;
-            int[] potential = Enumerable.Range(0, Size).Where(col => !Frozen(col)).Select(col => candidate.At(3, col) is { } tile ? Cards[tile.Id].Attack : 0).ToArray();
-            if (potential.OrderByDescending(value => value).Take(3).Sum() < Goal) continue;
+            int[] potential = Enumerable.Range(0, Size).Select(col => candidate.At(3, col) is { } tile ? Cards[tile.Id].Attack : 0).ToArray();
+            if (potential.Sum() < Goal) continue;
+            if (potential.OrderByDescending(value => value).Take(3).Sum() >= Goal) continue;
             if (candidate.FindSolution(out int minimumMoves) is null || minimumMoves < PlanningMinimumMoves) continue;
             return candidate;
         }

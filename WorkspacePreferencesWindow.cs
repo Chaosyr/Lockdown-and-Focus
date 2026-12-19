@@ -49,18 +49,34 @@ internal sealed class WorkspacePreferencesWindow : Window
         var previewBar = new Border { Padding = new Thickness(8, 4, 8, 4) };
         var previewTabs = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center };
         var config = new TextBlock { Text = "⚙ Configuration", Margin = new Thickness(4) };
+        System.Windows.Automation.AutomationProperties.SetHelpText(config, "Illustrative Configuration tab in the live draft preview. It is not clickable and changes no setting.");
+        config.ToolTip = "Illustrative preview tab; preview-only.";
         var active = new TextBlock { Text = "Work tool", Margin = new Thickness(4) };
+        System.Windows.Automation.AutomationProperties.SetHelpText(active, "Illustrative active Work tool tab in the live draft preview. It is not clickable and changes no setting.");
+        active.ToolTip = "Illustrative active preview tab; preview-only.";
         var activeSurface = new Border { Child = active, BorderThickness = new Thickness(0, 0, 0, 2) };
         previewTabs.Children.Add(config);
         previewTabs.Children.Add(activeSurface);
         previewBar.Child = previewTabs;
+        System.Windows.Automation.AutomationProperties.SetName(previewBar, "Live preview sample toolbar region");
+        System.Windows.Automation.AutomationProperties.SetHelpText(previewBar, "Illustrative toolbar area inside the live preview showing draft colors and density. It is preview-only and changes no real workspace control.");
+        previewBar.ToolTip = "Illustrative live preview toolbar; preview-only.";
+        System.Windows.Automation.AutomationProperties.SetName(previewTabs, "Live preview sample workspace tabs");
+        System.Windows.Automation.AutomationProperties.SetHelpText(previewTabs, "Illustrative workspace tab strip inside the live preview showing draft toolbar and selection colors. It is not interactive and changes no setting.");
+        previewTabs.ToolTip = "Illustrative preview tab strip; preview-only.";
         var sample = new TextBlock { Text = "Complete the next useful step.", TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4) };
         var detail = new TextBlock { Text = "Next: Continue the current task", TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4) };
+        System.Windows.Automation.AutomationProperties.SetName(detail, "Live preview sample next-action helper line");
+        System.Windows.Automation.AutomationProperties.SetHelpText(detail, "Sample next-action helper line showing draft helper text size and accent color. It is preview-only and never edits a task next action.");
+        detail.ToolTip = "Illustrative next-action preview line; preview-only.";
         var previewGoal = new TextBlock { Text = "Recorded goal: 12 / 25", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
         var previewProse = new TextBlock { Text = "Notebook: a page of notes.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4) };
         var previewSource = new TextBlock { Text = "**Markdown source**", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4) };
         var previewCode = new TextBlock { Text = "var note = 1;", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4) };
         var previewProgress = new Grid { Height = 7 };
+        System.Windows.Automation.AutomationProperties.SetName(previewProgress, "Live preview sample recorded progress bar");
+        System.Windows.Automation.AutomationProperties.SetHelpText(previewProgress, "Illustrative recorded progress bar inside the live preview. It shows no live measurement and changes no session or task progress.");
+        previewProgress.ToolTip = "Illustrative recorded progress bar; preview-only.";
         previewProgress.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12, GridUnitType.Star) });
         previewProgress.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(13, GridUnitType.Star) });
         var progressFill = new Border();
@@ -69,8 +85,17 @@ internal sealed class WorkspacePreferencesWindow : Window
         goalPanel.Children.Add(previewGoal);
         goalPanel.Children.Add(previewProgress);
         var goalSurface = new Border { Child = goalPanel, BorderThickness = new Thickness(1), Margin = new Thickness(8, 0, 8, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(goalSurface, "Live preview sample recorded goal area");
+        System.Windows.Automation.AutomationProperties.SetHelpText(goalSurface, "Illustrative recorded goal panel in the live preview showing draft toolbar and separator colors. It never displays or changes real progress.");
+        goalSurface.ToolTip = "Illustrative recorded goal preview area; preview-only.";
         var workspaceSample = new StackPanel();
+        System.Windows.Automation.AutomationProperties.SetName(workspaceSample, "Live workspace preview sample region");
+        System.Windows.Automation.AutomationProperties.SetHelpText(workspaceSample, "Groups the illustrative workspace task, tabs, recorded goal and footer samples. It shows unsaved draft appearance only and edits no real workspace data.");
+        workspaceSample.ToolTip = "Illustrative workspace preview region; preview-only.";
         var notebookSample = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(notebookSample, "Live notebook preview sample region");
+        System.Windows.Automation.AutomationProperties.SetHelpText(notebookSample, "Groups the illustrative notebook heading, Markdown source and rendered prose samples. It is preview-only and never opens or edits a notebook page.");
+        notebookSample.ToolTip = "Illustrative notebook preview region; preview-only.";
         var previewFooter = new TextBlock { TextWrapping = TextWrapping.Wrap, Padding = new Thickness(8, 4, 8, 4) };
         var notebookHeading = new TextBlock { Text = "Notebook · Source & rendered", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(6, 4, 6, 4) };
         System.Windows.Automation.AutomationProperties.SetName(previewTitle, "Live preview sample task title");
@@ -100,10 +125,16 @@ internal sealed class WorkspacePreferencesWindow : Window
         workspaceSample.Children.Add(previewFooter);
         notebookSample.Children.Add(notebookHeading);
         var sourceSurface = new Border { Child = previewSource, BorderThickness = new Thickness(1), Margin = new Thickness(6, 0, 6, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(sourceSurface, "Live preview notebook Markdown source region");
+        System.Windows.Automation.AutomationProperties.SetHelpText(sourceSurface, "Illustrative Markdown source sample surface showing draft toolbar background and separator colors. It is preview-only and never edits source text.");
+        sourceSurface.ToolTip = "Illustrative Markdown source preview surface; preview-only.";
         var renderedPanel = new StackPanel();
         renderedPanel.Children.Add(previewProse);
         renderedPanel.Children.Add(previewCode);
         var renderedSurface = new Border { Child = renderedPanel, BorderThickness = new Thickness(1), Margin = new Thickness(6, 0, 6, 6) };
+        System.Windows.Automation.AutomationProperties.SetName(renderedSurface, "Live preview notebook rendered prose and code region");
+        System.Windows.Automation.AutomationProperties.SetHelpText(renderedSurface, "Illustrative rendered notebook sample surface showing draft background and separator colors. It is preview-only and never changes saved notes.");
+        renderedSurface.ToolTip = "Illustrative rendered notebook preview surface; preview-only.";
         notebookSample.Children.Add(sourceSurface);
         notebookSample.Children.Add(renderedSurface);
         TabControl? settingsTabs = null;
@@ -126,6 +157,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(copyPreviewSummary, "Copy live preview summary");
         System.Windows.Automation.AutomationProperties.SetHelpText(copyPreviewSummary, "Copies the current draft palette phase, control polarity, contrast, visual comfort, zoom, dependencies and changed sections without saving. Clipboard content is local; Save is still required to apply the draft.");
         var dependencyHeading = new TextBlock { Text = "Settings dependencies", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 0), TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetName(dependencyHeading, "Settings dependencies heading");
+        System.Windows.Automation.AutomationProperties.SetHelpText(dependencyHeading, "Heading above the read-only settings dependency summary and related-section route buttons. It has no action and changes nothing.");
+        dependencyHeading.ToolTip = "Heading for read-only settings dependencies and related sections.";
         var dependencySummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(dependencySummary, System.Windows.Automation.AutomationLiveSetting.Polite);
         System.Windows.Automation.AutomationProperties.SetHelpText(dependencySummary, "Current indirect or scoped effects of the draft settings, such as auto-fit limits, theme fonts, visual comfort suspension and next-session defaults.");
@@ -229,7 +263,13 @@ internal sealed class WorkspacePreferencesWindow : Window
         tabs.Items.Add(WorkspaceDialog.Page("Sizing & spacing", "Expand", sizes));
         tabs.Items.Add(WorkspaceDialog.Page("Visibility", "Info", visibility));
         var picker = new WorkspacePalettePicker();
+        System.Windows.Automation.AutomationProperties.SetName(picker, "Theme palette gallery preview");
+        System.Windows.Automation.AutomationProperties.SetHelpText(picker, "Browse and preview named palettes for the settings draft. Choosing a preview changes the draft only and is not saved until Save is chosen.");
+        picker.ToolTip = "Browse and preview theme palettes in the draft; Save applies and Cancel discards.";
         var custom = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(custom, "Custom workspace color editor region");
+        System.Windows.Automation.AutomationProperties.SetHelpText(custom, "Groups six custom color fields, swatches, reset actions and palette exchange controls. All edits stay in the draft until Save.");
+        custom.ToolTip = "Custom workspace colors; draft-only edits until Save.";
         custom.Children.Add(new TextBlock { Text = "Customize all six workspace colors using #RRGGBB. Windows high contrast takes priority; native Fluent control appearance follows the accepted palette; hosted content remains independent.",
             TextWrapping = TextWrapping.Wrap });
         var colorFields = new List<TextBox>();
@@ -338,6 +378,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         var codeFont = FontField("Formatted code override", current.FontOverrides.Code);
         var fontFields = new[] { uiFont, headingFont, sourceFont, proseFont, codeFont };
         var fontActions = new WrapPanel();
+        System.Windows.Automation.AutomationProperties.SetName(fontActions, "Typography action group");
+        System.Windows.Automation.AutomationProperties.SetHelpText(fontActions, "Groups actions that keep, clear or adopt the draft typography overrides. Changes remain in the draft until Save; Cancel discards them.");
+        fontActions.ToolTip = "Typography override actions; draft-only until Save.";
         var keepFonts = new Button { Content = "Keep current fonts", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         var resetFonts = new Button { Content = "Clear personal overrides", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         var adoptPresetFonts = new Button { Content = "Use matching preset fonts", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
@@ -539,6 +582,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         compact.Unchecked += (_, _) => operationStatus.Text = "Startup and new-session compact default will change on Save only; the current workspace mode is separate.";
         visibility.Children.Add(new TextBlock { Text = "The current mode takes effect on Save and stays the same across Configuration, Task home and tools. The default is used at launch and when starting a new session.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) });
         var visibilityActions = new WrapPanel();
+        System.Windows.Automation.AutomationProperties.SetName(visibilityActions, "Visibility reset action group");
+        System.Windows.Automation.AutomationProperties.SetHelpText(visibilityActions, "Groups the restore-saved-visibility action. Restoring changes only the draft until Save; Cancel keeps accepted visibility.");
+        visibilityActions.ToolTip = "Visibility reset action group; draft-only until Save.";
         var restoreVisibility = WorkspacePicker.ActionButton(visibilityActions, "Restore saved visibility", "Undo");
         System.Windows.Automation.AutomationProperties.SetName(restoreVisibility, "Restore saved visibility");
         System.Windows.Automation.AutomationProperties.SetHelpText(restoreVisibility, "Restores visibility options to accepted settings in the draft only. Disabled when they already match; Save to apply.");
@@ -560,6 +606,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         comfort.Children.Add(comfortMode);
         var comfortStrength = new Slider { Minimum = 0, Maximum = 60, TickFrequency = 1, IsSnapToTickEnabled = true, Value = current.ComfortStrength };
         var comfortLabel = new TextBlock();
+        System.Windows.Automation.AutomationProperties.SetName(comfortLabel, "Current requested visual comfort strength");
+        System.Windows.Automation.AutomationProperties.SetHelpText(comfortLabel, "Shows the requested draft visual comfort strength percentage. It is display-only and does not apply any color filter until Save.");
+        comfortLabel.ToolTip = "Requested draft visual comfort strength; display only.";
         comfort.Children.Add(comfortLabel);
         comfort.Children.Add(comfortStrength);
         System.Windows.Automation.AutomationProperties.SetName(comfortStrength, "Visual comfort strength");
@@ -572,6 +621,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(tintSwatch, "Visual preview of the draft reading tint color. The swatch is display-only and does not apply any system-wide color filter.");
         comfort.Children.Add(new Label { Content = "Reading tint color (#RRGGBB)", Target = tint });
         var tintRow = new StackPanel { Orientation = Orientation.Horizontal };
+        System.Windows.Automation.AutomationProperties.SetName(tintRow, "Reading tint color and swatch preview group");
+        System.Windows.Automation.AutomationProperties.SetHelpText(tintRow, "Groups the draft reading tint color field and its color swatch. Editing changes only the draft field until Save.");
+        tintRow.ToolTip = "Reading tint field and swatch group; draft-only.";
         tintRow.Children.Add(tint);
         tintRow.Children.Add(tintSwatch);
         comfort.Children.Add(tintRow);
@@ -618,6 +670,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         behavior.Children.Add(new TextBlock { Text = "Optional persistent consent. History stays on this device; individual sessions can still opt out. No activity surveillance.", TextWrapping = TextWrapping.Wrap });
 
         var spokenDefault = new CheckBox { Content = "Speak timed reminders by default in new sessions", IsChecked = current.SpokenRemindersByDefault, Margin = new Thickness(0, 12, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(spokenDefault, "Speak timed reminders by default in new sessions");
+        System.Windows.Automation.AutomationProperties.SetHelpText(spokenDefault, "Sets whether timed reminders use an installed local Windows voice by default in future sessions. Individual sessions can still turn speech off; draft only until Save.");
+        spokenDefault.ToolTip = "Speak timed reminders by default in new sessions using an installed Windows voice. Draft only until Save.";
         behavior.Children.Add(spokenDefault);
         behavior.Children.Add(new TextBlock { Text = "Uses an installed Windows voice. You can turn speech off for an individual session in Spoken reminders.", TextWrapping = TextWrapping.Wrap });
         var announcementLevel = new ComboBox
@@ -646,6 +701,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         behavior.Children.Add(intentionInterval);
         behavior.Children.Add(new TextBlock { Text = "Breaks pause this interval. Acknowledge the reminder when ready; it never changes your selected tool, starts a timer, or blocks exit.", TextWrapping = TextWrapping.Wrap });
         var behaviorActions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(behaviorActions, "Session behavior reset action group");
+        System.Windows.Automation.AutomationProperties.SetHelpText(behaviorActions, "Groups the restore-saved-behavior action. Restoring changes only the draft until Save; accepted behavior stays unchanged on Cancel.");
+        behaviorActions.ToolTip = "Session behavior reset action group; draft-only until Save.";
         var restoreBehavior = WorkspacePicker.ActionButton(behaviorActions, "Restore saved behavior", "Undo");
         System.Windows.Automation.AutomationProperties.SetName(restoreBehavior, "Restore saved behavior");
         System.Windows.Automation.AutomationProperties.SetHelpText(restoreBehavior, "Restores session behavior options to accepted settings in the draft only. Disabled when they already match; Save to apply.");
@@ -993,6 +1051,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         }
         announcementLevel.SelectionChanged += (_, _) => QueuePreview();
         var sizingActions = new WrapPanel();
+        System.Windows.Automation.AutomationProperties.SetName(sizingActions, "Sizing reset action group");
+        System.Windows.Automation.AutomationProperties.SetHelpText(sizingActions, "Groups the restore-saved-sizing action for size sliders, density and auto-fit. Restoring changes only the draft until Save.");
+        sizingActions.ToolTip = "Sizing reset action group; draft-only until Save.";
         var restoreSizing = WorkspacePicker.Action(sizingActions, "Restore saved sizing", "Undo", () =>
         {
             foreach (var slider in sliders.Where(slider => slider != notebookSize && slider != notebookZoom)) slider.Value = sliderValues[slider];
@@ -1004,6 +1065,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(restoreSizing, "Restores sizing sliders and auto-fit to accepted settings in the draft only, leaving notebook settings intact. Disabled when they already match; Save to apply.");
         sizes.Children.Insert(1, sizingActions);
         var notebookActions = new WrapPanel();
+        System.Windows.Automation.AutomationProperties.SetName(notebookActions, "Notebook reset action group");
+        System.Windows.Automation.AutomationProperties.SetHelpText(notebookActions, "Groups the restore-saved-notebook action for notebook size, zoom, spelling and plain-preview settings. Restoring changes only the draft until Save.");
+        notebookActions.ToolTip = "Notebook reset action group; draft-only until Save.";
         var restoreNotebook = WorkspacePicker.Action(notebookActions, "Restore saved notebook settings", "Undo", () =>
         {
             notebookSize.Value = current.NotebookFontSize; notebookZoom.Value = current.NotebookPreviewZoom;
@@ -1014,6 +1078,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(restoreNotebook, "Restores notebook source size, rendered zoom, spelling and plain-preview options to accepted values in the draft only. Disabled when they already match; Save to apply.");
         notebook.Children.Add(notebookActions);
         var comfortActions = new WrapPanel();
+        System.Windows.Automation.AutomationProperties.SetName(comfortActions, "Visual comfort action group");
+        System.Windows.Automation.AutomationProperties.SetHelpText(comfortActions, "Groups restore-saved-comfort and turn-comfort-off draft actions. Changes apply to the workspace only after Save; Cancel discards them.");
+        comfortActions.ToolTip = "Visual comfort draft actions; Save applies.";
         var restoreComfort = WorkspacePicker.Action(comfortActions, "Restore saved comfort", "Undo", () =>
         {
             comfortMode.SelectedItem = current.ComfortMode; comfortStrength.Value = current.ComfortStrength; tint.Text = current.ComfortTint;
@@ -1225,6 +1292,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetLiveSetting(compareStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         review.Children.Add(compareStatus);
         var compareActions = new WrapPanel();
+        System.Windows.Automation.AutomationProperties.SetName(compareActions, "Settings comparison action group");
+        System.Windows.Automation.AutomationProperties.SetHelpText(compareActions, "Groups restore-to-saved, restore-to-default and copy-differences actions for the selected comparison rows. Restores edit the draft only; Save applies.");
+        compareActions.ToolTip = "Settings comparison restore and copy actions; draft-only.";
         review.Children.Add(compareActions);
         var restoreSavedRows = WorkspacePicker.ActionButton(compareActions, "Restore selected to saved", "Undo");
         var restoreDefaultRows = WorkspacePicker.ActionButton(compareActions, "Restore selected to defaults", "Refresh");
@@ -1306,6 +1376,9 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetLiveSetting(profileStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         review.Children.Add(profileStatus);
         var profileActions = new WrapPanel();
+        System.Windows.Automation.AutomationProperties.SetName(profileActions, "Focus profile preset action group");
+        System.Windows.Automation.AutomationProperties.SetHelpText(profileActions, "Groups apply-preset-to-draft and undo-last-preset actions. Both change only the draft presentation until Save; Cancel discards.");
+        profileActions.ToolTip = "Focus profile preset draft actions; Save applies.";
         review.Children.Add(profileActions);
         var applyProfile = WorkspacePicker.ActionButton(profileActions, "Apply preset to draft", "Check");
         var undoProfile = WorkspacePicker.ActionButton(profileActions, "Undo last preset", "Undo");
