@@ -66,6 +66,9 @@
     <Compile Include="../BreakSuggestionsStore.cs" Link="BreakSuggestionsStore.cs" />
     <Compile Include="../ToolPurpose.cs" Link="ToolPurpose.cs" />
     <Compile Include="../ToolPurposeStore.cs" Link="ToolPurposeStore.cs" />
+    <Compile Include="../DocumentComparison.cs" Link="DocumentComparison.cs" />
+    <Compile Include="../WorkspaceSnapshots.cs" Link="WorkspaceSnapshots.cs" />
+    <Compile Include="../WorkspaceSnapshotsStore.cs" Link="WorkspaceSnapshotsStore.cs" />
     <Compile Include="../WorkspaceCommunication.cs" Link="WorkspaceCommunication.cs" />
     <Compile Include="../WorkspaceSettingTools.cs" Link="WorkspaceSettingTools.cs" />
     <Compile Include="../WorkspaceChrome.cs" Link="WorkspaceChrome.cs" />

@@ -48,6 +48,7 @@ public partial class MainWindow
             WorkspacePicker.MenuAction(pageMenu, "Writing aids…", ShowNotebookWritingAids, available, "Note");
             WorkspacePicker.MenuAction(pageMenu, "Passage comments…", ShowPassageComments, available, "Note");
             WorkspacePicker.MenuAction(pageMenu, "Source comparison…", ShowSourceComparison, available, "List");
+            WorkspacePicker.MenuAction(pageMenu, "Compare documents side by side…", ShowDocumentComparison, available, "List");
             WorkspacePicker.MenuAction(pageMenu, "Research capture inbox…", ShowResearchInbox, available, "Note");
             WorkspacePicker.MenuAction(pageMenu, "Concept relationship board…", ShowConceptBoard, available, "List");
             WorkspacePicker.MenuAction(pageMenu, "Search retained notes across tasks…", ShowRetainedNoteSearch, available, "Search");

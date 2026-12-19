@@ -1,4 +1,22 @@
-## Optional guidance roadmap pass — proposals 040, 042 and 052 (current)
+## Workspace review roadmap pass — proposals 051 and 066 (current)
+
+This pass follows `d686a8a452425d30ca96c2ea980321777e8909ac` on `review/native-titlebar-compatibility`. It implements workspace snapshots (051) and side-by-side document comparison (066) as awaiting Windows validation, plus independent feature UX-WORKSPACEREVIEW-001 for the helpers, storage and one complete ordinary tax set. The strict release checker passes with zero errors and zero warnings:
+
+```text
+$ PATH=/tmp/dotnet:$PATH docs/tools/build-check
+----------------------------------------
+    0 Warning(s)
+    0 Error(s)
+BUILD CHECK PASSED: 0 errors, 0 warnings
+```
+
+- [ ] Verify proposal 051 on Windows: Workspace snapshots opens from Find actions; saving a named snapshot writes task-local `workspace-snapshots-v1` with `.bak` backup and stale-write rejection; the dialog reads defaults without creating files; preview lists tabs/groups, panel arrangement and presentation; selective checkboxes restore only chosen sections; unavailable tabs skip honestly; no native handle or process ID is stored and no resource opens, activates, launches or captures on restore.
+- [ ] Verify proposal 066 on Windows: Compare documents side by side opens from Notes and the notebook page menu; two notebook pages and explicitly chosen local text files compare in Line diff and Word diff modes; aligned markers, counts and Copy work; both sides stay read-only with edit target none; missing or cancelled files and single-page tasks show honest guidance and nothing writes back.
+- [ ] Verify the ordinary tax set on Windows: nine balanced puzzle families 682–690 (691 stable IDs, 675 selectable, 75 per category), +2 entries per every expandable curated and procedural pool plus parameter/route/classification/certainty expansion, two new theme families and twelve remediations (2,600 authored, 1,399 families, 11,192 presets, 2,798 per phase, 1,399 per subdivision, 5,092 reviewed, 3,500 legacy, changed/new minimum contrast 4.648733400740138:1, full minimum 4.5028075307024835:1), and 24 accessible metadata/help improvements across FocusProgressWindow and FocusHistoryWindow.
+- [ ] Confirm `Tests/FocusTasks.Tests.csproj` links for new pure/store files and new tests; the pre-existing regression-project compile errors unrelated to this pass remain owner-run. No Windows UI interaction was run here.
+- [ ] Proposal counts are 100 awaiting Windows, 0 partial and 0 unassessed; independent feature UX-WORKSPACEREVIEW-001 brings independent features to 51. Source-only checks cover JSON parse and ledger invariants, XML well-formedness, puzzle/theme count sync, UTF-8 and `git diff --check`. Raven's Windows Release output was not available in the workspace.
+
+## Optional guidance roadmap pass — proposals 040, 042 and 052 (previous)
 
 This pass follows `a7cfc7229e16ac37620e65e681d505ca653d0699` on `review/native-titlebar-compatibility`. It implements optional break activity suggestions (040), intentional tool purpose labels (042) and replayable feature walkthroughs (052) as awaiting Windows validation, plus independent feature UX-OPTIONALGUIDANCE-001 for the helpers, stores and one complete ordinary tax set. The strict release checker passes with zero errors and zero warnings:
 

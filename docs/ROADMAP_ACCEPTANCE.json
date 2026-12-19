@@ -1703,21 +1703,25 @@
     {
       "id": "051",
       "title": "Workspace snapshots [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Save named panel arrangements, presentation and tab groups with preview and selective restore.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "WorkspaceSnapshots.cs defines validated WorkspaceSnapshot/WorkspaceSnapshotTab/WorkspaceSnapshotSelection with capped names, tabs and panel/presentation bounds, Capture (configured tabs only), Upsert/Remove/Same, Preview with selected-section wording, and MatchCount. MainWindow.WorkspaceSnapshots.cs adds ShowWorkspaceSnapshots with Save/Delete/Restore/Close, preview, selective tabs/panel/presentation checkboxes and confirmation; ApplyWorkspaceSnapshot restores only selected sections after session/task checks and never opens or launches resources."
+          ]
         },
         {
           "requirement": "Never store native handles or auto-launch/capture external apps; preserve explicit activation.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "WorkspaceSnapshotTab stores only Name, Target, Pinned, Hidden, Group, DisplayName and Width; no native handles, process IDs or temporary views. WorkspaceSnapshotsStore.cs stores task-local workspace-snapshots-v1 with validation, .bak backup and stale rejection; LocalDataSafety.cs adds workspace-snapshots-v1 to TaskFileKinds; MainWindow.WorkspaceSnapshots.cs ApplySnapshotTabs only reorders/retags configured toolbar buttons and ApplySnapshotPanel only adjusts the notebook host."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "WorkspaceSnapshots.cs; WorkspaceSnapshotsStore.cs; MainWindow.WorkspaceSnapshots.cs; MainWindow.CommandCenter.cs; LocalDataSafety.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source implemented; verify on Windows that Workspace snapshots opens from Find actions, saves named task-local snapshots with .bak backup and stale rejection, previews each snapshot, restores only checked tabs/groups, panel arrangement and presentation sections, skips unavailable tabs honestly, never opens/launches/captures resources and restores no native handles or process IDs."
     },
     {
       "id": "052",
@@ -2284,21 +2288,25 @@
     {
       "id": "066",
       "title": "Side-by-side document comparison [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Compare any two notebook pages or selected local text files with line and word diff options.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "DocumentComparison.cs provides pure immutable DocumentComparisonSide/Row/Result and Compare for line and word granularity using NotebookDifference, logical line splitting, paired changed rows, addition/removal markers and changed word token annotations. MainWindow.DocumentComparison.cs adds ShowDocumentComparison with notebook page selectors, explicit local text file pickers, Line diff/Word diff mode, side-by-side GridView rows, summary and copy."
+          ]
         },
         {
           "requirement": "Keep both documents immutable during comparison; clearly label which page a chosen edit would target.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "DocumentComparisonSide snapshots label both sources read-only, capture text without writing back, and expose no native handle or process ID. MainWindow.DocumentComparison.cs displays left/right read-only identities, a no-edit-target boundary, never writes notebook pages or files, and labels both sides as read-only with edit target none."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "DocumentComparison.cs; MainWindow.DocumentComparison.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookWorkspace.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source implemented; verify on Windows that Compare documents side by side opens from Notes and the notebook page menu, compares two notebook pages and explicitly chosen local text files in Line diff and Word diff modes, shows aligned markers/counts and copy text, keeps both sources unchanged with no edit target, and handles missing/cancelled files and single-page tasks honestly."
     },
     {
       "id": "067",
@@ -6893,6 +6901,35 @@
         },
         {
           "requirement": "Tests and living docs record the optional guidance behavior, observed counts, ledger state and numbered UX improvements, with final strict compiler build verification showing zero errors and warnings before commit and push.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-WORKSPACEREVIEW-001",
+      "title": "Workspace snapshots, side-by-side document comparison and one ordinary tax set",
+      "status": "awaiting-windows",
+      "sourceLocations": "WorkspaceSnapshots.cs; WorkspaceSnapshotsStore.cs; MainWindow.WorkspaceSnapshots.cs; DocumentComparison.cs; MainWindow.DocumentComparison.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookWorkspace.cs; LocalDataSafety.cs; FocusExitPrompts.cs; FocusCompanion.cs; FocusProgressWindow.cs; FocusHistoryWindow.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj; README.md; TESTING.md; docs/DEVELOPMENT.md; docs/USER_GUIDE.md; docs/FEATURE_ROADMAP_STATUS.md; docs/ROADMAP_ACCEPTANCE.json; docs/POPUP_AUDIT.md",
+      "remaining": "Verify workspace snapshots and side-by-side document comparison on Windows with keyboard, screen reader, high contrast, zoom and narrow layout review, and confirm the ordinary tax counts, suite linkage and Release rebuild. `docs/tools/build-check` passes locally; the Windows regression executable and UI interactions were not run here. No proposal acceptance is claimed.",
+      "criteria": [
+        {
+          "requirement": "Task-local named workspace snapshots capture only configured tab metadata and panel/presentation arrangement, preview and restore only explicitly selected sections, use workspace-snapshots-v1 with backup/stale checks and allowlist membership, and never store native handles/process IDs or open/launch resources.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Read-only line and word side-by-side comparison of two notebook pages or explicitly chosen local text files keeps both sources immutable, labels both sides read-only with no edit target, and is reachable from Notes and the notebook page menu.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "One complete ordinary tax set is paid: nine balanced puzzle families IDs 682–690, +2 per expandable curated and procedural pool plus parameter/route/classification/certainty expansion, two complete new theme families plus twelve remediated historical theme families, and 24 independent accessible metadata/help improvements across FocusProgressWindow and FocusHistoryWindow.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tests and living docs record both features, observed counts, ledger state and numbered UX improvements, with final strict compiler build verification showing zero errors and warnings before commit and push.",
           "result": "pending",
           "evidence": []
         }

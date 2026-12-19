@@ -44,6 +44,7 @@ internal sealed class FocusHistoryWindow : Window
         header.Children.Add(status);
         var list = new ListBox();
         System.Windows.Automation.AutomationProperties.SetName(list, "Recorded session results");
+        System.Windows.Automation.AutomationProperties.SetHelpText(list, "Lists locally recorded session summaries. Selection and navigation are view-only and never change saved records or the active task.");
         var emptyState = new TextBlock { TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 10), IsHitTestVisible = false };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(emptyState, System.Windows.Automation.AutomationLiveSetting.Polite);
@@ -53,6 +54,7 @@ internal sealed class FocusHistoryWindow : Window
         var emptyReset = new Button { Content = "Show all sessions", Padding = WorkspaceDialog.ButtonPadding,
             HorizontalAlignment = HorizontalAlignment.Center, Visibility = Visibility.Collapsed };
         WorkspaceIcons.SetGlyph(emptyReset, "Refresh");
+        System.Windows.Automation.AutomationProperties.SetName(emptyReset, "Reset history filters to show all sessions");
         emptyReset.ToolTip = "Clear all filters and show every recorded session.";
         System.Windows.Automation.AutomationProperties.SetHelpText(emptyReset, "Resets the filters from the empty result list.");
         var emptyPanel = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
@@ -83,9 +85,12 @@ internal sealed class FocusHistoryWindow : Window
         filters.Children.Add(sortPanel);
         header.Children.Add(filters);
         var advanced = new Expander { Header = "Dates, duration, progress and page options", Margin = new Thickness(0, 6, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(advanced, "Advanced history filters");
         advanced.ToolTip = "Optional date, duration, progress, search-scope and page-size filters. Press Alt+A to expand or collapse.";
         System.Windows.Automation.AutomationProperties.SetHelpText(advanced, "Holds optional history filters that apply only to this view. Press Alt+A from outside a text box or combo box to expand or collapse.");
         var advancedBody = new WrapPanel();
+        System.Windows.Automation.AutomationProperties.SetName(advancedBody, "Advanced history filter controls");
+        System.Windows.Automation.AutomationProperties.SetHelpText(advancedBody, "Holds optional filters and quick date ranges that affect only this history view. Alt+A toggles the section; saved records stay unchanged.");
 
         header.Children.Add(advanced);
         var fromDate = new DatePicker();
@@ -237,6 +242,8 @@ internal sealed class FocusHistoryWindow : Window
         WorkspaceIcons.SetGlyph(firstPage, "Back");
         WorkspaceIcons.SetGlyph(lastPage, "Forward");
         var headerScroll = new ScrollViewer { Content = header, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        System.Windows.Automation.AutomationProperties.SetName(headerScroll, "History summary and filter region");
+        System.Windows.Automation.AutomationProperties.SetHelpText(headerScroll, "Scrollable region containing history totals, filters, search and guidance. It keeps the results list and footer reachable at narrow sizes.");
         SizeChanged += (_, _) => headerScroll.MaxHeight = Math.Max(120, ActualHeight * .52);
         root.Children.Add(WorkspaceDialog.Band(headerScroll, Dock.Top));
         var footer = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
@@ -526,6 +533,9 @@ internal sealed class FocusHistoryWindow : Window
                 $"{record.Task} · {record.Started.ToLocalTime():g} · {record.DisplayOutcome(record.Id == liveId ? true : record.Outcome == FocusSessionRecord.InProgress ? record.OwnerAlive() : null)} · Elapsed {FocusHistoryTotals.FormatDuration(record.ElapsedSeconds)} · Breaks {FocusHistoryTotals.FormatDuration(record.BreakSeconds)}")),
                 message => feedback.Text = message, "matching session summaries"));
         var more = WorkspacePicker.Action(footer, "More history actions…", "Menu", () => { });
+        more.ToolTip = "Open additional view and session actions for the selected record.";
+        System.Windows.Automation.AutomationProperties.SetName(more, "More history actions menu");
+        System.Windows.Automation.AutomationProperties.SetHelpText(more, "Opens a local menu with view, copy, locate-current and selection actions. Opening the menu changes no saved record.");
         var moreMenu = new ContextMenu();
         more.ContextMenu = moreMenu;
         footer.Children.Remove(clear);
