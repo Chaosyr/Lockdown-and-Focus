@@ -152,6 +152,7 @@ public partial class MainWindow
         Add("Keybindings", "Help", "Rebind workspace and Markdown editor shortcuts", ShowKeybindings, aliases: "keyboard shortcuts hotkeys");
         Add("Contextual shortcut reference", "Help", "Show searchable shortcuts for the focused editor or workspace from saved bindings", ShowShortcutReference, aliases: "keyboard keys chords context sheet");
         Add("Accessibility overview", "Help", "Review contrast, typography, motion, shortcuts and assistive guidance with settings links", ShowAccessibilityOverview, aliases: "accessibility contrast high contrast reduced motion help");
+        Add("Feature walkthroughs", "Help", "Replay optional short tours of real controls, keyboard routes and safety boundaries", ShowWorkspaceTour, aliases: "onboarding tour walkthrough tutorial guide replay help");
         Add("Keyboard filter status", "Help", "Compare active restrictions and future-session preferences", ShowKeyboardFilterStatus, aliases: "Windows key Start menu shortcut diagnostics");
         Add("Visual comfort", "Appearance", "Adjust optional reading tint", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Comfort));
         Add("Sizing and spacing", "Appearance", "Adjust dimensions", () => OpenWorkspaceSettings(WorkspaceSettingsPage.Sizing));

@@ -50,6 +50,7 @@ public partial class MainWindow
         {
             breakReminderDeadline = deadline;
             breakReminderDeferredUntil = null;
+            breakSuggestionDismissed = false;
         }
         var due = FocusReminderState.Evaluate(!closing && activeTask is not null, checkInDue, onBreak,
             deadline is TimeSpan end && elapsed >= end, sprint.IsElapsed(elapsed - breakTime),
@@ -63,6 +64,7 @@ public partial class MainWindow
         bool resume = due.HasFlag(FocusReminderKind.BreakElapsed);
         BreakReminderText.Text = resume ? "Your suggested break has elapsed. Ready to resume?" : "Time for an optional break.";
         BreakReminderAction.Content = resume ? "Resume work" : "Take a break";
+        RefreshBreakSuggestion(breakDue, resume);
         IntentionReminderRow.Visibility = due.HasFlag(FocusReminderKind.Intention) ? Visibility.Visible : Visibility.Collapsed;
         if (due.HasFlag(FocusReminderKind.Intention))
         {
@@ -77,6 +79,12 @@ public partial class MainWindow
         shownReminders = due;
         if (announcedIntentionReminder)
             newlyDue &= ~FocusReminderKind.Intention;
+        if (!resume && (newlyDue.HasFlag(FocusReminderKind.BreakSuggested) || newlyDue.HasFlag(FocusReminderKind.BreakElapsed)))
+        {
+            breakSuggestionIndex++;
+            breakSuggestionDismissed = false;
+            RefreshBreakSuggestion(breakDue, resume);
+        }
         if (newlyDue.HasFlag(FocusReminderKind.Intention))
             announcedIntentionReminder = true;
         RecordReminderNotifications(newlyDue);

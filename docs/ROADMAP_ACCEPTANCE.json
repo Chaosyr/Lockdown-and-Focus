@@ -1380,21 +1380,25 @@
     {
       "id": "040",
       "title": "Break activity suggestions [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Optional nonmodal suggestions for water, movement or eye rest; allow hide, dismiss and customize.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "BreakSuggestions.cs defines five built-in optional suggestions and validated enable/hidden/custom preferences with deterministic rotation and no health inference; BreakSuggestionsStore.cs loads task-local break-suggestions-v1 without creating files and saves only on explicit Save with validation, .bak backup and stale-snapshot rejection; LocalDataSafety.cs adds break-suggestions-v1 to the explicit backup allowlist."
+          ]
         },
         {
           "requirement": "No compulsory timer, health inference or shaming; suggestions remain independent of history.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "MainWindow.xaml adds nonmodal SuggestNextAction row controls with a live-region optional suggestion line plus Dismiss suggestion and Hide suggestions buttons; MainWindow.OptionalGuidance.cs and MainWindow.FocusReminders.cs rotate suggestions only when a break cue is newly due, keep them independent of timers/leaving/recovery/history, and reset dismissal on the next deadline; FocusProgressWindow.cs adds the Show optional break activity suggestions checkbox, per-built-in Hide boxes and custom suggestion text in Breaks & history, saved only through the explicit Save checkpoint path."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "BreakSuggestions.cs; BreakSuggestionsStore.cs; MainWindow.OptionalGuidance.cs; MainWindow.FocusReminders.cs; MainWindow.xaml; FocusProgressWindow.cs; LocalDataSafety.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source implemented; verify on Windows that optional water, movement, eye rest, breath and stretch ideas appear nonmodally with due break reminders, Dismiss hides only the current idea until the next reminder, Hide suggestions hides them for the session without saving preferences, Focus tools Breaks & history saves enable/checkbox/custom text with backup and stale checks, and no compulsory timer, health inference, shaming or history coupling appears."
     },
     {
       "id": "041",
@@ -1422,21 +1426,25 @@
     {
       "id": "042",
       "title": "Intentional tool switching [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Optional short purpose label in resource preview or tooltip; avoid interrupting ordinary navigation.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "ToolPurpose.cs validates optional one-line short labels up to 80 characters, rejects duplicate/malformed targets and combines labels with tooltips/preview text only; ToolPurposeStore.cs loads task-local tool-purposes-v1 without creating files and saves via explicit dialog/clear actions with validation, .bak backup and stale-snapshot rejection; LocalDataSafety.cs adds tool-purposes-v1 to the explicit backup allowlist."
+          ]
         },
         {
           "requirement": "Respect existing tab lifecycle and user selection; no additional gate or automatic foreground enforcement.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "MainWindow.OptionalGuidance.cs adds Set/Change/Clear purpose label dialog actions with explicit Save/Clear/Cancel and no automatic focus change; MainWindow.xaml.cs adds context-menu routes, applies validated labels to configured tool tooltips and HelpText and adds Purpose lines to Task home resource previews without changing click handlers, resource names, targets, toolbar order, CSV schema, retained-tab lifecycle or adding gates."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "ToolPurpose.cs; ToolPurposeStore.cs; MainWindow.OptionalGuidance.cs; MainWindow.xaml.cs; MainWindow.xaml; MainWindow.CommandCenter.cs; LocalDataSafety.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source implemented; verify on Windows that Set/Change/Clear purpose label in a configured resource context menu saves a short task-local tool-purposes-v1 label with backup and stale checks, that the label appears in the resource preview and configured tool tooltip/HelpText, that titles/targets/order remain unchanged and that clicking, tab lifecycle, selection and no extra navigation gate or automatic foreground enforcement are unchanged."
     },
     {
       "id": "043",
@@ -1714,21 +1722,25 @@
     {
       "id": "052",
       "title": "Replayable onboarding [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Short feature walkthroughs using real controls, keyboard equivalents and a dismiss/skip action.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "WorkspaceGuidance.cs defines six ordered OnboardingStep records tied to real controls (Configuration, resource strip, Focus tools/Break, notebook/Command center, Find actions, Emergency exit) with guidance, keyboard equivalents, explicit safety boundaries, display/detail text, local CopyText and non-mutating Summary."
+          ]
         },
         {
           "requirement": "No mandatory tour; do not apply preferences or mutate task state merely by viewing guidance.",
-          "result": "pending",
-          "evidence": []
+          "result": "source-implemented",
+          "evidence": [
+            "MainWindow.Guidance.cs adds ShowWorkspaceTour with step list/detail, Show control, Copy walkthrough, Skip tour and Escape/Close behavior; FocusOnboardingTarget only calls BringIntoView/Focus and announces that nothing was activated; MainWindow.xaml adds Application > Feature walkthroughs and MainWindow.CommandCenter.cs adds the Help route without applying preferences or mutating task/session state."
+          ]
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "WorkspaceGuidance.cs; MainWindow.Guidance.cs; MainWindow.CommandCenter.cs; MainWindow.xaml; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source implemented; verify on Windows that Configuration > Application > Feature walkthroughs and Find actions > Feature walkthroughs open the replayable six-step walkthrough, that each step text names the real control, keyboard equivalent and safety boundary, Show control only focuses an existing control, Copy walkthrough copies local text, and Skip, Close or Escape discard the walkthrough without changing preferences, task, session or restrictions."
     },
     {
       "id": "053",
@@ -6858,6 +6870,29 @@
         },
         {
           "requirement": "Tests and living docs record the studio behavior, observed counts, ledger state and numbered UX improvements, with final strict compiler build verification showing zero errors and warnings before commit and push.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-OPTIONALGUIDANCE-001",
+      "title": "Optional break activity suggestions, intentional tool purpose labels and replayable feature walkthroughs, with one ordinary tax set",
+      "status": "awaiting-windows",
+      "remaining": "Verify break suggestion customization/dismiss/session hide, tool purpose labels in context menu/preview/tooltip and replayable walkthroughs on Windows with keyboard, screen reader, high contrast, zoom and narrow layout review, and confirm the ordinary tax counts, suite linkage and Release rebuild. `docs/tools/build-check` passes locally; the Windows regression executable and UI interactions were not run here. No proposal acceptance is claimed.",
+      "criteria": [
+        {
+          "requirement": "Optional nonmodal break activity suggestions, short task-local tool purpose labels and replayable walkthroughs are source implemented with validated storage, explicit save/backup/stale checks, allowlist entries, real-control focus and no timer, gate, health inference, CSV schema, navigation or automatic state mutation.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "One complete ordinary tax set is paid: nine balanced puzzle families IDs 673–681, expanded pools/parameters/classification/certainty, two complete new theme families plus twelve remediated historical theme families, and 21 accessible XAML metadata improvements across Apps, Browser and Choose A Task.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tests and living docs record the optional guidance behavior, observed counts, ledger state and numbered UX improvements, with final strict compiler build verification showing zero errors and warnings before commit and push.",
           "result": "pending",
           "evidence": []
         }

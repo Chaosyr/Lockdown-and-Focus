@@ -19,19 +19,19 @@
                     </StackPanel>
                 </Expander.Header>
                 <StackPanel Visibility="{Binding IsExpanded, ElementName=ApplicationControls, Converter={StaticResource ExpandedContentVisibility}}" Margin="8,0,8,0">
-                    <Expander Header="Executable identity" Margin="0,2,0,4">
+                    <Expander Header="Executable identity" AutomationProperties.Name="Executable identity section" AutomationProperties.HelpText="Expand to review the resolved executable path and copy it without launching the application." Margin="0,2,0,4">
                         <StackPanel Margin="0,4">
                             <TextBlock x:Name="Target" AutomationProperties.Name="Executable target path" AutomationProperties.HelpText="Shows the resolved executable path used for this application session." TextWrapping="Wrap"/>
                             <Button local:WorkspaceIcons.Glyph="Copy" Content="Copy executable path" AutomationProperties.Name="Copy executable path" AutomationProperties.HelpText="Copies the resolved executable path to the clipboard without launching the application." ToolTip="Copy the resolved executable path without changing application state." Click="CopyExecutablePath_Click" Padding="8,4" Margin="0,4,0,0" HorizontalAlignment="Left"/>
                         </StackPanel>
                     </Expander>
                     <WrapPanel Margin="0,4,0,8">
-                        <TextBlock Text="Presentation" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock Text="Presentation" VerticalAlignment="Center" Margin="0,0,8,0" AutomationProperties.Name="Application presentation label" AutomationProperties.HelpText="Labels the presentation mode selector; choosing a mode does not launch the application."/>
                         <ComboBox x:Name="ModeBox" AutomationProperties.HelpText="Selects how the application is presented. Changing this choice does not launch the application." ToolTip="Choose native embedding, graphics capture preview, desktop compatibility or experimental virtual embedding." MinWidth="185" Margin="0,0,8,4" AutomationProperties.Name="Application presentation mode">
-                            <ComboBoxItem Content="Native embedding"/>
-                            <ComboBoxItem Content="Graphics capture (preview)"/>
-                            <ComboBoxItem Content="Desktop compatibility"/>
-                            <ComboBoxItem Content="Virtual embedding (experimental)"/>
+                            <ComboBoxItem Content="Native embedding" AutomationProperties.Name="Native embedding mode" AutomationProperties.HelpText="Default presentation embeds the verified compatible application window in the workspace."/>
+                            <ComboBoxItem Content="Graphics capture (preview)" AutomationProperties.Name="Graphics capture preview mode" AutomationProperties.HelpText="Shows read-only captured preview frames; use the original application for input while capture is active."/>
+                            <ComboBoxItem Content="Desktop compatibility" AutomationProperties.Name="Desktop compatibility mode" AutomationProperties.HelpText="Leaves the application on the desktop and switches to it without embedding or capturing its window."/>
+                            <ComboBoxItem Content="Virtual embedding (experimental)" AutomationProperties.Name="Experimental virtual embedding mode" AutomationProperties.HelpText="Positions the verified independent window inside a workspace opening without reparenting or forwarding input."/>
                         </ComboBox>
                         <Button local:WorkspaceIcons.Glyph="Save" x:Name="SaveModeButton" AutomationProperties.Name="Remember presentation mode for this executable" AutomationProperties.HelpText="Saves the selected presentation mode for this executable without launching it." ToolTip="Remember the selected presentation mode for this executable." Content="Remember for this executable" Click="SaveMode_Click" Padding="12,6" Margin="0,0,8,4"/>
                     </WrapPanel>

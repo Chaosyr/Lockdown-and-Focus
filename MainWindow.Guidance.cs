@@ -94,6 +94,76 @@ public partial class MainWindow
             ShowKeybindings();
     }
 
+    /// <summary>Opens the replayable walkthrough from the Application menu without applying settings or changing the task.</summary>
+    private void WorkspaceTour_Click(object sender, RoutedEventArgs e) => ShowWorkspaceTour();
+
+    /// <summary>Shows short optional walkthroughs tied to real workspace controls with Skip, Copy and Show control actions.</summary>
+    private void ShowWorkspaceTour()
+    {
+        if (closing) return;
+        var steps = WorkspaceOnboarding.Steps;
+        var dialog = WriterDialog("Feature walkthroughs",
+            "Replay short tours of real workspace controls and keyboard routes. Skip or close at any time; viewing guidance changes no preference, task or session state.",
+            out var panel, 700);
+        var list = new ListBox
+        {
+            ItemsSource = steps,
+            DisplayMemberPath = nameof(OnboardingStep.Display),
+            MinHeight = 170,
+            MaxHeight = 220
+        };
+        AutomationProperties.SetName(list, "Walkthrough steps");
+        var detail = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+        AutomationProperties.SetLiveSetting(detail, AutomationLiveSetting.Polite);
+        var summary = new TextBlock { Text = WorkspaceOnboarding.Summary(steps), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
+        panel.Children.Add(summary);
+        panel.Children.Add(new Label { Content = "Choose a walkthrough step", Target = list });
+        panel.Children.Add(list);
+        panel.Children.Add(detail);
+        list.SelectionChanged += (_, _) =>
+        {
+            if (list.SelectedItem is OnboardingStep step)
+                detail.Text = step.Detail;
+        };
+        if (steps.Length > 0) list.SelectedIndex = 0;
+        var actions = WriterActions(dialog);
+        bool showControl = false;
+        var show = WorkspacePicker.Action(actions, "Show control", "Search", () =>
+        {
+            showControl = list.SelectedItem is OnboardingStep step && step.Target != OnboardingTarget.None;
+            dialog.DialogResult = showControl;
+        });
+        WorkspacePicker.Action(actions, "Copy walkthrough", "Copy", () =>
+            WorkspacePicker.CopyText(WorkspaceOnboarding.CopyText(steps), message => detail.Text = message, "walkthrough steps"));
+        var skip = WorkspacePicker.Action(actions, "Skip tour", "Close", () => dialog.DialogResult = false);
+        skip.IsCancel = true;
+        dialog.Loaded += (_, _) => list.Focus();
+        if (WorkspaceDialog.Show(dialog, this) != true || closing || !showControl || list.SelectedItem is not OnboardingStep chosen)
+            return;
+        FocusOnboardingTarget(chosen.Target);
+    }
+
+    /// <summary>Focuses an existing workspace control for a walkthrough step without invoking it or changing state.</summary>
+    /// <param name="target">Control chosen in the replayable walkthrough.</param>
+    private void FocusOnboardingTarget(OnboardingTarget target)
+    {
+        Control? control = target switch
+        {
+            OnboardingTarget.Configuration => ConfigurationTab,
+            OnboardingTarget.Resources => WhitelistIcons.Children.OfType<Button>().FirstOrDefault() ?? (Control)TaskToolbarScroll,
+            OnboardingTarget.ProgressTools => ProgressButton,
+            OnboardingTarget.Notebook => ParkThoughtButton.Visibility == Visibility.Visible ? ParkThoughtButton : CommandCenterButton,
+            OnboardingTarget.FindActions => CommandCenterButton,
+            OnboardingTarget.Break => BreakButton,
+            OnboardingTarget.EmergencyExit => FooterEmergency,
+            _ => null
+        };
+        if (control is null) return;
+        control.BringIntoView();
+        control.Focus();
+        AnnounceStatus(StatusAnnouncementKind.Navigation, "Walkthrough control focused. Nothing was activated.");
+    }
+
     /// <summary>Shows a central accessibility index with current settings state and direct settings routes.</summary>
     private void ShowAccessibilityOverview()
     {

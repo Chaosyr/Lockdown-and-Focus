@@ -785,7 +785,7 @@ public partial class MainWindow : Window
                 foreach (var entry in section)
                 {
                     var tool = entry.Button;
-                    var shortcut = new Button { ToolTip = entry.Detail, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                    var shortcut = new Button { ToolTip = ToolPurposes.Tooltip(toolPurposes, retainedTabs.TryGetValue(tool, out var shortcutDescriptor) ? shortcutDescriptor.Target : entry.Detail, entry.Detail), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
                         Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 0, 0, 6) };
                     var resource = new DockPanel();
                     var iconSource = (tool.Content as Grid)?.Children.OfType<Image>().FirstOrDefault()?.Source;
@@ -796,10 +796,14 @@ public partial class MainWindow : Window
                     description.Children.Add(new TextBlock { Text = entry.Name, FontSize = 16, FontWeight = FontWeights.SemiBold,
                         TextWrapping = TextWrapping.Wrap });
                     string summary = entry.Summary + (ReferenceEquals(entry.Button, DashboardResumeTarget()) ? " · Last used" : "");
+                    string purposeTarget = retainedTabs.TryGetValue(tool, out var purposeDescriptor) ? purposeDescriptor.Target : entry.Detail;
+                    string purposeLine = ToolPurposes.PreviewLine(toolPurposes, purposeTarget);
                     description.Children.Add(new TextBlock { Text = summary, FontSize = 13, TextWrapping = TextWrapping.Wrap });
+                    if (purposeLine.Length > 0)
+                        description.Children.Add(new TextBlock { Text = purposeLine, FontSize = 12, FontStyle = FontStyles.Italic, TextWrapping = TextWrapping.Wrap });
                     resource.Children.Add(description);
                     shortcut.Content = resource;
-                    System.Windows.Automation.AutomationProperties.SetName(shortcut, entry.Name + " · " + summary);
+                    System.Windows.Automation.AutomationProperties.SetName(shortcut, entry.Name + " · " + summary + (purposeLine.Length == 0 ? "" : " · " + purposeLine));
                     shortcut.Click += (_, _) =>
                     {
                         if (!closing && activeTask is not null && WhitelistIcons.Children.Contains(tool))
@@ -2241,6 +2245,7 @@ public partial class MainWindow : Window
             SaveHistoryCheckpoint();
         else if (wasRecording)
             StopHistoryRecording();
+        ReloadBreakSuggestions();
         RefreshSessionIndicators();
     }
 
@@ -2751,6 +2756,7 @@ public partial class MainWindow : Window
             keyboardHook.Stop();
             ClearTabs();
             activeTask = task;
+            historyProblem = LoadOptionalGuidance(task.TaskName, historyProblem);
             compactView = workspacePreferences.StartCompact;
             StartupButton.IsEnabled = false;
             session.Restart();
@@ -3114,6 +3120,9 @@ public partial class MainWindow : Window
             });
             Add("Remove from group", () => AssignResourceGroup(new[] { button }, ""), !string.IsNullOrWhiteSpace(descriptor.Group));
             Add("Edit display name…", () => RenameTool(button));
+            Add(string.IsNullOrWhiteSpace(ToolPurposes.LabelFor(toolPurposes, descriptor.Target)) ? "Set purpose label…" : "Change purpose label…",
+                () => EditToolPurpose(descriptor.Target, descriptor.VisibleName));
+            Add("Clear purpose label", () => ClearToolPurpose(descriptor.Target), !string.IsNullOrWhiteSpace(ToolPurposes.LabelFor(toolPurposes, descriptor.Target)));
             Add("Reset display name", () =>
             {
                 if (!retainedTabs.TryGetValue(button, out var current)) return;
@@ -3521,6 +3530,7 @@ public partial class MainWindow : Window
         }
         string key = Guid.NewGuid().ToString("N");
         retainedTabs.Add(button, descriptor);
+        ApplyToolPurpose(button, tool.Target, tool.Target);
         button.Click += (_, _) => OpenTool(key, tool, button);
         AddToolTab(button);
         return button;

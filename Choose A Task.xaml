@@ -9,8 +9,8 @@
                 <Button x:Name="PreviewToggle" AutomationProperties.Name="Task preview toggle" AutomationProperties.HelpText="Show or hide a read-only preview of the selected task. This does not start a focus session." ToolTip="Show or hide a read-only task preview without starting a session." DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Info" Content="Show task preview"
                         Visibility="Collapsed" Click="PreviewToggle_Click" VerticalAlignment="Center" Margin="8,0,0,0" Padding="8,4"/>
                 <StackPanel>
-                    <TextBlock Text="Choose your focus task" FontFamily="{DynamicResource WorkspaceHeadingFont}" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                    <TextBlock Text="Search, select and review a task, then confirm below." TextWrapping="Wrap" Margin="0,3,0,0"/>
+                    <TextBlock Text="Choose your focus task" FontFamily="{DynamicResource WorkspaceHeadingFont}" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.Name="Task chooser heading" AutomationProperties.HelpText="Introduces the task chooser. Selecting or previewing a task does not start a session."/>
+                    <TextBlock Text="Search, select and review a task, then confirm below." TextWrapping="Wrap" Margin="0,3,0,0" AutomationProperties.Name="Task chooser guidance" AutomationProperties.HelpText="Explains that you review a task and confirm before a focus session starts."/>
                     <TextBlock x:Name="ActiveSessionHint" AutomationProperties.Name="Active session notice" AutomationProperties.LiveSetting="Polite" AutomationProperties.HelpText="Reports when another task is already active without changing your selection." Visibility="Collapsed" TextWrapping="Wrap" Margin="0,3,0,0" FontWeight="SemiBold"/>
                 </StackPanel>
             </DockPanel>
@@ -61,17 +61,17 @@
                                 <StackPanel Margin="0,0,8,4">
                                     <Label Content="Tool type" Target="{Binding ElementName=ToolFilter}" Padding="0,0,0,4"/>
                                     <ComboBox x:Name="ToolFilter" AutomationProperties.Name="Tool type filter" AutomationProperties.HelpText="Filters the visible task list by configured tool type without editing tasks." ToolTip="Show all tasks or only tasks with web tools, desktop tools or no configured tools." SelectionChanged="FilterChanged" SelectedIndex="0" MinWidth="150">
-                                        <ComboBoxItem Content="All tasks"/>
-                                        <ComboBoxItem Content="With web tools"/>
-                                        <ComboBoxItem Content="With desktop tools"/>
-                                        <ComboBoxItem Content="No configured tools"/>
+                                        <ComboBoxItem Content="All tasks" AutomationProperties.Name="Show all tasks" AutomationProperties.HelpText="Show every configured task regardless of its tool type."/>
+                                        <ComboBoxItem Content="With web tools" AutomationProperties.Name="Show tasks with web tools" AutomationProperties.HelpText="Show only tasks that include at least one configured website."/>
+                                        <ComboBoxItem Content="With desktop tools" AutomationProperties.Name="Show tasks with desktop tools" AutomationProperties.HelpText="Show only tasks that include at least one configured desktop application."/>
+                                        <ComboBoxItem Content="No configured tools" AutomationProperties.Name="Show tasks without configured tools" AutomationProperties.HelpText="Show only tasks that have no configured websites or desktop applications."/>
                                     </ComboBox>
                                 </StackPanel>
                                 <StackPanel Margin="0,0,0,4">
                                     <Label Content="Sort" Target="{Binding ElementName=TaskSort}" Padding="0,0,0,4"/>
                                     <ComboBox x:Name="TaskSort" AutomationProperties.Name="Task display order" AutomationProperties.HelpText="Changes only the visible task order without changing configured order." ToolTip="Show tasks in configured order or sorted by name." SelectionChanged="FilterChanged" SelectedIndex="0" MinWidth="145">
-                                        <ComboBoxItem Content="Configured order"/>
-                                        <ComboBoxItem Content="Name A–Z"/>
+                                        <ComboBoxItem Content="Configured order" AutomationProperties.Name="Sort tasks in configured order" AutomationProperties.HelpText="Show tasks in their saved configuration order."/>
+                                        <ComboBoxItem Content="Name A–Z" AutomationProperties.Name="Sort tasks by name" AutomationProperties.HelpText="Show tasks sorted alphabetically by name in the visible list only."/>
                                     </ComboBox>
                                 </StackPanel>
                             </WrapPanel>
@@ -96,13 +96,13 @@
                     BorderThickness="1" CornerRadius="4" Padding="10" Margin="8,0,0,0">
                 <ScrollViewer x:Name="PreviewScroll" AutomationProperties.Name="Task preview details" AutomationProperties.HelpText="Scroll read-only instruction and configured tool details for the selected task." VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
                     <StackPanel>
-                        <TextBlock Text="TASK PREVIEW" Foreground="{DynamicResource WorkspaceConfigurationBrush}" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                        <TextBlock Text="TASK PREVIEW" Foreground="{DynamicResource WorkspaceConfigurationBrush}" FontWeight="SemiBold" Margin="0,0,0,6" AutomationProperties.Name="Task preview heading" AutomationProperties.HelpText="Labels the read-only preview area for the selected task."/>
                             <TextBlock x:Name="PreviewTitle" AutomationProperties.Name="Previewed task name" AutomationProperties.HelpText="Shows the name of the currently selected task." FontFamily="{DynamicResource WorkspaceHeadingFont}" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6"/>
                             <TextBlock x:Name="PreviewSummary" TextWrapping="Wrap" Margin="0,0,0,12" AutomationProperties.Name="Selected task summary" AutomationProperties.HelpText="Summarizes the selected task's configured details and saved progress without changing it."/>
                             <TextBlock x:Name="PreviewSessionState" Foreground="{DynamicResource WorkspaceConfigurationBrush}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed" AutomationProperties.Name="Selected task session state" AutomationProperties.HelpText="Reports whether the selected task is active or available before starting a focus session."/>
-                            <TextBlock Text="Instructions" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                            <TextBlock Text="Instructions" FontWeight="SemiBold" Margin="0,0,0,4" AutomationProperties.Name="Instructions section label" AutomationProperties.HelpText="Labels the read-only configured instructions shown for the selected task."/>
                             <TextBlock x:Name="Preview" FontSize="16" TextWrapping="Wrap" Margin="0,0,0,12" AutomationProperties.Name="Task preview instructions" AutomationProperties.HelpText="Read-only personalized instructions for the selected task. Previewing does not start a focus session."/>
-                            <TextBlock Text="Configured tools" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                            <TextBlock Text="Configured tools" FontWeight="SemiBold" Margin="0,0,0,6" AutomationProperties.Name="Configured tools section label" AutomationProperties.HelpText="Labels the read-only list of configured resources for the selected task."/>
                             <StackPanel x:Name="PreviewTools" AutomationProperties.Name="Configured tools preview" AutomationProperties.HelpText="Read-only list of configured websites and desktop tools for the selected task. Previewing does not open or launch them."/>
                         <TextBlock x:Name="NoTools" Text="No tools configured. You can still use the notebook and focus desk." TextWrapping="Wrap" Visibility="Collapsed" AutomationProperties.Name="No configured tools notice" AutomationProperties.HelpText="Explains that the selected task has no configured tools and that the notebook and focus desk remain available."/>
                     </StackPanel>

@@ -57,10 +57,15 @@
     <Compile Include="../FocusCompanion.cs" Link="FocusCompanion.cs" />
     <Compile Include="../FocusExitPrompts.cs" Link="FocusExitPrompts.cs" />
     <Compile Include="../InscryptionSliderBoard.cs" Link="InscryptionSliderBoard.cs" />
+    <Compile Include="../InscryptionSliderPresentation.cs" Link="InscryptionSliderPresentation.cs" />
     <Compile Include="../PuzzleStudio.cs" Link="PuzzleStudio.cs" />
     <Compile Include="../PuzzleStudioStore.cs" Link="PuzzleStudioStore.cs" />
     <Compile Include="../FocusShortcutRules.cs" Link="FocusShortcutRules.cs" />
     <Compile Include="../WorkspaceGuidance.cs" Link="WorkspaceGuidance.cs" />
+    <Compile Include="../BreakSuggestions.cs" Link="BreakSuggestions.cs" />
+    <Compile Include="../BreakSuggestionsStore.cs" Link="BreakSuggestionsStore.cs" />
+    <Compile Include="../ToolPurpose.cs" Link="ToolPurpose.cs" />
+    <Compile Include="../ToolPurposeStore.cs" Link="ToolPurposeStore.cs" />
     <Compile Include="../WorkspaceCommunication.cs" Link="WorkspaceCommunication.cs" />
     <Compile Include="../WorkspaceSettingTools.cs" Link="WorkspaceSettingTools.cs" />
     <Compile Include="../WorkspaceChrome.cs" Link="WorkspaceChrome.cs" />

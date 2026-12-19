@@ -223,3 +223,78 @@ internal static class WorkspaceSettingsGuidance
         return result.ToArray();
     }
 }
+
+/// <summary>Real workspace control a replayable walkthrough can point to without changing state.</summary>
+internal enum OnboardingTarget
+{
+    None,
+    Configuration,
+    Resources,
+    ProgressTools,
+    Notebook,
+    FindActions,
+    Break,
+    EmergencyExit
+}
+
+/// <summary>One replayable walkthrough step tied to an implemented control and keyboard route.</summary>
+/// <param name="Number">Stable step number.</param>
+/// <param name="Title">Short step title.</param>
+/// <param name="Guidance">Plain description of the real control and its scope.</param>
+/// <param name="Keyboard">Keyboard equivalent and Escape behavior.</param>
+/// <param name="Boundary">What viewing or using the control never does.</param>
+/// <param name="Target">Real workspace control to focus when chosen.</param>
+internal sealed record OnboardingStep(int Number, string Title, string Guidance, string Keyboard, string Boundary, OnboardingTarget Target)
+{
+    /// <summary>Readable list label.</summary>
+    public string Display => Number.ToString(CultureInfo.InvariantCulture) + ". " + Title;
+
+    /// <summary>Complete copyable step text.</summary>
+    public string Detail => Title + Environment.NewLine + Guidance + Environment.NewLine +
+        "Keyboard: " + Keyboard + Environment.NewLine + "Boundary: " + Boundary;
+}
+
+/// <summary>Read-only, replayable feature walkthroughs using actual workspace controls.</summary>
+internal static class WorkspaceOnboarding
+{
+    /// <summary>Ordered short tours covering the core workspace without requiring any action.</summary>
+    internal static OnboardingStep[] Steps { get; } = new[]
+    {
+        new OnboardingStep(1, "Choose or configure a task",
+            "The Configuration button opens task selection and editing. Previewing a task does not start a session or open its tools.",
+            "Alt sets keyboard access keys; Enter or Space opens Configuration and Escape closes dialogs.",
+            "Browsing or selecting a task never launches resources or changes saved configuration.", OnboardingTarget.Configuration),
+        new OnboardingStep(2, "Switch between configured tools",
+            "The resource strip holds websites and desktop applications for the current task. Click a tool or use the tab manager to switch, reorder or hide session tabs.",
+            "Tab moves through controls; arrow keys move inside the toolbar; Ctrl+Shift+Left/Right reorders a focused tab.",
+            "Tooltips and optional purpose labels never launch a tool or force foreground focus.", OnboardingTarget.Resources),
+        new OnboardingStep(3, "Record progress and set a break",
+            "Focus tools edits the goal, checklist, parking lot, breaks and history consent. Take a break is always voluntary and ends whenever you choose.",
+            "Enter activates the focused button; Alt+B reaches Take a break when available; Escape closes Focus tools.",
+            "Progress is self-reported. Reminders never gate leaving, breaks or recovery.", OnboardingTarget.ProgressTools),
+        new OnboardingStep(4, "Keep notes and capture thoughts",
+            "The notebook and parking lot are separate task-local stores. Park thought keeps distractions out of the active tool without changing progress.",
+            "Tab reaches notebook controls; Ctrl+Shift+M opens the keyboard navigation map; Escape leaves menus without editing notes.",
+            "Opening notes never auto-launches a resource or records keyboard or browsing activity.", OnboardingTarget.Notebook),
+        new OnboardingStep(5, "Find any action",
+            "Find actions searches commands by name and alias, including accessibility, settings, study tools and guidance. Choosing a result performs only that action.",
+            "Ctrl+Shift+F2 opens Find actions while the workspace has focus; type to filter, Up/Down selects and Enter activates.",
+            "Searching or previewing a command never applies settings or switches tasks until you activate it.", OnboardingTarget.FindActions),
+        new OnboardingStep(6, "Leave or take an optional break",
+            "Ordinary exit opens the reflective exit sequence, while Emergency exit remains task-independent. A break pauses working time without ending the session.",
+            "Tab reaches footer buttons; Escape cancels ordinary dialogs; Windows recovery stays native.",
+            "A tour step is skippable and never changes restrictions, preferences, task state or exit requirements.", OnboardingTarget.EmergencyExit)
+    };
+
+    /// <summary>Formats selected steps as plain text for local clipboard copy.</summary>
+    /// <param name="steps">Steps to copy.</param>
+    /// <returns>Numbered multi-line walkthrough text.</returns>
+    internal static string CopyText(IEnumerable<OnboardingStep> steps) =>
+        string.Join(Environment.NewLine + Environment.NewLine, steps.Select(step => step.Detail));
+
+    /// <summary>Summarizes how many replayable steps are available and that nothing runs automatically.</summary>
+    /// <param name="steps">Available steps.</param>
+    /// <returns>Short status text.</returns>
+    internal static string Summary(IReadOnlyCollection<OnboardingStep> steps) =>
+        steps.Count.ToString(CultureInfo.InvariantCulture) + " replayable walkthrough step(s). Nothing changes until you choose an action.";
+}

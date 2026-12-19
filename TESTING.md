@@ -1,4 +1,23 @@
-## Puzzle studio roadmap pass — proposals 056, 058, 059, 098, 099 and 100 (current)
+## Optional guidance roadmap pass — proposals 040, 042 and 052 (current)
+
+This pass follows `a7cfc7229e16ac37620e65e681d505ca653d0699` on `review/native-titlebar-compatibility`. It implements optional break activity suggestions (040), intentional tool purpose labels (042) and replayable feature walkthroughs (052) as awaiting Windows validation, plus independent feature UX-OPTIONALGUIDANCE-001 for the helpers, stores and one complete ordinary tax set. The strict release checker passes with zero errors and zero warnings:
+
+```text
+$ PATH=/tmp/dotnet:$PATH docs/tools/build-check
+----------------------------------------
+    0 Warning(s)
+    0 Error(s)
+BUILD CHECK PASSED: 0 errors, 0 warnings
+```
+
+- [ ] Verify proposal 040 on Windows: due break reminders show optional suggestions without stealing focus; Dismiss hides only the current idea until the next reminder; Hide suggestions hides all ideas for the session without saving; Focus tools → Breaks & history saves enable/checkbox/custom text to task-local `break-suggestions-v1` only on Save with `.bak` and stale rejection; no timer, exit, recovery, history or health inference is coupled.
+- [ ] Verify proposal 042 on Windows: Set/Change/Clear purpose label in the configured resource menu saves task-local `tool-purposes-v1` with `.bak` and stale rejection; labels appear in Task home preview, tooltip and HelpText; names, targets, toolbar order, CSV schema, clicking, tab lifecycle and selection stay unchanged with no gate or forced foreground.
+- [ ] Verify proposal 052 on Windows: Configuration → Application → Feature walkthroughs and Find actions open the six-step tour; Show control focuses the actual control without activating it; Copy walkthrough copies local text; Skip, Close and Escape close without changing preferences, task, session or restrictions.
+- [ ] Verify the ordinary tax set on Windows: nine balanced puzzle families 673–681 (682 stable IDs, 666 selectable, 74 per category), expanded pools/parameters/classification/certainty, two new theme families and twelve remediations (2,584 authored, 1,397 families, 11,176 presets, 5,008 reviewed, 3,584 legacy, changed/new minimum contrast 4.655873567720262:1, full minimum 4.5028075307024835:1), and 21 accessible XAML metadata improvements across Apps, Browser and Choose A Task without changing bindings, handlers, names, layout, styles or tab order.
+- [ ] Confirm `Tests/FocusTasks.Tests.csproj` links for new pure/store files and new tests; the pre-existing regression-project compile errors unrelated to this pass remain owner-run. No Windows UI interaction was run here.
+- [ ] Proposal counts are 98 awaiting Windows, 0 partial and 2 unassessed (051 and 066); independent feature UX-OPTIONALGUIDANCE-001 brings independent features to 50. Source-only checks cover JSON parse and ledger invariants, XML well-formedness, puzzle/theme count sync, UTF-8 and `git diff --check`. Raven's Windows Release output was not available in the workspace.
+
+## Puzzle studio roadmap pass — proposals 056, 058, 059, 098, 099 and 100 (previous)
 
 This pass follows `c8ebaa9465642f76ebeb17b674b97f6d05dbeb56` on `review/native-titlebar-compatibility`. It implements the six previously unassessed puzzle proposals as awaiting Windows validation and pays one complete ordinary tax set across puzzle families, pools, themes and independent accessible XAML metadata. No Windows WPF runtime was available here, so UI interaction and the full regression executable remain owner-run. No newer Raven Windows Release build output file was present in the workspace. The strict source build check passes with zero errors and zero warnings:
 

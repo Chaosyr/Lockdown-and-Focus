@@ -146,6 +146,10 @@ internal sealed class FocusProgressWindow : Window
     {
         Result = current;
         CompanionResult = companion;
+        BreakSuggestionPreferences suggestionOriginal = BreakSuggestionPreferences.Default;
+        string? suggestionLoadError = null;
+        try { suggestionOriginal = store.LoadBreakSuggestions(task); }
+        catch (Exception exception) { suggestionLoadError = exception.Message; }
         Title = "Focus tools";
         Width = 920;
         Height = 660;
@@ -744,25 +748,74 @@ internal sealed class FocusProgressWindow : Window
         var breakSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetName(breakSummary, "Break suggestion draft summary");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(breakSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
+        var suggestionEnabled = new CheckBox
+        {
+            Content = new TextBlock { Text = "Show optional break activity suggestions with due break reminders", TextWrapping = TextWrapping.Wrap },
+            IsChecked = suggestionOriginal.Enabled, Margin = new Thickness(0, 8, 0, 4)
+        };
+        System.Windows.Automation.AutomationProperties.SetName(suggestionEnabled, "Show optional break activity suggestions");
+        System.Windows.Automation.AutomationProperties.SetHelpText(suggestionEnabled, "Adds optional water, movement, eye rest, breath or stretch ideas to due break reminders. It never starts a break, gates leaving or measures health.");
+        var hiddenBoxes = new Dictionary<string, CheckBox>(StringComparer.Ordinal);
+        var hiddenPanel = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
+        foreach (var suggestion in BreakSuggestions.All)
+        {
+            var box = new CheckBox
+            {
+                Content = "Hide " + suggestion.Title, IsChecked = suggestionOriginal.HiddenIds.Contains(suggestion.Id),
+                Margin = new Thickness(0, 0, 12, 4)
+            };
+            System.Windows.Automation.AutomationProperties.SetName(box, "Hide " + suggestion.Title + " break suggestion");
+            box.ToolTip = suggestion.Detail;
+            hiddenBoxes[suggestion.Id] = box;
+            hiddenPanel.Children.Add(box);
+        }
+        var customSuggestion = new TextBox { Text = suggestionOriginal.CustomText, Margin = new Thickness(0, 0, 0, 4), ToolTip = "Optional custom activity idea shown on one line with due break reminders." };
+        System.Windows.Automation.AutomationProperties.SetName(customSuggestion, "Custom break activity suggestion");
+        System.Windows.Automation.AutomationProperties.SetHelpText(customSuggestion, "Optional text shown in addition to enabled built-in suggestions. Leave blank for none. Not medical advice.");
+        var suggestionSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(suggestionSummary, "Break activity suggestion summary");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(suggestionSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
+        BreakSuggestionPreferences DraftSuggestions() => new(
+            suggestionEnabled.IsChecked == true,
+            hiddenBoxes.Where(pair => pair.Value.IsChecked == true).Select(pair => pair.Key).OrderBy(id => id, StringComparer.Ordinal).ToArray(),
+            customSuggestion.Text);
         Button? restoreBreakButton = null;
         void UpdateBreakDraft()
         {
             breakSummary.Text = work.SelectedIndex <= 0 ? "No automatic break suggestion in this draft." : $"Draft: suggest a break after {workIntervals[work.SelectedIndex]} minutes of work, for {(length.SelectedIndex >= 0 ? breakIntervals[length.SelectedIndex] : 5)} minutes.";
+            suggestionSummary.Text = BreakSuggestions.Summary(DraftSuggestions()) + (suggestionLoadError is null ? "" : " Saved file could not load: " + suggestionLoadError);
             if (restoreBreakButton is not null)
             {
                 bool changed = work.SelectedIndex != Array.IndexOf(workIntervals, companion.WorkMinutes) ||
-                    length.SelectedIndex != Array.IndexOf(breakIntervals, companion.BreakMinutes);
+                    length.SelectedIndex != Array.IndexOf(breakIntervals, companion.BreakMinutes) ||
+                    !FocusLocalStore.SameBreakSuggestions(DraftSuggestions(), suggestionOriginal);
                 WorkspacePicker.SetActionState(restoreBreakButton, changed, "Restore the saved break suggestion preferences.",
                     "Break preferences already match the saved values.");
             }
         }
         work.SelectionChanged += (_, _) => UpdateBreakDraft();
         length.SelectionChanged += (_, _) => UpdateBreakDraft();
+        suggestionEnabled.Checked += (_, _) => UpdateBreakDraft();
+        suggestionEnabled.Unchecked += (_, _) => UpdateBreakDraft();
+        foreach (var box in hiddenBoxes.Values) { box.Checked += (_, _) => UpdateBreakDraft(); box.Unchecked += (_, _) => UpdateBreakDraft(); }
+        customSuggestion.TextChanged += (_, _) => UpdateBreakDraft();
         options.Children.Add(breakSummary);
         var restoreBreak = new WrapPanel();
-        restoreBreakButton = WorkspacePicker.Action(restoreBreak, "Restore saved break preferences", "Undo", () => { work.SelectedIndex = Array.IndexOf(workIntervals, companion.WorkMinutes); length.SelectedIndex = Array.IndexOf(breakIntervals, companion.BreakMinutes); });
-        UpdateBreakDraft();
+        restoreBreakButton = WorkspacePicker.Action(restoreBreak, "Restore saved break preferences", "Undo", () =>
+        {
+            work.SelectedIndex = Array.IndexOf(workIntervals, companion.WorkMinutes);
+            length.SelectedIndex = Array.IndexOf(breakIntervals, companion.BreakMinutes);
+            suggestionEnabled.IsChecked = suggestionOriginal.Enabled;
+            foreach (var pair in hiddenBoxes) pair.Value.IsChecked = suggestionOriginal.HiddenIds.Contains(pair.Key);
+            customSuggestion.Text = suggestionOriginal.CustomText;
+        });
         options.Children.Add(restoreBreak);
+        options.Children.Add(suggestionEnabled);
+        options.Children.Add(hiddenPanel);
+        options.Children.Add(new Label { Content = "Custom suggestion (optional)", Target = customSuggestion });
+        options.Children.Add(customSuggestion);
+        options.Children.Add(suggestionSummary);
+        UpdateBreakDraft();
         options.Children.Add(WorkspaceDialog.Heading("Local history & reusable defaults", "History"));
         var history = new CheckBox { Content = new TextBlock { Text = "Record this session locally (autosave)", TextWrapping = TextWrapping.Wrap }, IsChecked = companion.RecordHistory, Margin = new Thickness(0, 16, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetName(history, "Record this session locally");
@@ -988,6 +1041,18 @@ internal sealed class FocusProgressWindow : Window
                 status.Text = "The checklist contains unadded text. Add the steps or clear the entry before saving the checkpoint.";
                 entry.Focus();
                 return;
+            }
+            var suggestionDraft = DraftSuggestions();
+            if (!FocusLocalStore.SameBreakSuggestions(suggestionDraft, suggestionOriginal))
+            {
+                try { store.SaveBreakSuggestions(task, suggestionOriginal, suggestionDraft); }
+                catch (Exception exception)
+                {
+                    tabs.SelectedIndex = 3;
+                    status.Text = "Could not save break activity suggestions: " + exception.Message;
+                    customSuggestion.Focus();
+                    return;
+                }
             }
             Result = result;
             CompanionResult = new FocusCompanion(ReadSteps(), notes.Text,
