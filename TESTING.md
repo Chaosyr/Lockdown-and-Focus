@@ -1,4 +1,22 @@
-## Notebook section export, seven-move sliders, fifty theme remediations and ordinary taxes (current)
+## Notebook section copy, nine-move planning sliders, fifty theme remediations and ordinary taxes (current)
+
+This pass follows `04673c2d8862fd7f241fa234def5769090d1d8eb` on `review/native-titlebar-compatibility`. It adds source-only independent feature `UX-SECTIONCOPY-001`: non-destructive notebook heading section clipboard copy, plus a further slider revamp requiring at least nine moves in the shortest plan with frozen locked lanes and unlocked Airborne-guarded lanes. It pays one complete ordinary tax set, including fifty historical theme family remediations under the owner's recurring per-pass rule. No proposal status changes: all 100 proposals remain awaiting Windows validation, 0 partial, 0 unassessed; independent features are now 55. The strict release checker passes with zero errors and zero warnings:
+
+```text
+$ PATH=/tmp/dotnet:$PATH docs/tools/build-check
+----------------------------------------
+    0 Warning(s)
+    0 Error(s)
+BUILD CHECK PASSED: 0 errors, 0 warnings
+```
+
+- [ ] Verify **Copy heading section…** on Windows: opens from Find actions Notes and both notebook page menus; picker lists heading levels and ignores fenced-code headings; preview is exact and read-only; Copy section Markdown is the default action, copies only the exact section without a trailing newline, and gives feedback; task/session/page-list/active-page/source changes stop copy and ask to reopen; originals/bookmarks/revisions/task data stay unchanged and no file is written.
+- [ ] Verify generated cabinet slider boards on Windows: every seeded board starts below five direct damage, is fair and solvable with a shortest plan of at least nine moves, and combines zero-attack decoys, low-power attackers, frozen locked lanes, unlocked guarded lanes with Airborne bypass attackers, lane choices and a three-swap fallback board whose shortest plan is nine moves; Hint names a lane and shortest remaining moves without showing the arrangement; Check reports shortest plan length; reset, undo, new board, import/export, clipboard, skip and recovery remain available; locked cards never move.
+- [ ] Verify the ordinary tax set on Windows: nine balanced puzzle families 718–726 (727 stable IDs, 711 selectable, 79 per category), every expandable curated and procedural pool expanded by at least +2 with parameter/route/classification/certainty expansion, two new theme families and fifty remediations (2,664 authored, 1,407 families, 11,256 presets, 2,814 per phase, 1,407 per subdivision, 5,960 reviewed, 2,632 legacy, changed/new minimum contrast 4.63798734038468:1, full minimum 4.5028075307024835:1), and 30 accessible metadata/help improvements across ApplicationCatalogWindow and FocusProgressWindow.
+- [ ] Confirm `Tests/FocusTasks.Tests.csproj` links the slider, export and tax suites; pure tests cover 256 seeded slider boards at least nine moves with frozen locked lanes and unlocked guarded lanes, nine-move fallback, copy/export output, filename suggestion, preview summary, stale-source rejection, updated puzzle/pool/classification/theme counts and two new families plus fifty remediations. The pre-existing regression-project compile errors unrelated to this pass remain owner-run; no Windows UI interaction was run here.
+- [ ] Source-only checks cover JSON parse and ledger invariants, compile hazards, targeted pure harnesses, UTF-8 and `git diff --check`. Raven's Windows Release output was not available in the workspace.
+
+## Notebook section export, seven-move sliders, fifty theme remediations and ordinary taxes (previous)
 
 This pass follows `c314a96790685593b37ce79e95a1ef6300294c6a` on `review/native-titlebar-compatibility`. It adds source-only independent feature `UX-SECTIONEXPORT-001`: non-destructive notebook heading section export, plus a further multi-stage planning revamp of generated cabinet slider practice boards requiring at least seven moves. It pays one complete ordinary tax set, including fifty historical theme family remediations under the owner's raised per-pass rule. No proposal status changes: all 100 proposals remain awaiting Windows validation, 0 partial, 0 unassessed; independent features are now 54. The strict release checker passes with zero errors and zero warnings:
 

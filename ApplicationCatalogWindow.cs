@@ -22,6 +22,8 @@ internal sealed class ApplicationCatalogWindow : Window
         list.ToolTip = "Select a catalogue entry to view its exact executable filename; Enter searches for it and never launches automatically.";
         WorkspacePicker.Describe(list, "Name", "Description", "Executable");
         var header = WorkspaceDialog.Heading(Title, "App", "Choose a work application to locate its exact executable. Catalogue entries do not launch applications or certify native hosting.");
+        AutomationProperties.SetName(header, "Application catalogue search, filters and guidance");
+        AutomationProperties.SetHelpText(header, "Contains search, category, sort, match mode, shortlist and reset controls for this catalogue dialog only. Viewing or changing them never launches applications or changes saved tasks.");
         var search = WorkspacePicker.Search(header, "Search applications, categories or filenames", list);
         System.Windows.Automation.AutomationProperties.SetHelpText(search, "Search application names, categories, descriptions or filenames. Escape clears search only. Ctrl+F returns to search; Ctrl+L moves to results.");
         search.ToolTip = "Search the catalogue. Escape clears only search; Ctrl+F focuses search and Ctrl+L moves to results.";
@@ -29,20 +31,29 @@ internal sealed class ApplicationCatalogWindow : Window
             ToolTip = "Choose how search text must match application names or executable filenames." };
         System.Windows.Automation.AutomationProperties.SetName(matchMode, "Application search match mode");
         System.Windows.Automation.AutomationProperties.SetHelpText(matchMode, "All search terms matches words in name, category and description. Exact and prefix modes compare application names or executable filenames.");
-        header.Children.Add(new Label { Content = "Match mode", Target = matchMode, Padding = new Thickness(0, 0, 0, 4) });
+        var matchModeLabel = new Label { Content = "Match mode", Target = matchMode, Padding = new Thickness(0, 0, 0, 4) };
+        AutomationProperties.SetName(matchModeLabel, "Application search match mode label");
+        AutomationProperties.SetHelpText(matchModeLabel, "Labels the match mode choice. Changing the choice changes only how this dialog searches and never launches an application.");
+        header.Children.Add(matchModeLabel);
         header.Children.Add(matchMode);
         string[] categories = ApplicationCatalog.All.Select(item => item.Category).Distinct().ToArray();
         var category = new ComboBox { ItemsSource = new[] { $"All categories ({ApplicationCatalog.All.Count})" }.Concat(categories.Select(value => $"{value} ({ApplicationCatalog.All.Count(item => item.Category == value)})")).ToArray(),
             SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6), ToolTip = "Limit catalogue results to one category without changing search terms." };
         System.Windows.Automation.AutomationProperties.SetName(category, "Application catalogue category filter");
         System.Windows.Automation.AutomationProperties.SetHelpText(category, "Filters results to one category. Category counts show the full catalogue size; the result count below reflects search and shortlist filters.");
-        header.Children.Add(new Label { Content = "Category", Target = category, Padding = new Thickness(0, 0, 0, 4) });
+        var categoryLabel = new Label { Content = "Category", Target = category, Padding = new Thickness(0, 0, 0, 4) };
+        AutomationProperties.SetName(categoryLabel, "Application catalogue category filter label");
+        AutomationProperties.SetHelpText(categoryLabel, "Labels the category filter. Changing it narrows or widens only the visible catalogue matches in this dialog.");
+        header.Children.Add(categoryLabel);
         header.Children.Add(category);
         var sort = new ComboBox { ItemsSource = new[] { "Best match", "Name A–Z", "Executable A–Z", "Catalogue order", "Name Z–A", "Executable Z–A", "Category then name" },
             SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6), ToolTip = "Change result order only; discovery and executable selection remain unchanged." };
         System.Windows.Automation.AutomationProperties.SetName(sort, "Application catalogue result order");
         System.Windows.Automation.AutomationProperties.SetHelpText(sort, "Chooses the visible order of catalogue matches. Sorting never launches applications or changes saved tasks.");
-        header.Children.Add(new Label { Content = "Sort results", Target = sort, Padding = new Thickness(0, 0, 0, 4) });
+        var sortLabel = new Label { Content = "Sort results", Target = sort, Padding = new Thickness(0, 0, 0, 4) };
+        AutomationProperties.SetName(sortLabel, "Application catalogue sort results label");
+        AutomationProperties.SetHelpText(sortLabel, "Labels the result ordering choice. Sorting changes only the visible order and leaves saved tasks, discovery and executable selection unchanged.");
+        header.Children.Add(sortLabel);
         header.Children.Add(sort);
         bool updating = false;
         var shortlist = new HashSet<ApplicationPreset>();
@@ -63,6 +74,7 @@ internal sealed class ApplicationCatalogWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(count, "Application catalogue result count");
         System.Windows.Automation.AutomationProperties.SetHelpText(count, "Shows how many catalogue entries match the current search, category, sort mode, match mode and shortlist filter.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(count, System.Windows.Automation.AutomationLiveSetting.Polite);
+        count.ToolTip = "Visible result count for the current catalogue filters; updating filters changes only this dialog view.";
         header.Children.Add(count);
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetName(feedback, "Application catalogue action feedback");
@@ -70,6 +82,8 @@ internal sealed class ApplicationCatalogWindow : Window
         feedback.ToolTip = "Status messages for catalogue copies and filter resets; no application launches or task changes.";
         System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
         var browseActions = new WrapPanel();
+        AutomationProperties.SetName(browseActions, "Application catalogue search navigation actions");
+        AutomationProperties.SetHelpText(browseActions, "Contains Clear search, First result and Last result controls. These actions move focus or clear search only and never launch an application or change saved tasks.");
         header.Children.Add(browseActions);
         var clearQuery = WorkspacePicker.Action(browseActions, "Clear search", "Close", () => { search.Clear(); feedback.Text = "Search cleared; other filters remain."; search.Focus(); });
         var first = WorkspacePicker.Action(browseActions, "First result", "Search", () => { if (list.Items.Count > 0) { list.SelectedIndex = 0; list.ScrollIntoView(list.SelectedItem); list.Focus(); } });
@@ -87,14 +101,18 @@ internal sealed class ApplicationCatalogWindow : Window
         var toolMenu = new MenuItem { Header = "Catalogue tools" };
         System.Windows.Automation.AutomationProperties.SetName(toolMenu, "Catalogue tools");
         System.Windows.Automation.AutomationProperties.SetHelpText(toolMenu, "Open for shortlist, filter, selection and copy commands. Actions change only this dialog and never launch or certify an application.");
+        toolMenu.ToolTip = "Open catalogue tools for temporary shortlist, filter, selection and copy actions; nothing here launches an application or changes saved tasks.";
         tools.Items.Add(toolMenu);
         header.Children.Add(tools);
         var shortlistStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetName(shortlistStatus, "Application catalogue shortlist status");
         System.Windows.Automation.AutomationProperties.SetHelpText(shortlistStatus, "Reports the number of shortlisted entries, whether only shortlist matches are shown, and that the shortlist is private to this dialog.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(shortlistStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
+        shortlistStatus.ToolTip = "Temporary private shortlist count and filter state for this dialog; entries are never saved.";
         header.Children.Add(shortlistStatus);
         var footer = new StackPanel();
+        AutomationProperties.SetName(footer, "Application catalogue selection details and actions");
+        AutomationProperties.SetHelpText(footer, "Shows read-only selected entry details, feedback and action buttons. Choosing an action never launches an application automatically or changes saved tasks.");
         var detail = new TextBlock { TextWrapping = TextWrapping.Wrap,
             ToolTip = "Read-only details for the selected catalogue entry. Use Find selected executable to search for its exact executable; nothing launches automatically." };
         System.Windows.Automation.AutomationProperties.SetName(detail, "Selected application details");
@@ -103,6 +121,8 @@ internal sealed class ApplicationCatalogWindow : Window
         footer.Children.Add(detail);
         footer.Children.Add(feedback);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
+        AutomationProperties.SetName(actions, "Application catalogue actions");
+        AutomationProperties.SetHelpText(actions, "Find selected executable, copy details or cancel. Actions either return the selected entry for explicit search or copy text; they never launch an application automatically.");
         footer.Children.Add(actions);
         var accept = WorkspacePicker.Action(actions, "Find selected executable…", "Search", () =>
         {

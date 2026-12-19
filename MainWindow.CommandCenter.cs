@@ -111,6 +111,7 @@ public partial class MainWindow
         Add("Merge notebook pages", "Notes", "Create a new page from two or more existing pages without changing originals", ShowNotebookMerge, aliases: "merge combine concatenate join pages notebook");
         Add("Extract notebook heading section", "Notes", "Create a new page from one exact heading section of the active page", ShowNotebookHeadingExtract, aliases: "extract split section heading markdown page notebook");
         Add("Export notebook heading section", "Notes", "Write one exact heading section of the active page to a chosen Markdown file", ShowNotebookSectionExport, aliases: "export save section heading markdown file notebook");
+        Add("Copy notebook heading section", "Notes", "Copy one exact heading section of the active page as Markdown", ShowNotebookSectionCopy, aliases: "copy clipboard section heading markdown notebook");
         Add("Save active page as template", "Notes", "Keep a separate reusable snapshot for this task", SaveActiveNotebookTemplate);
         Add("Link reading progress", "Notes", "Show a task counter on the active notebook page", ShowReadingLink, aliases: "journal chapter objective");
         Add("Notebook writing target", "Notes", "Set a whole-page word, paragraph or section target and review net change", ShowNotebookWritingTarget, aliases: "writing goal statistics count");
