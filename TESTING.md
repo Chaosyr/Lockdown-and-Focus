@@ -1,4 +1,22 @@
-## Notebook heading extraction, planning slider revamp and ordinary taxes (current)
+## Notebook section export, seven-move sliders, fifty theme remediations and ordinary taxes (current)
+
+This pass follows `c314a96790685593b37ce79e95a1ef6300294c6a` on `review/native-titlebar-compatibility`. It adds source-only independent feature `UX-SECTIONEXPORT-001`: non-destructive notebook heading section export, plus a further multi-stage planning revamp of generated cabinet slider practice boards requiring at least seven moves. It pays one complete ordinary tax set, including fifty historical theme family remediations under the owner's raised per-pass rule. No proposal status changes: all 100 proposals remain awaiting Windows validation, 0 partial, 0 unassessed; independent features are now 54. The strict release checker passes with zero errors and zero warnings:
+
+```text
+$ PATH=/tmp/dotnet:$PATH docs/tools/build-check
+----------------------------------------
+    0 Warning(s)
+    0 Error(s)
+BUILD CHECK PASSED: 0 errors, 0 warnings
+```
+
+- [ ] Verify **Export heading section…** on Windows: opens from Find actions Notes and both notebook page menus; picker lists heading levels and ignores fenced-code headings; preview is exact and read-only; Copy preview copies only the section; Export Markdown opens a save picker with safe `.md` suggestion and writes exact section Markdown with no added trailing newline only after explicit confirmation; originals/bookmarks/revisions stay unchanged; page/session/task/source changes stop export and cancel writes nothing.
+- [ ] Verify generated cabinet slider boards on Windows: every seeded board starts below five direct damage, is fair and solvable with a shortest plan of at least seven moves, and uses planning elements including reserve decoys, low-power hidden cards, locked blockers with Airborne bypasses, unlocked defenders and guarded lanes; Hint reports a lane and shortest remaining moves without showing the arrangement; Check reports shortest plan length; reset, undo, new board, import/export, clipboard, skip and recovery remain available; locked cards never move.
+- [ ] Verify the ordinary tax set on Windows: nine balanced puzzle families 709–717 (718 stable IDs, 702 selectable, 78 per category), every expandable curated and procedural pool expanded by at least +2 with parameter/route/classification/certainty expansion, two new theme families and fifty remediations (2,648 authored, 1,405 families, 11,240 presets, 2,810 per phase, 1,405 per subdivision, 5,610 reviewed, 2,982 legacy, changed/new minimum contrast 4.840116830414654:1, full minimum 4.5028075307024835:1), and 30 accessible metadata/help improvements across FocusHistoryWindow and WorkspacePreferencesWindow.
+- [ ] Confirm `Tests/FocusTasks.Tests.csproj` links `NotebookSectionExport.cs`; pure tests cover export exact output, filename suggestion/sanitization, preview summary, stale-source rejection, 256 seeded slider boards at least seven moves with defenders/locks, fallback board and updated puzzle/pool/classification/theme counts. The pre-existing regression-project compile errors unrelated to this pass remain owner-run; no Windows UI interaction was run here.
+- [ ] Source-only checks cover JSON parse and ledger invariants, compile hazards, targeted pure harnesses, UTF-8 and `git diff --check`. Raven's Windows Release output was not available in the workspace.
+
+## Notebook heading extraction, planning slider revamp and ordinary taxes (previous)
 
 This pass follows `6eba12ede86add610b8f9979877ef5cc55350645` on `review/native-titlebar-compatibility`. It adds source-only independent feature `UX-NOTEBOOKEXTRACT-001`: non-destructive notebook heading section extraction and a multi-move planning revamp of generated cabinet slider practice boards. It pays one complete ordinary tax set. No proposal status changes: all 100 proposals remain awaiting Windows validation, 0 partial, 0 unassessed; independent features are now 53. The strict release checker passes with zero errors and zero warnings:
 

@@ -73,6 +73,22 @@ internal sealed class WorkspacePreferencesWindow : Window
         var notebookSample = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
         var previewFooter = new TextBlock { TextWrapping = TextWrapping.Wrap, Padding = new Thickness(8, 4, 8, 4) };
         var notebookHeading = new TextBlock { Text = "Notebook · Source & rendered", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(6, 4, 6, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(previewTitle, "Live preview sample task title");
+        System.Windows.Automation.AutomationProperties.SetHelpText(previewTitle, "Sample task title showing the draft heading font and text color. This is preview content only and never edits a real task.");
+        System.Windows.Automation.AutomationProperties.SetName(previewHelper, "Live preview sample helper text");
+        System.Windows.Automation.AutomationProperties.SetHelpText(previewHelper, "Sample helper line showing draft text readability. Preview samples are read-only and never change task instructions.");
+        System.Windows.Automation.AutomationProperties.SetName(previewGoal, "Live preview sample recorded goal");
+        System.Windows.Automation.AutomationProperties.SetHelpText(previewGoal, "Sample self-reported goal line for previewing palette contrast and sizing. No real progress is displayed or changed.");
+        System.Windows.Automation.AutomationProperties.SetName(previewProse, "Live preview sample rendered notebook prose");
+        System.Windows.Automation.AutomationProperties.SetHelpText(previewProse, "Sample rendered notebook prose showing the draft prose font and colors. It is read-only preview text and never changes saved notes.");
+        System.Windows.Automation.AutomationProperties.SetName(previewSource, "Live preview sample Markdown source");
+        System.Windows.Automation.AutomationProperties.SetHelpText(previewSource, "Sample Markdown source showing the draft source font and colors. It is read-only preview text and does not open or edit a notebook page.");
+        System.Windows.Automation.AutomationProperties.SetName(previewCode, "Live preview sample formatted code");
+        System.Windows.Automation.AutomationProperties.SetHelpText(previewCode, "Sample formatted code showing the draft code font and colors. It is read-only preview text and changes no notebook content.");
+        System.Windows.Automation.AutomationProperties.SetName(previewFooter, "Live preview sample footer summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(previewFooter, "Sample footer showing draft toolbar, text and density values. Preview footer items are illustrative and never measure or save a session.");
+        System.Windows.Automation.AutomationProperties.SetName(notebookHeading, "Live preview sample notebook heading");
+        System.Windows.Automation.AutomationProperties.SetHelpText(notebookHeading, "Sample notebook heading showing the draft heading font and colors. It is preview-only and never selects or renames a notebook page.");
         preview.Children.Add(workspaceSample);
         preview.Children.Add(notebookSample);
         workspaceSample.Children.Add(previewTitle);
@@ -102,6 +118,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetLiveSetting(changedSectionStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         var copyPreviewStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
         System.Windows.Automation.AutomationProperties.SetName(copyPreviewStatus, "Live preview copy and section feedback");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyPreviewStatus, "Reports preview area changes and clipboard copy outcomes for the live preview summary. Nothing is saved or applied by copy actions.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(copyPreviewStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         var copyPreviewSummary = new Button { Content = "Copy live preview summary", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0),
             ToolTip = "Copy the current draft palette phase, contrast, visual comfort, zoom, dependencies and changed sections without saving." };
@@ -112,6 +129,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         var dependencySummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(dependencySummary, System.Windows.Automation.AutomationLiveSetting.Polite);
         System.Windows.Automation.AutomationProperties.SetHelpText(dependencySummary, "Current indirect or scoped effects of the draft settings, such as auto-fit limits, theme fonts, visual comfort suspension and next-session defaults.");
+        System.Windows.Automation.AutomationProperties.SetName(dependencySummary, "Settings dependency summary");
         var dependencyRoutes = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
         System.Windows.Automation.AutomationProperties.SetName(dependencyRoutes, "Related settings sections");
         foreach (var (routeLabel, routeIndex) in new[] { ("Theme", 0), ("Sizing", 1), ("Visibility", 2), ("Behavior", 3), ("Comfort", 4), ("Typography", 5), ("Notebook", 6), ("Review", 7) })
@@ -293,6 +311,8 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(useThemeFonts, "Controls whether the selected theme's typography applies in the draft. Personal font overrides remain active, and no change applies until Save; Cancel keeps accepted typography.");
         typographyPanel.Children.Add(useThemeFonts);
         var themeFontSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(themeFontSummary, "Theme typography summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(themeFontSummary, "Describes the draft theme font roles and any personal overrides. Nothing applies until Save; existing fonts stay unchanged while editing.");
         typographyPanel.Children.Add(themeFontSummary);
         const string follow = "(Follow theme / default)";
         var families = WorkspaceFonts.Families();
@@ -548,6 +568,8 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(tint, "Reading tint color");
         System.Windows.Automation.AutomationProperties.SetHelpText(tint, "Enter a valid #RRGGBB reading tint color. Enabled only when visual comfort mode is Reading tint; draft only until Save.");
         var tintSwatch = new Border { Width = 30, Height = 26, Margin = new Thickness(6, 0, 0, 0), BorderBrush = SystemColors.ControlDarkBrush, BorderThickness = new Thickness(1) };
+        System.Windows.Automation.AutomationProperties.SetName(tintSwatch, "Reading tint color swatch");
+        System.Windows.Automation.AutomationProperties.SetHelpText(tintSwatch, "Visual preview of the draft reading tint color. The swatch is display-only and does not apply any system-wide color filter.");
         comfort.Children.Add(new Label { Content = "Reading tint color (#RRGGBB)", Target = tint });
         var tintRow = new StackPanel { Orientation = Orientation.Horizontal };
         tintRow.Children.Add(tint);
@@ -1190,6 +1212,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         review.Children.Add(compareFilter);
         var compareCount = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetName(compareCount, "Settings comparison count and draft differences");
+        System.Windows.Automation.AutomationProperties.SetHelpText(compareCount, "Counts shown comparison rows and rows differing from saved settings or defaults. Counts update from the draft only and save nothing.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(compareCount, System.Windows.Automation.AutomationLiveSetting.Polite);
         review.Children.Add(compareCount);
         var compareList = new ListBox { DisplayMemberPath = "Summary", SelectionMode = SelectionMode.Extended, MinHeight = 120, MaxHeight = 190, Margin = new Thickness(0, 0, 0, 4) };
@@ -1198,6 +1221,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         review.Children.Add(compareList);
         var compareStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetName(compareStatus, "Settings comparison and restore feedback");
+        System.Windows.Automation.AutomationProperties.SetHelpText(compareStatus, "Reports comparison filter and row restore feedback in the draft. Restoring rows does not apply or save settings until Save is chosen.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(compareStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         review.Children.Add(compareStatus);
         var compareActions = new WrapPanel();
@@ -1278,6 +1302,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         review.Children.Add(profilePreview);
         var profileStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetName(profileStatus, "Profile preset feedback");
+        System.Windows.Automation.AutomationProperties.SetHelpText(profileStatus, "Reports how many draft values a selected presentation preset would change or confirms draft-only apply and undo actions. Save is still required to apply and Cancel discards.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(profileStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         review.Children.Add(profileStatus);
         var profileActions = new WrapPanel();
@@ -1350,6 +1375,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         review.Children.Add(simulatedViewport);
         var simulatorSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 2) };
         System.Windows.Automation.AutomationProperties.SetName(simulatorSummary, "Responsive layout simulated condition summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(simulatorSummary, "Summarizes the selected model width, zoom and density preview conditions. The simulator is illustrative only and never resizes the real workspace or saves settings.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(simulatorSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
         review.Children.Add(simulatorSummary);
         var simulatorMarkers = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };

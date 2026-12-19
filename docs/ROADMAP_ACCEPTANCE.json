@@ -6992,6 +6992,35 @@
           "evidence": []
         }
       ]
+    },
+    {
+      "id": "UX-SECTIONEXPORT-001",
+      "title": "Notebook heading section export, seven-move planning slider revamp, fifty theme remediations and one ordinary tax set",
+      "status": "awaiting-windows",
+      "sourceLocations": "NotebookSectionExport.cs; MainWindow.NotebookSectionExport.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookWorkspace.cs; NotebookSectionExtract.cs; InscryptionSliderBoard.cs; InscryptionSliderView.cs; FocusExitPrompts.cs; FocusCompanion.cs; FocusHistoryWindow.cs; WorkspacePreferencesWindow.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj; README.md; TESTING.md; docs/DEVELOPMENT.md; docs/USER_GUIDE.md; docs/FEATURE_ROADMAP_STATUS.md; docs/ROADMAP_ACCEPTANCE.json; docs/POPUP_AUDIT.md",
+      "remaining": "Verify notebook heading section export and seven-move planning cabinet sliders on Windows with keyboard, screen reader, high contrast, zoom and narrow layout review, confirm the ordinary tax counts, fifty theme remediations, suite linkage and Release rebuild. `docs/tools/build-check` passes locally; the Windows regression executable and UI interactions were not run here. No proposal acceptance is claimed.",
+      "criteria": [
+        {
+          "requirement": "Export heading section offers one heading section picker, exact count/line-range summary, read-only exact Markdown preview, Copy preview, safe `.md` filename suggestion, explicit save picker and exact file output without adding a trailing newline; originals, bookmarks, revisions and task data stay unchanged; fenced headings stay ignored; guards stop on closing, session, task, page-list, active-page, source-text or stale-section changes; reachable from Notes commands and both notebook page menus.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Generated cabinet slider practice boards require at least seven moves in their shortest plan on every seeded board while remaining below the initial damage goal, solvable, fair and varied; boards include zero-attack decoys, low-power hidden attackers, locked blockers with Airborne bypasses, unlocked enemy defenders and guarded lanes; deterministic three-swap fallback remains solvable at seven or more moves; Hint/Check shortest-move feedback and all existing slider controls and recovery behavior stay unchanged.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "One complete ordinary tax set is paid: nine balanced puzzle families IDs 709–717, +2 entries per every expandable curated and procedural pool plus parameter/route/classification/certainty expansion, two complete new theme families plus fifty remediated historical theme families under the raised per-pass rule, and 30 accessible metadata/help improvements across FocusHistoryWindow and WorkspacePreferencesWindow.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tests and living docs record the feature, slider revamp, fifty theme remediations, observed counts, numbered improvements and finalized strict compiler build check showing zero errors and warnings before commit and push.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
     }
   ]
 }
