@@ -1,4 +1,22 @@
-## Workspace review roadmap pass — proposals 051 and 066 (current)
+## Study-compose usability pass — notebook merging, puzzle practice recap and ordinary taxes (current)
+
+This pass follows `38c3f83e24de8ac75bc3a2d6c396ab86c66a9a54` on `review/native-titlebar-compatibility`. It adds two source-only independent usability features, `UX-STUDYCOMPOSE-001`, plus one complete ordinary tax set. No proposal status changes: all 100 proposals remain awaiting Windows validation, 0 partial, 0 unassessed; independent features are now 52. The strict release checker passes with zero errors and zero warnings:
+
+```text
+$ PATH=/tmp/dotnet:$PATH docs/tools/build-check
+----------------------------------------
+    0 Warning(s)
+    0 Error(s)
+BUILD CHECK PASSED: 0 errors, 0 warnings
+```
+
+- [ ] Verify **Merge notebook pages…** on Windows: opens from Find actions Notes and both notebook page menus; two or more checked pages merge in list order with exact verbatim source, optional level-two headings and horizontal rules; preview is read-only with Copy preview; Create merged page adds a fresh page with a new identity and selects it, leaves originals/bookmarks/revisions unchanged, warns on duplicate titles, stops if pages/session/task change, and cancels without changes.
+- [ ] Verify **Practice recap…** on Windows: text-family practice records solved, solution-revealed and skipped entries in memory with checked attempts and hint use; read-only detail and Copy recap work; empty state is honest; closing the practice window clears the recap; nothing is saved; practice still starts no session and gates no exit; cabinet slider boards are not recorded.
+- [ ] Verify the ordinary tax set on Windows: nine balanced puzzle families 691–699 (700 stable IDs, 684 selectable, 76 per category), every expandable curated and procedural pool expanded by +2 with parameter/route/classification/certainty expansion, two new theme families and twelve remediations (2,616 authored, 1,401 families, 11,208 presets, 2,802 per phase, 1,401 per subdivision, 5,176 reviewed, 3,416 legacy, changed/new minimum contrast 4.509856508291682:1, full minimum 4.5028075307024835:1), and 26 accessible metadata/help improvements across FocusHistoryWindow and WorkspacePreferencesWindow.
+- [ ] Confirm `Tests/FocusTasks.Tests.csproj` links `NotebookPageMerge.cs` and `PuzzlePracticeRecap.cs`; pure tests cover merge validation/build/create and recap validation/summary/format/copy; the pre-existing regression-project compile errors unrelated to this pass remain owner-run. No Windows UI interaction was run here.
+- [ ] Source-only checks cover JSON parse and ledger invariants, XML well-formedness, puzzle/theme count sync, UTF-8 and `git diff --check`. Raven's Windows Release output was not available in the workspace.
+
+## Workspace review roadmap pass — proposals 051 and 066 (previous)
 
 This pass follows `d686a8a452425d30ca96c2ea980321777e8909ac` on `review/native-titlebar-compatibility`. It implements workspace snapshots (051) and side-by-side document comparison (066) as awaiting Windows validation, plus independent feature UX-WORKSPACEREVIEW-001 for the helpers, storage and one complete ordinary tax set. The strict release checker passes with zero errors and zero warnings:
 

@@ -136,6 +136,8 @@ internal sealed class FocusHistoryWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(checklist, "Checklist status filter");
         System.Windows.Automation.AutomationProperties.SetHelpText(checklist, "Choose any checklist, all checked, open steps or no steps. Empty checklists never count as all checked. View-only filter; saved records stay unchanged.");
         var maxTime = new ComboBox { ItemsSource = new[] { "No maximum", "Up to 15 min", "Up to 30 min", "Up to 1 hour" }, SelectedIndex = 0 };
+        System.Windows.Automation.AutomationProperties.SetName(maxTime, "Maximum recorded elapsed time filter");
+        System.Windows.Automation.AutomationProperties.SetHelpText(maxTime, "Show sessions whose recorded elapsed time is at most the selected interval, or any elapsed time. Recorded time is not a measurement of activity; saved records stay unchanged.");
         var minimumWork = new ComboBox { ItemsSource = new[] { "Any interval", "At least 10 min", "At least 25 min", "At least 50 min" }, SelectedIndex = 0,
             ToolTip = "Require at least this much recorded non-break time. Recorded time is not an activity measurement and saved records stay unchanged." };
         System.Windows.Automation.AutomationProperties.SetName(minimumWork, "Minimum recorded non-break time filter");
@@ -304,6 +306,7 @@ internal sealed class FocusHistoryWindow : Window
             if (list.SelectedItem is HistoryRow selectedRow)
                 WorkspacePicker.CopyText(selectedRow.Title + Environment.NewLine + selectedRow.Detail, message => feedback.Text = message, "selected session details");
         });
+        System.Windows.Automation.AutomationProperties.SetName(copy, "Copy selected session details");
         WorkspacePicker.SetActionState(copy, false, copyEnabledTip, "Select a session row to copy.");
         list.SelectionChanged += (_, _) =>
             WorkspacePicker.SetActionState(copy, list.SelectedItem is HistoryRow, copyEnabledTip, "Select a session row to copy.");
@@ -521,17 +524,22 @@ internal sealed class FocusHistoryWindow : Window
         reset.ToolTip = "Clear search, filters and sorting, then focus the search box (Alt+R).";
         var clearSearch = WorkspacePicker.Action(footer, "Clear search", "Close", () => { search.Clear(); search.Focus(); });
         clearSearch.ToolTip = "Clear the search text only.";
+        System.Windows.Automation.AutomationProperties.SetName(reset, "Reset all history filters and sorting");
         System.Windows.Automation.AutomationProperties.SetHelpText(reset, "Clears all active filters and sorting, then returns focus to search (Alt+R).");
+        System.Windows.Automation.AutomationProperties.SetName(clearSearch, "Clear history search text");
         System.Windows.Automation.AutomationProperties.SetHelpText(clearSearch, "Clears only the search text and returns focus to the search box.");
         string viewSummary = "No history view is available yet.";
         var copyView = WorkspacePicker.Action(footer, "Copy view summary", "Copy", () =>
             WorkspacePicker.CopyText(viewSummary, message => feedback.Text = message, "current history view summary"));
         copyView.ToolTip = "Copy active filters, counts, totals, page position and selected session details without changing saved history.";
+        System.Windows.Automation.AutomationProperties.SetName(copyView, "Copy current history view summary");
         System.Windows.Automation.AutomationProperties.SetHelpText(copyView, "Copies the current history view summary, including active filters, saved and matching counts, totals, page position and selected session details. Clipboard content stays local and no record changes.");
         var copyMatching = WorkspacePicker.Action(footer, "Copy matching summaries", "Copy", () =>
             WorkspacePicker.CopyText(string.Join(Environment.NewLine + Environment.NewLine, matchingRecords.Select(record =>
                 $"{record.Task} · {record.Started.ToLocalTime():g} · {record.DisplayOutcome(record.Id == liveId ? true : record.Outcome == FocusSessionRecord.InProgress ? record.OwnerAlive() : null)} · Elapsed {FocusHistoryTotals.FormatDuration(record.ElapsedSeconds)} · Breaks {FocusHistoryTotals.FormatDuration(record.BreakSeconds)}")),
                 message => feedback.Text = message, "matching session summaries"));
+        System.Windows.Automation.AutomationProperties.SetName(copyMatching, "Copy all matching session summaries");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyMatching, "Copies one summary line per matching history record, including task, local start, outcome, elapsed time and breaks. Clipboard content stays local; nothing is saved or changed.");
         var more = WorkspacePicker.Action(footer, "More history actions…", "Menu", () => { });
         more.ToolTip = "Open additional view and session actions for the selected record.";
         System.Windows.Automation.AutomationProperties.SetName(more, "More history actions menu");

@@ -965,7 +965,54 @@ internal sealed class PuzzleStudioWindow : Window
             Owner = this
         };
         int seed = unchecked((1009 + info.FamilyId * 37) & int.MaxValue);
+        var recap = new List<PuzzlePracticeAttempt>();
         void ClosePractice() => practice.Close();
+        void ShowRecap()
+        {
+            var dialog = new Window
+            {
+                Title = "Practice recap · " + info.Name,
+                Width = 760,
+                Height = 600,
+                MinWidth = 360,
+                MinHeight = 300,
+                MaxHeight = SystemParameters.WorkArea.Height,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                ShowInTaskbar = false,
+                Owner = practice
+            };
+            var body = new StackPanel();
+            var summary = new TextBlock { Text = PuzzlePracticeRecap.Summarize(recap).Text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+            AutomationProperties.SetName(summary, "Practice recap summary");
+            AutomationProperties.SetLiveSetting(summary, AutomationLiveSetting.Polite);
+            var list = new ListBox { ItemsSource = recap.ToArray(), DisplayMemberPath = nameof(PuzzlePracticeAttempt.Label), MaxHeight = 150, MinHeight = 60, Margin = new Thickness(0, 0, 0, 8) };
+            AutomationProperties.SetName(list, "Recorded practice recap items");
+            AutomationProperties.SetHelpText(list, "Select an item to read its question, answer and explanation. The recap is memory-only and never saved to task or history files.");
+            var detail = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, MinHeight = 180, MaxHeight = 260, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            AutomationProperties.SetName(detail, "Practice recap item detail");
+            AutomationProperties.SetHelpText(detail, "Read-only detail for the selected recorded practice item.");
+            list.SelectionChanged += (_, _) => detail.Text = list.SelectedItem is PuzzlePracticeAttempt item
+                ? PuzzlePracticeRecap.Format(item)
+                : recap.Count == 0 ? "No completed or skipped practice puzzles yet. Solve, reveal or skip a practice puzzle to add it." : "Select an item to read its question, answer and explanation.";
+            var footer = new StackPanel();
+            var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+            AutomationProperties.SetName(feedback, "Practice recap copy feedback");
+            AutomationProperties.SetLiveSetting(feedback, AutomationLiveSetting.Polite);
+            footer.Children.Add(feedback);
+            var actions = WorkspaceDialog.Actions();
+            WorkspacePicker.Action(actions, "Copy recap", "Copy", () => WorkspacePicker.CopyText(PuzzlePracticeRecap.CopyText(recap), message => feedback.Text = message, "practice recap"));
+            WorkspacePicker.Action(actions, "Close", "Close", () => dialog.DialogResult = false).IsCancel = true;
+            footer.Children.Add(actions);
+            body.Children.Add(summary);
+            body.Children.Add(new Label { Content = "Recorded practice items", Target = list });
+            body.Children.Add(list);
+            body.Children.Add(new Label { Content = "Selected item", Target = detail });
+            body.Children.Add(detail);
+            dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading(dialog.Title, "Note",
+                "Memory-only recap for this practice window. Closing the window clears it; nothing is saved, and cabinet slider boards are not recorded here."), body, footer);
+            dialog.Loaded += (_, _) => { if (recap.Count > 0) list.SelectedIndex = 0; list.Focus(); };
+            WorkspaceDialog.Show(dialog, practice);
+        }
         void LoadCurrent()
         {
             var spec = PuzzleDifficultyCalibration.Replay(info.FamilyId, seed, difficulty);
@@ -977,7 +1024,8 @@ internal sealed class PuzzleStudioWindow : Window
             else
             {
                 practice.Content = new FocusExitPuzzle(spec, NextPractice, ClosePractice, ClosePractice,
-                    "Next practice puzzle", ClosePractice, null, practiceMode: true);
+                    "Next practice puzzle", ClosePractice, null, practiceMode: true,
+                    recordPractice: attempt => recap.Add(attempt), showPracticeRecap: ShowRecap, practiceFamily: info.Name);
             }
         }
         void NextPractice()

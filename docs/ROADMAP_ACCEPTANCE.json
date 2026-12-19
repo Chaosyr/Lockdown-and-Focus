@@ -6934,6 +6934,35 @@
           "evidence": []
         }
       ]
+    },
+    {
+      "id": "UX-STUDYCOMPOSE-001",
+      "title": "Non-destructive notebook page merging and memory-only puzzle practice recap with one ordinary tax set",
+      "status": "awaiting-windows",
+      "sourceLocations": "NotebookPageMerge.cs; MainWindow.NotebookMerge.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookWorkspace.cs; PuzzlePracticeRecap.cs; FocusExitPuzzle.cs; PuzzleStudioWindow.cs; FocusExitPrompts.cs; FocusCompanion.cs; FocusHistoryWindow.cs; WorkspacePreferencesWindow.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj; README.md; TESTING.md; docs/DEVELOPMENT.md; docs/USER_GUIDE.md; docs/FEATURE_ROADMAP_STATUS.md; docs/ROADMAP_ACCEPTANCE.json; docs/POPUP_AUDIT.md",
+      "remaining": "Verify notebook page merging and puzzle practice recap on Windows with keyboard, screen reader, high contrast, zoom and narrow layout review, and confirm the ordinary tax counts, suite linkage and Release rebuild. `docs/tools/build-check` passes locally; the Windows regression executable and UI interactions were not run here. No proposal acceptance is claimed.",
+      "criteria": [
+        {
+          "requirement": "Merge notebook pages creates a new page from two or more checked pages in list order with exact verbatim source, live read-only preview, optional source headings and horizontal rules, fresh identity, title-collision hint, Copy preview and page/session guards; originals, bookmarks and revisions stay unchanged and the feature is reachable from Notes commands and both notebook page menus.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Text-family puzzle practice records solved, solution-revealed and skipped entries only in memory with attempts, hint state, read-only detail, summary, Copy recap and honest empty state; closing the practice window clears it; nothing is persisted and sessions, restrictions and exit verification stay independent; cabinet slider boards are not recorded.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "One complete ordinary tax set is paid: nine balanced puzzle families IDs 691–699, +2 entries per every expandable curated and procedural pool plus parameter/route/classification/certainty expansion, two complete new theme families plus twelve remediated historical theme families, and 26 accessible metadata/help improvements across FocusHistoryWindow and WorkspacePreferencesWindow.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tests and living docs record both features, observed counts, numbered improvements and finalized strict compiler build check showing zero errors and warnings before commit and push.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
     }
   ]
 }

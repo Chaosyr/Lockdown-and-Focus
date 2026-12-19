@@ -37,6 +37,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | MainWindow.LocalClock.cs | 80 | 211 | 70, 205, 217 | 11, 13 | – | – |
 | MainWindow.NotebookDictionary.cs | – | 81 | 216, 234, 248, 290, 291, 331 | – | 300, 319 | – |
 | MainWindow.NotebookStructure.cs | – | 248 | 329 | – | – | – |
+| MainWindow.NotebookMerge.cs | – | 16 | 133 | – | – | – |
 | MainWindow.NotebookEditing.cs | – | 826 | 837 | 58, 77, 146, 147, 148, 149, 150, 151, 154, 787 | – | – |
 | MainWindow.NotebookReferences.cs | – | 106, 307, 423, 689, 817, 896 | 180, 384, 652, 781, 869, 939 | – | – | – |
 | MainWindow.NotebookWritingAids.cs | – | 33, 207, 404 | 162, 346, 599 | – | – | – |
@@ -46,7 +47,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | MainWindow.PlanningReview.cs | – | 27, 245, 314 | 22, 225, 242, 271, 282, 400 | – | – | – |
 | MainWindow.ProgressDetails.cs | – | 34 | 49, 1029 | – | – | – |
 | MainWindow.PuzzleStudio.cs | – | – | 49 | – | – | – |
-| PuzzleStudioWindow.cs | 10 | 24, 989 | 19, 989 | – | – | – |
+| PuzzleStudioWindow.cs | 10 | 24, 972, 1014 | 19, 1037 | – | – | – |
 | MainWindow.Notifications.cs | – | – | 74, 78, 148, 253 | 62, 63, 66, 235 | – | – |
 | MainWindow.ReadingLinks.cs | 42 | 94 | 40, 96 | – | – | – |
 | MainWindow.ReadingQueue.cs | – | 25 | 22, 207 | – | – | – |

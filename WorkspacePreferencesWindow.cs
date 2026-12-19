@@ -426,6 +426,14 @@ internal sealed class WorkspacePreferencesWindow : Window
         var next = Toggle("Show next action and quick checklist controls", current.ShowNextAction);
         var helper = Toggle("Show toolbar helper text", current.ShowHelper);
         var clock = Toggle("Show elapsed session time", current.ShowClock);
+        System.Windows.Automation.AutomationProperties.SetName(returnCard, "Show next action and notebook link after a break");
+        System.Windows.Automation.AutomationProperties.SetHelpText(returnCard, "Controls the optional return card shown after a break in the draft. It never restores pages or opens a resource automatically; Save applies and Cancel keeps accepted behavior.");
+        System.Windows.Automation.AutomationProperties.SetName(next, "Show next action and quick checklist controls");
+        System.Windows.Automation.AutomationProperties.SetHelpText(next, "Shows or hides next-action and quick checklist controls in the workspace draft. Visibility only; checklist data and session state are unchanged until Save.");
+        System.Windows.Automation.AutomationProperties.SetName(helper, "Show toolbar helper text");
+        System.Windows.Automation.AutomationProperties.SetHelpText(helper, "Shows or hides optional toolbar helper text in the draft. Hiding guidance changes no shortcut, restriction or saved task data.");
+        System.Windows.Automation.AutomationProperties.SetName(clock, "Show elapsed session time");
+        System.Windows.Automation.AutomationProperties.SetHelpText(clock, "Shows or hides the session elapsed-time indicator in the draft. This is presentation only and does not stop or start any timer.");
         var localClock = Toggle("Show real-world local time in header", current.ShowLocalClock);
         var followWindowsClock = Toggle("Follow Windows regional time format", current.FollowWindowsClock);
         var local24 = Toggle("Use 24-hour local time (explicit format)", current.LocalClock24Hour);
@@ -490,6 +498,12 @@ internal sealed class WorkspacePreferencesWindow : Window
         var icons = Toggle("Show application icons", current.ShowIcons);
         var capture = Toggle("Show quick thought capture", current.ShowQuickCapture);
         var strip = Toggle("Show recorded progress strip", current.ShowProgressStrip);
+        System.Windows.Automation.AutomationProperties.SetName(icons, "Show application icons");
+        System.Windows.Automation.AutomationProperties.SetHelpText(icons, "Shows or hides recognizable application icons in the draft. Labels, tool targets and focus restrictions stay present when icons are hidden.");
+        System.Windows.Automation.AutomationProperties.SetName(capture, "Show quick thought capture");
+        System.Windows.Automation.AutomationProperties.SetHelpText(capture, "Controls the quick thought-capture affordance in the draft. Parking stays explicit; hiding or showing it changes no saved note or restriction.");
+        System.Windows.Automation.AutomationProperties.SetName(strip, "Show recorded progress strip");
+        System.Windows.Automation.AutomationProperties.SetHelpText(strip, "Shows or hides the self-reported recorded progress strip in the draft. Progress, checklist and exit behavior remain unchanged.");
         visibility.Children.Add(WorkspaceDialog.Heading("Compact presentation", "Expand"));
         var compactNow = Toggle("Use compact view now (all workspace views)", compactView);
         System.Windows.Automation.AutomationProperties.SetName(compactNow, "Use compact view now for all workspace views");
@@ -557,19 +571,27 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetLiveSetting(comfortResult, System.Windows.Automation.AutomationLiveSetting.Polite);
         comfort.Children.Add(comfortResult);
         var shortcuts = new CheckBox { Content = "Extended distraction shortcut filtering (next session)", IsChecked = current.ExtendedShortcuts, Margin = new Thickness(0, 4, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(shortcuts, "Extended distraction shortcut filtering for the next session");
+        System.Windows.Automation.AutomationProperties.SetHelpText(shortcuts, "Adds Windows Search, Widgets, Game Bar and taskbar-number shortcuts to the optional foreground filter after starting a new session. Accessibility, lock screen, Task Manager and Windows recovery remain available; changes stay in the draft until Save.");
         behavior.Children.Add(shortcuts);
         behavior.Children.Add(new TextBlock { Text = "Adds Windows Search, Widgets, Game Bar and taskbar-number shortcuts to the existing foreground filter. Accessibility, lock screen, Task Manager and independent Windows recovery remain available. Applies only when the workspace owns the foreground, and only after starting a new session.", TextWrapping = TextWrapping.Wrap });
         visibility.Children.Add(new TextBlock { Text = "Focus Tools and emergency exit remain available. Hiding an indicator does not change session state.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
 
         var windowsKey = new CheckBox { Content = "Reduce accidental Start-menu activation (next session)", IsChecked = current.MaskWindowsKey, Margin = new Thickness(0, 12, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(windowsKey, "Reduce accidental Start-menu activation for the next session");
+        System.Windows.Automation.AutomationProperties.SetHelpText(windowsKey, "Best-effort optional masking of a Windows-key tap for the next session without swallowing the modifier or blocking Windows recovery and accessibility combinations. Draft only until Save.");
         behavior.Children.Add(windowsKey);
         behavior.Children.Add(new TextBlock { Text = "Attempts to prevent a tap of either Windows key from opening Start, without swallowing the modifier itself. Windows recovery and accessibility combinations remain available. This is best-effort and depends on Windows input handling. Check Configuration → Focus → Keyboard filter status to compare the active and next-session settings.", TextWrapping = TextWrapping.Wrap });
 
         var legacyLocal = new CheckBox { Content = "Original-inspired local browser key behavior (next session)", IsChecked = current.LegacyLocalKeys, Margin = new Thickness(0, 12, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(legacyLocal, "Original-inspired local browser key behavior for the next session");
+        System.Windows.Automation.AutomationProperties.SetHelpText(legacyLocal, "Disables embedded browser developer tools while optional focus restrictions are active in the next session. It does not intercept Windows recovery, native applications or Windows modifier keys; Alt+F4 keeps the normal exit review. Draft only until Save.");
         behavior.Children.Add(legacyLocal);
         behavior.Children.Add(new TextBlock { Text = "Disables embedded browser developer tools while focus restrictions are active. Does not intercept Windows recovery, native applications or Windows modifier keys. Alt+F4 retains the normal exit review.", TextWrapping = TextWrapping.Wrap });
 
         var historyDefault = new CheckBox { Content = "Record local history by default in future sessions", IsChecked = current.RecordHistoryByDefault, Margin = new Thickness(0, 12, 0, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(historyDefault, "Record local session history by default in future sessions");
+        System.Windows.Automation.AutomationProperties.SetHelpText(historyDefault, "Optional persistent consent for local-only session summaries in future sessions. Individual sessions can still opt out; no browsing activity or surveillance is recorded. Draft only until Save.");
         behavior.Children.Add(historyDefault);
         behavior.Children.Add(new TextBlock { Text = "Optional persistent consent. History stays on this device; individual sessions can still opt out. No activity surveillance.", TextWrapping = TextWrapping.Wrap });
 
@@ -859,12 +881,15 @@ internal sealed class WorkspacePreferencesWindow : Window
             SetOverrides(current.FontOverrides);
             operationStatus.Text = "Typography restored to saved settings in the draft. Save to apply.";
         });
+        System.Windows.Automation.AutomationProperties.SetName(restoreTypography, "Restore saved typography");
         System.Windows.Automation.AutomationProperties.SetHelpText(restoreTypography, "Restores theme typography mode and personal font overrides to accepted settings in the draft only. Disabled when they already match; Save to apply.");
-        WorkspacePicker.Action(fontActions, "Copy effective fonts", "Copy", () =>
+        var copyFonts = WorkspacePicker.Action(fontActions, "Copy effective fonts", "Copy", () =>
         {
             var fonts = Read().EffectiveTypography;
             WorkspacePicker.CopyText($"Interface: {fonts.Interface}\nHeading: {fonts.Heading}\nSource: {fonts.Source}\nProse: {fonts.Prose}\nCode: {fonts.Code}", message => operationStatus.Text = message);
         });
+        System.Windows.Automation.AutomationProperties.SetName(copyFonts, "Copy effective five-role fonts");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyFonts, "Copies the five effective draft font role names to the clipboard, including theme or fallback resolution. Copying changes no font override or saved setting.");
         resetFonts.Click += (_, _) => SetOverrides(WorkspaceFontOverrides.Empty);
         adoptPresetFonts.Click += (_, _) =>
         {
@@ -1155,6 +1180,8 @@ internal sealed class WorkspacePreferencesWindow : Window
         var compareHeading = WorkspaceDialog.Heading("Compare settings", "History");
         review.Children.Add(compareHeading);
         var compareFilterLabel = new TextBlock { Text = "Filters compare draft, saved and default values. Use the list to select rows, then restore only those rows.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(compareFilterLabel, "Settings comparison instructions");
+        System.Windows.Automation.AutomationProperties.SetHelpText(compareFilterLabel, "Explains that the comparison filter and list are view-only until one or more rows are explicitly restored into the draft; Save still applies and Cancel discards.");
         review.Children.Add(compareFilterLabel);
         var compareFilter = new TextBox { Margin = new Thickness(0, 0, 0, 4), ToolTip = "Filter settings by section, name, or any displayed draft/saved/default value. Filtering changes nothing." };
         System.Windows.Automation.AutomationProperties.SetName(compareFilter, "Filter settings comparison");
@@ -1178,6 +1205,12 @@ internal sealed class WorkspacePreferencesWindow : Window
         var restoreSavedRows = WorkspacePicker.ActionButton(compareActions, "Restore selected to saved", "Undo");
         var restoreDefaultRows = WorkspacePicker.ActionButton(compareActions, "Restore selected to defaults", "Refresh");
         var copyCompare = WorkspacePicker.ActionButton(compareActions, "Copy differences", "Copy");
+        System.Windows.Automation.AutomationProperties.SetName(restoreSavedRows, "Restore selected comparison rows to saved values");
+        System.Windows.Automation.AutomationProperties.SetHelpText(restoreSavedRows, "Copies only the selected setting rows from saved settings into the draft. Nothing is applied until Save; Cancel discards and saved settings stay unchanged.");
+        System.Windows.Automation.AutomationProperties.SetName(restoreDefaultRows, "Restore selected comparison rows to default values");
+        System.Windows.Automation.AutomationProperties.SetHelpText(restoreDefaultRows, "Copies only the selected setting rows from default settings into the draft. Nothing is applied until Save; saved settings and unrelated draft rows stay unchanged.");
+        System.Windows.Automation.AutomationProperties.SetName(copyCompare, "Copy setting differences from saved values");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyCompare, "Copies rows that differ from saved settings as Markdown to the local clipboard without changing the draft or saved settings.");
         WorkspaceSettingComparisonRow[] allComparisonRows = Array.Empty<WorkspaceSettingComparisonRow>();
         void UpdateCompareActions()
         {
@@ -1236,6 +1269,8 @@ internal sealed class WorkspacePreferencesWindow : Window
         review.Children.Add(new Label { Content = "Preset", Target = profileChoice });
         review.Children.Add(profileChoice);
         var profileDescription = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        System.Windows.Automation.AutomationProperties.SetName(profileDescription, "Selected focus profile description");
+        System.Windows.Automation.AutomationProperties.SetHelpText(profileDescription, "Describes the chosen reading, writing, coding, research or revision preset and states that only presentation values are previewed; restrictions and personalization stay unchanged until Apply and Save.");
         review.Children.Add(profileDescription);
         var profilePreview = new ListBox { DisplayMemberPath = "Summary", MinHeight = 95, MaxHeight = 165, Margin = new Thickness(0, 0, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetName(profilePreview, "Profile preset differences from the current draft");
@@ -1249,6 +1284,10 @@ internal sealed class WorkspacePreferencesWindow : Window
         review.Children.Add(profileActions);
         var applyProfile = WorkspacePicker.ActionButton(profileActions, "Apply preset to draft", "Check");
         var undoProfile = WorkspacePicker.ActionButton(profileActions, "Undo last preset", "Undo");
+        System.Windows.Automation.AutomationProperties.SetName(applyProfile, "Apply focus profile preset to draft");
+        System.Windows.Automation.AutomationProperties.SetHelpText(applyProfile, "Copies only the chosen preset's presentation values into the draft. Colors, typography overrides, keybindings, behavior, history and restrictions stay unchanged; Save applies and Cancel discards.");
+        System.Windows.Automation.AutomationProperties.SetName(undoProfile, "Undo last focus profile application");
+        System.Windows.Automation.AutomationProperties.SetHelpText(undoProfile, "Restores the draft values captured before the last preset application. Available only after a preset is applied in this dialog; Save applies and Cancel discards.");
         WorkspacePreferences? lastProfileDraft = null;
         void RefreshProfilePreview()
         {

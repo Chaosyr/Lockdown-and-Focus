@@ -19,8 +19,12 @@ internal sealed class FocusExitPuzzle : UserControl
     /// <param name="returnToCabinet">Optional return to the existing cabinet view.</param>
     /// <param name="announce">Optional callback that applies workspace announcement verbosity before a local live-region event.</param>
     /// <param name="practiceMode">True inside the standalone puzzle studio; removes exit-session actions and keeps practice voluntary.</param>
+    /// <param name="recordPractice">Optional memory-only callback for completed or skipped practice puzzles.</param>
+    /// <param name="showPracticeRecap">Optional practice-window callback that opens the memory-only recap.</param>
+    /// <param name="practiceFamily">Optional family name shown in practice recap entries.</param>
     internal FocusExitPuzzle(FocusExitPuzzleSpec puzzle, Action verify, Action resume, Action emergency,
-        string continuationLabel = "Continue", Action? returnToCabinet = null, Func<StatusAnnouncementKind, string, bool>? announce = null, bool practiceMode = false)
+        string continuationLabel = "Continue", Action? returnToCabinet = null, Func<StatusAnnouncementKind, string, bool>? announce = null, bool practiceMode = false,
+        Action<PuzzlePracticeAttempt>? recordPractice = null, Action? showPracticeRecap = null, string? practiceFamily = null)
     {
         if (puzzle.SliderLayout is { } sliderLayout)
         {
@@ -66,20 +70,28 @@ internal sealed class FocusExitPuzzle : UserControl
         System.Windows.Automation.AutomationProperties.SetLiveSetting(copyStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         var puzzleActions = new WrapPanel();
         var footer = WorkspaceDialog.Actions();
+        bool finished = false;
+        bool hintRevealed = false;
         var proceed = WorkspacePicker.Action(footer, practiceMode ? "Next practice puzzle" : "Skip puzzle & continue", "Check", () =>
         {
-            AnnounceSignal(practiceMode ? "Next practice puzzle." : "Puzzle skipped.");
+            if (!finished)
+            {
+                RecordAttempt(PuzzlePracticeOutcome.Skipped);
+                AnnounceSignal(practiceMode ? "Practice puzzle skipped. Next practice puzzle." : "Puzzle skipped.");
+            }
+            else
+                AnnounceSignal(practiceMode ? "Next practice puzzle." : "Puzzle skipped.");
             verify();
         });
         if (returnToCabinet is not null) WorkspacePicker.Action(footer, practiceMode ? "Back to collection" : "Return to cabinet", "Back", returnToCabinet);
+        if (practiceMode && showPracticeRecap is not null)
+            WorkspacePicker.Action(footer, "Practice recap…", "Note", showPracticeRecap);
         if (!practiceMode)
         {
             WorkspacePicker.Action(footer, "Return to task", "Back", resume).IsCancel = true;
             WorkspacePicker.Action(footer, "Emergency exit…", "Exit", emergency);
         }
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
-        bool finished = false;
-        bool hintRevealed = false;
         Button? checkButton = null, hintButton = null, solutionButton = null, clearButton = null, copyHintButton = null, copySolutionButton = null;
 
         void RevealHint()
@@ -96,9 +108,18 @@ internal sealed class FocusExitPuzzle : UserControl
 
         timer.Tick += (_, _) => RevealHint();
 
-        void Finish(string message, string status)
+        void RecordAttempt(PuzzlePracticeOutcome outcome)
+        {
+            if (!practiceMode || recordPractice is null) return;
+            var attempt = new PuzzlePracticeAttempt(practiceFamily ?? (string.IsNullOrWhiteSpace(puzzle.Group) ? puzzle.Category : puzzle.Group),
+                puzzle.Group, puzzle.Category, puzzle.Question, puzzle.Answer, puzzle.Explanation, attempts, hintRevealed, outcome);
+            if (PuzzlePracticeRecap.ValidAll(new[] { attempt })) recordPractice(attempt);
+        }
+
+        void Finish(string message, string status, PuzzlePracticeOutcome outcome)
         {
             finished = true;
+            RecordAttempt(outcome);
             timer.Stop();
             feedback.Text = message;
             hint.Text = status;
@@ -129,7 +150,7 @@ internal sealed class FocusExitPuzzle : UserControl
             attempts++;
             attemptLabel.Text = $"{attempts} checked attempt(s) · unlimited attempts";
             if (puzzle.Matches(submission))
-                Finish("Correct! " + puzzle.Explanation, "Puzzle solved.");
+                Finish("Correct! " + puzzle.Explanation, "Puzzle solved.", PuzzlePracticeOutcome.Solved);
             else
             {
                 feedback.Text = "Not quite. Try again or skip.";
@@ -161,7 +182,7 @@ internal sealed class FocusExitPuzzle : UserControl
         solutionButton = WorkspacePicker.Action(puzzleActions, "Show solution", "Info", () =>
         {
             if (!finished)
-                Finish($"Answer: {puzzle.Answer}. {puzzle.Explanation}", "Solution revealed.");
+                Finish($"Answer: {puzzle.Answer}. {puzzle.Explanation}", "Solution revealed.", PuzzlePracticeOutcome.SolutionRevealed);
         });
         clearButton = WorkspacePicker.Action(puzzleActions, "Clear answer", "Close", () =>
         {
