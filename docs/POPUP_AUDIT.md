@@ -18,7 +18,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | ExecutablePickerWindow.cs | 10 | – | 246, 572, 590, 606 | 478 | 570, 603 | – |
 | FocusDialog.cs | 21 | – | 66 | – | – | – |
 | FocusExitChallenge.cs | – | 44 | – | – | – | – |
-| FocusExitPuzzle.cs | – | 178 | – | – | – | – |
+| FocusExitPuzzle.cs | – | 191 | – | – | – | – |
 | FocusExitReview.cs | – | 158 | – | – | – | – |
 | FocusHistoryWindow.cs | 8 | – | – | 447, 448, 486, 734, 858 | – | – |
 | FocusProgressWindow.cs | 21, 43 | 131 | 135 | – | 579 | – |
@@ -42,6 +42,8 @@ Static source review at the popup pass. Cells are source line numbers, including
 | MainWindow.NotebookWritingTargets.cs | 122 | 198 | 202 | – | – | – |
 | MainWindow.PlanningReview.cs | – | 27, 245, 314 | 22, 225, 242, 271, 282, 400 | – | – | – |
 | MainWindow.ProgressDetails.cs | – | 34 | 49, 1029 | – | – | – |
+| MainWindow.PuzzleStudio.cs | – | – | 49 | – | – | – |
+| PuzzleStudioWindow.cs | 10 | 24, 989 | 19, 989 | – | – | – |
 | MainWindow.Notifications.cs | – | – | 74, 78, 148, 253 | 62, 63, 66, 235 | – | – |
 | MainWindow.ReadingLinks.cs | 42 | 94 | 40, 96 | – | – | – |
 | MainWindow.ReadingQueue.cs | – | 25 | 22, 207 | – | – | – |

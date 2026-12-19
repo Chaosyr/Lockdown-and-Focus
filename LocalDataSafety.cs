@@ -214,7 +214,7 @@ internal static class LocalDataSafety
         "task-workspace", "task-palette", "study-plan-v1", "group-research-v1", "reading-bookmarks-v1", "study-cards-v1",
         "study-tools-v1", "cloze-exercises-v1", "vocabulary-notebook-v1", "practice-tests-v1", "progress-details-v1",
         "evidence-cards-v1", "research-questions-v1", "citation-passages-v1", "reading-planning-v1", "passage-comments-v1",
-        "research-inbox-v1", "concept-board-v1"
+        "research-inbox-v1", "concept-board-v1", "puzzle-calibration-v1"
     };
 
     /// <summary>Checks whether a backup selection is valid and requests at least one includable category.</summary>

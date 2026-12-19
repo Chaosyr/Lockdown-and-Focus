@@ -1826,7 +1826,7 @@
     {
       "id": "056",
       "title": "Puzzle collection browser [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Filter the actual selectable families by category and documented difficulty; practice any family independently.",
@@ -1839,8 +1839,22 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "PuzzleStudio.cs; PuzzleStudioWindow.cs; PuzzleStudioStore.cs; MainWindow.PuzzleStudio.cs; MainWindow.CommandCenter.cs; FocusExitPuzzle.cs; InscryptionSliderView.cs; LocalDataSafety.cs; FocusExitPrompts.cs; FocusCompanion.cs; Choose A Task.xaml; Browser.xaml; MainWindow.xaml; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source-side puzzle studio behavior is implemented and covered by pure/store checks and the strict release build check. Owner-run Windows/WPF interaction, keyboard and screen-reader review, practice-window flows, copy/replay, boss skip, fixture stepping and task-local calibration save/cancel/stale recovery remain required before acceptance.",
+      "checks": [
+        {
+          "requirement": "Filter the actual selectable families by category and documented difficulty; practice any family independently.",
+          "sourceObservation": "PuzzleStudio.cs PuzzleCatalogue builds the actual selectable catalogue, filters by literal text, category and baseline difficulty and produces deterministic examples; PuzzleStudioWindow.cs Collection tab opens independent practice through FocusExitPuzzle/InscryptionSliderView with practiceMode; command-center Study route opens the section.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Distinguish variants from families; maintain stable IDs and direct skip.",
+          "sourceObservation": "PuzzleCatalogue excludes internal variant IDs, reports one Minigames slider family across 17 variant IDs and shows stable ID metadata; practiceMode removes exit-session actions and keeps next practice/close immediately available without requiring an answer or saving progress.",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "057",
@@ -1890,7 +1904,7 @@
     {
       "id": "058",
       "title": "Seeded puzzle challenges [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Copy seed plus generator version, replay known boards and show reproducible settings.",
@@ -1903,13 +1917,27 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "PuzzleStudio.cs; PuzzleStudioWindow.cs; PuzzleStudioStore.cs; MainWindow.PuzzleStudio.cs; MainWindow.CommandCenter.cs; FocusExitPuzzle.cs; InscryptionSliderView.cs; LocalDataSafety.cs; FocusExitPrompts.cs; FocusCompanion.cs; Choose A Task.xaml; Browser.xaml; MainWindow.xaml; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source-side puzzle studio behavior is implemented and covered by pure/store checks and the strict release build check. Owner-run Windows/WPF interaction, keyboard and screen-reader review, practice-window flows, copy/replay, boss skip, fixture stepping and task-local calibration save/cancel/stale recovery remain required before acceptance.",
+      "checks": [
+        {
+          "requirement": "Copy seed plus generator version, replay known boards and show reproducible settings.",
+          "sourceObservation": "PuzzleSeedCodec formats and parses LDF-1-family-seed-difficulty codes, embeds generator version 1, replays through PuzzleDifficultyCalibration.Replay and Describe lists family, seed, difficulty and parameters; PuzzleStudioWindow.cs Seed tab copies and replays codes.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Validate input and version; never promise compatibility across changed generators without a fixture.",
+          "sourceObservation": "PuzzleSeedCodec rejects unsupported versions, internal variant IDs, negative/non-numeric seeds and invalid difficulties, and its description states that a changed generator needs a new version or reviewed local fixture rather than cross-version compatibility.",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "059",
       "title": "Optional boss encounter [P3]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "A standalone short Inscryption-inspired encounter with turn previews, clear rules, accessible controls and difficulty choices.",
@@ -1922,8 +1950,22 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "PuzzleStudio.cs; PuzzleStudioWindow.cs; PuzzleStudioStore.cs; MainWindow.PuzzleStudio.cs; MainWindow.CommandCenter.cs; FocusExitPuzzle.cs; InscryptionSliderView.cs; LocalDataSafety.cs; FocusExitPrompts.cs; FocusCompanion.cs; Choose A Task.xaml; Browser.xaml; MainWindow.xaml; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source-side puzzle studio behavior is implemented and covered by pure/store checks and the strict release build check. Owner-run Windows/WPF interaction, keyboard and screen-reader review, practice-window flows, copy/replay, boss skip, fixture stepping and task-local calibration save/cancel/stale recovery remain required before acceptance.",
+      "checks": [
+        {
+          "requirement": "A standalone short Inscryption-inspired encounter with turn previews, clear rules, accessible controls and difficulty choices.",
+          "sourceObservation": "PuzzleStudio.cs PuzzleBossEncounter supplies three deterministic turns, three previewed plans per turn, Gentle/Standard/Challenging targets 8/12/16, plain-text board alternatives through PuzzleRulebook.DescribeBoard and PuzzleStudioWindow.cs Boss tab controls.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Always skippable immediately; never require a win or another confirmation to recover/leave, and no escalating exit gauntlet.",
+          "sourceObservation": "PuzzleBossEncounter.Skip marks the encounter finished immediately and Summary states nothing further is required; Resolve never blocks dismissal, the Boss tab Skip closes without confirmation and the encounter has no session, progress, network or exit effect.",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "060",
@@ -3536,7 +3578,7 @@
     {
       "id": "098",
       "title": "Puzzle difficulty calibration [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Optional per-family difficulty preferences based on documented generator parameters; show example before selection.",
@@ -3549,13 +3591,27 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "PuzzleStudio.cs; PuzzleStudioWindow.cs; PuzzleStudioStore.cs; MainWindow.PuzzleStudio.cs; MainWindow.CommandCenter.cs; FocusExitPuzzle.cs; InscryptionSliderView.cs; LocalDataSafety.cs; FocusExitPrompts.cs; FocusCompanion.cs; Choose A Task.xaml; Browser.xaml; MainWindow.xaml; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source-side puzzle studio behavior is implemented and covered by pure/store checks and the strict release build check. Owner-run Windows/WPF interaction, keyboard and screen-reader review, practice-window flows, copy/replay, boss skip, fixture stepping and task-local calibration save/cancel/stale recovery remain required before acceptance.",
+      "checks": [
+        {
+          "requirement": "Optional per-family difficulty preferences based on documented generator parameters; show example before selection.",
+          "sourceObservation": "PuzzleDifficultyCalibration ranks three deterministic candidate seeds by prompt/choice complexity for Gentle/Advanced while Standard uses the unmodified generator draw; PuzzleCatalogue.Example and the Calibration tab preview examples before explicit Save.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Keep balanced category sampling where configured; no performance-based escalation or mandatory puzzles.",
+          "sourceObservation": "Calibration only changes per-family optional draws in PuzzleStudio.cs, leaves FocusExitPuzzleSpec category sampling unchanged, stores validated task-local puzzle-calibration-v1 preferences only on explicit Save and adds no escalation, scoring or requirement.",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "099",
       "title": "Accessible game rulebook [P2]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Searchable rule references for each family, supported sigils, keyboard controls and examples; accessible text board alternative.",
@@ -3568,13 +3624,27 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "PuzzleStudio.cs; PuzzleStudioWindow.cs; PuzzleStudioStore.cs; MainWindow.PuzzleStudio.cs; MainWindow.CommandCenter.cs; FocusExitPuzzle.cs; InscryptionSliderView.cs; LocalDataSafety.cs; FocusExitPrompts.cs; FocusCompanion.cs; Choose A Task.xaml; Browser.xaml; MainWindow.xaml; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source-side puzzle studio behavior is implemented and covered by pure/store checks and the strict release build check. Owner-run Windows/WPF interaction, keyboard and screen-reader review, practice-window flows, copy/replay, boss skip, fixture stepping and task-local calibration save/cancel/stale recovery remain required before acceptance.",
+      "checks": [
+        {
+          "requirement": "Searchable rule references for each family, supported sigils, keyboard controls and examples; accessible text board alternative.",
+          "sourceObservation": "PuzzleRulebook.Entry builds rules, answer mode, keyboard help, live generated example question/hint/answer/explanation for each selectable family; SigilReference lists coverage rows, DescribeBoard renders a 4x4 text alternative with damage preview, and PuzzleStudioWindow.cs Rulebook tab searches entries and sigils.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Tie explanations to actual implemented rules; distinguish recognized from supported sigils and disclose limitations.",
+          "sourceObservation": "PuzzleRulebook.Coverage delegates to InscryptionSliderBoard.SigilCoverage, cabinet rules disclose outside-phase sigils are listed but not simulated and unresolved sigils reject imports, and text rules state no mods, assemblies or card overrides load and no answer is required to skip or leave.",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     },
     {
       "id": "100",
       "title": "Puzzle sandbox and regression viewer [P3]",
-      "status": "unassessed",
+      "status": "awaiting-windows",
       "criteria": [
         {
           "requirement": "Inspect deterministic fixtures, step through expected/actual outcomes and replay counterexamples independently of sessions.",
@@ -3587,8 +3657,22 @@
           "evidence": []
         }
       ],
-      "sourceLocations": "",
-      "remaining": "Assess implementation overlap and applicable checks."
+      "sourceLocations": "PuzzleStudio.cs; PuzzleStudioWindow.cs; PuzzleStudioStore.cs; MainWindow.PuzzleStudio.cs; MainWindow.CommandCenter.cs; FocusExitPuzzle.cs; InscryptionSliderView.cs; LocalDataSafety.cs; FocusExitPrompts.cs; FocusCompanion.cs; Choose A Task.xaml; Browser.xaml; MainWindow.xaml; Tests/Program.cs; Tests/FocusTasks.Tests.csproj",
+      "remaining": "Source-side puzzle studio behavior is implemented and covered by pure/store checks and the strict release build check. Owner-run Windows/WPF interaction, keyboard and screen-reader review, practice-window flows, copy/replay, boss skip, fixture stepping and task-local calibration save/cancel/stale recovery remain required before acceptance.",
+      "checks": [
+        {
+          "requirement": "Inspect deterministic fixtures, step through expected/actual outcomes and replay counterexamples independently of sessions.",
+          "sourceObservation": "PuzzleSandbox provides five reviewed local fixtures, runs InscryptionSliderBoard.Parse/Evaluate and SliderReplay steps with expected versus actual outcomes and counterexample results; PuzzleStudioWindow.cs Fixtures tab steps through results independently.",
+          "result": "awaiting-windows",
+          "evidence": []
+        },
+        {
+          "requirement": "Use reviewed local fixtures and no external execution; label model-only observations, never gate exit.",
+          "sourceObservation": "PuzzleSandbox fixtures are hard-coded local layouts, run no session, file or network access and return PuzzleFixtureResult.Boundary stating model-only and never gates exit; the Fixtures tab exposes the boundary and closes freely.",
+          "result": "awaiting-windows",
+          "evidence": []
+        }
+      ]
     }
   ],
   "independentFeatures": [
@@ -6750,6 +6834,30 @@
         },
         {
           "requirement": "One complete ordinary tax set is paid: nine balanced puzzle families IDs 655–663 with +2 per expandable pool and expanded parameter/route/certainty/classification counts, two new complete theme families plus twelve remediated theme families, and 18 accessible metadata improvements across four XAML surfaces, with tests and living docs updated.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "UX-PUZZLESTUDIO-001",
+      "title": "Standalone puzzle studio, practice mode and one ordinary tax set for the six unassessed puzzle proposals",
+      "status": "awaiting-windows",
+      "sourceLocations": "PuzzleStudio.cs; PuzzleStudioWindow.cs; PuzzleStudioStore.cs; MainWindow.PuzzleStudio.cs; MainWindow.CommandCenter.cs; FocusExitPuzzle.cs; InscryptionSliderView.cs; LocalDataSafety.cs; FocusExitPrompts.cs; FocusCompanion.cs; Choose A Task.xaml; Browser.xaml; MainWindow.xaml; Tests/Program.cs; Tests/FocusTasks.Tests.csproj; README.md; TESTING.md; docs/DEVELOPMENT.md; docs/USER_GUIDE.md; docs/FEATURE_ROADMAP_STATUS.md; docs/ROADMAP_ACCEPTANCE.json; docs/POPUP_AUDIT.md",
+      "remaining": "Verify the six-section puzzle studio and practice window on Windows with keyboard, screen reader, high contrast, zoom and narrow layout review, and confirm the ordinary tax counts, suite linkage and Release rebuild. `docs/tools/build-check` passes locally; the Windows regression executable and UI interactions were not run here. No proposal acceptance is claimed.",
+      "criteria": [
+        {
+          "requirement": "Optional standalone studio provides Collection, Seed challenge, Boss encounter, Rulebook, Fixtures and Calibration sections from command-center routes and puzzle pickers; independent practice removes exit-session controls; calibration saves task-local puzzle-calibration-v1 with backup and stale checks and joins the explicit backup allowlist.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "One complete ordinary tax set is paid: nine balanced puzzle families IDs 664–672, +2 per expandable pool plus parameter/route/certainty/classification expansion, two complete new theme families plus twelve remediated historical theme families, and 20 independent accessible XAML metadata improvements across Choose A Task, Browser and MainWindow.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tests and living docs record the studio behavior, observed counts, ledger state and numbered UX improvements, with final strict compiler build verification showing zero errors and warnings before commit and push.",
           "result": "pending",
           "evidence": []
         }

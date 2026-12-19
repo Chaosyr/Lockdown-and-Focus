@@ -18,13 +18,15 @@ internal sealed class FocusExitPuzzle : UserControl
     /// <param name="continuationLabel">Action label after completing or revealing the puzzle.</param>
     /// <param name="returnToCabinet">Optional return to the existing cabinet view.</param>
     /// <param name="announce">Optional callback that applies workspace announcement verbosity before a local live-region event.</param>
+    /// <param name="practiceMode">True inside the standalone puzzle studio; removes exit-session actions and keeps practice voluntary.</param>
     internal FocusExitPuzzle(FocusExitPuzzleSpec puzzle, Action verify, Action resume, Action emergency,
-        string continuationLabel = "Continue", Action? returnToCabinet = null, Func<StatusAnnouncementKind, string, bool>? announce = null)
+        string continuationLabel = "Continue", Action? returnToCabinet = null, Func<StatusAnnouncementKind, string, bool>? announce = null, bool practiceMode = false)
     {
         if (puzzle.SliderLayout is { } sliderLayout)
         {
             Content = new InscryptionSliderView(InscryptionSliderBoard.Parse(sliderLayout), verify, resume, emergency, returnToCabinet,
-                continuationLabel: continuationLabel, announce: announce);
+                heading: practiceMode ? "Puzzle practice · cabinet sliders" : "Inscryption · cabinet sliders",
+                continuationLabel: continuationLabel, announce: announce, practiceMode: practiceMode);
             return;
         }
         var body = new StackPanel();
@@ -64,10 +66,17 @@ internal sealed class FocusExitPuzzle : UserControl
         System.Windows.Automation.AutomationProperties.SetLiveSetting(copyStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         var puzzleActions = new WrapPanel();
         var footer = WorkspaceDialog.Actions();
-        var proceed = WorkspacePicker.Action(footer, "Skip puzzle & continue", "Check", () => { AnnounceSignal("Puzzle skipped."); verify(); });
-        if (returnToCabinet is not null) WorkspacePicker.Action(footer, "Return to cabinet", "Back", returnToCabinet);
-        WorkspacePicker.Action(footer, "Return to task", "Back", resume).IsCancel = true;
-        WorkspacePicker.Action(footer, "Emergency exit…", "Exit", emergency);
+        var proceed = WorkspacePicker.Action(footer, practiceMode ? "Next practice puzzle" : "Skip puzzle & continue", "Check", () =>
+        {
+            AnnounceSignal(practiceMode ? "Next practice puzzle." : "Puzzle skipped.");
+            verify();
+        });
+        if (returnToCabinet is not null) WorkspacePicker.Action(footer, practiceMode ? "Back to collection" : "Return to cabinet", "Back", returnToCabinet);
+        if (!practiceMode)
+        {
+            WorkspacePicker.Action(footer, "Return to task", "Back", resume).IsCancel = true;
+            WorkspacePicker.Action(footer, "Emergency exit…", "Exit", emergency);
+        }
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
         bool finished = false;
         bool hintRevealed = false;
@@ -171,8 +180,10 @@ internal sealed class FocusExitPuzzle : UserControl
         {
             var previous = Content;
             Content = new InscryptionSliderView(InscryptionSliderBoard.Practice(Random.Shared), verify, resume, emergency, () => Content = previous,
-                continuationLabel: continuationLabel, announce: announce);
+                continuationLabel: continuationLabel, announce: announce, practiceMode: practiceMode);
         });
+        if (!practiceMode)
+            WorkspacePicker.Action(puzzleActions, "Puzzle collection & rulebook…", "Note", () => PuzzleStudioWindow.OpenStandalone(Window.GetWindow(this)));
         body.Children.Add(puzzleActions);
         body.Children.Add(copyStatus);
         body.Children.Add(feedback);
@@ -191,7 +202,8 @@ internal sealed class FocusExitPuzzle : UserControl
             args.Handled = true;
             Check();
         };
-        var layout = WorkspaceDialog.Form(WorkspaceDialog.Heading("Optional brain teaser", "Note", "Try a puzzle, reveal the solution, or continue immediately."), body, footer);
+        var layout = WorkspaceDialog.Form(WorkspaceDialog.Heading(practiceMode ? "Optional puzzle practice" : "Optional brain teaser", "Note",
+            practiceMode ? "Practice independently of any session or exit sequence. Nothing is saved or required." : "Try a puzzle, reveal the solution, or continue immediately."), body, footer);
         WorkspacePicker.EnableActionArrows(layout);
         Content = layout;
         Loaded += (_, _) =>

@@ -81,8 +81,10 @@ internal sealed class InscryptionSliderView : UserControl
     /// <param name="heading">Optional stage-specific heading.</param>
     /// <param name="continuationLabel">Action label after solving or revealing the solution.</param>
     /// <param name="announce">Optional callback that applies workspace announcement verbosity before a local live-region event.</param>
+    /// <param name="practiceMode">True inside the standalone puzzle studio; removes exit-session actions and keeps practice voluntary.</param>
     internal InscryptionSliderView(InscryptionSliderBoard initial, Action verify, Action resume, Action emergency, Action? returnToPuzzle = null,
-        string heading = "Inscryption · cabinet sliders", string continuationLabel = "Continue", Func<StatusAnnouncementKind, string, bool>? announce = null)
+        string heading = "Inscryption · cabinet sliders", string continuationLabel = "Continue", Func<StatusAnnouncementKind, string, bool>? announce = null,
+        bool practiceMode = false)
     {
         this.continuationLabel = continuationLabel;
         this.announce = announce;
@@ -291,8 +293,10 @@ internal sealed class InscryptionSliderView : UserControl
             importGeneration++;
             CancelIconFetch();
         };
-        if (returnToPuzzle is not null)
+        if (returnToPuzzle is not null && !practiceMode)
             WorkspacePicker.Action(sources, "Return to previous puzzle", "Back", returnToPuzzle);
+        if (!practiceMode)
+            WorkspacePicker.Action(sources, "Puzzle collection & rulebook…", "Note", () => PuzzleStudioWindow.OpenStandalone(Window.GetWindow(this)));
         body.Children.Add(new Expander { Header = "Puzzle tools & imports", Content = sources, IsExpanded = false, Margin = new Thickness(0, 8, 0, 4) });
         body.Children.Add(alternativeActions);
         body.Children.Add(iconStatus);
@@ -305,9 +309,14 @@ internal sealed class InscryptionSliderView : UserControl
         body.Children.Add(traceExpander);
         body.Children.Add(new TextBlock { Text = "Local vanilla-only subset. Unknown or unsupported cards reject the entire file. No mod assemblies, wagering or card overrides are loaded.", TextWrapping = TextWrapping.Wrap });
         var footer = WorkspaceDialog.Actions();
-        proceed = WorkspacePicker.Action(footer, "Skip puzzle & continue", "Check", verify);
-        WorkspacePicker.Action(footer, "Return to task", "Back", resume).IsCancel = true;
-        WorkspacePicker.Action(footer, "Emergency exit…", "Exit", emergency);
+        proceed = WorkspacePicker.Action(footer, practiceMode ? "Next practice board" : "Skip puzzle & continue", "Check", verify);
+        if (practiceMode && returnToPuzzle is not null)
+            WorkspacePicker.Action(footer, "Back to collection", "Back", returnToPuzzle);
+        if (!practiceMode)
+        {
+            WorkspacePicker.Action(footer, "Return to task", "Back", resume).IsCancel = true;
+            WorkspacePicker.Action(footer, "Emergency exit…", "Exit", emergency);
+        }
         var layout = WorkspaceDialog.Form(WorkspaceDialog.Heading(heading, "Note", "Optional local puzzle; no game installation required."), body, footer);
         WorkspacePicker.EnableActionArrows(layout);
         Content = layout;

@@ -29,7 +29,7 @@
                 </WrapPanel>
             </StackPanel>
         </Border>
-        <Grid x:Name="ConfigurationGrid">
+        <Grid x:Name="ConfigurationGrid" AutomationProperties.Name="Task selection and preview layout" AutomationProperties.HelpText="Holds the configured task list on the left and the read-only task preview on the right. Changing layout width does not start a session or alter saved tasks.">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="0"/>
