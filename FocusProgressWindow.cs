@@ -63,6 +63,9 @@ internal sealed class FocusProgressWindow : Window
         ListBox duplicates = new() { MaxHeight = 115, HorizontalContentAlignment = HorizontalAlignment.Stretch };
         System.Windows.Automation.AutomationProperties.SetName(duplicates, "Incoming labels repeated within the template or already present in the draft");
         System.Windows.Automation.AutomationProperties.SetHelpText(duplicates, "Lists incoming labels repeated in the template or already present in the draft. Repeated labels are never silently removed.");
+        duplicates.ToolTip = "Review repeated incoming labels before applying the template; duplicate labels are never removed silently.";
+        System.Windows.Automation.AutomationProperties.SetName(summary, "Checklist template preview summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(summary, "Reports incoming step, line and duplicate counts for the preview. Nothing changes in the checklist draft until Apply to draft is chosen.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(summary, System.Windows.Automation.AutomationLiveSetting.Polite);
         body.Children.Add(new Label { Content = "Template", Target = picker });
         body.Children.Add(picker);
@@ -76,8 +79,13 @@ internal sealed class FocusProgressWindow : Window
         var actions = WorkspaceDialog.Actions();
         FocusStep[]? accepted = null;
         Button apply = WorkspacePicker.Action(actions, "Apply to draft", "Check", Apply);
+        System.Windows.Automation.AutomationProperties.SetName(apply, "Apply previewed checklist steps to draft");
+        System.Windows.Automation.AutomationProperties.SetHelpText(apply, "Applies the previewed incoming steps to the parent checklist draft using the chosen mode. Save checkpoint is still required to retain them; Cancel keeps the original draft.");
+        apply.ToolTip = "Apply the previewed steps to the checklist draft only (Save checkpoint is still required).";
         Button restoreTemplate = WorkspacePicker.Action(actions, "Restore template text", "Undo", () => { incoming.Text = templateBase; incoming.Focus(); });
+        System.Windows.Automation.AutomationProperties.SetName(restoreTemplate, "Restore selected checklist template text");
         System.Windows.Automation.AutomationProperties.SetHelpText(restoreTemplate, "Restores the selected built-in or saved template text without changing the checklist draft.");
+        restoreTemplate.ToolTip = "Restore the selected template's original text in the preview and incoming field.";
         WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
         void Refresh()
         {
@@ -198,6 +206,9 @@ internal sealed class FocusProgressWindow : Window
         var completed = Field("Completed", current.Completed.ToString());
         var minimum = Field("Minimum viable progress (optional, smaller stopping point)", current.MinimumTarget?.ToString() ?? "");
         minimum.ToolTip = "Optional personally selected smaller stopping point. Leave blank or enter 0 for none. Never required to leave.";
+        unit.ToolTip = "Optional unit label shown with recorded progress and goal summaries. Draft-only until Save checkpoint.";
+        target.ToolTip = "Whole-number target for this task; 0 means no numerical goal. Draft-only until Save checkpoint and never gates leaving.";
+        completed.ToolTip = "Self-reported whole-number completed count. Draft-only until Save checkpoint; it never measures activity or gates breaks.";
         var countActions = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
         var countActionStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetName(countActionStatus, "Completed count action feedback");
@@ -254,6 +265,7 @@ internal sealed class FocusProgressWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(barLabel, "Draft progress summary");
         System.Windows.Automation.AutomationProperties.SetHelpText(barLabel, "Read-only summary of the current draft target, completed count and optional minimum viable progress.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(barLabel, System.Windows.Automation.AutomationLiveSetting.Polite);
+        barLabel.ToolTip = "Read-only progress summary for the current draft goal and optional smaller stopping point.";
         var workloadPanel = new StackPanel { Margin = new Thickness(0, 4, 0, 12) };
         var workloadHeading = new TextBlock { Text = "Adjust workload (optional)", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetName(workloadHeading, "Optional workload adjustment heading");
@@ -280,6 +292,7 @@ internal sealed class FocusProgressWindow : Window
         revisedTarget.ToolTip = "Enter a smaller target to preview; nothing changes until you choose Apply revised target to draft and Save checkpoint.";
         System.Windows.Automation.AutomationProperties.SetName(workloadPreview, "Workload adjustment preview");
         System.Windows.Automation.AutomationProperties.SetHelpText(workloadPreview, "Explains how the entered revised target would change the draft goal without changing recorded work or achievement.");
+        workloadPreview.ToolTip = "Preview of the revised target correction; recorded work stays unchanged and leaving is never blocked.";
         System.Windows.Automation.AutomationProperties.SetName(applyWorkload, "Apply revised target to draft");
         System.Windows.Automation.AutomationProperties.SetHelpText(applyWorkload, "Applies the previewed smaller target to the draft goal only. Save checkpoint retains it; Cancel discards it.");
         System.Windows.Automation.AutomationProperties.SetName(copyWorkload, "Copy workload adjustment preview");
@@ -397,6 +410,7 @@ internal sealed class FocusProgressWindow : Window
         next.MaxHeight = 200;
         next.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         next.UndoLimit = -1;
+        next.ToolTip = "Draft next action or distraction plan. Saved with this task checkpoint; leaving and breaks never depend on it.";
         var goalCopyStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(goalCopyStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         var copyGoal = new Button { Content = "Copy goal summary", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(8, 0, 0, 0) };
@@ -463,6 +477,7 @@ internal sealed class FocusProgressWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(draftSummary, "Draft checklist summary");
         System.Windows.Automation.AutomationProperties.SetHelpText(draftSummary, "Reports draft step totals and checked and unchecked counts. The checklist stays self-reported and never gates leaving or breaks.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(draftSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
+        draftSummary.ToolTip = "Draft checklist totals and checked counts. Changes remain draft-only until Save checkpoint.";
         checklist.Children.Add(draftSummary);
         var steps = new StackPanel { Margin = new Thickness(0, 8, 0, 8) };
         var orderingButtons = new Dictionary<DockPanel, (Button Up, Button Down)>();
@@ -734,6 +749,7 @@ internal sealed class FocusProgressWindow : Window
                 notes.Clear();
         });
         System.Windows.Automation.AutomationProperties.SetHelpText(clearNotes, "Clears only the parking lot draft after confirmation. Save checkpoint retains the cleared draft; Cancel leaves saved notes intact.");
+        clearNotes.ToolTip = "Clear only the parking lot draft after confirmation; saved notes remain until Save checkpoint.";
         var export = WorkspacePicker.Action(parkingActions, "Export Markdown…", "External", () =>
         {
             var file = new Microsoft.Win32.SaveFileDialog { Filter = "Markdown (*.md)|*.md|Text (*.txt)|*.txt", FileName = "Parked thoughts.md", OverwritePrompt = true };
@@ -742,6 +758,7 @@ internal sealed class FocusProgressWindow : Window
             catch (Exception exception) { noteStatus.Text = exception.Message; }
         });
         System.Windows.Automation.AutomationProperties.SetHelpText(export, "Exports the current parking lot draft to an explicitly chosen Markdown or plain-text file. It changes no task progress, checkpoint or session state.");
+        export.ToolTip = "Export the parking lot draft to an explicitly chosen file; no task progress or session state changes.";
         void UpdateParkingActions()
         {
             bool hasNotes = notes.Text.Length > 0;
@@ -786,6 +803,8 @@ internal sealed class FocusProgressWindow : Window
         var breakSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetName(breakSummary, "Break suggestion draft summary");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(breakSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
+        System.Windows.Automation.AutomationProperties.SetHelpText(breakSummary, "Describes the draft break suggestion interval and break duration. It does not start a break or gate leaving; Save checkpoint applies changes.");
+        breakSummary.ToolTip = "Draft break suggestion schedule only; suggestions never start a break or block leaving.";
         var suggestionEnabled = new CheckBox
         {
             Content = new TextBlock { Text = "Show optional break activity suggestions with due break reminders", TextWrapping = TextWrapping.Wrap },
@@ -803,6 +822,7 @@ internal sealed class FocusProgressWindow : Window
                 Margin = new Thickness(0, 0, 12, 4)
             };
             System.Windows.Automation.AutomationProperties.SetName(box, "Hide " + suggestion.Title + " break suggestion");
+            System.Windows.Automation.AutomationProperties.SetHelpText(box, "Hide the optional '" + suggestion.Title + "' break idea in due reminders. " + suggestion.Detail + " This never starts a break or measures health.");
             box.ToolTip = suggestion.Detail;
             hiddenBoxes[suggestion.Id] = box;
             hiddenPanel.Children.Add(box);
@@ -812,6 +832,8 @@ internal sealed class FocusProgressWindow : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(customSuggestion, "Optional text shown in addition to enabled built-in suggestions. Leave blank for none. Not medical advice.");
         var suggestionSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetName(suggestionSummary, "Break activity suggestion summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(suggestionSummary, "Summarizes optional break activity ideas enabled in this draft. Nothing starts a break automatically and ideas are not medical advice.");
+        suggestionSummary.ToolTip = "Draft summary of optional break activity ideas; Save checkpoint retains changes.";
         System.Windows.Automation.AutomationProperties.SetLiveSetting(suggestionSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
         BreakSuggestionPreferences DraftSuggestions() => new(
             suggestionEnabled.IsChecked == true,
@@ -897,6 +919,7 @@ internal sealed class FocusProgressWindow : Window
         WorkspaceIcons.SetGlyph(savePreset, "Save");
         System.Windows.Automation.AutomationProperties.SetName(savePreset, "Save goal and reminder defaults for this task");
         System.Windows.Automation.AutomationProperties.SetHelpText(savePreset, "Stores the draft unit, target, check-in and break defaults for this task. Progress counts and history consent are not stored and saving does not end the session.");
+        savePreset.ToolTip = "Save reusable goal and reminder defaults for this task; progress counts and history consent stay excluded.";
         savePresetButton = savePreset;
         UpdateDefaultsPreview();
         savePreset.Click += (_, _) =>
@@ -918,6 +941,7 @@ internal sealed class FocusProgressWindow : Window
         WorkspaceIcons.SetGlyph(clearPreset, "Close");
         System.Windows.Automation.AutomationProperties.SetName(clearPreset, "Remove saved reusable task defaults");
         System.Windows.Automation.AutomationProperties.SetHelpText(clearPreset, "Asks for confirmation before removing saved reusable defaults for this task. The current checkpoint and session are not changed.");
+        clearPreset.ToolTip = "Remove saved reusable defaults for this task after confirmation without changing the current checkpoint.";
         clearPreset.Click += (_, _) =>
         {
             if (!FocusDialog.Confirm(this, "Remove saved reusable defaults for this task? Your current checkpoint will not change.", "Remove saved defaults")) return;
@@ -955,22 +979,31 @@ internal sealed class FocusProgressWindow : Window
         string originalHandoff = handoffText.Text;
         var handoffActions = new WrapPanel();
         Button restoreHandoff = WorkspacePicker.Action(handoffActions, "Restore loaded note", "Undo", () => { handoffText.Text = originalHandoff; handoffText.Focus(); });
-        WorkspacePicker.Action(handoffActions, "Copy note draft", "Copy", () => WorkspacePicker.CopyText(handoffText.Text, message => handoffStatus.Text = message));
+        System.Windows.Automation.AutomationProperties.SetName(restoreHandoff, "Restore loaded resume note draft");
+        System.Windows.Automation.AutomationProperties.SetHelpText(restoreHandoff, "Replaces only the resume note draft with the loaded saved note. The saved note stays unchanged until Save resume note locally is chosen.");
+        restoreHandoff.ToolTip = "Restore the loaded resume note text in the draft only.";
+        var copyHandoff = WorkspacePicker.Action(handoffActions, "Copy note draft", "Copy", () => WorkspacePicker.CopyText(handoffText.Text, message => handoffStatus.Text = message));
+        System.Windows.Automation.AutomationProperties.SetName(copyHandoff, "Copy resume note draft");
+        System.Windows.Automation.AutomationProperties.SetHelpText(copyHandoff, "Copies the current resume note draft to the clipboard without saving it or changing the saved note.");
+        copyHandoff.ToolTip = "Copy the resume note draft only; saving still requires the explicit local save action.";
         handoffPanel.Children.Add(handoffActions);
         var useNext = new Button { Content = "Use current next action", Margin = new Thickness(0, 0, 0, 4) };
         WorkspaceIcons.SetGlyph(useNext, "Copy");
         System.Windows.Automation.AutomationProperties.SetName(useNext, "Copy current next action into resume note draft");
         System.Windows.Automation.AutomationProperties.SetHelpText(useNext, "Copies the current next action text into this draft resume note only. The saved note changes only when Save resume note locally is chosen.");
+        useNext.ToolTip = "Copy the current next action into the resume note draft only.";
         useNext.Click += (_, _) => handoffText.Text = next.Text;
         handoffPanel.Children.Add(useNext);
         var saveHandoff = new Button { Content = "Save resume note locally", Margin = new Thickness(0, 0, 0, 4) };
         WorkspaceIcons.SetGlyph(saveHandoff, "Save");
         System.Windows.Automation.AutomationProperties.SetName(saveHandoff, "Save resume note locally for next session");
         System.Windows.Automation.AutomationProperties.SetHelpText(saveHandoff, "Stores the current resume note draft for this task only. Saving this note is optional and never gates leaving or breaks.");
+        saveHandoff.ToolTip = "Save the resume note draft locally for this task's next session; optional and never required to leave.";
         var deleteHandoff = new Button { Content = "Delete saved resume note" };
         WorkspaceIcons.SetGlyph(deleteHandoff, "Close");
         System.Windows.Automation.AutomationProperties.SetName(deleteHandoff, "Delete saved resume note");
         System.Windows.Automation.AutomationProperties.SetHelpText(deleteHandoff, "Asks for confirmation before deleting the saved resume note and clearing this note draft. Other task data and progress stay unchanged.");
+        deleteHandoff.ToolTip = "Delete the saved resume note and clear this draft after confirmation; other task data is unchanged.";
         saveHandoff.Click += (_, _) =>
         {
             try
@@ -1024,11 +1057,13 @@ internal sealed class FocusProgressWindow : Window
         var intention = new TextBox { Text = companion.Intention, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 100, MaxHeight = 240, UndoLimit = -1, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 4, 0, 12) };
         System.Windows.Automation.AutomationProperties.SetName(intention, "Intention for this session");
         System.Windows.Automation.AutomationProperties.SetHelpText(intention, "Optional reason for choosing this task now. The draft applies only after Save checkpoint and is never required to leave.");
+        intention.ToolTip = "Optional session intention draft; applies only after Save checkpoint and never blocks leaving.";
         intentionPanel.Children.Add(new Label { Content = "Why am I choosing this task now?", Target = intention });
         intentionPanel.Children.Add(intention);
         var definition = new TextBox { Text = companion.DefinitionOfDone, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 120, MaxHeight = 280, UndoLimit = -1, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 4, 0, 12) };
         System.Windows.Automation.AutomationProperties.SetName(definition, "Satisfactory stopping point definition");
         System.Windows.Automation.AutomationProperties.SetHelpText(definition, "Optional personally defined stopping point retained with this task after Save checkpoint. It never determines whether the task is finished or gates leaving.");
+        definition.ToolTip = "Optional task-retained stopping point draft; clearing and saving removes it and it never gates leaving.";
         intentionPanel.Children.Add(new Label { Content = "What would be a satisfactory stopping point?", Target = definition });
         intentionPanel.Children.Add(definition);
         var planExample = new TextBlock { Text = "Example: Finish the current draft and mark sources for review. Clear either field and save to remove it.", TextWrapping = TextWrapping.Wrap };

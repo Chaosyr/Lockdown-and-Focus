@@ -50,6 +50,7 @@ public partial class MainWindow
             WorkspacePicker.MenuAction(pageMenu, "Source comparison…", ShowSourceComparison, available, "List");
             WorkspacePicker.MenuAction(pageMenu, "Compare documents side by side…", ShowDocumentComparison, available, "List");
             WorkspacePicker.MenuAction(pageMenu, "Merge notebook pages…", ShowNotebookMerge, available, "Add");
+            WorkspacePicker.MenuAction(pageMenu, "Extract heading section…", ShowNotebookHeadingExtract, available, "Add");
             WorkspacePicker.MenuAction(pageMenu, "Research capture inbox…", ShowResearchInbox, available, "Note");
             WorkspacePicker.MenuAction(pageMenu, "Concept relationship board…", ShowConceptBoard, available, "List");
             WorkspacePicker.MenuAction(pageMenu, "Search retained notes across tasks…", ShowRetainedNoteSearch, available, "Search");
@@ -200,6 +201,7 @@ public partial class MainWindow
         Group("Manage page", "Note");
         Add("Duplicate active page…", DuplicateNotebookPage);
         Add("Merge notebook pages…", ShowNotebookMerge);
+        Add("Extract heading section…", ShowNotebookHeadingExtract);
         Add("Rename active page…", () => EditNotebookPageName(true), ActiveNotebookPageId != Guid.Empty);
         Add("Delete active page…", DeleteNotebookPage, ActiveNotebookPageId != Guid.Empty);
         Group("Reference", "Edit");

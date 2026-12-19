@@ -6963,6 +6963,35 @@
           "evidence": []
         }
       ]
+    },
+    {
+      "id": "UX-NOTEBOOKEXTRACT-001",
+      "title": "Notebook heading section extraction, multi-move planning slider revamp and one ordinary tax set",
+      "status": "awaiting-windows",
+      "sourceLocations": "NotebookSectionExtract.cs; MainWindow.NotebookExtract.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookWorkspace.cs; InscryptionSliderBoard.cs; InscryptionSliderView.cs; FocusExitPrompts.cs; FocusCompanion.cs; FocusProgressWindow.cs; ApplicationCatalogWindow.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj; README.md; TESTING.md; docs/DEVELOPMENT.md; docs/USER_GUIDE.md; docs/FEATURE_ROADMAP_STATUS.md; docs/ROADMAP_ACCEPTANCE.json; docs/POPUP_AUDIT.md",
+      "remaining": "Verify notebook heading section extraction and planning cabinet sliders on Windows with keyboard, screen reader, high contrast, zoom and narrow layout review, confirm the ordinary tax counts, suite linkage and Release rebuild. `docs/tools/build-check` passes locally; the Windows regression executable and UI interactions were not run here. No proposal acceptance is claimed.",
+      "criteria": [
+        {
+          "requirement": "Extract heading section creates a new page from one exact heading section of the active page with heading level and source line range summary, fenced-code heading ignoring, nested section ranges, exact preview including CRLF/LF endings, editable auto-following title, duplicate-title hint, Copy preview, fresh non-colliding identity and guards for session, task, page list, active page and source-text changes; originals, bookmarks and revisions stay unchanged and the feature is reachable from Notes commands and both notebook page menus.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Generated cabinet slider practice boards are revamped into fair, solvable multi-move planning puzzles: every seeded board starts below the damage goal, passes BFS solvability with a shortest plan of at least five moves, varies across seeds, uses zero-attack reserve decoys plus optional locked/unlocked enemy defenders and lane choices, keeps a deterministic double-swap fallback, and Hint/Check report shortest remaining/final plan length without changing existing slider controls, imported layouts or recovery.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "One complete ordinary tax set is paid: nine balanced puzzle families IDs 700–708, +2 entries per every expandable curated and procedural pool plus parameter/route/classification/certainty expansion, two complete new theme families plus twelve remediated historical theme families, and 32 accessible metadata/help improvements across FocusProgressWindow and ApplicationCatalogWindow.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tests and living docs record the feature, slider revamp, observed counts, numbered improvements and finalized strict compiler build check showing zero errors and warnings before commit and push.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
     }
   ]
 }

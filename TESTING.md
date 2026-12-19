@@ -1,4 +1,22 @@
-## Study-compose usability pass — notebook merging, puzzle practice recap and ordinary taxes (current)
+## Notebook heading extraction, planning slider revamp and ordinary taxes (current)
+
+This pass follows `6eba12ede86add610b8f9979877ef5cc55350645` on `review/native-titlebar-compatibility`. It adds source-only independent feature `UX-NOTEBOOKEXTRACT-001`: non-destructive notebook heading section extraction and a multi-move planning revamp of generated cabinet slider practice boards. It pays one complete ordinary tax set. No proposal status changes: all 100 proposals remain awaiting Windows validation, 0 partial, 0 unassessed; independent features are now 53. The strict release checker passes with zero errors and zero warnings:
+
+```text
+$ PATH=/tmp/dotnet:$PATH docs/tools/build-check
+----------------------------------------
+    0 Warning(s)
+    0 Error(s)
+BUILD CHECK PASSED: 0 errors, 0 warnings
+```
+
+- [ ] Verify **Extract heading section…** on Windows: opens from Find actions Notes and both notebook page menus; the picker lists heading levels, headings inside fenced code blocks are ignored and nested sections include their content until the next same-or-higher heading; preview is exact and read-only; Copy preview copies only the section; title follows section changes until edited and warns on duplicate names; Create extracted page adds a fresh selected page with exact heading, content, line endings and nested sections, leaves originals/bookmarks/revisions unchanged, stops if page list, active page or source text changes, and Cancel/Escape changes nothing.
+- [ ] Verify generated cabinet slider practice boards on Windows: every seeded board starts below five direct damage, is fair and solvable with a shortest plan of at least five moves, and uses planning elements such as reserve decoys, cards behind them, temporary empty space, optional locked cards and locked or unlocked enemy defenders; Hint names a lane and reports shortest remaining moves without revealing the arrangement; Check reports shortest plan length after solving; reset, undo, new board, import, export, clipboard, skip and recovery remain available; locked cards never move.
+- [ ] Verify the ordinary tax set on Windows: nine balanced puzzle families 700–708 (709 stable IDs, 693 selectable, 77 per category), every expandable curated and procedural pool expanded by +2 with parameter/route/classification/certainty expansion, two new theme families and twelve remediations (2,632 authored, 1,403 families, 11,224 presets, 2,806 per phase, 1,403 per subdivision, 5,260 reviewed, 3,332 legacy, changed/new minimum contrast 4.621202606197253:1, full minimum 4.5028075307024835:1), and 32 accessible metadata/help improvements across FocusProgressWindow and ApplicationCatalogWindow.
+- [ ] Confirm `Tests/FocusTasks.Tests.csproj` links `NotebookSectionExtract.cs`; pure tests cover heading extraction, exact nested CRLF source, fenced headings, closing hashes, fresh page creation, duplicate titles, stale-section rejection, selected-slider planning minimums, fallback board and updated puzzle/pool/classification/theme counts. The pre-existing regression-project compile errors unrelated to this pass remain owner-run; no Windows UI interaction was run here.
+- [ ] Source-only checks cover JSON parse and ledger invariants, compile hazards, targeted pure harnesses, UTF-8 and `git diff --check`. Raven's Windows Release output was not available in the workspace.
+
+## Study-compose usability pass — notebook merging, puzzle practice recap and ordinary taxes (previous)
 
 This pass follows `38c3f83e24de8ac75bc3a2d6c396ab86c66a9a54` on `review/native-titlebar-compatibility`. It adds two source-only independent usability features, `UX-STUDYCOMPOSE-001`, plus one complete ordinary tax set. No proposal status changes: all 100 proposals remain awaiting Windows validation, 0 partial, 0 unassessed; independent features are now 52. The strict release checker passes with zero errors and zero warnings:
 

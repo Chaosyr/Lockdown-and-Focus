@@ -23,6 +23,7 @@ internal sealed class InscryptionSliderView : UserControl
     private readonly Button up, down, undoButton;
     private int selectedRow = -1, selectedColumn = -1;
     private bool solved;
+    private int? parMoves;
     private static string? iconDirectory;
     /// <summary>Text-only mode is an explicit session choice; the default uses the automatic cache.</summary>
     private static bool textOnlyIcons;
@@ -49,7 +50,7 @@ internal sealed class InscryptionSliderView : UserControl
     private readonly List<(string Path, InscryptionSliderBoard Board)> imported = new();
     private int importedIndex = -1;
     private int importGeneration;
-    private readonly TextBlock sourceLabel = new() { Text = "Source: generated practice", TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock sourceLabel = new() { Text = "Source: generated planning board", TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock moveCount = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Button previousFile, nextFile;
     /// <summary>Progressive disclosure for the current combat trace.</summary>
@@ -93,7 +94,7 @@ internal sealed class InscryptionSliderView : UserControl
         var body = new StackPanel();
         body.Children.Add(new TextBlock
         {
-            Text = "Slide cards vertically into empty slots. Locked cards cannot move. Row 2 is enemy active; row 3 attacks it, and lanes resolve left to right. Ring the bell to score five direct damage. Click a card's middle to select it, or click its upper or lower edge to slide it directly.",
+            Text = "Slide cards vertically into empty slots. Locked cards cannot move. Row 2 is enemy active; row 3 attacks it, and lanes resolve left to right. Planning boards need several moves: free temporary space and choose which cards reach the attack row before ringing the bell for five direct damage. Click a card's middle to select it, or click its upper or lower edge to slide it directly.",
             TextWrapping = TextWrapping.Wrap
         });
         for (int i = 0; i < 5; i++)
@@ -157,7 +158,7 @@ internal sealed class InscryptionSliderView : UserControl
         var resetButton = WorkspacePicker.Action(boardActions, "Reset board", "Refresh", () => Load(original, "Board reset."));
         resetButton.ToolTip = "Return to the starting board for this puzzle.";
         nextHint = WorkspacePicker.Action(boardActions, "Hint", "Info", Hint);
-        nextHint.ToolTip = "Show a lane-focused hint without revealing the solution.";
+        nextHint.ToolTip = "Show a lane-focused planning hint with the shortest remaining move count, without revealing the solution arrangement.";
         body.Children.Add(boardActions);
 
         previewEnabled.IsChecked = presentation.LivePreview;
@@ -259,7 +260,7 @@ internal sealed class InscryptionSliderView : UserControl
         {
             original = InscryptionSliderBoard.Practice(Random.Shared);
             importGeneration++;
-            importedIndex = -1; sourceLabel.Text = "Source: generated practice";
+            importedIndex = -1; sourceLabel.Text = "Source: generated planning board";
             Load(original, "New practice board.");
         });
         WorkspacePicker.Action(sources, "Fetch / retry vanilla icons", "Refresh", () =>
@@ -961,7 +962,7 @@ internal sealed class InscryptionSliderView : UserControl
     private void Load(InscryptionSliderBoard source, string message)
     {
         importGeneration++;
-        board = source.Copy(); undo.Clear(); solved = false; proceed.Content = "Skip puzzle & continue"; selectedRow = selectedColumn = -1;
+        board = source.Copy(); undo.Clear(); solved = false; parMoves = null; proceed.Content = "Skip puzzle & continue"; selectedRow = selectedColumn = -1;
         status.Text = message; trace.Text = ""; Render();
         AnnounceSignal(message);
     }
@@ -970,8 +971,14 @@ internal sealed class InscryptionSliderView : UserControl
     {
         var result = board.Evaluate();
         solved = result.Damage >= InscryptionSliderBoard.Goal;
+        if (solved && parMoves is null)
+        {
+            _ = original.FindSolution(out int par);
+            parMoves = par;
+        }
         proceed.Content = solved ? continuationLabel : "Skip puzzle & continue";
-        status.Text = $"{result.Damage}/{InscryptionSliderBoard.Goal} direct damage · " + (solved ? "Solved! Continue whenever ready." : "Try another arrangement, or skip.");
+        status.Text = $"{result.Damage}/{InscryptionSliderBoard.Goal} direct damage · " + (solved ? "Solved! Continue whenever ready." : "Try another arrangement, or skip.") +
+            (solved && parMoves is >= 0 ? $" Shortest plan: {parMoves} move(s); you used {undo.Count}." : "");
         trace.Text = string.Join(Environment.NewLine, result.Trace);
         UpdateMoves();
         scale.Value = Math.Min(5, result.Damage);
@@ -980,11 +987,21 @@ internal sealed class InscryptionSliderView : UserControl
 
     private void Hint()
     {
-        var solution = board.FindSolution();
+        var solution = board.FindSolution(out int remaining);
         if (solution is null) { status.Text = "No reachable solution under the supported local rules. Reset or skip."; AnnounceSignal("No reachable solution. Reset or skip."); return; }
+        if (remaining == 0)
+        {
+            status.Text = "This layout already meets the goal. Ring the bell.";
+            AnnounceSignal("This layout already meets the goal. Ring the bell.");
+            return;
+        }
         for (int col = 0; col < 4; col++)
             if (Enumerable.Range(0, 4).Any(row => board.At(row, col) != solution.At(row, col)))
-            { status.Text = $"Try adjusting lane {col + 1}. Keep the third row attacking."; AnnounceSignal("Hint shown."); return; }
+            {
+                status.Text = $"Try adjusting lane {col + 1}. The shortest plan needs {remaining} more move(s); free space before moving the key attacker.";
+                AnnounceSignal("Hint shown.");
+                return;
+            }
         status.Text = "This layout already meets the goal. Ring the bell.";
         AnnounceSignal("This layout already meets the goal. Ring the bell.");
     }

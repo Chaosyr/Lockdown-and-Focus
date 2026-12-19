@@ -70,6 +70,7 @@
     <Compile Include="../WorkspaceSnapshots.cs" Link="WorkspaceSnapshots.cs" />
     <Compile Include="../WorkspaceSnapshotsStore.cs" Link="WorkspaceSnapshotsStore.cs" />
     <Compile Include="../NotebookPageMerge.cs" Link="NotebookPageMerge.cs" />
+    <Compile Include="../NotebookSectionExtract.cs" Link="NotebookSectionExtract.cs" />
     <Compile Include="../PuzzlePracticeRecap.cs" Link="PuzzlePracticeRecap.cs" />
     <Compile Include="../WorkspaceCommunication.cs" Link="WorkspaceCommunication.cs" />
     <Compile Include="../WorkspaceSettingTools.cs" Link="WorkspaceSettingTools.cs" />

@@ -19,6 +19,7 @@ internal sealed class ApplicationCatalogWindow : Window
         var list = new ListBox();
         System.Windows.Automation.AutomationProperties.SetName(list, "Application catalogue results");
         System.Windows.Automation.AutomationProperties.SetHelpText(list, "Matching catalogue entries. Use arrow keys to select, Ctrl+Home or Ctrl+End to jump, Enter or double-click to open Find selected executable, and Shift+F10 or the Menu key for row actions. Selecting or copying never launches an application.");
+        list.ToolTip = "Select a catalogue entry to view its exact executable filename; Enter searches for it and never launches automatically.";
         WorkspacePicker.Describe(list, "Name", "Description", "Executable");
         var header = WorkspaceDialog.Heading(Title, "App", "Choose a work application to locate its exact executable. Catalogue entries do not launch applications or certify native hosting.");
         var search = WorkspacePicker.Search(header, "Search applications, categories or filenames", list);
@@ -65,6 +66,8 @@ internal sealed class ApplicationCatalogWindow : Window
         header.Children.Add(count);
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetName(feedback, "Application catalogue action feedback");
+        System.Windows.Automation.AutomationProperties.SetHelpText(feedback, "Announces copy, filter and reset results for this catalogue dialog. Feedback never launches an application or changes saved tasks.");
+        feedback.ToolTip = "Status messages for catalogue copies and filter resets; no application launches or task changes.";
         System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
         var browseActions = new WrapPanel();
         header.Children.Add(browseActions);
@@ -117,7 +120,11 @@ internal sealed class ApplicationCatalogWindow : Window
         });
         var copyName = WorkspacePicker.Action(actions, "Copy application name", "Copy", () => { if (list.SelectedItem is ApplicationPreset preset) WorkspacePicker.CopyText(preset.Name, message => feedback.Text = message, "application name"); });
         var copyDescription = WorkspacePicker.Action(actions, "Copy description", "Copy", () => { if (list.SelectedItem is ApplicationPreset preset) WorkspacePicker.CopyText(preset.Description, message => feedback.Text = message, "application description"); });
-        WorkspacePicker.Action(actions, "Cancel", "Close", () => DialogResult = false).IsCancel = true;
+        var cancel = WorkspacePicker.Action(actions, "Cancel", "Close", () => DialogResult = false);
+        cancel.IsCancel = true;
+        System.Windows.Automation.AutomationProperties.SetName(cancel, "Cancel application catalogue without launching");
+        System.Windows.Automation.AutomationProperties.SetHelpText(cancel, "Closes the catalogue without selecting an application, launching anything or changing saved tasks. Escape has the same effect.");
+        cancel.ToolTip = "Close the catalogue without choosing or launching an application (Escape).";
         void Selection()
         {
             if (list.SelectedItem is ApplicationPreset selected) rememberedSelection = selected;
@@ -194,6 +201,8 @@ internal sealed class ApplicationCatalogWindow : Window
             toolMenu.Items.Clear();
             ApplicationPreset? selected = list.SelectedItem as ApplicationPreset;
             var filterMenu = WorkspacePicker.MenuGroup(toolMenu, "Filters and selection", "Search");
+            AutomationProperties.SetHelpText(filterMenu, "Commands that change or inspect catalogue filters and selection only. They never launch an application or change saved tasks.");
+            filterMenu.ToolTip = "Filter and selection commands for this catalogue view only.";
             WorkspacePicker.MenuAction(filterMenu, "Show selected category", () =>
             {
                 if (list.SelectedItem is ApplicationPreset item) category.SelectedIndex = Array.IndexOf(categories, item.Category) + 1;
@@ -216,6 +225,8 @@ internal sealed class ApplicationCatalogWindow : Window
                 if (list.SelectedIndex + 1 < list.Items.Count) { list.SelectedIndex++; WorkspacePicker.FocusResults(list); }
             }, list.SelectedIndex + 1 < list.Items.Count, "Search");
             var shortlistMenu = WorkspacePicker.MenuGroup(toolMenu, "Temporary shortlist", "Note");
+            AutomationProperties.SetHelpText(shortlistMenu, "Commands for the temporary private shortlist. The shortlist is never saved and its actions never launch applications.");
+            shortlistMenu.ToolTip = "Add, remove, filter or copy temporary shortlist entries; nothing is saved.";
             WorkspacePicker.MenuAction(shortlistMenu, selected is not null && shortlist.Contains(selected) ? "Remove selected from shortlist" : "Add selected to shortlist", () =>
             {
                 if (list.SelectedItem is not ApplicationPreset item) return;
@@ -233,6 +244,8 @@ internal sealed class ApplicationCatalogWindow : Window
                 shortlist.Clear(); shortlistOnly = false; Refresh();
             }, shortlist.Count > 0, "Delete");
             var copyMenu = WorkspacePicker.MenuGroup(toolMenu, "Copy results", "Copy");
+            AutomationProperties.SetHelpText(copyMenu, "Commands that copy visible filenames, the visible table or the selected category. Copying changes no filters, selection or saved tasks.");
+            copyMenu.ToolTip = "Copy visible filenames, table rows or selected category to the clipboard.";
             WorkspacePicker.MenuAction(copyMenu, "Copy visible filenames", () =>
                 WorkspacePicker.CopyText(string.Join(Environment.NewLine, displayed.Select(item => item.Executable).Distinct(StringComparer.OrdinalIgnoreCase)), message => feedback.Text = message, "visible executable filenames"), displayed.Length > 0, "Copy");
             WorkspacePicker.MenuAction(copyMenu, "Copy visible table", () =>
@@ -285,6 +298,8 @@ internal sealed class ApplicationCatalogWindow : Window
         sort.SelectionChanged += (_, _) => Refresh();
         matchMode.SelectionChanged += (_, _) => Refresh();
         var headerScroll = new ScrollViewer { Content = header, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, MaxHeight = 350 };
+        AutomationProperties.SetName(headerScroll, "Scrollable application catalogue filters and guidance");
+        AutomationProperties.SetHelpText(headerScroll, "Scrollable region containing catalogue search, category, sort, match mode, shortlist and reset controls. Scrolling changes no results until a control is used.");
         SizeChanged += (_, _) => headerScroll.MaxHeight = Math.Max(100, ActualHeight * .43);
         root.Children.Add(WorkspaceDialog.Band(headerScroll, Dock.Top));
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));

@@ -143,18 +143,49 @@ internal sealed class InscryptionSliderBoard
     /// <summary>Supported movable practice cards, including zero-power utility cards.</summary>
     internal static IReadOnlyList<string> PracticeCards { get; } = Array.AsReadOnly(new[] { "Coyote", "Wolf", "Raven", "Sparrow", "Vulture", "MantisGod", "Automaton", "Adder", "Stoat_Talking", "Bullfrog", "Porcupine", "Mantis", "Cuckoo", "Elk", "Otter", "MudTurtle", "Bloodhound", "RatKing", "Cockroach", "Shieldbot", "Moose", "Skink", "ElkCub", "DireWolf", "Pronghorn", "Beaver", "Hodag", "Wolverine", "SwapBot", "Skeleton", "DireWolfCub", "Bombbot", "Alpha", "Ant", "AntFlying", "AntQueen", "SquidBell", "RingWorm", "Mole", "MoleMan", "Skunk", "LeapBot", "Warren", "Goat", "Cat", "Trap", "Squirrel", "Rabbit", "MoxEmerald", "MoxRuby", "MoxSapphire", "MoxTriple", "ForceMage", "AttackConduit", "NullConduit", "TechMoxTriple", "Boulder", "Dam" });
 
-    /// <summary>Creates a solvable introductory board with movable cards and no blockers.</summary>
-    /// <param name="random">Seedable source for cards and initial row positions.</param>
-    /// <returns>An independent cabinet board.</returns>
+    /// <summary>Zero-power reserve decoys used to create planning boards that need several slides.</summary>
+    private static readonly string[] PracticeDecoys = { "RingWorm", "Squirrel", "Rabbit", "Goat", "Cat" };
+
+    /// <summary>Supported offensive cards for generated planning boards.</summary>
+    private static readonly string[] PracticeAttackers = { "Wolf", "Coyote", "Mantis", "Adder", "Raven", "Vulture", "Bullfrog", "Porcupine", "Stoat_Talking", "DireWolf", "Pronghorn", "MantisGod", "Sparrow", "Cuckoo", "MudTurtle", "Shieldbot", "Skink" };
+
+    /// <summary>Supported enemy defenders used to make generated planning boards require lane choices.</summary>
+    private static readonly string[] PracticeDefenders = { "Wolf", "Coyote", "Bullfrog", "Skink", "Porcupine", "MudTurtle", "Stoat_Talking", "Mole", "Shieldbot" };
+
+    /// <summary>Fallback planning board requiring two three-move swaps to reach the damage goal.</summary>
+    private const string PracticeFallback = "|||\n|||\nRingWorm|RingWorm|RingWorm|RingWorm\nWolf|Coyote|Stoat_Talking|Automaton";
+
+    /// <summary>Creates a fair, solvable planning board whose shortest solution needs at least five moves.</summary>
+    /// <param name="random">Seedable source for cards, lanes and defenders.</param>
+    /// <returns>An independent cabinet board with a reachable multi-move solution.</returns>
     internal static InscryptionSliderBoard Practice(Random random)
     {
-        var slots = new SliderTile?[16];
-
-        for (int col = 0; col < Size; col++)
-            slots[random.Next(2,4)*Size+col] = new SliderTile(PracticeCards[random.Next(PracticeCards.Count)]);
-        for (int index = 8; index < slots.Length && slots.OfType<SliderTile>().Sum(tile => Cards[tile.Id].Attack) < Goal; index++)
-            if (slots[index] is not null) slots[index] = new SliderTile("Wolf");
-        return new(slots);
+        ArgumentNullException.ThrowIfNull(random);
+        for (int attempt = 0; attempt < 32; attempt++)
+        {
+            var slots = new SliderTile?[16];
+            for (int col = 0; col < Size; col++)
+            {
+                slots[2 * Size + col] = new SliderTile(PracticeDecoys[random.Next(PracticeDecoys.Length)]);
+                slots[3 * Size + col] = new SliderTile(PracticeAttackers[random.Next(PracticeAttackers.Length)]);
+            }
+            int special = random.Next(Size);
+            if (random.Next(2) == 0)
+            {
+                slots[2 * Size + special] = null;
+                bool locked = random.Next(2) == 0;
+                slots[1 * Size + special] = new SliderTile(PracticeDefenders[random.Next(PracticeDefenders.Length)], locked);
+            }
+            else if (random.Next(3) == 0)
+            {
+                slots[1 * Size + special] = new SliderTile(PracticeDefenders[random.Next(PracticeDefenders.Length)]);
+            }
+            var candidate = new InscryptionSliderBoard(slots);
+            if (candidate.Evaluate().Damage >= Goal) continue;
+            if (candidate.FindSolution(out int minimumMoves) is null || minimumMoves < 5) continue;
+            return candidate;
+        }
+        return Parse(PracticeFallback);
     }
 
     private sealed class CombatCard(SliderCard info)
@@ -298,24 +329,35 @@ internal sealed class InscryptionSliderBoard
 
     /// <summary>Searches reachable arrangements, with a finite lane-order-preserving state space.</summary>
     /// <returns>An independently movable solved arrangement, or null when unreachable.</returns>
-    internal InscryptionSliderBoard? FindSolution()
+    internal InscryptionSliderBoard? FindSolution() => FindSolution(out _);
+
+    /// <summary>Searches reachable arrangements and reports the shortest plan length.</summary>
+    /// <param name="moves">Number of legal moves in the shortest solution, or -1 when unreachable.</param>
+    /// <returns>An independently movable solved arrangement, or null when unreachable.</returns>
+    internal InscryptionSliderBoard? FindSolution(out int moves)
     {
-        var queue = new Queue<InscryptionSliderBoard>();
+        var queue = new Queue<(InscryptionSliderBoard Board, int Moves)>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        queue.Enqueue(Copy()); seen.Add(Export());
-        while (queue.TryDequeue(out var board))
+        queue.Enqueue((Copy(), 0)); seen.Add(Export());
+        while (queue.TryDequeue(out var entry))
         {
-            if (board.Evaluate().Damage >= Goal) return board;
+            var board = entry.Board;
+            if (board.Evaluate().Damage >= Goal)
+            {
+                moves = entry.Moves;
+                return board;
+            }
             for (int row = 0; row < Size; row++)
             for (int col = 0; col < Size; col++)
-            foreach (int direction in new[] { -1,1 })
+            foreach (int direction in new[] { -1, 1 })
             {
-                if (!board.CanMove(row,col,direction)) continue;
+                if (!board.CanMove(row, col, direction)) continue;
                 var next = board.Copy();
-                next.Move(row,col,direction);
-                if (seen.Add(next.Export())) queue.Enqueue(next);
+                next.Move(row, col, direction);
+                if (seen.Add(next.Export())) queue.Enqueue((next, entry.Moves + 1));
             }
         }
+        moves = -1;
         return null;
     }
 
