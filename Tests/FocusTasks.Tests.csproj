@@ -77,6 +77,7 @@
     <Compile Include="../NotebookSectionMove.cs" Link="NotebookSectionMove.cs" />
     <Compile Include="../NotebookSectionSwap.cs" Link="NotebookSectionSwap.cs" />
     <Compile Include="../NotebookSectionReorder.cs" Link="NotebookSectionReorder.cs" />
+    <Compile Include="../NotebookSectionLevel.cs" Link="NotebookSectionLevel.cs" />
     <Compile Include="../PuzzlePracticeRecap.cs" Link="PuzzlePracticeRecap.cs" />
     <Compile Include="../WorkspaceCommunication.cs" Link="WorkspaceCommunication.cs" />
     <Compile Include="../WorkspaceSettingTools.cs" Link="WorkspaceSettingTools.cs" />

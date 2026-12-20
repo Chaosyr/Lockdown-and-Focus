@@ -468,6 +468,49 @@ internal sealed class InscryptionSliderBoard
         return Parse(EchoFallback);
     }
 
+    /// <summary>Shortest plan length required for every generated relay planning board.</summary>
+    internal const int RelayPlanningMinimumMoves = 16;
+
+    /// <summary>Fallback relay board with a bifurcated Mantis, three-power total from two allies, and an edge Bell in sixteen moves.</summary>
+    private const string RelayFallback = "Stoat_Talking|Mantis|Automaton|SquidBell\nRingWorm|Squirrel|Rabbit|Goat\n|||\n|||";
+
+    /// <summary>Creates a fair, solvable relay planning board whose shortest solution needs at least sixteen moves.</summary>
+    /// <param name="random">Seedable source for the internal Mantis lane, allies, Bell edge and zero-power blockers.</param>
+    /// <returns>An independent cabinet board with an internal bifurcated-strike Mantis, an edge Bell and two buried allies, a reachable solution and all four lanes required.</returns>
+    internal static InscryptionSliderBoard RelayPractice(Random random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        for (int attempt = 0; attempt < 192; attempt++)
+        {
+            var slots = new SliderTile?[16];
+            int mantisLane = random.Next(1, Size - 1);
+            for (int lane = 0; lane < Size; lane++)
+            {
+                string card = lane == mantisLane
+                    ? "Mantis"
+                    : lane == Size - 1
+                        ? "SquidBell"
+                        : ExpertGroundOneAttackers[random.Next(ExpertGroundOneAttackers.Length)];
+                slots[lane] = new SliderTile(card);
+                slots[Size + lane] = new SliderTile(PracticeDecoys[random.Next(PracticeDecoys.Length)]);
+            }
+            var candidate = new InscryptionSliderBoard(slots);
+            if (candidate.Evaluate().Damage >= Goal) continue;
+            var probe = candidate.Copy();
+            for (int lane = 0; lane < Size; lane++)
+            {
+                probe.Move(1, lane, 1);
+                probe.Move(0, lane, 1);
+                probe.Move(2, lane, 1);
+                probe.Move(1, lane, 1);
+            }
+            if (probe.Evaluate().Damage != Goal) continue;
+            if (candidate.FindSolution(out int minimumMoves) is null || minimumMoves < RelayPlanningMinimumMoves) continue;
+            return candidate;
+        }
+        return Parse(RelayFallback);
+    }
+
     private sealed class CombatCard(SliderCard info)
     {
         internal SliderCard Info { get; } = info;

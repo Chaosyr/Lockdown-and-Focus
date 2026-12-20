@@ -74,9 +74,12 @@ internal sealed class LocalDataSafetyWindow : Window
         AutomationProperties.SetHelpText(footer, "Shows local data safety feedback and the Close button. Closing keeps completed restores and confirmed revision deletions on disk and never starts a session or deletes additional files.");
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4), Text = "Choose a section. Opening this window changes nothing." };
         AutomationProperties.SetName(feedback, "Local data safety feedback");
+        AutomationProperties.SetHelpText(feedback, "Read-only feedback for the last explicit local data safety action. Reading it changes nothing. Closing this window keeps completed restores and confirmed revision deletions on disk and never starts a session or deletes additional files.");
         AutomationProperties.SetLiveSetting(feedback, AutomationLiveSetting.Polite);
         footer.Children.Add(feedback);
         var footerActions = WorkspaceDialog.Actions();
+        AutomationProperties.SetName(footerActions, "Local data safety footer actions");
+        AutomationProperties.SetHelpText(footerActions, "Contains only the Close button for this window. Closing never starts a session, launches an application, restores files or deletes additional data.");
         var close = WorkspacePicker.Action(footerActions, "Close", "Close", () => DialogResult = false);
         close.IsCancel = true;
         AutomationProperties.SetHelpText(close, "Close local data safety without further changes. Completed restores or confirmed revision deletion stay on disk.");
@@ -121,6 +124,8 @@ internal sealed class LocalDataSafetyWindow : Window
         AutomationProperties.SetHelpText(historyButton, "Open the existing task history window to inspect, compare and explicitly restore retained revisions. No task session starts.");
         AutomationProperties.SetHelpText(clearMarker, "Remove only the interrupted-session marker after confirmation. Checkpoints, revisions, notebooks and history are not deleted.");
         AutomationProperties.SetHelpText(copyRecoveryReport, "Copy the read-only recovery report to the clipboard without changing files or starting a session.");
+        AutomationProperties.SetItemStatus(recoveryText, "Recovery report is loading from local metadata. Nothing is restored or changed automatically.");
+        AutomationProperties.SetItemStatus(recoveryButtons, "Recovery actions are loading. Inspect, clear, refresh and copy availability will be announced after local metadata loads; no action runs automatically.");
         copyRecoveryReport.ToolTip = "Copy the read-only recovery report.";
         WorkspacePicker.SetActionState(copyRecoveryReport, false, "Copy the read-only recovery report to the clipboard.", "Wait for the recovery report to load.");
 
@@ -149,14 +154,17 @@ internal sealed class LocalDataSafetyWindow : Window
         var notebookCheck = MakeCategory("Notebook and task data", "Include known task-local checkpoints, notebooks, revisions, templates, plans, study and research records for selected tasks.");
         var settingsCheck = MakeCategory("Workspace settings", "Include allowlisted workspace preference and layout JSON files. Does not include browser caches, credentials, session history or arbitrary files.");
         var paletteCheck = MakeCategory("Palettes", "Include theme favorites and selected task palette files. Workspace palette selection is part of workspace settings.");
-        backupPanel.Children.Add(new TextBlock { Text = "Configured tasks for task definitions, notebook/task data and task palettes", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 2) });
+        var backupTasksHeading = new TextBlock { Text = "Configured tasks for task definitions, notebook/task data and task palettes", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 2) };
+        backupPanel.Children.Add(backupTasksHeading);
         var backupTasks = new ListBox { Height = 108, SelectionMode = SelectionMode.Extended, Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(backupTasks, "Configured tasks selected for local backup");
+        AutomationProperties.SetLabeledBy(backupTasks, backupTasksHeading);
         AutomationProperties.SetHelpText(backupTasks, "Choose one or more configured tasks. Ctrl and Shift select multiple rows. Task definitions, task-local data and task palettes use this selection.");
         backupPanel.Children.Add(WorkspaceDialog.Surface(backupTasks, 0));
         var backupTasksEmpty = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4), Visibility = Visibility.Collapsed };
         AutomationProperties.SetName(backupTasksEmpty, "Configured task selection guidance");
         AutomationProperties.SetHelpText(backupTasksEmpty, "Explains when no configured tasks are available for backup selection and which workspace-only categories remain exportable.");
+        AutomationProperties.SetLiveSetting(backupTasksEmpty, AutomationLiveSetting.Polite);
         backupPanel.Children.Add(backupTasksEmpty);
         var taskButtons = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
         AutomationProperties.SetName(taskButtons, "Backup task selection actions");
@@ -168,6 +176,7 @@ internal sealed class LocalDataSafetyWindow : Window
         AutomationProperties.SetHelpText(clearTaskSelection, "Clear the configured task selection. Workspace settings and theme favorites can still be exported without tasks.");
         var backupSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
         AutomationProperties.SetName(backupSummary, "Backup selection summary");
+        AutomationProperties.SetHelpText(backupSummary, "Read-only summary of selected allowlisted backup categories and configured tasks. Changing check boxes or task rows only updates this summary and never exports, restores or modifies local files.");
         AutomationProperties.SetLiveSetting(backupSummary, AutomationLiveSetting.Polite);
         backupPanel.Children.Add(backupSummary);
         var backupButtons = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
@@ -222,8 +231,11 @@ internal sealed class LocalDataSafetyWindow : Window
             Text = "Select a task row to see detailed storage metadata and the explicit deletion impact preview."
         };
         AutomationProperties.SetName(storageDetails, "Selected task storage details and impact preview");
+        AutomationProperties.SetHelpText(storageDetails, "Read-only storage metadata and deletion impact preview for the selected task. Viewing or copying these details changes nothing; deleting retained revisions requires explicit confirmation and preserves current accepted pages and checkpoint content.");
         storagePanel.Children.Add(storageDetails);
         var storageButtons = new WrapPanel();
+        AutomationProperties.SetName(storageButtons, "Storage review and revision actions");
+        AutomationProperties.SetHelpText(storageButtons, "Refresh storage, export selected task data, explicitly delete retained revisions with impact confirmation, or copy storage details. Refresh scans known local metadata only; nothing is scanned, exported or deleted automatically.");
         storagePanel.Children.Add(storageButtons);
         var refreshStorageButton = WorkspacePicker.ActionButton(storageButtons, "Refresh storage", "Refresh");
         var exportTaskButton = WorkspacePicker.ActionButton(storageButtons, "Export selected task data…", "Save");
@@ -276,6 +288,9 @@ internal sealed class LocalDataSafetyWindow : Window
             AutomationProperties.SetItemStatus(backupTasks, backupTasks.Items.Count == 0
                 ? "No configured tasks are listed."
                 : $"{count:N0} of {backupTasks.Items.Count:N0} configured tasks selected for backup.");
+            AutomationProperties.SetItemStatus(categoryRow, categories.Count == 0
+                ? "No backup categories selected. Changing categories only updates the backup selection summary."
+                : $"{categories.Count:N0} of 4 backup categories selected: {string.Join(", ", categories)}. Changing categories only updates the backup selection summary and exports nothing.");
             backupSummary.Text = $"{count:N0} configured task(s) selected · categories: {(categories.Count == 0 ? "none" : string.Join(", ", categories))}. " +
                 "Only allowlisted local files are included; no files are exported until you choose Export backup.";
             WorkspacePicker.SetActionState(copyBackupSelection, categories.Count > 0,
@@ -286,12 +301,16 @@ internal sealed class LocalDataSafetyWindow : Window
 
         void LoadRecovery()
         {
+            AutomationProperties.SetItemStatus(recoveryText, "Loading interruption recovery notice from local metadata. Nothing is restored or changed automatically.");
+            AutomationProperties.SetItemStatus(recoveryButtons, "Recovery actions are loading. Inspect, clear, refresh and copy availability will be announced after local metadata loads; no action runs automatically.");
             try
             {
                 marker = store.LoadInterruptedSession();
                 if (marker is null)
                 {
                     recoveryText.Text = "No interrupted-session recovery notice is pending. The previous session closed explicitly, or no session marker exists. Task checkpoints and retained revisions remain available through the task history window.";
+                    AutomationProperties.SetItemStatus(recoveryText, "No interrupted-session recovery notice is pending. This is a read-only report; nothing was restored or started.");
+                    AutomationProperties.SetItemStatus(recoveryButtons, "Recovery actions: refresh, open task history and copy report are available; inspect checkpoint and clear notice are unavailable because no notice is pending.");
                     WorkspacePicker.SetActionState(inspectCheckpoint, false, "Inspect the checkpoint associated with an interrupted session.", "No interrupted-session notice is pending.");
                     WorkspacePicker.SetActionState(clearMarker, false, "Clear only the interrupted-session notice.", "No interrupted-session notice is pending.");
                     WorkspacePicker.SetActionState(copyRecoveryReport, true, "Copy the read-only recovery report to the clipboard.", "");
@@ -299,6 +318,10 @@ internal sealed class LocalDataSafetyWindow : Window
                 }
                 var details = store.InspectRecovery(marker.TaskName);
                 recoveryText.Text = LocalDataSafety.FormatRecoveryReport(marker, details);
+                AutomationProperties.SetItemStatus(recoveryText, $"Read-only recovery report for interrupted task {marker.TaskName}. No session or application was restarted.");
+                AutomationProperties.SetItemStatus(recoveryButtons, details.HasCheckpoint
+                    ? "Recovery actions: refresh, inspect checkpoint, open task history and copy report are available; clearing the notice requires confirmation and removes only the marker."
+                    : "Recovery actions: refresh, open task history and copy report are available; inspect checkpoint is unavailable because no checkpoint file was found, and clearing the notice requires confirmation.");
                 WorkspacePicker.SetActionState(inspectCheckpoint, details.HasCheckpoint, "Inspect the checkpoint and linked revision chain for the interrupted task.", "No checkpoint file was found for this task.");
                 WorkspacePicker.SetActionState(clearMarker, true, "Clear only the interrupted-session notice after confirmation.", "");
                 WorkspacePicker.SetActionState(copyRecoveryReport, true, "Copy the read-only recovery report to the clipboard.", "");
@@ -307,6 +330,8 @@ internal sealed class LocalDataSafetyWindow : Window
             {
                 marker = null;
                 recoveryText.Text = "The interruption notice could not be read: " + exception.Message + "\nNo session was started and no files were changed.";
+                AutomationProperties.SetItemStatus(recoveryText, "Recovery report could not be read. No session was started and no files were changed.");
+                AutomationProperties.SetItemStatus(recoveryButtons, "Recovery actions: refresh and copy report are available; inspect checkpoint and clear notice are unavailable because the interruption notice is unreadable.");
                 WorkspacePicker.SetActionState(inspectCheckpoint, false, "Inspect the checkpoint associated with an interrupted session.", "The interruption notice is unreadable.");
                 WorkspacePicker.SetActionState(clearMarker, false, "Clear only the interrupted-session notice.", "The interruption notice is unreadable.");
                 WorkspacePicker.SetActionState(copyRecoveryReport, true, "Copy the read-only recovery report to the clipboard.", "");

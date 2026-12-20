@@ -220,6 +220,30 @@ internal sealed class ApplicationCatalogWindow : Window
             categoryCount.Text = activeCategory is null ? $"{matches.Select(item => item.Category).Distinct().Count()} categories represented" : $"{ApplicationCatalog.All.Count(item => item.Category == activeCategory)} entries in selected category before search";
             AutomationProperties.SetItemStatus(categoryCount, categoryCount.Text);
             shortlistStatus.Text = $"{shortlist.Count} shortlisted · {(shortlistOnly ? "showing shortlist matches only" : "showing all matching entries")} · shortlist is private to this dialog";
+            AutomationProperties.SetItemStatus(search, search.Text.Length == 0
+                ? "Search is empty; all catalogue entries are eligible for the current category, match mode and shortlist filters."
+                : $"Search contains {search.Text.Length:N0} characters; matching entries are filtered by the current category, match mode and shortlist.");
+            AutomationProperties.SetItemStatus(matchMode, matchMode.SelectedItem is string selectedMode
+                ? $"Match mode: {selectedMode}. Changes only how this dialog matches search text."
+                : "Match mode is unavailable.");
+            AutomationProperties.SetItemStatus(category, activeCategory is null
+                ? "All categories selected."
+                : $"Category filter: {activeCategory}.");
+            AutomationProperties.SetItemStatus(sort, sort.SelectedItem is string selectedOrder
+                ? $"Result order: {selectedOrder}. Sorting changes only the visible order in this dialog."
+                : "Result order is unavailable.");
+            AutomationProperties.SetItemStatus(count, count.Text);
+            AutomationProperties.SetItemStatus(shortlistStatus, shortlistStatus.Text);
+            AutomationProperties.SetItemStatus(clearQuery, search.Text.Length > 0
+                ? $"Search has {search.Text.Length:N0} characters and can be cleared without changing other filters."
+                : "Search is already empty.");
+            AutomationProperties.SetItemStatus(first, matches.Length > 0
+                ? $"First result is available among {matches.Length:N0} matching entries."
+                : "No matching results are available.");
+            AutomationProperties.SetItemStatus(last, matches.Length > 0
+                ? $"Last result is available among {matches.Length:N0} matching entries."
+                : "No matching results are available.");
+            AutomationProperties.SetItemStatus(toolMenu, $"Catalogue tools menu. {shortlist.Count} shortlisted entries; {matches.Length:N0} visible results; actions never save the shortlist or launch applications.");
             Selection();
         }
         resetFilters.Click += (_, _) =>
