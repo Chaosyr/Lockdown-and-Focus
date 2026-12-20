@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -56,12 +57,17 @@ internal sealed class CabinetWorkshopWindow : Window
             Owner = owner;
 
         var body = new StackPanel();
-        body.Children.Add(new TextBlock
+        AutomationProperties.SetName(body, "Workshop editor, preview and explanation content");
+        AutomationProperties.SetHelpText(body, "Scrollable local workshop content with slot editors, read-only board preview, board summary, combat explanation, status, layout file actions and close actions. Edits stay local until Use this board or saving a .pdef file.");
+        var intro = new TextBlock
         {
             Text = "Edit one slot at a time. The preview, validation and combat explanation use the same local vanilla subset as the cabinet. No mods, assemblies, wagering or compulsory play are involved. Ctrl+Home moves focus to the first slot; Ctrl+End moves to the last slot; Ctrl+Z undoes the last edit.",
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 6)
-        });
+        };
+        AutomationProperties.SetName(intro, "Workshop scope and keyboard help");
+        AutomationProperties.SetHelpText(intro, "Explains the local vanilla editing boundary and keyboard shortcuts. Viewing or ignoring this guidance changes nothing and starts no combat.");
+        body.Children.Add(intro);
 
         var editor = new Grid { Margin = new Thickness(0, 0, 0, 6) };
         System.Windows.Automation.AutomationProperties.SetName(editor, "Workshop card editor grid");
@@ -81,6 +87,8 @@ internal sealed class CabinetWorkshopWindow : Window
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(2, 0, 2, 4)
             };
+            AutomationProperties.SetName(laneLabel, $"Lane {col + 1} column heading");
+            AutomationProperties.SetHelpText(laneLabel, $"Column heading for lane {col + 1}, used by every row selector and preview slot in this lane.");
             Grid.SetRow(laneLabel, 0);
             Grid.SetColumn(laneLabel, col + 1);
             editor.Children.Add(laneLabel);
@@ -97,6 +105,8 @@ internal sealed class CabinetWorkshopWindow : Window
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 2, 4, 2)
             };
+            AutomationProperties.SetName(rowLabel, $"Row {row + 1} role heading");
+            AutomationProperties.SetHelpText(rowLabel, $"Row heading for row {row + 1} ({SliderPresentation.RowShortNames[row]}). It labels the four slot selectors in this row; changing a selector changes only the local workshop draft.");
             Grid.SetRow(rowLabel, row + 1);
             Grid.SetColumn(rowLabel, 0);
             editor.Children.Add(rowLabel);
@@ -142,13 +152,17 @@ internal sealed class CabinetWorkshopWindow : Window
         }
         body.Children.Add(editor);
 
-        body.Children.Add(new TextBlock { Text = "Board preview", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 2) });
+        var previewHeading = new TextBlock { Text = "Board preview", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 2) };
+        AutomationProperties.SetName(previewHeading, "Workshop board preview heading");
+        AutomationProperties.SetHelpText(previewHeading, "Labels the read-only four-by-four board preview below. The preview never edits the board or starts combat.");
+        body.Children.Add(previewHeading);
         var previewSurface = new Border { BorderThickness = new Thickness(2), CornerRadius = new CornerRadius(3), Padding = new Thickness(5), Margin = new Thickness(0, 0, 0, 6) };
         previewSurface.SetResourceReference(Border.BackgroundProperty, "WorkspaceHeaderBrush");
         previewSurface.SetResourceReference(Border.BorderBrushProperty, "WorkspaceSeparatorBrush");
         System.Windows.Automation.AutomationProperties.SetName(previewSurface, "Workshop board preview");
         System.Windows.Automation.AutomationProperties.SetHelpText(previewSurface, "Read-only four-by-four preview of filled lanes, cards, stats and locks. Edit with the row and lane controls above. Selecting or pointing at this preview never edits the board or starts combat.");
         previewSurface.ToolTip = "Read-only board preview. Use the row and lane selectors above to edit; no combat runs here.";
+        AutomationProperties.SetLabeledBy(previewSurface, previewHeading);
         var preview = new Grid();
         for (int col = 0; col < InscryptionSliderBoard.Size; col++)
             preview.ColumnDefinitions.Add(new ColumnDefinition());
@@ -193,26 +207,35 @@ internal sealed class CabinetWorkshopWindow : Window
         System.Windows.Automation.AutomationProperties.SetLiveSetting(boardSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
         body.Children.Add(boardSummary);
 
-        body.Children.Add(new TextBlock { Text = "Combat explanation", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 2) });
+        var explanationHeading = new TextBlock { Text = "Combat explanation", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 2) };
+        AutomationProperties.SetName(explanationHeading, "Workshop combat explanation heading");
+        AutomationProperties.SetHelpText(explanationHeading, "Labels the read-only local combat explanation for the current board. It is a model preview only and never changes the calling puzzle.");
+        body.Children.Add(explanationHeading);
         System.Windows.Automation.AutomationProperties.SetName(explanation, "Workshop combat explanation");
         System.Windows.Automation.AutomationProperties.SetHelpText(explanation, "Live local combat preview for the current workshop board. It explains modeled damage and movement using the supported vanilla subset only and never changes the calling puzzle.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(explanation, System.Windows.Automation.AutomationLiveSetting.Polite);
         explanation.ToolTip = "Read-only combat explanation for the current workshop board.";
         explanation.SetResourceReference(TextBox.ForegroundProperty, "WorkspaceTextBrush");
+        AutomationProperties.SetLabeledBy(explanation, explanationHeading);
         body.Children.Add(explanation);
         System.Windows.Automation.AutomationProperties.SetName(status, "Workshop action status");
         System.Windows.Automation.AutomationProperties.SetHelpText(status, "Reports workshop edits, undo, validation and local file feedback. No workshop action changes the puzzle until Use this board.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
         body.Children.Add(status);
-        body.Children.Add(new TextBlock
+        var fileGuidance = new TextBlock
         {
             Text = "Use Saved/Open .pdef to keep a layout locally. Unsupported or malformed files leave the current board unchanged.",
             TextWrapping = TextWrapping.Wrap,
             Opacity = .8,
             Margin = new Thickness(0, 4, 0, 0)
-        });
+        };
+        AutomationProperties.SetName(fileGuidance, "Workshop local layout file guidance");
+        AutomationProperties.SetHelpText(fileGuidance, "Explains that .pdef Open and Save use explicit local files only, and rejected or malformed files leave the current board unchanged.");
+        body.Children.Add(fileGuidance);
 
         var footer = WorkspaceDialog.Actions();
+        AutomationProperties.SetName(footer, "Workshop undo, file and close actions");
+        AutomationProperties.SetHelpText(footer, "Contains Undo edit, Reset to start, Clear board, copy actions, local .pdef Open and Save, optional Use this board and Close. Closing never applies edits; Use this board is the only action that changes the calling puzzle.");
         undoButton = WorkspacePicker.Action(footer, "Undo edit", "Undo", Undo);
         resetButton = WorkspacePicker.Action(footer, "Reset to start", "Refresh", Reset);
         clearButton = WorkspacePicker.Action(footer, "Clear board", "Delete", Clear);
@@ -282,17 +305,24 @@ internal sealed class CabinetWorkshopWindow : Window
             Margin = new Thickness(0, 4, 0, 4),
             ToolTip = "Read-only reference for workshop shortcuts and local-only model boundaries. Opening it changes nothing."
         };
+        AutomationProperties.SetName(heading, "Cabinet puzzle workshop heading and scope");
+        AutomationProperties.SetHelpText(heading, "Introduces the optional local four-by-four slider editor, shortcut reference and local-only model boundary. Opening or closing changes nothing until Use this board is chosen.");
         System.Windows.Automation.AutomationProperties.SetName(shortcutsHelp, "Workshop shortcuts and local-only rules");
         System.Windows.Automation.AutomationProperties.SetHelpText(shortcutsHelp,
             "Explains Ctrl+Z undo, Ctrl+Home and Ctrl+End slot focus, Alt+C layout copy, Alt+B board summary copy, Alt+E explanation copy, grid navigation and local-only file boundaries. Opening it changes nothing.");
-        shortcutsHelp.Content = new TextBlock
+        var shortcutsText = new TextBlock
         {
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 4, 0, 0),
             Text = "Shortcuts: Ctrl+Z undoes the last workshop edit; Ctrl+Home or Ctrl+End moves focus to the first or last slot card selector; Tab moves between slot selectors and Locked checkboxes; arrow keys change a focused card selector; Space toggles a focused Locked checkbox; Alt+C copies the current layout; Alt+B copies the board summary and filled-slot roster; Alt+E copies the combat explanation; Escape closes without applying edits to the calling puzzle.\n\nLocal-only rules: the editor accepts only allowlisted local vanilla card IDs. No mods, DLLs, external overrides, network access or game installation are loaded or executed. Open and Save .pdef use only local files chosen by you. Edits remain in this workshop until Use this board or saving a .pdef file; cancelling, Open rejection or closing leaves the calling puzzle unchanged. Combat explanation is a model preview only, not a game-engine claim."
         };
+        AutomationProperties.SetName(shortcutsText, "Workshop shortcut and local-only rules text");
+        AutomationProperties.SetHelpText(shortcutsText, "Read-only shortcut and local-only rules reference. It is informational and cannot edit the board, load external code or start combat.");
+        shortcutsHelp.Content = shortcutsText;
         heading.Children.Add(shortcutsHelp);
         var layout = WorkspaceDialog.Form(heading, body, footer);
+        AutomationProperties.SetName(layout, "Cabinet puzzle workshop dialog layout");
+        AutomationProperties.SetHelpText(layout, "Local four-by-four workshop with heading, editor, preview, combat explanation and action footer. Closing or cancelling never applies edits; Use this board applies only after explicit activation.");
         Content = layout;
         PreviewKeyDown += (_, args) =>
         {
@@ -552,5 +582,7 @@ internal sealed class CabinetWorkshopWindow : Window
         WorkspacePicker.SetActionState(resetButton, !matchesStart, "Reset the board to the starting layout.", "The board already matches the starting layout.");
         WorkspacePicker.SetActionState(clearButton, filled > 0, "Clear every slot on the board.", "The board is already empty.");
         status.Text = message;
+        AutomationProperties.SetItemStatus(status, message);
+        AutomationProperties.SetItemStatus(boardSummary, boardSummary.Text);
     }
 }

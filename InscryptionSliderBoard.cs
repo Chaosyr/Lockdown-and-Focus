@@ -395,6 +395,44 @@ internal sealed class InscryptionSliderBoard
         return Parse(TacticianFallback);
     }
 
+    /// <summary>Shortest plan length required for every generated conductor planning board.</summary>
+    internal const int ConductorPlanningMinimumMoves = 16;
+
+    /// <summary>Fallback conductor board with an edge Leader and three buried one-power allies in sixteen moves.</summary>
+    private const string ConductorFallback = "Alpha|Stoat_Talking|Automaton|Adder\nRingWorm|Squirrel|Rabbit|Goat\n|||\n|||";
+
+    /// <summary>Creates a fair, solvable conductor planning board whose shortest solution needs at least sixteen moves.</summary>
+    /// <param name="random">Seedable source for the Leader edge, one-power attackers and zero-power blockers.</param>
+    /// <returns>An independent cabinet board with an edge Leader plus three buried allies, a reachable solution and all four lanes required.</returns>
+    internal static InscryptionSliderBoard ConductorPractice(Random random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        for (int attempt = 0; attempt < 192; attempt++)
+        {
+            var slots = new SliderTile?[16];
+            int leaderLane = random.Next(2) == 0 ? 0 : Size - 1;
+            int neighborLane = leaderLane == 0 ? 1 : Size - 2;
+            for (int lane = 0; lane < Size; lane++)
+            {
+                slots[lane] = new SliderTile(lane == leaderLane
+                    ? "Alpha"
+                    : ExpertGroundOneAttackers[random.Next(ExpertGroundOneAttackers.Length)]);
+                slots[Size + lane] = new SliderTile(PracticeDecoys[random.Next(PracticeDecoys.Length)]);
+            }
+            var candidate = new InscryptionSliderBoard(slots);
+            if (candidate.Evaluate().Damage >= Goal) continue;
+            int[] attacks = slots.OfType<SliderTile>().Select(tile => Cards[tile.Id].Attack)
+                .Where(attack => attack > 0).OrderByDescending(attack => attack).ToArray();
+            int adjacentAttack = Cards[slots[neighborLane]!.Id].Attack;
+            int totalPotential = attacks.Sum() + (adjacentAttack > 0 ? 1 : 0);
+            if (totalPotential < Goal) continue;
+            if (attacks.Take(3).Sum() + 1 >= Goal) continue;
+            if (candidate.FindSolution(out int minimumMoves) is null || minimumMoves < ConductorPlanningMinimumMoves) continue;
+            return candidate;
+        }
+        return Parse(ConductorFallback);
+    }
+
     private sealed class CombatCard(SliderCard info)
     {
         internal SliderCard Info { get; } = info;

@@ -47,8 +47,12 @@ internal sealed class ReadingDeskWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+        AutomationProperties.SetName(root, "Reading desk window layout");
+        AutomationProperties.SetHelpText(root, "Task-local reading bookmarks and read-only local reading desk. Nothing is saved, fetched, scanned or launched automatically; explicit actions and Save bookmarks control changes.");
         var heading = WorkspaceDialog.Heading("Reading bookmarks and local desk", "Note",
             "Save explicit reading positions with notes, open an explicitly chosen local text document beside a read-only notebook snapshot, or store a manual PDF page locator. Nothing here saves positions automatically, fetches pages, edits notebook text, scans folders or launches a resource except a PDF you explicitly open or resume.");
+        AutomationProperties.SetName(heading, "Reading desk heading and scope");
+        AutomationProperties.SetHelpText(heading, "Introduces the task-local reading desk, summary and read-only notebook snapshot. Viewing or closing it never saves positions, edits notebook text or opens files without an explicit action.");
         var headingSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
         AutomationProperties.SetName(headingSummary, "Reading desk summary");
         AutomationProperties.SetLiveSetting(headingSummary, AutomationLiveSetting.Polite);
@@ -56,6 +60,8 @@ internal sealed class ReadingDeskWindow : Window
         root.Children.Add(WorkspaceDialog.Band(heading, Dock.Top));
 
         var footer = new StackPanel();
+        AutomationProperties.SetName(footer, "Reading desk save and close actions");
+        AutomationProperties.SetHelpText(footer, "Contains action feedback, Save bookmarks and Cancel. Save bookmarks persists reviewed changes with backup and stale checks; Cancel or Escape discards unsaved draft changes.");
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(feedback, "Reading desk action feedback");
         AutomationProperties.SetHelpText(feedback, "Feedback for local opening, resume, copy, remove and explicit bookmark saving. No unconfirmed action changes saved data.");
@@ -76,11 +82,16 @@ internal sealed class ReadingDeskWindow : Window
 
         // Saved positions tab.
         var bookmarksPanel = new StackPanel();
-        bookmarksPanel.Children.Add(new TextBlock
+        AutomationProperties.SetName(bookmarksPanel, "Saved reading positions section");
+        AutomationProperties.SetHelpText(bookmarksPanel, "Search, filter, inspect, resume, copy and remove explicit task-local reading positions. Changes stay in this draft until Save bookmarks is chosen.");
+        var bookmarkIntro = new TextBlock
         {
             Text = "Saved positions are explicit task-local notes with a web address or local document reference, a heading/text/line/page locator or bounded scroll fallback, and a required note. Resume validates the current page or file and offers a fallback when the saved target changed.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
-        });
+        };
+        AutomationProperties.SetName(bookmarkIntro, "Saved reading position rules and resume boundary");
+        AutomationProperties.SetHelpText(bookmarkIntro, "Explains explicit task-local positions, required notes, locator fallback and resume validation. Reading this text changes nothing and opens no file.");
+        bookmarksPanel.Children.Add(bookmarkIntro);
         var search = new TextBox { Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(search, "Search saved reading positions");
         AutomationProperties.SetHelpText(search, "Filter saved positions by literal words in the title, reference, locator or note. Filtering changes nothing.");
@@ -115,6 +126,8 @@ internal sealed class ReadingDeskWindow : Window
         AutomationProperties.SetHelpText(detail, "Read-only details of the selected saved position, including its reference, locator, fallback percentage, required note and explicit save time.");
         bookmarksPanel.Children.Add(detail);
         var bookmarkActions = new WrapPanel { Margin = new Thickness(0, 2, 0, 4) };
+        AutomationProperties.SetName(bookmarkActions, "Saved reading position actions");
+        AutomationProperties.SetHelpText(bookmarkActions, "Actions for the selected position: save current page bookmark, resume reading, open saved address, copy details and remove selected. Disabled actions explain their prerequisite; nothing is persisted until Save bookmarks.");
         bookmarksPanel.Children.Add(bookmarkActions);
         var saveCurrent = WorkspacePicker.ActionButton(bookmarkActions, "Save current page bookmark…", "Add");
         var resume = WorkspacePicker.ActionButton(bookmarkActions, "Resume reading", "Forward");
@@ -128,18 +141,23 @@ internal sealed class ReadingDeskWindow : Window
         AutomationProperties.SetHelpText(remove, "Remove the selected position from the draft after confirmation. Choose Save bookmarks to keep the removal; Cancel keeps the saved positions unchanged.");
         var bookmarkStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 2) };
         AutomationProperties.SetName(bookmarkStatus, "Reading position action feedback");
+        AutomationProperties.SetHelpText(bookmarkStatus, "Reports explicit bookmark capture, resume, address opening, copy, removal and validation feedback. Messages never save positions or change pages automatically.");
         AutomationProperties.SetLiveSetting(bookmarkStatus, AutomationLiveSetting.Polite);
         bookmarksPanel.Children.Add(bookmarkStatus);
         tabs.Items.Add(WorkspaceDialog.Page("Saved positions", "Note", bookmarksPanel));
 
         // Local reading desk tab.
         var localPanel = new DockPanel();
+        AutomationProperties.SetName(localPanel, "Local reading desk section");
+        AutomationProperties.SetHelpText(localPanel, "Explicit local text reading beside a read-only notebook snapshot. Opening or choosing local files is explicit; no folder scanning, editing or automatic position saving occurs.");
         localPanel.Children.Add(new TextBlock
         {
             Text = "Open an explicitly chosen local text or Markdown file for read-only reading beside a read-only snapshot of the task notebook. Saving a local position stores an explicit line or manual PDF page/section locator and note. PDFs open only in the compatible Windows viewer; this desk does not render PDF pages, read arbitrary folders or detect page numbers.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6)
         }.WithDock(Dock.Top));
         var localToolbar = new WrapPanel { Margin = new Thickness(0, 2, 0, 4) };
+        AutomationProperties.SetName(localToolbar, "Local reading document actions");
+        AutomationProperties.SetHelpText(localToolbar, "Explicit actions to open local text, open a local PDF in the Windows viewer, or add a text or PDF position to the draft. Opening a file never writes to it and saving a position never launches a PDF.");
         localPanel.Children.Add(localToolbar.WithDock(Dock.Top));
         var openText = WorkspacePicker.ActionButton(localToolbar, "Open local text…", "Search");
         var openPdf = WorkspacePicker.ActionButton(localToolbar, "Open local PDF in viewer…", "External");
@@ -151,22 +169,32 @@ internal sealed class ReadingDeskWindow : Window
         AutomationProperties.SetHelpText(savePdfPosition, "Add a manual page or section locator and required note for the chosen PDF to the draft. Nothing is persisted until Save bookmarks is chosen, and the PDF is not launched by saving.");
         var localPathLabel = new TextBlock { Text = "No local document is open. Choose Open local text or Open local PDF in viewer.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(localPathLabel, "Local reading document summary");
+        AutomationProperties.SetHelpText(localPathLabel, "Names the explicitly opened local text file or chosen PDF and its read-only boundary. No local document means no file has been opened or read.");
+        AutomationProperties.SetLiveSetting(localPathLabel, AutomationLiveSetting.Polite);
         localPanel.Children.Add(localPathLabel.WithDock(Dock.Top));
         var localStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(localStatus, "Local reading desk feedback");
+        AutomationProperties.SetHelpText(localStatus, "Reports explicit local file opening, heading jumps, position capture and PDF viewer feedback. Reading these messages never opens a file or saves a position.");
         AutomationProperties.SetLiveSetting(localStatus, AutomationLiveSetting.Polite);
         localPanel.Children.Add(localStatus.WithDock(Dock.Top));
 
         var deskGrid = new Grid();
+        AutomationProperties.SetName(deskGrid, "Local reading desk split layout");
+        AutomationProperties.SetHelpText(deskGrid, "Read-only local document on the left with an adjustable splitter and a read-only side notebook snapshot on the right. Resizing changes only this view.");
         deskGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 220 });
         deskGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(5) });
         deskGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(.72, GridUnitType.Star), MinWidth = 160 });
         var localDocumentPanel = new DockPanel();
+        AutomationProperties.SetName(localDocumentPanel, "Local document reading panel");
+        AutomationProperties.SetHelpText(localDocumentPanel, "Read-only local document headings and exact source. Selecting a heading moves the read-only caret; the original file and saved positions stay unchanged.");
         var outlineLabel = new TextBlock { Text = "Document headings", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 2) };
+        AutomationProperties.SetName(outlineLabel, "Local document headings label");
+        AutomationProperties.SetHelpText(outlineLabel, "Labels the parsed Markdown heading list for the opened local document.");
         localDocumentPanel.Children.Add(outlineLabel.WithDock(Dock.Top));
         var outlineList = new ListBox { Height = 92, Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(outlineList, "Local document headings");
         AutomationProperties.SetHelpText(outlineList, "Select a parsed Markdown heading to jump to its line in the read-only local document. Plain text documents may have no headings. Selecting changes nothing.");
+        AutomationProperties.SetLabeledBy(outlineList, outlineLabel);
         localDocumentPanel.Children.Add(outlineList.WithDock(Dock.Top));
         var localText = new TextBox
         {
@@ -179,14 +207,21 @@ internal sealed class ReadingDeskWindow : Window
         Grid.SetColumn(localDocumentPanel, 0);
         deskGrid.Children.Add(localDocumentPanel);
         var splitter = new GridSplitter { Width = 5, HorizontalAlignment = HorizontalAlignment.Stretch, ResizeDirection = GridResizeDirection.Columns, ResizeBehavior = GridResizeBehavior.PreviousAndNext };
+        AutomationProperties.SetName(splitter, "Resize local document and notebook panels");
+        AutomationProperties.SetHelpText(splitter, "Drag or use arrow keys to resize the read-only local document panel and the read-only side notebook panel. This changes only the current window layout.");
         Grid.SetColumn(splitter, 1);
         deskGrid.Children.Add(splitter);
         var notebookPanel = new DockPanel { Margin = new Thickness(6, 0, 0, 0) };
+        AutomationProperties.SetName(notebookPanel, "Read-only side notebook panel");
+        AutomationProperties.SetHelpText(notebookPanel, "Choose and copy a read-only snapshot of a notebook page. This panel never edits the notebook or activates pages.");
         var notebookTitle = new TextBlock { Text = "Side notebook · read-only snapshot", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 2) };
+        AutomationProperties.SetName(notebookTitle, "Side notebook panel label");
+        AutomationProperties.SetHelpText(notebookTitle, "Labels the read-only side notebook snapshot and page picker.");
         notebookPanel.Children.Add(notebookTitle.WithDock(Dock.Top));
         var notebookChoice = new ComboBox { Margin = new Thickness(0, 0, 0, 4), MinWidth = 120 };
         AutomationProperties.SetName(notebookChoice, "Notebook page for the side reading panel");
         AutomationProperties.SetHelpText(notebookChoice, "Choose a notebook page to inspect read-only beside the local document. The notebook snapshot was captured when this desk opened and is never edited here.");
+        AutomationProperties.SetLabeledBy(notebookChoice, notebookTitle);
         notebookPanel.Children.Add(notebookChoice.WithDock(Dock.Top));
         var notebookCopy = WorkspacePicker.ActionButton(notebookPanel, "Copy notebook page", "Copy");
         AutomationProperties.SetHelpText(notebookCopy, "Copy the selected read-only notebook page snapshot to the local clipboard. Unsaved notebook edits in the main editor are not included.");
@@ -607,13 +642,23 @@ internal sealed class ReadingDeskWindow : Window
         dialog.SizeToContent = SizeToContent.Height;
         dialog.WindowStartupLocation = WindowStartupLocation.CenterOwner;
         panel = new StackPanel();
-        dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading(title, "Note", description), panel);
+        AutomationProperties.SetName(panel, title + " form fields");
+        AutomationProperties.SetHelpText(panel, "Explicit local reading position fields for " + title + ". Nothing is saved or opened until the dialog save action is confirmed.");
+        var formHeading = WorkspaceDialog.Heading(title, "Note", description);
+        AutomationProperties.SetName(formHeading, title + " heading and scope");
+        AutomationProperties.SetHelpText(formHeading, description + " Cancel leaves the desk draft and saved positions unchanged.");
+        var form = WorkspaceDialog.Form(formHeading, panel);
+        AutomationProperties.SetName(form, title + " dialog layout");
+        AutomationProperties.SetHelpText(form, "Modal form for " + title + ". Validate and save adds only to the reading desk draft; cancel or Escape changes nothing.");
+        dialog.Content = form;
     }
 
     private static WrapPanel AddFormActions(Window dialog)
     {
         var root = (DockPanel)dialog.Content;
         var actions = WorkspaceDialog.Actions();
+        AutomationProperties.SetName(actions, dialog.Title + " save and cancel actions");
+        AutomationProperties.SetHelpText(actions, "Contains the explicit save action and Cancel. Save validates fields and adds to the draft; Cancel or Escape leaves saved data and files unchanged.");
         root.Children.Insert(root.Children.Count - 1, WorkspaceDialog.Band(actions, Dock.Bottom));
         return actions;
     }
@@ -702,6 +747,9 @@ internal sealed class ReadingDeskWindow : Window
         panel.Children.Add(new TextBlock { Text = "Reference: " + document.Path, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 2) });
         panel.Children.Add(new TextBlock { Text = $"Current document: {document.LineCount:N0} line(s). The line number is prefilled from the current read-only caret or scroll position and can be adjusted.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) });
         var percentLabel = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 4) };
+        AutomationProperties.SetName(percentLabel, "Local reading position fallback percentage preview");
+        AutomationProperties.SetHelpText(percentLabel, "Shows the approximate fallback percentage calculated from the entered line and current line count. It updates live and saves nothing.");
+        AutomationProperties.SetLiveSetting(percentLabel, AutomationLiveSetting.Polite);
         var line = new TextBox { Text = defaultLine.ToString(CultureInfo.InvariantCulture), Width = 120, HorizontalAlignment = HorizontalAlignment.Left };
         AutomationProperties.SetName(line, "Local text line number");
         AutomationProperties.SetHelpText(line, "Enter a whole one-based line number in this local text document. The approximate percentage is calculated from the current line count as a fallback for changed text.");
@@ -715,6 +763,7 @@ internal sealed class ReadingDeskWindow : Window
         panel.Children.Add(note);
         var issue = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
         AutomationProperties.SetName(issue, "Local reading position validation feedback");
+        AutomationProperties.SetHelpText(issue, "Explains missing or invalid local text position fields. Fix the line or required note before saving; nothing is written from this message alone.");
         AutomationProperties.SetLiveSetting(issue, AutomationLiveSetting.Polite);
         panel.Children.Add(issue);
         void UpdatePercent()

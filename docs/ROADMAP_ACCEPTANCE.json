@@ -7161,6 +7161,35 @@
           "evidence": []
         }
       ]
+    },
+    {
+      "id": "UX-SECTIONSWAP-001",
+      "title": "Notebook heading section swap, new sixteen-move conductor slider puzzles, fifty theme remediations and one ordinary tax set",
+      "status": "awaiting-windows",
+      "sourceLocations": "NotebookSectionSwap.cs; MainWindow.NotebookSectionSwap.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookWorkspace.cs; NotebookSectionExtract.cs; InscryptionSliderBoard.cs; InscryptionSliderView.cs; FocusExitPuzzle.cs; FocusExitPrompts.cs; FocusCompanion.cs; ReadingDeskWindow.cs; CabinetWorkshopWindow.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj; README.md; TESTING.md; docs/DEVELOPMENT.md; docs/USER_GUIDE.md; docs/FEATURE_ROADMAP_STATUS.md; docs/ROADMAP_ACCEPTANCE.json; docs/POPUP_AUDIT.md",
+      "remaining": "Verify notebook heading section swap and new conductor cabinet slider boards on Windows with keyboard, screen reader, high contrast, zoom and narrow layout review, confirm the ordinary tax counts, fifty theme remediations, suite linkage and Release rebuild. `docs/tools/build-check` passes locally; the Windows regression executable and UI interactions were not run here. No proposal acceptance is claimed.",
+      "criteria": [
+        {
+          "requirement": "Swap heading sections offers source heading section picker ignoring fenced headings, target page picker excluding the active source page, target heading section picker refreshed from the chosen target page, exact read-only source and target swap previews, Copy source/target previews, default Swap sections action and live feedback; guards stop on closing, session, task, page-list, active-page, source-text, target-page, stale-section or same-page changes; all other source and target characters stay in order, both changed pages save in one checkpoint and each gets a revision, the active page stays on the source unless open-target is chosen, and routes exist in Notes commands and both notebook page menus.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "New conductor cabinet slider boards are separate from the unchanged ten-move practice, fourteen-move expert, fifteen-move tactician and sixteen-move master generators and are reachable from New conductor board and Conductor cabinet sliders; every seeded conductor board is fair and solvable, starts below the damage goal, needs exactly sixteen moves in its shortest plan, uses all four lanes for five damage, has exactly one edge Leader plus three buried one-power allies with base attack sum four, varies across seeds; the deterministic edge-Leader fallback needs sixteen moves; Hint/Check, reset, undo, import/export, clipboard, skip and recovery behavior stay unchanged.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "One complete ordinary tax set is paid: nine balanced puzzle families IDs 763–771, +2 entries per every expandable curated and procedural pool plus parameter/route/classification/certainty expansion, two complete new theme families plus fifty remediated historical theme families under the recurring per-pass rule, and 20 new accessible metadata/help improvements across ReadingDeskWindow and CabinetWorkshopWindow.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tests and living docs record the swap feature, new conductor sliders, fifty theme remediations, observed counts, numbered improvements and finalized strict compiler build check showing zero errors and warnings before commit and push.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
     }
   ]
 }

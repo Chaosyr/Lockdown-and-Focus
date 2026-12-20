@@ -115,6 +115,7 @@ public partial class MainWindow
         Add("Append notebook heading section", "Notes", "Append one exact heading section of the active page to a chosen notebook page", ShowNotebookSectionAppend, aliases: "append insert add section heading markdown page notebook");
         Add("Insert notebook heading section", "Notes", "Insert one exact heading section of the active page before or after a chosen heading of a notebook page", ShowNotebookSectionInsert, aliases: "insert place section heading markdown page notebook before after boundary");
         Add("Move notebook heading section", "Notes", "Move one exact heading section of the active page to the end of a different notebook page", ShowNotebookSectionMove, aliases: "move transfer relocate section heading markdown page notebook");
+        Add("Swap notebook heading sections", "Notes", "Swap one exact heading section of the active page with one exact heading section of a different notebook page", ShowNotebookSectionSwap, aliases: "swap exchange replace section heading markdown page notebook");
         Add("Save active page as template", "Notes", "Keep a separate reusable snapshot for this task", SaveActiveNotebookTemplate);
         Add("Link reading progress", "Notes", "Show a task counter on the active notebook page", ShowReadingLink, aliases: "journal chapter objective");
         Add("Notebook writing target", "Notes", "Set a whole-page word, paragraph or section target and review net change", ShowNotebookWritingTarget, aliases: "writing goal statistics count");
