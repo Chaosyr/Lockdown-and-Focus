@@ -551,6 +551,54 @@ internal sealed class InscryptionSliderBoard
         return Parse(TridentFallback);
     }
 
+    /// <summary>Shortest plan length required for every generated circuit planning board.</summary>
+    internal const int CircuitPlanningMinimumMoves = 16;
+
+    /// <summary>Fallback circuit board with two conduits powering an internal Bell and a buried ally in sixteen moves.</summary>
+    private const string CircuitFallback = "NullConduit|SquidBell|AttackConduit|Stoat_Talking\nRingWorm|Squirrel|Rabbit|Goat\n|||\n|||";
+
+    /// <summary>Creates a fair, solvable circuit planning board whose shortest solution needs at least sixteen moves.</summary>
+    /// <param name="random">Seedable source for the circuit pattern, conduit roles, one-power ally and zero-power blockers.</param>
+    /// <returns>An independent cabinet board requiring all four buried cards to reach the attack row so two conduits can power an internal Bell and supply the fifth damage, with every lane required.</returns>
+    internal static InscryptionSliderBoard CircuitPractice(Random random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        for (int attempt = 0; attempt < 192; attempt++)
+        {
+            var slots = new SliderTile?[16];
+            string ally = ExpertGroundOneAttackers[random.Next(ExpertGroundOneAttackers.Length)];
+            string firstConduit = random.Next(2) == 0 ? "AttackConduit" : "NullConduit";
+            string secondConduit = firstConduit == "AttackConduit" ? "NullConduit" : "AttackConduit";
+            string[] cards;
+            int pattern = random.Next(3);
+            if (pattern == 0)
+                cards = new[] { firstConduit, "SquidBell", secondConduit, ally };
+            else if (pattern == 1)
+                cards = new[] { firstConduit, ally, "SquidBell", secondConduit };
+            else
+                cards = new[] { "AttackConduit", "SquidBell", "NullConduit", "NullConduit" };
+            for (int lane = 0; lane < Size; lane++)
+            {
+                slots[lane] = new SliderTile(cards[lane]);
+                slots[Size + lane] = new SliderTile(PracticeDecoys[random.Next(PracticeDecoys.Length)]);
+            }
+            var candidate = new InscryptionSliderBoard(slots);
+            if (candidate.Evaluate().Damage >= Goal) continue;
+            var probe = candidate.Copy();
+            for (int lane = 0; lane < Size; lane++)
+            {
+                probe.Move(1, lane, 1);
+                probe.Move(0, lane, 1);
+                probe.Move(2, lane, 1);
+                probe.Move(1, lane, 1);
+            }
+            if (probe.Evaluate().Damage != Goal) continue;
+            if (candidate.FindSolution(out int minimumMoves) is null || minimumMoves < CircuitPlanningMinimumMoves) continue;
+            return candidate;
+        }
+        return Parse(CircuitFallback);
+    }
+
     private sealed class CombatCard(SliderCard info)
     {
         internal SliderCard Info { get; } = info;

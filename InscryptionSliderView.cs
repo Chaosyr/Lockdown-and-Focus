@@ -326,6 +326,15 @@ internal sealed class InscryptionSliderView : UserControl
         });
         tridentAction.ToolTip = "Generate a new complex board with an edge MantisGod whose Trifurcated Strike hits its own and adjacent lanes, plus three buried one-power allies; its shortest plan needs sixteen moves and every lane is required.";
         System.Windows.Automation.AutomationProperties.SetHelpText(tridentAction, "Generate a new trident planning board whose shortest solution needs sixteen moves, uses all four lanes and requires an edge Trifurcated Strike MantisGod plus three one-power allies.");
+        var circuitAction = WorkspacePicker.Action(sources, "New circuit board", "Refresh", () =>
+        {
+            original = InscryptionSliderBoard.CircuitPractice(Random.Shared);
+            importGeneration++;
+            importedIndex = -1; sourceLabel.Text = "Source: circuit planning board";
+            Load(original, "New circuit board: sixteen planned moves with linked conduits powering an internal Bell.");
+        });
+        circuitAction.ToolTip = "Generate a new complex board with two or three buried conduits, an internal SquidBell and one buried ally; its shortest plan needs sixteen moves and every lane is required because both conduit endpoints and the AttackConduit boost must reach the attack row.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(circuitAction, "Generate a new circuit planning board whose shortest solution needs sixteen moves, uses all four lanes, places two conduit endpoints on the attack row and powers an internal Bell with an AttackConduit plus the remaining card for exactly five damage.");
         WorkspacePicker.Action(sources, "Fetch / retry vanilla icons", "Refresh", () =>
         {
             textOnlyIcons = false;

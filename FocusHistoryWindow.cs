@@ -842,6 +842,46 @@ internal sealed class FocusHistoryWindow : Window
                 reverseOrder.IsChecked == true
                     ? "Reverse sort is on: displayed order is reversed; the selected sort field is unchanged."
                     : "Reverse sort is off: displayed order follows the selected sort field only.");
+            bool elapsedConflict = Math.Max(minimum, workMinutes) > maximum;
+            bool workConflict = workMinutes > 0 && maximumWorkMinutes != int.MaxValue && workMinutes > maximumWorkMinutes;
+            string minimumDurationState = minimumDuration.SelectedItem?.ToString() ?? "Any duration";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(minimumDuration,
+                $"Minimum recorded elapsed filter: {minimumDurationState}. {filtered.Length:N0} matching session(s) of {merged.Length:N0}." +
+                (elapsedConflict ? " Conflicts with the maximum elapsed filter; matching pauses until corrected." : " No elapsed-range conflict.") +
+                " Recorded time is not activity measurement; view-only filter.");
+            string maxTimeState = maxTime.SelectedItem?.ToString() ?? "No maximum";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(maxTime,
+                $"Maximum recorded elapsed filter: {maxTimeState}. {filtered.Length:N0} matching session(s) of {merged.Length:N0}." +
+                (elapsedConflict ? " Conflicts with the minimum elapsed filter; matching pauses until corrected." : " No elapsed-range conflict.") +
+                " View-only filter; saved records stay unchanged.");
+            string minimumWorkState = minimumWork.SelectedItem?.ToString() ?? "Any interval";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(minimumWork,
+                $"Minimum recorded non-break filter: {minimumWorkState}. {filtered.Length:N0} matching session(s) of {merged.Length:N0}." +
+                (workConflict ? " Conflicts with the maximum non-break filter; matching pauses until corrected." : " No non-break-range conflict.") +
+                " Recorded time is not activity measurement; view-only filter.");
+            string maximumWorkState = maximumWork.SelectedItem?.ToString() ?? "No non-break maximum";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(maximumWork,
+                $"Maximum recorded non-break filter: {maximumWorkState}. {filtered.Length:N0} matching session(s) of {merged.Length:N0}." +
+                (workConflict ? " Conflicts with the minimum non-break filter; matching pauses until corrected." : " No non-break-range conflict.") +
+                " View-only filter; saved records stay unchanged.");
+            string goalState = goal.SelectedItem?.ToString() ?? "Any target";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(goal,
+                $"Numeric progress filter: {goalState}. {filtered.Length:N0} matching session(s) of {merged.Length:N0}. Empty targets stay separate from reached or below-target states; view-only filter.");
+            string checklistState = checklist.SelectedItem?.ToString() ?? "Any checklist";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(checklist,
+                $"Checklist filter: {checklistState}. {filtered.Length:N0} matching session(s) of {merged.Length:N0}. Empty checklists never count as all checked; view-only filter.");
+            string searchFieldsState = searchScope.SelectedItem?.ToString() ?? "Task and outcome";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(searchScope,
+                $"Search field filter: {searchFieldsState}. {filtered.Length:N0} matching session(s) of {merged.Length:N0}. Applies only while search text is present; view-only filter.");
+            string exactTaskState = exactTask is null ? "Any task" : $"only task {exactTask}";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(taskSelect,
+                $"Exact task filter: {exactTaskState}. {filtered.Length:N0} matching session(s) of {merged.Length:N0}. Choosing Any task clears only this filter; saved records stay unchanged.");
+            string unitState = selectedUnit is null ? "Any unit" : $"only unit {selectedUnit}";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(unitFilter,
+                $"Progress unit filter: {unitState}. {filtered.Length:N0} matching session(s) of {merged.Length:N0}. View-only filter; saved records stay unchanged.");
+            string pageSizeState = pageSizeChoice.SelectedItem?.ToString() ?? pageSize.ToString();
+            System.Windows.Automation.AutomationProperties.SetItemStatus(pageSizeChoice,
+                $"Records per page: {pageSizeState}. {visible.Length:N0} row(s) visible on page {page + 1:N0} of {pageCount:N0} from {filtered.Length:N0} matching session(s). View-only page size; saved records stay unchanged.");
             UpdateSelectedSummary();
             viewSummary = status.Text + Environment.NewLine + totals.Text + Environment.NewLine + selectedSummary.Text;
             WorkspacePicker.SetActionState(copyView, true, "Copy the current history view summary, filters and selected session details without changing saved history.", "Render the history view first.");

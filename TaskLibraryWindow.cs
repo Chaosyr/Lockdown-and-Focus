@@ -367,7 +367,10 @@ internal sealed class TaskLibraryWindow : Window
         void UpdateSummary()
         {
             headingSummary.Text = $"{activeDraft.Count:N0} active task definition(s) · {archives.Count:N0} archived · {templates.Count:N0} recurring template(s) · {resourceSets.Count:N0} resource set(s) · {pendingChecklists.Count:N0} pending checklist default(s).";
-            AutomationProperties.SetItemStatus(headingSummary, headingSummary.Text + (IsDirty() ? " Pending draft changes; Save changes writes them." : " No pending draft changes."));
+            bool dirty = IsDirty();
+            AutomationProperties.SetItemStatus(headingSummary, headingSummary.Text + (dirty ? " Pending draft changes; Save changes writes them." : " No pending draft changes."));
+            AutomationProperties.SetItemStatus(copySummary, headingSummary.Text + (dirty ? " Pending draft summary is available to copy." : " No pending draft changes to copy.") +
+                " Copies local draft counts and selection summaries only; nothing is saved or changed.");
         }
 
         void UpdateDirtyState()
@@ -380,20 +383,28 @@ internal sealed class TaskLibraryWindow : Window
             AutomationProperties.SetHelpText(saveChanges, dirty
                 ? "Save changes writes reviewed archive, restore, template, resource-set and checklist-default changes with backups and stale checks. Cancel discards every pending change and writes nothing."
                 : "No pending changes. Save changes is disabled; archive, restore, template and resource-set actions stay in the draft until changed.");
-            WorkspacePicker.SetActionState(archiveTaskButton, SelectedActive() is { } task &&
-                !(activeTaskName is not null && string.Equals(activeTaskName, task.TaskName, StringComparison.OrdinalIgnoreCase)) &&
-                activeDraft.Count > 1,
-                "Preview and archive the selected task definition after confirmation; associated local notebooks and history remain untouched.",
-                SelectedActive() is null ? "Select an active task definition first." :
-                activeTaskName is not null && string.Equals(activeTaskName, SelectedActive()!.TaskName, StringComparison.OrdinalIgnoreCase)
+            var archiveTarget = SelectedActive();
+            bool canArchive = archiveTarget is not null && activeDraft.Count > 1 &&
+                !(activeTaskName is not null && string.Equals(activeTaskName, archiveTarget.TaskName, StringComparison.OrdinalIgnoreCase));
+            string archiveUnavailable = archiveTarget is null ? "Select an active task definition first." :
+                activeTaskName is not null && string.Equals(activeTaskName, archiveTarget.TaskName, StringComparison.OrdinalIgnoreCase)
                     ? "End the active session before archiving its task definition." :
                 activeDraft.Count <= 1 ? "Keep at least one active task definition in Contexts.csv. Create or restore another task first." :
-                "The selected task cannot be archived right now.");
-            WorkspacePicker.SetActionState(saveTemplateButton, SelectedSource() is not null,
-                "Open the recurring template form for the selected configured task.",
-                "Select a configured task to copy first.");
+                "The selected task cannot be archived right now.";
+            WorkspacePicker.SetActionState(archiveTaskButton, canArchive,
+                "Preview and archive the selected task definition after confirmation; associated local notebooks and history remain untouched.",
+                archiveUnavailable);
+            AutomationProperties.SetItemStatus(archiveTaskButton, canArchive
+                ? $"Archive action ready for {archiveTarget!.TaskName}. Changes only the draft after preview, confirmation and Save changes; task-local data stays untouched."
+                : "Archive action unavailable: " + archiveUnavailable + " Draft-only action; nothing has changed.");
             var sourceTask = SelectedSource();
             var targetTask = SelectedTarget();
+            WorkspacePicker.SetActionState(saveTemplateButton, sourceTask is not null,
+                "Open the recurring template form for the selected configured task.",
+                "Select a configured task to copy first.");
+            AutomationProperties.SetItemStatus(saveTemplateButton, sourceTask is null
+                ? "Create template action unavailable: select a configured task first. Draft-only form; no session starts."
+                : $"Create template action ready for {sourceTask.TaskName} · {sourceTask.Tools.Count:N0} configured resource(s). Opens a preview form and edits only the draft until Save changes.");
             AutomationProperties.SetItemStatus(sourceTaskCombo, sourceTask is null ? "No configured task selected to copy." : $"Selected task {sourceTask.TaskName} · {sourceTask.Tools.Count:N0} configured resource(s). Saving as a recurring template copies descriptors only and starts nothing.");
             AutomationProperties.SetItemStatus(targetTaskCombo, targetTask is null ? "No target task selected." : $"Target task {targetTask.TaskName} · {targetTask.Tools.Count:N0} existing configured resource(s). Resource sets copy descriptors only into the draft; nothing launches or attaches.");
             UpdateSummary();
@@ -453,12 +464,16 @@ internal sealed class TaskLibraryWindow : Window
                 archiveDetails.Text = "No archived task definition matches the current search. Archive a selected active definition to create an entry.";
                 WorkspacePicker.SetActionState(restoreButton, false, "Restore the selected archived task definition.", "Select an archived task definition first.");
                 WorkspacePicker.SetActionState(deleteArchivedButton, false, "Remove only the selected archive entry.", "Select an archived task definition first.");
+                AutomationProperties.SetItemStatus(restoreButton, "Restore action unavailable: select an archived task definition first. Draft-only action; no task-local data is moved.");
+                AutomationProperties.SetItemStatus(deleteArchivedButton, "Remove archive action unavailable: select an archived task definition first. Draft-only action; no task-local data is deleted.");
             }
             else
             {
                 archiveDetails.Text = TaskLibrary.FormatArchivedTask(item) + "\n" + store.TaskLocalDataSummary(item.Task.TaskName);
                 WorkspacePicker.SetActionState(restoreButton, true, "Restore the selected archived definition to the draft with conflict preview.", "");
                 WorkspacePicker.SetActionState(deleteArchivedButton, true, "Remove only this archive entry after confirmation; associated task-local data is never deleted.", "");
+                AutomationProperties.SetItemStatus(restoreButton, $"Restore action ready for {item.Task.TaskName}. Preview conflicts first and edit only the draft; task-local data stays under its original name.");
+                AutomationProperties.SetItemStatus(deleteArchivedButton, $"Remove archive action ready for {item.Task.TaskName}. Requires confirmation and edits only the draft; task-local notebooks and history stay untouched.");
             }
             AutomationProperties.SetItemStatus(archiveDetails, item is null ? "No archived definition selected." : $"Read-only archived preview for {item.Task.TaskName}. Restore or remove edits the archive draft only after confirmation and Save changes.");
             AutomationProperties.SetItemStatus(archiveList, item is null ? (visibleArchives.Length == 0 ? "No archived task definitions shown." : "No archived definition selected.") : $"Archived task {archiveList.SelectedIndex + 1:N0} of {visibleArchives.Length:N0}: {item.Task.TaskName}. Restore or remove edits the draft only; task-local data is never deleted.");
@@ -471,6 +486,9 @@ internal sealed class TaskLibraryWindow : Window
             visibleArchives = TaskLibrary.FilterArchives(archives, archiveSearch.Text);
             WorkspacePicker.SetActionState(clearArchiveSearch, archiveSearch.Text.Length > 0,
                 "Clear the archived task search text and show every archived definition.", "Archive search is empty.");
+            AutomationProperties.SetItemStatus(clearArchiveSearch, archiveSearch.Text.Length > 0
+                ? $"Clear action ready: {archiveSearch.Text.Length:N0} archive search character(s) active; clearing restores the full archived list only."
+                : "Clear action unavailable: archive search is empty. No filtered archive rows are hidden.");
             archiveSearchSummary.Text = archives.Count == 0 ? "No archived task definitions yet." :
                 visibleArchives.Length == archives.Count ? $"{archives.Count:N0} archived definition(s) shown." :
                 $"{visibleArchives.Length:N0} of {archives.Count:N0} archived definition(s) match \"{archiveSearch.Text.Trim()}\".";
@@ -497,12 +515,16 @@ internal sealed class TaskLibraryWindow : Window
                 templateDetails.Text = "No recurring template matches the current search. Save a configured task as a template to define repeatable setup, resources and checklist defaults.";
                 WorkspacePicker.SetActionState(createInstanceButton, false, "Create one explicit task instance from the selected template.", "Select a recurring template first.");
                 WorkspacePicker.SetActionState(removeTemplateButton, false, "Remove the selected template draft after confirmation.", "Select a recurring template first.");
+                AutomationProperties.SetItemStatus(createInstanceButton, "Create instance action unavailable: select a recurring template first. Draft-only action; no session starts.");
+                AutomationProperties.SetItemStatus(removeTemplateButton, "Remove template action unavailable: select a recurring template first. Draft-only action; existing tasks stay unchanged.");
             }
             else
             {
                 templateDetails.Text = TaskLibrary.FormatTemplate(template, activeDraft, DateTimeOffset.Now);
                 WorkspacePicker.SetActionState(createInstanceButton, true, "Open the instance preview form for the selected template. No session is started automatically.", "");
                 WorkspacePicker.SetActionState(removeTemplateButton, true, "Remove the selected template draft after confirmation. Existing tasks are unchanged.", "");
+                AutomationProperties.SetItemStatus(createInstanceButton, $"Create instance action ready for {template.Name} · {template.Cadence}. Opens an explicit preview and edits only the draft; no session starts automatically.");
+                AutomationProperties.SetItemStatus(removeTemplateButton, $"Remove template action ready for {template.Name}. Requires confirmation and edits only the draft; existing tasks stay unchanged.");
             }
             AutomationProperties.SetItemStatus(templateDetails, template is null ? "No recurring template selected." : $"Read-only recurring template preview for {template.Name}. Instances require explicit preview and Save changes; no session starts automatically.");
             AutomationProperties.SetItemStatus(templateList, template is null ? "No recurring template selected." : $"Recurring template {templateList.SelectedIndex + 1:N0} of {visibleTemplates.Length:N0}: {template.Name} · {template.Cadence}. Creating an instance is explicit and no session starts automatically.");
@@ -515,6 +537,9 @@ internal sealed class TaskLibraryWindow : Window
             visibleTemplates = TaskLibrary.FilterTemplates(templates, templateSearch.Text);
             WorkspacePicker.SetActionState(clearTemplateSearch, templateSearch.Text.Length > 0,
                 "Clear the recurring template search text and show every template.", "Template search is empty.");
+            AutomationProperties.SetItemStatus(clearTemplateSearch, templateSearch.Text.Length > 0
+                ? $"Clear action ready: {templateSearch.Text.Length:N0} template search character(s) active; clearing restores the full template list only."
+                : "Clear action unavailable: template search is empty. No filtered template rows are hidden.");
             templateSearchSummary.Text = templates.Count == 0 ? "No recurring templates yet." :
                 visibleTemplates.Length == templates.Count ? $"{templates.Count:N0} recurring template(s) shown." :
                 $"{visibleTemplates.Length:N0} of {templates.Count:N0} recurring template(s) match \"{templateSearch.Text.Trim()}\".";
@@ -613,6 +638,9 @@ internal sealed class TaskLibraryWindow : Window
             visibleSets = TaskLibrary.FilterResourceSets(resourceSets, setSearch.Text);
             WorkspacePicker.SetActionState(clearSetSearch, setSearch.Text.Length > 0,
                 "Clear the resource template set search text and show every set.", "Resource set search is empty.");
+            AutomationProperties.SetItemStatus(clearSetSearch, setSearch.Text.Length > 0
+                ? $"Clear action ready: {setSearch.Text.Length:N0} resource set search character(s) active; clearing restores the full set list only."
+                : "Clear action unavailable: resource set search is empty. No filtered set rows are hidden.");
             setSearchSummary.Text = resourceSets.Count == 0 ? "No resource template sets yet." :
                 visibleSets.Length == resourceSets.Count ? $"{resourceSets.Count:N0} resource template set(s) shown." :
                 $"{visibleSets.Length:N0} of {resourceSets.Count:N0} resource template set(s) match \"{setSearch.Text.Trim()}\".";
