@@ -94,7 +94,7 @@ internal sealed class InscryptionSliderView : UserControl
         var body = new StackPanel();
         body.Children.Add(new TextBlock
         {
-            Text = "Slide cards vertically into empty slots. Locked cards cannot move. Row 2 is enemy active; row 3 attacks it, and lanes resolve left to right. Planning boards need at least ten moves in the shortest plan and several stages: plan all four lanes, use Airborne cards through blockers or past decoys, clear unlocked defenders first and free temporary space before ringing the bell for five direct damage. Expert boards add buried reserves behind zero-power blockers; they need at least fourteen moves and careful order in every lane. Master boards bury all four attackers behind zero-power blockers; they need sixteen moves, with every lane required and both blockers and attackers moved in careful order. Click a card's middle to select it, or click its upper or lower edge to slide it directly.",
+            Text = "Slide cards vertically into empty slots. Locked cards cannot move. Row 2 is enemy active; row 3 attacks it, and lanes resolve left to right. Planning boards need at least ten moves in the shortest plan and several stages: plan all four lanes, use Airborne cards through blockers or past decoys, clear unlocked defenders first and free temporary space before ringing the bell for five direct damage. Expert boards add buried reserves behind zero-power blockers; they need at least fourteen moves and careful order in every lane. Master boards bury all four attackers behind zero-power blockers; they need sixteen moves, with every lane required and both blockers and attackers moved in careful order. Tactician boards combine three buried lanes with one guarded Airborne lane; they need fifteen moves and require moving two zero-power blockers and then an Airborne attacker past them. Click a card's middle to select it, or click its upper or lower edge to slide it directly.",
             TextWrapping = TextWrapping.Wrap
         });
         for (int i = 0; i < 5; i++)
@@ -281,6 +281,15 @@ internal sealed class InscryptionSliderView : UserControl
         });
         masterAction.ToolTip = "Generate a new complex board with all four attackers buried behind zero-power blockers; its shortest plan needs sixteen moves and every lane is required.";
         System.Windows.Automation.AutomationProperties.SetHelpText(masterAction, "Generate a new master planning board whose shortest solution needs sixteen moves, uses all four lanes and buries every attacker behind a zero-power blocker.");
+        var tacticianAction = WorkspacePicker.Action(sources, "New tactician board", "Refresh", () =>
+        {
+            original = InscryptionSliderBoard.TacticianPractice(Random.Shared);
+            importGeneration++;
+            importedIndex = -1; sourceLabel.Text = "Source: tactician planning board";
+            Load(original, "New tactician board: fifteen planned moves with one guarded Airborne lane.");
+        });
+        tacticianAction.ToolTip = "Generate a new complex board with three buried lanes and one guarded Airborne lane; its shortest plan needs fifteen moves and every lane is required.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(tacticianAction, "Generate a new tactician planning board whose shortest solution needs fifteen moves, uses all four lanes and requires a guarded Airborne attacker past two zero-power blockers.");
         WorkspacePicker.Action(sources, "Fetch / retry vanilla icons", "Refresh", () =>
         {
             textOnlyIcons = false;

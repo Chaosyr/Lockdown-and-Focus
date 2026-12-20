@@ -7132,6 +7132,35 @@
           "evidence": []
         }
       ]
+    },
+    {
+      "id": "UX-SECTIONMOVE-001",
+      "title": "Notebook heading section move, new fifteen-move tactician slider puzzles, fifty theme remediations and one ordinary tax set",
+      "status": "awaiting-windows",
+      "sourceLocations": "NotebookSectionMove.cs; MainWindow.NotebookSectionMove.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookWorkspace.cs; NotebookSectionExtract.cs; NotebookSectionAppend.cs; InscryptionSliderBoard.cs; InscryptionSliderView.cs; FocusExitPuzzle.cs; FocusExitPrompts.cs; FocusCompanion.cs; WorkspaceCommandToolbarWindow.cs; PuzzleStudioWindow.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj; README.md; TESTING.md; docs/DEVELOPMENT.md; docs/USER_GUIDE.md; docs/FEATURE_ROADMAP_STATUS.md; docs/ROADMAP_ACCEPTANCE.json; docs/POPUP_AUDIT.md",
+      "remaining": "Verify notebook heading section move and new tactician cabinet slider boards on Windows with keyboard, screen reader, high contrast, zoom and narrow layout review, confirm the ordinary tax counts, fifty theme remediations, suite linkage and Release rebuild. `docs/tools/build-check` passes locally; the Windows regression executable and UI interactions were not run here. No proposal acceptance is claimed.",
+      "criteria": [
+        {
+          "requirement": "Move heading section offers source heading section picker ignoring fenced headings, target page picker excluding the active source page, optional horizontal-rule separator, optional open-target choice, exact read-only source remainder and target result previews, Copy source/target previews, default Move section action and live feedback; guards stop on closing, session, task, page-list, active-page, source-text, target-page, stale-section or same-page changes; remaining source characters and all existing target characters are preserved exactly, both changed pages save in one checkpoint and each gets a revision, the active page stays on the source unless open-target is chosen, and routes exist in Notes commands and both notebook page menus.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "New tactician cabinet slider boards are separate from the unchanged ten-move practice, fourteen-move expert and sixteen-move master generators and are reachable from New tactician board and Tactician cabinet sliders; every seeded tactician board is fair and solvable, starts below the damage goal, needs exactly fifteen moves in its shortest plan, uses all four lanes for five damage, combines three buried lanes and one guarded Airborne lane with two stacked zero-power blockers, varies across seeds and has one two-power lane; the deterministic mixed fallback needs fifteen moves; Hint/Check, reset, undo, import/export, clipboard, skip and recovery behavior stay unchanged.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "One complete ordinary tax set is paid: nine balanced puzzle families IDs 754–762, +2 entries per every expandable curated and procedural pool plus parameter/route/classification/certainty expansion, two complete new theme families plus fifty remediated historical theme families under the recurring per-pass rule, and at least 20 advanced accessible metadata/help improvements across WorkspaceCommandToolbarWindow and PuzzleStudioWindow.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tests and living docs record the move feature, new tactician sliders, fifty theme remediations, observed counts, numbered improvements and finalized strict compiler build check showing zero errors and warnings before commit and push.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
     }
   ]
 }

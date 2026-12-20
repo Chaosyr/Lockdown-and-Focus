@@ -342,6 +342,59 @@ internal sealed class InscryptionSliderBoard
         return Parse(ExpertFallback);
     }
 
+    /// <summary>Shortest plan length required for every generated tactician planning board.</summary>
+    internal const int TacticianPlanningMinimumMoves = 15;
+
+    /// <summary>Airborne attackers with one printed power for the guarded tactician lane.</summary>
+    private static readonly string[] TacticianAirOneAttackers = { "Sparrow", "Cuckoo" };
+
+    /// <summary>Fallback tactician board with three buried lanes and one guarded Airborne lane in fifteen moves.</summary>
+    private const string TacticianFallback = "Coyote|Stoat_Talking|Automaton|\nRingWorm|Squirrel|Rabbit|Goat\n|||Cat\n|||Sparrow";
+
+    /// <summary>Creates a fair, solvable tactician planning board whose shortest solution needs at least fifteen moves.</summary>
+    /// <param name="random">Seedable source for the guarded lane, attackers and zero-power blockers.</param>
+    /// <returns>An independent cabinet board with three buried lanes, one guarded Airborne lane, a reachable multi-stage solution and all four lanes required.</returns>
+    internal static InscryptionSliderBoard TacticianPractice(Random random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        for (int attempt = 0; attempt < 192; attempt++)
+        {
+            var slots = new SliderTile?[16];
+            int guardedLane = random.Next(Size);
+            int twoAttackLane = random.Next(Size);
+            for (int lane = 0; lane < Size; lane++)
+            {
+                bool guarded = lane == guardedLane;
+                bool twoAttack = lane == twoAttackLane;
+                string attacker = guarded
+                    ? (twoAttack ? "Raven" : TacticianAirOneAttackers[random.Next(TacticianAirOneAttackers.Length)])
+                    : (twoAttack ? ExpertGroundTwoAttackers[random.Next(ExpertGroundTwoAttackers.Length)]
+                        : ExpertGroundOneAttackers[random.Next(ExpertGroundOneAttackers.Length)]);
+                string decoy = PracticeDecoys[random.Next(PracticeDecoys.Length)];
+                if (guarded)
+                {
+                    slots[Size + lane] = new SliderTile(decoy);
+                    slots[2 * Size + lane] = new SliderTile(PracticeDecoys[random.Next(PracticeDecoys.Length)]);
+                    slots[3 * Size + lane] = new SliderTile(attacker);
+                }
+                else
+                {
+                    slots[lane] = new SliderTile(attacker);
+                    slots[Size + lane] = new SliderTile(decoy);
+                }
+            }
+            var candidate = new InscryptionSliderBoard(slots);
+            if (candidate.Evaluate().Damage >= Goal) continue;
+            int[] potential = slots.OfType<SliderTile>().Select(tile => Cards[tile.Id].Attack)
+                .Where(attack => attack > 0).OrderByDescending(attack => attack).ToArray();
+            if (potential.Sum() < Goal) continue;
+            if (potential.Take(3).Sum() >= Goal) continue;
+            if (candidate.FindSolution(out int minimumMoves) is null || minimumMoves < TacticianPlanningMinimumMoves) continue;
+            return candidate;
+        }
+        return Parse(TacticianFallback);
+    }
+
     private sealed class CombatCard(SliderCard info)
     {
         internal SliderCard Info { get; } = info;

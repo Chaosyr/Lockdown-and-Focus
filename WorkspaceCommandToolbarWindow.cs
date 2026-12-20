@@ -40,6 +40,8 @@ internal sealed class WorkspaceCommandToolbarWindow : Window
 
         var body = new StackPanel();
         var footer = WorkspaceDialog.Actions();
+        AutomationProperties.SetName(footer, "Optional command toolbar draft actions");
+        AutomationProperties.SetHelpText(footer, "Draft actions for adding, removing, reordering and resetting optional secondary commands, plus Save command bar and Cancel. Only Save command bar persists the reviewed draft; Cancel discards every pending change.");
         add = WorkspacePicker.Action(footer, "Add command", "Add", AddSelected);
         remove = WorkspacePicker.Action(footer, "Remove selected", "Delete", RemoveSelected);
         up = WorkspacePicker.Action(footer, "Move up", "Back", () => MoveSelected(-1));
@@ -52,21 +54,35 @@ internal sealed class WorkspaceCommandToolbarWindow : Window
 
         var heading = WorkspaceDialog.Heading(Title, "List",
             "Choose optional secondary commands and their order. The toolbar stays hidden when empty. Primary footer, task, resource and recovery controls are never removed or hidden.");
-        body.Children.Add(new TextBlock { Text = "Available command to add", TextWrapping = TextWrapping.Wrap });
+        AutomationProperties.SetName(heading, "Optional secondary command toolbar heading and scope");
+        AutomationProperties.SetHelpText(heading, "Introduces the optional secondary command toolbar draft. Changes stay in the draft until Save command bar; primary footer, task, resource, recovery, session and restriction controls are never removed or hidden.");
+        var availableLabel = new TextBlock { Text = "Available command to add", TextWrapping = TextWrapping.Wrap };
+        AutomationProperties.SetName(availableLabel, "Available optional command label");
+        AutomationProperties.SetHelpText(availableLabel, "Labels the list of supported optional commands that are not yet in the draft toolbar.");
+        body.Children.Add(availableLabel);
         body.Children.Add(available);
-        body.Children.Add(new TextBlock { Text = "Selected commands in display order", TextWrapping = TextWrapping.Wrap });
+        var selectedLabel = new TextBlock { Text = "Selected commands in display order", TextWrapping = TextWrapping.Wrap };
+        AutomationProperties.SetName(selectedLabel, "Selected optional commands label");
+        AutomationProperties.SetHelpText(selectedLabel, "Labels the ordered list of optional commands currently in the draft toolbar.");
+        body.Children.Add(selectedLabel);
         body.Children.Add(selectedList);
         body.Children.Add(summary);
         body.Children.Add(status);
 
         AutomationProperties.SetName(selectedList, "Selected secondary commands in order");
         AutomationProperties.SetHelpText(selectedList, "Use Up and Down arrow keys to select one command, then Move up or Move down to change its order. Remove selected removes only the optional command.");
+        AutomationProperties.SetLabeledBy(selectedList, selectedLabel);
         AutomationProperties.SetName(available, "Available secondary command to add");
         AutomationProperties.SetHelpText(available, "Choose a supported optional command that is not already selected, then choose Add command.");
+        AutomationProperties.SetLabeledBy(available, availableLabel);
         AutomationProperties.SetName(summary, "Command toolbar summary");
+        AutomationProperties.SetHelpText(summary, "Summarizes the ordered draft commands and whether they match the accepted toolbar. Changes are unsaved until Save command bar; Cancel keeps the accepted toolbar.");
         AutomationProperties.SetLiveSetting(summary, AutomationLiveSetting.Polite);
         AutomationProperties.SetName(status, "Command toolbar status");
+        AutomationProperties.SetHelpText(status, "Reports draft additions, removals, reordering, resets, save success and save errors. Messages describe draft state only and never start or change a session.");
         AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);
+        AutomationProperties.SetHelpText(add, "Add the highlighted available command to the end of the draft optional toolbar. Nothing is saved until Save command bar.");
+        AutomationProperties.SetHelpText(remove, "Remove the highlighted command from the draft optional toolbar only. The primary footer stays unchanged and Save is still required.");
         AutomationProperties.SetName(save, "Save command toolbar");
         AutomationProperties.SetHelpText(save, "Validates the optional command order, backs up the previous toolbar file and saves. Does not add, stop or change any focus session or resource.");
         AutomationProperties.SetName(cancel, "Cancel command toolbar changes");
@@ -75,7 +91,10 @@ internal sealed class WorkspaceCommandToolbarWindow : Window
         AutomationProperties.SetHelpText(reset, "Removes all optional commands from the draft only. Save still writes the empty toolbar; Cancel discards the reset.");
         selectedList.SelectionChanged += (_, _) => RefreshState();
         available.SelectionChanged += (_, _) => RefreshState();
-        Content = WorkspaceDialog.Form(heading, body, footer);
+        var form = WorkspaceDialog.Form(heading, body, footer);
+        AutomationProperties.SetName(form, "Custom command toolbar dialog layout");
+        AutomationProperties.SetHelpText(form, "Draft editor for optional secondary workspace commands with available commands, ordered selected commands, draft summary and status. Save backs up and writes the reviewed optional toolbar; Cancel leaves the accepted toolbar unchanged.");
+        Content = form;
         DraftChanged("Draft shown. Choose commands, then Save to apply or Cancel to discard.");
     }
 

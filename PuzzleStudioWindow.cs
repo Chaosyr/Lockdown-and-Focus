@@ -39,15 +39,25 @@ internal sealed class PuzzleStudioWindow : Window
         ShowInTaskbar = false;
 
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
-        root.Children.Add(WorkspaceDialog.Band(WorkspaceDialog.Heading("Puzzle studio", "Note",
-            "Optional local collection, seeded replay, short boss encounter, accessible rulebook, reviewed fixtures and difficulty calibration. Nothing starts a session, launches a resource, uses the network or gates exit."), Dock.Top));
+        AutomationProperties.SetName(root, "Puzzle studio window layout");
+        AutomationProperties.SetHelpText(root, "Standalone optional puzzle studio with Collection, Seed challenge, Boss encounter, Rulebook, Fixtures and Calibration sections. Every activity is local and voluntary, writes nothing unless Save calibration is chosen, and never changes a session, launch or exit recovery.");
+        var heading = WorkspaceDialog.Heading("Puzzle studio", "Note",
+            "Optional local collection, seeded replay, short boss encounter, accessible rulebook, reviewed fixtures and difficulty calibration. Nothing starts a session, launches a resource, uses the network or gates exit.");
+        AutomationProperties.SetName(heading, "Puzzle studio heading and scope");
+        AutomationProperties.SetHelpText(heading, "Introduces the optional local puzzle studio and its six sections. Viewing, searching, replaying and closing this window never starts a session, launches a resource, uses the network or gates exit.");
+        root.Children.Add(WorkspaceDialog.Band(heading, Dock.Top));
 
         var footer = new StackPanel();
+        AutomationProperties.SetName(footer, "Puzzle studio feedback and close actions");
+        AutomationProperties.SetHelpText(footer, "Shows puzzle studio feedback and the Close studio button. Closing is always available and Escape closes the studio without changing session, task progress or recovery state.");
         var operationStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(operationStatus, "Puzzle studio feedback");
+        AutomationProperties.SetHelpText(operationStatus, "Feedback for explicit studio actions such as copying, saving calibration or closing. Reading or ignoring it never changes a session, puzzle availability or exit recovery.");
         AutomationProperties.SetLiveSetting(operationStatus, AutomationLiveSetting.Polite);
         footer.Children.Add(operationStatus);
         var footerActions = WorkspaceDialog.Actions();
+        AutomationProperties.SetName(footerActions, "Puzzle studio close action");
+        AutomationProperties.SetHelpText(footerActions, "Contains Close studio, which closes the optional studio immediately with Escape or explicit activation. Unsaved calibration drafts are discarded; session and recovery state stay unchanged.");
         var close = WorkspacePicker.Action(footerActions, "Close studio", "Close", () => DialogResult = true);
         close.IsCancel = true;
         close.ToolTip = "Close the optional puzzle studio without changing any session, task progress or recovery state (Escape).";
@@ -116,12 +126,17 @@ internal sealed class PuzzleStudioWindow : Window
         // Collection tab: selectable families, filters, preview example and independent practice.
         var collectionPanel = new StackPanel();
         var summary = PuzzleCatalogue.Summary();
-        collectionPanel.Children.Add(new TextBlock
+        var collectionIntro = new TextBlock
         {
             Text = $"{summary.TotalFamilies:N0} selectable families across {summary.Groups.Count:N0} categories. Each category has equal representation. Internal slider variant IDs (128-143 and 152) belong to one family and never count as separate families. Choose a family to preview an example before practising; nothing starts until you choose Practice.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
-        });
+        };
+        AutomationProperties.SetName(collectionIntro, "Puzzle collection scope and equal categories");
+        AutomationProperties.SetHelpText(collectionIntro, "Explains selectable family counts, equal category representation and why internal slider variant IDs count as one family. Selecting a family only previews an example and starts nothing.");
+        collectionPanel.Children.Add(collectionIntro);
         var collectionFilters = new WrapPanel();
+        AutomationProperties.SetName(collectionFilters, "Puzzle collection filters");
+        AutomationProperties.SetHelpText(collectionFilters, "Filter the selectable family list by search text, category and baseline difficulty. Filtering changes only the visible list and previews nothing.");
         collectionPanel.Children.Add(collectionFilters);
         var collectionSearch = new TextBox { Width = 260, Margin = new Thickness(0, 0, 8, 4) };
         var collectionCategory = new ComboBox { ItemsSource = categories, SelectedIndex = 0, Width = 190, Margin = new Thickness(0, 0, 8, 4) };
@@ -129,11 +144,16 @@ internal sealed class PuzzleStudioWindow : Window
         AutomationProperties.SetName(collectionSearch, "Search puzzle families");
         AutomationProperties.SetHelpText(collectionSearch, "Filter selectable families by name, category or stable ID. Filtering previews nothing and starts nothing.");
         AutomationProperties.SetName(collectionCategory, "Puzzle category filter");
+        AutomationProperties.SetHelpText(collectionCategory, "Choose All categories or one puzzle category. Changing this filter changes only the visible family list and starts nothing.");
         AutomationProperties.SetName(collectionDifficulty, "Puzzle baseline difficulty filter");
+        AutomationProperties.SetHelpText(collectionDifficulty, "Choose All difficulties, Gentle, Standard or Advanced baseline filtering. This filters the visible catalogue only and never changes saved calibration.");
         collectionFilters.Children.Add(collectionSearch);
         collectionFilters.Children.Add(collectionCategory);
         collectionFilters.Children.Add(collectionDifficulty);
         var collectionCount = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+        AutomationProperties.SetName(collectionCount, "Puzzle collection result count");
+        AutomationProperties.SetHelpText(collectionCount, "Reports how many selectable families match the current search, category and difficulty filters. Filtering previews nothing and starts nothing.");
+        AutomationProperties.SetLiveSetting(collectionCount, AutomationLiveSetting.Polite);
         collectionPanel.Children.Add(collectionCount);
         var familyList = new ListBox { MinHeight = 170, MaxHeight = 220 };
         WorkspacePicker.Describe(familyList, nameof(PuzzleFamilyInfo.Name), nameof(PuzzleFamilyInfo.Summary), nameof(PuzzleFamilyInfo.Parameters));
@@ -141,17 +161,25 @@ internal sealed class PuzzleStudioWindow : Window
         AutomationProperties.SetHelpText(familyList, "Select a family to preview one deterministic example. No session or puzzle starts from selection alone.");
         collectionPanel.Children.Add(familyList);
         var collectionActions = new WrapPanel { Margin = new Thickness(0, 6, 0, 6) };
+        AutomationProperties.SetName(collectionActions, "Puzzle collection actions");
+        AutomationProperties.SetHelpText(collectionActions, "Open an optional memory-only practice window for the selected family or copy its example seed code. Neither action changes task data, session state or exit recovery.");
         var practiceFamily = WorkspacePicker.ActionButton(collectionActions, "Practice selected family", "Play");
         var copyExample = WorkspacePicker.ActionButton(collectionActions, "Copy example seed code", "Copy");
         AutomationProperties.SetHelpText(practiceFamily, "Open an optional practice window for the selected family. Practice is independent of sessions and exit verification and saves nothing.");
         AutomationProperties.SetHelpText(copyExample, "Copy the versioned seed code for the previewed example. Copying changes nothing.");
         collectionPanel.Children.Add(collectionActions);
-        collectionPanel.Children.Add(new TextBlock { Text = "Example preview (nothing starts until you choose Practice)", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 4) });
+        var collectionPreviewHeading = new TextBlock { Text = "Example preview (nothing starts until you choose Practice)", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 4) };
+        AutomationProperties.SetName(collectionPreviewHeading, "Selected family example preview heading");
+        AutomationProperties.SetHelpText(collectionPreviewHeading, "Labels the read-only example preview below. Nothing starts until Practice selected family is chosen.");
+        collectionPanel.Children.Add(collectionPreviewHeading);
         var collectionPreview = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, MinHeight = 210, MaxHeight = 290, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         AutomationProperties.SetName(collectionPreview, "Selected family example preview");
         AutomationProperties.SetHelpText(collectionPreview, "Read-only preview of the family parameters and one deterministic example, shown before starting practice.");
+        AutomationProperties.SetLabeledBy(collectionPreview, collectionPreviewHeading);
         collectionPanel.Children.Add(collectionPreview);
         var collectionStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
+        AutomationProperties.SetName(collectionStatus, "Puzzle collection feedback");
+        AutomationProperties.SetHelpText(collectionStatus, "Reports preview availability and copy or practice feedback. Messages never start a session or change saved task data.");
         AutomationProperties.SetLiveSetting(collectionStatus, AutomationLiveSetting.Polite);
         collectionPanel.Children.Add(collectionStatus);
 
