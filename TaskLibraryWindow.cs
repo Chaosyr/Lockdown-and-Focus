@@ -54,8 +54,12 @@ internal sealed class TaskLibraryWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+        AutomationProperties.SetName(root, "Task library window layout");
+        AutomationProperties.SetHelpText(root, "Draft task library with Archive and restore, Recurring templates and Resource template sets tabs. Nothing is saved until Save changes; Cancel discards every pending draft change.");
         var heading = WorkspaceDialog.Heading("Task library and archive", "List",
             "Define recurring task templates, save reusable resource template sets, and hide or restore task definitions. All edits stay in a draft until Save changes. Archiving never copies, shows or deletes task-local notebooks, checkpoints, revisions, checklist defaults or history, and nothing here starts sessions, discovers processes, launches or attaches resources.");
+        AutomationProperties.SetName(heading, "Task library heading, scope and shortcuts");
+        AutomationProperties.SetHelpText(heading, "Introduces draft-only task library changes and expands keyboard shortcuts and draft boundaries. Viewing or expanding this region changes no files, sessions or task-local data.");
         var headingSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
         AutomationProperties.SetName(headingSummary, "Task library summary");
         AutomationProperties.SetHelpText(headingSummary, "Shows active, archived, recurring template, resource set and pending checklist counts. Viewing or editing the draft changes no files until Save changes.");
@@ -81,6 +85,8 @@ internal sealed class TaskLibraryWindow : Window
         root.Children.Add(WorkspaceDialog.Band(heading, Dock.Top));
 
         var footer = new StackPanel();
+        AutomationProperties.SetName(footer, "Task library feedback and save actions");
+        AutomationProperties.SetHelpText(footer, "Shows action feedback and the Copy summary, Save changes and Cancel buttons. Save changes writes only reviewed pending draft changes; Cancel and Escape discard them.");
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(feedback, "Task library action feedback");
         AutomationProperties.SetHelpText(feedback, "Feedback for explicit task archive, restore, template, resource-set and save actions. No unconfirmed action changes files.");
@@ -105,15 +111,22 @@ internal sealed class TaskLibraryWindow : Window
 
         // Archive and restore tab.
         var archivePanel = new StackPanel();
-        archivePanel.Children.Add(new TextBlock
+        var archiveIntro = new TextBlock
         {
             Text = "Archive removes a task definition from the active Contexts.csv only when you choose Save changes. Restore appends or replaces an active definition and reports name conflicts before changing the draft. Associated task-local data always remains in its existing task-local storage.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
-        });
-        archivePanel.Children.Add(new TextBlock { Text = "Active task definitions", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 2) });
+        };
+        AutomationProperties.SetName(archiveIntro, "Archive and restore scope introduction");
+        AutomationProperties.SetHelpText(archiveIntro, "Explains that archive and restore changes apply to the draft only after Save changes and that associated task-local data always remains untouched.");
+        archivePanel.Children.Add(archiveIntro);
+        var activeHeader = new TextBlock { Text = "Active task definitions", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 2) };
+        AutomationProperties.SetName(activeHeader, "Active task definitions heading");
+        AutomationProperties.SetHelpText(activeHeader, "Label for the active configured task definitions list. Selecting a row previews its definition and retained-data summary without changing files.");
+        archivePanel.Children.Add(activeHeader);
         var activeList = new ListBox { Height = 88, Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(activeList, "Active configured task definitions");
         AutomationProperties.SetHelpText(activeList, "Select a configured task definition to preview or archive. Archiving is blocked for the currently active session task and for the last remaining task definition.");
+        AutomationProperties.SetLabeledBy(activeList, activeHeader);
         archivePanel.Children.Add(WorkspaceDialog.Surface(activeList, 0));
         var activeDetails = new TextBox
         {
@@ -125,16 +138,23 @@ internal sealed class TaskLibraryWindow : Window
         archivePanel.Children.Add(activeDetails);
         var activeRetained = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(activeRetained, "Associated task-local data summary");
+        AutomationProperties.SetHelpText(activeRetained, "Read-only counts and sizes of task-local storage for the selected active task. Archiving never deletes, copies or moves notebooks, checkpoints, revisions or history.");
         archivePanel.Children.Add(activeRetained);
         var activeButtons = new WrapPanel();
+        AutomationProperties.SetName(activeButtons, "Active task archive actions");
+        AutomationProperties.SetHelpText(activeButtons, "Archive selected task action for the highlighted active definition. Archiving changes the draft only after confirmation and Save changes; task-local data stays untouched.");
         archivePanel.Children.Add(activeButtons);
         var archiveTaskButton = WorkspacePicker.ActionButton(activeButtons, "Archive selected task…", "History");
         AutomationProperties.SetHelpText(archiveTaskButton, "Hide the selected task definition from the active CSV draft after preview and confirmation. Associated notebooks, checkpoints, revisions, checklist defaults and history remain untouched.");
         archivePanel.Children.Add(new Separator { Margin = new Thickness(0, 8, 0, 6) });
-        archivePanel.Children.Add(new TextBlock { Text = "Search archived task definitions", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 2) });
+        var archiveSearchHeader = new TextBlock { Text = "Search archived task definitions", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 2) };
+        AutomationProperties.SetName(archiveSearchHeader, "Archived task search heading");
+        AutomationProperties.SetHelpText(archiveSearchHeader, "Labels the archived task definition search box. Typing filters only the visible archive list and changes no saved data.");
+        archivePanel.Children.Add(archiveSearchHeader);
         var archiveSearch = new TextBox { Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(archiveSearch, "Search archived task definitions");
         AutomationProperties.SetHelpText(archiveSearch, "Filter archived definitions by literal words in task name, instructions, resources or archive note. Filtering changes nothing.");
+        AutomationProperties.SetLabeledBy(archiveSearch, archiveSearchHeader);
         var clearArchiveSearch = new Button { Content = "Clear", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(6, 0, 0, 4), VerticalAlignment = VerticalAlignment.Top };
         WorkspaceIcons.SetGlyph(clearArchiveSearch, "Close");
         AutomationProperties.SetName(clearArchiveSearch, "Clear archived task search");
@@ -163,6 +183,8 @@ internal sealed class TaskLibraryWindow : Window
         AutomationProperties.SetHelpText(archiveDetails, "Read-only preview of the archived task definition and a count/size summary of its untouched task-local storage.");
         archivePanel.Children.Add(archiveDetails);
         var archiveButtons = new WrapPanel();
+        AutomationProperties.SetName(archiveButtons, "Archived task actions");
+        AutomationProperties.SetHelpText(archiveButtons, "Restore or remove the selected archive entry. Both actions require explicit confirmation and edit only the draft until Save changes; task-local data is never deleted.");
         archivePanel.Children.Add(archiveButtons);
         var restoreButton = WorkspacePicker.ActionButton(archiveButtons, "Restore selected…", "Undo");
         AutomationProperties.SetHelpText(restoreButton, "Restore the selected archived definition to the active task draft. Conflicting active names require an explicit replace or new-name choice. Edit only in the draft until Save changes.");
@@ -172,24 +194,36 @@ internal sealed class TaskLibraryWindow : Window
 
         // Recurring templates tab.
         var templatePanel = new StackPanel();
-        templatePanel.Children.Add(new TextBlock
+        var templateIntro = new TextBlock
         {
             Text = "Recurring templates store repeatable task setup, resources and unchecked checklist defaults. Creating an instance is always explicit, previews every field, rejects active-name duplicates and records Daily, Weekly or Monthly periods so the same template cannot create two instances in one period. No session starts and no history, completion, notebook or consent is copied.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
-        });
-        templatePanel.Children.Add(new Label { Content = "Configured task to copy" });
+        };
+        AutomationProperties.SetName(templateIntro, "Recurring templates scope introduction");
+        AutomationProperties.SetHelpText(templateIntro, "Explains explicit instance creation, duplicate and period checks, and that no session, history, completion, notebook or consent is copied.");
+        templatePanel.Children.Add(templateIntro);
+        var sourceTaskLabel = new Label { Content = "Configured task to copy" };
+        templatePanel.Children.Add(sourceTaskLabel);
         var sourceTaskCombo = new ComboBox { Margin = new Thickness(0, 0, 0, 4), MinWidth = 260, HorizontalAlignment = HorizontalAlignment.Left };
         AutomationProperties.SetName(sourceTaskCombo, "Configured task to copy into a recurring template");
         AutomationProperties.SetHelpText(sourceTaskCombo, "Choose an active task definition whose instructions, resources and icon will be copied into a new template draft. No task or resource is launched.");
+        sourceTaskLabel.Target = sourceTaskCombo;
+        AutomationProperties.SetLabeledBy(sourceTaskCombo, sourceTaskLabel);
         templatePanel.Children.Add(sourceTaskCombo);
         var templateActionsTop = new WrapPanel();
+        AutomationProperties.SetName(templateActionsTop, "Recurring template creation action");
+        AutomationProperties.SetHelpText(templateActionsTop, "Save the selected configured task as a recurring template draft. Opening the form writes nothing and no task or session is created.");
         templatePanel.Children.Add(templateActionsTop);
         var saveTemplateButton = WorkspacePicker.ActionButton(templateActionsTop, "Save selected task as template…", "Save");
         AutomationProperties.SetHelpText(saveTemplateButton, "Open an explicit template form for the selected task definition with name, cadence and checklist defaults. Nothing is saved until Save changes in this window.");
-        templatePanel.Children.Add(new TextBlock { Text = "Search recurring templates", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 2) });
+        var templateSearchHeader = new TextBlock { Text = "Search recurring templates", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 2) };
+        AutomationProperties.SetName(templateSearchHeader, "Recurring template search heading");
+        AutomationProperties.SetHelpText(templateSearchHeader, "Labels the recurring template search box. Typing filters only the visible template list and changes no saved data.");
+        templatePanel.Children.Add(templateSearchHeader);
         var templateSearch = new TextBox { Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(templateSearch, "Search recurring task templates");
         AutomationProperties.SetHelpText(templateSearch, "Filter templates by literal words in template name, task name, cadence, instructions or resources. Filtering changes nothing.");
+        AutomationProperties.SetLabeledBy(templateSearch, templateSearchHeader);
         var clearTemplateSearch = new Button { Content = "Clear", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(6, 0, 0, 4), VerticalAlignment = VerticalAlignment.Top };
         WorkspaceIcons.SetGlyph(clearTemplateSearch, "Close");
         AutomationProperties.SetName(clearTemplateSearch, "Clear recurring template search");
@@ -218,6 +252,8 @@ internal sealed class TaskLibraryWindow : Window
         AutomationProperties.SetHelpText(templateDetails, "Read-only preview of the selected template, checklist defaults, issued periods and duplicate status for the current period.");
         templatePanel.Children.Add(templateDetails);
         var templateButtons = new WrapPanel();
+        AutomationProperties.SetName(templateButtons, "Recurring template actions");
+        AutomationProperties.SetHelpText(templateButtons, "Create one explicit task instance or remove the selected template draft. Both require explicit preview or confirmation and edit only the draft until Save changes.");
         templatePanel.Children.Add(templateButtons);
         var createInstanceButton = WorkspacePicker.ActionButton(templateButtons, "Create task instance…", "Add");
         AutomationProperties.SetHelpText(createInstanceButton, "Open an explicit preview form to add one new active task definition from the selected template. Confirming adds a draft only; Save changes keeps it and stores its unchecked checklist defaults.");
@@ -227,20 +263,30 @@ internal sealed class TaskLibraryWindow : Window
 
         // Resource template sets tab.
         var setPanel = new StackPanel();
-        setPanel.Children.Add(new TextBlock
+        var setIntro = new TextBlock
         {
             Text = "Save a reusable set of configured website or executable resource descriptors and choose which ones to copy into a task definition. Applying a set copies descriptors only into this draft and never launches, attaches, discovers or opens anything.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
-        });
-        setPanel.Children.Add(new Label { Content = "Target task definition" });
+        };
+        AutomationProperties.SetName(setIntro, "Resource template sets scope introduction");
+        AutomationProperties.SetHelpText(setIntro, "Explains that resource template sets copy descriptors only into the task library draft and never launch, attach, discover or open anything.");
+        setPanel.Children.Add(setIntro);
+        var targetTaskLabel = new Label { Content = "Target task definition" };
+        setPanel.Children.Add(targetTaskLabel);
         var targetTaskCombo = new ComboBox { Margin = new Thickness(0, 0, 0, 4), MinWidth = 260, HorizontalAlignment = HorizontalAlignment.Left };
         AutomationProperties.SetName(targetTaskCombo, "Target task for resource template sets");
         AutomationProperties.SetHelpText(targetTaskCombo, "Choose an active task definition to preview or receive selected resource descriptors. Applying changes only this library draft.");
+        targetTaskLabel.Target = targetTaskCombo;
+        AutomationProperties.SetLabeledBy(targetTaskCombo, targetTaskLabel);
         setPanel.Children.Add(targetTaskCombo);
-        setPanel.Children.Add(new TextBlock { Text = "Search resource template sets", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 2) });
+        var setSearchHeader = new TextBlock { Text = "Search resource template sets", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 2) };
+        AutomationProperties.SetName(setSearchHeader, "Resource template set search heading");
+        AutomationProperties.SetHelpText(setSearchHeader, "Labels the resource template set search box. Typing filters only the visible set list and changes no saved data.");
+        setPanel.Children.Add(setSearchHeader);
         var setSearch = new TextBox { Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(setSearch, "Search resource template sets");
         AutomationProperties.SetHelpText(setSearch, "Filter resource sets by literal words in set name, resource names or targets. Filtering changes nothing.");
+        AutomationProperties.SetLabeledBy(setSearch, setSearchHeader);
         var clearSetSearch = new Button { Content = "Clear", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(6, 0, 0, 4), VerticalAlignment = VerticalAlignment.Top };
         WorkspaceIcons.SetGlyph(clearSetSearch, "Close");
         AutomationProperties.SetName(clearSetSearch, "Clear resource template set search");
@@ -261,15 +307,21 @@ internal sealed class TaskLibraryWindow : Window
         AutomationProperties.SetHelpText(setList, "Select a resource template set to choose resources and preview copying them into the target task.");
         setPanel.Children.Add(WorkspaceDialog.Surface(setList, 0));
         var setListButtons = new WrapPanel();
+        AutomationProperties.SetName(setListButtons, "Resource template set list actions");
+        AutomationProperties.SetHelpText(setListButtons, "Save the target task resources as a new set or remove the selected set draft. Both edit only the draft and confirm before applying, and nothing is launched or saved until Save changes.");
         setPanel.Children.Add(setListButtons);
         var saveSetButton = WorkspacePicker.ActionButton(setListButtons, "Save target task resources as set…", "Save");
         AutomationProperties.SetHelpText(saveSetButton, "Open an explicit form to name a new resource set and choose which of the target task's configured resources to include. Nothing is launched or saved until Save changes.");
         var removeSetButton = WorkspacePicker.ActionButton(setListButtons, "Remove set…", "Delete");
         AutomationProperties.SetHelpText(removeSetButton, "Remove the selected resource set draft after confirmation. Existing tasks and resources are unchanged.");
-        setPanel.Children.Add(new TextBlock { Text = "Choose resources from the selected set to copy", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 2) });
+        var setResourcesHeader = new TextBlock { Text = "Choose resources from the selected set to copy", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 2) };
+        AutomationProperties.SetName(setResourcesHeader, "Resource selection heading");
+        AutomationProperties.SetHelpText(setResourcesHeader, "Labels the resource rows available from the selected set. Selecting rows updates only the read-only copy preview and never launches or attaches resources.");
+        setPanel.Children.Add(setResourcesHeader);
         var setResources = new ListBox { Height = 92, SelectionMode = SelectionMode.Extended, Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(setResources, "Resources in the selected resource template set");
         AutomationProperties.SetHelpText(setResources, "Select one or more resource rows to copy into the target task preview. Ctrl and Shift select multiple rows; U shortcuts are not required. Copying never launches or attaches resources.");
+        AutomationProperties.SetLabeledBy(setResources, setResourcesHeader);
         setPanel.Children.Add(WorkspaceDialog.Surface(setResources, 0));
         var setPreview = new TextBox
         {

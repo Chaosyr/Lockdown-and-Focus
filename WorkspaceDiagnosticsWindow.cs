@@ -28,11 +28,17 @@ internal sealed class WorkspaceDiagnosticsWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+        System.Windows.Automation.AutomationProperties.SetName(root, "Workspace diagnostic centre layout");
+        System.Windows.Automation.AutomationProperties.SetHelpText(root, "Read-only window with Reports, Offline readiness and Performance health sections. Closing changes nothing and no resource, setting or measurement starts automatically.");
         var heading = WorkspaceDialog.Heading("Workspace diagnostic centre", "Info",
             "Read-only local reports for WebView2, embedding, storage, speech, spelling, offline readiness and on-demand performance. Nothing here launches a resource, fetches a website, changes settings or tracks activity.");
+        System.Windows.Automation.AutomationProperties.SetName(heading, "Workspace diagnostic centre heading and scope");
+        System.Windows.Automation.AutomationProperties.SetHelpText(heading, "States that this window is a read-only local diagnostic centre. Nothing here launches resources, fetches websites, changes settings or tracks activity.");
         root.Children.Add(WorkspaceDialog.Band(heading, Dock.Top));
 
         var footer = new StackPanel();
+        System.Windows.Automation.AutomationProperties.SetName(footer, "Diagnostic centre feedback and close actions");
+        System.Windows.Automation.AutomationProperties.SetHelpText(footer, "Shows operation feedback and the Close button. Closing is the only action in this band and changes no saved state.");
         var operationFeedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetName(operationFeedback, "Diagnostic centre feedback");
         System.Windows.Automation.AutomationProperties.SetHelpText(operationFeedback, "Reports copy, export, refresh and on-demand measurement feedback. These actions never change saved task data.");
@@ -57,6 +63,8 @@ internal sealed class WorkspaceDiagnosticsWindow : Window
             Text = "Choose which local report sections to copy or export. Paths are redacted and note text, task names, dictionary words and file contents are never included. Previewing changes nothing; export writes only after an explicit destination choice.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
         };
+        System.Windows.Automation.AutomationProperties.SetName(reportIntro, "Diagnostic report selection introduction");
+        System.Windows.Automation.AutomationProperties.SetHelpText(reportIntro, "Explains selective local report copy and export, redacted paths and that previewing changes nothing. No settings or data change here.");
         reportPanel.Children.Add(reportIntro);
         var reportGuidance = new Expander { Header = "Report privacy, export and keyboard rules", IsExpanded = false, Margin = new Thickness(0, 0, 0, 8) };
         var reportGuidanceText = new TextBlock
@@ -93,9 +101,12 @@ internal sealed class WorkspaceDiagnosticsWindow : Window
         }
         var reportCount = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetName(reportCount, "Selected diagnostic report count");
+        System.Windows.Automation.AutomationProperties.SetHelpText(reportCount, "Shows how many report sections are selected for preview, copy and export. Updating it changes nothing.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(reportCount, System.Windows.Automation.AutomationLiveSetting.Polite);
         reportPanel.Children.Add(reportCount);
         var reportActions = new WrapPanel();
+        System.Windows.Automation.AutomationProperties.SetName(reportActions, "Diagnostic report actions");
+        System.Windows.Automation.AutomationProperties.SetHelpText(reportActions, "Copy, export, copy section index, select all, clear selection and refresh actions for the selected read-only report sections. None changes observations or saved data.");
         reportPanel.Children.Add(reportActions);
         var copyReports = WorkspacePicker.ActionButton(reportActions, "Copy selected", "Copy");
         var exportReports = WorkspacePicker.ActionButton(reportActions, "Export selected…", "Save");
@@ -109,6 +120,7 @@ internal sealed class WorkspaceDiagnosticsWindow : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(refreshReports, "Reads current local observations again for the selected report preview. Refreshing starts no measurement, fetches nothing and changes no saved state.");
         var reportStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetName(reportStatus, "Diagnostic report action feedback");
+        System.Windows.Automation.AutomationProperties.SetHelpText(reportStatus, "Feedback for report selection, copy, export and refresh actions. Feedback is read-only and does not change settings or data.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(reportStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         reportPanel.Children.Add(reportStatus);
         var reportPreview = new TextBox
@@ -221,16 +233,22 @@ internal sealed class WorkspaceDiagnosticsWindow : Window
 
         // Offline readiness tab: only explicit local selections, with intentional local recheck.
         var offlinePanel = new StackPanel();
-        offlinePanel.Children.Add(new TextBlock
+        var offlineIntro = new TextBlock
         {
             Text = "Checks only explicitly selected local resources, cached icons and selected soundscapes. Check local readiness again rechecks local files and caches only. It never probes or prefetches websites, bypasses restrictions or delays puzzle skipping and recovery.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
-        });
+        };
+        System.Windows.Automation.AutomationProperties.SetName(offlineIntro, "Offline readiness scope introduction");
+        System.Windows.Automation.AutomationProperties.SetHelpText(offlineIntro, "Explains that readiness checks use only explicit local resources, cached icons and selected soundscapes without network access, launch or recovery gating.");
+        offlinePanel.Children.Add(offlineIntro);
         var offlineSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetName(offlineSummary, "Offline readiness summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(offlineSummary, "Summarizes local offline readiness for explicitly selected resources and caches. No website is probed and no data changes.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(offlineSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
         offlinePanel.Children.Add(offlineSummary);
         var offlineActions = new WrapPanel();
+        System.Windows.Automation.AutomationProperties.SetName(offlineActions, "Offline readiness actions");
+        System.Windows.Automation.AutomationProperties.SetHelpText(offlineActions, "Recheck local readiness and copy the readiness report or summary. These actions use local data only and launch nothing.");
         offlinePanel.Children.Add(offlineActions);
         var recheckOffline = WorkspacePicker.ActionButton(offlineActions, "Check local readiness again", "Refresh");
         var copyOffline = WorkspacePicker.ActionButton(offlineActions, "Copy readiness report", "Copy");
@@ -239,6 +257,7 @@ internal sealed class WorkspaceDiagnosticsWindow : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(recheckOffline, "Rechecks only the explicit local resources, cached icons and selected soundscapes. Performs no network request and does not launch anything.");
         var offlineFeedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetName(offlineFeedback, "Offline readiness feedback");
+        System.Windows.Automation.AutomationProperties.SetHelpText(offlineFeedback, "Feedback for local readiness rechecks and copy actions. No website was requested, no resource was launched and no saved data changed.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(offlineFeedback, System.Windows.Automation.AutomationLiveSetting.Polite);
         offlinePanel.Children.Add(offlineFeedback);
         var offlinePreview = new TextBox
@@ -302,16 +321,22 @@ internal sealed class WorkspaceDiagnosticsWindow : Window
 
         // Performance health tab: one explicit on-demand sample; no timer or background activity.
         var performancePanel = new StackPanel();
-        performancePanel.Children.Add(new TextBlock
+        var performanceIntro = new TextBlock
         {
             Text = "Performance health runs only when Measure now is chosen. It records one local sample of notebook save preparation, preview parsing and preview rendering on the current notebook snapshot, with the content conditions. The last sample stays in this window only and is not saved or compared over time.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
-        });
+        };
+        System.Windows.Automation.AutomationProperties.SetName(performanceIntro, "Performance health scope introduction");
+        System.Windows.Automation.AutomationProperties.SetHelpText(performanceIntro, "Explains that performance health measures only on request, keeps one in-memory sample in this window and never starts a background timer or saves results.");
+        performancePanel.Children.Add(performanceIntro);
         var performanceSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetName(performanceSummary, "Performance health sample summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(performanceSummary, "Summarizes the last on-demand local performance sample and its conditions. No sample is saved or compared over time.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(performanceSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
         performancePanel.Children.Add(performanceSummary);
         var performanceActions = new WrapPanel();
+        System.Windows.Automation.AutomationProperties.SetName(performanceActions, "Performance health actions");
+        System.Windows.Automation.AutomationProperties.SetHelpText(performanceActions, "Measure one on-demand local sample, clear the last sample or copy the sample. No action runs in the background or writes a measurement file.");
         performancePanel.Children.Add(performanceActions);
         var measureNow = WorkspacePicker.ActionButton(performanceActions, "Measure now", "Play");
         var clearSample = WorkspacePicker.ActionButton(performanceActions, "Clear last sample", "Delete");
@@ -320,6 +345,7 @@ internal sealed class WorkspaceDiagnosticsWindow : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(clearSample, "Clears the last on-demand sample from this window only. Saved notes, settings and revisions stay unchanged.");
         var performanceFeedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetName(performanceFeedback, "Performance health feedback");
+        System.Windows.Automation.AutomationProperties.SetHelpText(performanceFeedback, "Feedback for on-demand measurement, clearing and copy actions. The sample stays in this window only and no saved data changes.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(performanceFeedback, System.Windows.Automation.AutomationLiveSetting.Polite);
         performancePanel.Children.Add(performanceFeedback);
         var performancePreview = new TextBox

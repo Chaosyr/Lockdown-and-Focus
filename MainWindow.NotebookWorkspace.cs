@@ -54,6 +54,7 @@ public partial class MainWindow
             WorkspacePicker.MenuAction(pageMenu, "Export heading section…", ShowNotebookSectionExport, available, "Save");
             WorkspacePicker.MenuAction(pageMenu, "Copy heading section…", ShowNotebookSectionCopy, available, "Copy");
             WorkspacePicker.MenuAction(pageMenu, "Append heading section…", ShowNotebookSectionAppend, available, "Add");
+            WorkspacePicker.MenuAction(pageMenu, "Insert heading section…", ShowNotebookSectionInsert, available, "Add");
             WorkspacePicker.MenuAction(pageMenu, "Research capture inbox…", ShowResearchInbox, available, "Note");
             WorkspacePicker.MenuAction(pageMenu, "Concept relationship board…", ShowConceptBoard, available, "List");
             WorkspacePicker.MenuAction(pageMenu, "Search retained notes across tasks…", ShowRetainedNoteSearch, available, "Search");
@@ -208,6 +209,7 @@ public partial class MainWindow
         Add("Export heading section…", ShowNotebookSectionExport);
         Add("Copy heading section…", ShowNotebookSectionCopy);
         Add("Append heading section…", ShowNotebookSectionAppend);
+        Add("Insert heading section…", ShowNotebookSectionInsert);
         Add("Rename active page…", () => EditNotebookPageName(true), ActiveNotebookPageId != Guid.Empty);
         Add("Delete active page…", DeleteNotebookPage, ActiveNotebookPageId != Guid.Empty);
         Group("Reference", "Edit");

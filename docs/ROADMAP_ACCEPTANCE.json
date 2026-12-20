@@ -7103,6 +7103,35 @@
           "evidence": []
         }
       ]
+    },
+    {
+      "id": "UX-SECTIONINSERT-001",
+      "title": "Notebook heading section insert, new sixteen-move master slider puzzles, fifty theme remediations and one ordinary tax set",
+      "status": "awaiting-windows",
+      "sourceLocations": "NotebookSectionInsert.cs; MainWindow.NotebookSectionInsert.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookWorkspace.cs; NotebookSectionExtract.cs; InscryptionSliderBoard.cs; InscryptionSliderView.cs; FocusExitPuzzle.cs; FocusExitPrompts.cs; FocusCompanion.cs; WorkspaceDiagnosticsWindow.cs; TaskLibraryWindow.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj; README.md; TESTING.md; docs/DEVELOPMENT.md; docs/USER_GUIDE.md; docs/FEATURE_ROADMAP_STATUS.md; docs/ROADMAP_ACCEPTANCE.json; docs/POPUP_AUDIT.md",
+      "remaining": "Verify notebook heading section insert and new master cabinet slider boards on Windows with keyboard, screen reader, high contrast, zoom and narrow layout review, confirm the ordinary tax counts, fifty theme remediations, suite linkage and Release rebuild. `docs/tools/build-check` passes locally; the Windows regression executable and UI interactions were not run here. No proposal acceptance is claimed.",
+      "criteria": [
+        {
+          "requirement": "Insert heading section offers source heading section picker ignoring fenced headings, target page picker, target heading boundary picker refreshed from the chosen page, before/after position picker, optional horizontal-rule separator, optional open-target choice, exact read-only resulting target-page preview, Copy preview, default Insert section action and live feedback; guards stop on closing, session, task, page-list, active-page, source-text, target-page, target-heading or stale-section changes; every existing target character is preserved exactly and gets a saved checkpoint/revision, inserting at page start places the rule after the inserted section when requested, the source page stays unchanged unless also the target, and routes exist in Notes commands and both notebook page menus.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "New master cabinet slider boards are separate from the unchanged ten-move practice and fourteen-move expert generators and are reachable from New master board and Master cabinet sliders; every seeded master board is fair and solvable, starts below the damage goal, needs exactly sixteen moves in its shortest plan, uses all four lanes for five damage, buries all four attackers above zero-power row-1 blockers with empty rows 2–3 and varies across seeds; the four-buried fallback needs sixteen moves; Hint/Check, reset, undo, import/export, clipboard, skip and recovery behavior stay unchanged.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "One complete ordinary tax set is paid: nine balanced puzzle families IDs 745–753, +2 entries per every expandable curated and procedural pool plus parameter/route/classification/certainty expansion, two complete new theme families plus fifty remediated historical theme families under the recurring per-pass rule, and at least 15 (34 delivered) accessible metadata/help improvements across WorkspaceDiagnosticsWindow and TaskLibraryWindow.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tests and living docs record the insert feature, new master sliders, fifty theme remediations, observed counts, numbered improvements and finalized strict compiler build check showing zero errors and warnings before commit and push.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
     }
   ]
 }

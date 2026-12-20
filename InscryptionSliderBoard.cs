@@ -250,6 +250,44 @@ internal sealed class InscryptionSliderBoard
         return Parse(PracticeFallback);
     }
 
+    /// <summary>Shortest plan length required for every generated master planning board.</summary>
+    internal const int MasterPlanningMinimumMoves = 16;
+
+    /// <summary>Fallback master board with four buried reserves and a shortest plan of sixteen moves.</summary>
+    private const string MasterFallback = "RatKing|Bullfrog|Skink|Shieldbot\nGoat|Cat|Rabbit|Squirrel\n|||\n|||";
+
+    /// <summary>Creates a fair, solvable master planning board whose shortest solution needs at least sixteen moves.</summary>
+    /// <param name="random">Seedable source for attackers and zero-power blockers.</param>
+    /// <returns>An independent cabinet board with four buried lanes, a reachable multi-stage solution and all four lanes required.</returns>
+    internal static InscryptionSliderBoard MasterPractice(Random random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        for (int attempt = 0; attempt < 192; attempt++)
+        {
+            var slots = new SliderTile?[16];
+            int twoAttackLane = random.Next(Size);
+            for (int lane = 0; lane < Size; lane++)
+            {
+                bool twoAttack = lane == twoAttackLane;
+                string attacker = twoAttack
+                    ? ExpertGroundTwoAttackers[random.Next(ExpertGroundTwoAttackers.Length)]
+                    : ExpertGroundOneAttackers[random.Next(ExpertGroundOneAttackers.Length)];
+                string decoy = PracticeDecoys[random.Next(PracticeDecoys.Length)];
+                slots[lane] = new SliderTile(attacker);
+                slots[Size + lane] = new SliderTile(decoy);
+            }
+            var candidate = new InscryptionSliderBoard(slots);
+            if (candidate.Evaluate().Damage >= Goal) continue;
+            int[] potential = slots.OfType<SliderTile>().Select(tile => Cards[tile.Id].Attack)
+                .Where(attack => attack > 0).OrderByDescending(attack => attack).ToArray();
+            if (potential.Sum() < Goal) continue;
+            if (potential.Take(3).Sum() >= Goal) continue;
+            if (candidate.FindSolution(out int minimumMoves) is null || minimumMoves < MasterPlanningMinimumMoves) continue;
+            return candidate;
+        }
+        return Parse(MasterFallback);
+    }
+
     /// <summary>Creates a fair, solvable expert planning board whose shortest solution needs at least fourteen moves.</summary>
     /// <param name="random">Seedable source for lane patterns, cards and decoys.</param>
     /// <returns>An independent cabinet board with a reachable multi-stage solution and all four lanes required.</returns>

@@ -94,7 +94,7 @@ internal sealed class InscryptionSliderView : UserControl
         var body = new StackPanel();
         body.Children.Add(new TextBlock
         {
-            Text = "Slide cards vertically into empty slots. Locked cards cannot move. Row 2 is enemy active; row 3 attacks it, and lanes resolve left to right. Planning boards need at least ten moves in the shortest plan and several stages: plan all four lanes, use Airborne cards through blockers or past decoys, clear unlocked defenders first and free temporary space before ringing the bell for five direct damage. Expert boards add buried reserves behind zero-power blockers; they need at least fourteen moves and careful order in every lane. Click a card's middle to select it, or click its upper or lower edge to slide it directly.",
+            Text = "Slide cards vertically into empty slots. Locked cards cannot move. Row 2 is enemy active; row 3 attacks it, and lanes resolve left to right. Planning boards need at least ten moves in the shortest plan and several stages: plan all four lanes, use Airborne cards through blockers or past decoys, clear unlocked defenders first and free temporary space before ringing the bell for five direct damage. Expert boards add buried reserves behind zero-power blockers; they need at least fourteen moves and careful order in every lane. Master boards bury all four attackers behind zero-power blockers; they need sixteen moves, with every lane required and both blockers and attackers moved in careful order. Click a card's middle to select it, or click its upper or lower edge to slide it directly.",
             TextWrapping = TextWrapping.Wrap
         });
         for (int i = 0; i < 5; i++)
@@ -272,6 +272,15 @@ internal sealed class InscryptionSliderView : UserControl
         });
         expertAction.ToolTip = "Generate a new complex board with buried reserves and zero-power blockers; its shortest plan needs at least fourteen moves and all four lanes.";
         System.Windows.Automation.AutomationProperties.SetHelpText(expertAction, "Generate a new expert planning board whose shortest solution needs at least fourteen moves and uses all four lanes.");
+        var masterAction = WorkspacePicker.Action(sources, "New master board", "Refresh", () =>
+        {
+            original = InscryptionSliderBoard.MasterPractice(Random.Shared);
+            importGeneration++;
+            importedIndex = -1; sourceLabel.Text = "Source: master planning board";
+            Load(original, "New master board: sixteen planned moves across four buried lanes.");
+        });
+        masterAction.ToolTip = "Generate a new complex board with all four attackers buried behind zero-power blockers; its shortest plan needs sixteen moves and every lane is required.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(masterAction, "Generate a new master planning board whose shortest solution needs sixteen moves, uses all four lanes and buries every attacker behind a zero-power blocker.");
         WorkspacePicker.Action(sources, "Fetch / retry vanilla icons", "Refresh", () =>
         {
             textOnlyIcons = false;
