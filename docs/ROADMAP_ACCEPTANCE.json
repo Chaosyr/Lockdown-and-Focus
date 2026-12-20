@@ -7074,6 +7074,35 @@
           "evidence": []
         }
       ]
+    },
+    {
+      "id": "UX-SECTIONAPPEND-001",
+      "title": "Notebook heading section append, new fourteen-move expert slider puzzles, fifty theme remediations and one ordinary tax set",
+      "status": "awaiting-windows",
+      "sourceLocations": "NotebookSectionAppend.cs; MainWindow.NotebookSectionAppend.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookWorkspace.cs; NotebookSectionExtract.cs; InscryptionSliderBoard.cs; InscryptionSliderView.cs; FocusExitPuzzle.cs; FocusExitPrompts.cs; FocusCompanion.cs; TaskConfigurationWindow.cs; ExecutablePickerWindow.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj; README.md; TESTING.md; docs/DEVELOPMENT.md; docs/USER_GUIDE.md; docs/FEATURE_ROADMAP_STATUS.md; docs/ROADMAP_ACCEPTANCE.json; docs/POPUP_AUDIT.md",
+      "remaining": "Verify notebook heading section append and new expert cabinet slider boards on Windows with keyboard, screen reader, high contrast, zoom and narrow layout review, confirm the ordinary tax counts, fifty theme remediations, suite linkage and Release rebuild. `docs/tools/build-check` passes locally; the Windows regression executable and UI interactions were not run here. No proposal acceptance is claimed.",
+      "criteria": [
+        {
+          "requirement": "Append heading section offers one heading section picker ignoring fenced headings, one target page picker, optional horizontal-rule separator, optional open-target choice, exact read-only resulting target-page preview, Copy preview, default Append section action and live feedback; guards stop on closing, session, task, page-list, active-page, source-text, target-page or stale-section changes; every existing target character is preserved exactly and gets a saved checkpoint/revision, an empty target receives only the exact section, the source page stays unchanged unless also the target, and routes exist in Notes commands and both notebook page menus.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "New expert cabinet slider boards are separate from the unchanged ten-move practice generator and are reachable from New expert board and Expert cabinet sliders; every seeded expert board is fair and solvable, starts below the damage goal, needs at least fourteen moves in its shortest plan, uses all four lanes for five damage and varies across seeds; boards include buried reserves behind zero-power row-1 blockers, ground decoy lanes, Airborne decoy lanes and guarded Airborne lanes, with a sixteen-move four-buried fallback; Hint/Check, reset, undo, import/export, clipboard, skip and recovery behavior stay unchanged.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "One complete ordinary tax set is paid: nine balanced puzzle families IDs 736–744, +2 entries per every expandable curated and procedural pool plus parameter/route/classification/certainty expansion, two complete new theme families plus fifty remediated historical theme families under the recurring per-pass rule, and at least 15 (32 delivered) accessible metadata/help improvements across TaskConfigurationWindow and ExecutablePickerWindow.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tests and living docs record the append feature, new expert sliders, fifty theme remediations, observed counts, numbered improvements and finalized strict compiler build check showing zero errors and warnings before commit and push.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
     }
   ]
 }

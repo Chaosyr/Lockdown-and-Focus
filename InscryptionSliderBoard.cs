@@ -164,6 +164,32 @@ internal sealed class InscryptionSliderBoard
     /// <summary>Fallback planning board requiring four three-move swaps to reach the damage goal.</summary>
     private const string PracticeFallback = "|||\n|||\nRingWorm|RingWorm|RingWorm|RingWorm\nCoyote|Stoat_Talking|Automaton|Adder";
 
+    /// <summary>Shortest plan length required for every generated expert planning board.</summary>
+    internal const int ExpertPlanningMinimumMoves = 14;
+
+    /// <summary>Ground attackers with two printed power for buried and standard expert lanes.</summary>
+    private static readonly string[] ExpertGroundTwoAttackers = { "Coyote", "RatKing", "MudTurtle", "Bloodhound" };
+
+    /// <summary>Ground attackers with one printed power for buried and standard expert lanes.</summary>
+    private static readonly string[] ExpertGroundOneAttackers = { "Stoat_Talking", "Automaton", "Adder", "Bullfrog", "Skink", "Porcupine", "Shieldbot" };
+
+    /// <summary>Airborne attackers with one printed power for guarded and airborne expert lanes.</summary>
+    private static readonly string[] ExpertAirOneAttackers = { "Sparrow", "Cuckoo" };
+
+    /// <summary>Lane layouts for expert planning boards: buried reserve, ground decoy, airborne decoy and guarded decoy.</summary>
+    private static readonly char[][] ExpertLanePatterns =
+    {
+        new[] { 'B', 'B', 'B', 'B' },
+        new[] { 'B', 'B', 'B', 'G' },
+        new[] { 'B', 'B', 'B', 'H' },
+        new[] { 'B', 'B', 'G', 'G' },
+        new[] { 'B', 'B', 'B', 'A' },
+        new[] { 'B', 'B', 'G', 'H' }
+    };
+
+    /// <summary>Fallback expert board with four buried reserves and a shortest plan of sixteen moves.</summary>
+    private const string ExpertFallback = "Coyote|Stoat_Talking|Automaton|Adder\nRingWorm|Squirrel|Rabbit|Goat\n|||\n|||";
+
     /// <summary>Creates a fair, solvable planning board whose shortest solution needs at least ten moves.</summary>
     /// <param name="random">Seedable source for cards, lanes, defenders and blockers.</param>
     /// <returns>An independent cabinet board with a reachable multi-stage solution.</returns>
@@ -222,6 +248,60 @@ internal sealed class InscryptionSliderBoard
             return candidate;
         }
         return Parse(PracticeFallback);
+    }
+
+    /// <summary>Creates a fair, solvable expert planning board whose shortest solution needs at least fourteen moves.</summary>
+    /// <param name="random">Seedable source for lane patterns, cards and decoys.</param>
+    /// <returns>An independent cabinet board with a reachable multi-stage solution and all four lanes required.</returns>
+    internal static InscryptionSliderBoard ExpertPractice(Random random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        for (int attempt = 0; attempt < 192; attempt++)
+        {
+            var slots = new SliderTile?[16];
+            char[] lanes = ExpertLanePatterns[random.Next(ExpertLanePatterns.Length)].ToArray();
+            for (int index = lanes.Length - 1; index > 0; index--)
+            {
+                int swap = random.Next(index + 1);
+                (lanes[index], lanes[swap]) = (lanes[swap], lanes[index]);
+            }
+            int twoAttackLane = random.Next(Size);
+            for (int lane = 0; lane < Size; lane++)
+            {
+                bool twoAttack = lane == twoAttackLane;
+                char laneType = lanes[lane];
+                string attacker = (laneType is 'A' or 'H')
+                    ? (twoAttack ? "Raven" : ExpertAirOneAttackers[random.Next(ExpertAirOneAttackers.Length)])
+                    : (twoAttack ? ExpertGroundTwoAttackers[random.Next(ExpertGroundTwoAttackers.Length)]
+                        : ExpertGroundOneAttackers[random.Next(ExpertGroundOneAttackers.Length)]);
+                string decoy = PracticeDecoys[random.Next(PracticeDecoys.Length)];
+                if (laneType == 'B')
+                {
+                    slots[lane] = new SliderTile(attacker);
+                    slots[Size + lane] = new SliderTile(decoy);
+                }
+                else if (laneType is 'G' or 'A')
+                {
+                    slots[2 * Size + lane] = new SliderTile(decoy);
+                    slots[3 * Size + lane] = new SliderTile(attacker);
+                }
+                else
+                {
+                    slots[Size + lane] = new SliderTile(decoy);
+                    slots[2 * Size + lane] = new SliderTile(PracticeDecoys[random.Next(PracticeDecoys.Length)]);
+                    slots[3 * Size + lane] = new SliderTile(attacker);
+                }
+            }
+            var candidate = new InscryptionSliderBoard(slots);
+            if (candidate.Evaluate().Damage >= Goal) continue;
+            int[] potential = slots.OfType<SliderTile>().Select(tile => Cards[tile.Id].Attack)
+                .Where(attack => attack > 0).OrderByDescending(attack => attack).ToArray();
+            if (potential.Sum() < Goal) continue;
+            if (potential.Take(3).Sum() >= Goal) continue;
+            if (candidate.FindSolution(out int minimumMoves) is null || minimumMoves < ExpertPlanningMinimumMoves) continue;
+            return candidate;
+        }
+        return Parse(ExpertFallback);
     }
 
     private sealed class CombatCard(SliderCard info)

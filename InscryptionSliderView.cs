@@ -94,7 +94,7 @@ internal sealed class InscryptionSliderView : UserControl
         var body = new StackPanel();
         body.Children.Add(new TextBlock
         {
-            Text = "Slide cards vertically into empty slots. Locked cards cannot move. Row 2 is enemy active; row 3 attacks it, and lanes resolve left to right. Planning boards need at least ten moves in the shortest plan and several stages: plan all four lanes, use Airborne cards through blockers or past decoys, clear unlocked defenders first and free temporary space before ringing the bell for five direct damage. Click a card's middle to select it, or click its upper or lower edge to slide it directly.",
+            Text = "Slide cards vertically into empty slots. Locked cards cannot move. Row 2 is enemy active; row 3 attacks it, and lanes resolve left to right. Planning boards need at least ten moves in the shortest plan and several stages: plan all four lanes, use Airborne cards through blockers or past decoys, clear unlocked defenders first and free temporary space before ringing the bell for five direct damage. Expert boards add buried reserves behind zero-power blockers; they need at least fourteen moves and careful order in every lane. Click a card's middle to select it, or click its upper or lower edge to slide it directly.",
             TextWrapping = TextWrapping.Wrap
         });
         for (int i = 0; i < 5; i++)
@@ -263,6 +263,15 @@ internal sealed class InscryptionSliderView : UserControl
             importedIndex = -1; sourceLabel.Text = "Source: generated planning board";
             Load(original, "New practice board.");
         });
+        var expertAction = WorkspacePicker.Action(sources, "New expert board", "Refresh", () =>
+        {
+            original = InscryptionSliderBoard.ExpertPractice(Random.Shared);
+            importGeneration++;
+            importedIndex = -1; sourceLabel.Text = "Source: expert planning board";
+            Load(original, "New expert board: at least fourteen planned moves.");
+        });
+        expertAction.ToolTip = "Generate a new complex board with buried reserves and zero-power blockers; its shortest plan needs at least fourteen moves and all four lanes.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(expertAction, "Generate a new expert planning board whose shortest solution needs at least fourteen moves and uses all four lanes.");
         WorkspacePicker.Action(sources, "Fetch / retry vanilla icons", "Refresh", () =>
         {
             textOnlyIcons = false;

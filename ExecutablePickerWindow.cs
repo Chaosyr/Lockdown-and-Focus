@@ -23,39 +23,61 @@ internal sealed class ExecutablePickerWindow : Window
         MinHeight = 300;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+        System.Windows.Automation.AutomationProperties.SetName(root, "Executable picker content region");
+        System.Windows.Automation.AutomationProperties.SetHelpText(root, "Contains local executable filename search, result filters, discovered path results and explicit confirmation actions. Nothing installs, launches or changes files.");
+        root.ToolTip = "Local executable picker; search, filtering and selection change no files.";
         var header = WorkspaceDialog.Heading("Find an executable", "Search");
+        System.Windows.Automation.AutomationProperties.SetName(header, "Executable search header and guidance region");
+        System.Windows.Automation.AutomationProperties.SetHelpText(header, "Contains the filename field, local search buttons, status, progress and read-only search reference. Searching is local and changes no files.");
+        header.ToolTip = "Executable search header; local discovery only.";
         var name = new TextBox { Text = initialName, IsReadOnly = ExecutableFileSearch.IsName(initialName), Margin = new Thickness(0, 4, 0, 8),
             ToolTip = ExecutableFileSearch.IsName(initialName) ? "This exact filename was supplied by the previous form and is read-only here." : "Enter one exact .exe filename without a directory or wildcard. Press Enter to check registered applications." };
         System.Windows.Automation.AutomationProperties.SetName(name, "Exact executable filename");
         System.Windows.Automation.AutomationProperties.SetHelpText(name,
             ExecutableFileSearch.IsName(initialName) ? "The supplied executable filename is fixed for this picker. Search registered applications, choose a folder or browse directly." :
             "Enter a single exact .exe filename without folders or wildcards. Press Enter to check registered applications, or use a search button or Browse executable.");
-        header.Children.Add(new Label { Content = "Exact executable filename (e.g. rider64.exe)", Target = name, Padding = new Thickness(0, 4, 0, 0) });
+        var nameLabel = new Label { Content = "Exact executable filename (e.g. rider64.exe)", Target = name, Padding = new Thickness(0, 4, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(nameLabel, "Exact executable filename label");
+        System.Windows.Automation.AutomationProperties.SetHelpText(nameLabel, "Labels the filename field. Enter one exact .exe filename or browse directly; the supplied filename may be fixed.");
+        nameLabel.ToolTip = "Exact executable filename field; results stay explicit.";
+        header.Children.Add(nameLabel);
         header.Children.Add(name);
         var status = new TextBlock { Text = "Search registered and running applications, choose a directory, or browse directly. Enter checks registered applications.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetName(status, "Executable search status");
         System.Windows.Automation.AutomationProperties.SetHelpText(status, "Reports discovery progress, cancellation, errors and result totals. Search is local and never installs or launches software.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
+        status.ToolTip = "Local executable discovery status; updates are announced and nothing installs or launches.";
         header.Children.Add(status);
         var progress = new ProgressBar { IsIndeterminate = true, Height = 5, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 0, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetName(progress, "Executable search progress");
         System.Windows.Automation.AutomationProperties.SetHelpText(progress, "Indeterminate progress while local metadata or directory discovery runs. Search remains cancellable with Stop search.");
+        progress.ToolTip = "Local search progress. Stop search cancels without discarding previous results.";
         WorkspaceDashboard.Accent(progress);
         header.Children.Add(progress);
         var searchActions = new WrapPanel();
+        System.Windows.Automation.AutomationProperties.SetName(searchActions, "Executable search action buttons");
+        System.Windows.Automation.AutomationProperties.SetHelpText(searchActions, "Groups Find registered, Search folder, Search local drives, Stop search and Browse executable actions. Every search is local and cancellable.");
+        searchActions.ToolTip = "Local executable search actions; none installs or launches software.";
         header.Children.Add(searchActions);
         var searchHelp = new Expander { Header = "Search rules and shortcuts", Margin = new Thickness(0, 4, 0, 0),
             ToolTip = "Read-only list of executable search shortcuts, local discovery scope and explicit selection rules." };
         System.Windows.Automation.AutomationProperties.SetName(searchHelp, "Search rules and shortcuts");
         System.Windows.Automation.AutomationProperties.SetHelpText(searchHelp, "Explains Enter metadata search, Alt+N filename focus, Ctrl+F result filter focus, Escape clearing, Alt+R filter reset, Ctrl+Shift+C path copy, Stop search cancellation, local-only discovery, Browse executable and explicit Use selected confirmation.");
-        searchHelp.Content = new TextBlock
+        var searchHelpContent = new TextBlock
         {
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0),
             Text = "Shortcuts: press Enter in the filename box to check Windows metadata for that exact .exe. Alt+N returns focus to the filename box, including when it is read-only. Ctrl+F focuses result filtering and selects its text; Escape clears filter text. Alt+R resets result filters and returns focus to filtering. Ctrl+Shift+C copies the selected path when focus is not in a text box. Enter on the results list or double-click confirms the selected path when enabled.\n\nRules: discovery is local. Registered metadata, one chosen folder, accessible fixed-drive folders or a direct Browse dialog supply candidates; nothing is installed, downloaded, launched or changed. Stop search cancels an active local search and keeps previous results. Filtering, sorting and copying affect the result list and clipboard only. Use selected verifies that the exact path still exists and matches the requested filename; embedding compatibility is not verified."
         };
+        System.Windows.Automation.AutomationProperties.SetName(searchHelpContent, "Search rules and shortcuts reference text");
+        System.Windows.Automation.AutomationProperties.SetHelpText(searchHelpContent, "Read-only explanation of executable search shortcuts, local discovery and explicit selection rules. Reading changes nothing.");
+        searchHelpContent.ToolTip = "Read-only executable search shortcut and rule reference.";
+        searchHelp.Content = searchHelpContent;
         header.Children.Add(searchHelp);
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
         var footer = new StackPanel();
+        System.Windows.Automation.AutomationProperties.SetName(footer, "Executable selection and confirmation footer");
+        System.Windows.Automation.AutomationProperties.SetHelpText(footer, "Groups selected path details, action feedback and Use selected or Cancel actions. Confirm only after reviewing the exact path.");
+        footer.ToolTip = "Selected path details, feedback and confirmation actions; no file changes.";
         var selection = new TextBlock { Text = "No executable selected.", TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetName(selection, "Selected executable details");
         System.Windows.Automation.AutomationProperties.SetHelpText(selection, "Read-only selected executable path and discovery sources. Confirm selection only after reviewing the exact path.");
@@ -63,9 +85,14 @@ internal sealed class ExecutablePickerWindow : Window
         footer.Children.Add(selection);
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetName(feedback, "Executable picker action feedback");
+        System.Windows.Automation.AutomationProperties.SetHelpText(feedback, "Announces clipboard, filter, selection, verification and cancellation results. Messages never change files.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
+        feedback.ToolTip = "Executable picker action feedback; no file changes.";
         footer.Children.Add(feedback);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
+        System.Windows.Automation.AutomationProperties.SetName(actions, "Executable picker confirmation actions");
+        System.Windows.Automation.AutomationProperties.SetHelpText(actions, "Groups Use selected and Cancel. Use selected still verifies the exact file; Cancel closes without changes.");
+        actions.ToolTip = "Executable picker confirmation actions; nothing launches automatically.";
         footer.Children.Add(actions);
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
         var choices = new ListBox();
@@ -77,20 +104,37 @@ internal sealed class ExecutablePickerWindow : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(choices,
             "Select an executable path with arrow keys. Press Enter or double-click to use the selection when available. No files are changed by selecting.");
         var results = new DockPanel();
+        System.Windows.Automation.AutomationProperties.SetName(results, "Executable results surface");
+        System.Windows.Automation.AutomationProperties.SetHelpText(results, "Groups result filtering, sorting, action expanders, result count and the discovered path list. View actions never change files.");
+        results.ToolTip = "Executable result filters, counts and discovered paths; view-only.";
         var resultsHeader = new StackPanel();
+        System.Windows.Automation.AutomationProperties.SetName(resultsHeader, "Executable results header and filters");
+        System.Windows.Automation.AutomationProperties.SetHelpText(resultsHeader, "Contains the result search, optional filter and sorting expander, result actions and count. Changes affect only visible results.");
+        resultsHeader.ToolTip = "Result search, filters and counts; view-only.";
         var resultFilter = WorkspacePicker.Search(resultsHeader, "Filter discovered paths", choices);
         var pathSort = new ComboBox { ItemsSource = new[] { "Path A–Z", "Filename A–Z", "Shortest path first", "Path Z–A", "Containing folder A–Z", "Longest path first" }, SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6),
             ToolTip = "Sort matching discovered paths without changing files or search scope." };
         System.Windows.Automation.AutomationProperties.SetName(pathSort, "Sort discovered executable paths");
         System.Windows.Automation.AutomationProperties.SetHelpText(pathSort, "Chooses the visible order of matching paths. Sorting never changes files or discovery sources.");
         var advanced = new StackPanel();
+        System.Windows.Automation.AutomationProperties.SetName(advanced, "Executable result filter fields");
+        System.Windows.Automation.AutomationProperties.SetHelpText(advanced, "Groups result sort, search scope, match case and discovery source controls. Changing them never changes discovered files or sources.");
+        advanced.ToolTip = "Result sort, scope, case and source fields; display-only.";
         advanced.Children.Add(pathSort);
-        advanced.Children.Insert(0, new Label { Content = "Sort discovered paths", Target = pathSort });
+        var sortLabel = new Label { Content = "Sort discovered paths", Target = pathSort };
+        System.Windows.Automation.AutomationProperties.SetName(sortLabel, "Sort discovered paths label");
+        System.Windows.Automation.AutomationProperties.SetHelpText(sortLabel, "Labels the result sort choice. Sorting changes display order only.");
+        sortLabel.ToolTip = "Result sort field; view-only.";
+        advanced.Children.Insert(0, sortLabel);
         var filterScope = new ComboBox { ItemsSource = new[] { "Entire path", "Containing folder only", "Filename only" }, SelectedIndex = 0,
             ToolTip = "Choose whether the result search matches the full path, its folder or its filename." };
         System.Windows.Automation.AutomationProperties.SetName(filterScope, "Executable path search scope");
         System.Windows.Automation.AutomationProperties.SetHelpText(filterScope, "Restricts result filtering to the full path, containing folder or filename only. It does not change discovery.");
-        advanced.Children.Add(new Label { Content = "Search within", Target = filterScope });
+        var scopeLabel = new Label { Content = "Search within", Target = filterScope };
+        System.Windows.Automation.AutomationProperties.SetName(scopeLabel, "Search within label");
+        System.Windows.Automation.AutomationProperties.SetHelpText(scopeLabel, "Labels the filter search-scope choice. It limits result filtering only.");
+        scopeLabel.ToolTip = "Result filter scope field; display-only.";
+        advanced.Children.Add(scopeLabel);
         advanced.Children.Add(filterScope);
         var matchCase = new CheckBox { Content = "Match case", Margin = new Thickness(0, 4, 0, 4),
             ToolTip = "Require exact letter case when filtering discovered paths." };
@@ -101,7 +145,11 @@ internal sealed class ExecutablePickerWindow : Window
             ToolTip = "Limit results to paths found by Windows metadata or by directory search." };
         System.Windows.Automation.AutomationProperties.SetName(origin, "Executable discovery source filter");
         System.Windows.Automation.AutomationProperties.SetHelpText(origin, "Filters visible results by how the path was discovered. Existing results remain available.");
-        advanced.Children.Add(new Label { Content = "Discovery source", Target = origin });
+        var originLabel = new Label { Content = "Discovery source", Target = origin };
+        System.Windows.Automation.AutomationProperties.SetName(originLabel, "Discovery source label");
+        System.Windows.Automation.AutomationProperties.SetHelpText(originLabel, "Labels the filter source choice for Windows metadata or directory search results.");
+        originLabel.ToolTip = "Result discovery source field; display-only.";
+        advanced.Children.Add(originLabel);
         advanced.Children.Add(origin);
         var filterExpander = new Expander { Header = "Result filters and sorting", Content = advanced,
             ToolTip = "Optional result search scope, source and sorting controls. Press Alt+R to reset all result filters." };
@@ -315,7 +363,7 @@ internal sealed class ExecutablePickerWindow : Window
             if (forget is not null)
                 WorkspacePicker.SetActionState(forget, !busy && hasSelection, "Remove the selected result from this picker only; no file changes.", busy ? busyReason : selectionReason);
             if (forgetHidden is not null)
-                WorkspacePicker.SetActionState(forgetHidden, !busy && displayed.Length < paths.Count, "Remove filtered-out results from this picker only; no files change.",
+                WorkspacePicker.SetActionState(forgetHidden, !busy && displayed.Length < paths.Count, "Confirm, then remove filtered-out results from this picker only; no files change.",
                     busy ? busyReason : "No filtered-out results are hidden.");
             if (verify is not null)
                 WorkspacePicker.SetActionState(verify, hasSelection, "Check whether the selected file exists now; compatibility is not verified.", selectionReason);
@@ -337,6 +385,7 @@ internal sealed class ExecutablePickerWindow : Window
             selection.Text = selectedPath is not null ? $"Selected executable ({choices.SelectedIndex + 1}/{displayed.Length}):\n{selectedPath}\nDiscovered by: " +
                 string.Join(" + ", new[] { metadataPaths.Contains(selectedPath) ? "Windows metadata" : "", directoryPaths.Contains(selectedPath) ? "directory search" : "" }.Where(value => value.Length > 0)) : "No executable selected.";
             selection.ToolTip = selection.Text;
+            System.Windows.Automation.AutomationProperties.SetItemStatus(selection, selectedPath is not null ? "Selected executable: " + Path.GetFileName(selectedPath) : "No executable selected.");
             string selectedSources = selectedPath is null ? "" :
                 string.Join(" + ", new[] { metadataPaths.Contains(selectedPath) ? "Windows metadata" : "", directoryPaths.Contains(selectedPath) ? "directory search" : "" }.Where(value => value.Length > 0));
             string selectedSummary = selectedPath is not null && choices.SelectedIndex >= 0
@@ -422,6 +471,7 @@ internal sealed class ExecutablePickerWindow : Window
                 ? "No matching executable paths are visible. Adjust result filters, search again or browse."
                 : "Select an executable path with arrow keys. Press Enter or double-click to use the selection when available. The row menu offers copy, verify and removal actions.";
             System.Windows.Automation.AutomationProperties.SetHelpText(choices, choicesHelp + " No files are changed by selection.");
+            choices.ToolTip = choicesHelp;
             UpdateSelection();
         }
         resultFilter.TextChanged += (_, _) => RefreshResults();
