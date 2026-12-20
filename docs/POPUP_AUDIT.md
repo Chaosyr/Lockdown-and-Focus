@@ -47,6 +47,7 @@ Static source review at the popup pass. Cells are source line numbers, including
 | MainWindow.NotebookSectionSwap.cs | – | 20 | 195 | – | – | – |
 | MainWindow.NotebookSectionReorder.cs | – | 19 | 176 | – | – | – |
 | MainWindow.NotebookSectionLevel.cs | – | 19 | 158 | – | – | – |
+| MainWindow.NotebookSectionRename.cs | – | 19 | 158 | – | – | – |
 | MainWindow.NotebookEditing.cs | – | 826 | 837 | 58, 77, 146, 147, 148, 149, 150, 151, 154, 787 | – | – |
 | MainWindow.NotebookReferences.cs | – | 106, 307, 423, 689, 817, 896 | 180, 384, 652, 781, 869, 939 | – | – | – |
 | MainWindow.NotebookWritingAids.cs | – | 33, 207, 404 | 162, 346, 599 | – | – | – |

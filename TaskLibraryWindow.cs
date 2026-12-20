@@ -392,6 +392,10 @@ internal sealed class TaskLibraryWindow : Window
             WorkspacePicker.SetActionState(saveTemplateButton, SelectedSource() is not null,
                 "Open the recurring template form for the selected configured task.",
                 "Select a configured task to copy first.");
+            var sourceTask = SelectedSource();
+            var targetTask = SelectedTarget();
+            AutomationProperties.SetItemStatus(sourceTaskCombo, sourceTask is null ? "No configured task selected to copy." : $"Selected task {sourceTask.TaskName} · {sourceTask.Tools.Count:N0} configured resource(s). Saving as a recurring template copies descriptors only and starts nothing.");
+            AutomationProperties.SetItemStatus(targetTaskCombo, targetTask is null ? "No target task selected." : $"Target task {targetTask.TaskName} · {targetTask.Tools.Count:N0} existing configured resource(s). Resource sets copy descriptors only into the draft; nothing launches or attaches.");
             UpdateSummary();
         }
 
@@ -423,6 +427,7 @@ internal sealed class TaskLibraryWindow : Window
             }
             AutomationProperties.SetItemStatus(activeDetails, task is null ? "No active task selected." : $"Read-only active preview for {task.TaskName}. Editing or archiving changes only the draft; task-local data stays untouched.");
             AutomationProperties.SetItemStatus(activeRetained, task is null ? "No task-local summary." : "Read-only task-local storage counts and sizes; no note content read or deleted.");
+            AutomationProperties.SetItemStatus(activeList, task is null ? "No active task definition selected." : $"Active task {activeList.SelectedIndex + 1:N0} of {activeDraft.Count:N0}: {task.TaskName}. Preview shows its definition below; archiving edits the draft only after confirmation and Save changes.");
             UpdateDirtyState();
         }
 
@@ -456,6 +461,7 @@ internal sealed class TaskLibraryWindow : Window
                 WorkspacePicker.SetActionState(deleteArchivedButton, true, "Remove only this archive entry after confirmation; associated task-local data is never deleted.", "");
             }
             AutomationProperties.SetItemStatus(archiveDetails, item is null ? "No archived definition selected." : $"Read-only archived preview for {item.Task.TaskName}. Restore or remove edits the archive draft only after confirmation and Save changes.");
+            AutomationProperties.SetItemStatus(archiveList, item is null ? (visibleArchives.Length == 0 ? "No archived task definitions shown." : "No archived definition selected.") : $"Archived task {archiveList.SelectedIndex + 1:N0} of {visibleArchives.Length:N0}: {item.Task.TaskName}. Restore or remove edits the draft only; task-local data is never deleted.");
             UpdateDirtyState();
         }
 
@@ -469,6 +475,8 @@ internal sealed class TaskLibraryWindow : Window
                 visibleArchives.Length == archives.Count ? $"{archives.Count:N0} archived definition(s) shown." :
                 $"{visibleArchives.Length:N0} of {archives.Count:N0} archived definition(s) match \"{archiveSearch.Text.Trim()}\".";
             AutomationProperties.SetItemStatus(archiveSearchSummary, archiveSearchSummary.Text);
+            string archiveFilter = archiveSearch.Text.Length > 0 ? " Search text filters only the visible archive list." : " No archive search filter is active.";
+            AutomationProperties.SetItemStatus(archiveSearch, archiveSearchSummary.Text + archiveFilter);
             updating = true;
             try
             {
@@ -497,6 +505,7 @@ internal sealed class TaskLibraryWindow : Window
                 WorkspacePicker.SetActionState(removeTemplateButton, true, "Remove the selected template draft after confirmation. Existing tasks are unchanged.", "");
             }
             AutomationProperties.SetItemStatus(templateDetails, template is null ? "No recurring template selected." : $"Read-only recurring template preview for {template.Name}. Instances require explicit preview and Save changes; no session starts automatically.");
+            AutomationProperties.SetItemStatus(templateList, template is null ? "No recurring template selected." : $"Recurring template {templateList.SelectedIndex + 1:N0} of {visibleTemplates.Length:N0}: {template.Name} · {template.Cadence}. Creating an instance is explicit and no session starts automatically.");
             UpdateDirtyState();
         }
 
@@ -510,6 +519,8 @@ internal sealed class TaskLibraryWindow : Window
                 visibleTemplates.Length == templates.Count ? $"{templates.Count:N0} recurring template(s) shown." :
                 $"{visibleTemplates.Length:N0} of {templates.Count:N0} recurring template(s) match \"{templateSearch.Text.Trim()}\".";
             AutomationProperties.SetItemStatus(templateSearchSummary, templateSearchSummary.Text);
+            string templateFilter = templateSearch.Text.Length > 0 ? " Search text filters only the visible template list." : " No template search filter is active.";
+            AutomationProperties.SetItemStatus(templateSearch, templateSearchSummary.Text + templateFilter);
             updating = true;
             try
             {
@@ -543,6 +554,8 @@ internal sealed class TaskLibraryWindow : Window
         {
             var set = SelectedSet();
             var target = SelectedTarget();
+            AutomationProperties.SetItemStatus(setList, set is null ? "No resource template set selected." : $"Resource template set {setList.SelectedIndex + 1:N0} of {visibleSets.Length:N0}: {set.Name} · {set.Tools.Length:N0} configured resource(s). Applying copies descriptors only into the draft.");
+            AutomationProperties.SetItemStatus(setResources, resourceLabels.Length == 0 ? "No resource rows available for the selected set." : $"{setResources.SelectedItems.Count:N0} of {resourceLabels.Length:N0} resource row(s) selected. Ctrl and Shift select multiple rows; selecting updates only the read-only preview and never launches or attaches resources.");
             plannedUpdatedTask = null;
             plannedAdded = plannedSkipped = 0;
             if (set is null || target is null)
@@ -604,6 +617,8 @@ internal sealed class TaskLibraryWindow : Window
                 visibleSets.Length == resourceSets.Count ? $"{resourceSets.Count:N0} resource template set(s) shown." :
                 $"{visibleSets.Length:N0} of {resourceSets.Count:N0} resource template set(s) match \"{setSearch.Text.Trim()}\".";
             AutomationProperties.SetItemStatus(setSearchSummary, setSearchSummary.Text);
+            string setFilter = setSearch.Text.Length > 0 ? " Search text filters only the visible resource set list." : " No resource set search filter is active.";
+            AutomationProperties.SetItemStatus(setSearch, setSearchSummary.Text + setFilter);
             updating = true;
             try
             {

@@ -28,6 +28,8 @@ internal sealed class FocusHistoryWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+        System.Windows.Automation.AutomationProperties.SetName(root, "Local focus history window");
+        System.Windows.Automation.AutomationProperties.SetHelpText(root, "Reviews locally saved session summaries. Filters, sorting, paging, selection and copy are view-only; only confirmed Delete history changes saved records and stops current recording.");
         var header = new StackPanel();
         System.Windows.Automation.AutomationProperties.SetName(header, "History summary and filter region");
         System.Windows.Automation.AutomationProperties.SetHelpText(header, "Contains history totals, search, filters, sorting and guidance. Changing any control here affects only this history view; saved records stay unchanged.");
@@ -86,7 +88,9 @@ internal sealed class FocusHistoryWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(statePanel, "Record state filter group");
         System.Windows.Automation.AutomationProperties.SetHelpText(statePanel, "Groups the Record state label and filter. Changing it affects only this history view; saved records stay unchanged.");
         statePanel.ToolTip = "Record state filter group; view-only.";
-        statePanel.Children.Add(new Label { Content = "Record state", Target = state });
+        var stateLabel = new Label { Content = "Record state", Target = state };
+        System.Windows.Automation.AutomationProperties.SetLabeledBy(state, stateLabel);
+        statePanel.Children.Add(stateLabel);
         statePanel.Children.Add(state);
         filters.Children.Add(statePanel);
         var sort = new ComboBox { ItemsSource = new[] { "Newest first", "Oldest first", "Longest elapsed", "Task name", "Longest non-break time", "Longest break time", "Most breaks", "Shortest elapsed", "Fewest breaks", "Most checked steps", "Latest checkpoint first", "Most unchecked steps", "Task name Z–A", "Shortest non-break time", "Earliest checkpoint first" }, SelectedIndex = 0 };
@@ -97,7 +101,9 @@ internal sealed class FocusHistoryWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(sortPanel, "Sort records filter group");
         System.Windows.Automation.AutomationProperties.SetHelpText(sortPanel, "Groups the Sort records label and filter. Sorting changes only the display order in this history view; saved records stay unchanged.");
         sortPanel.ToolTip = "Sort records filter group; changes the view order only.";
-        sortPanel.Children.Add(new Label { Content = "Sort records", Target = sort });
+        var sortLabel = new Label { Content = "Sort records", Target = sort };
+        System.Windows.Automation.AutomationProperties.SetLabeledBy(sort, sortLabel);
+        sortPanel.Children.Add(sortLabel);
         sortPanel.Children.Add(sort);
         filters.Children.Add(sortPanel);
         header.Children.Add(filters);
@@ -137,7 +143,9 @@ internal sealed class FocusHistoryWindow : Window
             System.Windows.Automation.AutomationProperties.SetName(panel, label + " filter group");
             System.Windows.Automation.AutomationProperties.SetHelpText(panel, "Groups the " + label + " label and control. Changes affect only this history view; saved records stay unchanged.");
             panel.ToolTip = label + " filter group; view-only.";
-            panel.Children.Add(new Label { Content = label, Target = control });
+            var caption = new Label { Content = label, Target = control };
+            System.Windows.Automation.AutomationProperties.SetLabeledBy(control, caption);
+            panel.Children.Add(caption);
             panel.Children.Add(control);
             advancedBody.Children.Add(panel);
         }
@@ -653,6 +661,14 @@ internal sealed class FocusHistoryWindow : Window
             bool invalidDates = from.HasValue && through.HasValue && from.Value > through.Value;
             dateFeedback.Text = invalidDates ? "The start-date range is reversed. Adjust either date to see results." : "";
             swap.IsEnabled = invalidDates;
+            string fromStatus = from.HasValue ? $"Start date filter: {from.Value:d} inclusive." : "Start date filter: any date.";
+            if (invalidDates) fromStatus += " Reversed range: no sessions match until corrected.";
+            fromStatus += " View-only filter; saved records stay unchanged.";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(fromDate, fromStatus);
+            string throughStatus = through.HasValue ? $"Through date filter: {through.Value:d} inclusive." : "Through date filter: any date.";
+            if (invalidDates) throughStatus += " Reversed range: no sessions match until corrected.";
+            throughStatus += " View-only filter; saved records stay unchanged.";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(throughDate, throughStatus);
             int maximum = maxTime.SelectedIndex switch { 1 => 15, 2 => 30, 3 => 60, _ => int.MaxValue };
             int workMinutes = minimumWork.SelectedIndex switch { 1 => 10, 2 => 25, 3 => 50, _ => 0 };
             int maximumWorkMinutes = maximumWork.SelectedIndex switch { 1 => 10, 2 => 25, 3 => 50, 4 => 120, _ => int.MaxValue };
@@ -802,6 +818,30 @@ internal sealed class FocusHistoryWindow : Window
                 (merged.Length == 0 ? "\nNo recorded sessions yet. Enable recording in Focus tools." : "");
             search.ToolTip = $"Type to filter. {filtered.Length:N0} matching session(s) of {merged.Length:N0}. Escape clears; Ctrl+Backspace clears; Alt+Down moves to results.";
             System.Windows.Automation.AutomationProperties.SetHelpText(search, search.ToolTip.ToString());
+            string searchState = string.IsNullOrWhiteSpace(search.Text)
+                ? "Search is empty."
+                : $"Search text is active ({search.Text.Length:N0} character(s)).";
+            string searchScopeState = searchScope.SelectedItem?.ToString() ?? "Task and outcome";
+            string matchCaseState = caseSensitive.IsChecked == true ? "Match case is on." : "Match case is off.";
+            string wholeWordState = wholeWord.IsChecked == true ? "Whole words only." : "Partial words allowed.";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(search,
+                $"{searchState} Scope: {searchScopeState}. {matchCaseState} {wholeWordState} {filtered.Length:N0} matching session(s) of {merged.Length:N0}. View-only filter.");
+            string stateStatus = state.SelectedIndex switch
+            {
+                1 => "in-progress checkpoints",
+                2 => "finalized records",
+                _ => "all records"
+            };
+            System.Windows.Automation.AutomationProperties.SetItemStatus(state,
+                $"State filter: {stateStatus}. {filtered.Length:N0} matching session(s) of {merged.Length:N0}. View-only filter; saved records stay unchanged.");
+            string sortStatus = sort.SelectedItem?.ToString() ?? "Newest first";
+            string reverseStatus = reverseOrder.IsChecked == true ? "Reversed." : "Not reversed.";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(sort,
+                $"Sort order: {sortStatus}. {reverseStatus} {filtered.Length:N0} matching session(s). View-only ordering; saved records stay unchanged.");
+            System.Windows.Automation.AutomationProperties.SetItemStatus(reverseOrder,
+                reverseOrder.IsChecked == true
+                    ? "Reverse sort is on: displayed order is reversed; the selected sort field is unchanged."
+                    : "Reverse sort is off: displayed order follows the selected sort field only.");
             UpdateSelectedSummary();
             viewSummary = status.Text + Environment.NewLine + totals.Text + Environment.NewLine + selectedSummary.Text;
             WorkspacePicker.SetActionState(copyView, true, "Copy the current history view summary, filters and selected session details without changing saved history.", "Render the history view first.");

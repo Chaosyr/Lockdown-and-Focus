@@ -511,6 +511,46 @@ internal sealed class InscryptionSliderBoard
         return Parse(RelayFallback);
     }
 
+    /// <summary>Shortest plan length required for every generated trident planning board.</summary>
+    internal const int TridentPlanningMinimumMoves = 16;
+
+    /// <summary>Fallback trident board with an edge MantisGod and three buried allies in sixteen moves.</summary>
+    private const string TridentFallback = "Stoat_Talking|Automaton|Adder|MantisGod\nRingWorm|Squirrel|Rabbit|Goat\n|||\n|||";
+
+    /// <summary>Creates a fair, solvable trident planning board whose shortest solution needs at least sixteen moves.</summary>
+    /// <param name="random">Seedable source for the edge MantisGod lane, allies and zero-power blockers.</param>
+    /// <returns>An independent cabinet board with an edge Trifurcated Strike MantisGod plus three buried allies, a reachable solution and all four lanes required.</returns>
+    internal static InscryptionSliderBoard TridentPractice(Random random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        for (int attempt = 0; attempt < 192; attempt++)
+        {
+            var slots = new SliderTile?[16];
+            int tridentLane = random.Next(2) == 0 ? 0 : Size - 1;
+            for (int lane = 0; lane < Size; lane++)
+            {
+                slots[lane] = new SliderTile(lane == tridentLane
+                    ? "MantisGod"
+                    : ExpertGroundOneAttackers[random.Next(ExpertGroundOneAttackers.Length)]);
+                slots[Size + lane] = new SliderTile(PracticeDecoys[random.Next(PracticeDecoys.Length)]);
+            }
+            var candidate = new InscryptionSliderBoard(slots);
+            if (candidate.Evaluate().Damage >= Goal) continue;
+            var probe = candidate.Copy();
+            for (int lane = 0; lane < Size; lane++)
+            {
+                probe.Move(1, lane, 1);
+                probe.Move(0, lane, 1);
+                probe.Move(2, lane, 1);
+                probe.Move(1, lane, 1);
+            }
+            if (probe.Evaluate().Damage != Goal) continue;
+            if (candidate.FindSolution(out int minimumMoves) is null || minimumMoves < TridentPlanningMinimumMoves) continue;
+            return candidate;
+        }
+        return Parse(TridentFallback);
+    }
+
     private sealed class CombatCard(SliderCard info)
     {
         internal SliderCard Info { get; } = info;

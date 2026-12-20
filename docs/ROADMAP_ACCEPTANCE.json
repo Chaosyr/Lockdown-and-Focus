@@ -7248,6 +7248,35 @@
           "evidence": []
         }
       ]
+    },
+    {
+      "id": "UX-SECTIONRENAME-001",
+      "title": "Notebook heading section rename, new sixteen-move trident slider puzzles, complete historical theme remediation and one ordinary tax set",
+      "status": "awaiting-windows",
+      "sourceLocations": "NotebookSectionRename.cs; MainWindow.NotebookSectionRename.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookWorkspace.cs; NotebookSectionExtract.cs; InscryptionSliderBoard.cs; InscryptionSliderView.cs; FocusExitPuzzle.cs; FocusExitPrompts.cs; FocusCompanion.cs; FocusHistoryWindow.cs; TaskLibraryWindow.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj; README.md; TESTING.md; docs/DEVELOPMENT.md; docs/USER_GUIDE.md; docs/FEATURE_ROADMAP_STATUS.md; docs/ROADMAP_ACCEPTANCE.json; docs/POPUP_AUDIT.md",
+      "remaining": "Verify notebook heading section rename and new trident cabinet slider boards on Windows with keyboard, screen reader, high contrast, zoom and narrow layout review, confirm the ordinary tax counts, fifty worked historical theme families, zero legacy debt, suite linkage and Release rebuild. `docs/tools/build-check` passes locally; the Windows regression executable and UI interactions were not run here. No proposal acceptance is claimed.",
+      "criteria": [
+        {
+          "requirement": "Rename heading section offers a source heading section picker ignoring fenced headings, prefilled single-line heading text input, exact read-only resulting active-page preview, Copy preview, default Rename heading action disabled for unchanged or invalid text and live feedback; only visible heading text changes while level, indentation, spacing, closing hash marks, body, nested headings and every other character stay exact; guards stop on closing, session, task, page-list, active-page, page-text or source-section changes; applying updates only the active page with one checkpoint and revision; unchanged, blank, multiline, closing-hash, missing-section and stale-text requests are rejected; routes exist in Notes commands and both notebook page menus.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "New trident cabinet slider boards are separate from the unchanged practice, expert, tactician, master, conductor, echo and relay generators and are reachable from New trident board and Trident cabinet sliders; every seeded trident board is fair and solvable, starts below the damage goal, needs exactly sixteen moves in its shortest plan, uses all four lanes for five damage, has all four lanes buried above zero-power blockers, one edge-lane Trifurcated Strike MantisGod and three one-power allies, and varies across seeds; the deterministic trident fallback needs sixteen moves; Hint/Check, reset, undo, import/export, clipboard, skip and recovery behavior stay unchanged.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "One complete ordinary tax set is paid: nine balanced puzzle families IDs 790-798, +2 entries per every expandable curated and procedural pool including all 26 literal curated/vocabulary banks plus parameter/route/classification/certainty expansion, two complete new theme families plus fifty historical theme families worked this pass (all 26 remaining legacy families completed so legacy reaches 0, plus 24 already-remediated historical families individually refined), and 20 new accessible metadata/help improvements across FocusHistoryWindow and TaskLibraryWindow.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tests and living docs record the heading-rename feature, new trident sliders, fifty worked theme families and cleared legacy debt, observed counts, numbered improvements and finalized strict compiler build check showing zero errors and warnings before commit and push.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
     }
   ]
 }
