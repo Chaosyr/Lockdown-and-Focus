@@ -882,6 +882,36 @@ internal sealed class FocusHistoryWindow : Window
             string pageSizeState = pageSizeChoice.SelectedItem?.ToString() ?? pageSize.ToString();
             System.Windows.Automation.AutomationProperties.SetItemStatus(pageSizeChoice,
                 $"Records per page: {pageSizeState}. {visible.Length:N0} row(s) visible on page {page + 1:N0} of {pageCount:N0} from {filtered.Length:N0} matching session(s). View-only page size; saved records stay unchanged.");
+            string breaksState = breaksOnly.IsChecked == true ? "only sessions with recorded breaks" : "any session";
+            string uninterruptedState = uninterrupted.IsChecked == true ? "exclusive: only sessions with no recorded breaks" : "not exclusive";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(breaksOnly,
+                $"Has recorded breaks filter: {breaksState}. {uninterruptedState}. {filtered.Length:N0} matching session(s) of {merged.Length:N0}. View-only filter; saved records stay unchanged.");
+            System.Windows.Automation.AutomationProperties.SetItemStatus(uninterrupted,
+                $"No recorded breaks filter: {(uninterrupted.IsChecked == true ? "only sessions with zero recorded breaks" : "any break count")}. Has recorded breaks: {(breaksOnly.IsChecked == true ? "on" : "off")}. {filtered.Length:N0} matching session(s) of {merged.Length:N0}. View-only filter; saved records stay unchanged.");
+            string liveState = liveId is null ? "no live session is currently recorded" : excludeLive.IsChecked == true ? "current live session is hidden from rows only" : "current live session is included once";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(excludeLive,
+                $"Hide current session filter: {liveState}. {filtered.Length:N0} matching session(s) of {merged.Length:N0}. The live record stays saved; view-only filter.");
+            string searchActive = string.IsNullOrWhiteSpace(search.Text) ? "Search text is empty" : $"Search text has {search.Text.Length:N0} character(s)";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(caseSensitive,
+                $"Match case filter: {(caseSensitive.IsChecked == true ? "on" : "off")}. {searchActive}. {filtered.Length:N0} matching session(s) of {merged.Length:N0}. Applies only while search text is present; view-only.");
+            System.Windows.Automation.AutomationProperties.SetItemStatus(wholeWord,
+                $"Match whole words filter: {(wholeWord.IsChecked == true ? "on" : "off")}. {searchActive}. {filtered.Length:N0} matching session(s) of {merged.Length:N0}. Applies only while search text is present; view-only.");
+            string minimumBreaksState = minimumBreaks.SelectedItem?.ToString() ?? "Any break count";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(minimumBreaks,
+                $"Minimum recorded break count filter: {minimumBreaksState}. {filtered.Length:N0} matching session(s) of {merged.Length:N0}. View-only filter; saved records stay unchanged.");
+            string timeOfDayState = timeOfDay.SelectedItem?.ToString() ?? "Any time of day";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(timeOfDay,
+                $"Start time of day filter: {timeOfDayState}. {filtered.Length:N0} matching session(s) of {merged.Length:N0}. Uses each session's local start time; view-only filter.");
+            string dayOfWeekState = dayOfWeek.SelectedItem?.ToString() ?? "Any day";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(dayOfWeek,
+                $"Start day of week filter: {dayOfWeekState}. {filtered.Length:N0} matching session(s) of {merged.Length:N0}. Uses each session's local start date; view-only filter.");
+            string feedbackStatus = string.IsNullOrWhiteSpace(dateFeedback.Text) ? "No date or duration conflict is active." : "Filter validation: " + dateFeedback.Text;
+            System.Windows.Automation.AutomationProperties.SetItemStatus(dateFeedback,
+                $"{feedbackStatus} {filtered.Length:N0} matching session(s) of {merged.Length:N0}. Saved records stay unchanged.");
+            string refreshState = autoRefresh.IsChecked == true ? "Automatic refresh is on; local history is re-read every 5 seconds." : "Automatic refresh is off; use Refresh or F5.";
+            string refreshTime = lastRefresh is null ? "No refresh time recorded yet." : $"Last refreshed {lastRefresh.Value:t}.";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(autoRefresh,
+                $"{refreshState} {refreshTime} {filtered.Length:N0} matching session(s) of {merged.Length:N0}. View-only refresh; saved records stay unchanged.");
             UpdateSelectedSummary();
             viewSummary = status.Text + Environment.NewLine + totals.Text + Environment.NewLine + selectedSummary.Text;
             WorkspacePicker.SetActionState(copyView, true, "Copy the current history view summary, filters and selected session details without changing saved history.", "Render the history view first.");

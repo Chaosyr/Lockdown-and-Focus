@@ -599,6 +599,46 @@ internal sealed class InscryptionSliderBoard
         return Parse(CircuitFallback);
     }
 
+    /// <summary>Shortest plan length required for every generated chime planning board.</summary>
+    internal const int ChimePlanningMinimumMoves = 16;
+
+    /// <summary>Fallback chime board with two one-power allies and two Bells in sixteen moves.</summary>
+    private const string ChimeFallback = "Stoat_Talking|Automaton|SquidBell|SquidBell\nRingWorm|Squirrel|Rabbit|Goat\n|||\n|||";
+
+    /// <summary>Creates a fair, solvable chime planning board whose shortest solution needs at least sixteen moves.</summary>
+    /// <param name="random">Seedable source for the two one-power allies and zero-power blockers.</param>
+    /// <returns>An independent cabinet board with four buried lanes, a Bell in lane 3 worth two and a Bell in lane 4 worth one, all four lanes required and a reachable sixteen-move solution.</returns>
+    internal static InscryptionSliderBoard ChimePractice(Random random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        for (int attempt = 0; attempt < 192; attempt++)
+        {
+            var slots = new SliderTile?[16];
+            for (int lane = 0; lane < Size; lane++)
+            {
+                string card = lane >= 2
+                    ? "SquidBell"
+                    : ExpertGroundOneAttackers[random.Next(ExpertGroundOneAttackers.Length)];
+                slots[lane] = new SliderTile(card);
+                slots[Size + lane] = new SliderTile(PracticeDecoys[random.Next(PracticeDecoys.Length)]);
+            }
+            var candidate = new InscryptionSliderBoard(slots);
+            if (candidate.Evaluate().Damage >= Goal) continue;
+            var probe = candidate.Copy();
+            for (int lane = 0; lane < Size; lane++)
+            {
+                probe.Move(1, lane, 1);
+                probe.Move(0, lane, 1);
+                probe.Move(2, lane, 1);
+                probe.Move(1, lane, 1);
+            }
+            if (probe.Evaluate().Damage != Goal) continue;
+            if (candidate.FindSolution(out int minimumMoves) is null || minimumMoves < ChimePlanningMinimumMoves) continue;
+            return candidate;
+        }
+        return Parse(ChimeFallback);
+    }
+
     private sealed class CombatCard(SliderCard info)
     {
         internal SliderCard Info { get; } = info;

@@ -373,6 +373,19 @@ internal sealed class TaskLibraryWindow : Window
                 " Copies local draft counts and selection summaries only; nothing is saved or changed.");
         }
 
+        void UpdateTabStatus()
+        {
+            string tabName = tabs.SelectedIndex switch
+            {
+                0 => "Archive and restore",
+                1 => "Recurring templates",
+                2 => "Resource template sets",
+                _ => "Task library"
+            };
+            AutomationProperties.SetItemStatus(tabs,
+                $"Task library section {tabs.SelectedIndex + 1} of {tabs.Items.Count}: {tabName}. Switching sections changes no draft or saved data; Save changes writes reviewed draft changes and Cancel discards them.");
+        }
+
         void UpdateDirtyState()
         {
             bool dirty = IsDirty();
@@ -477,6 +490,9 @@ internal sealed class TaskLibraryWindow : Window
             }
             AutomationProperties.SetItemStatus(archiveDetails, item is null ? "No archived definition selected." : $"Read-only archived preview for {item.Task.TaskName}. Restore or remove edits the archive draft only after confirmation and Save changes.");
             AutomationProperties.SetItemStatus(archiveList, item is null ? (visibleArchives.Length == 0 ? "No archived task definitions shown." : "No archived definition selected.") : $"Archived task {archiveList.SelectedIndex + 1:N0} of {visibleArchives.Length:N0}: {item.Task.TaskName}. Restore or remove edits the draft only; task-local data is never deleted.");
+            AutomationProperties.SetItemStatus(archiveButtons, item is null
+                ? "Restore and remove actions are unavailable until an archived task definition is selected. Draft-only actions; task-local data stays untouched."
+                : $"Restore and remove actions are available for archived task {item.Task.TaskName}. Both require confirmation and edit only the draft; task-local data is never deleted.");
             UpdateDirtyState();
         }
 
@@ -495,6 +511,9 @@ internal sealed class TaskLibraryWindow : Window
             AutomationProperties.SetItemStatus(archiveSearchSummary, archiveSearchSummary.Text);
             string archiveFilter = archiveSearch.Text.Length > 0 ? " Search text filters only the visible archive list." : " No archive search filter is active.";
             AutomationProperties.SetItemStatus(archiveSearch, archiveSearchSummary.Text + archiveFilter);
+            AutomationProperties.SetItemStatus(archiveIntro, archives.Count == 0
+                ? "Archive and restore scope: no archived task definitions are in the draft. Archiving changes only the draft and never deletes task-local data."
+                : $"Archive and restore scope: {archives.Count:N0} archived definition(s) in the draft; {visibleArchives.Length:N0} shown. Archiving and restoring change only the draft after confirmation and Save changes; task-local data is never deleted.");
             updating = true;
             try
             {
@@ -528,6 +547,9 @@ internal sealed class TaskLibraryWindow : Window
             }
             AutomationProperties.SetItemStatus(templateDetails, template is null ? "No recurring template selected." : $"Read-only recurring template preview for {template.Name}. Instances require explicit preview and Save changes; no session starts automatically.");
             AutomationProperties.SetItemStatus(templateList, template is null ? "No recurring template selected." : $"Recurring template {templateList.SelectedIndex + 1:N0} of {visibleTemplates.Length:N0}: {template.Name} · {template.Cadence}. Creating an instance is explicit and no session starts automatically.");
+            AutomationProperties.SetItemStatus(templateButtons, template is null
+                ? "Create instance and remove template actions are unavailable until a recurring template is selected. Draft-only actions; no session starts automatically."
+                : $"Create instance and remove template actions are available for {template.Name} · {template.Cadence}. Both edit only the draft; creating an instance never starts a session automatically.");
             UpdateDirtyState();
         }
 
@@ -546,6 +568,9 @@ internal sealed class TaskLibraryWindow : Window
             AutomationProperties.SetItemStatus(templateSearchSummary, templateSearchSummary.Text);
             string templateFilter = templateSearch.Text.Length > 0 ? " Search text filters only the visible template list." : " No template search filter is active.";
             AutomationProperties.SetItemStatus(templateSearch, templateSearchSummary.Text + templateFilter);
+            AutomationProperties.SetItemStatus(templateIntro, templates.Count == 0
+                ? "Recurring templates scope: no recurring templates are in the draft. Creating an instance requires an explicit preview and never starts a session automatically."
+                : $"Recurring templates scope: {templates.Count:N0} template(s) in the draft; {visibleTemplates.Length:N0} shown. Daily, Weekly and Monthly templates record explicit issue periods; creating an instance never starts a session automatically.");
             updating = true;
             try
             {
@@ -594,6 +619,18 @@ internal sealed class TaskLibraryWindow : Window
                     target is null ? "Select a target task first." : "The selected target task has no configured resources to save.");
                 WorkspacePicker.SetActionState(removeSetButton, set is not null, "Remove the selected resource set draft after confirmation.", "Select a resource template set first.");
                 AutomationProperties.SetItemStatus(setPreview, set is null ? "No resource template set selected." : "No target task selected; preview only, nothing launched or saved.");
+                AutomationProperties.SetItemStatus(saveSetButton, target is null
+                    ? "Save resource set action unavailable: select a target task first. Draft-only form; nothing is launched or saved until Save changes."
+                    : $"Save resource set action unavailable for {target.TaskName}: the target task has no configured resources to save. Draft-only action.");
+                AutomationProperties.SetItemStatus(removeSetButton, set is null
+                    ? "Remove resource set action unavailable: select a resource template set first. Draft-only action; existing tasks and resources stay unchanged."
+                    : $"Remove resource set action ready for {set.Name}; requires confirmation and edits only the draft.");
+                AutomationProperties.SetItemStatus(applyResourcesButton, set is null
+                    ? "Copy selected resources unavailable: select a resource template set first. Nothing is launched, attached or saved."
+                    : "Copy selected resources unavailable: select a target task first. Nothing is launched, attached or saved.");
+                AutomationProperties.SetItemStatus(setListButtons, set is null
+                    ? "Resource set actions unavailable until a set is selected. Saving or removing edits only the draft and launches nothing."
+                    : $"Resource set actions are available for selected set {set.Name} and target {target?.TaskName ?? "none"}. Draft-only actions; nothing is launched or attached.");
                 UpdateDirtyState();
                 return;
             }
@@ -629,6 +666,14 @@ internal sealed class TaskLibraryWindow : Window
             AutomationProperties.SetItemStatus(setPreview, plannedUpdatedTask is null
                 ? $"Read-only resource-set preview for {set.Name} and target {target.TaskName} with a validation message. Copying changes only this draft until Save changes and never launches or attaches resources."
                 : $"Read-only resource-set preview for {set.Name} and target {target.TaskName}: {plannedAdded} added, {plannedSkipped} skipped. Copying changes only this draft until Save changes and never launches or attaches resources.");
+            AutomationProperties.SetItemStatus(saveSetButton, target.Tools.Count > 0
+                ? $"Save resource set action ready for {target.TaskName} · {target.Tools.Count:N0} configured resource(s). Opens a preview form and edits only the draft."
+                : $"Save resource set action unavailable for {target.TaskName}: the target task has no configured resources to save. Draft-only action.");
+            AutomationProperties.SetItemStatus(removeSetButton, $"Remove resource set action ready for {set.Name}; requires confirmation and edits only the draft. Existing tasks and resources are unchanged.");
+            AutomationProperties.SetItemStatus(setListButtons, $"Resource set actions are available for selected set {set.Name} and target {target.TaskName}. Draft-only actions; nothing is launched or attached.");
+            AutomationProperties.SetItemStatus(applyResourcesButton, plannedUpdatedTask is null
+                ? (selected.Length == 0 ? "Copy selected resources unavailable: select at least one resource row first. Draft-only preview; nothing is launched." : "Copy selected resources unavailable: review the validation message in the preview. Nothing is launched or saved.")
+                : $"Copy selected resources ready: {plannedAdded:N0} resource(s) will be added and {plannedSkipped:N0} already present. Confirmation edits only the draft; nothing is launched or attached.");
             UpdateDirtyState();
         }
 
@@ -647,6 +692,9 @@ internal sealed class TaskLibraryWindow : Window
             AutomationProperties.SetItemStatus(setSearchSummary, setSearchSummary.Text);
             string setFilter = setSearch.Text.Length > 0 ? " Search text filters only the visible resource set list." : " No resource set search filter is active.";
             AutomationProperties.SetItemStatus(setSearch, setSearchSummary.Text + setFilter);
+            AutomationProperties.SetItemStatus(setIntro, resourceSets.Count == 0
+                ? "Resource template sets scope: no resource sets are in the draft. Applying a set copies descriptors only into the draft and never launches or attaches anything."
+                : $"Resource template sets scope: {resourceSets.Count:N0} set(s) in the draft; {visibleSets.Length:N0} shown. Applying copies selected descriptors only into the draft and never launches, attaches or discovers resources.");
             updating = true;
             try
             {
@@ -671,6 +719,7 @@ internal sealed class TaskLibraryWindow : Window
             RefreshTemplateList(keepTemplateId);
             RefreshSetList(keepSetId);
             UpdateDirtyState();
+            UpdateTabStatus();
         }
 
         activeList.SelectionChanged += (_, _) => { if (!updating) UpdateActiveDetails(); };
@@ -680,6 +729,7 @@ internal sealed class TaskLibraryWindow : Window
         templateList.SelectionChanged += (_, _) => { if (!updating) UpdateTemplateDetails(); };
         sourceTaskCombo.SelectionChanged += (_, _) => { if (!updating) UpdateDirtyState(); };
         targetTaskCombo.SelectionChanged += (_, _) => { if (!updating) UpdateSetPreview(); };
+        tabs.SelectionChanged += (_, _) => { if (!updating) UpdateTabStatus(); };
         void RefreshSetSelection()
         {
             updating = true;

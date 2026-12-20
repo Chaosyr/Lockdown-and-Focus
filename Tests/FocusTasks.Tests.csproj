@@ -80,6 +80,7 @@
     <Compile Include="../NotebookSectionLevel.cs" Link="NotebookSectionLevel.cs" />
     <Compile Include="../NotebookSectionRename.cs" Link="NotebookSectionRename.cs" />
     <Compile Include="../NotebookSectionDuplicate.cs" Link="NotebookSectionDuplicate.cs" />
+    <Compile Include="../NotebookSectionShift.cs" Link="NotebookSectionShift.cs" />
     <Compile Include="../PuzzlePracticeRecap.cs" Link="PuzzlePracticeRecap.cs" />
     <Compile Include="../WorkspaceCommunication.cs" Link="WorkspaceCommunication.cs" />
     <Compile Include="../WorkspaceSettingTools.cs" Link="WorkspaceSettingTools.cs" />

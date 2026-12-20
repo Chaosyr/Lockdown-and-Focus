@@ -335,6 +335,15 @@ internal sealed class InscryptionSliderView : UserControl
         });
         circuitAction.ToolTip = "Generate a new complex board with two or three buried conduits, an internal SquidBell and one buried ally; its shortest plan needs sixteen moves and every lane is required because both conduit endpoints and the AttackConduit boost must reach the attack row.";
         System.Windows.Automation.AutomationProperties.SetHelpText(circuitAction, "Generate a new circuit planning board whose shortest solution needs sixteen moves, uses all four lanes, places two conduit endpoints on the attack row and powers an internal Bell with an AttackConduit plus the remaining card for exactly five damage.");
+        var chimeAction = WorkspacePicker.Action(sources, "New chime board", "Refresh", () =>
+        {
+            original = InscryptionSliderBoard.ChimePractice(Random.Shared);
+            importGeneration++;
+            importedIndex = -1; sourceLabel.Text = "Source: chime planning board";
+            Load(original, "New chime board: sixteen planned moves with two one-power allies and two Bells.");
+        });
+        chimeAction.ToolTip = "Generate a new complex board with four buried lanes: two one-power allies and two SquidBells whose lane powers are two and one; its shortest plan needs sixteen moves and every lane is required.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(chimeAction, "Generate a new chime planning board whose shortest solution needs sixteen moves, uses all four lanes and combines two one-power allies with two Bells worth two and one for exactly five damage.");
         WorkspacePicker.Action(sources, "Fetch / retry vanilla icons", "Refresh", () =>
         {
             textOnlyIcons = false;
