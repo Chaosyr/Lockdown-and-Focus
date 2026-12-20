@@ -7190,6 +7190,35 @@
           "evidence": []
         }
       ]
+    },
+    {
+      "id": "UX-SECTIONREORDER-001",
+      "title": "Notebook heading section reorder, new sixteen-move echo slider puzzles, fifty theme remediations and one ordinary tax set",
+      "status": "awaiting-windows",
+      "sourceLocations": "NotebookSectionReorder.cs; MainWindow.NotebookSectionReorder.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookWorkspace.cs; NotebookSectionExtract.cs; InscryptionSliderBoard.cs; InscryptionSliderView.cs; FocusExitPuzzle.cs; FocusExitPrompts.cs; FocusCompanion.cs; ApplicationCatalogWindow.cs; LocalDataSafetyWindow.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj; README.md; TESTING.md; docs/DEVELOPMENT.md; docs/USER_GUIDE.md; docs/FEATURE_ROADMAP_STATUS.md; docs/ROADMAP_ACCEPTANCE.json; docs/POPUP_AUDIT.md",
+      "remaining": "Verify notebook heading section reorder and new echo cabinet slider boards on Windows with keyboard, screen reader, high contrast, zoom and narrow layout review, confirm the ordinary tax counts, fifty theme remediations, suite linkage and Release rebuild. `docs/tools/build-check` passes locally; the Windows regression executable and UI interactions were not run here. No proposal acceptance is claimed.",
+      "criteria": [
+        {
+          "requirement": "Reorder heading section offers source heading section picker ignoring fenced headings, disjoint anchor heading picker refreshed from the moving section and explaining when no anchor exists, before/after position choice, exact read-only resulting active-page preview, Copy preview, default Reorder section action disabled for no-ops and live feedback; guards stop on closing, session, task, page-list, active-page, page-text, source-section or anchor-section changes; only the active page updates with one checkpoint and revision; no-op, nested, same-section, stale-text and stale-anchor requests are rejected; routes exist in Notes commands and both notebook page menus.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "New echo cabinet slider boards are separate from the unchanged ten-move practice, fourteen-move expert, fifteen-move tactician, sixteen-move master and sixteen-move conductor generators and are reachable from New echo board and Echo cabinet sliders; every seeded echo board is fair and solvable, starts below the damage goal, needs exactly sixteen moves in its shortest plan, uses all four lanes for five damage, has exactly one internal-lane Bifurcated Strike Mantis plus three buried one-power allies with base attack sum four, varies across seeds; the deterministic internal-Mantis fallback needs sixteen moves; Hint/Check, reset, undo, import/export, clipboard, skip and recovery behavior stay unchanged.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "One complete ordinary tax set is paid: nine balanced puzzle families IDs 772–780, +2 entries per every expandable curated and procedural pool plus parameter/route/classification/certainty expansion, two complete new theme families plus fifty remediated historical theme families under the recurring per-pass rule, and 20 new accessible metadata/help improvements across ApplicationCatalogWindow and LocalDataSafetyWindow.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tests and living docs record the reorder feature, new echo sliders, fifty theme remediations, observed counts, numbered improvements and finalized strict compiler build check showing zero errors and warnings before commit and push.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
     }
   ]
 }

@@ -40,8 +40,12 @@ internal sealed class LocalDataSafetyWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+        AutomationProperties.SetName(root, "Local data safety dialog layout");
+        AutomationProperties.SetHelpText(root, "Explicit local data safety window for recovery notices, selective backup and restore, and storage review. Opening this window changes nothing and no section starts a session, launches an application, restores automatically or deletes files.");
         var heading = WorkspaceDialog.Heading("Local data safety", "History",
             "Review interruption recovery, export or restore explicit local data selections, and inspect per-task storage without automatic deletion, background scanning, session restart or application launch.");
+        AutomationProperties.SetName(heading, "Local data safety heading and scope");
+        AutomationProperties.SetHelpText(heading, "Introduces the three local data safety sections and states that recovery, backup, restore and deletion remain explicit and confirmed. Viewing this heading changes nothing.");
         var headingSummary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0),
             Text = "Recovery notices, backups and storage details remain explicit. No file is restored or deleted without confirmation." };
         AutomationProperties.SetName(headingSummary, "Local data safety summary");
@@ -66,6 +70,8 @@ internal sealed class LocalDataSafetyWindow : Window
         root.Children.Add(WorkspaceDialog.Band(heading, Dock.Top));
 
         var footer = new StackPanel();
+        AutomationProperties.SetName(footer, "Local data safety feedback and close actions");
+        AutomationProperties.SetHelpText(footer, "Shows local data safety feedback and the Close button. Closing keeps completed restores and confirmed revision deletions on disk and never starts a session or deletes additional files.");
         var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4), Text = "Choose a section. Opening this window changes nothing." };
         AutomationProperties.SetName(feedback, "Local data safety feedback");
         AutomationProperties.SetLiveSetting(feedback, AutomationLiveSetting.Polite);
@@ -85,6 +91,8 @@ internal sealed class LocalDataSafetyWindow : Window
 
         // Recovery tab.
         var recoveryPanel = new StackPanel();
+        AutomationProperties.SetName(recoveryPanel, "Recovery notice and checkpoint actions");
+        AutomationProperties.SetHelpText(recoveryPanel, "Read-only interruption recovery report plus actions to refresh, inspect the checkpoint, open task history, clear only the notice marker or copy the report. No task or session restarts automatically.");
         recoveryPanel.Children.Add(new TextBlock
         {
             Text = "A marker records an active session and clears on explicit end, normal close, emergency exit or Windows session ending. After an unexpected closure this tab shows the last successful checkpoint timestamp and retained revision availability. Nothing restarts automatically and unflushed edits cannot be recovered.",
@@ -100,6 +108,8 @@ internal sealed class LocalDataSafetyWindow : Window
         AutomationProperties.SetHelpText(recoveryText, "Read-only report of the last successful checkpoint, timestamp, retained revisions and pending-save limits. No edits are recovered automatically.");
         recoveryPanel.Children.Add(recoveryText);
         var recoveryButtons = new WrapPanel();
+        AutomationProperties.SetName(recoveryButtons, "Recovery report actions");
+        AutomationProperties.SetHelpText(recoveryButtons, "Refresh, inspect checkpoint, open task history, clear notice and copy report actions. Clearing removes only the marker after confirmation; inspections and copies change no files.");
         recoveryPanel.Children.Add(recoveryButtons);
         var refreshRecovery = WorkspacePicker.ActionButton(recoveryButtons, "Refresh recovery notice", "Refresh");
         var inspectCheckpoint = WorkspacePicker.ActionButton(recoveryButtons, "Inspect checkpoint…", "History");
@@ -116,12 +126,16 @@ internal sealed class LocalDataSafetyWindow : Window
 
         // Backup and restore tab.
         var backupPanel = new StackPanel();
+        AutomationProperties.SetName(backupPanel, "Backup selection and restore preview");
+        AutomationProperties.SetHelpText(backupPanel, "Choose explicit backup categories and configured tasks, export an allowlisted backup zip, or preview and confirm a reviewed restore. No files are exported, restored or deleted without an explicit action and confirmation.");
         backupPanel.Children.Add(new TextBlock
         {
             Text = "Choose explicit categories and configured tasks. Only allowlisted local files are exported into one zip archive with a versioned manifest and SHA-256 hashes; browser caches, session history, temporary files, backups and unknown files are excluded. Restore previews every entry, keeps .bak copies for replaced files and never deletes unlisted files.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8)
         });
         var categoryRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
+        AutomationProperties.SetName(categoryRow, "Backup category selection");
+        AutomationProperties.SetHelpText(categoryRow, "Choose which allowlisted local categories to include: task definitions, notebook and task data, workspace settings and palettes. Checking a category changes only the backup selection summary.");
         backupPanel.Children.Add(categoryRow);
         CheckBox MakeCategory(string label, string help)
         {
@@ -145,6 +159,8 @@ internal sealed class LocalDataSafetyWindow : Window
         AutomationProperties.SetHelpText(backupTasksEmpty, "Explains when no configured tasks are available for backup selection and which workspace-only categories remain exportable.");
         backupPanel.Children.Add(backupTasksEmpty);
         var taskButtons = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
+        AutomationProperties.SetName(taskButtons, "Backup task selection actions");
+        AutomationProperties.SetHelpText(taskButtons, "Select all configured tasks or clear the task selection. Changing the selection only updates the backup summary and never exports or modifies task data.");
         backupPanel.Children.Add(taskButtons);
         var selectAllTasks = WorkspacePicker.ActionButton(taskButtons, "Select all tasks", "Check");
         var clearTaskSelection = WorkspacePicker.ActionButton(taskButtons, "Clear task selection", "Close");
@@ -155,6 +171,8 @@ internal sealed class LocalDataSafetyWindow : Window
         AutomationProperties.SetLiveSetting(backupSummary, AutomationLiveSetting.Polite);
         backupPanel.Children.Add(backupSummary);
         var backupButtons = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
+        AutomationProperties.SetName(backupButtons, "Backup export and restore preview actions");
+        AutomationProperties.SetHelpText(backupButtons, "Export the selected allowlisted backup, preview a backup restore with conflict review, or copy the current selection summary. Previewing never restores files; restoring requires a valid preview and confirmation.");
         backupPanel.Children.Add(backupButtons);
         var exportBackupButton = WorkspacePicker.ActionButton(backupButtons, "Export backup…", "Save");
         var previewRestoreButton = WorkspacePicker.ActionButton(backupButtons, "Preview restore from backup…", "Undo");
@@ -182,6 +200,8 @@ internal sealed class LocalDataSafetyWindow : Window
 
         // Storage tab.
         var storagePanel = new StackPanel();
+        AutomationProperties.SetName(storagePanel, "Storage review and retained revision deletion");
+        AutomationProperties.SetHelpText(storagePanel, "Review per-task storage metadata, copy details or explicitly delete retained notebook revisions after an impact confirmation. Current accepted notebook pages, checkpoint progress, checklists and notes are preserved; nothing is scanned or deleted automatically.");
         storagePanel.Children.Add(new TextBlock
         {
             Text = "Known task-local files and retained notebook revision batches are counted per configured task. No automatic eviction or size ceiling is applied. Deleting retained revisions requires confirmation with this impact preview and preserves current accepted notebook pages, checkpoint progress, checklists and notes.",

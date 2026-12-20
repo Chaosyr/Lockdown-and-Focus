@@ -433,6 +433,41 @@ internal sealed class InscryptionSliderBoard
         return Parse(ConductorFallback);
     }
 
+    /// <summary>Shortest plan length required for every generated echo planning board.</summary>
+    internal const int EchoPlanningMinimumMoves = 16;
+
+    /// <summary>Fallback echo board with a bifurcated Mantis in an internal lane and four buried lanes in sixteen moves.</summary>
+    private const string EchoFallback = "Stoat_Talking|Mantis|Automaton|Adder\nRingWorm|Squirrel|Rabbit|Goat\n|||\n|||";
+
+    /// <summary>Creates a fair, solvable echo planning board whose shortest solution needs at least sixteen moves.</summary>
+    /// <param name="random">Seedable source for the bifurcated lane, one-power allies and zero-power blockers.</param>
+    /// <returns>An independent cabinet board with an internal bifurcated-strike attacker plus three buried allies, a reachable solution and all four lanes required.</returns>
+    internal static InscryptionSliderBoard EchoPractice(Random random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        for (int attempt = 0; attempt < 192; attempt++)
+        {
+            var slots = new SliderTile?[16];
+            int echoLane = random.Next(1, Size - 1);
+            for (int lane = 0; lane < Size; lane++)
+            {
+                slots[lane] = new SliderTile(lane == echoLane
+                    ? "Mantis"
+                    : ExpertGroundOneAttackers[random.Next(ExpertGroundOneAttackers.Length)]);
+                slots[Size + lane] = new SliderTile(PracticeDecoys[random.Next(PracticeDecoys.Length)]);
+            }
+            var candidate = new InscryptionSliderBoard(slots);
+            if (candidate.Evaluate().Damage >= Goal) continue;
+            int[] attacks = slots.OfType<SliderTile>().Select(tile => Cards[tile.Id].Attack)
+                .Where(attack => attack > 0).OrderByDescending(attack => attack).ToArray();
+            if (attacks.Sum() + 1 < Goal) continue;
+            if (attacks.Take(3).Sum() + 1 >= Goal) continue;
+            if (candidate.FindSolution(out int minimumMoves) is null || minimumMoves < EchoPlanningMinimumMoves) continue;
+            return candidate;
+        }
+        return Parse(EchoFallback);
+    }
+
     private sealed class CombatCard(SliderCard info)
     {
         internal SliderCard Info { get; } = info;

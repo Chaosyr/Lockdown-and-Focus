@@ -874,7 +874,7 @@ foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
 }
 int[] curatedPoolFamilies = Enumerable.Range(18, 17).Append(47).Append(94).ToArray();
-int[] curatedPoolCounts = { 149, 148, 148, 147, 146, 145, 148, 147, 146, 148, 144, 148, 148, 148, 146, 148, 145, 147, 148 };
+int[] curatedPoolCounts = { 151, 150, 151, 148, 155, 147, 150, 149, 147, 156, 147, 150, 150, 150, 148, 152, 148, 149, 150 };
 for (int index = 0; index < curatedPoolFamilies.Length; index++)
 {
     int family = curatedPoolFamilies[index];
@@ -884,7 +884,7 @@ for (int index = 0; index < curatedPoolFamilies.Length; index++)
     Check(observed == curatedPoolCounts[index], "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
 }
 var suffixRandom = new Random(3571);
-Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 145, "equalized suffix curated pool");
+Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 147, "equalized suffix curated pool");
 foreach (int family in Enumerable.Range(57, 33))
 {
     var diversity = new Random(9901 + family);
@@ -893,7 +893,7 @@ foreach (int family in Enumerable.Range(57, 33))
 foreach (int family in new[] { 63, 68, 73, 78, 83, 88 })
 {
     var poolRandom = new Random(7171 + family);
-    int expectedPool = family switch { 63 => 148, 68 => 148, 73 => 144, 78 => 146, 83 => 140, 88 => 141, _ => 80 };
+    int expectedPool = family switch { 63 => 150, 68 => 150, 73 => 146, 78 => 149, 83 => 143, 88 => 143, _ => 80 };
     Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() == expectedPool,
         "equalized vocabulary bank: " + FocusExitPuzzleSpec.Families[family]);
 }
@@ -959,7 +959,7 @@ foreach (int family in Enumerable.Range(90, 6))
         "new balanced batch diversity: " + FocusExitPuzzleSpec.Families[family]);
 }
 var expandedWordsRandom = new Random(11263);
-Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 258,
+Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 260,
     "expanded word-definition pool");
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).Count() == 8 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).All(group => group.Count() == 16), "eight categories exactly equal after card and minigame migration");
@@ -1146,6 +1146,27 @@ Check(Enumerable.Range(0, 64).Select(seed => InscryptionSliderBoard.ConductorPra
 Check(InscryptionSliderBoard.Parse("Alpha|Stoat_Talking|Automaton|Adder\nRingWorm|Squirrel|Rabbit|Goat\n|||\n|||").FindSolution(out int conductorFallbackMoves) is not null &&
     conductorFallbackMoves >= InscryptionSliderBoard.ConductorPlanningMinimumMoves && conductorFallbackMoves == 16,
     "conductor fallback board uses an edge Leader and three buried allies in sixteen moves");
+Check(Enumerable.Range(0, 64).All(seed =>
+{
+    var echo = InscryptionSliderBoard.EchoPractice(new Random(seed));
+    var solved = echo.FindSolution(out int moves);
+    int buried = Enumerable.Range(0, 4).Count(col => echo.At(0, col) is { } tile && InscryptionSliderBoard.Cards[tile.Id].Attack > 0 &&
+        echo.At(1, col) is { } decoy && InscryptionSliderBoard.Cards[decoy.Id].Attack == 0 && echo.At(2, col) is null && echo.At(3, col) is null);
+    int echoes = Enumerable.Range(0, 4).Count(col => echo.At(0, col) is { } attacker &&
+        InscryptionSliderBoard.Cards[attacker.Id].Ability.Contains("Bifurcated Strike", StringComparison.Ordinal));
+    bool internalEcho = echo.At(0, 1) is { } middleLeft && InscryptionSliderBoard.Cards[middleLeft.Id].Ability.Contains("Bifurcated Strike", StringComparison.Ordinal) ||
+        echo.At(0, 2) is { } middleRight && InscryptionSliderBoard.Cards[middleRight.Id].Ability.Contains("Bifurcated Strike", StringComparison.Ordinal);
+    int attackSum = Enumerable.Range(0, 4).Select(col => echo.At(0, col)).OfType<SliderTile>()
+        .Sum(tile => InscryptionSliderBoard.Cards[tile.Id].Attack);
+    return echo.Evaluate().Damage < InscryptionSliderBoard.Goal && solved is not null &&
+        moves >= InscryptionSliderBoard.EchoPlanningMinimumMoves && moves == 16 && buried == 4 && echoes == 1 &&
+        internalEcho && attackSum == 4 && solved.Evaluate().Damage >= InscryptionSliderBoard.Goal;
+}), "seeded echo sliders require sixteen-move planning with an internal bifurcated-strike Mantis and four buried lanes");
+Check(Enumerable.Range(0, 64).Select(seed => InscryptionSliderBoard.EchoPractice(new Random(seed)).Export()).Distinct().Count() == 64,
+    "echo sliders vary across seeds");
+Check(InscryptionSliderBoard.Parse("Stoat_Talking|Mantis|Automaton|Adder\nRingWorm|Squirrel|Rabbit|Goat\n|||\n|||").FindSolution(out int echoFallbackMoves) is not null &&
+    echoFallbackMoves >= InscryptionSliderBoard.EchoPlanningMinimumMoves && echoFallbackMoves == 16,
+    "echo fallback board hits two adjacent lanes with an internal Mantis in sixteen moves");
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(153).GroupBy(group => group).Count() == 9 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(153).GroupBy(group => group).All(group => group.Count() == 17), "nine-category ordinary commit tax");
 Check(FocusExitPuzzleSpec.FamilyGroups.Skip(511).Take(9).GroupBy(group => group).Count() == 9 &&
@@ -1246,9 +1267,9 @@ bool InvalidWorkshopCell()
     catch (ArgumentOutOfRangeException) { return true; }
 }
 Check(InvalidWorkshopCard() && InvalidWorkshopCell(), "workshop rejects unsupported cards and coordinates");
-Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 84) &&
-    FocusExitPuzzleSpec.SelectableFamilyCount == 756 && FocusExitPuzzleSpec.Families.Count == 772 &&
-    FocusExitPuzzleSpec.BalanceTaxBatchEnds.Last() == 772 &&
+Check(FocusExitPuzzleSpec.Groups.Count == 9 && FocusExitPuzzleSpec.Groups.All(group => group.Count() == 85) &&
+    FocusExitPuzzleSpec.SelectableFamilyCount == 765 && FocusExitPuzzleSpec.Families.Count == 781 &&
+    FocusExitPuzzleSpec.BalanceTaxBatchEnds.Last() == 781 &&
     FocusExitPuzzleSpec.Groups.Single(group => group.Key == "Minigames").Count(id => id == 128) == 1 &&
     Enumerable.Range(128, 16).Append(152).All(id => FocusExitPuzzleSpec.FamilyIdentity(id) == 128 && FocusExitPuzzleSpec.FamilyGroups[id] == "Minigames") &&
     Enumerable.Range(0, FocusExitPuzzleSpec.Families.Count).Count(FocusExitPuzzleSpec.IsSliderVariant) == 17,
@@ -1609,12 +1630,27 @@ foreach (int family in Enumerable.Range(763, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
         "section-swap family diversity and answer contracts: " + FocusExitPuzzleSpec.Families[family]);
 }
-Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 175 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 158,
+string[] sectionReorderTaxPuzzles = { "Largest digit of a cube", "Move first letter to end", "Shift-by-position decoding",
+    "Age chain second-oldest deduction", "Grid filled 2×2 square count", "Seismology term definitions",
+    "Five-card odd-rank count", "Same first and last letter word choice", "Dice high-face count" };
+Check(FocusExitPuzzleSpec.Families.Skip(772).Take(9).SequenceEqual(sectionReorderTaxPuzzles), "section-reorder tax nine newly balanced ordinary puzzle families");
+Check(FocusExitPuzzleSpec.FamilyGroups.Skip(772).Take(9).GroupBy(group => group).Count() == 9 &&
+    FocusExitPuzzleSpec.FamilyGroups.Skip(772).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "twenty-ninth balanced family group cycle");
+foreach (int family in Enumerable.Range(772, 9))
+{
+    var sectionReorderTaxRandom = new Random(101901 + family);
+    var samples = Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(sectionReorderTaxRandom, family)).ToArray();
+    Check(samples.All(puzzle => puzzle.Matches(puzzle.Answer) && !puzzle.Matches("not an accepted answer") && puzzle.Hint.Length > 0 && puzzle.Explanation.Length > 0 &&
+        (!puzzle.IsChoice || (puzzle.Choices.Distinct().Count() == puzzle.Choices.Count && puzzle.Choices.Count(puzzle.Matches) == 1))) &&
+        samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
+        "section-reorder family diversity and answer contracts: " + FocusExitPuzzleSpec.Families[family]);
+}
+Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 177 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 160,
     "equalized shared five-letter and visual symbol pools");
 Check(FocusExitPuzzleSpec.ClassificationInventoryValid &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Length == 62 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 9136 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 154) == 58 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 9252 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 156) == 58 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 50) == 2 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 52) == 2,
     "classification expanded without fabricating members of complete finite domains");
@@ -1633,15 +1669,15 @@ foreach (int family in Enumerable.Range(178, 9))
 }
 var grammarPoolRandom = new Random(6423);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(grammarPoolRandom, 183))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 154,
-    "part-of-speech bank keeps 154 distinct pairs across 155 entries and one historical duplicate");
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 156,
+    "part-of-speech bank keeps 156 distinct pairs across 157 entries and one historical duplicate");
 var instrumentPoolRandom = new Random(6424);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(instrumentPoolRandom, 158))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 164,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 166,
     "instrument terminology expanded with contextual definition recall");
 var contextPoolRandom = new Random(6425);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(contextPoolRandom, 149))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 164,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 166,
     "contextual definition recall reaches every expanded entry");
 foreach (int family in Enumerable.Range(187, 9))
 {
@@ -1653,7 +1689,7 @@ foreach (int family in Enumerable.Range(187, 9))
 }
 var adjectivePoolRandom = new Random(5513);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(adjectivePoolRandom, 192))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 149,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 151,
     "adjective degree pool reaches the doubled target and keeps recorded duplicate entries separate");
 foreach (int family in Enumerable.Range(196, 162))
 {
@@ -1666,11 +1702,11 @@ foreach (int family in Enumerable.Range(196, 162))
 }
 Random prefixPoolRandom = new(5515);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(prefixPoolRandom, 273))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 154,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 156,
     "negative-prefix bank reaches the doubled target");
 Random tensePoolRandom = new(5514);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(tensePoolRandom, 201))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 150,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 152,
     "tense bank covers every example");
 var sliderSelectionRandom = new Random(8191);
 var sliderSelection = Enumerable.Range(0, 180 * FocusExitPuzzleSpec.SelectableFamilyCount).Select(_ => FocusExitPuzzleSpec.Generate(sliderSelectionRandom)).ToArray();
@@ -1687,7 +1723,7 @@ Check(textPuzzle.Matches("  COMPUTER   Keyboard ") && textPuzzle.Matches("a keyb
 var integerPuzzle = new FocusExitPuzzleSpec("Math", 12, "Hint", "Explanation");
 Check(integerPuzzle.Matches("  +012 ") && !integerPuzzle.Matches("13") && !integerPuzzle.IsValidSubmission("twelve"), "original numeric parsing and wrong-answer rejection");
 var exitPrompts = new FocusExitPrompts();
-Check(FocusExitPrompts.Count == 196, "reflective exit template count");
+Check(FocusExitPrompts.Count == 198, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
 var firstCycle = Enumerable.Range(0, FocusExitPrompts.Count).Select(_ => cyclePrompts.Next("Raven", "Reading", "exit")).ToArray();
 Check(firstCycle.All(statement => statement.Contains("\"Reading\"") && !statement.Contains("\"\"Reading\"\"")),
@@ -1704,7 +1740,7 @@ foreach (bool final in new[] { false, true })
     var certaintyRandom = new Random(8716);
     string[] invitations = Enumerable.Range(0, 1024).Select(_ => FocusExitPrompts.Certainty(
         FocusProgress.Empty, FocusCompanion.Empty, onBreak, final, certaintyRandom)).ToArray();
-    Check(        invitations.Distinct().Count() == (onBreak, final) switch { (true, false) => 110, (true, true) => 109, (false, false) => 112, _ => 112 } &&
+    Check(        invitations.Distinct().Count() == (onBreak, final) switch { (true, false) => 112, (true, true) => 111, (false, false) => 114, _ => 114 } &&
         invitations.All(text => !string.IsNullOrWhiteSpace(text)),
         "certainty reflection varies by stage and break state");
 }
@@ -2563,17 +2599,17 @@ Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocea
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-Check(WorkspacePreferences.AuthoredPaletteCount == 2744 && themeFamilies.Length == 1417 &&
-    WorkspacePreferences.Palettes.Count == 11336 &&
+Check(WorkspacePreferences.AuthoredPaletteCount == 2760 && themeFamilies.Length == 1419 &&
+    WorkspacePreferences.Palettes.Count == 11352 &&
     WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
     themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
         group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");
 Check(WorkspacePreferences.ThemeFamilyName("Citrus enamel midnight", "Citrus enamel") == "Citrus enamel" &&
     WorkspacePreferences.ThemeFamilyName("Forest · early dusk", "Nature") == "Forest" &&
     WorkspacePreferences.ThemeFamilyName("Teal dusk", "Nature") == "Teal dusk", "explicit historical aliases and independent names");
-Check(WorkspacePreferences.ReviewedThemeCompanionCount == 7710 &&
+Check(WorkspacePreferences.ReviewedThemeCompanionCount == 8060 &&
     WorkspacePreferences.LegacyThemeCompanionCount == 8592 - WorkspacePreferences.ReviewedThemeCompanionCount &&
-    WorkspacePreferences.LegacyThemeCompanionCount == 882,
+    WorkspacePreferences.LegacyThemeCompanionCount == 532,
     "historical design debt accounted separately from new themes");
 Check(themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").Count() == 2 &&
     themeFamilies.Where(group => group.Key is "Cobalt conservatory" or "Linen archipelago").All(group => group.Count() == 8 &&
@@ -2756,6 +2792,26 @@ Check(sectionSwapRemediations.Length == 50 && sectionSwapRemediations.All(name =
     themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
     themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 &&
         !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))), "fifty section-swap historical families individually remediated");
+Check(themeFamilies.Where(group => group.Key is "Quince harbor bindery" or "Lichen copper observatory").Count() == 2 &&
+    themeFamilies.Where(group => group.Key is "Quince harbor bindery" or "Lichen copper observatory").All(group => group.Count() == 8 &&
+        group.Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+        group.All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
+    "two wholly explicit section-reorder theme families");
+string[] sectionReorderRemediations = { "Lemon silk bookplate", "Polar teal drafting glass", "Rose porcelain manuscript", "Abyssal sapphire bookcloth",
+    "Night cedar enamel", "Charred amber timber", "Amber paper loom dawn", "Iris silver bookcloth dawn", "Jasper fern canvas dawn",
+    "Mulberry cedar tapestry dusk", "Deep harbor rain dusk", "Olive ochre canvas dusk", "Honey quartz drafting paper", "Polar opaline stationery",
+    "Peony chalk manuscript", "Abyssal sapphire slate", "Night cypress bookcloth", "Charred amber pottery", "Amber willow linen dawn",
+    "Iris pearl loom dawn", "Jasper meadow paper dawn", "Mulberry oak vellum dusk", "Deep harbor storm dusk", "Olive ochre vellum dusk",
+    "Porcelain lemon atelier", "Glacier mint porcelain", "Lavender ice archive", "Obsidian teal inkwell", "Midnight aubergine press",
+    "Blackened copper archive", "Muted terracotta dawn", "Rainwashed periwinkle dawn", "Sage limestone dawn", "Cobalt velvet dusk", "Madder velvet dusk",
+    "Forest bronze dusk", "Magnolia ivory engraver", "Aquamarine frost cartography", "Pear blossom sketchbook", "Indigo obsidian engraver",
+    "Black plum enamel ledger", "Midnight kelp ink folio", "Dusty apricot engraving dawn", "Silver lilac ceramic ledger dawn", "Rainwashed eucalyptus folio dawn",
+    "Smoked garnet engraving dusk", "Ocean basalt cartography dusk", "Warm juniper manuscript dusk", "Moonmilk marigold typesetter", "Porcelain estuary manuscript" };
+Check(sectionReorderRemediations.Length == 50 && sectionReorderRemediations.All(name =>
+    themeFamilies.Single(group => group.Key == name).Count() == 8 &&
+    themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
+    themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 &&
+        !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))), "fifty section-reorder historical families individually remediated");
 var referencePreferences = WorkspacePreferences.Default with { InstructionSize = 20 };
 Check(WorkspacePreferencesWindow.ChangedSections(referencePreferences, referencePreferences).Length == 0 &&
     WorkspacePreferencesWindow.ChangedSections(referencePreferences with { Accent = "#345678" }, referencePreferences)
@@ -5616,8 +5672,8 @@ finally
 }
 // Puzzle studio cluster: proposals 056, 058, 059, 098, 099 and 100; independent feature UX-PUZZLESTUDIO-001.
 Check(PuzzleCatalogue.Families.Count == FocusExitPuzzleSpec.SelectableFamilyCount &&
-        PuzzleCatalogue.Families.Count == 756 && PuzzleCatalogue.Summary().TotalFamilies == 756 &&
-    PuzzleCatalogue.Summary().Groups.Count == 9 && PuzzleCatalogue.Summary().Groups.All(group => group.Count == 84) &&
+        PuzzleCatalogue.Families.Count == 765 && PuzzleCatalogue.Summary().TotalFamilies == 765 &&
+    PuzzleCatalogue.Summary().Groups.Count == 9 && PuzzleCatalogue.Summary().Groups.All(group => group.Count == 85) &&
     PuzzleCatalogue.IsSelectable(128) && !PuzzleCatalogue.IsSelectable(129) &&
     PuzzleCatalogue.Find(128).VariantCount == 17 && PuzzleCatalogue.Find(128).IdLabel.Contains("17 variant IDs") &&
     PuzzleCatalogue.Find(664).Name == "Sum of consecutive squares" && PuzzleCatalogue.Find(664).Parameters.Length > 0 &&
@@ -5946,6 +6002,36 @@ catch (ArgumentException) { sameSwapPageRejected = true; }
 try { NotebookSectionSwap.Swap(extractSource, extractSections[3], swapTarget, null); }
 catch (ArgumentException) { invalidSwapTargetRejected = true; }
 Check(staleSwapSourceRejected && staleSwapTargetRejected && sameSwapPageRejected && invalidSwapTargetRejected, "heading section swap rejects stale source text, stale target section, the same page and invalid targets");
+const string reorderText = "# Alpha\r\nA\r\n## Sub\r\nS\r\n# Beta\r\nB\r\n# Gamma\r\nC\r\n";
+var reorderPage = new NotebookPage(Guid.NewGuid(), "Reorder page", reorderText);
+var reorderSections = NotebookSectionExtract.Sections(reorderPage);
+var gammaBeforeAlpha = NotebookSectionReorder.Reorder(reorderPage, reorderSections[3], reorderSections[0], false);
+var alphaAfterGamma = NotebookSectionReorder.Reorder(reorderPage, reorderSections[0], reorderSections[3], true);
+var betaBeforeSub = NotebookSectionReorder.Reorder(reorderPage, reorderSections[2], reorderSections[1], false);
+Check(gammaBeforeAlpha.Page.Id == reorderPage.Id && gammaBeforeAlpha.Page.Title == "Reorder page" &&
+    reorderPage.Text == reorderText && gammaBeforeAlpha.Section == reorderSections[3] &&
+    gammaBeforeAlpha.Anchor == reorderSections[0] && !gammaBeforeAlpha.After &&
+    gammaBeforeAlpha.Page.Text == "# Gamma\r\nC\r\n# Alpha\r\nA\r\n## Sub\r\nS\r\n# Beta\r\nB\r\n" &&
+    alphaAfterGamma.Page.Text == "# Beta\r\nB\r\n# Gamma\r\nC\r\n# Alpha\r\nA\r\n## Sub\r\nS\r\n" &&
+    betaBeforeSub.Page.Text == "# Alpha\r\nA\r\n# Beta\r\nB\r\n## Sub\r\nS\r\n# Gamma\r\nC\r\n" &&
+    NotebookSectionReorder.Summary(reorderPage, reorderSections[3], reorderSections[0], false).Contains("Gamma") &&
+    NotebookSectionReorder.Summary(reorderPage, reorderSections[3], reorderSections[0], false).Contains("Alpha") &&
+    NotebookSectionReorder.Summary(reorderPage, reorderSections[3], reorderSections[0], false).Contains("revision") &&
+    NotebookSectionReorder.Summary(null, null, null, true).Contains("Select"),
+    "heading section reorder moves only the selected section before or after a disjoint anchor while preserving other text");
+bool noOpReorderRejected = false, nestedReorderRejected = false, sameReorderAnchorRejected = false, staleReorderRejected = false, staleReorderAnchorRejected = false;
+try { NotebookSectionReorder.Reorder(reorderPage, reorderSections[2], reorderSections[3], false); }
+catch (ArgumentException) { noOpReorderRejected = true; }
+try { NotebookSectionReorder.Reorder(reorderPage, reorderSections[0], reorderSections[1], true); }
+catch (ArgumentException) { nestedReorderRejected = true; }
+try { NotebookSectionReorder.Reorder(reorderPage, reorderSections[0], reorderSections[0], true); }
+catch (ArgumentException) { sameReorderAnchorRejected = true; }
+try { NotebookSectionReorder.Reorder(reorderPage with { Text = reorderText.Replace("C\r\n", "C changed\r\n") }, reorderSections[3], reorderSections[0], false); }
+catch (ArgumentException) { staleReorderRejected = true; }
+try { NotebookSectionReorder.Reorder(reorderPage, reorderSections[3], reorderSections[0] with { EndLine = 99 }, false); }
+catch (ArgumentException) { staleReorderAnchorRejected = true; }
+Check(noOpReorderRejected && nestedReorderRejected && sameReorderAnchorRejected && staleReorderRejected && staleReorderAnchorRejected,
+    "heading section reorder rejects no-op, nested, same-section, stale-text and stale-anchor requests");
 var recapSolved = new PuzzlePracticeAttempt("Sum of multiples", "Numerical", "Numerical", "2 + 2?", "4", "Add the values.", 1, false, PuzzlePracticeOutcome.Solved);
 var recapRevealed = recapSolved with { Attempts = 0, HintRevealed = true, Outcome = PuzzlePracticeOutcome.SolutionRevealed };
 var recapSkipped = recapSolved with { Attempts = 0, Outcome = PuzzlePracticeOutcome.Skipped };

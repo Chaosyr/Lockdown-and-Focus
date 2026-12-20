@@ -16,6 +16,8 @@ internal sealed class ApplicationCatalogWindow : Window
     {
         Title = "Application catalogue"; Width = 760; Height = 600; MinWidth = 340; MinHeight = 320;
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
+        AutomationProperties.SetName(root, "Application catalogue dialog layout");
+        AutomationProperties.SetHelpText(root, "Searchable catalogue of application discovery shortcuts. Choosing a catalogue entry only returns it for explicit executable discovery; this dialog never launches an application or changes saved tasks.");
         var list = new ListBox();
         System.Windows.Automation.AutomationProperties.SetName(list, "Application catalogue results");
         System.Windows.Automation.AutomationProperties.SetHelpText(list, "Matching catalogue entries. Use arrow keys to select, Ctrl+Home or Ctrl+End to jump, Enter or double-click to open Find selected executable, and Shift+F10 or the Menu key for row actions. Selecting or copying never launches an application.");
@@ -34,6 +36,7 @@ internal sealed class ApplicationCatalogWindow : Window
         var matchModeLabel = new Label { Content = "Match mode", Target = matchMode, Padding = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(matchModeLabel, "Application search match mode label");
         AutomationProperties.SetHelpText(matchModeLabel, "Labels the match mode choice. Changing the choice changes only how this dialog searches and never launches an application.");
+        AutomationProperties.SetLabeledBy(matchMode, matchModeLabel);
         header.Children.Add(matchModeLabel);
         header.Children.Add(matchMode);
         string[] categories = ApplicationCatalog.All.Select(item => item.Category).Distinct().ToArray();
@@ -44,6 +47,7 @@ internal sealed class ApplicationCatalogWindow : Window
         var categoryLabel = new Label { Content = "Category", Target = category, Padding = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(categoryLabel, "Application catalogue category filter label");
         AutomationProperties.SetHelpText(categoryLabel, "Labels the category filter. Changing it narrows or widens only the visible catalogue matches in this dialog.");
+        AutomationProperties.SetLabeledBy(category, categoryLabel);
         header.Children.Add(categoryLabel);
         header.Children.Add(category);
         var sort = new ComboBox { ItemsSource = new[] { "Best match", "Name A–Z", "Executable A–Z", "Catalogue order", "Name Z–A", "Executable Z–A", "Category then name" },
@@ -53,6 +57,7 @@ internal sealed class ApplicationCatalogWindow : Window
         var sortLabel = new Label { Content = "Sort results", Target = sort, Padding = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetName(sortLabel, "Application catalogue sort results label");
         AutomationProperties.SetHelpText(sortLabel, "Labels the result ordering choice. Sorting changes only the visible order and leaves saved tasks, discovery and executable selection unchanged.");
+        AutomationProperties.SetLabeledBy(sort, sortLabel);
         header.Children.Add(sortLabel);
         header.Children.Add(sort);
         bool updating = false;
@@ -162,6 +167,11 @@ internal sealed class ApplicationCatalogWindow : Window
                 "Copy the selected entry's description without launching it.", "Select an application entry to copy its description.");
             detail.Text = list.SelectedItem is ApplicationPreset preset ? $"Selected {list.SelectedIndex + 1} of {list.Items.Count}: {preset.Name} · {preset.Category} · {preset.Executable}" + (shortlist.Contains(preset) ? " · Shortlisted" : "") :
                 "Select an application to search for its installation.";
+            ApplicationPreset? listed = list.SelectedItem as ApplicationPreset;
+            AutomationProperties.SetItemStatus(list, listed is null
+                ? $"No result selected. {list.Items.Count} matching catalogue entries."
+                : $"Selected result {list.SelectedIndex + 1} of {list.Items.Count}: {listed.Name}, {listed.Category}.");
+            AutomationProperties.SetItemStatus(detail, detail.Text);
         }
         ApplicationPreset[] displayed = Array.Empty<ApplicationPreset>();
         void Refresh()
@@ -189,6 +199,9 @@ internal sealed class ApplicationCatalogWindow : Window
             }
             bool filtersActive = search.Text.Length > 0 || category.SelectedIndex != 0 || sort.SelectedIndex != 0 || matchMode.SelectedIndex != 0 || shortlistOnly;
             WorkspacePicker.SetActionState(resetFilters, filtersActive, "Reset search, category, sort, match mode and shortlist filter.", "All filters and sorting already use their defaults.");
+            AutomationProperties.SetItemStatus(resetFilters, filtersActive
+                ? "Filters or sorting differ from their defaults and can be reset."
+                : "All filters and sorting already use their defaults.");
             count.Text = matches.Length == 0 ? "No matches. Change the search mode, category or shortlist filter." : $"{matches.Length} of {ApplicationCatalog.All.Count} catalogue entries";
             WorkspacePicker.SetActionState(clearQuery, search.Text.Length > 0, "Clear search text and keep other filters.", "Search is already empty.");
             WorkspacePicker.SetActionState(first, matches.Length > 0, "Select the first result. Shortcut: Ctrl+Home in results.", "No matching results are available.");
@@ -199,7 +212,13 @@ internal sealed class ApplicationCatalogWindow : Window
                 shortlist.Count > 0 ? $"Show only the {shortlist.Count} temporary shortlist entries." : "Add entries through Catalogue tools to use the shortlist filter.";
             shortlistFilter.ToolTip = shortlistHelp;
             AutomationProperties.SetHelpText(shortlistFilter, shortlistFilter.IsEnabled ? shortlistHelp : "The temporary shortlist is empty. Use Catalogue tools to add entries before filtering.");
+            string shortlistState = shortlistOnly
+                ? "Showing shortlist matches only."
+                : shortlist.Count > 0 ? $"{shortlist.Count} shortlisted entries available; the shortlist filter is off."
+                : "The temporary shortlist is empty.";
+            AutomationProperties.SetItemStatus(shortlistFilter, shortlistState);
             categoryCount.Text = activeCategory is null ? $"{matches.Select(item => item.Category).Distinct().Count()} categories represented" : $"{ApplicationCatalog.All.Count(item => item.Category == activeCategory)} entries in selected category before search";
+            AutomationProperties.SetItemStatus(categoryCount, categoryCount.Text);
             shortlistStatus.Text = $"{shortlist.Count} shortlisted · {(shortlistOnly ? "showing shortlist matches only" : "showing all matching entries")} · shortlist is private to this dialog";
             Selection();
         }
@@ -222,6 +241,7 @@ internal sealed class ApplicationCatalogWindow : Window
             ApplicationPreset? selected = list.SelectedItem as ApplicationPreset;
             var filterMenu = WorkspacePicker.MenuGroup(toolMenu, "Filters and selection", "Search");
             AutomationProperties.SetHelpText(filterMenu, "Commands that change or inspect catalogue filters and selection only. They never launch an application or change saved tasks.");
+            AutomationProperties.SetName(filterMenu, "Catalogue filters and selection commands");
             filterMenu.ToolTip = "Filter and selection commands for this catalogue view only.";
             WorkspacePicker.MenuAction(filterMenu, "Show selected category", () =>
             {
@@ -246,6 +266,7 @@ internal sealed class ApplicationCatalogWindow : Window
             }, list.SelectedIndex + 1 < list.Items.Count, "Search");
             var shortlistMenu = WorkspacePicker.MenuGroup(toolMenu, "Temporary shortlist", "Note");
             AutomationProperties.SetHelpText(shortlistMenu, "Commands for the temporary private shortlist. The shortlist is never saved and its actions never launch applications.");
+            AutomationProperties.SetName(shortlistMenu, "Temporary shortlist commands");
             shortlistMenu.ToolTip = "Add, remove, filter or copy temporary shortlist entries; nothing is saved.";
             WorkspacePicker.MenuAction(shortlistMenu, selected is not null && shortlist.Contains(selected) ? "Remove selected from shortlist" : "Add selected to shortlist", () =>
             {
@@ -265,6 +286,7 @@ internal sealed class ApplicationCatalogWindow : Window
             }, shortlist.Count > 0, "Delete");
             var copyMenu = WorkspacePicker.MenuGroup(toolMenu, "Copy results", "Copy");
             AutomationProperties.SetHelpText(copyMenu, "Commands that copy visible filenames, the visible table or the selected category. Copying changes no filters, selection or saved tasks.");
+            AutomationProperties.SetName(copyMenu, "Copy catalogue results commands");
             copyMenu.ToolTip = "Copy visible filenames, table rows or selected category to the clipboard.";
             WorkspacePicker.MenuAction(copyMenu, "Copy visible filenames", () =>
                 WorkspacePicker.CopyText(string.Join(Environment.NewLine, displayed.Select(item => item.Executable).Distinct(StringComparer.OrdinalIgnoreCase)), message => feedback.Text = message, "visible executable filenames"), displayed.Length > 0, "Copy");
