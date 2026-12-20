@@ -17,36 +17,84 @@ public partial class Browser : UserControl, IDisposable
     private readonly MainWindow owner;
     /// <summary>Original website, when this is a configured tab.</summary>
     private readonly string? initialUrl;
+    /// <summary>Optional last retained address, independent of the configured Resource home.</summary>
+    private readonly string? resumeUrl;
+    /// <summary>Current address for a local task workspace checkpoint.</summary>
+    internal string RetainedAddress => Address.Text;
     /// <summary>Whether this view has been disposed.</summary>
     private bool disposed;
+    /// <summary>Most recent accepted navigation for the visible loading indicator.</summary>
+    private ulong? visibleNavigationId;
+    /// <summary>Generation guarding asynchronous favicon reads against later navigation.</summary>
+    private int faviconRevision;
+    /// <summary>Origin of the currently displayed icon.</summary>
+    private string? faviconOrigin;
     /// <summary>Whether the current engine has accepted Chromium auto-dark emulation.</summary>
     private bool? nativeDarkSupported;
     /// <summary>Whether forced dark rendering is enabled for this tab.</summary>
-    private bool forceDark = !SystemParameters.HighContrast;
+    private bool forceDark => EffectiveAppearance.IsDarkAt(DateTime.Now.Hour) && !SystemParameters.HighContrast;
     /// <summary>Whether a theme change is currently being applied.</summary>
     private bool changingDark;
     /// <summary>Initialization task used by WebView2 popup deferrals.</summary>
     internal Task Ready { get; }
-    /// <summary>Whether the view is a browser-created popup tab.</summary>
-    internal bool IsPopup => initialUrl is null;
+    /// <summary>Whether this is a temporary tab rather than a configured resource.</summary>
+    internal bool IsPopup { get; }
 
     /// <summary>Creates a browser view using the shared personal WebView2 profile.</summary>
     /// <param name="owner">Owning workspace.</param>
     /// <param name="url">Configured website, or null for a popup.</param>
     /// <param name="title">Initial display title.</param>
-    public Browser(MainWindow owner, string? url, string title)
+    /// <param name="temporary">Whether an explicitly supplied URL should be a session-local popup tab.</param>
+    /// <param name="resumeAddress">Optional saved address to open instead of the original resource.</param>
+    public Browser(MainWindow owner, string? url, string title, bool temporary = false, string? resumeAddress = null)
     {
         InitializeComponent();
         this.owner = owner;
         initialUrl = url;
+        resumeUrl = RetainedWorkspaceTab.RestorableAddress(resumeAddress) ? resumeAddress : null;
+        IsPopup = temporary || url is null;
         Title.Text = title;
         ForceDarkToggle.IsChecked = forceDark;
         if (!SystemParameters.HighContrast)
             Browse.DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, 32, 32, 32);
-        Address.Text = url ?? "";
+        Address.Text = resumeUrl ?? url ?? "";
+        LoadWebsiteProfiles();
+        RefreshAppearanceControls();
+        AttachAddressMenu();
+        IsVisibleChanged += (_, _) => { if (!IsVisible) StopPageSpeech(); };
+        Unloaded += (_, _) => StopPageSpeech();
         Ready = InitializeBrowser();
         // Observe failures for configured tabs as well as popup callers.
         _ = ObserveInitialization();
+    }
+
+    /// <summary>Offers page-level context actions on the read-only address field without altering page-content restrictions.</summary>
+    private void AttachAddressMenu()
+    {
+        var menu = new ContextMenu();
+        menu.Items.Add(new MenuItem { Header = "Address actions", IsEnabled = false });
+        Address.ContextMenu = menu;
+        menu.Opened += (_, _) =>
+        {
+            menu.Items.Clear();
+            bool valid = !disposed && WebsiteCitation.TryAddress(Address.Text, out _);
+            WorkspacePicker.MenuAction(menu, "Copy selected text", () => Address.Copy(), Address.SelectionLength > 0, "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy full address", () => CopyAddress_Click(this, new RoutedEventArgs()), !string.IsNullOrEmpty(Address.Text), "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy title and address", () => CopyPageReference_Click(this, new RoutedEventArgs()), valid, "Copy");
+            WorkspacePicker.MenuAction(menu, "Cite website page (MLA 9)…", ShowWebsiteCitation, valid, "Note");
+            menu.Items.Add(new Separator());
+            WorkspacePicker.MenuAction(menu, "Duplicate page in new tab", () => DuplicatePage_Click(this, new RoutedEventArgs()), valid, "Add");
+            WorkspacePicker.MenuAction(menu, "Open URL…", () => OpenUrl_Click(this, new RoutedEventArgs()), !disposed, "Web");
+            WorkspacePicker.MenuAction(menu, "Reading accessibility…", () => ReadingOptions_Click(this, new RoutedEventArgs()), ReadingOptionsButton.IsEnabled, "Appearance");
+            WorkspacePicker.MenuAction(menu, "Reading ruler…", () => ReadingRuler_Click(this, new RoutedEventArgs()), ReadingOptionsButton.IsEnabled, "Appearance");
+            WorkspacePicker.MenuAction(menu, "Save reading bookmark…", () => SaveReadingBookmark_Click(this, new RoutedEventArgs()), valid, "Save");
+            WorkspacePicker.MenuAction(menu, "Reading bookmarks and local desk…", () => ReadingBookmarks_Click(this, new RoutedEventArgs()), !disposed, "Info");
+            WorkspacePicker.MenuAction(menu, "Dark and light appearance…", ShowAppearanceOptions, DarkOptionsButton.IsEnabled, "Appearance");
+            WorkspacePicker.MenuAction(menu, "Website profiles…", ShowWebsiteProfiles, ProfilesButton.IsEnabled, "Settings");
+            WorkspacePicker.MenuAction(menu, "Save current site settings", () => SaveWebsiteProfile_Click(this, new RoutedEventArgs()), CanSaveCurrentWebsite(), "Save");
+            WorkspacePicker.MenuAction(menu, "Page information…", () => PageInformation_Click(this, new RoutedEventArgs()), !disposed, "Info");
+            WorkspacePicker.MenuAction(menu, "Select all", () => Address.SelectAll());
+        };
     }
 
     /// <summary>Reports an initialization failure inside the view.</summary>
@@ -59,7 +107,11 @@ public partial class Browser : UserControl, IDisposable
         catch (Exception exception)
         {
             if (!disposed)
+            {
+                LoadState.Text = "Unavailable";
+                StopButton.IsEnabled = false;
                 Status.Text = "Embedded browser unavailable: " + exception.Message + " Use Open externally or install the Microsoft Edge WebView2 Runtime.";
+            }
         }
     }
 
@@ -68,7 +120,7 @@ public partial class Browser : UserControl, IDisposable
     {
         Status.Text = "Starting embedded browser…";
         string cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LockdownAndFocus_Cache");
-        var pending = environment ??= CoreWebView2Environment.CreateAsync(null, cache);
+        var pending = environment ??= CoreWebView2Environment.CreateAsync(null, cache, new CoreWebView2EnvironmentOptions { AreBrowserExtensionsEnabled = true });
         CoreWebView2Environment shared;
         try
         {
@@ -90,6 +142,7 @@ public partial class Browser : UserControl, IDisposable
         core.Profile.AreWebViewScriptApisEnabledForServiceWorkers = true;
         core.IsMuted = false;
         ApplyFocusRestrictions();
+        InitializeAdBlocking(core);
         core.NavigationStarting += (sender, args) =>
         {
             if (args.Uri != "about:blank" && !FocusTasks.TryWebUri(args.Uri, out _))
@@ -97,23 +150,52 @@ public partial class Browser : UserControl, IDisposable
                 args.Cancel = true;
                 Status.Text = "Unsupported navigation protocol. Use a normal HTTP(S) website.";
             }
+            else
+            {
+                StopPageSpeech();
+                visibleNavigationId = args.NavigationId;
+                LoadState.Text = "Loading…";
+                StopButton.IsEnabled = true;
+                BrowserFeedback.Text = "";
+                StartAdNavigation(args.Uri, args.NavigationId);
+            }
         };
-        core.SourceChanged += (_, _) => Address.Text = core.Source;
+        core.SourceChanged += (_, _) =>
+        {
+            StopPageSpeech();
+            Address.Text = core.Source;
+            RefreshAdAddress(core.Source);
+            RefreshAppearanceControls();
+            RefreshRetainedIcon();
+        };
+        core.ProcessFailed += (_, _) => StopPageSpeech();
+        core.FaviconChanged += (_, _) => _ = RefreshFaviconAsync();
         core.HistoryChanged += (_, _) => UpdateNavigation();
         core.DocumentTitleChanged += (_, _) => Title.Text = core.DocumentTitle;
         core.NavigationCompleted += async (_, args) =>
         {
-            Status.Text = args.IsSuccess ? "" : "Navigation failed: " + args.WebErrorStatus;
+            if (visibleNavigationId == args.NavigationId)
+            {
+                visibleNavigationId = null;
+                StopButton.IsEnabled = false;
+                LoadState.Text = args.IsSuccess ? "Page ready" : args.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled ? "Load stopped" : "Load failed";
+                Status.Text = args.IsSuccess || args.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled ? "" : "Navigation failed: " + args.WebErrorStatus;
+            }
             UpdateNavigation();
-            if (args.IsSuccess && nativeDarkSupported == false)
-                await ApplyFallbackDark();
+            if (args.IsSuccess)
+            {
+                _ = RefreshFaviconAsync();
+                await ApplyAdCosmeticsAsync();
+                if (visibleNavigationId is null)
+                    await ApplyDarkMode();
+            }
         };
         core.NewWindowRequested += async (_, args) =>
         {
             var deferral = args.GetDeferral();
             try
             {
-                await owner.OpenPopup(args);
+                await owner.OpenPopup(this, args);
             }
             catch (Exception exception)
             {
@@ -135,15 +217,66 @@ public partial class Browser : UserControl, IDisposable
         if (disposed)
             throw new ObjectDisposedException(nameof(Browser));
         ReloadButton.IsEnabled = true;
-        ForceDarkToggle.IsEnabled = true;
+        ForceDarkToggle.IsEnabled = DarkOptionsButton.IsEnabled = !SystemParameters.HighContrast;
+        ReadingOptionsButton.IsEnabled = ProfilesButton.IsEnabled = true;
+        StartAppearanceTimer();
         HomeButton.IsEnabled = initialUrl is not null && FocusTasks.TryWebUri(initialUrl, out _);
         MuteItem.IsEnabled = true;
         ZoomInItem.IsEnabled = true;
         ZoomOutItem.IsEnabled = true;
         ZoomResetItem.IsEnabled = true;
+        QuickMuteButton.IsEnabled = true;
+        Browse.ZoomFactorChanged += (_, _) => { if (!disposed) RefreshZoomControls(); };
+        LoadState.Text = "Ready";
+        RefreshZoomControls();
         Status.Text = "";
-        if (initialUrl is not null && FocusTasks.TryWebUri(initialUrl, out Uri? uri))
+        string? startAddress = resumeUrl ?? initialUrl;
+        if (startAddress == "about:blank")
+            Browse.Source = new Uri(startAddress);
+        else if (startAddress is not null && FocusTasks.TryWebUri(startAddress, out Uri? uri))
             Browse.Source = uri!;
+    }
+
+    /// <summary>Refreshes the local cached icon immediately when the page origin changes.</summary>
+    private void RefreshRetainedIcon()
+    {
+        if (disposed)
+            return;
+        string? origin = WebsiteIconCache.Origin(RetainedAddress);
+        if (origin == faviconOrigin)
+            return;
+        faviconOrigin = origin;
+        faviconRevision++;
+        owner.UpdateWebsiteIcon(this, WebsiteIconCache.Read(RetainedAddress));
+    }
+
+    /// <summary>Reads the favicon downloaded by WebView2 without a separate network request.</summary>
+    private async Task RefreshFaviconAsync()
+    {
+        int revision = ++faviconRevision;
+        try
+        {
+            if (disposed || Browse.CoreWebView2 is not { } core)
+                return;
+            string address = core.Source;
+            string? origin = WebsiteIconCache.Origin(address);
+            if (origin is null || string.IsNullOrEmpty(core.FaviconUri))
+                return;
+            string favicon = core.FaviconUri;
+            using Stream stream = await core.GetFaviconAsync(CoreWebView2FaviconImageFormat.Png);
+            if (disposed || revision != faviconRevision || core.Source != address || core.FaviconUri != favicon)
+                return;
+            var image = WebsiteIconCache.Store(address, stream);
+            if (image is not null)
+            {
+                faviconOrigin = origin;
+                owner.UpdateWebsiteIcon(this, image);
+            }
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine("Website icon unavailable: " + exception.Message);
+        }
     }
 
     /// <summary>
@@ -152,86 +285,55 @@ public partial class Browser : UserControl, IDisposable
     /// <remarks>Older runtimes may lack the experimental CDP command; a local visual-only stylesheet is used instead.</remarks>
     private async Task ApplyDarkMode()
     {
-        if (disposed || Browse.CoreWebView2 is not { } core)
-            return;
-        if (nativeDarkSupported != false)
-        {
-            try
-            {
-                await core.CallDevToolsProtocolMethodAsync("Emulation.setAutoDarkModeOverride",
-                    forceDark ? "{\"enabled\":true}" : "{\"enabled\":false}");
-                nativeDarkSupported = true;
-                return;
-            }
-            catch (Exception exception)
-            {
-                System.Diagnostics.Debug.WriteLine("Chromium forced dark unavailable: " + exception.Message);
-                nativeDarkSupported = false;
-            }
-        }
-        await ApplyFallbackDark();
-    }
-
-    /// <summary>
-    /// Applies a reversible local stylesheet to a light document if engine-level dark rendering is unavailable.
-    /// </summary>
-    /// <remarks>Does not fetch scripts, change form values, or inspect page content beyond background color.</remarks>
-    private async Task ApplyFallbackDark()
-    {
-        if (disposed || Browse.CoreWebView2 is not { } core)
-            return;
-        const string clear = "document.getElementById('laf-forced-dark-v1')?.remove();";
-        const string apply = """
-            (() => {
-                const id = 'laf-forced-dark-v1';
-                if (document.getElementById(id) || !document.documentElement) return;
-                const background = element => {
-                    if (!element) return null;
-                    const value = getComputedStyle(element).backgroundColor;
-                    const channels = value.match(/[0-9.]+/g)?.map(Number);
-                    if (!channels || channels.length < 3 || (channels.length > 3 && channels[3] < 0.5)) return null;
-                    return channels.slice(0, 3);
-                };
-                const rgb = background(document.body) || background(document.documentElement);
-                if (rgb && (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) < 100) return;
-                const style = document.createElement('style');
-                style.id = id;
-                style.textContent =
-                    'html { background-color: #fff !important; filter: invert(1) hue-rotate(180deg) !important; }' +
-                    'img, video, canvas { filter: invert(1) hue-rotate(180deg) !important; }' +
-                    'html { min-height: 100%; }';
-                (document.head || document.documentElement).appendChild(style);
-            })();
-            """;
+        await appearanceGate.WaitAsync();
         try
         {
-            await core.ExecuteScriptAsync(forceDark ? apply : clear);
+            if (disposed || Browse.CoreWebView2 is not { } core) return;
+            var appearance = EffectiveAppearance.Normalize();
+            var origin = BrowserAppearance.SiteKey(core.Source);
+            var reading = EffectiveReading.Normalize();
+            bool enabled = appearance.IsDarkAt(DateTime.Now.Hour) && !SystemParameters.HighContrast;
+            bool light = !enabled && appearance.LightAdjustments && !SystemParameters.HighContrast;
+            bool native = enabled && !appearance.UseCssInversion && nativeDarkSupported != false;
+            if (nativeDarkSupported != false)
+            {
+                try
+                {
+                    await core.CallDevToolsProtocolMethodAsync("Emulation.setAutoDarkModeOverride",
+                        native ? "{\"enabled\":true}" : "{\"enabled\":false}");
+                    nativeDarkSupported = true;
+                }
+                catch (Exception exception)
+                {
+                    System.Diagnostics.Debug.WriteLine("Chromium forced dark unavailable: " + exception.Message);
+                    nativeDarkSupported = false;
+                    native = false;
+                }
+            }
+            if (disposed) return;
+            try
+            {
+                await core.CallDevToolsProtocolMethodAsync("Emulation.setEmulatedMedia",
+                    light ? "{\"features\":[{\"name\":\"prefers-color-scheme\",\"value\":\"light\"}]}" : "{\"features\":[]}");
+            }
+            catch (Exception exception) { System.Diagnostics.Debug.WriteLine("Website color preference: " + exception.Message); }
+            if (disposed || origin != BrowserAppearance.SiteKey(core.Source)) return;
+            await ApplyAppearanceStyles(core, enabled, enabled && !native, appearance.Filter(), light, reading.Css(), origin);
+            appliedAppearance = (appearance, reading, enabled, light);
         }
         catch (Exception exception)
         {
-            if (!disposed)
-                Status.Text = "Forced dark rendering unavailable for this page: " + exception.Message;
+            if (!disposed) BrowserFeedback.Text = "Website appearance unavailable: " + exception.Message;
         }
+        finally { appearanceGate.Release(); }
     }
 
-    /// <summary>Changes the per-tab forced rendering mode without reloading the document.</summary>
+    /// <summary>Changes the effective setting for the current tab or an existing exact-site override.</summary>
     private async void ForceDark_Click(object sender, RoutedEventArgs e)
     {
-        if (changingDark || disposed)
-            return;
-        forceDark = ForceDarkToggle.IsChecked == true;
-        changingDark = true;
-        ForceDarkToggle.IsEnabled = false;
-        try
-        {
-            await ApplyDarkMode();
-        }
-        finally
-        {
-            changingDark = false;
-            if (!disposed)
-                ForceDarkToggle.IsEnabled = true;
-        }
+        if (changingDark || disposed || SystemParameters.HighContrast) return;
+        SetEffectiveAppearance(EffectiveAppearance with { Enabled = ForceDarkToggle.IsChecked == true, UseSchedule = false });
+        await RefreshAppearanceAsync();
     }
 
     /// <summary>Applies optional browser-only restrictions without modifying Windows recovery shortcuts.</summary>
@@ -243,6 +345,7 @@ public partial class Browser : UserControl, IDisposable
         {
             core.Settings.AreDefaultContextMenusEnabled = !owner.FocusRestrictionsEnabled;
             core.Settings.AreBrowserAcceleratorKeysEnabled = !owner.FocusRestrictionsEnabled;
+            core.Settings.AreDevToolsEnabled = !owner.FocusRestrictionsEnabled || !owner.LegacyLocalKeys;
         }
         catch (Exception exception)
         {
@@ -274,6 +377,18 @@ public partial class Browser : UserControl, IDisposable
     /// <summary>Reloads the current document.</summary>
     private void Reload_Click(object sender, RoutedEventArgs e) => Browse.CoreWebView2?.Reload();
 
+    /// <summary>Requests cancellation of the current load without navigating or closing the browser.</summary>
+    private void StopNavigation_Click(object sender, RoutedEventArgs e)
+    {
+        if (disposed || visibleNavigationId is null || Browse.CoreWebView2 is not { } core) return;
+        try
+        {
+            core.Stop();
+            if (visibleNavigationId is not null) LoadState.Text = "Stopping…";
+        }
+        catch (Exception exception) { BrowserFeedback.Text = "Could not stop loading: " + exception.Message; }
+    }
+
     /// <summary>Returns to the explicitly configured resource, never an inferred or arbitrary URL.</summary>
     private void Home_Click(object sender, RoutedEventArgs e)
     {
@@ -290,6 +405,9 @@ public partial class Browser : UserControl, IDisposable
         {
             core.IsMuted = !core.IsMuted;
             MuteItem.Header = core.IsMuted ? "Unmute this tab" : "Mute this tab";
+            QuickMuteButton.Content = core.IsMuted ? "Unmute tab" : "Mute tab";
+            WorkspaceIcons.SetGlyph(QuickMuteButton, core.IsMuted ? "Volume" : "Mute");
+            WorkspaceIcons.SetGlyph(MuteItem, core.IsMuted ? "Volume" : "Mute");
         }
         catch (Exception exception) { Status.Text = "Could not change tab audio: " + exception.Message; }
     }
@@ -309,8 +427,55 @@ public partial class Browser : UserControl, IDisposable
     {
         if (disposed || Browse.CoreWebView2 is null)
             return;
-        try { Browse.ZoomFactor = Math.Clamp(Math.Round(factor, 2), 0.5, 2); }
+        try { Browse.ZoomFactor = Math.Clamp(Math.Round(factor, 2), 0.5, 2); RefreshZoomControls(); }
         catch (Exception exception) { Status.Text = "Could not change page zoom: " + exception.Message; }
+    }
+
+    /// <summary>Updates visible zoom bounds and the exact current reset label.</summary>
+    private void RefreshZoomControls()
+    {
+        double factor = Browse.ZoomFactor;
+        ZoomValueButton.Content = $"{factor:P0}";
+        ZoomLessButton.IsEnabled = ZoomOutItem.IsEnabled = factor > 0.5001;
+        ZoomMoreButton.IsEnabled = ZoomInItem.IsEnabled = factor < 1.9999;
+        ZoomValueButton.IsEnabled = ZoomResetItem.IsEnabled = Math.Abs(factor - 1) > .0001;
+    }
+
+    /// <summary>Opens the current address in an independent tab without cloning page state.</summary>
+    private void DuplicatePage_Click(object sender, RoutedEventArgs e) => owner.DuplicateWorkspacePage(this);
+
+    /// <summary>Opens the existing explicit new-tab URL prompt without changing the current page.</summary>
+    private void OpenUrl_Click(object sender, RoutedEventArgs e) => owner.PromptWorkspaceUrl();
+
+    /// <summary>Copies the current title and HTTP(S) address as a plain-text reference.</summary>
+    private void CopyPageReference_Click(object sender, RoutedEventArgs e)
+    {
+        if (!FocusTasks.TryWebUri(Address.Text, out Uri? address))
+        {
+            BrowserFeedback.Text = "No HTTP(S) page address to copy.";
+            return;
+        }
+        try
+        {
+            Clipboard.SetText((Browse.CoreWebView2?.DocumentTitle ?? Title.Text) + Environment.NewLine + address!.AbsoluteUri);
+            BrowserFeedback.Text = "Page title and address copied.";
+        }
+        catch (Exception exception) { BrowserFeedback.Text = "Could not copy page reference: " + exception.Message; }
+    }
+
+    /// <summary>Displays a read-only snapshot of this tab without reading page contents.</summary>
+    private void PageInformation_Click(object sender, RoutedEventArgs e)
+    {
+        if (disposed) return;
+        try
+        {
+            var core = Browse.CoreWebView2;
+            string report = $"Title: {core?.DocumentTitle ?? Title.Text}\nAddress: {Address.Text}\nResource: {initialUrl ?? "Temporary tab"}" +
+                $"\nLoad: {LoadState.Text}\nZoom: {Browse.ZoomFactor:P0}\nForce dark: {forceDark}\nMuted: {core?.IsMuted.ToString() ?? "Unavailable"}" +
+                $"\nBack available: {core?.CanGoBack == true}\nForward available: {core?.CanGoForward == true}\nStatus: {Status.Text}";
+            WorkspaceDialog.ShowReport(owner, "Browser page information", report);
+        }
+        catch (Exception exception) { BrowserFeedback.Text = "Could not read page information: " + exception.Message; }
     }
 
     /// <summary>Copies the visible address only on explicit request; no browsing log is retained.</summary>
@@ -318,8 +483,8 @@ public partial class Browser : UserControl, IDisposable
     {
         if (string.IsNullOrWhiteSpace(Address.Text))
             return;
-        try { Clipboard.SetText(Address.Text); }
-        catch (Exception exception) { Status.Text = "Could not copy the address: " + exception.Message; }
+        try { Clipboard.SetText(Address.Text); BrowserFeedback.Text = "URL copied."; }
+        catch (Exception exception) { BrowserFeedback.Text = "Could not copy the address: " + exception.Message; }
     }
 
     /// <summary>Opens the current HTTP(S) page using the default system browser.</summary>
@@ -344,6 +509,9 @@ public partial class Browser : UserControl, IDisposable
         if (disposed)
             return;
         disposed = true;
+        StopPageSpeech();
+        appearanceTimer?.Stop();
+        ReleaseAdBlocking();
         Browse.Dispose();
     }
 }

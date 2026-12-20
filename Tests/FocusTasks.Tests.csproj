@@ -6,12 +6,98 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../ReportExcerpt.cs" Link="ReportExcerpt.cs" />
+    <Compile Include="../StudyPlan.cs" Link="StudyPlan.cs" />
+    <Compile Include="../WeeklyPlanning.cs" Link="WeeklyPlanning.cs" />
+    <Compile Include="../EstimateReview.cs" Link="EstimateReview.cs" />
+    <Compile Include="../EndOfDayReview.cs" Link="EndOfDayReview.cs" />
+    <Compile Include="../PlanningReviewStore.cs" Link="PlanningReviewStore.cs" />
+    <Compile Include="../ProgressDetails.cs" Link="ProgressDetails.cs" />
+    <Compile Include="../ProgressDetailsStore.cs" Link="ProgressDetailsStore.cs" />
+    <Compile Include="../ResearchNote.cs" Link="ResearchNote.cs" />
     <Compile Include="../FocusTasks.cs" Link="FocusTasks.cs" />
+    <Compile Include="../WebsiteCitation.cs" Link="WebsiteCitation.cs" />
+    <Compile Include="../FocusReminderState.cs" Link="FocusReminderState.cs" />
+    <Compile Include="../WorkspaceNotificationInbox.cs" Link="WorkspaceNotificationInbox.cs" />
+    <Compile Include="../AmbientPresets.cs" Link="AmbientPresets.cs" />
+    <Compile Include="../BrowserAdRules.cs" Link="BrowserAdRules.cs" />
+    <Compile Include="../BrowserAppearance.cs" Link="BrowserAppearance.cs" />
+    <Compile Include="../BrowserReadingSettings.cs" Link="BrowserReadingSettings.cs" />
+    <Compile Include="../NotebookMarkup.cs" Link="NotebookMarkup.cs" />
+    <Compile Include="../NotebookDictionary.cs" Link="NotebookDictionary.cs" />
+    <Compile Include="../NotebookDifference.cs" Link="NotebookDifference.cs" />
+    <Compile Include="../NotebookWorkspace.cs" Link="NotebookWorkspace.cs" />
+    <Compile Include="../FocusMilestones.cs" Link="FocusMilestones.cs" />
+    <Compile Include="../FocusDashboardTools.cs" Link="FocusDashboardTools.cs" />
+    <Compile Include="../UnicodeCharacterCatalog.cs" Link="UnicodeCharacterCatalog.cs" />
+    <EmbeddedResource Include="../Resources/UnicodeCharacters.tsv" LogicalName="Lockdown_and_Focus.UnicodeCharacters.tsv" />
+    <Compile Include="../NotebookLayoutMath.cs" Link="NotebookLayoutMath.cs" />
+    <Compile Include="../NotebookReview.cs" Link="NotebookReview.cs" />
+    <Compile Include="../NotebookMarkdownParser.cs" Link="NotebookMarkdownParser.cs" />
+    <PackageReference Include="Markdig" Version="1.6.0" />
     <Compile Include="../FocusProgress.cs" Link="FocusProgress.cs" />
+    <Compile Include="../SessionPlanning.cs" Link="SessionPlanning.cs" />
+    <Compile Include="../WrapUpNotes.cs" Link="WrapUpNotes.cs" />
+    <Compile Include="../StudyCards.cs" Link="StudyCards.cs" />
+    <Compile Include="../StudyTools.cs" Link="StudyTools.cs" />
+    <Compile Include="../ResearchSynthesis.cs" Link="ResearchSynthesis.cs" />
+    <Compile Include="../ResearchSynthesisStore.cs" Link="ResearchSynthesisStore.cs" />
+    <Compile Include="../PassageComments.cs" Link="PassageComments.cs" />
+    <Compile Include="../SourceComparison.cs" Link="SourceComparison.cs" />
+    <Compile Include="../ResearchExportBundle.cs" Link="ResearchExportBundle.cs" />
+    <Compile Include="../ReadingSourcesStore.cs" Link="ReadingSourcesStore.cs" />
+    <Compile Include="../ReadingDesk.cs" Link="ReadingDesk.cs" />
+    <Compile Include="../ReadingDeskStore.cs" Link="ReadingDeskStore.cs" />
+    <Compile Include="../TaskLibrary.cs" Link="TaskLibrary.cs" />
+    <Compile Include="../TaskLibraryStore.cs" Link="TaskLibraryStore.cs" />
+    <Compile Include="../LocalDataSafety.cs" Link="LocalDataSafety.cs" />
+    <Compile Include="../LocalDataSafetyStore.cs" Link="LocalDataSafetyStore.cs" />
     <Compile Include="../ExecutableFileSearch.cs" Link="ExecutableFileSearch.cs" />
     <Compile Include="../ApplicationCatalog.cs" Link="ApplicationCatalog.cs" />
     <Compile Include="../FocusCompanion.cs" Link="FocusCompanion.cs" />
     <Compile Include="../FocusExitPrompts.cs" Link="FocusExitPrompts.cs" />
+    <Compile Include="../InscryptionSliderBoard.cs" Link="InscryptionSliderBoard.cs" />
+    <Compile Include="../InscryptionSliderPresentation.cs" Link="InscryptionSliderPresentation.cs" />
+    <Compile Include="../PuzzleStudio.cs" Link="PuzzleStudio.cs" />
+    <Compile Include="../PuzzleStudioStore.cs" Link="PuzzleStudioStore.cs" />
     <Compile Include="../FocusShortcutRules.cs" Link="FocusShortcutRules.cs" />
+    <Compile Include="../WorkspaceGuidance.cs" Link="WorkspaceGuidance.cs" />
+    <Compile Include="../BreakSuggestions.cs" Link="BreakSuggestions.cs" />
+    <Compile Include="../BreakSuggestionsStore.cs" Link="BreakSuggestionsStore.cs" />
+    <Compile Include="../ToolPurpose.cs" Link="ToolPurpose.cs" />
+    <Compile Include="../ToolPurposeStore.cs" Link="ToolPurposeStore.cs" />
+    <Compile Include="../DocumentComparison.cs" Link="DocumentComparison.cs" />
+    <Compile Include="../WorkspaceSnapshots.cs" Link="WorkspaceSnapshots.cs" />
+    <Compile Include="../WorkspaceSnapshotsStore.cs" Link="WorkspaceSnapshotsStore.cs" />
+    <Compile Include="../NotebookPageMerge.cs" Link="NotebookPageMerge.cs" />
+    <Compile Include="../NotebookSectionExtract.cs" Link="NotebookSectionExtract.cs" />
+    <Compile Include="../NotebookSectionExport.cs" Link="NotebookSectionExport.cs" />
+    <Compile Include="../NotebookSectionAppend.cs" Link="NotebookSectionAppend.cs" />
+    <Compile Include="../NotebookSectionInsert.cs" Link="NotebookSectionInsert.cs" />
+    <Compile Include="../NotebookSectionMove.cs" Link="NotebookSectionMove.cs" />
+    <Compile Include="../NotebookSectionSwap.cs" Link="NotebookSectionSwap.cs" />
+    <Compile Include="../NotebookSectionReorder.cs" Link="NotebookSectionReorder.cs" />
+    <Compile Include="../NotebookSectionLevel.cs" Link="NotebookSectionLevel.cs" />
+    <Compile Include="../NotebookSectionRename.cs" Link="NotebookSectionRename.cs" />
+    <Compile Include="../NotebookSectionDuplicate.cs" Link="NotebookSectionDuplicate.cs" />
+    <Compile Include="../NotebookSectionShift.cs" Link="NotebookSectionShift.cs" />
+    <Compile Include="../NotebookSectionDelete.cs" Link="NotebookSectionDelete.cs" />
+    <Compile Include="../PuzzlePracticeRecap.cs" Link="PuzzlePracticeRecap.cs" />
+    <Compile Include="../WorkspaceCommunication.cs" Link="WorkspaceCommunication.cs" />
+    <Compile Include="../WorkspaceSettingTools.cs" Link="WorkspaceSettingTools.cs" />
+    <Compile Include="../WorkspaceChrome.cs" Link="WorkspaceChrome.cs" />
+    <Compile Include="../WorkspaceChromeStore.cs" Link="WorkspaceChromeStore.cs" />
+    <Compile Include="../DialogGeometry.cs" Link="DialogGeometry.cs" />
+    <Compile Include="../NotebookSnippets.cs" Link="NotebookSnippets.cs" />
+    <Compile Include="../DocumentExport.cs" Link="DocumentExport.cs" />
+    <Compile Include="../WritingExportStore.cs" Link="WritingExportStore.cs" />
+    <Compile Include="../ResearchInbox.cs" Link="ResearchInbox.cs" />
+    <Compile Include="../ResearchInboxStore.cs" Link="ResearchInboxStore.cs" />
+    <Compile Include="../RetainedNoteSearch.cs" Link="RetainedNoteSearch.cs" />
+    <Compile Include="../ConceptBoard.cs" Link="ConceptBoard.cs" />
+    <Compile Include="../ConceptBoardStore.cs" Link="ConceptBoardStore.cs" />
+    <Compile Include="../WorkspaceDiagnostics.cs" Link="WorkspaceDiagnostics.cs" />
+    <Compile Include="../RunningApplications.cs" Link="RunningApplications.cs" />
+    <Compile Include="../ToolbarScrollMath.cs" Link="ToolbarScrollMath.cs" />
   </ItemGroup>
 </Project>

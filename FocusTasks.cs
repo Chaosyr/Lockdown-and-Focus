@@ -18,7 +18,20 @@ public sealed record FocusTool(string Name, string Target, bool IsWebsite);
 /// <param name="Tools">Configured tools in display order.</param>
 /// <param name="Instructions">Task instructions.</param>
 /// <param name="BrowserIcon">Optional browser executable or icon path used for website tabs.</param>
-public sealed record FocusTask(string TaskName, IReadOnlyList<FocusTool> Tools, string Instructions, string BrowserIcon);
+public sealed record FocusTask(string TaskName, IReadOnlyList<FocusTool> Tools, string Instructions, string BrowserIcon)
+{
+    /// <summary>Readable count for local task selection and configuration views.</summary>
+    public string ToolSummary => $"{Tools.Count} configured tools";
+}
+
+/// <summary>Local task selector categories; mixed tasks match both applicable filters.</summary>
+internal enum TaskToolFilter
+{
+    All,
+    Websites,
+    Desktop,
+    NoTools
+}
 
 /// <summary>
 /// Reads the legacy Contexts.csv format as well as ordinary quoted CSV fields.
@@ -40,6 +53,48 @@ internal static class FocusTasks
     {
         string term = query?.Trim() ?? "";
         return tasks.Where(task => task.TaskName.Contains(term, StringComparison.OrdinalIgnoreCase)).ToArray();
+    }
+
+    /// <summary>Projects the original task records without changing the configured order or identity.</summary>
+    /// <param name="tasks">Current valid configuration.</param>
+    /// <param name="query">Whitespace-separated search words.</param>
+    /// <param name="includeDetails">Include authored instructions and configured tool names and targets.</param>
+    /// <param name="filter">Required tool kind, if any.</param>
+    /// <param name="alphabetical">Sort the result by task name.</param>
+    /// <returns>Matching original records.</returns>
+    internal static FocusTask[] FilterTaskSelection(IEnumerable<FocusTask> tasks, string? query, bool includeDetails, TaskToolFilter filter, bool alphabetical)
+    {
+        string[] words = (query ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        var matches = tasks.Where(task =>
+        {
+            bool eligible = filter switch
+            {
+                TaskToolFilter.Websites => task.Tools.Any(tool => tool.IsWebsite),
+                TaskToolFilter.Desktop => task.Tools.Any(tool => !tool.IsWebsite),
+                TaskToolFilter.NoTools => task.Tools.Count == 0,
+                _ => true
+            };
+            if (!eligible) return false;
+            string label = includeDetails && words.Length > 0
+                ? task.TaskName + "\n" + task.Instructions + "\n" + string.Join("\n", task.Tools.Select(tool => tool.Name + " " + tool.Target))
+                : task.TaskName;
+            return words.All(word => label.Contains(word, StringComparison.OrdinalIgnoreCase));
+        });
+        return (alphabetical ? matches.OrderBy(task => task.TaskName, StringComparer.OrdinalIgnoreCase) : matches).ToArray();
+    }
+
+    /// <summary>Creates an independent draft copy with a unique task name; no session state is copied.</summary>
+    /// <param name="task">Original authored task configuration.</param>
+    /// <param name="existing">Current draft tasks, including unsaved names.</param>
+    /// <returns>Copy with a new identity and independent tool collection.</returns>
+    internal static FocusTask DuplicateDraft(FocusTask task, IEnumerable<FocusTask> existing)
+    {
+        var names = existing.Select(item => item.TaskName.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string stem = (string.IsNullOrWhiteSpace(task.TaskName) ? "New task" : task.TaskName.Trim()) + " copy";
+        string label = stem;
+        for (int index = 2; names.Contains(label); index++)
+            label = stem + " " + index;
+        return task with { TaskName = label, Tools = task.Tools.Select(tool => tool with { }).ToArray() };
     }
 
     /// <summary>Default display name when the operator does not supply one.</summary>
@@ -208,6 +263,82 @@ internal static class FocusTasks
         return Uri.TryCreate(target, UriKind.Absolute, out uri) &&
             (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) &&
             !string.IsNullOrEmpty(uri.Host);
+    }
+
+    /// <summary>Validates an explicitly entered URL suitable for a retained workspace tab.</summary>
+    /// <param name="target">Entered address, optionally surrounded by whitespace.</param>
+    /// <param name="uri">Normalized HTTP(S) address without embedded credentials.</param>
+    /// <returns>True for a supported, bounded address.</returns>
+    internal static bool TryWorkspaceWebUri(string target, out Uri? uri)
+    {
+        uri = null;
+        string address = target.Trim();
+        if (address.Length > 65536 || address.Any(char.IsControl) ||
+            !TryWebUri(address, out Uri? candidate) || candidate is null ||
+            !string.IsNullOrEmpty(candidate.UserInfo) || candidate.AbsoluteUri.Length > 65536)
+            return false;
+        uri = candidate;
+        return true;
+    }
+
+    /// <summary>
+    /// Resolves a user-entered website address, using HTTPS for a bare host and preserving explicit HTTP(S).
+    /// </summary>
+    /// <param name="target">Explicit address entered in the Open URL prompt.</param>
+    /// <param name="uri">Validated absolute web address, when successful.</param>
+    /// <returns>True for an explicit web URL or a recognizable bare host with optional port, path, query and fragment.</returns>
+    /// <remarks>Does not broaden the strict URL validator used for retained tabs and other navigation boundaries.</remarks>
+    internal static bool TryEnteredWorkspaceWebUri(string target, out Uri? uri)
+    {
+        uri = null;
+        string address = target.Trim();
+        if (address.Length == 0 || address.Length > 65536 || address.Any(char.IsControl))
+            return false;
+        if (address.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+            address.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+            return TryWorkspaceWebUri(address, out uri);
+
+        // Only infer a scheme for a recognizable host, not a search phrase, file path or custom protocol.
+        if (address.Any(char.IsWhiteSpace) || address.Contains('\\'))
+            return false;
+        int end = address.IndexOfAny(new[] { '/', '?', '#' });
+        string authority = end < 0 ? address : address[..end];
+        if (authority.Length == 0 || authority.Contains('@') || authority.Contains('%'))
+            return false;
+
+        string host = authority;
+        string? port = null;
+        if (authority.StartsWith("[", StringComparison.Ordinal))
+        {
+            int close = authority.IndexOf(']');
+            if (close < 0) return false;
+            host = authority[..(close + 1)];
+            string suffix = authority[(close + 1)..];
+            if (suffix.Length > 0)
+            {
+                if (!suffix.StartsWith(":", StringComparison.Ordinal)) return false;
+                port = suffix[1..];
+            }
+        }
+        else
+        {
+            int colon = authority.IndexOf(':');
+            if (colon >= 0)
+            {
+                host = authority[..colon];
+                port = authority[(colon + 1)..];
+            }
+        }
+        if (port is not null && (port.Length == 0 || port.Any(character => character is < '0' or > '9')))
+            return false;
+
+        UriHostNameType type = Uri.CheckHostName(host);
+        bool recognizable = type is UriHostNameType.IPv4 or UriHostNameType.IPv6 ||
+            (type == UriHostNameType.Dns && (host.Contains('.') || host.Equals("localhost", StringComparison.OrdinalIgnoreCase)));
+        if (!recognizable || !TryWorkspaceWebUri("https://" + address, out Uri? candidate))
+            return false;
+        uri = candidate;
+        return true;
     }
 
     /// <summary>

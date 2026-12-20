@@ -1,172 +1,370 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Threading;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Lockdown_and_Focus;
 
-/// <summary>Selects a locally configured task and optional display name.</summary>
+/// <summary>Selects an existing local task with a persistent search list and independent preview.</summary>
 public partial class Choose_A_Task : UserControl
 {
-    /// <summary>Raised after explicit confirmation of a valid task.</summary>
+    /// <summary>Raised only after explicit confirmation of an existing task.</summary>
     public event Action<FocusTask, string>? OnTaskConfirmed;
-    /// <summary>All valid tasks, independent of the filtered dropdown.</summary>
+    /// <summary>Opens the existing interactive task editor without starting or replacing a session.</summary>
+    public event Action? OnEditTasksRequested;
+    /// <summary>Requests the read-only cross-task overview.</summary>
+    public event Action? OnOverviewRequested;
+    /// <summary>Opens the draft task library without starting a session.</summary>
+    public event Action? OnTaskLibraryRequested;
     private readonly List<FocusTask> allTasks;
-    /// <summary>Name of the running task, if any.</summary>
     private readonly string? activeTaskName;
-    /// <summary>Whether the selector is updating its own items and text.</summary>
     private bool updating;
-    /// <summary>Whether a typed filter is currently applied.</summary>
-    private bool filtered;
-    /// <summary>Coalesces editable text and selection changes after WPF synchronizes them.</summary>
-    private bool refreshQueued;
+    private bool showNarrowPreview;
+    private FocusTask? previewedTask;
+    private CancellationTokenSource? previewIconsCancellation;
 
-    /// <summary>Initializes the task selector with its last accepted selection.</summary>
-    /// <param name="tasks">Valid task records.</param>
-    /// <param name="current">Previously selected task.</param>
-    /// <param name="name">Last display name.</param>
-    /// <param name="activeTaskName">Current running task name, or null.</param>
+    /// <summary>Initializes the selector using its last accepted task and display name.</summary>
     public Choose_A_Task(List<FocusTask> tasks, FocusTask? current, string name, string? activeTaskName = null)
     {
         allTasks = tasks;
         this.activeTaskName = activeTaskName;
+        updating = true;
         InitializeComponent();
-        WorkspaceDashboard.ConfigureColumns(ConfigurationScroll, ConfigurationGrid, ConfigurationDetails);
-        updating = true;
-        ActiveSessionHint.Visibility = activeTaskName is null ? Visibility.Collapsed : Visibility.Visible;
+        System.Windows.Automation.AutomationProperties.SetHelpText(TaskSearch, "Searches configured task names. Enter or Down moves to the task list; Escape clears search text. Starting requires explicit confirmation of a selected task.");
+        TaskSearch.ToolTip = "Search configured tasks. Enter or Down moves to the list; Escape clears your text. Nothing starts automatically.";
+        TaskList.ToolTip = "Select a configured task to review it. Filters preserve a still-visible selection; they never select an unrelated task or start a session.";
+        ConfigurationGrid.SizeChanged += (_, _) => Reflow();
+        Loaded += (_, _) => { Reflow(); UpdatePreview(); };
+        Unloaded += (_, _) =>
+        {
+            previewIconsCancellation?.Cancel();
+            previewIconsCancellation?.Dispose();
+            previewIconsCancellation = null;
+            previewedTask = null;
+        };
         TextEntry.Text = FocusTasks.ResolveDisplayName(name);
-        TaskDropdown.ItemsSource = allTasks;
-        TaskDropdown.SelectedItem = FocusTasks.PreferredTask(tasks, current?.TaskName);
-        TaskDropdown.AddHandler(TextBoxBase.TextChangedEvent, new TextChangedEventHandler(TaskTextChanged), true);
+        TaskList.ItemsSource = allTasks;
+        TaskList.SelectedItem = FocusTasks.PreferredTask(tasks, current?.TaskName);
+        ActiveSessionHint.Visibility = activeTaskName is null ? Visibility.Collapsed : Visibility.Visible;
+        SelectCurrentButton.Visibility = activeTaskName is null ? Visibility.Collapsed : Visibility.Visible;
         updating = false;
-        RefreshFilterCount(allTasks.Count);
         UpdatePreview();
-    }
-
-    /// <summary>Gets the native editable text box after the control template is applied.</summary>
-    private TextBox? Editor => TaskDropdown.Template?.FindName("PART_EditableTextBox", TaskDropdown) as TextBox;
-
-    /// <summary>Accepts only a selected record whose name matches the editable text.</summary>
-    private FocusTask? SelectedTask()
-    {
-        var task = TaskDropdown.SelectedItem as FocusTask;
-        return task is not null && string.Equals(task.TaskName, Editor?.Text ?? TaskDropdown.Text, StringComparison.Ordinal)
-            ? task : null;
-    }
-
-    /// <summary>Queues a filter after the editable ComboBox updates its native selection and text.</summary>
-    private void TaskTextChanged(object sender, TextChangedEventArgs e)
-    {
-        if (updating || refreshQueued || !ReferenceEquals(e.OriginalSource, Editor))
-            return;
-        refreshQueued = true;
-        Dispatcher.BeginInvoke(new Action(() =>
+        WorkspacePicker.RowMenu(TaskList, menu =>
         {
-            refreshQueued = false;
-            if (updating || !IsLoaded)
-                return;
-            if (SelectedTask() is not null)
+            if (TaskList.SelectedItem is not FocusTask task) return;
+            WorkspacePicker.MenuButton(menu, ConfirmButton);
+            WorkspacePicker.MenuAction(menu, "Copy task name", () => WorkspacePicker.CopyText(task.TaskName, message => ConfirmHint.Text = message), glyph: "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy instructions", () => WorkspacePicker.CopyText(FocusTasks.Personalize(task.Instructions, TextEntry.Text), message => ConfirmHint.Text = message), glyph: "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy tool targets", () => WorkspacePicker.CopyText(string.Join(Environment.NewLine, task.Tools.Select(tool => tool.Target)), message => ConfirmHint.Text = message), task.Tools.Count > 0, "Copy");
+            WorkspacePicker.MenuAction(menu, "Copy task summary", () => WorkspacePicker.CopyText(
+                task.TaskName + Environment.NewLine + Environment.NewLine + FocusTasks.Personalize(task.Instructions, TextEntry.Text) +
+                Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, task.Tools.Select(tool => tool.Target)),
+                message => ConfirmHint.Text = message), glyph: "Copy");
+            menu.Items.Add(new Separator());
+            WorkspacePicker.MenuAction(menu, "Edit or create tasks…", () => OnEditTasksRequested?.Invoke(), glyph: "Edit");
+            WorkspacePicker.MenuAction(menu, "Task library and archive…", () => OnTaskLibraryRequested?.Invoke(), glyph: "History");
+        });
+        TaskList.PreviewKeyDown += (_, args) =>
+        {
+            if (Keyboard.Modifiers == ModifierKeys.None && args.Key == Key.Up && TaskList.SelectedIndex == 0)
             {
-                UpdatePreview();
-                return;
+                TaskSearch.Focus();
+                args.Handled = true;
             }
-            string query = Editor?.Text ?? TaskDropdown.Text;
-            ApplyFilter(query, true);
-        }), DispatcherPriority.Background);
-        UpdatePreview();
+        };
     }
 
-    /// <summary>Filters local names without selecting a replacement or losing the typed query.</summary>
-    /// <param name="query">Editable text.</param>
-    /// <param name="open">Whether to display matching options.</param>
-    private void ApplyFilter(string query, bool open)
+    /// <summary>Allocates the available space without measuring the list at its full content height.</summary>
+    private void Reflow()
     {
-        var matches = FocusTasks.FilterTasks(allTasks, query);
-        int caret = Editor?.CaretIndex ?? query.Length;
+        bool wide = FocusDashboardTools.SideBySide(ConfigurationGrid.ActualWidth);
+        PreviewToggle.Visibility = wide ? Visibility.Collapsed : Visibility.Visible;
+        ConfigurationGrid.ColumnDefinitions[0].Width = new GridLength(wide ? 1.5 : 1, GridUnitType.Star);
+        ConfigurationGrid.ColumnDefinitions[1].Width = wide ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        Grid.SetColumn(ConfigurationDetails, wide ? 1 : 0);
+        ConfigurationDetails.Margin = wide ? new Thickness(8, 0, 0, 0) : new Thickness(0);
+        TaskPane.Visibility = wide || !showNarrowPreview ? Visibility.Visible : Visibility.Collapsed;
+        ConfigurationDetails.Visibility = wide || showNarrowPreview ? Visibility.Visible : Visibility.Collapsed;
+        PreviewToggle.Content = showNarrowPreview ? "Show tasks" : "Show task preview";
+        System.Windows.Automation.AutomationProperties.SetName(PreviewToggle, showNarrowPreview ? "Show task list pane" : "Show task preview pane");
+        System.Windows.Automation.AutomationProperties.SetHelpText(PreviewToggle, showNarrowPreview
+            ? "Switches from the read-only task preview back to the task list in this narrow layout. Selection, filters and display-name draft are kept."
+            : "Switches from the task list to the read-only task preview in this narrow layout. Selection and display-name draft are kept; nothing starts.");
+        PreviewToggle.ToolTip = showNarrowPreview
+            ? "Return to the task list. Selection and display-name draft stay unchanged."
+            : "Show the read-only task preview. Selection and display-name draft stay unchanged.";
+    }
+
+    /// <summary>Switches the visible pane without changing the selected task or its draft.</summary>
+    private void PreviewToggle_Click(object sender, RoutedEventArgs e)
+    {
+        showNarrowPreview = !showNarrowPreview;
+        Reflow();
+        if (!showNarrowPreview) TaskSearch.Focus();
+        else PreviewScroll.Focus();
+    }
+
+    /// <summary>Preserves a visible selection but never substitutes a different task after filtering.</summary>
+    private void SearchChanged(object sender, TextChangedEventArgs e) => RefreshResults();
+
+    /// <summary>Changes only the local projection; never confirms a task.</summary>
+    private void FilterChanged(object sender, RoutedEventArgs e) => RefreshResults();
+
+    /// <summary>Refreshes the visible original records, without selecting an unrelated task.</summary>
+    private void RefreshResults()
+    {
+        if (updating || TaskList is null || ToolFilter is null || TaskSort is null || SearchDetails is null) return;
+        var previous = TaskList.SelectedItem as FocusTask;
         updating = true;
         try
         {
-            TaskDropdown.SelectedIndex = -1;
-            TaskDropdown.ItemsSource = matches;
-            TaskDropdown.Text = query;
-            if (Editor is TextBox editor)
-            {
-                editor.Text = query;
-                editor.CaretIndex = Math.Min(caret, query.Length);
-            }
-            filtered = !string.IsNullOrWhiteSpace(query);
-            TaskDropdown.IsDropDownOpen = open && matches.Length > 0;
+            var matches = FocusTasks.FilterTaskSelection(allTasks, TaskSearch.Text, SearchDetails.IsChecked == true,
+                (TaskToolFilter)Math.Max(0, ToolFilter.SelectedIndex), TaskSort.SelectedIndex == 1);
+            TaskList.ItemsSource = matches;
+            TaskList.SelectedItem = previous is not null && matches.Contains(previous) ? previous : null;
         }
         finally { updating = false; }
-        RefreshFilterCount(matches.Length);
         UpdatePreview();
     }
 
-    /// <summary>Restores the complete list when opening a previously selected filtered result.</summary>
-    private void TaskDropdownOpened(object sender, EventArgs e)
+    /// <summary>Enter moves to the result list; it never starts a session from the search box.</summary>
+    private void Search_KeyDown(object sender, KeyEventArgs e)
     {
-        if (updating || !filtered || SelectedTask() is not FocusTask selected)
-            return;
-        updating = true;
-        try
+        if (e.Key == Key.Escape && TaskSearch.Text.Length > 0)
         {
-            TaskDropdown.ItemsSource = allTasks;
-            TaskDropdown.SelectedItem = selected;
-            TaskDropdown.Text = selected.TaskName;
-            filtered = false;
+            TaskSearch.Clear();
+            e.Handled = true;
+            return;
         }
-        finally { updating = false; }
-        RefreshFilterCount(allTasks.Count);
-        UpdatePreview();
+        if (Keyboard.Modifiers != ModifierKeys.None || (e.Key != Key.Enter && e.Key != Key.Down)) return;
+        WorkspacePicker.FocusResults(TaskList);
+        e.Handled = true;
     }
 
-    /// <summary>Clears the query, leaving selection to the operator.</summary>
+    /// <summary>Clears the search without selecting an unrelated task.</summary>
     private void ShowAll_Click(object sender, RoutedEventArgs e)
     {
-        ApplyFilter("", false);
-        TaskDropdown.Focus();
-        Editor?.Focus();
-        TaskDropdown.IsDropDownOpen = allTasks.Count > 0;
+        ResetFilters();
+        TaskSearch.Focus();
     }
 
-    /// <summary>Reports matching local task names and explains the combined selector.</summary>
-    /// <param name="count">Number of visible results.</param>
-    private void RefreshFilterCount(int count)
+    /// <summary>Resets all filters together, preserving a still-visible selection.</summary>
+    private void ResetFilters()
     {
-        FilterCount.Text = $"{count} of {allTasks.Count} configured tasks · Type a name to filter, then choose a result.";
+        updating = true;
+        try
+        {
+            TaskSearch.Clear();
+            SearchDetails.IsChecked = false;
+            ToolFilter.SelectedIndex = 0;
+            TaskSort.SelectedIndex = 0;
+        }
+        finally { updating = false; }
+        RefreshResults();
     }
 
-    /// <summary>Refreshes preview when native selection changes.</summary>
-    private void SelectionChanged(object sender, SelectionChangedEventArgs e)
+    /// <summary>Locates the current configured task without confirming or switching sessions.</summary>
+    private void SelectCurrent_Click(object sender, RoutedEventArgs e)
     {
-        if (updating)
-            return;
-        UpdatePreview();
-        Dispatcher.BeginInvoke(new Action(UpdatePreview), DispatcherPriority.Background);
+        var current = allTasks.FirstOrDefault(task => string.Equals(task.TaskName, activeTaskName, StringComparison.OrdinalIgnoreCase));
+        if (current is null) return;
+        ResetFilters();
+        TaskList.SelectedItem = current;
+        WorkspacePicker.FocusResults(TaskList);
     }
 
-    /// <summary>Refreshes personalized instructions when the display name changes.</summary>
+    /// <summary>Routes the direct editor shortcut through the existing workspace task manager.</summary>
+    private void EditTasks_Click(object sender, RoutedEventArgs e) => OnEditTasksRequested?.Invoke();
+
+    /// <summary>Opens the cross-task overview without confirming this selection.</summary>
+    private void Overview_Click(object sender, RoutedEventArgs e) => OnOverviewRequested?.Invoke();
+
+    /// <summary>Opens the draft task library without confirming this selection.</summary>
+    private void TaskLibrary_Click(object sender, RoutedEventArgs e) => OnTaskLibraryRequested?.Invoke();
+
+    /// <summary>Reviews an exact configured task while keeping the current name draft.</summary>
+    /// <param name="task">Previously reviewed configured task.</param>
+    internal void ReviewTask(FocusTask task)
+    {
+        if (!allTasks.Contains(task)) return;
+        ResetFilters();
+        TaskList.SelectedItem = task;
+        WorkspacePicker.FocusResults(TaskList);
+    }
+
+    private void SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdatePreview();
     private void NameChanged(object sender, TextChangedEventArgs e) => UpdatePreview();
 
-    /// <summary>Disables confirmation while the text does not identify a selected record.</summary>
+    /// <summary>Shows the selected configuration and its exact tool count; no tools are loaded or launched.</summary>
     private void UpdatePreview()
     {
-        if (updating || Preview is null || ConfirmButton is null || TaskDropdown is null || TextEntry is null || ActiveSessionHint is null)
-            return;
-        var task = SelectedTask();
-        ConfirmButton.IsEnabled = task is not null;
+        if (updating || Preview is null || TaskList is null || TextEntry is null || ConfirmHint is null) return;
+        var task = TaskList.SelectedItem as FocusTask;
         bool sameTask = task is not null && string.Equals(task.TaskName, activeTaskName, StringComparison.OrdinalIgnoreCase);
+        int activeFilters = (SearchDetails.IsChecked == true ? 1 : 0) + (ToolFilter.SelectedIndex > 0 ? 1 : 0) + (TaskSort.SelectedIndex > 0 ? 1 : 0);
+        TaskFilters.Header = activeFilters == 0 ? "Filters and sorting" : $"Filters and sorting ({activeFilters} active)";
+        FilterCount.Text = TaskList.Items.Count == 0
+            ? (allTasks.Count == 0 ? "No configured tasks. Use Edit tasks to create one." : "No matching tasks. Clear or change your search.")
+            : $"{TaskList.Items.Count} of {allTasks.Count} configured tasks";
+        SelectCurrentButton.IsEnabled = allTasks.Any(item => string.Equals(item.TaskName, activeTaskName, StringComparison.OrdinalIgnoreCase));
+        ConfirmButton.IsEnabled = task is not null;
+        PreviewSessionState.Visibility = task is not null && activeTaskName is not null ? Visibility.Visible : Visibility.Collapsed;
+        PreviewSessionState.Text = sameTask ? "Current session · confirmation returns to your work." :
+            "Different task · switching uses the existing session confirmation.";
+        System.Windows.Automation.AutomationProperties.SetName(PreviewSessionState, "Session relationship for selected task");
+        System.Windows.Automation.AutomationProperties.SetHelpText(PreviewSessionState, sameTask
+            ? "The selected task matches the active session. Confirming returns to current work without switching."
+            : "The selected task differs from the active session. Confirming opens the existing switch confirmation; Cancel keeps the current session.");
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(PreviewSessionState, System.Windows.Automation.AutomationLiveSetting.Polite);
+        PreviewSessionState.ToolTip = sameTask ? "Current task session; confirming returns to existing work." : "Different task; switching requires the existing session confirmation.";
         ConfirmButton.Content = activeTaskName is null ? "Start focus session" : sameTask ? "Return to current task" : "Switch focus task…";
+        System.Windows.Automation.AutomationProperties.SetName(ConfirmButton, task is null ? "Start focus session" : ConfirmButton.Content + " for " + task.TaskName);
+        System.Windows.Automation.AutomationProperties.SetHelpText(ConfirmButton, task is null
+            ? "Unavailable until a configured task is selected. No session starts while disabled."
+            : activeTaskName is null
+                ? "Starts a new focus session for the selected configured task after this explicit activation."
+                : sameTask
+                    ? "Returns to the existing focus session for this task without switching."
+                    : "Starts the existing confirmation flow before switching from the current task. Cancel keeps the current session.");
+        ConfirmButton.ToolTip = task is null ? "Select a configured task to start a session." :
+            activeTaskName is null ? "Start a focus session with the selected task." :
+            sameTask ? "Return to the current focus session." : "Open the existing confirmation before switching tasks.";
+        ConfirmHint.Text = task is null ? "Choose a configured task." : sameTask ? "Resume the current session." :
+            activeTaskName is null ? "Ready: " + task.TaskName : "Review before switching from your current task.";
         ActiveSessionHint.Text = activeTaskName is null ? "" : "Current session: " + FocusTasks.Personalize(activeTaskName, TextEntry.Text);
-        Preview.Text = task is null ? (allTasks.Count == 0 ? "No valid tasks. Use Edit tasks to create or repair the configuration." :
-            "Choose a matching configured task, or use Show all.") :
-            FocusTasks.Personalize(task.Instructions, TextEntry.Text) + $"\n\n{task.Tools.Count} configured tools.";
+        PreviewTitle.Text = task is null ? "No task selected" : FocusTasks.Personalize(task.TaskName, TextEntry.Text);
+        int websites = task?.Tools.Count(tool => tool.IsWebsite) ?? 0;
+        PreviewSummary.Text = task is null ? "Select a result to see the objective and tools." :
+            $"{websites} web tools · {task.Tools.Count - websites} desktop tools" + (sameTask ? " · Current session" : "");
+        System.Windows.Automation.AutomationProperties.SetName(PreviewSummary, "Selected task tool summary");
+        System.Windows.Automation.AutomationProperties.SetHelpText(PreviewSummary, task is null
+            ? "No task is selected; choose a result to review its configured tools."
+            : $"Read-only summary: {websites} website tool(s) and {task.Tools.Count - websites} desktop tool(s)" + (sameTask ? ", matching the current session." : "."));
+        PreviewSummary.ToolTip = task is null ? "Select a task to see its web and desktop tool counts." : "Read-only tool count for the selected task; no tool is loaded or launched by previewing.";
+        Preview.Text = task is null ? "No instructions to preview." : FocusTasks.Personalize(task.Instructions, TextEntry.Text);
+        if (!ReferenceEquals(previewedTask, task))
+        {
+            previewedTask = task;
+            RebuildToolPreview(task);
+            PreviewScroll.ScrollToTop();
+        }
+        else if (task is null && PreviewTools.Children.Count != 0)
+            RebuildToolPreview(null);
+        NoTools.Visibility = task is not null && task.Tools.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    /// <summary>Confirms an explicitly selected record, never an unfinished search.</summary>
+    /// <summary>Creates immediate local fallback rows, then resolves existing file icons and cached favicons off the dispatcher.</summary>
+    /// <param name="task">Selected configuration, or null to clear the preview.</param>
+    private void RebuildToolPreview(FocusTask? task)
+    {
+        previewIconsCancellation?.Cancel();
+        previewIconsCancellation?.Dispose();
+        previewIconsCancellation = null;
+        PreviewTools.Children.Clear();
+        if (task is null || task.Tools.Count == 0)
+            return;
+
+        FocusTool[] tools = task.Tools.ToArray();
+        var rows = new DockPanel[tools.Length];
+        for (int index = 0; index < tools.Length; index++)
+        {
+            FocusTool tool = tools[index];
+            var row = new DockPanel { LastChildFill = true };
+            var icon = WorkspaceIcons.Resource(null, tool.IsWebsite);
+            DockPanel.SetDock(icon, Dock.Left);
+            row.Children.Add(icon);
+            var labels = new StackPanel();
+            labels.Children.Add(new TextBlock { Text = tool.Name, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+            labels.Children.Add(new TextBlock { Text = tool.IsWebsite ? "Website" : "Desktop application", FontSize = 12, TextWrapping = TextWrapping.Wrap });
+            labels.Children.Add(new TextBlock { Text = tool.Target, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0) });
+            row.Children.Add(labels);
+            var surface = WorkspaceDialog.Surface(row, 8);
+            surface.Margin = new Thickness(0, 0, 0, WorkspaceDialog.SmallGap);
+            surface.SetResourceReference(Border.BackgroundProperty, "WorkspaceBackgroundBrush");
+            System.Windows.Automation.AutomationProperties.SetName(surface, tool.Name + ", " + (tool.IsWebsite ? "Website" : "Desktop application"));
+            PreviewTools.Children.Add(surface);
+            rows[index] = row;
+        }
+
+        previewIconsCancellation = new CancellationTokenSource();
+        _ = ResolvePreviewIconsAsync(task, tools, rows, previewIconsCancellation.Token);
+    }
+
+    /// <summary>Updates only the current preview with frozen local icons; never opens a website or launches a tool.</summary>
+    /// <param name="task">Original selected task identity.</param>
+    /// <param name="tools">Immutable selection snapshot in configured order.</param>
+    /// <param name="rows">Corresponding dispatcher-owned preview rows.</param>
+    /// <param name="cancellation">Cancelled when the selection or selector lifetime changes.</param>
+    private async Task ResolvePreviewIconsAsync(FocusTask task, FocusTool[] tools, DockPanel[] rows, CancellationToken cancellation)
+    {
+        try
+        {
+            var icons = await Task.Run(() =>
+            {
+                var result = new ImageSource?[tools.Length];
+                var websites = new Dictionary<string, ImageSource?>(StringComparer.OrdinalIgnoreCase);
+                var applications = new Dictionary<string, ImageSource?>(StringComparer.OrdinalIgnoreCase);
+                ImageSource? browser = null;
+                bool browserResolved = false;
+                for (int index = 0; index < tools.Length; index++)
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    FocusTool tool = tools[index];
+                    if (tool.IsWebsite)
+                    {
+                        string key = WebsiteIconCache.Origin(tool.Target) ?? tool.Target;
+                        if (!websites.TryGetValue(key, out var image))
+                        {
+                            image = WebsiteIconCache.Read(tool.Target);
+                            websites[key] = image;
+                        }
+                        if (image is null && !browserResolved)
+                        {
+                            browser = ToolIcons.Read(task.BrowserIcon);
+                            browserResolved = true;
+                        }
+                        result[index] = image ?? browser;
+                    }
+                    else
+                    {
+                        if (!applications.TryGetValue(tool.Target, out var image))
+                        {
+                            image = ToolIcons.Read(tool.Target);
+                            applications[tool.Target] = image;
+                        }
+                        result[index] = image;
+                    }
+                }
+                return result;
+            }, cancellation);
+            if (cancellation.IsCancellationRequested || !ReferenceEquals(previewedTask, task))
+                return;
+            for (int index = 0; index < icons.Length; index++)
+            {
+                if (icons[index] is not { } image)
+                    continue;
+                var icon = WorkspaceIcons.Resource(image, tools[index].IsWebsite);
+                DockPanel.SetDock(icon, Dock.Left);
+                rows[index].Children.RemoveAt(0);
+                rows[index].Children.Insert(0, icon);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The replacement selection already owns its own fallback rows.
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Debug.WriteLine("Task preview icons unavailable: " + exception.Message);
+        }
+    }
+
+    /// <summary>Confirms only a selected record, never an unfinished search.</summary>
     private void Confirm_Click(object sender, RoutedEventArgs e)
     {
-        if (!TaskDropdown.IsDropDownOpen && SelectedTask() is FocusTask task)
+        if (TaskList.SelectedItem is FocusTask task && allTasks.Contains(task))
             OnTaskConfirmed?.Invoke(task, FocusTasks.ResolveDisplayName(TextEntry.Text));
     }
 }

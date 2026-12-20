@@ -14,6 +14,14 @@ internal static class FocusShortcutRules
     internal static bool CanMaskStart(uint key, bool injected, bool alreadyDown, bool otherModifier) =>
         (key is 0x5B or 0x5C) && !injected && !alreadyDown && !otherModifier;
 
+    /// <summary>Allows a deferred masking attempt only while the original Windows modifier remains pressed and no other modifier is held.</summary>
+    /// <param name="key">Original virtual key.</param>
+    /// <param name="stillDown">Whether the original modifier is still physically held.</param>
+    /// <param name="otherModifier">Whether another modifier is held.</param>
+    /// <returns>True only when the existing deferred operation remains eligible; no input is changed by this check.</returns>
+    internal static bool CanCompleteStartMask(uint key, bool stillDown, bool otherModifier) =>
+        (key is 0x5B or 0x5C) && stillDown && !otherModifier;
+
     /// <summary>
     /// Checks a shortcut without suppressing ordinary input, accessibility or recovery controls.
     /// </summary>

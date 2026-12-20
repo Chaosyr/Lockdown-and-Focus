@@ -3,35 +3,127 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Lockdown_and_Focus"
              xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf">
+    <UserControl.Resources>
+        <DataTemplate x:Key="DarkModeLabel">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE708;" FontFamily="Segoe MDL2 Assets" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                <TextBlock Text="{Binding}" VerticalAlignment="Center"/>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="AdMenuLabel">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE71C;" FontFamily="Segoe MDL2 Assets" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                <AccessText Text="{Binding}" VerticalAlignment="Center"/>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="PageMenuLabel">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE8A5;" FontFamily="Segoe MDL2 Assets" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                <AccessText Text="{Binding}" VerticalAlignment="Center"/>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="BlockRequestsLabel">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xEA18;" FontFamily="Segoe MDL2 Assets" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                <AccessText Text="{Binding}" VerticalAlignment="Center"/>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="HideAdSlotsLabel">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xED1A;" FontFamily="Segoe MDL2 Assets" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                <AccessText Text="{Binding}" VerticalAlignment="Center"/>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
     <DockPanel>
         <Border DockPanel.Dock="Top" Background="{DynamicResource WorkspaceToolbarBrush}" BorderBrush="{DynamicResource WorkspaceSeparatorBrush}" BorderThickness="0,0,0,1" Padding="8,4" Margin="0,0,0,4">
         <StackPanel>
             <DockPanel Margin="0,0,0,4">
                 <TextBlock DockPanel.Dock="Left" Text="&#xE774;" FontFamily="Segoe MDL2 Assets" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                <TextBlock x:Name="Title" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                <TextBlock x:Name="Title" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" AutomationProperties.Name="Webpage title" AutomationProperties.HelpText="Shows the current page title for this website tab."/>
             </DockPanel>
             <WrapPanel Margin="0,0,0,4">
-                <Button local:WorkspaceIcons.Glyph="Home" x:Name="HomeButton" Content="Resource" Click="Home_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False" ToolTip="Return to the configured website for this tool."/>
-                <Button local:WorkspaceIcons.Glyph="Back" x:Name="BackButton" Content="Back" Click="Back_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False"/>
-                <Button local:WorkspaceIcons.Glyph="Forward" x:Name="ForwardButton" Content="Forward" Click="Forward_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False"/>
-                <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="ReloadButton" Content="Reload" Click="Reload_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False"/>
-                <CheckBox x:Name="ForceDarkToggle" Content="Force dark" IsChecked="True" IsEnabled="False" Click="ForceDark_Click" VerticalAlignment="Center" Margin="6,0,6,4" ToolTip="Force dark rendering on websites, including those without a native dark theme. Turn off for a site that renders poorly."/>
-                <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Page controls">
-                    <MenuItem Header="_Page">
-                        <MenuItem local:WorkspaceIcons.Glyph="Volume" x:Name="MuteItem" Header="Mute this tab" Click="Mute_Click" IsEnabled="False"/>
+                <Button local:WorkspaceIcons.Glyph="Home" x:Name="HomeButton" Content="Resource" Click="Home_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False" ToolTip="Return to the configured website for this tool." AutomationProperties.Name="Open configured resource" AutomationProperties.HelpText="Return to the configured website for this tool without opening another tab."/>
+                <Button local:WorkspaceIcons.Glyph="Back" local:WorkspaceIcons.IconOnly="True" x:Name="BackButton" AutomationProperties.Name="Go back" AutomationProperties.HelpText="Returns to the previous page in this browser tab when history is available. Unsaved page input may be lost." ToolTip="Go back" Content="Back" Click="Back_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False"/>
+                <Button local:WorkspaceIcons.Glyph="Forward" local:WorkspaceIcons.IconOnly="True" x:Name="ForwardButton" AutomationProperties.Name="Go forward" AutomationProperties.HelpText="Moves to the next page in this tab's history when available. Unsaved page input may be lost." ToolTip="Go forward" Content="Forward" Click="Forward_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False"/>
+                <Button local:WorkspaceIcons.Glyph="Refresh" local:WorkspaceIcons.IconOnly="True" x:Name="ReloadButton" AutomationProperties.Name="Reload page" AutomationProperties.HelpText="Reloads the current page in this tab. Unsaved page input may be lost." ToolTip="Reload page" Content="Reload" Click="Reload_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False"/>
+                <Button local:WorkspaceIcons.Glyph="Close" local:WorkspaceIcons.IconOnly="True" x:Name="StopButton" AutomationProperties.Name="Stop loading" AutomationProperties.HelpText="Stops the current page load without closing this tab or changing saved data." Content="Stop" Click="StopNavigation_Click" Padding="8,4" Margin="0,0,4,4" IsEnabled="False" ToolTip="Stop the current load without closing the tab."/>
+                <CheckBox x:Name="ForceDarkToggle" Content="Force dark" ContentTemplate="{StaticResource DarkModeLabel}" AutomationProperties.Name="Force dark website rendering" AutomationProperties.HelpText="Force dark rendering on websites, including those without a native dark theme. Turn off for a site that renders poorly." IsChecked="True" IsEnabled="False" Click="ForceDark_Click" VerticalAlignment="Center" Margin="6,0,6,4" ToolTip="Force dark rendering on websites, including those without a native dark theme. Turn off for a site that renders poorly."/>
+                <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Website settings" AutomationProperties.HelpText="Contains per-tab website appearance, reading accessibility and saved website profile actions. Opening it changes nothing.">
+                    <MenuItem Header="_Website settings" HeaderTemplate="{StaticResource PageMenuLabel}" SubmenuOpened="WebsiteSettings_Opened" AutomationProperties.Name="Website settings menu" AutomationProperties.HelpText="Open per-tab dark rendering, reading accessibility and saved website profile settings.">
+                        <MenuItem local:WorkspaceIcons.Glyph="Info" x:Name="WebsiteSettingsSummary" Header="Tab defaults" IsEnabled="False" AutomationProperties.Name="Website settings summary" AutomationProperties.HelpText="Shows the current tab defaults before website-specific settings."/>
                         <Separator/>
-                        <MenuItem local:WorkspaceIcons.Glyph="Zoom" x:Name="ZoomInItem" Header="Zoom in" Click="ZoomIn_Click" IsEnabled="False"/>
-                        <MenuItem local:WorkspaceIcons.Glyph="Zoom" x:Name="ZoomOutItem" Header="Zoom out" Click="ZoomOut_Click" IsEnabled="False"/>
-                        <MenuItem local:WorkspaceIcons.Glyph="Refresh" x:Name="ZoomResetItem" Header="Reset zoom" Click="ZoomReset_Click" IsEnabled="False"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Appearance" x:Name="DarkOptionsButton" Header="Dark and light appearance…" Click="DarkOptions_Click" IsEnabled="False" AutomationProperties.Name="Dark and light appearance options" AutomationProperties.HelpText="Open website appearance choices without changing unrelated tabs."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Note" x:Name="ReadingOptionsButton" Header="Reading accessibility…" Click="ReadingOptions_Click" IsEnabled="False" AutomationProperties.Name="Reading accessibility options" AutomationProperties.HelpText="Open local text sizing, spacing and reading options for the webpage."/>
                         <Separator/>
-                        <MenuItem local:WorkspaceIcons.Glyph="Copy" Header="Copy page address" Click="CopyAddress_Click"/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Save" x:Name="SaveWebsiteProfileItem" Header="Save current site settings" Click="SaveWebsiteProfile_Click" IsEnabled="False" AutomationProperties.Name="Save current website settings" AutomationProperties.HelpText="Save the current site overrides for this website only."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Settings" x:Name="ProfilesButton" Header="Manage saved websites…" Click="Profiles_Click" IsEnabled="False" AutomationProperties.Name="Manage saved websites" AutomationProperties.HelpText="Review or remove saved per-website settings."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Undo" x:Name="RestoreWebsiteSettingsItem" Header="Discard temporary site overrides" Click="RestoreWebsiteSettings_Click" IsEnabled="False" AutomationProperties.Name="Discard temporary website overrides" AutomationProperties.HelpText="Restore the saved settings for this website."/>
+                    </MenuItem>
+                </Menu>
+                <CheckBox x:Name="AdQuickToggle" Content="Block ads" ContentTemplate="{StaticResource AdMenuLabel}" IsEnabled="False"
+                          Click="AdQuickToggle_Click" VerticalAlignment="Center" Margin="6,0,6,4"
+                          AutomationProperties.Name="Enable built-in ad blocking across tabs" AutomationProperties.HelpText="Toggle built-in ad blocking across workspace website tabs without changing saved filter rules."/>
+                <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Advertising controls" AutomationProperties.HelpText="Contains voluntary built-in ad blocking controls and site exceptions separate from focus restrictions and extensions.">
+                    <MenuItem x:Name="AdMenu" Header="Ad settings…" HeaderTemplate="{StaticResource AdMenuLabel}" IsEnabled="False" SubmenuOpened="AdMenu_Opened" AutomationProperties.Name="Ad settings" AutomationProperties.HelpText="Open built-in request blocking, cosmetic hiding and site exception options.">
+                        <MenuItem x:Name="AdEnabled" Header="Built-in request blocking" HeaderTemplate="{StaticResource BlockRequestsLabel}" IsCheckable="True" Click="AdEnabled_Click" AutomationProperties.Name="Built-in request blocking" AutomationProperties.HelpText="Toggle the local request blocking switch for this website session."/>
+                        <MenuItem x:Name="AdCosmetic" Header="Hide recognizable ad slots" HeaderTemplate="{StaticResource HideAdSlotsLabel}" IsCheckable="True" Click="AdCosmetic_Click" AutomationProperties.Name="Hide recognizable ad slots" AutomationProperties.HelpText="Toggle visual hiding of recognizable ad containers without blocking page content."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Web" x:Name="AdException" Header="Pause built-in blocking on this site" Click="AdException_Click" AutomationProperties.Name="Pause blocking on this site" AutomationProperties.HelpText="Allow built-in blocking to pause for this website only."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Settings" Header="Manage built-in filters…" Click="AdManage_Click" AutomationProperties.Name="Manage built-in ad filters" AutomationProperties.HelpText="Open local advertising domain and filter rules; changes apply only after Save."/>
+                        <Separator/>
+                        <MenuItem local:WorkspaceIcons.Glyph="External" Header="uBlock Origin / Lite…" Click="AdExtension_Click" AutomationProperties.Name="Manage trusted uBlock Origin or Lite extension" AutomationProperties.HelpText="Open explicit extension management for trusted locally selected browser extensions. Built-in filters remain separate and no extension is installed automatically."/>
+                        <Separator/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Info" x:Name="AdCount" Header="0 built-in requests blocked" IsEnabled="False" ToolTip="Summary of built-in requests blocked in this website session." AutomationProperties.Name="Blocked requests summary" AutomationProperties.HelpText="Shows how many requests built-in blocking has stopped in this website session."/>
+                    </MenuItem>
+                </Menu>
+                <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Page controls" AutomationProperties.HelpText="Contains page mute, zoom, address copy, citation, reading bookmark and page management actions for this website tab only.">
+                    <MenuItem Header="_Page" HeaderTemplate="{StaticResource PageMenuLabel}" AutomationProperties.Name="Page actions menu" AutomationProperties.HelpText="Open tab-local page actions for mute, zoom, address copy, citation, reading bookmark and page information.">
+                        <MenuItem local:WorkspaceIcons.Glyph="Mute" x:Name="MuteItem" Header="Mute this tab" Click="Mute_Click" IsEnabled="False" ToolTip="Mute or unmute this website tab." AutomationProperties.Name="Mute this tab" AutomationProperties.HelpText="Toggle audio for this website tab without changing system volume."/>
+                        <Separator/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Add" x:Name="ZoomInItem" Header="Zoom in" Click="ZoomIn_Click" IsEnabled="False" ToolTip="Increase webpage zoom in bounded steps." AutomationProperties.Name="Zoom in webpage" AutomationProperties.HelpText="Increase webpage zoom in bounded steps."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Minus" x:Name="ZoomOutItem" Header="Zoom out" Click="ZoomOut_Click" IsEnabled="False" ToolTip="Decrease webpage zoom in bounded steps." AutomationProperties.Name="Zoom out webpage" AutomationProperties.HelpText="Decrease webpage zoom in bounded steps."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Refresh" x:Name="ZoomResetItem" Header="Reset zoom" Click="ZoomReset_Click" IsEnabled="False" ToolTip="Return webpage zoom to the default level." AutomationProperties.Name="Reset webpage zoom" AutomationProperties.HelpText="Return webpage zoom to the default level."/>
+                        <Separator/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Copy" Header="Copy page address" Click="CopyAddress_Click" AutomationProperties.Name="Copy page address" AutomationProperties.HelpText="Copy the current page address to the clipboard without changing page content."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Copy" Header="Copy page title and address" Click="CopyPageReference_Click" AutomationProperties.Name="Copy page title and address" AutomationProperties.HelpText="Copy the current page title and address together for citation or notes."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Note" Header="Cite website page (MLA 9)…" Click="CitePage_Click" AutomationProperties.Name="Cite website page in MLA 9" AutomationProperties.HelpText="Open an MLA 9 citation draft for the current page after reviewing its captured metadata."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Note" Header="Quote selection to notebook…" Click="QuoteSelection_Click" AutomationProperties.Name="Quote selection to notebook" AutomationProperties.HelpText="Preview and append an explicitly selected webpage passage as a quotation in the task notebook."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Note" Header="Add selection to vocabulary…" Click="VocabularySelection_Click" AutomationProperties.Name="Add selection to vocabulary notebook" AutomationProperties.HelpText="Capture an explicitly selected word or phrase into the task vocabulary notebook after reviewing the preview."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Save" Header="Save reading bookmark…" Click="SaveReadingBookmark_Click" AutomationProperties.Name="Save reading bookmark" AutomationProperties.HelpText="Save the current page, URL, bounded scroll fallback and your note in the task-local reading desk. Positions are never saved automatically."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Info" Header="Reading bookmarks and local desk…" Click="ReadingBookmarks_Click" AutomationProperties.Name="Open reading bookmarks and local desk" AutomationProperties.HelpText="Open saved reading positions for this task, the local text reading desk and resume actions."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Appearance" Header="Reading ruler…" Click="ReadingRuler_Click" AutomationProperties.Name="Reading ruler options" AutomationProperties.HelpText="Open per-site line guide and paragraph emphasis options for the top-level webpage."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Info" Header="Page information…" Click="PageInformation_Click" AutomationProperties.Name="Show page information" AutomationProperties.HelpText="Show local information about the current webpage without navigating or changing page content."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Add" Header="Duplicate page in new tab" Click="DuplicatePage_Click" AutomationProperties.Name="Duplicate page in new tab" AutomationProperties.HelpText="Open the current address again in a separate temporary website tab within the retained tab limit."/>
                     </MenuItem>
                 </Menu>
 
-                <Button local:WorkspaceIcons.Glyph="External" Content="Open externally" Click="External_Click" Padding="8,4" Margin="4,0,0,4"/>
+                <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0" AutomationProperties.Name="Local webpage speech" AutomationProperties.HelpText="Contains local Windows speech reading actions for top-level website text. Speech is explicit and never reads editable fields or sends text to a cloud service.">
+                    <MenuItem Header="_Read aloud" HeaderTemplate="{StaticResource PageMenuLabel}" SubmenuOpened="PageSpeechMenu_Opened" AutomationProperties.Name="Read aloud menu" AutomationProperties.HelpText="Open explicit local Windows speech actions for page or selected text.">
+                        <MenuItem local:WorkspaceIcons.Glyph="Volume" x:Name="ReadPageItem" Header="Read page text" Click="ReadPage_Click" IsEnabled="False" ToolTip="Read the page text with local Windows speech." AutomationProperties.Name="Read page text aloud" AutomationProperties.HelpText="Start local Windows speech for the page text."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Note" x:Name="ReadSelectionItem" Header="Read selected text" Click="ReadSelection_Click" IsEnabled="False" ToolTip="Read the selected text with local Windows speech." AutomationProperties.Name="Read selected text aloud" AutomationProperties.HelpText="Start local Windows speech for the selected page text."/>
+                        <Separator/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Pause" x:Name="PausePageSpeechItem" Header="Pause reading" Click="PausePageSpeech_Click" IsEnabled="False" ToolTip="Pause local Windows speech for this website tab." AutomationProperties.Name="Pause reading aloud" AutomationProperties.HelpText="Pause or resume the current page reading without closing the tab."/>
+                        <MenuItem local:WorkspaceIcons.Glyph="Close" x:Name="StopPageSpeechItem" Header="Stop reading" Click="StopPageSpeech_Click" IsEnabled="False" ToolTip="Stop local Windows speech for this website tab." AutomationProperties.Name="Stop reading aloud" AutomationProperties.HelpText="Stop the current page reading and clear the speech queue."/>
+                    </MenuItem>
+                </Menu>
+                <Button local:WorkspaceIcons.Glyph="External" Content="Open externally" Click="External_Click" Padding="8,4" Margin="4,0,0,4" ToolTip="Open the current page in the default system browser outside the workspace." AutomationProperties.Name="Open page externally" AutomationProperties.HelpText="Open the current HTTP or HTTPS page in the default system browser outside the workspace."/>
             </WrapPanel>
-            <TextBox x:Name="Address" IsReadOnly="True" Padding="6" ToolTip="Current page address" AutomationProperties.Name="Current page address"/>
-            <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,6" AutomationProperties.LiveSetting="Polite">
+            <DockPanel Margin="0,0,0,4">
+                <Button DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Web" Content="Open URL…" Click="OpenUrl_Click" Padding="8,4" Margin="6,0,0,0" ToolTip="Open an explicit address in a separate workspace tab." AutomationProperties.Name="Open URL in new tab" AutomationProperties.HelpText="Enter an explicit address to open in a separate workspace tab without leaving this page."/>
+                <Button DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Copy" local:WorkspaceIcons.IconOnly="True" Content="Copy URL" ToolTip="Copy current page address" AutomationProperties.Name="Copy current page address" AutomationProperties.HelpText="Copy the current page address to the clipboard without changing page content." Click="CopyAddress_Click" Padding="8,4" Margin="6,0,0,0"/>
+                <TextBox x:Name="Address" IsReadOnly="True" Padding="6" ToolTip="Current page address" AutomationProperties.Name="Current page address" AutomationProperties.HelpText="Read-only current page address. Choose Open URL to load a different address."/>
+            </DockPanel>
+            <WrapPanel Margin="0,0,0,2">
+                <TextBlock x:Name="LoadState" Text="Starting…" VerticalAlignment="Center" Margin="0,0,12,4" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Page load state" AutomationProperties.HelpText="Reports whether the current page is starting, loading or ready."/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Button local:WorkspaceIcons.Glyph="Minus" local:WorkspaceIcons.IconOnly="True" x:Name="ZoomLessButton" Content="−" Click="ZoomOut_Click" IsEnabled="False" Padding="8,2" Margin="0,0,4,4" ToolTip="Zoom out the website." AutomationProperties.Name="Decrease page zoom" AutomationProperties.HelpText="Decrease website zoom in bounded steps without changing workspace zoom or system text size."/>
+                <Button local:WorkspaceIcons.Glyph="Zoom" x:Name="ZoomValueButton" Content="100%" Click="ZoomReset_Click" IsEnabled="False" Padding="8,2" Margin="0,0,4,4" ToolTip="Reset page zoom to 100%." AutomationProperties.Name="Reset page zoom" AutomationProperties.HelpText="Return this website tab to 100% zoom without changing other tabs or workspace zoom."/>
+                <Button local:WorkspaceIcons.Glyph="Add" local:WorkspaceIcons.IconOnly="True" x:Name="ZoomMoreButton" Content="+" Click="ZoomIn_Click" IsEnabled="False" Padding="8,2" Margin="0,0,8,4" ToolTip="Zoom in the website." AutomationProperties.Name="Increase page zoom" AutomationProperties.HelpText="Increase website zoom in bounded steps without changing workspace zoom or system text size."/>
+                </StackPanel>
+                <Button local:WorkspaceIcons.Glyph="Mute" x:Name="QuickMuteButton" Content="Mute tab" Click="Mute_Click" IsEnabled="False" Padding="8,2" Margin="0,0,4,4" ToolTip="Mute or unmute audio for this website tab without changing system volume." AutomationProperties.Name="Mute website tab" AutomationProperties.HelpText="Toggle audio for this website tab without changing system volume."/>
+                <TextBlock x:Name="BrowserFeedback" TextWrapping="Wrap" VerticalAlignment="Center" Margin="4,0,0,4" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Browser action feedback" AutomationProperties.HelpText="Announces the result of copy, bookmark and reading actions without changing page content."/>
+            </WrapPanel>
+            <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,6" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Website status details" AutomationProperties.HelpText="Shows optional page or browser status messages when they are present.">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
                         <Style.Triggers>
@@ -42,6 +134,6 @@
             </TextBlock>
         </StackPanel>
         </Border>
-        <wv2:WebView2 x:Name="Browse"/>
+        <wv2:WebView2 x:Name="Browse" AutomationProperties.Name="Webpage content" AutomationProperties.HelpText="Use the embedded website here. Website keyboard shortcuts apply while this area has focus."/>
     </DockPanel>
 </UserControl>

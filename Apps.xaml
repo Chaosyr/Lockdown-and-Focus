@@ -8,10 +8,10 @@
     <DockPanel>
         <StackPanel DockPanel.Dock="Top">
             <DockPanel Margin="0,0,0,2">
-                <ContentControl x:Name="ApplicationIcon" DockPanel.Dock="Left" VerticalAlignment="Center"/>
-                <TextBlock x:Name="Title" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                <ContentControl x:Name="ApplicationIcon" DockPanel.Dock="Left" VerticalAlignment="Center" AutomationProperties.Name="Selected application icon" AutomationProperties.HelpText="Shows the icon for the selected application or document. It is decorative and does not launch anything."/>
+                <TextBlock x:Name="Title" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.Name="Selected application title" AutomationProperties.HelpText="Shows the name of the selected application or document without launching it."/>
             </DockPanel>
-            <Expander x:Name="ApplicationControls" IsExpanded="True" Margin="0,2,0,4">
+            <Expander x:Name="ApplicationControls" AutomationProperties.Name="Application controls" AutomationProperties.HelpText="Expand to review presentation, window, link and recovery actions for the selected application." ToolTip="Show or hide application controls without launching or switching sessions." IsExpanded="False" Margin="0,2,0,4">
                 <Expander.Header>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Margin="0,0,6,0" VerticalAlignment="Center"/>
@@ -19,47 +19,79 @@
                     </StackPanel>
                 </Expander.Header>
                 <StackPanel Visibility="{Binding IsExpanded, ElementName=ApplicationControls, Converter={StaticResource ExpandedContentVisibility}}" Margin="8,0,8,0">
-                    <TextBlock x:Name="Target" TextWrapping="Wrap" Margin="0,4"/>
+                    <Expander Header="Executable identity" AutomationProperties.Name="Executable identity section" AutomationProperties.HelpText="Expand to review the resolved executable path and copy it without launching the application." Margin="0,2,0,4">
+                        <StackPanel Margin="0,4">
+                            <TextBlock x:Name="Target" AutomationProperties.Name="Executable target path" AutomationProperties.HelpText="Shows the resolved executable path used for this application session." TextWrapping="Wrap"/>
+                            <Button local:WorkspaceIcons.Glyph="Copy" Content="Copy executable path" AutomationProperties.Name="Copy executable path" AutomationProperties.HelpText="Copies the resolved executable path to the clipboard without launching the application." ToolTip="Copy the resolved executable path without changing application state." Click="CopyExecutablePath_Click" Padding="8,4" Margin="0,4,0,0" HorizontalAlignment="Left"/>
+                        </StackPanel>
+                    </Expander>
                     <WrapPanel Margin="0,4,0,8">
-                        <TextBlock Text="Presentation" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <ComboBox x:Name="ModeBox" MinWidth="185" Margin="0,0,8,4" AutomationProperties.Name="Application presentation mode">
-                            <ComboBoxItem Content="Native embedding"/>
-                            <ComboBoxItem Content="Graphics capture (preview)"/>
-                            <ComboBoxItem Content="Desktop compatibility"/>
-                            <ComboBoxItem Content="Virtual embedding (experimental)"/>
+                        <TextBlock Text="Presentation" VerticalAlignment="Center" Margin="0,0,8,0" AutomationProperties.Name="Application presentation label" AutomationProperties.HelpText="Labels the presentation mode selector; choosing a mode does not launch the application."/>
+                        <ComboBox x:Name="ModeBox" AutomationProperties.HelpText="Selects how the application is presented. Changing this choice does not launch the application." ToolTip="Choose native embedding, graphics capture preview, desktop compatibility or experimental virtual embedding." MinWidth="185" Margin="0,0,8,4" AutomationProperties.Name="Application presentation mode">
+                            <ComboBoxItem Content="Native embedding" AutomationProperties.Name="Native embedding mode" AutomationProperties.HelpText="Default presentation embeds the verified compatible application window in the workspace."/>
+                            <ComboBoxItem Content="Graphics capture (preview)" AutomationProperties.Name="Graphics capture preview mode" AutomationProperties.HelpText="Shows read-only captured preview frames; use the original application for input while capture is active."/>
+                            <ComboBoxItem Content="Desktop compatibility" AutomationProperties.Name="Desktop compatibility mode" AutomationProperties.HelpText="Leaves the application on the desktop and switches to it without embedding or capturing its window."/>
+                            <ComboBoxItem Content="Virtual embedding (experimental)" AutomationProperties.Name="Experimental virtual embedding mode" AutomationProperties.HelpText="Positions the verified independent window inside a workspace opening without reparenting or forwarding input."/>
                         </ComboBox>
-                        <Button local:WorkspaceIcons.Glyph="Save" x:Name="SaveModeButton" Content="Remember for this executable" Click="SaveMode_Click" Padding="12,6" Margin="0,0,8,4"/>
+                        <Button local:WorkspaceIcons.Glyph="Save" x:Name="SaveModeButton" AutomationProperties.Name="Remember presentation mode for this executable" AutomationProperties.HelpText="Saves the selected presentation mode for this executable without launching it." ToolTip="Remember the selected presentation mode for this executable." Content="Remember for this executable" Click="SaveMode_Click" Padding="12,6" Margin="0,0,8,4"/>
                     </WrapPanel>
-                    <TextBlock x:Name="ModeHint" TextWrapping="Wrap" Margin="0,0,0,4"/>
-                    <WrapPanel Margin="0,4,0,8">
-                <Button local:WorkspaceIcons.Glyph="Play" x:Name="LaunchButton" Content="Launch and embed" Click="Launch_Click" Padding="12,6" Margin="0,0,6,0"/>
-                <Button local:WorkspaceIcons.Glyph="Search" x:Name="AttachButton" Content="Select application window…" Click="Attach_Click" Padding="12,6" Margin="0,0,6,0"/>
-                <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="RefreshButton" Content="Refresh presentation" Click="Refresh_Click" Padding="12,6" Margin="0,0,6,0"/>
-                <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="RestartButton" Content="Close and relaunch…" Click="Restart_Click" Padding="12,6" Margin="0,0,6,0"/>
-                <Button local:WorkspaceIcons.Glyph="Close" x:Name="CancelRestartButton" Content="Cancel wait" Click="CancelRestart_Click" Padding="12,6" Margin="0,0,6,0" Visibility="Collapsed"/>
-                <Button local:WorkspaceIcons.Glyph="External" x:Name="DetachButton" Content="Release to desktop" Click="Detach_Click" Padding="12,6" Margin="0,0,6,0" IsEnabled="False"/>
-                <Button local:WorkspaceIcons.Glyph="Copy" Content="Copy window diagnostics" Click="CopyDiagnostics_Click" Padding="12,6" Margin="0,0,6,0"/>
-                    </WrapPanel>
+                    <TextBlock x:Name="ModeHint" AutomationProperties.Name="Presentation mode guidance" AutomationProperties.LiveSetting="Polite" AutomationProperties.HelpText="Explains the selected presentation mode and when remembering it applies." TextWrapping="Wrap" Margin="0,0,0,4"/>
+                    <Expander Header="Additional windows and links" AutomationProperties.Name="Additional windows and links" AutomationProperties.HelpText="Expand to open another window, add matching open windows, show an application dialog or open a web link." Margin="0,4,0,4">
+                        <WrapPanel Margin="0,4,0,4">
+                            <Button local:WorkspaceIcons.Glyph="Add" x:Name="OtherWindowsButton" AutomationProperties.Name="Open another window" AutomationProperties.HelpText="Choose another document or running instance of this executable in a separate session tab." Content="Open another window…" Click="OtherWindows_Click" Padding="12,6" Margin="0,0,6,0"
+                        ToolTip="Choose another document or running instance of this executable in a separate session tab."/>
+                            <Button local:WorkspaceIcons.Glyph="Add" x:Name="AllWindowsButton" AutomationProperties.Name="Add open windows" AutomationProperties.HelpText="Review and add remaining independent document windows of this executable without switching tabs." Content="Add open windows…" Click="AllWindows_Click" Padding="12,6" Margin="0,0,6,0"
+                        ToolTip="Review and add the remaining independent document windows of this exact executable without switching tabs."/>
+                            <Button local:WorkspaceIcons.Glyph="App" x:Name="OwnedDialogButton" AutomationProperties.Name="Show application dialog" AutomationProperties.HelpText="Bring a detected native dialog belonging to the selected document forward when Windows permits." Content="Show application dialog" Click="OwnedDialog_Click" Padding="12,6" Margin="0,0,6,0" IsEnabled="False"
+                        ToolTip="Bring a detected native dialog belonging to the selected document forward, if Windows permits."/>
+                            <Button local:WorkspaceIcons.Glyph="Web" Content="Open web link…" AutomationProperties.Name="Open web link" AutomationProperties.HelpText="Paste a copied HTTP or HTTPS address into a temporary workspace browser tab without changing the application session." Click="OpenWebLink_Click" Padding="12,6" Margin="0,0,6,0"
+                        ToolTip="Paste a copied HTTP or HTTPS hyperlink into a temporary workspace browser tab."/>
+                        </WrapPanel>
+                    </Expander>
+                    <Expander Header="Presentation recovery and diagnostics" AutomationProperties.Name="Presentation recovery and diagnostics" AutomationProperties.HelpText="Expand to refresh, relaunch, release or inspect diagnostic information for the selected application." Margin="0,0,0,4">
+                        <WrapPanel Margin="0,4,0,4">
+                            <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="RefreshButton" AutomationProperties.Name="Refresh presentation" AutomationProperties.HelpText="Retry the current presentation without relaunching the application." ToolTip="Refresh the current presentation." Content="Refresh presentation" Click="Refresh_Click" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="RestartButton" AutomationProperties.Name="Close and relaunch application" AutomationProperties.HelpText="Closes and relaunches the application through the restart confirmation flow." ToolTip="Close and relaunch the application after confirmation." Content="Close and relaunch…" Click="Restart_Click" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button local:WorkspaceIcons.Glyph="External" x:Name="DetachButton" AutomationProperties.Name="Release application to desktop" AutomationProperties.HelpText="Releases the embedded window back to the desktop when the selected mode allows it." ToolTip="Release the application window to the desktop when available." Content="Release to desktop" Click="Detach_Click" Padding="12,6" Margin="0,0,6,0" IsEnabled="False"/>
+                            <Button local:WorkspaceIcons.Glyph="Info" Content="View diagnostics…" AutomationProperties.Name="View application diagnostics" AutomationProperties.HelpText="Open read-only presentation and window diagnostics for the selected application." ToolTip="View read-only diagnostics for the selected application." Click="ViewDiagnostics_Click" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button local:WorkspaceIcons.Glyph="Copy" Content="Copy window diagnostics" AutomationProperties.Name="Copy window diagnostics" AutomationProperties.HelpText="Copies diagnostic details to the clipboard without changing the application session." ToolTip="Copy window diagnostics to the clipboard." Click="CopyDiagnostics_Click" Padding="12,6" Margin="0,0,6,0"/>
+                        </WrapPanel>
+                    </Expander>
                 </StackPanel>
             </Expander>
-            <DockPanel Margin="0,0,0,4">
-                <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="QuickRealignButton" DockPanel.Dock="Right" Content="Realign window" Click="Refresh_Click"
-                        Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top"/>
-                <Button local:WorkspaceIcons.Glyph="Focus" x:Name="RefreshVisibilityButton" DockPanel.Dock="Right" Content="Refresh visibility" Click="RefreshVisibility_Click"
+            <StackPanel Margin="0,0,0,4">
+                <TextBlock x:Name="Status" AutomationProperties.Name="Application status" AutomationProperties.HelpText="Reports the current presentation and attachment state." TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" AutomationProperties.LiveSetting="Polite" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                <WrapPanel Margin="0,2,0,0">
+                    <Button local:WorkspaceIcons.Glyph="Play" x:Name="LaunchButton" Content="Launch and embed" Click="Launch_Click" Padding="8,2" Margin="0,0,6,0" ToolTip="Launch the selected application and embed it in the workspace." AutomationProperties.Name="Launch and embed application" AutomationProperties.HelpText="Launch the selected application in the chosen presentation mode."/>
+                    <Button local:WorkspaceIcons.Glyph="Search" x:Name="AttachButton" Content="Select application window…" Click="Attach_Click" Padding="8,2" Margin="0,0,6,0" ToolTip="Select an open compatible window to attach." AutomationProperties.Name="Select application window" AutomationProperties.HelpText="Choose a compatible open window and attach it in the chosen presentation mode."/>
+                    <Button local:WorkspaceIcons.Glyph="Close" x:Name="CancelRestartButton" Content="Cancel wait" Click="CancelRestart_Click" Padding="8,2" Margin="0,0,6,0" Visibility="Collapsed" ToolTip="Cancel waiting for the application restart or launch operation." AutomationProperties.Name="Cancel application wait" AutomationProperties.HelpText="Cancel the current wait without closing the task or ending the session."/>
+                <Button local:WorkspaceIcons.Glyph="App" x:Name="TryVirtualButton" Content="Try virtual embedding" Click="TryVirtual_Click"
                         Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top"
-                        ToolTip="Retry visual presentation without releasing or resizing the aligned application."/>
-                <Button local:WorkspaceIcons.Glyph="External" x:Name="QuickReleaseButton" DockPanel.Dock="Right" Content="Release to desktop" Click="Detach_Click"
-                        Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top"/>
-                <TextBlock x:Name="Status" TextWrapping="Wrap"/>
-            </DockPanel>
+                        ToolTip="Release native hosting and explicitly align the same document without reparenting it." AutomationProperties.Name="Try virtual embedding" AutomationProperties.HelpText="Release native hosting and attempt virtual alignment for this document."/>
+                <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="QuickRealignButton" Content="Realign window" Click="Refresh_Click"
+                        Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top" ToolTip="Realign the hosted application to the workspace area." AutomationProperties.Name="Realign hosted window" AutomationProperties.HelpText="Request the current alignment again without releasing the application."/>
+                <Button local:WorkspaceIcons.Glyph="Focus" x:Name="RefreshVisibilityButton" Content="Refresh visibility" Click="RefreshVisibility_Click"
+                        Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top"
+                        ToolTip="Retry visual presentation without releasing or resizing the aligned application." AutomationProperties.Name="Refresh visual presentation" AutomationProperties.HelpText="Retry visual presentation without releasing or resizing the aligned application."/>
+                <Button local:WorkspaceIcons.Glyph="External" x:Name="QuickReleaseButton" Content="Release to desktop" Click="Detach_Click"
+                        Visibility="Collapsed" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Top" ToolTip="Release the hosted application to the desktop without closing it." AutomationProperties.Name="Release to desktop" AutomationProperties.HelpText="Detach the hosted application to the desktop while leaving it running."/>
+                </WrapPanel>
+                <TextBlock x:Name="CopyFeedback" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Application copy feedback" AutomationProperties.HelpText="Announces the result of copying the executable path or window diagnostics without changing application state." Margin="0,2,0,0" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+            </StackPanel>
+            <TextBlock x:Name="InputNotice" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,4" AutomationProperties.Name="Application input availability notice" AutomationProperties.HelpText="Explains when native application input is unavailable or blocked by the application's own dialog, and notes that the window can be released to the desktop."/>
         </StackPanel>
         <Border BorderThickness="1" BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}">
-            <Grid x:Name="PresentationArea">
-                <ContentControl x:Name="HostSlot" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed"/>
+            <Grid x:Name="PresentationArea" AutomationProperties.Name="Application presentation area" AutomationProperties.HelpText="Displays the hosted, attached or previewed application in the selected presentation mode without changing input or files.">
+                <ContentControl x:Name="HostSlot" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed" AutomationProperties.Name="Hosted application area" AutomationProperties.HelpText="Contains the launched or attached application in the selected presentation mode."/>
                 <Image x:Name="PreviewImage" Stretch="Uniform" Visibility="Collapsed" IsHitTestVisible="False"
-                       AutomationProperties.Name="Read-only application preview"/>
-                <TextBlock x:Name="PresentationPlaceholder" Text="Choose a presentation and launch or select an application."
-                           TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" Margin="16"/>
+                       AutomationProperties.Name="Read-only application preview" AutomationProperties.HelpText="Read-only captured preview of the selected application. Use the original application window for input."/>
+                <StackPanel x:Name="PresentationPlaceholderPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16" MaxWidth="520" AutomationProperties.Name="Application presentation guidance area" AutomationProperties.HelpText="Holds the presentation placeholder and optional realign action shown before or instead of an embedded window.">
+                    <TextBlock x:Name="PresentationPlaceholder" Text="Choose a presentation and launch or select an application."
+                               TextWrapping="Wrap" TextAlignment="Center" AutomationProperties.Name="Application presentation placeholder" AutomationProperties.HelpText="Explains the current presentation state or what to do before launching or selecting an application."/>
+                    <Button local:WorkspaceIcons.Glyph="Refresh" x:Name="PlaceholderRealignButton" Content="Realign window"
+                            Click="Refresh_Click" Visibility="Collapsed" HorizontalAlignment="Center" Padding="16,8" Margin="0,12,0,0"
+                            ToolTip="Realign the selected document without restarting it or opening Application controls." AutomationProperties.Name="Realign application from placeholder" AutomationProperties.HelpText="Realign the selected document without restarting it or opening Application controls."/>
+                </StackPanel>
             </Grid>
         </Border>
     </DockPanel>
