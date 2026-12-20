@@ -639,6 +639,49 @@ internal sealed class InscryptionSliderBoard
         return Parse(ChimeFallback);
     }
 
+    /// <summary>Shortest plan length required for every generated wing planning board.</summary>
+    internal const int WingPlanningMinimumMoves = 16;
+
+    /// <summary>Fallback wing board with edge Bifurcated and Trifurcated strikers plus two buried middle allies in sixteen moves.</summary>
+    private const string WingFallback = "Mantis|Stoat_Talking|Automaton|MantisGod\nRingWorm|Squirrel|Rabbit|Goat\n|||\n|||";
+
+    /// <summary>Creates a fair, solvable wing planning board whose shortest solution needs at least sixteen moves.</summary>
+    /// <param name="random">Seedable source for the edge-striker order, two middle one-power allies and zero-power blockers.</param>
+    /// <returns>An independent cabinet board with four buried lanes, one edge Bifurcated Mantis, the opposite edge Trifurcated Strike MantisGod and two middle one-power allies, with every card required for exactly five damage and a reachable sixteen-move solution.</returns>
+    internal static InscryptionSliderBoard WingPractice(Random random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        for (int attempt = 0; attempt < 192; attempt++)
+        {
+            var slots = new SliderTile?[16];
+            bool godLeft = random.Next(2) == 0;
+            string[] cards = new string[Size];
+            cards[0] = godLeft ? "MantisGod" : "Mantis";
+            cards[Size - 1] = godLeft ? "Mantis" : "MantisGod";
+            cards[1] = ExpertGroundOneAttackers[random.Next(ExpertGroundOneAttackers.Length)];
+            cards[2] = ExpertGroundOneAttackers[random.Next(ExpertGroundOneAttackers.Length)];
+            for (int lane = 0; lane < Size; lane++)
+            {
+                slots[lane] = new SliderTile(cards[lane]);
+                slots[Size + lane] = new SliderTile(PracticeDecoys[random.Next(PracticeDecoys.Length)]);
+            }
+            var candidate = new InscryptionSliderBoard(slots);
+            if (candidate.Evaluate().Damage >= Goal) continue;
+            var probe = candidate.Copy();
+            for (int lane = 0; lane < Size; lane++)
+            {
+                probe.Move(1, lane, 1);
+                probe.Move(0, lane, 1);
+                probe.Move(2, lane, 1);
+                probe.Move(1, lane, 1);
+            }
+            if (probe.Evaluate().Damage != Goal) continue;
+            if (candidate.FindSolution(out int minimumMoves) is null || minimumMoves < WingPlanningMinimumMoves) continue;
+            return candidate;
+        }
+        return Parse(WingFallback);
+    }
+
     private sealed class CombatCard(SliderCard info)
     {
         internal SliderCard Info { get; } = info;

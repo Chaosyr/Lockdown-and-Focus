@@ -7335,6 +7335,35 @@
           "evidence": []
         }
       ]
+    },
+    {
+      "id": "UX-SECTIONDELETE-001",
+      "title": "Delete notebook heading section, new sixteen-move wing slider puzzles, fifty historical theme refinements and one ordinary tax set",
+      "status": "awaiting-windows",
+      "sourceLocations": "NotebookSectionDelete.cs; MainWindow.NotebookSectionDelete.cs; MainWindow.CommandCenter.cs; MainWindow.NotebookWorkspace.cs; NotebookSectionExtract.cs; InscryptionSliderBoard.cs; InscryptionSliderView.cs; FocusExitPuzzle.cs; FocusExitPrompts.cs; FocusCompanion.cs; FocusHistoryWindow.cs; TaskLibraryWindow.cs; Tests/Program.cs; Tests/FocusTasks.Tests.csproj; README.md; TESTING.md; docs/DEVELOPMENT.md; docs/USER_GUIDE.md; docs/FEATURE_ROADMAP_STATUS.md; docs/ROADMAP_ACCEPTANCE.json; docs/POPUP_AUDIT.md",
+      "remaining": "Verify notebook heading-section deletion and new wing cabinet slider boards on Windows with keyboard, screen reader, high contrast, zoom and narrow layout review, confirm the ordinary tax counts, fifty refined historical theme families, two new families, zero legacy debt, suite linkage and Release rebuild. `docs/tools/build-check` passes locally; the Windows regression executable and UI interactions were not run here. No proposal acceptance is claimed.",
+      "criteria": [
+        {
+          "requirement": "Delete heading section offers a source heading section picker ignoring fenced headings, exact read-only resulting active-page preview, Copy preview, default Delete heading section action and live feedback; removal deletes only the selected heading and every nested heading and body text, preserves every other character in order, supports empty pages, and rejects missing sections, stale text, stale ranges and invalid pages; guards stop on closing, session, task, page-list, active-page, page-text or source-section changes; applying updates only the active page with one checkpoint and revision; routes exist in Notes commands and both notebook page menus.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "New wing cabinet slider boards are separate from the unchanged practice, expert, tactician, master, conductor, echo, relay, trident, circuit and chime generators and are reachable from New wing board and Wing cabinet sliders; every seeded wing board is fair and solvable, starts below the damage goal, needs exactly sixteen moves in its shortest plan, uses all four lanes for five damage with every lane required, has all four lanes buried above zero-power blockers, one edge Bifurcated Mantis, the opposite edge Trifurcated MantisGod and two middle one-power allies, and varies across seeds; the deterministic wing fallback needs sixteen moves; Hint/Check, reset, undo, import/export, clipboard, skip and recovery behavior stay unchanged.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "One complete ordinary tax set is paid: nine balanced puzzle families IDs 817-825, +2 entries per every expandable curated and procedural pool including all 19 curated banks and shared grammar/instrument/context/adjective/prefix/tense/suffix/equalized/five-letter/visual/classification/certainty/parameter/route domains, two complete new theme families plus fifty historical theme families individually refined, and 20 new accessible metadata/help improvements across FocusHistoryWindow and TaskLibraryWindow; the tax balance helpers pass at the 826 batch boundary with legacy theme debt at zero.",
+          "result": "pending",
+          "evidence": []
+        },
+        {
+          "requirement": "Tests and living docs record the heading-delete feature, new wing sliders, fifty refined historical theme families and two new families, observed counts, numbered improvements and finalized strict compiler build check showing zero errors and warnings before commit and push.",
+          "result": "pending",
+          "evidence": []
+        }
+      ]
     }
   ]
 }

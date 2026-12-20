@@ -121,6 +121,7 @@ public partial class MainWindow
         Add("Rename notebook heading section", "Notes", "Rename one exact heading section of the active page while keeping its level, body and other text", ShowNotebookSectionRename, aliases: "rename retitle heading section title markdown notebook");
         Add("Duplicate notebook heading section", "Notes", "Copy one exact heading section of the active page directly after itself without changing other text", ShowNotebookSectionDuplicate, aliases: "duplicate copy clone repeat heading section markdown notebook");
         Add("Shift notebook heading levels", "Notes", "Promote or demote one heading section and all its nested headings together", ShowNotebookSectionShift, aliases: "shift promote demote heading levels subtree nested section markdown notebook");
+        Add("Delete notebook heading section", "Notes", "Remove one exact heading section and all nested headings from the active page", ShowNotebookSectionDelete, aliases: "delete remove heading section nested markdown notebook");
         Add("Save active page as template", "Notes", "Keep a separate reusable snapshot for this task", SaveActiveNotebookTemplate);
         Add("Link reading progress", "Notes", "Show a task counter on the active notebook page", ShowReadingLink, aliases: "journal chapter objective");
         Add("Notebook writing target", "Notes", "Set a whole-page word, paragraph or section target and review net change", ShowNotebookWritingTarget, aliases: "writing goal statistics count");

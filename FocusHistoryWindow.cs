@@ -650,6 +650,9 @@ internal sealed class FocusHistoryWindow : Window
             selectedSummary.Text = record is null
                 ? (list.Items.Count == 0 ? "No session rows are visible. Adjust filters or refresh." : "Select a session to inspect exact timing, progress and outcome.")
                 : position + $"{record.Task} · Start {record.Started.ToLocalTime():g} · End {record.Ended.ToLocalTime():g} · Elapsed {FocusHistoryTotals.FormatDuration(record.ElapsedSeconds)} · Non-break {FocusHistoryTotals.FormatDuration(Math.Max(0, record.ElapsedSeconds - record.BreakSeconds))} · Breaks {record.BreakCount} ({FocusHistoryTotals.FormatDuration(record.BreakSeconds)}) · Progress {record.Completed}/{record.Target} {record.Unit} · Checklist {record.CompletedSteps}/{record.Steps} · {record.DisplayOutcome(record.Id == liveId ? true : record.Outcome == FocusSessionRecord.InProgress ? record.OwnerAlive() : null)}";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(copy, record is null
+                ? (list.Items.Count == 0 ? "No session rows are visible to copy. Adjust filters or refresh history first." : "Copy unavailable: select a session row first. Selection and copying never change saved records.")
+                : $"Copy ready for selected session {record.Task}. Copies title and details to the local clipboard only; saved records stay unchanged.");
         }
         void Render()
         {
@@ -734,6 +737,9 @@ internal sealed class FocusHistoryWindow : Window
             System.Windows.Automation.AutomationProperties.SetHelpText(advanced, advancedCount == 0
                 ? "Holds optional history filters that apply only to this view. Press Alt+A from outside a text box or combo box to expand or collapse."
                 : $"{advancedCount} advanced history filter(s) active in this view. Expand to review them or use Reset advanced filters. Press Alt+A from outside a text box or combo box to expand or collapse.");
+            string advancedExpansion = advanced.IsExpanded ? "expanded" : "collapsed";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(advanced,
+                $"Advanced history filters are {advancedExpansion} with {advancedCount:N0} active advanced option(s). Press Alt+A to toggle; changing filters affects only this view and saved records stay unchanged.");
             page = FocusDashboardTools.ClampPage(page, filtered.Length, pageSize);
             var visible = filtered.Skip(page * pageSize).Take(pageSize).ToArray();
             var total = FocusHistoryTotals.Calculate(filtered);
@@ -743,6 +749,8 @@ internal sealed class FocusHistoryWindow : Window
             totals.Text = $"Matching elapsed: {FocusHistoryTotals.FormatDuration(total.ElapsedSeconds)} · Non-break: {FocusHistoryTotals.FormatDuration(total.NonBreakSeconds)} · Breaks: {FocusHistoryTotals.FormatDuration(total.BreakSeconds)}" +
                 $"\nMatching sessions: {filtered.Length:N0} · Recorded breaks: {breakCount:N0} · Average recorded elapsed per session: {FocusHistoryTotals.FormatDuration(averageElapsed)}" +
                 $"\nAll recorded elapsed: {FocusHistoryTotals.FormatDuration(all.ElapsedSeconds)}";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(totals,
+                totals.Text + " Recorded time is not activity measurement; totals are view-only and exclude unrecorded time.");
             var rows = visible.Select(record => new HistoryRow(record.Id,
                 $"{record.Task} · Started {record.Started.ToLocalTime():g}",
                 $"{(record.Id == liveId ? "Current" : record.Outcome == FocusSessionRecord.InProgress ? "Last checkpoint" : "Ended")} {record.Ended.ToLocalTime():g}\n" +
@@ -760,6 +768,22 @@ internal sealed class FocusHistoryWindow : Window
             WorkspacePicker.SetActionState(next, hasNextPage, "Next page (Ctrl+PageDown)", filtered.Length == 0 ? "No matching sessions to page through." : "Already on the last page.");
             WorkspacePicker.SetActionState(lastPage, hasNextPage, "Last page (Ctrl+End)", filtered.Length == 0 ? "No matching sessions to page through." : "Already on the last page.");
             int pageCount = filtered.Length == 0 ? 0 : (filtered.Length - 1) / pageSize + 1;
+            string firstPageStatus = hasPreviousPage
+                ? $"First page ready: jumps from page {page + 1:N0} of {pageCount:N0} to page 1. View-only paging; saved records stay unchanged."
+                : (pageCount == 0 ? "First page unavailable: no matching sessions to page through." : "First page unavailable: already on page 1 of " + pageCount.ToString("N0") + ".");
+            string previousPageStatus = hasPreviousPage
+                ? $"Previous page ready: moves from page {page + 1:N0} to page {page:N0} of {pageCount:N0}. View-only paging; saved records stay unchanged."
+                : (pageCount == 0 ? "Previous page unavailable: no matching sessions to page through." : "Previous page unavailable: already on page 1 of " + pageCount.ToString("N0") + ".");
+            string nextPageStatus = hasNextPage
+                ? $"Next page ready: moves from page {page + 1:N0} to page {page + 2:N0} of {pageCount:N0}. View-only paging; saved records stay unchanged."
+                : (filtered.Length == 0 ? "Next page unavailable: no matching sessions to page through." : "Next page unavailable: already on the last page, " + pageCount.ToString("N0") + ".");
+            string lastPageStatus = hasNextPage
+                ? $"Last page ready: jumps from page {page + 1:N0} to page {pageCount:N0}. View-only paging; saved records stay unchanged."
+                : (filtered.Length == 0 ? "Last page unavailable: no matching sessions to page through." : "Last page unavailable: already on the last page, " + pageCount.ToString("N0") + ".");
+            System.Windows.Automation.AutomationProperties.SetItemStatus(firstPage, firstPageStatus);
+            System.Windows.Automation.AutomationProperties.SetItemStatus(previous, previousPageStatus);
+            System.Windows.Automation.AutomationProperties.SetItemStatus(next, nextPageStatus);
+            System.Windows.Automation.AutomationProperties.SetItemStatus(lastPage, lastPageStatus);
             pageLabel.Text = filtered.Length == 0 ? "No pages" : $"Page {page + 1} of {pageCount}";
             pageJump.ToolTip = pageCount <= 1 ? (pageCount == 0 ? "No results to page through." : "All matching sessions fit on one page.") : $"Jump directly to a history page · page {page + 1:N0} of {pageCount:N0}.";
             System.Windows.Automation.AutomationProperties.SetHelpText(pageJump, pageJump.ToolTip + (pageCount == 0 ? "" : $" Current page {page + 1:N0} of {pageCount:N0}."));
@@ -788,6 +812,17 @@ internal sealed class FocusHistoryWindow : Window
                 : activeViewCount == 0
                     ? "No sessions are visible in this view. Refresh history to try again."
                     : $"No matching sessions across {activeViewCount} active view option(s). Adjust the filters or choose Show all sessions (Alt+R).";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(emptyState,
+                emptyState.Text + " Empty-state guidance only; adjusting filters or resetting changes this view, not saved records.");
+            string emptyResetState = emptyPanel.Visibility != Visibility.Visible
+                ? "Show all sessions appears only when no matching rows are visible."
+                : (reset.IsEnabled
+                    ? $"Show all sessions ready: clears {activeViewCount:N0} active view option(s) and shows every saved session. View-only reset; saved records stay unchanged."
+                    : "Show all sessions is visible but no saved sessions are available to show.");
+            System.Windows.Automation.AutomationProperties.SetItemStatus(emptyReset, emptyResetState);
+            string shortcutState = shortcutsHelp.IsExpanded ? "expanded" : "collapsed";
+            System.Windows.Automation.AutomationProperties.SetItemStatus(shortcutsHelp,
+                $"History shortcuts and data rules are {shortcutState}. Read-only reference; opening or closing changes no filter, selection, saved record or task.");
             int first = filtered.Length == 0 ? 0 : page * pageSize + 1;
             string pagePosition = filtered.Length == 0 ? "No matching session rows on this page." :
                 $"{visible.Length:N0} row(s) on page {page + 1:N0} of {pageCount:N0}; showing {first:N0}–{first + visible.Length - 1:N0} of {filtered.Length:N0} matching sessions.";

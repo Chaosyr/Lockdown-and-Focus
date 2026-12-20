@@ -371,6 +371,16 @@ internal sealed class TaskLibraryWindow : Window
             AutomationProperties.SetItemStatus(headingSummary, headingSummary.Text + (dirty ? " Pending draft changes; Save changes writes them." : " No pending draft changes."));
             AutomationProperties.SetItemStatus(copySummary, headingSummary.Text + (dirty ? " Pending draft summary is available to copy." : " No pending draft changes to copy.") +
                 " Copies local draft counts and selection summaries only; nothing is saved or changed.");
+            AutomationProperties.SetItemStatus(heading,
+                headingSummary.Text + " Draft-only task library; archive, restore, template and resource-set actions never launch, attach, discover or delete task-local data.");
+            string shortcutsState = shortcutsDetails.IsExpanded ? "expanded" : "collapsed";
+            AutomationProperties.SetItemStatus(shortcutsSummary,
+                headingSummary.Text + " Keyboard guidance and draft boundaries are read-only; expanding or reading changes no file, draft or session.");
+            AutomationProperties.SetItemStatus(shortcutsDetails,
+                $"Keyboard shortcuts and draft boundaries are {shortcutsState}. Read-only reference; expanding or collapsing changes no file, draft or session.");
+            string feedbackState = string.IsNullOrWhiteSpace(feedback.Text) ? "No action feedback yet." : "Latest feedback: " + feedback.Text;
+            AutomationProperties.SetItemStatus(feedback,
+                feedbackState + " Feedback is informational; only Save changes writes reviewed pending draft changes.");
         }
 
         void UpdateTabStatus()
@@ -396,6 +406,9 @@ internal sealed class TaskLibraryWindow : Window
             AutomationProperties.SetHelpText(saveChanges, dirty
                 ? "Save changes writes reviewed archive, restore, template, resource-set and checklist-default changes with backups and stale checks. Cancel discards every pending change and writes nothing."
                 : "No pending changes. Save changes is disabled; archive, restore, template and resource-set actions stay in the draft until changed.");
+            AutomationProperties.SetItemStatus(cancel, dirty
+                ? "Cancel will close the task library and discard all pending draft changes without writing files."
+                : "No pending changes; Cancel closes the task library without writing files.");
             var archiveTarget = SelectedActive();
             bool canArchive = archiveTarget is not null && activeDraft.Count > 1 &&
                 !(activeTaskName is not null && string.Equals(activeTaskName, archiveTarget.TaskName, StringComparison.OrdinalIgnoreCase));
@@ -452,6 +465,8 @@ internal sealed class TaskLibraryWindow : Window
             AutomationProperties.SetItemStatus(activeDetails, task is null ? "No active task selected." : $"Read-only active preview for {task.TaskName}. Editing or archiving changes only the draft; task-local data stays untouched.");
             AutomationProperties.SetItemStatus(activeRetained, task is null ? "No task-local summary." : "Read-only task-local storage counts and sizes; no note content read or deleted.");
             AutomationProperties.SetItemStatus(activeList, task is null ? "No active task definition selected." : $"Active task {activeList.SelectedIndex + 1:N0} of {activeDraft.Count:N0}: {task.TaskName}. Preview shows its definition below; archiving edits the draft only after confirmation and Save changes.");
+            AutomationProperties.SetItemStatus(activeHeader,
+                activeDraft.Count == 0 ? "Active task definitions heading: no active definitions are available." : $"Active task definitions heading: {activeDraft.Count:N0} active definition(s). Archiving is blocked for the last remaining task and the active session task.");
             UpdateDirtyState();
         }
 
@@ -514,6 +529,9 @@ internal sealed class TaskLibraryWindow : Window
             AutomationProperties.SetItemStatus(archiveIntro, archives.Count == 0
                 ? "Archive and restore scope: no archived task definitions are in the draft. Archiving changes only the draft and never deletes task-local data."
                 : $"Archive and restore scope: {archives.Count:N0} archived definition(s) in the draft; {visibleArchives.Length:N0} shown. Archiving and restoring change only the draft after confirmation and Save changes; task-local data is never deleted.");
+            string archiveSearchState = archiveSearch.Text.Length > 0 ? "search text is active" : "search is empty";
+            AutomationProperties.SetItemStatus(archiveSearchHeader,
+                $"Archived task search heading: {visibleArchives.Length:N0} of {archives.Count:N0} archived definition(s) shown; {archiveSearchState}. Typing filters only the visible archive list.");
             updating = true;
             try
             {
@@ -571,6 +589,9 @@ internal sealed class TaskLibraryWindow : Window
             AutomationProperties.SetItemStatus(templateIntro, templates.Count == 0
                 ? "Recurring templates scope: no recurring templates are in the draft. Creating an instance requires an explicit preview and never starts a session automatically."
                 : $"Recurring templates scope: {templates.Count:N0} template(s) in the draft; {visibleTemplates.Length:N0} shown. Daily, Weekly and Monthly templates record explicit issue periods; creating an instance never starts a session automatically.");
+            string templateSearchState = templateSearch.Text.Length > 0 ? "search text is active" : "search is empty";
+            AutomationProperties.SetItemStatus(templateSearchHeader,
+                $"Recurring template search heading: {visibleTemplates.Length:N0} of {templates.Count:N0} template(s) shown; {templateSearchState}. Typing filters only the visible template list.");
             updating = true;
             try
             {
@@ -606,6 +627,8 @@ internal sealed class TaskLibraryWindow : Window
             var target = SelectedTarget();
             AutomationProperties.SetItemStatus(setList, set is null ? "No resource template set selected." : $"Resource template set {setList.SelectedIndex + 1:N0} of {visibleSets.Length:N0}: {set.Name} · {set.Tools.Length:N0} configured resource(s). Applying copies descriptors only into the draft.");
             AutomationProperties.SetItemStatus(setResources, resourceLabels.Length == 0 ? "No resource rows available for the selected set." : $"{setResources.SelectedItems.Count:N0} of {resourceLabels.Length:N0} resource row(s) selected. Ctrl and Shift select multiple rows; selecting updates only the read-only preview and never launches or attaches resources.");
+            AutomationProperties.SetItemStatus(setResourcesHeader,
+                resourceLabels.Length == 0 ? "Resource selection heading: no resource rows are available for the selected set." : $"Resource selection heading: {setResources.SelectedItems.Count:N0} of {resourceLabels.Length:N0} resource row(s) selected. Row selection updates only the read-only preview; nothing launches or attaches.");
             plannedUpdatedTask = null;
             plannedAdded = plannedSkipped = 0;
             if (set is null || target is null)
@@ -695,6 +718,9 @@ internal sealed class TaskLibraryWindow : Window
             AutomationProperties.SetItemStatus(setIntro, resourceSets.Count == 0
                 ? "Resource template sets scope: no resource sets are in the draft. Applying a set copies descriptors only into the draft and never launches or attaches anything."
                 : $"Resource template sets scope: {resourceSets.Count:N0} set(s) in the draft; {visibleSets.Length:N0} shown. Applying copies selected descriptors only into the draft and never launches, attaches or discovers resources.");
+            string setSearchState = setSearch.Text.Length > 0 ? "search text is active" : "search is empty";
+            AutomationProperties.SetItemStatus(setSearchHeader,
+                $"Resource template set search heading: {visibleSets.Length:N0} of {resourceSets.Count:N0} set(s) shown; {setSearchState}. Typing filters only the visible set list.");
             updating = true;
             try
             {

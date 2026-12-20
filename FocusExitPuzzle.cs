@@ -257,6 +257,12 @@ internal sealed class FocusExitPuzzle : UserControl
             Content = new InscryptionSliderView(InscryptionSliderBoard.ChimePractice(Random.Shared), verify, resume, emergency, () => Content = previous,
                 heading: "Chime cabinet sliders", continuationLabel: continuationLabel, announce: announce, practiceMode: practiceMode);
         });
+        WorkspacePicker.Action(puzzleActions, "Wing cabinet sliders…", "Note", () =>
+        {
+            var previous = Content;
+            Content = new InscryptionSliderView(InscryptionSliderBoard.WingPractice(Random.Shared), verify, resume, emergency, () => Content = previous,
+                heading: "Wing cabinet sliders", continuationLabel: continuationLabel, announce: announce, practiceMode: practiceMode);
+        });
         if (!practiceMode)
             WorkspacePicker.Action(puzzleActions, "Puzzle collection & rulebook…", "Note", () => PuzzleStudioWindow.OpenStandalone(Window.GetWindow(this)));
         body.Children.Add(puzzleActions);

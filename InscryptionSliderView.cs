@@ -344,6 +344,15 @@ internal sealed class InscryptionSliderView : UserControl
         });
         chimeAction.ToolTip = "Generate a new complex board with four buried lanes: two one-power allies and two SquidBells whose lane powers are two and one; its shortest plan needs sixteen moves and every lane is required.";
         System.Windows.Automation.AutomationProperties.SetHelpText(chimeAction, "Generate a new chime planning board whose shortest solution needs sixteen moves, uses all four lanes and combines two one-power allies with two Bells worth two and one for exactly five damage.");
+        var wingAction = WorkspacePicker.Action(sources, "New wing board", "Refresh", () =>
+        {
+            original = InscryptionSliderBoard.WingPractice(Random.Shared);
+            importGeneration++;
+            importedIndex = -1; sourceLabel.Text = "Source: wing planning board";
+            Load(original, "New wing board: sixteen planned moves with opposite edge strikers and two middle allies.");
+        });
+        wingAction.ToolTip = "Generate a new complex board with four buried lanes: one edge Bifurcated Mantis, the opposite edge Trifurcated Strike MantisGod and two middle one-power allies; its shortest plan needs sixteen moves and every card is required.";
+        System.Windows.Automation.AutomationProperties.SetHelpText(wingAction, "Generate a new wing planning board whose shortest solution needs sixteen moves, uses all four lanes and combines opposite edge Bifurcated and Trifurcated strikers with two middle allies for exactly five damage.");
         WorkspacePicker.Action(sources, "Fetch / retry vanilla icons", "Refresh", () =>
         {
             textOnlyIcons = false;
