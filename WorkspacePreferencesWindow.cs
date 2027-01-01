@@ -201,7 +201,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         previewPanel.Children.Add(preview);
         preview.Margin = new Thickness(0, 12, 0, 0);
         var settingsHeading = WorkspaceDialog.Heading("Workspace settings", "Settings", "Adjust the appearance and behavior of your focus workspace.");
-        var showPreview = new CheckBox { Content = "Show live preview", IsChecked = true, Margin = new Thickness(0, 4, 0, 0),
+        var showPreview = new CheckBox { Content = "Show live preview", IsChecked = SystemParameters.WorkArea.Width >= 1000, Margin = new Thickness(0, 4, 0, 0),
             ToolTip = "Show or hide the live preview pane (Ctrl+Shift+P). Hiding it does not change the draft or saved settings." };
         System.Windows.Automation.AutomationProperties.SetName(showPreview, "Show live preview pane");
         System.Windows.Automation.AutomationProperties.SetHelpText(showPreview, "Toggles the live preview pane that shows unsaved appearance changes without changing the draft. Shortcut: Ctrl+Shift+P.");
@@ -219,7 +219,8 @@ internal sealed class WorkspacePreferencesWindow : Window
         root.Children.Add(WorkspaceDialog.Band(settingsHeading, Dock.Top));
 
         var footer = new StackPanel();
-        footer.Children.Add(changedSectionStatus);
+        var draftDetails = new StackPanel();
+        draftDetails.Children.Add(changedSectionStatus);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) };
         System.Windows.Automation.AutomationProperties.SetName(status, "Workspace settings validation status");
         System.Windows.Automation.AutomationProperties.SetHelpText(status, "Reports palette polarity, high contrast and local font fallback status for the draft.");
@@ -235,7 +236,7 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetHelpText(draftStatus, "Indicates whether the draft differs from accepted settings. Save applies the draft; Cancel discards it.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(draftStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         footer.Children.Add(draftStatus);
-        var copyChangedSections = WorkspacePicker.ActionButton(footer, "Copy changed sections", "Copy");
+        var copyChangedSections = WorkspacePicker.ActionButton(draftDetails, "Copy changed sections", "Copy");
         copyChangedSections.ToolTip = "Copy the list of changed settings sections and draft status without saving or changing settings.";
         System.Windows.Automation.AutomationProperties.SetName(copyChangedSections, "Copy changed settings sections");
         System.Windows.Automation.AutomationProperties.SetHelpText(copyChangedSections, "Copies which settings sections differ from accepted settings plus the draft status. Clipboard content is local; Save is still required to apply the draft.");
@@ -244,7 +245,8 @@ internal sealed class WorkspacePreferencesWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(sectionStatus, "Current settings section status");
         System.Windows.Automation.AutomationProperties.SetHelpText(sectionStatus, "Reports the selected settings section and whether it has unsaved draft changes. Navigation only; no setting changes.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(sectionStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
-        footer.Children.Add(sectionStatus);
+        draftDetails.Children.Add(sectionStatus);
+        footer.Children.Add(new Expander { Header = "Review changes by section", Content = draftDetails });
         var save = new Button { Content = "Save", IsDefault = true, Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 4) };
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         footer.Children.Add(actions);
@@ -804,7 +806,7 @@ internal sealed class WorkspacePreferencesWindow : Window
                 ? "Changed sections: none."
                 : "Changed sections: " + (changedSectionNames.Length == 0 ? "none" : string.Join(", ", changedSectionNames)) +
                     ((compactNow.IsChecked == true) != compactView ? (changedSectionNames.Length == 0 ? "" : ", ") + "Compact presentation" : "") + ".";
-            draftStatus.Text = changedSectionNames.Length == 0 && (compactNow.IsChecked == true) == compactView ? "No changes to the accepted settings." : "Unsaved draft changes. Save applies them; Cancel discards them.";
+            draftStatus.Text = changedSectionNames.Length == 0 && (compactNow.IsChecked == true) == compactView ? "No unsaved changes." : "Unsaved changes. Save to apply or Cancel to discard.";
             draftStatus.ToolTip = draftStatus.Text;
             System.Windows.Automation.AutomationProperties.SetItemStatus(draftStatus, draftStatus.Text);
             WorkspacePicker.SetActionState(copyChangedSections, changedSectionNames.Length > 0 || (compactNow.IsChecked == true) != compactView,

@@ -358,7 +358,8 @@ public partial class MainWindow : Window
         var sessionPage = new StackPanel();
         var panel = WorkspaceDashboard.Section(primary, "Ready to focus");
         var instructions = new TextBlock { Text = Personalize(activeTask.Instructions), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) };
-        panel.Children.Add(instructions);
+        var instructionDetails = new Expander { Header = "Task instructions", Content = instructions };
+        panel.Children.Add(instructionDetails);
         var actions = new WrapPanel();
         var resume = new Button { Content = "Resume last tool", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         WorkspaceIcons.SetGlyph(resume, "Play");
@@ -390,7 +391,7 @@ public partial class MainWindow : Window
         WorkspaceIcons.SetGlyph(desk, "Desk");
         desk.Click += FocusDesk_Click;
         actions.Children.Add(desk);
-        panel.Children.Add(actions);
+        panel.Children.Insert(1, actions);
 
         var nextLabel = new TextBlock { FontSize = 30, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 12) };
         panel.Children.Insert(1, nextLabel);
@@ -481,17 +482,20 @@ public partial class MainWindow : Window
         breakCard.Children.Add(support);
         var notesCard = WorkspaceDashboard.Section(notesPage, "Notebook & notes", "Work notes and parked distractions remain independent.");
         var notesActions = new WrapPanel();
+        notesCard.Children.Add(notesActions);
+        var notebookTools = WorkspaceDashboard.More(notesCard, "Templates, snippets & export");
+        var researchNotes = WorkspaceDashboard.More(notesCard, "Research & saved notes");
         var capture = new Button { Content = "Notebook…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         WorkspaceIcons.SetGlyph(capture, "Note");
         capture.Click += ParkThought_Click;
         notesActions.Children.Add(capture);
         WorkspacePicker.Action(notesActions, "Find notebook pages…", "Search", ShowNotebookPageFinder);
-        WorkspacePicker.Action(notesActions, "New page from template…", "Add", ShowNotebookTemplates);
-        WorkspacePicker.Action(notesActions, "Text snippets…", "Note", () => ShowNotebookSnippets(secondNotebookTarget, formattedNotebookTarget));
-        WorkspacePicker.Action(notesActions, "Export formatted document…", "Save", ShowDocumentExport);
-        WorkspacePicker.Action(notesActions, "Research capture inbox…", "Note", ShowResearchInbox);
-        WorkspacePicker.Action(notesActions, "Concept relationship board…", "List", ShowConceptBoard);
-        WorkspacePicker.Action(notesActions, "Search all retained notes…", "Search", ShowRetainedNoteSearch);
+        WorkspacePicker.Action(notebookTools, "New page from template…", "Add", ShowNotebookTemplates);
+        WorkspacePicker.Action(notebookTools, "Text snippets…", "Note", () => ShowNotebookSnippets(secondNotebookTarget, formattedNotebookTarget));
+        WorkspacePicker.Action(notebookTools, "Export formatted document…", "Save", ShowDocumentExport);
+        WorkspacePicker.Action(researchNotes, "Research capture inbox…", "Note", ShowResearchInbox);
+        WorkspacePicker.Action(researchNotes, "Concept relationship board…", "List", ShowConceptBoard);
+        WorkspacePicker.Action(researchNotes, "Search all retained notes…", "Search", ShowRetainedNoteSearch);
         WorkspacePicker.Action(notesActions, "Add notebook note…", "Note", () => CaptureThought(false));
         WorkspacePicker.Action(notesActions, "Session scratchpad…", "Note", ShowScratchpad);
         var distraction = new Button { Content = "Park distraction…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
@@ -503,7 +507,6 @@ public partial class MainWindow : Window
         WorkspaceIcons.SetGlyph(resumeNote, "Note");
         resumeNote.Click += (_, _) => OpenFocusTools(FocusToolsPage.ResumeNote);
         notesActions.Children.Add(resumeNote);
-        notesCard.Children.Add(notesActions);
 
         WorkspaceDashboard.Section(planningPage, "Plan and review progress").Children.Add(planningActions);
         WorkspaceDashboard.Section(sessionPage, "Session settings and history").Children.Add(sessionActions);
@@ -512,9 +515,7 @@ public partial class MainWindow : Window
         WorkspacePicker.Action(sessionActions, "Local history…", "History", () => History_Click(this, new RoutedEventArgs()));
         var refreshSessionDetails = BuildDashboardSessionDetails(sessionPage, true);
         var refreshPlanning = BuildDashboardPlanning(planningPage);
-        var taskNavigation = WorkspaceDashboard.Section(secondary, "Other tasks");
-        var taskActions = new WrapPanel();
-        taskNavigation.Children.Add(taskActions);
+        var taskActions = WorkspaceDashboard.More(secondary, "Other tasks & agenda");
         WorkspacePicker.Action(taskActions, "All tasks…", "Tasks", ShowAllTasksOverview);
         WorkspacePicker.Action(taskActions, "Agenda…", "Calendar", ShowLocalCalendar);
         refreshLanding = () =>
@@ -524,7 +525,7 @@ public partial class MainWindow : Window
             int index = companion.NextStepIndex;
             string step = index >= 0 ? companion.Steps[index].Text : "";
             string next = string.IsNullOrWhiteSpace(progress.NextAction) ? step : progress.NextAction;
-            nextLabel.Text = string.IsNullOrWhiteSpace(next) ? "Next action: not set (optional)" : "Next action: " + next;
+            nextLabel.Text = string.IsNullOrWhiteSpace(next) ? "What’s the next step?" : "Next action: " + next;
             nextLabel.Visibility = objective.Visibility = workspacePreferences.ShowNextAction ? Visibility.Visible : Visibility.Collapsed;
             objective.Content = string.IsNullOrWhiteSpace(progress.NextAction) ? "Set next action…" : "Edit next action…";
             quickNotebook.Visibility = Visibility.Collapsed;
@@ -538,7 +539,7 @@ public partial class MainWindow : Window
                 ? " · minimum stopping point " + minimum + (progress.IsMinimumReached ? " reached" : $" ({progress.MinimumRemaining} to go)")
                 : "";
             goalLabel.Text = hasGoal ? $"Goal: {progress.Completed}/{progress.Target} {progress.Unit} · " +
-                (progress.IsComplete ? "Goal reached" : $"{progress.Remaining} remaining") + minimumNote : "No numerical goal set.";
+                (progress.IsComplete ? "Goal reached" : $"{progress.Remaining} remaining") + minimumNote : "Set a goal in Planning.";
             planSummary.Text = PlanLabel;
             sessionPlanLabel.Text = SessionPlanLine;
             sessionPlanLabel.Visibility = sessionPlan.HasContent ? Visibility.Visible : Visibility.Collapsed;
@@ -548,7 +549,7 @@ public partial class MainWindow : Window
             minus.IsEnabled = progress.Completed > 0;
             plus.IsEnabled = five.IsEnabled = progress.Completed < int.MaxValue;
             bool hasSteps = companion.Steps.Length > 0;
-            checklistLabel.Text = !hasSteps ? "No checklist set." : $"Checklist: {companion.CompletedSteps}/{companion.Steps.Length}" +
+            checklistLabel.Text = !hasSteps ? "Add steps in Planning." : $"Checklist: {companion.CompletedSteps}/{companion.Steps.Length}" +
                 (index < 0 ? " · All steps checked" : "\nNext unchecked: " + step);
             checklistBar.Visibility = hasSteps ? Visibility.Visible : Visibility.Collapsed;
             checklistBar.Value = hasSteps ? 100.0 * companion.CompletedSteps / companion.Steps.Length : 0;
@@ -559,11 +560,14 @@ public partial class MainWindow : Window
             breakLabel.Text = breaks.Started is TimeSpan start
                 ? $"On break · {ClockText(elapsed - start)} elapsed" + (breaks.Ends is TimeSpan end && end > elapsed ? $" · {Math.Ceiling((end - elapsed).TotalMinutes)} min suggested remaining" : " · Resume whenever ready")
                 : breaks.Due is TimeSpan due ? (due <= elapsed ? "Break suggested · take one whenever useful" : $"Next suggested break in {Math.Ceiling((due - elapsed).TotalMinutes)} min")
-                : "Break reminders off · breaks remain available";
+                : "";
+            breakLabel.Visibility = breakLabel.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
             parking.Content = string.IsNullOrWhiteSpace(companion.Parked) ? "Parking lot…" : "Review parked thoughts…";
             capture.Visibility = Visibility.Collapsed;
-            checkInLabel.Text = nextCheckIn is TimeSpan deadline ? (breaks.Started is not null ? "Check-in paused during break" : deadline <= elapsed ? "Check-in due" : $"Next check-in in {Math.Ceiling((deadline - elapsed).TotalMinutes)} min") : "Check-ins off";
+            checkInLabel.Text = nextCheckIn is TimeSpan deadline ? (breaks.Started is not null ? "Check-in paused during break" : deadline <= elapsed ? "Check-in due" : $"Next check-in in {Math.Ceiling((deadline - elapsed).TotalMinutes)} min") : "";
+            checkInLabel.Visibility = nextCheckIn is null ? Visibility.Collapsed : Visibility.Visible;
             instructions.Text = Personalize(activeTask?.Instructions ?? "");
+            instructionDetails.Visibility = string.IsNullOrWhiteSpace(instructions.Text) ? Visibility.Collapsed : Visibility.Visible;
         };
         refreshLanding();
         var resourceCard = WorkspaceDashboard.Section(resourcesPage, "Task resources", "Search your groups and retained resources. Opening a result uses its original tab.");
@@ -589,7 +593,7 @@ public partial class MainWindow : Window
         var resourceSort = new ComboBox { ItemsSource = new[] { "Toolbar order", "Name A–Z", "Pinned first" }, SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetName(resourceSort, "Resource display order");
         extraFilters.Children.Add(resourceSort);
-        var filterExpander = new Expander { Header = "More resource filters", Content = extraFilters, Margin = new Thickness(0, 0, 0, 8) };
+        var filterExpander = new Expander { Header = "Filters, sorting & groups", Content = extraFilters, Margin = new Thickness(0, 0, 0, 8) };
         resourceCard.Children.Add(filterExpander);
         var resourceActions = new WrapPanel();
         var resourceCount = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
@@ -653,7 +657,7 @@ public partial class MainWindow : Window
             if (collapseGroups is not null)
                 collapseGroups.IsEnabled = hasNamedGroups && resourceGroups.Any(section => section.Section.Visibility == Visibility.Visible && !collapsed.Contains(section.Key));
             int additionalFilters = (visibilityFilter.SelectedIndex > 0 ? 1 : 0) + (kindFilter.SelectedIndex > 0 ? 1 : 0) + (resourceSort.SelectedIndex > 0 ? 1 : 0) + (group is not null ? 1 : 0);
-            filterExpander.Header = additionalFilters > 0 ? $"More resource filters ({additionalFilters} active)" : "More resource filters";
+            filterExpander.Header = additionalFilters > 0 ? $"Filters, sorting & groups ({additionalFilters} active)" : "Filters, sorting & groups";
             resourceCount.Text = resourceRows.Count == 0 ? "No configured resources. You can work directly on this task." :
                 shown == 0 ? "No matching resources. Clear filters or change the search." :
                 $"{shown} of {resourceRows.Count} resources · {resourceRows.Count(row => row.Entry.IsHidden)} hidden";
@@ -671,12 +675,14 @@ public partial class MainWindow : Window
         var manage = WorkspacePicker.Action(resourceActions, "Manage tabs…", "List", () => TabManager_Click(this, new RoutedEventArgs()));
         WorkspacePicker.Action(resourceActions, "Open URL…", "Web", () => PromptWorkspaceUrl());
         WorkspacePicker.Action(resourceActions, "Groups & research…", "List", ShowResourceGroups);
-        expandGroups = WorkspacePicker.Action(resourceActions, "Expand groups", "Add", () =>
+        var groupActions = new WrapPanel();
+        extraFilters.Children.Add(groupActions);
+        expandGroups = WorkspacePicker.Action(groupActions, "Expand groups", "Add", () =>
         {
             ActiveCollapsedGroups().Clear();
             FilterResources();
         });
-        collapseGroups = WorkspacePicker.Action(resourceActions, "Collapse groups", "Minus", () =>
+        collapseGroups = WorkspacePicker.Action(groupActions, "Collapse groups", "Minus", () =>
         {
             foreach (var section in resourceGroups.Where(section => section.Section.Visibility == Visibility.Visible))
                 ActiveCollapsedGroups().Add(section.Key);
@@ -947,11 +953,12 @@ public partial class MainWindow : Window
         var progressActions = Actions();
         var plus = Add(progressActions, "+1 unit", () => AdjustQuickProgress(1));
         var minus = Add(progressActions, "−1", () => AdjustQuickProgress(-1));
-        var five = Add(progressActions, "+5", () => AdjustQuickProgress(5));
+        var goalTools = WorkspaceDashboard.More(panel, "Goal & checklist options");
+        var five = Add(goalTools, "+5", () => AdjustQuickProgress(5));
         five.ToolTip = "Record five completed units.";
-        var editGoal = Add(progressActions, "Edit goal…", () => OpenFocusTools(FocusToolsPage.Progress));
-        WorkspacePicker.Action(progressActions, "Plan…", "Tasks", () => ShowStudyPlan(this));
-        var editChecklist = Add(progressActions, "Checklist…", () => OpenFocusTools(FocusToolsPage.Checklist));
+        var editGoal = Add(goalTools, "Edit goal…", () => OpenFocusTools(FocusToolsPage.Progress));
+        WorkspacePicker.Action(goalTools, "Plan…", "Tasks", () => ShowStudyPlan(this));
+        var editChecklist = Add(goalTools, "Checklist…", () => OpenFocusTools(FocusToolsPage.Checklist));
         var step = Add(progressActions, "Complete next step", () => QuickStep_Click(this, new RoutedEventArgs()));
         var undo = Add(progressActions, "Undo step", () => UndoStep_Click(this, new RoutedEventArgs()));
         panel = WorkspaceDashboard.Section(secondary, "Breaks & notes");
@@ -971,10 +978,11 @@ public partial class MainWindow : Window
         Add(navigation, "Manage tabs…", () => TabManager_Click(this, new RoutedEventArgs()));
         Add(navigation, "Open URL…", () => PromptWorkspaceUrl());
         Add(navigation, "Task home", ShowSessionLanding);
-        Add(navigation, "Task theme…", ShowTaskPalette);
-        Add(navigation, "Session timeline…", ShowSessionTimeline);
-        Add(navigation, "Soundscape mixer…", ShowAmbientMixer);
-        Add(navigation, "Media controls", ToggleMediaStrip);
+        var deskOptions = WorkspaceDashboard.More(panel, "Theme, timeline & audio");
+        Add(deskOptions, "Task theme…", ShowTaskPalette);
+        Add(deskOptions, "Session timeline…", ShowSessionTimeline);
+        Add(deskOptions, "Soundscape mixer…", ShowAmbientMixer);
+        Add(deskOptions, "Media controls", ToggleMediaStrip);
         var refreshPlanning = BuildDashboardPlanning(primary);
         var refreshSessionDetails = BuildDashboardSessionDetails(secondary, false);
         refreshDesk = () =>

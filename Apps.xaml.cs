@@ -137,13 +137,18 @@ public partial class Apps : UserControl, IDisposable
             ApplicationPresentationMode.DesktopCompatibility => "Launch on desktop",
             _ => "Launch and embed"
         };
-        ModeHint.Text = mode switch
+        string explanation = mode switch
         {
             ApplicationPresentationMode.GraphicsCapture => "Read-only live preview. Interact with the real application through Windows. Capture stops when you leave this tab.",
             ApplicationPresentationMode.DesktopCompatibility => "The application remains independent. No window parenting, capture or input forwarding.",
             ApplicationPresentationMode.VirtualEmbedding => "Experimental: real input through a workspace opening. An initially maximized window is restored for alignment. Realign after moving or minimizing it. Workspace layout changes realign while the target stays in place. Other foreground windows temporarily suspend the opening without restoring or moving the target.",
             _ => RunningApplications.OfficeFrameClass(path) is not null ? "Office native hosting may interfere with custom ribbon and title-bar input. Virtual embedding is recommended if controls do not respond." : "Interact with a compatible native window inside the workspace. Release restores its desktop window."
         };
+        ModeHint.Text = mode == ApplicationPresentationMode.VirtualEmbedding
+            ? "Experimental. Use Realign after moving or minimizing the window. Other apps can temporarily cover it."
+            : explanation;
+        ModeHint.ToolTip = explanation;
+        System.Windows.Automation.AutomationProperties.SetHelpText(ModeHint, explanation);
         RefreshButton.Content = mode switch
         {
             ApplicationPresentationMode.GraphicsCapture => "Restart preview",

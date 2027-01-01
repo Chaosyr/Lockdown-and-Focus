@@ -483,14 +483,14 @@ internal sealed class InteractiveTaskWindow : Window
         shortcuts.Children.Add(Action("IntelliJ IDEA…", () => AddExecutable("IntelliJ IDEA", "idea64.exe")));
         shortcuts.Children.Add(Action("JetBrains Rider…", () => AddExecutable("JetBrains Rider", "rider64.exe")));
         shortcuts.Children.Add(Action("Add manual entry", () => AddTool("", "")));
-        var moreOptions = new Expander { Header = "More options", Content = shortcuts, Margin = new Thickness(0, 4, 0, 0),
+        var moreOptions = new Expander { Header = "IDE shortcuts & manual entry", Content = shortcuts, Margin = new Thickness(0, 4, 0, 0),
             ToolTip = "Show IDE shortcuts and a blank manual tool row. Expanding changes only this editor view." };
         System.Windows.Automation.AutomationProperties.SetName(moreOptions, "More work tool source options");
         System.Windows.Automation.AutomationProperties.SetHelpText(moreOptions, "Expands additional IDE shortcut buttons and a blank manual tool row. It adds nothing until a button is activated.");
         addPanel.Children.Add(moreOptions);
         var addSurface = WorkspaceDialog.Surface(addPanel, 8);
         addSurface.Margin = new Thickness(0, WorkspaceDialog.Gap, 0, WorkspaceDialog.Gap);
-        tools.Children.Add(addSurface);
+        tools.Children.Add(new Expander { Header = "Add a website or application", Content = addSurface });
         tools.Children.Add(toolCount);
         tools.Children.Add(new Expander { Header = "Find a work tool", Content = WorkspaceDialog.Surface(finder, 8),
             Margin = new Thickness(0, 0, 0, 8), IsExpanded = false });

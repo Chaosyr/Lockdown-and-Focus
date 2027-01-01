@@ -318,8 +318,11 @@ internal static class WorkspaceDialog
         {
             if (text.SelectionLength > 0) { query.Text = text.SelectedText; query.Focus(); }
         });
-        var review = new WrapPanel();
-        tools.Children.Add(new Expander { Header = "Mark and inspect lines", Content = review });
+        var review = new Menu { Background = Brushes.Transparent };
+        options.Children.Add(review);
+        var marked = WorkspacePicker.MenuGroup(review, "_Marks", "Note");
+        var navigation = WorkspacePicker.MenuGroup(review, "_Navigate", "Forward");
+        var inspect = WorkspacePicker.MenuGroup(review, "_Inspect", "Search");
         var marks = new SortedSet<int>();
         var trail = new Stack<(int Offset, int Length)>();
         int? anchor = null;
@@ -345,29 +348,29 @@ internal static class WorkspaceDialog
             feedback.Text = "No qualifying lines in this report.";
         }
 
-        WorkspacePicker.Action(review, "Toggle mark", "Note", () =>
+        WorkspacePicker.MenuAction(marked, "Toggle mark", () =>
         {
             int index = CurrentLine();
             if (!marks.Add(index)) marks.Remove(index);
             feedback.Text = $"Line {index + 1} {(marks.Contains(index) ? "marked" : "unmarked")} · {marks.Count} marked";
         });
-        WorkspacePicker.Action(review, "Next mark", "Forward", () => Scan(marks.Contains));
-        WorkspacePicker.Action(review, "Previous mark", "Back", () => Scan(marks.Contains, -1));
-        WorkspacePicker.Action(review, "Copy marked lines", "Copy", () => Copy(string.Join(Environment.NewLine, marks.Select(Line))));
-        WorkspacePicker.Action(review, "Copy line references", "Copy", () => Copy(string.Join(", ", marks.Select(i => i + 1))));
-        WorkspacePicker.Action(review, "Clear marks", "Close", () =>
+        WorkspacePicker.MenuAction(marked, "Next mark", () => Scan(marks.Contains));
+        WorkspacePicker.MenuAction(marked, "Previous mark", () => Scan(marks.Contains, -1));
+        WorkspacePicker.MenuAction(marked, "Copy marked lines", () => Copy(string.Join(Environment.NewLine, marks.Select(Line))));
+        WorkspacePicker.MenuAction(marked, "Copy line references", () => Copy(string.Join(", ", marks.Select(i => i + 1))));
+        WorkspacePicker.MenuAction(marked, "Clear marks", () =>
         {
             marks.Clear();
             feedback.Text = "All marks cleared.";
         });
-        WorkspacePicker.Action(review, "Return to last location", "Back", () =>
+        WorkspacePicker.MenuAction(navigation, "Return to last location", () =>
         {
             if (!trail.TryPop(out var prior)) { feedback.Text = "No earlier review location."; return; }
             text.Focus();
             Reveal(prior.Offset, prior.Length);
             feedback.Text = $"Returned to line {CurrentLine() + 1}.";
         });
-        WorkspacePicker.Action(review, "Select paragraph", "Edit", () =>
+        WorkspacePicker.MenuAction(navigation, "Select paragraph", () =>
         {
             int first = CurrentLine(), last = first;
             if (string.IsNullOrWhiteSpace(Line(first))) { feedback.Text = "Choose a nonblank line."; return; }
@@ -375,17 +378,17 @@ internal static class WorkspaceDialog
             while (last + 1 < lines.Count && !string.IsNullOrWhiteSpace(Line(last + 1))) last++;
             Visit(first, last);
         });
-        WorkspacePicker.Action(review, "Set range start", "Note", () =>
+        WorkspacePicker.MenuAction(navigation, "Set range start", () =>
         {
             anchor = CurrentLine();
             feedback.Text = $"Range starts at line {anchor + 1}. Move to the other end and choose Select range.";
         });
-        WorkspacePicker.Action(review, "Select range", "Edit", () =>
+        WorkspacePicker.MenuAction(navigation, "Select range", () =>
         {
             if (anchor is not int saved) { feedback.Text = "Set range start first."; return; }
             Visit(Math.Min(saved, CurrentLine()), Math.Max(saved, CurrentLine()));
         });
-        WorkspacePicker.Action(review, "Mark search hits", "Search", () =>
+        WorkspacePicker.MenuAction(marked, "Mark search hits", () =>
         {
             foreach (int offset in matches)
             {
@@ -394,9 +397,9 @@ internal static class WorkspaceDialog
             }
             feedback.Text = $"{matches.Count} hits · {marks.Count} lines marked in total.";
         });
-        WorkspacePicker.Action(review, "Next paragraph", "Forward", () =>
+        WorkspacePicker.MenuAction(navigation, "Next paragraph", () =>
             Scan(i => !string.IsNullOrWhiteSpace(Line(i)) && (i == 0 || string.IsNullOrWhiteSpace(Line(i - 1)))));
-        WorkspacePicker.Action(review, "Next repeated line", "Search", () =>
+        WorkspacePicker.MenuAction(inspect, "Next repeated line", () =>
         {
             var seen = new HashSet<string>(StringComparer.Ordinal);
             var repeats = new HashSet<int>();
@@ -407,23 +410,77 @@ internal static class WorkspaceDialog
             }
             Scan(repeats.Contains);
         });
-        WorkspacePicker.Action(review, "Longest line", "Search", () =>
+        WorkspacePicker.MenuAction(inspect, "Longest line", () =>
         {
             int longest = Enumerable.Range(0, lines.Count).MaxBy(i => Line(i).Length);
             Visit(longest, longest);
         });
-        WorkspacePicker.Action(review, "Next trailing space", "Search", () => Scan(i => Line(i) is [.., ' ' or '\t']));
-        WorkspacePicker.Action(review, "Next tab", "Search", () => Scan(i => Line(i).Contains('\t')));
-        WorkspacePicker.Action(review, "Next error", "Search", () => Scan(i => Line(i).Contains("error", StringComparison.OrdinalIgnoreCase)));
-        WorkspacePicker.Action(review, "Next warning", "Search", () => Scan(i => Line(i).Contains("warning", StringComparison.OrdinalIgnoreCase)));
-        WorkspacePicker.Action(review, "Next web link", "Search", () => Scan(i =>
+        WorkspacePicker.MenuAction(inspect, "Next trailing space", () => Scan(i => Line(i) is [.., ' ' or '\t']));
+        WorkspacePicker.MenuAction(inspect, "Next tab", () => Scan(i => Line(i).Contains('\t')));
+        WorkspacePicker.MenuAction(inspect, "Next error", () => Scan(i => Line(i).Contains("error", StringComparison.OrdinalIgnoreCase)));
+        WorkspacePicker.MenuAction(inspect, "Next warning", () => Scan(i => Line(i).Contains("warning", StringComparison.OrdinalIgnoreCase)));
+        WorkspacePicker.MenuAction(inspect, "Next web link", () => Scan(i =>
             Line(i).Contains("https://", StringComparison.OrdinalIgnoreCase) || Line(i).Contains("http://", StringComparison.OrdinalIgnoreCase)));
-        WorkspacePicker.Action(review, "Mark blank separators", "Note", () =>
+        WorkspacePicker.MenuAction(marked, "Mark blank separators", () =>
         {
             for (int i = 0; i < lines.Count; i++)
                 if (string.IsNullOrWhiteSpace(Line(i))) marks.Add(i);
             feedback.Text = $"{marks.Count} lines marked including separators.";
         });
+        int SelectionEndLine()
+        {
+            int end = text.SelectionStart + Math.Max(0, text.SelectionLength - 1);
+            int index = lines.BinarySearch(end);
+            return index >= 0 ? index : ~index - 1;
+        }
+        IEnumerable<int> SelectionLines() => Enumerable.Range(CurrentLine(), SelectionEndLine() - CurrentLine() + 1);
+        void ChangeMarks(IEnumerable<int> indices, bool remove = false)
+        {
+            if (remove) marks.ExceptWith(indices);
+            else marks.UnionWith(indices);
+            feedback.Text = $"{marks.Count} lines marked in total.";
+        }
+        WorkspacePicker.MenuAction(marked, "Mark selected lines", () => ChangeMarks(SelectionLines()));
+        WorkspacePicker.MenuAction(marked, "Unmark selected lines", () => ChangeMarks(SelectionLines(), true));
+        WorkspacePicker.MenuAction(marked, "Invert marks", () =>
+        {
+            marks.SymmetricExceptWith(Enumerable.Range(0, lines.Count));
+            feedback.Text = $"{marks.Count} lines marked in total.";
+        });
+        WorkspacePicker.MenuAction(marked, "Mark errors and warnings", () => ChangeMarks(
+            Enumerable.Range(0, lines.Count).Where(i => Line(i).Contains("warning", StringComparison.OrdinalIgnoreCase) ||
+                Line(i).Contains("error", StringComparison.OrdinalIgnoreCase))));
+        WorkspacePicker.MenuAction(marked, "Mark surrounding lines", () => ChangeMarks(
+            marks.SelectMany(i => new[] { i - 1, i + 1 }).Where(i => i >= 0 && i < lines.Count).ToArray()));
+        WorkspacePicker.MenuAction(marked, "Copy marks with line numbers", () =>
+            Copy(string.Join(Environment.NewLine, marks.Select(i => $"{i + 1}: {Line(i)}"))));
+        WorkspacePicker.MenuAction(navigation, "Previous paragraph", () =>
+            Scan(i => !string.IsNullOrWhiteSpace(Line(i)) && (i == 0 || string.IsNullOrWhiteSpace(Line(i - 1))), -1));
+        WorkspacePicker.MenuAction(navigation, "Select complete lines", () => Visit(CurrentLine(), SelectionEndLine()));
+        WorkspacePicker.MenuAction(navigation, "Return to range start", () =>
+        {
+            if (anchor is int saved) Visit(saved, saved);
+            else feedback.Text = "Set range start first.";
+        });
+        WorkspacePicker.MenuAction(navigation, "Next unmarked line", () => Scan(i => !marks.Contains(i) && !string.IsNullOrWhiteSpace(Line(i))));
+        WorkspacePicker.MenuAction(inspect, "Next unfinished item", () => Scan(i =>
+            Line(i).Contains("TODO", StringComparison.OrdinalIgnoreCase) || Line(i).Contains("[ ]", StringComparison.Ordinal)));
+        WorkspacePicker.MenuAction(inspect, "Next line with mixed indentation", () => Scan(i =>
+        {
+            string value = Line(i);
+            string indent = value[..(value.Length - value.TrimStart().Length)];
+            return indent.Contains(' ') && indent.Contains('\t');
+        }));
+        WorkspacePicker.MenuAction(inspect, "Next line over 120 characters", () => Scan(i => Line(i).Length > 120));
+        WorkspacePicker.MenuAction(inspect, "Count words in selection or report", () =>
+        {
+            string value = text.SelectionLength > 0 ? text.SelectedText : original;
+            int count = value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
+            feedback.Text = $"{(text.SelectionLength > 0 ? "Selection" : "Report")}: {count} whitespace-separated words.";
+        });
+        WorkspacePicker.MenuAction(inspect, "Copy distinct nonblank lines", () =>
+            Copy(string.Join(Environment.NewLine, Enumerable.Range(0, lines.Count).Select(Line)
+                .Where(line => !string.IsNullOrWhiteSpace(line)).Distinct(StringComparer.Ordinal))));
         var stats = new TextBlock { TextWrapping = TextWrapping.Wrap };
         tools.Children.Add(stats);
         void Describe() => stats.Text = $"{lines.Count} lines · {original.Length} characters · Line {CurrentLine() + 1} · {text.SelectionLength} selected";

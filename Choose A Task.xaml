@@ -10,7 +10,7 @@
                         Visibility="Collapsed" Click="PreviewToggle_Click" VerticalAlignment="Center" Margin="8,0,0,0" Padding="8,4"/>
                 <StackPanel>
                     <TextBlock Text="Choose your focus task" FontFamily="{DynamicResource WorkspaceHeadingFont}" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.Name="Task chooser heading" AutomationProperties.HelpText="Introduces the task chooser. Selecting or previewing a task does not start a session."/>
-                    <TextBlock Text="Search, select and review a task, then confirm below." TextWrapping="Wrap" Margin="0,3,0,0" AutomationProperties.Name="Task chooser guidance" AutomationProperties.HelpText="Explains that you review a task and confirm before a focus session starts."/>
+                    <TextBlock Text="Choose a task, then select Start focus session." TextWrapping="Wrap" Margin="0,3,0,0" AutomationProperties.Name="Task chooser guidance" AutomationProperties.HelpText="Explains that you review a task and confirm before a focus session starts."/>
                     <TextBlock x:Name="ActiveSessionHint" AutomationProperties.Name="Active session notice" AutomationProperties.LiveSetting="Polite" AutomationProperties.HelpText="Reports when another task is already active without changing your selection." Visibility="Collapsed" TextWrapping="Wrap" Margin="0,3,0,0" FontWeight="SemiBold"/>
                 </StackPanel>
             </DockPanel>
@@ -41,11 +41,15 @@
                         <WrapPanel Margin="0,0,0,4">
                             <Button local:WorkspaceIcons.Glyph="Edit" Content="Edit or create tasks…" AutomationProperties.Name="Edit or create tasks" AutomationProperties.HelpText="Open the task manager without starting a session." Click="EditTasks_Click"
                                     Padding="8,4" Margin="0,0,6,4" ToolTip="Open the interactive task manager. No session starts."/>
-                            <Button local:WorkspaceIcons.Glyph="Tasks" Content="All tasks overview…" AutomationProperties.Name="All tasks overview" AutomationProperties.HelpText="Review saved goals and deadlines without starting a session." Click="Overview_Click"
-                                    Padding="8,4" Margin="0,0,6,4" ToolTip="Review saved goals and deadlines without starting a session."/>
-                            <Button local:WorkspaceIcons.Glyph="History" Content="Task library…" AutomationProperties.Name="Open task library and archive" AutomationProperties.HelpText="Archive or restore task definitions, define recurring task templates and save resource template sets without starting a session." Click="TaskLibrary_Click"
-                                    Padding="8,4" Margin="0,0,6,4" ToolTip="Archive, restore, templates and resource sets. No session starts."/>
-                            <Button local:WorkspaceIcons.Glyph="Check" x:Name="SelectCurrentButton" AutomationProperties.Name="Select current session task" AutomationProperties.HelpText="Selects the task used by the current focus session without changing saved tasks." ToolTip="Restore the current session task." Content="Select current session task" Click="SelectCurrent_Click"
+                            <Expander Header="Overview &amp; library" Margin="0,2,6,4">
+                                <WrapPanel>
+                                    <Button local:WorkspaceIcons.Glyph="Tasks" Content="All tasks overview…" AutomationProperties.Name="All tasks overview" AutomationProperties.HelpText="Review saved goals and deadlines without starting a session." Click="Overview_Click"
+                                            Padding="8,4" Margin="0,0,6,4" ToolTip="Review saved goals and deadlines without starting a session."/>
+                                    <Button local:WorkspaceIcons.Glyph="History" Content="Task library…" AutomationProperties.Name="Open task library and archive" AutomationProperties.HelpText="Archive or restore task definitions, define recurring task templates and save resource template sets without starting a session." Click="TaskLibrary_Click"
+                                            Padding="8,4" Margin="0,0,6,4" ToolTip="Archive, restore, templates and resource sets. No session starts."/>
+                                </WrapPanel>
+                            </Expander>
+                            <Button local:WorkspaceIcons.Glyph="Check" x:Name="SelectCurrentButton" AutomationProperties.Name="Select current session task" AutomationProperties.HelpText="Selects the task used by the current focus session without changing saved tasks." ToolTip="Restore the current session task." Content="Select current task" Click="SelectCurrent_Click"
                                     Visibility="Collapsed" Padding="8,4" Margin="0,0,0,4"/>
                         </WrapPanel>
                         <Label Content="Search tasks" Target="{Binding ElementName=TaskSearch}" Padding="0,0,0,3"/>

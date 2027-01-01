@@ -10,6 +10,24 @@ internal static class WorkspaceDashboard
     /// <summary>Minimum viewport width in device-independent pixels for two columns.</summary>
     internal const double WideThreshold = 920;
 
+    /// <summary>Groups optional actions without rebuilding the live controls.</summary>
+    /// <param name="parent">Section containing the disclosure.</param>
+    /// <param name="title">Visible label and accessible name.</param>
+    /// <returns>Wrapping host for the optional buttons.</returns>
+    internal static WrapPanel More(Panel parent, string title)
+    {
+        var row = new WrapPanel { Margin = new Thickness(0, 4, 0, 4) };
+        var group = new Expander
+        {
+            Header = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap },
+            Content = row,
+            Margin = new Thickness(0, 4, 0, 0)
+        };
+        System.Windows.Automation.AutomationProperties.SetName(group, title);
+        parent.Children.Add(group);
+        return row;
+    }
+
     /// <summary>Appends a plain section with an optional supporting description.</summary>
     /// <param name="column">Parent column.</param>
     /// <param name="heading">Section heading.</param>

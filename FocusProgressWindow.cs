@@ -409,7 +409,7 @@ internal sealed class FocusProgressWindow : Window
         revisedTarget.TextChanged += (_, _) => UpdateWorkloadPreview();
         panel.Children.Add(bar);
         panel.Children.Add(barLabel);
-        panel.Children.Add(workloadPanel);
+        panel.Children.Add(new Expander { Header = "Adjust workload", Content = workloadPanel });
         UpdateGoalDisplay();
         var next = Field("Next action / if distracted, I will…", current.NextAction);
         next.AcceptsReturn = true;

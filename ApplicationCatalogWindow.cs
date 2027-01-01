@@ -48,8 +48,11 @@ internal sealed class ApplicationCatalogWindow : Window
         AutomationProperties.SetName(categoryLabel, "Application catalogue category filter label");
         AutomationProperties.SetHelpText(categoryLabel, "Labels the category filter. Changing it narrows or widens only the visible catalogue matches in this dialog.");
         AutomationProperties.SetLabeledBy(category, categoryLabel);
-        header.Children.Add(categoryLabel);
-        header.Children.Add(category);
+        var filterOptions = new StackPanel();
+        var catalogFilters = new Expander { Header = "Category, sort & shortlist", Content = filterOptions };
+        header.Children.Add(catalogFilters);
+        filterOptions.Children.Add(categoryLabel);
+        filterOptions.Children.Add(category);
         var sort = new ComboBox { ItemsSource = new[] { "Best match", "Name A–Z", "Executable A–Z", "Catalogue order", "Name Z–A", "Executable Z–A", "Category then name" },
             SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6), ToolTip = "Change result order only; discovery and executable selection remain unchanged." };
         System.Windows.Automation.AutomationProperties.SetName(sort, "Application catalogue result order");
@@ -58,8 +61,8 @@ internal sealed class ApplicationCatalogWindow : Window
         AutomationProperties.SetName(sortLabel, "Application catalogue sort results label");
         AutomationProperties.SetHelpText(sortLabel, "Labels the result ordering choice. Sorting changes only the visible order and leaves saved tasks, discovery and executable selection unchanged.");
         AutomationProperties.SetLabeledBy(sort, sortLabel);
-        header.Children.Add(sortLabel);
-        header.Children.Add(sort);
+        filterOptions.Children.Add(sortLabel);
+        filterOptions.Children.Add(sort);
         bool updating = false;
         var shortlist = new HashSet<ApplicationPreset>();
         bool shortlistOnly = false;
@@ -67,7 +70,7 @@ internal sealed class ApplicationCatalogWindow : Window
             ToolTip = "Show only entries added to this dialog's temporary shortlist." };
         System.Windows.Automation.AutomationProperties.SetName(shortlistFilter, "Show shortlisted catalogue entries only");
         System.Windows.Automation.AutomationProperties.SetHelpText(shortlistFilter, "Filters to entries in the private temporary shortlist. Shortlist entries are not saved. Use Catalogue tools to add or clear entries.");
-        header.Children.Add(shortlistFilter);
+        filterOptions.Children.Add(shortlistFilter);
         ApplicationPreset? rememberedSelection = null;
         var resetFilters = new Button { Content = "Reset filters", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 4, 8, 4), HorizontalAlignment = HorizontalAlignment.Left,
             ToolTip = "Reset search, category, sort, match mode and shortlist filter without launching or saving anything." };
@@ -98,7 +101,7 @@ internal sealed class ApplicationCatalogWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(categoryCount, "Application catalogue category coverage");
         System.Windows.Automation.AutomationProperties.SetHelpText(categoryCount, "Reports how many categories are represented by current matches or how many entries the selected category contains before search. Filtering changes only this dialog view.");
         System.Windows.Automation.AutomationProperties.SetLiveSetting(categoryCount, System.Windows.Automation.AutomationLiveSetting.Polite);
-        header.Children.Add(categoryCount);
+        filterOptions.Children.Add(categoryCount);
         var tools = new Menu { Margin = new Thickness(0, 4, 0, 0),
             ToolTip = "Catalogue tools: temporary shortlist, filter and copy commands. None launches an application or changes saved tasks." };
         System.Windows.Automation.AutomationProperties.SetName(tools, "Application catalogue tools menu");
@@ -202,6 +205,8 @@ internal sealed class ApplicationCatalogWindow : Window
             AutomationProperties.SetItemStatus(resetFilters, filtersActive
                 ? "Filters or sorting differ from their defaults and can be reset."
                 : "All filters and sorting already use their defaults.");
+            catalogFilters.Header = category.SelectedIndex > 0 || sort.SelectedIndex > 0 || shortlistOnly
+                ? "Category, sort & shortlist (active)" : "Category, sort & shortlist";
             count.Text = matches.Length == 0 ? "No matches. Change the search mode, category or shortlist filter." : $"{matches.Length} of {ApplicationCatalog.All.Count} catalogue entries";
             WorkspacePicker.SetActionState(clearQuery, search.Text.Length > 0, "Clear search text and keep other filters.", "Search is already empty.");
             WorkspacePicker.SetActionState(first, matches.Length > 0, "Select the first result. Shortcut: Ctrl+Home in results.", "No matching results are available.");

@@ -586,6 +586,8 @@ internal sealed class FocusHistoryWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(copyMatching, "Copy all matching session summaries");
         System.Windows.Automation.AutomationProperties.SetHelpText(copyMatching, "Copies one summary line per matching history record, including task, local start, outcome, elapsed time and breaks. Clipboard content stays local; nothing is saved or changed.");
         copyMatching.ToolTip = "Copy one summary line for each matching session to the local clipboard; filters and saved records stay unchanged.";
+        footer.Children.Remove(copyView);
+        footer.Children.Remove(copyMatching);
         var more = WorkspacePicker.Action(footer, "More history actions…", "Menu", () => { });
         more.ToolTip = "Open additional view and session actions for the selected record.";
         System.Windows.Automation.AutomationProperties.SetName(more, "More history actions menu");
@@ -1039,39 +1041,44 @@ internal sealed class FocusHistoryWindow : Window
         {
             var selected = SelectedRecord();
             var rows = list.Items.Cast<HistoryRow>().ToArray();
-            WorkspacePicker.MenuAction(menu, "Only this task", () => SetExactTask(selected?.Task), selected is not null, "Search");
-            WorkspacePicker.MenuAction(menu, "All tasks (keep other filters)", () => SetExactTask(null), exactTask is not null, "Refresh");
-            WorkspacePicker.MenuAction(menu, "Same local start day", () =>
+            var historyFilters = WorkspacePicker.MenuGroup(menu, "Filter by session", "Search");
+            var sessionCopy = WorkspacePicker.MenuGroup(menu, "Copy session details", "Copy");
+            var resultCopy = WorkspacePicker.MenuGroup(menu, "Copy results", "Copy");
+            WorkspacePicker.MenuButton(resultCopy, copyView);
+            WorkspacePicker.MenuButton(resultCopy, copyMatching);
+            WorkspacePicker.MenuAction(historyFilters, "Only this task", () => SetExactTask(selected?.Task), selected is not null, "Search");
+            WorkspacePicker.MenuAction(historyFilters, "All tasks (keep other filters)", () => SetExactTask(null), exactTask is not null, "Refresh");
+            WorkspacePicker.MenuAction(historyFilters, "Same local start day", () =>
             {
                 if (selected is not null)
                     Range(selected.Started.ToLocalTime().Date, selected.Started.ToLocalTime().Date);
             }, selected is not null, "Calendar");
-            WorkspacePicker.MenuAction(menu, "Only this unit", () => SetExactUnit(selected?.Unit), selected is not null && !string.IsNullOrWhiteSpace(selected.Unit), "Search");
-            WorkspacePicker.MenuAction(menu, "All units (keep other filters)", () => SetExactUnit(null), selectedUnit is not null, "Refresh");
-            WorkspacePicker.MenuAction(menu, "Copy matching task totals", () => CopyHistory(string.Join(Environment.NewLine,
+            WorkspacePicker.MenuAction(historyFilters, "Only this unit", () => SetExactUnit(selected?.Unit), selected is not null && !string.IsNullOrWhiteSpace(selected.Unit), "Search");
+            WorkspacePicker.MenuAction(historyFilters, "All units (keep other filters)", () => SetExactUnit(null), selectedUnit is not null, "Refresh");
+            WorkspacePicker.MenuAction(resultCopy, "Copy matching task totals", () => CopyHistory(string.Join(Environment.NewLine,
                 matchingRecords.GroupBy(record => record.Task, StringComparer.OrdinalIgnoreCase).OrderBy(group => group.Key)
                 .Select(group => $"{group.Key} · {group.Count()} sessions · non-break {FocusHistoryTotals.FormatDuration(FocusHistoryTotals.Calculate(group.ToArray()).NonBreakSeconds)}"))),
                 matchingRecords.Length > 0, "Copy");
-            WorkspacePicker.MenuAction(menu, "Copy timestamps with UTC offsets", () =>
+            WorkspacePicker.MenuAction(sessionCopy, "Copy timestamps with UTC offsets", () =>
             {
                 if (selected is not null)
                     CopyHistory($"Start {selected.Started:O}{Environment.NewLine}End or checkpoint {selected.Ended:O}");
             }, selected is not null, "Copy");
-            WorkspacePicker.MenuAction(menu, "Copy selected progress", () =>
+            WorkspacePicker.MenuAction(sessionCopy, "Copy selected progress", () =>
             {
                 if (selected is not null)
                     CopyHistory($"{selected.Task} · {selected.Completed} {selected.Unit} · target {(selected.Target == 0 ? "unset" : selected.Target.ToString())} · {selected.CompletedSteps}/{selected.Steps} checked");
             }, selected is not null, "Copy");
-            WorkspacePicker.MenuAction(menu, "Copy current page", () => CopyHistory(string.Join(Environment.NewLine + Environment.NewLine, rows.Select(row => row.Title + Environment.NewLine + row.Detail))), rows.Length > 0, "Copy");
-            WorkspacePicker.MenuAction(menu, "Copy matching time totals", () => CopyHistory(totals.Text, "matching time totals"), matchingRecords.Length > 0, "Copy", "No matching sessions to summarize.");
-            WorkspacePicker.MenuAction(menu, "Copy matching sessions as CSV", () => CopyHistory(Csv(matchingRecords, liveId), "matching sessions as CSV"), matchingRecords.Length > 0, "Copy", "No matching sessions to export.");
-            WorkspacePicker.MenuAction(menu, "Copy selected task name", () => { if (selected is not null) CopyHistory(selected.Task); }, selected is not null, "Copy");
-            WorkspacePicker.MenuAction(menu, "Copy selected time breakdown", () =>
+            WorkspacePicker.MenuAction(resultCopy, "Copy current page", () => CopyHistory(string.Join(Environment.NewLine + Environment.NewLine, rows.Select(row => row.Title + Environment.NewLine + row.Detail))), rows.Length > 0, "Copy");
+            WorkspacePicker.MenuAction(resultCopy, "Copy matching time totals", () => CopyHistory(totals.Text, "matching time totals"), matchingRecords.Length > 0, "Copy", "No matching sessions to summarize.");
+            WorkspacePicker.MenuAction(resultCopy, "Copy matching sessions as CSV", () => CopyHistory(Csv(matchingRecords, liveId), "matching sessions as CSV"), matchingRecords.Length > 0, "Copy", "No matching sessions to export.");
+            WorkspacePicker.MenuAction(sessionCopy, "Copy selected task name", () => { if (selected is not null) CopyHistory(selected.Task); }, selected is not null, "Copy");
+            WorkspacePicker.MenuAction(sessionCopy, "Copy selected time breakdown", () =>
             {
                 if (selected is not null)
                     CopyHistory($"Elapsed: {FocusHistoryTotals.FormatDuration(selected.ElapsedSeconds)}{Environment.NewLine}Non-break: {FocusHistoryTotals.FormatDuration(Math.Max(0, selected.ElapsedSeconds - selected.BreakSeconds))}{Environment.NewLine}Breaks: {FocusHistoryTotals.FormatDuration(selected.BreakSeconds)}");
             }, selected is not null, "Copy");
-            WorkspacePicker.MenuAction(menu, "Copy selected as tab-separated row", () =>
+            WorkspacePicker.MenuAction(sessionCopy, "Copy selected as tab-separated row", () =>
             {
                 if (selected is null)
                     return;

@@ -2,6 +2,34 @@
 
 [README](../README.md) · [User guide](USER_GUIDE.md) · [Architecture](../APPLICATION_PRESENTATION.md) · [Testing](../TESTING.md) · [Project instructions](../AGENTS.md)
 
+## Quiet navigation and report tools
+
+Base `b1cfaa9`. The roadmap is closed. Historical theme remediation and new puzzle-family quotas have ended. Historical checkpoints below describe their own revisions.
+
+**Navigation.** In MainWindow.DashboardExtras.cs, the shared planning row goes from 32 exposed commands to three direct actions and five disclosures containing the other 29. WorkspaceDashboard.More keeps the same instances. MainWindow.xaml.cs places the next step ahead of the brief and hides idle reminders. MainWindow.NotebookWorkspace.cs preserves session guards when switching submenus. The XAML notebook command row retains the original writing-mode visibility boundary. Browser and configuration menus reuse the original handlers. The task editor, tab manager, history, application catalogue, theme gallery, workload and settings views keep search, validation or recovery outside optional controls. See the user guide for routes.
+
+**Independent report improvements.** WorkspaceDialog.ShowReport adds 15 operations to the shared read-only viewer. These affect temporary marks, selection, feedback or the clipboard. Each group is a menu so the report retains its reading area.
+
+1. Mark a multiline selection, excluding the next line when selection ends at its start.
+2. Remove just the selected marks.
+3. Invert the working set to review its complement.
+4. Collect errors and warnings without replacing an existing set.
+5. Add one surrounding line on each side for context.
+6. Copy numbered evidence with its original line references.
+7. Navigate to the preceding paragraph.
+8. Expand partial selections to full lines.
+9. Revisit the range anchor before extending it.
+10. Skip blank and reviewed lines when advancing.
+11. Locate unchecked items or TODO text.
+12. Identify mixed leading spaces and tabs.
+13. Find lines exceeding 120 characters.
+14. Count whitespace-separated words within a selection or report.
+15. Copy unique nonblank lines in first-occurrence order.
+
+**Catalogue.** FocusCompanion.cs adds Tide glass and Mulberry kiln, 2,840 → 2,856 authored palettes and 1,429 → 1,431 families. Total 11,432 → 11,448. Six contrast checks per new palette give a minimum of 5.04 to 1. No historical appearances changed. FocusExitPrompts.cs retains 826 IDs and 810 selectable families. The 26 literal banks and four language banks gain two entries each. The classification pool grows from 9,832 to 9,948 across 58 expandable categories. The two state lists, card deck and piano keys remain finite. Five-letter words grow from 187 to 189, symbols from 170 to 172, definitions from 270 to 272, contextual and instrument pairs from 176 to 178 each. The sequence starting range and route length each gain two values. Exit declarations increase from 208 to 210, with two additions per reflection stage. Historical duplicates remain. Seeded pair counts in Tests/Program.cs measure distinct outcomes, not choice order.
+
+**Verification boundary.** Windows interaction, layout, keyboard and native recovery checks remain pending in TESTING.md. The complete portable test project has pre-existing compilation issues including missing notebook sources, WPF-only references and definite assignment errors. Run the catalogue checks in isolation until that project is repaired.
+
 ## Notebook heading section delete, new sixteen-move wing sliders, fifty historical theme refinements and ordinary taxes
 
 This pass follows `92527e6ab938f3a62c988c78c98b8533cdd843d0` on `review/native-titlebar-compatibility`. It adds source-only independent feature `UX-SECTIONDELETE-001`: deleting one exact heading section of the active page with every nested heading and body text while preserving every other character, plus separate new wing cabinet slider boards with shortest plans of exactly sixteen moves while the existing practice, expert, tactician, master, conductor, echo, relay, trident, circuit and chime generators stay unchanged. It also pays one complete ordinary tax set, including fifty historical theme families individually re-reviewed and refined this pass now that legacy debt is zero, per the owner's recurring per-pass rule. No Windows WPF runtime was available, so UI interaction and the regression executable remain owner-run. No newer Raven Windows Release build output file was present in the workspace. The strict release build check `docs/tools/build-check` passes with `0 Warning(s)`, `0 Error(s)`, `BUILD CHECK PASSED: 0 errors, 0 warnings`.

@@ -24,8 +24,7 @@ public partial class MainWindow
         WorkspaceDashboard.Accent(sprintBar);
         System.Windows.Automation.AutomationProperties.SetName(sprintBar, "Optional sprint progress");
         section.Children.Add(sprintBar);
-        var presets = new WrapPanel();
-        section.Children.Add(presets);
+        var presets = home ? WorkspaceDashboard.More(section, "Start a sprint") : new WrapPanel();
         foreach (int minutes in new[] { 5, 10, 25, 45, 60 })
         {
             if (!home)
@@ -50,8 +49,9 @@ public partial class MainWindow
         });
         if (home)
         {
-            WorkspacePicker.Action(controls, "Soundscape mixer…", "Volume", ShowAmbientMixer);
-            WorkspacePicker.Action(controls, "Media controls", "Play", ToggleMediaStrip);
+            var audio = WorkspaceDashboard.More(section, "Audio");
+            WorkspacePicker.Action(audio, "Soundscape mixer…", "Volume", ShowAmbientMixer);
+            WorkspacePicker.Action(audio, "Media controls", "Play", ToggleMediaStrip);
         }
         return () =>
         {
@@ -89,43 +89,48 @@ public partial class MainWindow
     /// <summary>Adds the same voluntary planning shortcuts to both dashboards.</summary>
     private Action BuildDashboardPlanning(Panel column)
     {
-        var section = WorkspaceDashboard.Section(column, "Focus planning", "Plan a few small actions, estimate your pace or leave yourself a checkpoint.");
+        var section = WorkspaceDashboard.Section(column, "Focus blocks");
         var actions = new WrapPanel();
         section.Children.Add(actions);
         var overview = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         section.Children.Insert(section.Children.Count - 1, overview);
+        var schedule = WorkspaceDashboard.More(section, "Schedule & pace");
+        var study = WorkspaceDashboard.More(section, "Study & practice");
+        var sources = WorkspaceDashboard.More(section, "Research & citations");
+        var writing = WorkspaceDashboard.More(section, "Notes & workspace");
+        var wrapUp = WorkspaceDashboard.More(section, "Review & handoff");
         WorkspacePicker.Action(actions, "Focus block queue…", "Tasks", ShowFocusBlocks);
-        WorkspacePicker.Action(actions, "Weekly planning board…", "Calendar", ShowWeeklyPlanningBoard);
-        WorkspacePicker.Action(actions, "Estimate vs elapsed…", "Info", ShowEstimateReview);
-        WorkspacePicker.Action(actions, "End-of-day review…", "Copy", ShowEndOfDayReview);
-        WorkspacePicker.Action(actions, "Subtasks & dependencies…", "Check", () => ShowProgressDetails(ProgressDetailsSection.Subtasks));
-        WorkspacePicker.Action(actions, "Correction ledger…", "History", () => ShowProgressDetails(ProgressDetailsSection.Corrections));
-        WorkspacePicker.Action(actions, "Milestone notes…", "Note", () => ShowProgressDetails(ProgressDetailsSection.Milestones));
+        WorkspacePicker.Action(schedule, "Weekly planning board…", "Calendar", ShowWeeklyPlanningBoard);
+        WorkspacePicker.Action(schedule, "Estimate vs elapsed…", "Info", ShowEstimateReview);
+        WorkspacePicker.Action(wrapUp, "End-of-day review…", "Copy", ShowEndOfDayReview);
+        WorkspacePicker.Action(schedule, "Subtasks & dependencies…", "Check", () => ShowProgressDetails(ProgressDetailsSection.Subtasks));
+        WorkspacePicker.Action(wrapUp, "Correction ledger…", "History", () => ShowProgressDetails(ProgressDetailsSection.Corrections));
+        WorkspacePicker.Action(wrapUp, "Milestone notes…", "Note", () => ShowProgressDetails(ProgressDetailsSection.Milestones));
         var next = WorkspacePicker.Action(actions, "Use next planned action", "Play", UseNextPlannedAction);
         WorkspacePicker.Action(actions, "Find actions…", "Search", ShowCommandCenter);
-        WorkspacePicker.Action(actions, "Find notebook pages…", "Search", ShowNotebookPageFinder);
-        WorkspacePicker.Action(actions, "Pace calculator…", "Info", ShowFocusPace);
-        WorkspacePicker.Action(actions, "Reset & checkpoint…", "Refresh", ShowFocusCheckpoint);
-        WorkspacePicker.Action(actions, "Flashcard decks…", "Note", ShowFlashcardDecks);
-        WorkspacePicker.Action(actions, "Study review…", "Play", ShowStudyReviewMode);
-        WorkspacePicker.Action(actions, "Cloze exercises…", "Note", ShowClozeExercises);
-        WorkspacePicker.Action(actions, "Vocabulary notebook…", "Note", ShowVocabularyNotebook);
-        WorkspacePicker.Action(actions, "Practice test builder…", "Play", ShowPracticeTests);
-        WorkspacePicker.Action(actions, "Evidence cards…", "Note", ShowEvidenceCards);
-        WorkspacePicker.Action(actions, "Research questions…", "Note", ShowResearchQuestions);
-        WorkspacePicker.Action(actions, "Citation passages…", "Forward", ShowCitationNavigator);
-        WorkspacePicker.Action(actions, "Passage comments…", "Note", ShowPassageComments);
-        WorkspacePicker.Action(actions, "Source comparison…", "List", ShowSourceComparison);
-        WorkspacePicker.Action(actions, "Reading desk…", "Note", ShowReadingDesk);
-        WorkspacePicker.Action(actions, "Research export bundle…", "Save", ShowResearchExportBundle);
-        WorkspacePicker.Action(actions, "Research capture inbox…", "Note", ShowResearchInbox);
-        WorkspacePicker.Action(actions, "Concept relationship board…", "List", ShowConceptBoard);
-        WorkspacePicker.Action(actions, "Search all retained notes…", "Search", ShowRetainedNoteSearch);
-        WorkspacePicker.Action(actions, "Task handoff…", "Copy", ShowTaskHandoff);
-        WorkspacePicker.Action(actions, "Parking triage…", "Tasks", ShowParkingTriage);
-        WorkspacePicker.Action(actions, "Session retrospective…", "Note", ShowSessionRetrospective);
-        WorkspacePicker.Action(actions, "Session scratchpad…", "Note", ShowScratchpad);
-        WorkspacePicker.Action(actions, "Workspace layouts…", "Appearance", ShowLayoutProfiles);
+        WorkspacePicker.Action(writing, "Find notebook pages…", "Search", ShowNotebookPageFinder);
+        WorkspacePicker.Action(schedule, "Pace calculator…", "Info", ShowFocusPace);
+        WorkspacePicker.Action(wrapUp, "Reset & checkpoint…", "Refresh", ShowFocusCheckpoint);
+        WorkspacePicker.Action(study, "Flashcard decks…", "Note", ShowFlashcardDecks);
+        WorkspacePicker.Action(study, "Study review…", "Play", ShowStudyReviewMode);
+        WorkspacePicker.Action(study, "Cloze exercises…", "Note", ShowClozeExercises);
+        WorkspacePicker.Action(study, "Vocabulary notebook…", "Note", ShowVocabularyNotebook);
+        WorkspacePicker.Action(study, "Practice test builder…", "Play", ShowPracticeTests);
+        WorkspacePicker.Action(sources, "Evidence cards…", "Note", ShowEvidenceCards);
+        WorkspacePicker.Action(sources, "Research questions…", "Note", ShowResearchQuestions);
+        WorkspacePicker.Action(sources, "Citation passages…", "Forward", ShowCitationNavigator);
+        WorkspacePicker.Action(sources, "Passage comments…", "Note", ShowPassageComments);
+        WorkspacePicker.Action(sources, "Source comparison…", "List", ShowSourceComparison);
+        WorkspacePicker.Action(sources, "Reading desk…", "Note", ShowReadingDesk);
+        WorkspacePicker.Action(sources, "Research export bundle…", "Save", ShowResearchExportBundle);
+        WorkspacePicker.Action(writing, "Research capture inbox…", "Note", ShowResearchInbox);
+        WorkspacePicker.Action(writing, "Concept relationship board…", "List", ShowConceptBoard);
+        WorkspacePicker.Action(writing, "Search all retained notes…", "Search", ShowRetainedNoteSearch);
+        WorkspacePicker.Action(wrapUp, "Task handoff…", "Copy", ShowTaskHandoff);
+        WorkspacePicker.Action(writing, "Parking triage…", "Tasks", ShowParkingTriage);
+        WorkspacePicker.Action(wrapUp, "Session retrospective…", "Note", ShowSessionRetrospective);
+        WorkspacePicker.Action(writing, "Session scratchpad…", "Note", ShowScratchpad);
+        WorkspacePicker.Action(writing, "Workspace layouts…", "Appearance", ShowLayoutProfiles);
         return () =>
         {
             var pending = focusBlocks.FirstOrDefault(block => !block.Completed);

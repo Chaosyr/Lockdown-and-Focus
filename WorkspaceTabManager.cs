@@ -183,10 +183,10 @@ internal sealed class WorkspaceTabManager : Window
         var selectAll = ActionButton(grouping, "Select results", "Check");
         var clearSelection = ActionButton(grouping, "Clear selection", "Close");
         var invert = ActionButton(grouping, "Invert selection", "Refresh");
-        var selectCurrent = ActionButton(grouping, "Find current tab", "Search");
+        var selectCurrent = ActionButton(visibilityActions, "Find current tab", "Search");
         var copyNames = ActionButton(grouping, "Copy names", "Copy");
         Button review = ActionButton(grouping, "Review actions…", "Menu");
-        Button clearSearch = ActionButton(grouping, "Clear search", "Close");
+        Button clearSearch = ActionButton(visibilityActions, "Clear search", "Close");
         var earlier = ActionButton(organization, "Move earlier", "Back");
         var later = ActionButton(organization, "Move later", "Forward");
         var pin = ActionButton(organization, "Pin / unpin", "Pin");
@@ -215,11 +215,10 @@ internal sealed class WorkspaceTabManager : Window
         System.Windows.Automation.AutomationProperties.SetLiveSetting(feedback, System.Windows.Automation.AutomationLiveSetting.Polite);
         footer.Children.Add(new ScrollViewer { Content = selectionHint, MaxHeight = 64, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         footer.Children.Add(feedback);
-        footer.Children.Add(new TextBlock { Text = "Toolbar visibility · does not close views", FontWeight = FontWeights.SemiBold });
+        footer.Children.Add(new TextBlock { Text = "Find or show tabs", FontWeight = FontWeights.SemiBold });
         footer.Children.Add(visibilityActions);
-        footer.Children.Add(new TextBlock { Text = "Selection & grouping", FontWeight = FontWeights.SemiBold });
-        footer.Children.Add(grouping);
-        var advanced = new Expander { Header = "More organization actions", IsExpanded = false,
+        footer.Children.Add(new Expander { Header = "Selection, groups & copying", Content = grouping });
+        var advanced = new Expander { Header = "Reorder, pin & refresh", IsExpanded = false,
             Content = new ScrollViewer { Content = organization, MaxHeight = 96, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled } };
         footer.Children.Add(advanced);

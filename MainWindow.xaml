@@ -162,9 +162,11 @@
                         </MenuItem.Header>
                         <MenuItem local:WorkspaceIcons.Glyph="Edit" Header="Edit tasks…" Click="EditTasks_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="History" Header="Task library and archive…" Click="ShowTaskLibrary_Click" ToolTip="Archive or restore task definitions, define recurring templates and save resource template sets in a draft." AutomationProperties.Name="Open task library and archive" AutomationProperties.HelpText="Archive or restore task definitions, define recurring task templates and save reusable resource template sets. Nothing launches or starts automatically."/>
-                        <MenuItem local:WorkspaceIcons.Glyph="History" Header="Local data safety…" Click="ShowLocalDataSafety_Click" ToolTip="Review interruption recovery, export or restore explicit local backups, and inspect storage and retained revisions." AutomationProperties.Name="Open local data safety" AutomationProperties.HelpText="Review interruption recovery notices, selectively export or restore allowlisted local data, and inspect per-task storage and retained revisions. Nothing is restored, deleted or started automatically."/>
-                        <MenuItem local:WorkspaceIcons.Glyph="List" Header="Advanced CSV editor…" Click="EditRawTasks_Click"/>
-                        <MenuItem local:WorkspaceIcons.Glyph="Refresh" Header="Reload tasks" Click="ReloadTasks_Click"/>
+                        <MenuItem Header="Data &amp; advanced tools">
+                            <MenuItem local:WorkspaceIcons.Glyph="History" Header="Local data safety…" Click="ShowLocalDataSafety_Click" ToolTip="Review interruption recovery, export or restore explicit local backups, and inspect storage and retained revisions." AutomationProperties.Name="Open local data safety" AutomationProperties.HelpText="Review interruption recovery notices, selectively export or restore allowlisted local data, and inspect per-task storage and retained revisions. Nothing is restored, deleted or started automatically."/>
+                            <MenuItem local:WorkspaceIcons.Glyph="List" Header="Advanced CSV editor…" Click="EditRawTasks_Click"/>
+                            <MenuItem local:WorkspaceIcons.Glyph="Refresh" Header="Reload tasks" Click="ReloadTasks_Click"/>
+                        </MenuItem>
                     </MenuItem>
                     <MenuItem Padding="6,3" AutomationProperties.Name="Appearance">
                         <MenuItem.Header>
@@ -176,9 +178,11 @@
                         </MenuItem.Header>
                         <MenuItem local:WorkspaceIcons.Glyph="Appearance" Header="Theme…" Click="WorkspaceSettings_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Appearance" Header="Visual comfort…" Click="WorkspaceComfort_Click"/>
-                        <MenuItem local:WorkspaceIcons.Glyph="Expand" Header="Sizing and spacing…" Click="WorkspaceSizing_Click"/>
-                        <MenuItem local:WorkspaceIcons.Glyph="List" Header="Command toolbar…" Click="CustomizeCommandToolbar_Click" ToolTip="Choose and order optional secondary commands. Primary task, resource and recovery controls stay reachable." AutomationProperties.Name="Customize optional command toolbar" AutomationProperties.HelpText="Choose and order optional secondary commands. The bar stays hidden when empty; primary footer, task, resource and recovery controls are unchanged."/>
-                        <MenuItem local:WorkspaceIcons.Glyph="Undo" Header="Reset dialog sizes and positions" Click="ResetDialogGeometry_Click" ToolTip="Return remembered dialog sizes and positions to centered defaults." AutomationProperties.Name="Reset remembered dialog sizes and positions" AutomationProperties.HelpText="Clears saved dialog dimensions and locations after confirmation. Dialogs then open at centered defaults and clamp to the current monitor."/>
+                        <MenuItem Header="Layout &amp; sizing">
+                            <MenuItem local:WorkspaceIcons.Glyph="Expand" Header="Sizing and spacing…" Click="WorkspaceSizing_Click"/>
+                            <MenuItem local:WorkspaceIcons.Glyph="List" Header="Command toolbar…" Click="CustomizeCommandToolbar_Click" ToolTip="Choose and order optional secondary commands. Primary task, resource and recovery controls stay reachable." AutomationProperties.Name="Customize optional command toolbar" AutomationProperties.HelpText="Choose and order optional secondary commands. The bar stays hidden when empty; primary footer, task, resource and recovery controls are unchanged."/>
+                            <MenuItem local:WorkspaceIcons.Glyph="Undo" Header="Reset dialog sizes and positions" Click="ResetDialogGeometry_Click" ToolTip="Return remembered dialog sizes and positions to centered defaults." AutomationProperties.Name="Reset remembered dialog sizes and positions" AutomationProperties.HelpText="Clears saved dialog dimensions and locations after confirmation. Dialogs then open at centered defaults and clamp to the current monitor."/>
+                        </MenuItem>
                         <MenuItem local:WorkspaceIcons.Glyph="Edit" Header="Typography…" Click="WorkspaceTypography_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Note" Header="Notebook settings…" Click="WorkspaceNotebook_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Info" Header="Visibility…" Click="WorkspaceVisibility_Click"/>
@@ -216,9 +220,11 @@
                         </MenuItem.Header>
                         <MenuItem local:WorkspaceIcons.Glyph="Settings" Header="Quick settings…" Click="QuickSettingsMenu_Click"/>
                         <MenuItem local:WorkspaceIcons.Glyph="Edit" Header="Keybindings…" Click="Keybindings_Click"/>
-                        <MenuItem local:WorkspaceIcons.Glyph="Calendar" Header="Calendar…" Click="LocalClock_Click"/>
-                        <MenuItem local:WorkspaceIcons.Glyph="Bell" Header="Notifications" Click="Notification_Click"/>
-                        <MenuItem local:WorkspaceIcons.Glyph="Emoji" Header="Emoji and more…" Click="EmojiPicker_Click"/>
+                        <MenuItem Header="Calendar, alerts &amp; emoji">
+                            <MenuItem local:WorkspaceIcons.Glyph="Calendar" Header="Calendar…" Click="LocalClock_Click"/>
+                            <MenuItem local:WorkspaceIcons.Glyph="Bell" Header="Notifications" Click="Notification_Click"/>
+                            <MenuItem local:WorkspaceIcons.Glyph="Emoji" Header="Emoji and more…" Click="EmojiPicker_Click"/>
+                        </MenuItem>
                         <MenuItem local:WorkspaceIcons.Glyph="Info" Header="Feature walkthroughs…" Click="WorkspaceTour_Click" ToolTip="Replay optional short tours of real workspace controls and keyboard routes. Skip at any time." AutomationProperties.Name="Feature walkthroughs" AutomationProperties.HelpText="Open optional replayable walkthroughs tied to real controls. Viewing guidance changes no preference, task or session state."/>
                         <Separator/>
                         <MenuItem local:WorkspaceIcons.Glyph="Search" Header="Windows Search &amp; Start menu… " Click="WindowsSearch_Click" ToolTip="Add, update or remove the current-user application shortcut; independent of startup." />
@@ -447,35 +453,45 @@
                         <TextBlock x:Name="NotebookResizeHint" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,4"
                                    Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
                         <TextBlock x:Name="NotebookStorageHint" Text="Markdown notes are stored locally for this task." TextWrapping="Wrap" Margin="0,0,0,8"/>
-                        <WrapPanel x:Name="NotebookCommandRow" Margin="0,0,0,4">
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Search" Content="Find…" Click="NotebookFind_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Find text in the editable Markdown source."/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" Content="Outline…" Click="NotebookOutline_Click"
-                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Search and jump to headings in source or formatted mode."/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" Content="Structure…" Click="NotebookStructure_Click"
-                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Inspect parser-derived headings, lists, tables, footnotes and fenced blocks; fold sections and move headings."/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" x:Name="NotebookLinksButton" Content="Links…" Click="NotebookLinks_Click"
-                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Insert stable page/heading links and review backlinks and broken targets."/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Edit" x:Name="NotebookTableButton" Content="Table…" Click="NotebookTable_Click"
-                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Edit a simple Markdown pipe table with row, column and alignment controls and an exact source preview."/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Note" x:Name="NotebookFootnotesButton" Content="Footnotes…" Click="NotebookFootnotes_Click"
-                                    Padding="6,2" Margin="0,0,4,4" ToolTip="List footnote definitions, uses, missing references and duplicates; insert or rename labels."/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Note" x:Name="NotebookSnippetsButton" Content="Snippet…" Click="NotebookSnippets_Click"
-                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Search, manage and insert reusable plain-text snippets at the verified active selection." AutomationProperties.Name="Insert text snippet" AutomationProperties.HelpText="Opens reusable plain-text snippets for search, management and insertion at the verified active notebook selection."/>
-                            <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Save" x:Name="NotebookExportButton" Content="Export…" Click="NotebookExport_Click"
-                                    Padding="6,2" Margin="0,0,4,4" ToolTip="Export selected pages as formatted Markdown, HTML, PDF or DOCX with output profiles and preview." AutomationProperties.Name="Export formatted document" AutomationProperties.HelpText="Opens formatted document export for selected pages as Markdown, HTML, PDF or DOCX with profiles and preview."/>
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="Source:" VerticalAlignment="Center" Margin="4,0,4,4"/>
-                            <Button local:WorkspaceIcons.Glyph="Minus" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookSmallerButton" Content="A−" Tag="smaller" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease notebook text size" AutomationProperties.Name="Decrease notebook text size"/>
-                            <Button local:WorkspaceIcons.Glyph="Refresh" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookFontResetButton" Content="14 DIP" Tag="reset" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Reset Markdown source text size to 14 DIP" AutomationProperties.Name="Reset notebook text size"/>
-                            <Button local:WorkspaceIcons.Glyph="Add" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookLargerButton" Content="A+" Tag="larger" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase Markdown source text size" AutomationProperties.Name="Increase notebook source text size"/>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="Rendered:" VerticalAlignment="Center" Margin="8,0,4,4"/>
-                            <Button local:WorkspaceIcons.Glyph="Minus" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookZoomOutButton" Content="−" Tag="out" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease preview and formatted editor zoom." AutomationProperties.Name="Decrease rendered notebook zoom"/>
-                            <Button local:WorkspaceIcons.Glyph="Zoom" x:Name="NotebookZoomResetButton" Content="100%" Tag="reset" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Reset rendered notebook zoom to 100%." AutomationProperties.Name="Reset rendered notebook zoom"/>
-                            <Button local:WorkspaceIcons.Glyph="Add" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookZoomInButton" Content="+" Tag="in" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase preview and formatted editor zoom." AutomationProperties.Name="Increase rendered notebook zoom"/>
-                            </StackPanel>
-                        </WrapPanel>
+                        <StackPanel x:Name="NotebookCommandRow" Margin="0,0,0,4">
+                            <WrapPanel>
+                                <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Search" Content="Find…" Click="NotebookFind_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Find text in the editable Markdown source."/>
+                                <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" Content="Outline…" Click="NotebookOutline_Click"
+                                        Padding="6,2" Margin="0,0,4,4" ToolTip="Search and jump to headings in source or formatted mode."/>
+                                <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" Content="Structure…" Click="NotebookStructure_Click"
+                                        Padding="6,2" Margin="0,0,4,4" ToolTip="Inspect parser-derived headings, lists, tables, footnotes and fenced blocks; fold sections and move headings."/>
+                                <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Save" x:Name="NotebookExportButton" Content="Export…" Click="NotebookExport_Click"
+                                        Padding="6,2" Margin="0,0,4,4" ToolTip="Export selected pages as formatted Markdown, HTML, PDF or DOCX with output profiles and preview." AutomationProperties.Name="Export formatted document" AutomationProperties.HelpText="Opens formatted document export for selected pages as Markdown, HTML, PDF or DOCX with profiles and preview."/>
+                            </WrapPanel>
+                            <Expander Header="Insert &amp; links" Margin="0,2,6,4">
+                                <WrapPanel>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" x:Name="NotebookLinksButton" Content="Links…" Click="NotebookLinks_Click"
+                                            Padding="6,2" Margin="0,0,4,4" ToolTip="Insert stable page/heading links and review backlinks and broken targets."/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Edit" x:Name="NotebookTableButton" Content="Table…" Click="NotebookTable_Click"
+                                            Padding="6,2" Margin="0,0,4,4" ToolTip="Edit a simple Markdown pipe table with row, column and alignment controls and an exact source preview."/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Note" x:Name="NotebookFootnotesButton" Content="Footnotes…" Click="NotebookFootnotes_Click"
+                                            Padding="6,2" Margin="0,0,4,4" ToolTip="List footnote definitions, uses, missing references and duplicates; insert or rename labels."/>
+                                    <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Note" x:Name="NotebookSnippetsButton" Content="Snippet…" Click="NotebookSnippets_Click"
+                                            Padding="6,2" Margin="0,0,4,4" ToolTip="Search, manage and insert reusable plain-text snippets at the verified active selection." AutomationProperties.Name="Insert text snippet" AutomationProperties.HelpText="Opens reusable plain-text snippets for search, management and insertion at the verified active notebook selection."/>
+                                </WrapPanel>
+                            </Expander>
+                            <Expander Header="Text size" Margin="0,2,6,4">
+                                <WrapPanel>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Source:" VerticalAlignment="Center" Margin="4,0,4,4"/>
+                                    <Button local:WorkspaceIcons.Glyph="Minus" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookSmallerButton" Content="A−" Tag="smaller" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease notebook text size" AutomationProperties.Name="Decrease notebook text size"/>
+                                    <Button local:WorkspaceIcons.Glyph="Refresh" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" x:Name="NotebookFontResetButton" Content="14 DIP" Tag="reset" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Reset Markdown source text size to 14 DIP" AutomationProperties.Name="Reset notebook text size"/>
+                                    <Button local:WorkspaceIcons.Glyph="Add" FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookLargerButton" Content="A+" Tag="larger" Click="NotebookFont_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase Markdown source text size" AutomationProperties.Name="Increase notebook source text size"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Rendered:" VerticalAlignment="Center" Margin="8,0,4,4"/>
+                                    <Button local:WorkspaceIcons.Glyph="Minus" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookZoomOutButton" Content="−" Tag="out" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Decrease preview and formatted editor zoom." AutomationProperties.Name="Decrease rendered notebook zoom"/>
+                                    <Button local:WorkspaceIcons.Glyph="Zoom" x:Name="NotebookZoomResetButton" Content="100%" Tag="reset" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Reset rendered notebook zoom to 100%." AutomationProperties.Name="Reset rendered notebook zoom"/>
+                                    <Button local:WorkspaceIcons.Glyph="Add" local:WorkspaceIcons.IconOnly="True" x:Name="NotebookZoomInButton" Content="+" Tag="in" Click="NotebookZoom_Click" Padding="6,2" Margin="0,0,4,4" ToolTip="Increase preview and formatted editor zoom." AutomationProperties.Name="Increase rendered notebook zoom"/>
+                                    </StackPanel>
+                                </WrapPanel>
+                            </Expander>
+                        </StackPanel>
                         <StackPanel x:Name="NotebookStructurePanel" Visibility="Collapsed" Margin="0,0,0,6">
                             <TreeView x:Name="NotebookStructureTree" Height="168" SelectedItemChanged="NotebookStructureTree_SelectedItemChanged"
                                       AutomationProperties.Name="Document structure" AutomationProperties.HelpText="Headings, lists, tables, footnotes and fenced blocks with exact parser-derived source spans. Select a row to locate its source without rewriting."/>

@@ -1,4 +1,8 @@
-# Roadmap continuation rules
+# Completed roadmap
+
+The owner confirmed completion on 1 January 2027. The workflow below is archived. Do not resume scheduled work or acquire a roadmap lock for direct changes. Historical evidence statuses remain as recorded. Current development and publication rules are in [AGENTS.md](../AGENTS.md).
+
+## Historical continuation rules
 
 The original 100-proposal handoff, the owner's explicit revisions, this document and the full AGENTS.md with its linked domain and historical requirements govern each pass. Read them directly every time. The backlog is Lockdown_and_Focus_Feature_Backlog.md in saved files, SHA-256 8e9f0b8da4ebcbdf38c9c7e8051c60b437b2a50d84231d2a2ec73e58a523737a. A changed baseline needs explicit reconciliation. A conversation summary cannot supersede a requirement. Never weaken a criterion, tax, test or policy to count more completions.
 
