@@ -107,6 +107,7 @@ public partial class MainWindow
         WorkspacePicker.Action(wrapUp, "Correction ledger…", "History", () => ShowProgressDetails(ProgressDetailsSection.Corrections));
         WorkspacePicker.Action(wrapUp, "Milestone notes…", "Note", () => ShowProgressDetails(ProgressDetailsSection.Milestones));
         var next = WorkspacePicker.Action(actions, "Use next planned action", "Play", UseNextPlannedAction);
+        WorkspaceDesign.SetPrimary(next, true);
         WorkspacePicker.Action(actions, "Find actions…", "Search", ShowCommandCenter);
         WorkspacePicker.Action(writing, "Find notebook pages…", "Search", ShowNotebookPageFinder);
         WorkspacePicker.Action(schedule, "Pace calculator…", "Info", ShowFocusPace);

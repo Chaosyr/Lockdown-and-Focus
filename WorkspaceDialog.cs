@@ -26,15 +26,10 @@ internal static class WorkspaceDialog
     internal static StackPanel Heading(string title, string glyph, string? description = null)
     {
         var panel = new StackPanel();
-        var titleRow = new DockPanel { Margin = new Thickness(0, 0, 0, description is null ? 0 : Gap) };
-        var icon = WorkspaceIcons.Create(glyph);
-        icon.FontSize = 20;
-        icon.SetResourceReference(TextBlock.ForegroundProperty, "WorkspaceConfigurationBrush");
-        DockPanel.SetDock(icon, Dock.Left);
-        titleRow.Children.Add(icon);
         var heading = new TextBlock { Text = title, FontSize = 22, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         heading.SetResourceReference(TextBlock.FontFamilyProperty, "WorkspaceHeadingFont");
-        titleRow.Children.Add(heading);
+        var titleRow = WorkspaceDesign.Heading(glyph, heading);
+        titleRow.Margin = new Thickness(0, 0, 0, description is null ? 0 : Gap);
         panel.Children.Add(titleRow);
         if (description is not null)
             panel.Children.Add(new TextBlock { Text = description, TextWrapping = TextWrapping.Wrap });
@@ -47,7 +42,7 @@ internal static class WorkspaceDialog
     /// <returns>Plain section border.</returns>
     internal static Border Surface(UIElement content, double padding = 12)
     {
-        var border = new Border { Child = content, CornerRadius = new CornerRadius(4),
+        var border = new Border { Child = content, CornerRadius = new CornerRadius(9),
             BorderThickness = new Thickness(1), Padding = new Thickness(padding) };
         border.SetResourceReference(Border.BackgroundProperty, "WorkspaceToolbarBrush");
         border.SetResourceReference(Border.BorderBrushProperty, "WorkspaceSeparatorBrush");
@@ -67,6 +62,14 @@ internal static class WorkspaceDialog
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             HorizontalContentAlignment = HorizontalAlignment.Stretch, Focusable = false
         }, 6);
+        border.BorderThickness = dock == Dock.Top ? new Thickness(3, 0, 0, 0) : new Thickness(0, 1, 0, 0);
+        border.CornerRadius = new CornerRadius(0);
+        if (dock == Dock.Top)
+        {
+            border.SetResourceReference(Border.BorderBrushProperty, "WorkspaceConfigurationBrush");
+            border.SetResourceReference(Border.BackgroundProperty, "WorkspaceHeaderBrush");
+        }
+        border.Padding = new Thickness(10, 6, 10, 6);
         border.Margin = dock == Dock.Top ? new Thickness(0, 0, 0, Gap) : new Thickness(0, Gap, 0, 0);
         DockPanel.SetDock(border, dock);
         return border;
@@ -187,13 +190,14 @@ internal static class WorkspaceDialog
         {
             ("WorkspaceHeaderBrush", new SolidColorBrush(Color.FromRgb(32, 32, 32))),
             ("WorkspaceToolbarBrush", new SolidColorBrush(Color.FromRgb(42, 42, 42))),
+            ("WorkspaceSelectionBrush", new SolidColorBrush(Color.FromRgb(58, 58, 58))),
             ("WorkspaceTextBrush", Brushes.White),
             ("WorkspaceConfigurationBrush", Brushes.LightBlue),
             ("WorkspaceSeparatorBrush", new SolidColorBrush(Color.FromRgb(98, 98, 98)))
         };
         foreach (var entry in defaults)
         {
-            bool background = entry.Key is "WorkspaceHeaderBrush" or "WorkspaceToolbarBrush";
+            bool background = entry.Key is "WorkspaceHeaderBrush" or "WorkspaceToolbarBrush" or "WorkspaceSelectionBrush";
             dialog.Resources[entry.Key] = SystemParameters.HighContrast
                 ? (background ? SystemColors.WindowBrush : SystemColors.WindowTextBrush)
                 : owner?.TryFindResource(entry.Key) as Brush ?? entry.Value;
@@ -652,6 +656,7 @@ internal static class WorkspaceDialog
         if (owner is not null && dialog.Owner != owner)
             dialog.Owner = owner;
         ApplyPalette(dialog, owner);
+        WorkspaceDesign.Apply(dialog);
         double scale = owner?.TryFindResource("WorkspaceZoomFactor") is double factor ? factor : 1;
         dialog.Resources["WorkspaceZoomFactor"] = scale;
         if (scale != 1 && dialog.Content is FrameworkElement content)

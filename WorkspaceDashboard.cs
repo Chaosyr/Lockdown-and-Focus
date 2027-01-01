@@ -39,8 +39,8 @@ internal static class WorkspaceDashboard
         var section = new Border
         {
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(4),
-            Padding = new Thickness(20),
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(18, 14, 18, 16),
             Margin = new Thickness(0, 0, 0, 12),
             Child = content
         };
@@ -51,13 +51,27 @@ internal static class WorkspaceDashboard
         var title = new TextBlock
         {
             Text = heading,
-            FontSize = 22,
+            FontSize = 19,
             FontWeight = FontWeights.SemiBold,
             TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 0, 0, 12)
+            Margin = new Thickness(0)
         };
         title.SetResourceReference(TextBlock.FontFamilyProperty, "WorkspaceHeadingFont");
-        content.Children.Add(title);
+        string glyph = heading switch
+        {
+            "Ready to focus" or "Focus desk" => "Focus",
+            "Recorded goal" or "Recorded progress" => "Check",
+            "Checklist" or "Task instructions" => "Tasks",
+            "Session at a glance" or "Focus blocks" => "Clock",
+            "Breaks & check-ins" or "Breaks & notes" => "Break",
+            "Session settings and history" => "Settings",
+            "Notebook & notes" or "Intention & stopping point" => "Note",
+            "Plan and review progress" => "Calendar",
+            _ => "List"
+        };
+        var row = WorkspaceDesign.Heading(glyph, title);
+        row.Margin = new Thickness(0, 0, 0, 10);
+        content.Children.Add(row);
         if (!string.IsNullOrWhiteSpace(description))
             content.Children.Add(new TextBlock { Text = description, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
         return content;

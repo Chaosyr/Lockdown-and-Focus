@@ -33,8 +33,8 @@ public partial class Choose_A_Task : UserControl
         updating = true;
         InitializeComponent();
         System.Windows.Automation.AutomationProperties.SetHelpText(TaskSearch, "Searches configured task names. Enter or Down moves to the task list; Escape clears search text. Starting requires explicit confirmation of a selected task.");
-        TaskSearch.ToolTip = "Search configured tasks. Enter or Down moves to the list; Escape clears your text. Nothing starts automatically.";
-        TaskList.ToolTip = "Select a configured task to review it. Filters preserve a still-visible selection; they never select an unrelated task or start a session.";
+        TaskSearch.ToolTip = "Ctrl+F searches tasks. F6 switches between the list and preview. Enter or Down moves to the list; Escape clears your text. Nothing starts automatically.";
+        TaskList.ToolTip = "Select a task to review it. Shift+F10 opens review and copy actions. F6 moves to the preview. Filters preserve a still-visible selection; they never select an unrelated task or start a session.";
         ConfigurationGrid.SizeChanged += (_, _) => Reflow();
         Loaded += (_, _) => { Reflow(); UpdatePreview(); };
         Unloaded += (_, _) =>
@@ -55,17 +55,20 @@ public partial class Choose_A_Task : UserControl
         {
             if (TaskList.SelectedItem is not FocusTask task) return;
             WorkspacePicker.MenuButton(menu, ConfirmButton);
-            WorkspacePicker.MenuAction(menu, "Copy task name", () => WorkspacePicker.CopyText(task.TaskName, message => ConfirmHint.Text = message), glyph: "Copy");
-            WorkspacePicker.MenuAction(menu, "Copy instructions", () => WorkspacePicker.CopyText(FocusTasks.Personalize(task.Instructions, TextEntry.Text), message => ConfirmHint.Text = message), glyph: "Copy");
-            WorkspacePicker.MenuAction(menu, "Copy tool targets", () => WorkspacePicker.CopyText(string.Join(Environment.NewLine, task.Tools.Select(tool => tool.Target)), message => ConfirmHint.Text = message), task.Tools.Count > 0, "Copy");
-            WorkspacePicker.MenuAction(menu, "Copy task summary", () => WorkspacePicker.CopyText(
+            var copy = WorkspacePicker.MenuGroup(menu, "Copy", "Copy");
+            WorkspacePicker.MenuAction(copy, "Copy task name", () => WorkspacePicker.CopyText(task.TaskName, message => ConfirmHint.Text = message), glyph: "Copy");
+            WorkspacePicker.MenuAction(copy, "Copy instructions", () => WorkspacePicker.CopyText(FocusTasks.Personalize(task.Instructions, TextEntry.Text), message => ConfirmHint.Text = message), glyph: "Copy");
+            WorkspacePicker.MenuAction(copy, "Copy tool targets", () => WorkspacePicker.CopyText(string.Join(Environment.NewLine, task.Tools.Select(tool => tool.Target)), message => ConfirmHint.Text = message), task.Tools.Count > 0, "Copy");
+            WorkspacePicker.MenuAction(copy, "Copy task summary", () => WorkspacePicker.CopyText(
                 task.TaskName + Environment.NewLine + Environment.NewLine + FocusTasks.Personalize(task.Instructions, TextEntry.Text) +
                 Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, task.Tools.Select(tool => tool.Target)),
                 message => ConfirmHint.Text = message), glyph: "Copy");
+            AddReviewActions(menu, copy, task);
             menu.Items.Add(new Separator());
             WorkspacePicker.MenuAction(menu, "Edit or create tasks…", () => OnEditTasksRequested?.Invoke(), glyph: "Edit");
             WorkspacePicker.MenuAction(menu, "Task library and archive…", () => OnTaskLibraryRequested?.Invoke(), glyph: "History");
         });
+        PreviewKeyDown += SelectorKeys;
         TaskList.PreviewKeyDown += (_, args) =>
         {
             if (Keyboard.Modifiers == ModifierKeys.None && args.Key == Key.Up && TaskList.SelectedIndex == 0)
@@ -74,6 +77,83 @@ public partial class Choose_A_Task : UserControl
                 args.Handled = true;
             }
         };
+    }
+
+    /// <summary>Moves between the selector's live regions without confirming a task.</summary>
+    /// <param name="sender">Active selector.</param>
+    /// <param name="args">Keyboard input from a selector descendant.</param>
+    private void SelectorKeys(object sender, KeyEventArgs args)
+    {
+        if (ToolFilter.IsDropDownOpen || TaskSort.IsDropDownOpen) return;
+        if (Keyboard.Modifiers == ModifierKeys.Control && args.Key == Key.F)
+        {
+            showNarrowPreview = false;
+            Reflow();
+            TaskSearch.Focus();
+            TaskSearch.SelectAll();
+        }
+        else if (Keyboard.Modifiers == ModifierKeys.None && args.Key == Key.F6)
+        {
+            showNarrowPreview = !ConfigurationDetails.IsKeyboardFocusWithin;
+            Reflow();
+            if (showNarrowPreview) PreviewScroll.Focus();
+            else if (TaskList.SelectedItem is null) TaskSearch.Focus();
+            else WorkspacePicker.FocusResults(TaskList);
+        }
+        else if (Keyboard.Modifiers == ModifierKeys.None && args.Key == Key.Escape && ConfigurationDetails.IsKeyboardFocusWithin)
+        {
+            showNarrowPreview = false;
+            Reflow();
+            if (TaskList.SelectedItem is null) TaskSearch.Focus();
+            else WorkspacePicker.FocusResults(TaskList);
+        }
+        else return;
+        args.Handled = true;
+    }
+
+    /// <summary>Offers read-only comparisons and exports for the selected configuration.</summary>
+    /// <param name="menu">Context menu for the exact selected row.</param>
+    /// <param name="copy">Clipboard submenu.</param>
+    /// <param name="task">Selected configuration, never launched by these actions.</param>
+    private void AddReviewActions(ContextMenu menu, MenuItem copy, FocusTask task)
+    {
+        void Copy(IEnumerable<string> values) => WorkspacePicker.CopyText(string.Join(Environment.NewLine, values),
+            message => ConfirmHint.Text = message);
+        WorkspacePicker.MenuAction(copy, "Tool checklist", () => Copy(task.Tools.Select(tool => "- [ ] " + tool.Name)),
+            task.Tools.Count > 0, "Check", "This task has no configured tools.");
+        WorkspacePicker.MenuAction(copy, "Matching task names", () =>
+            Copy(TaskList.Items.Cast<FocusTask>().Select(item => item.TaskName)), glyph: "List");
+        WorkspacePicker.MenuAction(copy, "Website addresses", () =>
+            Copy(task.Tools.Where(tool => tool.IsWebsite).Select(tool => tool.Target)),
+            task.Tools.Any(tool => tool.IsWebsite), "Web", "No websites in this task.");
+        WorkspacePicker.MenuAction(copy, "Desktop paths", () =>
+            Copy(task.Tools.Where(tool => !tool.IsWebsite).Select(tool => tool.Target)),
+            task.Tools.Any(tool => !tool.IsWebsite), "App", "No applications in this task.");
+        var review = WorkspacePicker.MenuGroup(menu, "Review", "Search");
+        WorkspacePicker.MenuAction(review, "Find tasks sharing tools", () =>
+        {
+            var targets = task.Tools.Select(tool => tool.Target).ToHashSet(StringComparer.Ordinal);
+            var shared = allTasks.Where(other => !ReferenceEquals(other, task))
+                .Select(other => (other.TaskName, Names: other.Tools.Where(tool => targets.Contains(tool.Target)).Select(tool => tool.Name).ToArray()))
+                .Where(row => row.Names.Length > 0).Select(row => row.TaskName + " — " + string.Join(", ", row.Names));
+            WorkspaceDialog.ShowReport(Window.GetWindow(this), "Shared targets · " + task.TaskName,
+                string.Join(Environment.NewLine, shared.DefaultIfEmpty("No other task uses these exact targets.")));
+        }, task.Tools.Count > 0, "Search", "This task has no tools to compare.");
+        var current = allTasks.FirstOrDefault(item => string.Equals(item.TaskName, activeTaskName, StringComparison.OrdinalIgnoreCase));
+        WorkspacePicker.MenuAction(review, "Compare with current task", () =>
+        {
+            if (current is null) return;
+            var before = current.Tools.Select(tool => tool.Target).ToHashSet(StringComparer.Ordinal);
+            var after = task.Tools.Select(tool => tool.Target).ToHashSet(StringComparer.Ordinal);
+            string Group(string label, IEnumerable<string> targets) =>
+                label + Environment.NewLine + string.Join(Environment.NewLine, targets.DefaultIfEmpty("None"));
+            WorkspaceDialog.ShowReport(Window.GetWindow(this), current.TaskName + " → " + task.TaskName,
+                string.Join(Environment.NewLine + Environment.NewLine, Group("Only in selection", after.Except(before)),
+                    Group("Shared targets", before.Intersect(after)), Group("Only in current task", before.Except(after))));
+        }, current is not null && !ReferenceEquals(current, task), "List", "Select a different task during a session to compare.");
+        WorkspacePicker.MenuAction(review, "Read instructions in a larger window", () =>
+            WorkspaceDialog.ShowReport(Window.GetWindow(this), task.TaskName, FocusTasks.Personalize(task.Instructions, TextEntry.Text)),
+            !string.IsNullOrWhiteSpace(task.Instructions), "Note", "No instructions are configured.");
     }
 
     /// <summary>Allocates the available space without measuring the list at its full content height.</summary>
@@ -122,7 +202,13 @@ public partial class Choose_A_Task : UserControl
         {
             var matches = FocusTasks.FilterTaskSelection(allTasks, TaskSearch.Text, SearchDetails.IsChecked == true,
                 (TaskToolFilter)Math.Max(0, ToolFilter.SelectedIndex), TaskSort.SelectedIndex == 1);
-            TaskList.ItemsSource = matches;
+            TaskList.ItemsSource = TaskSort.SelectedIndex switch
+            {
+                2 => matches.OrderByDescending(item => item.TaskName, StringComparer.OrdinalIgnoreCase).ToArray(),
+                3 => matches.OrderBy(item => item.Tools.Count).ToArray(),
+                4 => matches.OrderByDescending(item => item.Tools.Count).ToArray(),
+                _ => matches
+            };
             TaskList.SelectedItem = previous is not null && matches.Contains(previous) ? previous : null;
         }
         finally { updating = false; }
@@ -282,7 +368,7 @@ public partial class Choose_A_Task : UserControl
             row.Children.Add(labels);
             var surface = WorkspaceDialog.Surface(row, 8);
             surface.Margin = new Thickness(0, 0, 0, WorkspaceDialog.SmallGap);
-            surface.SetResourceReference(Border.BackgroundProperty, "WorkspaceBackgroundBrush");
+            surface.SetResourceReference(Border.BackgroundProperty, "WorkspaceHeaderBrush");
             System.Windows.Automation.AutomationProperties.SetName(surface, tool.Name + ", " + (tool.IsWebsite ? "Website" : "Desktop application"));
             PreviewTools.Children.Add(surface);
             rows[index] = row;

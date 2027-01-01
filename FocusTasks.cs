@@ -30,7 +30,12 @@ internal enum TaskToolFilter
     All,
     Websites,
     Desktop,
-    NoTools
+    NoTools,
+    WebOnly,
+    DesktopOnly,
+    Mixed,
+    SharedTarget,
+    MissingInstructions
 }
 
 /// <summary>
@@ -72,6 +77,11 @@ internal static class FocusTasks
                 TaskToolFilter.Websites => task.Tools.Any(tool => tool.IsWebsite),
                 TaskToolFilter.Desktop => task.Tools.Any(tool => !tool.IsWebsite),
                 TaskToolFilter.NoTools => task.Tools.Count == 0,
+                TaskToolFilter.WebOnly => task.Tools.Count > 0 && task.Tools.All(tool => tool.IsWebsite),
+                TaskToolFilter.DesktopOnly => task.Tools.Count > 0 && task.Tools.All(tool => !tool.IsWebsite),
+                TaskToolFilter.Mixed => task.Tools.Any(tool => tool.IsWebsite) && task.Tools.Any(tool => !tool.IsWebsite),
+                TaskToolFilter.SharedTarget => task.Tools.GroupBy(tool => tool.Target, StringComparer.Ordinal).Any(group => group.Skip(1).Any()),
+                TaskToolFilter.MissingInstructions => string.IsNullOrWhiteSpace(task.Instructions),
                 _ => true
             };
             if (!eligible) return false;

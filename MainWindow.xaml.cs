@@ -364,6 +364,7 @@ public partial class MainWindow : Window
         var resume = new Button { Content = "Resume last tool", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         WorkspaceIcons.SetGlyph(resume, "Play");
         resume.Click += (_, _) => ResumeDashboardTool();
+        WorkspaceDesign.SetPrimary(resume, true);
         actions.Children.Add(resume);
         var objective = new Button { Content = "Set next action…", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(0, 0, 8, 8) };
         WorkspaceIcons.SetGlyph(objective, "Edit");
@@ -394,6 +395,7 @@ public partial class MainWindow : Window
         panel.Children.Insert(1, actions);
 
         var nextLabel = new TextBlock { FontSize = 30, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 12) };
+        nextLabel.SetResourceReference(TextBlock.ForegroundProperty, "WorkspaceConfigurationBrush");
         panel.Children.Insert(1, nextLabel);
         var intentionCard = WorkspaceDashboard.Section(secondary, "Intention & stopping point");
         var intentionText = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
@@ -834,16 +836,21 @@ public partial class MainWindow : Window
         refreshLandingResources();
         var pages = new TabControl();
         System.Windows.Automation.AutomationProperties.SetName(pages, "Task home pages");
-        void Page(string label, FrameworkElement content)
+        void Page(string label, string glyph, FrameworkElement content)
         {
-            pages.Items.Add(new TabItem { Header = label, Content = content });
+            var header = new StackPanel { Orientation = Orientation.Horizontal };
+            header.Children.Add(WorkspaceIcons.Create(glyph));
+            header.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center });
+            var tab = new TabItem { Header = header, Content = content };
+            System.Windows.Automation.AutomationProperties.SetName(tab, label);
+            pages.Items.Add(tab);
             WorkspacePicker.EnableActionArrows(content);
         }
-        Page("Overview", WorkspaceDashboard.Create(primary, secondary));
-        Page("Planning", WorkspaceDashboard.ScrollPage(planningPage));
-        Page("Research & resources", WorkspaceDashboard.ScrollPage(resourcesPage));
-        Page("Notebook & notes", WorkspaceDashboard.ScrollPage(notesPage));
-        Page("Session & settings", WorkspaceDashboard.ScrollPage(sessionPage));
+        Page("Overview", "Home", WorkspaceDashboard.Create(primary, secondary));
+        Page("Planning", "Calendar", WorkspaceDashboard.ScrollPage(planningPage));
+        Page("Research & resources", "Search", WorkspaceDashboard.ScrollPage(resourcesPage));
+        Page("Notebook & notes", "Note", WorkspaceDashboard.ScrollPage(notesPage));
+        Page("Session & settings", "Settings", WorkspaceDashboard.ScrollPage(sessionPage));
         pages.SelectedIndex = Math.Clamp(page, 0, pages.Items.Count - 1);
         sessionLanding = pages;
         pages.SelectionChanged += (_, args) =>
@@ -975,6 +982,7 @@ public partial class MainWindow : Window
         panel = WorkspaceDashboard.Section(secondary, "Navigation");
         var navigation = Actions();
         var resume = Add(navigation, "Resume last tool", ResumeDashboardTool);
+        WorkspaceDesign.SetPrimary(resume, true);
         Add(navigation, "Manage tabs…", () => TabManager_Click(this, new RoutedEventArgs()));
         Add(navigation, "Open URL…", () => PromptWorkspaceUrl());
         Add(navigation, "Task home", ShowSessionLanding);
@@ -2461,6 +2469,7 @@ public partial class MainWindow : Window
         bool highContrast = SystemParameters.HighContrast;
         var palette = taskPalette?.Apply(workspacePreferences) ?? workspacePreferences;
         ApplyNativeAppearance(palette, highContrast);
+        WorkspaceDesign.Apply(this);
         int strength = 0;
         if (!highContrast)
             palette = palette.ComfortPalette(out strength);

@@ -206,10 +206,10 @@ public static class WorkspaceIcons
     private static void ApplyButtonGlyph(Button button, string name)
     {
         bool iconOnly = GetIconOnly(button);
-        var panel = new FrameworkElementFactory(typeof(StackPanel));
+        var panel = new FrameworkElementFactory(typeof(DockPanel));
         if (iconOnly)
             panel.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-        panel.SetValue(StackPanel.OrientationProperty, Orientation.Horizontal);
+        panel.SetValue(DockPanel.LastChildFillProperty, true);
         var icon = new FrameworkElementFactory(typeof(TextBlock));
         icon.SetValue(TextBlock.TextProperty, Symbol(name));
         icon.SetValue(TextBlock.FontFamilyProperty, new FontFamily("Segoe MDL2 Assets"));
@@ -217,6 +217,7 @@ public static class WorkspaceIcons
         icon.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
         icon.SetValue(FrameworkElement.MarginProperty, iconOnly ? new Thickness(0) : new Thickness(0, 0, 6, 0));
         icon.SetValue(UIElement.IsHitTestVisibleProperty, false);
+        icon.SetValue(DockPanel.DockProperty, Dock.Left);
         panel.AppendChild(icon);
         if (!iconOnly)
         {

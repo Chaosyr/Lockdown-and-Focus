@@ -28,11 +28,11 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Grid MinHeight="{DynamicResource WorkspaceTabHeight}">
-                            <Border x:Name="TabSurface" Background="{TemplateBinding Background}" CornerRadius="3"
+                            <Border x:Name="TabSurface" Background="{TemplateBinding Background}" CornerRadius="7"
                                     Padding="{TemplateBinding Padding}" BorderThickness="1" BorderBrush="Transparent">
                                 <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" RecognizesAccessKey="True"/>
                             </Border>
-                            <Border x:Name="TabUnderline" Height="2" VerticalAlignment="Bottom" Margin="8,0"
+                            <Border x:Name="TabUnderline" Height="3" CornerRadius="1.5" VerticalAlignment="Bottom" Margin="12,0"
                                     Background="{DynamicResource WorkspaceUnderlineBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
                         </Grid>
                         <ControlTemplate.Triggers>
@@ -57,7 +57,7 @@
     </Window.Resources>
     <DockPanel x:Name="WorkspaceRoot" LastChildFill="True">
         <StackPanel DockPanel.Dock="Top" Background="{DynamicResource WorkspaceHeaderBrush}" TextElement.Foreground="{DynamicResource WorkspaceTextBrush}">
-            <DockPanel LastChildFill="True" Margin="8,2,8,2">
+            <DockPanel LastChildFill="True" Margin="12,4,12,4">
                 <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Right">
                     <Button local:WorkspaceIcons.Glyph="Bell" x:Name="NotificationButton" Content="Notifications" Click="Notification_Click"
                             Padding="6,3" Margin="4,0" AutomationProperties.Name="Notifications" AutomationProperties.HelpText="Opens or closes the notification drawer. Notifications never open it automatically." ToolTip="Open the notification drawer. Notifications never open it automatically."/>
@@ -68,11 +68,12 @@
                             Padding="8,3" Margin="4,0,0,0" VerticalAlignment="Center"
                             AutomationProperties.Name="Local time and date" AutomationProperties.HelpText="Select for calendar and local time; right-click for clock preferences."/>
                 </WrapPanel>
-                <TextBlock x:Name="InstructionsTitle" Text="Choose a task" FontSize="32" FontWeight="Normal"
-                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" AutomationProperties.Name="Workspace heading" AutomationProperties.HelpText="Shows the workspace start heading or the active task name."/>
+                <Border DockPanel.Dock="Left" Width="4" CornerRadius="2" Margin="0,3,10,3" Background="{DynamicResource WorkspaceConfigurationBrush}"/>
+                <TextBlock x:Name="InstructionsTitle" Text="Choose a task" FontSize="32" FontWeight="SemiBold"
+                           VerticalAlignment="Center" TextAlignment="Left" TextWrapping="Wrap" AutomationProperties.Name="Workspace heading" AutomationProperties.HelpText="Shows the workspace start heading or the active task name."/>
             </DockPanel>
-            <TextBlock x:Name="ToolbarHelper" Text="Below are tabs you may switch to." Margin="0,4,0,4" FontSize="16" TextAlignment="Center" AutomationProperties.Name="Toolbar guidance" AutomationProperties.HelpText="Explains that the tabs below can be switched without ending the session."/>
-            <Border Background="{DynamicResource WorkspaceToolbarBrush}" Margin="0,0,0,8" Padding="0,2">
+            <TextBlock x:Name="ToolbarHelper" Text="Switch tabs to change tools. Your session stays open." Margin="26,0,12,6" FontSize="14" TextWrapping="Wrap" AutomationProperties.Name="Toolbar guidance" AutomationProperties.HelpText="Explains that the tabs below can be switched without ending the session."/>
+            <Border Background="{DynamicResource WorkspaceToolbarBrush}" Margin="8,0,8,6" CornerRadius="8" Padding="4,3">
                 <DockPanel LastChildFill="True">
                     <Button x:Name="TabManagerButton" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="List" Content="Tabs" Click="TabManager_Click" Visibility="Collapsed" Padding="8,4" Margin="4,0,8,0" VerticalAlignment="Top" MinHeight="{DynamicResource WorkspaceTabHeight}" ToolTip="Search, hide, restore, reorder, open or close workspace tools." AutomationProperties.Name="Workspace tabs" AutomationProperties.HelpText="Open the tab manager to search, hide, restore, reorder, open or close workspace tools."/>
                     <Button x:Name="OpenUrlButton" DockPanel.Dock="Right" local:WorkspaceIcons.Glyph="Web" Content="Open URL…" Click="OpenUrl_Click" Visibility="Collapsed" Padding="8,4" Margin="4,0,0,0" VerticalAlignment="Top" MinHeight="{DynamicResource WorkspaceTabHeight}" ToolTip="Open a website in a new workspace tab from any active task view." AutomationProperties.Name="Open URL" AutomationProperties.HelpText="Open a website in a new workspace tab from any active task view."/>
@@ -440,7 +441,7 @@
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE70B;" Foreground="{DynamicResource WorkspaceConfigurationBrush}"
                                            FontSize="{Binding FontSize, ElementName=NotebookHeading}" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="NotebookHeading" Text="Notebook" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="NotebookHeading" Foreground="{DynamicResource WorkspaceConfigurationBrush}" Text="Notebook" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </DockPanel>
                         <TextBlock x:Name="NotebookTask" TextWrapping="Wrap" Margin="0,8,0,4" Foreground="{DynamicResource WorkspaceConfigurationBrush}"/>
@@ -463,7 +464,7 @@
                                 <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="Save" x:Name="NotebookExportButton" Content="Export…" Click="NotebookExport_Click"
                                         Padding="6,2" Margin="0,0,4,4" ToolTip="Export selected pages as formatted Markdown, HTML, PDF or DOCX with output profiles and preview." AutomationProperties.Name="Export formatted document" AutomationProperties.HelpText="Opens formatted document export for selected pages as Markdown, HTML, PDF or DOCX with profiles and preview."/>
                             </WrapPanel>
-                            <Expander Header="Insert &amp; links" Margin="0,2,6,4">
+                            <Expander Header="Insert &amp; links" HorizontalContentAlignment="Stretch" Margin="0,2,6,4">
                                 <WrapPanel>
                                     <Button FontSize="{Binding Path=(TextElement.FontSize), ElementName=NotebookPanel}" local:WorkspaceIcons.Glyph="List" x:Name="NotebookLinksButton" Content="Links…" Click="NotebookLinks_Click"
                                             Padding="6,2" Margin="0,0,4,4" ToolTip="Insert stable page/heading links and review backlinks and broken targets."/>
@@ -475,7 +476,7 @@
                                             Padding="6,2" Margin="0,0,4,4" ToolTip="Search, manage and insert reusable plain-text snippets at the verified active selection." AutomationProperties.Name="Insert text snippet" AutomationProperties.HelpText="Opens reusable plain-text snippets for search, management and insertion at the verified active notebook selection."/>
                                 </WrapPanel>
                             </Expander>
-                            <Expander Header="Text size" Margin="0,2,6,4">
+                            <Expander Header="Text size" HorizontalContentAlignment="Stretch" Margin="0,2,6,4">
                                 <WrapPanel>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="Source:" VerticalAlignment="Center" Margin="4,0,4,4"/>
