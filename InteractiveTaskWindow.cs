@@ -83,7 +83,7 @@ internal sealed class InteractiveTaskWindow : Window
         var selectedHeading = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 20, FontWeight = FontWeights.SemiBold };
         selectedHeading.SetResourceReference(TextBlock.FontFamilyProperty, "WorkspaceHeadingFont");
         editor.Children.Add(WorkspaceDialog.Band(selectedHeading, Dock.Top));
-        var tabs = new TabControl();
+        var tabs = WorkspaceDesign.Navigation();
         System.Windows.Automation.AutomationProperties.SetName(tabs, "Task configuration sections");
         System.Windows.Automation.AutomationProperties.SetHelpText(tabs, "Choose Details or Work tools. Native arrow-key tab navigation works; Alt+1 opens Details and Alt+2 opens Work tools without saving or changing draft data.");
         editor.Children.Add(tabs);
@@ -541,7 +541,7 @@ internal sealed class InteractiveTaskWindow : Window
             tabs.IsEnabled = index >= 0;
             var task = index >= 0 ? tasks[index] : new FocusTask("", Array.Empty<FocusTool>(), "", "");
             name.Text = task.TaskName;
-            selectedHeading.Text = index >= 0 ? task.TaskName : "No task selected";
+            MarkdownField.SetSource(selectedHeading, index >= 0 ? task.TaskName : "No task selected");
             instructions.Text = task.Instructions;
             icon.Text = task.BrowserIcon;
             rows.Clear();
@@ -705,7 +705,7 @@ internal sealed class InteractiveTaskWindow : Window
         fields.Children.Add(duplicateTask);
         name.TextChanged += (_, _) =>
         {
-            if (selected >= 0) selectedHeading.Text = name.Text;
+            if (selected >= 0) MarkdownField.SetSource(selectedHeading, name.Text);
             RefreshNameHint();
             DraftChanged();
         };

@@ -27,7 +27,7 @@ internal static class WorkspacePicker
         stack.AppendChild(title);
         var detail = new FrameworkElementFactory(typeof(TextBlock));
         detail.SetBinding(TextBlock.TextProperty, new Binding(secondary));
-        detail.SetValue(TextBlock.FontSizeProperty, 12.0);
+        detail.SetValue(TextBlock.FontSizeProperty, 13.0);
         detail.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
         detail.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 3, 0, 0));
         stack.AppendChild(detail);
@@ -63,6 +63,13 @@ internal static class WorkspacePicker
         panel.Children.Add(row);
         search.PreviewKeyDown += (_, args) =>
         {
+            if (args.Key == Key.Up && Keyboard.Modifiers == ModifierKeys.None && results.Items.Count > 0)
+            {
+                results.SelectedIndex = results.Items.Count - 1;
+                FocusResults(results);
+                args.Handled = true;
+                return;
+            }
             if (args.Key == Key.Escape && search.Text.Length > 0)
             {
                 search.Clear();

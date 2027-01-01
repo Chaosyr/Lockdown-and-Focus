@@ -105,7 +105,7 @@ internal sealed class TaskLibraryWindow : Window
         footer.Children.Add(actions);
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
 
-        var tabs = new TabControl();
+        var tabs = WorkspaceDesign.Navigation();
         AutomationProperties.SetName(tabs, "Task library sections");
         AutomationProperties.SetHelpText(tabs, "Archive and restore, Recurring templates, and Resource template sets. Use arrow keys between tabs; switching tabs changes nothing.");
 

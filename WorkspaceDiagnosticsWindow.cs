@@ -52,7 +52,7 @@ internal sealed class WorkspaceDiagnosticsWindow : Window
         footer.Children.Add(footerActions);
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
 
-        var tabs = new TabControl();
+        var tabs = WorkspaceDesign.Navigation();
         System.Windows.Automation.AutomationProperties.SetName(tabs, "Diagnostic centre sections");
         System.Windows.Automation.AutomationProperties.SetHelpText(tabs, "Reports, Offline readiness and Performance health. Use arrow keys or Alt+1, Alt+2 and Alt+3 between tabs; changing tabs never changes state or starts a measurement.");
 

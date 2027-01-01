@@ -395,7 +395,7 @@ internal sealed class LocalDataSafetyWindow : Window
                 $"Selected task {selected.TaskName}: {selected.FileCount:N0} known file(s), {selected.RevisionCount:N0} retained revision(s) across {selected.RevisionFiles:N0} revision batch file(s).");
         }
 
-        var tabs = new TabControl();
+        var tabs = WorkspaceDesign.Navigation();
         AutomationProperties.SetName(tabs, "Local data safety sections");
         AutomationProperties.SetHelpText(tabs, "Recovery, Backup and restore, and Storage and revisions. Use arrow keys between tabs; switching tabs changes nothing.");
         tabs.Items.Add(WorkspaceDialog.Page("Recovery", "Undo", recoveryPanel));

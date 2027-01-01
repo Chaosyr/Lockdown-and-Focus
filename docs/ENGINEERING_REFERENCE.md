@@ -4,11 +4,20 @@
 
 ## Source organization
 
+[Modules](../Modules) groups WPF code by responsibility. These folders share the existing assembly and namespace. The SDK includes their source files recursively. The portable regression project links the parser and markup helpers explicitly. Keep WPF dependencies out of those two files.
+
+- [Dashboard](../Modules/Dashboard) contains Task home, Focus desk, checkpoint actions and layout. MainWindow retains the active session and owns persistence.
+- [Markdown](../Modules/Markdown) owns parsing, projections and field commands. Read MarkdownField.GetSource for edits or export. A rendered TextBlock can lose delimiters.
+- [Presentation](../Modules/Presentation) owns navigation, window styles, scroll behavior, dialogs, icons, fonts and picker helpers.
+- [Settings](../Modules/Settings) contains the preference, toolbar and palette editors.
+- [Exit](../Modules/Exit) contains the review, challenge and board views. Puzzle generation stays separate from WPF.
+
+
 The project uses C#, WPF and WebView2. The app is a voluntary task-oriented focus workspace, not a security boundary. Keep UI presentation independent of session state, native hosting independent of progress, and recovery independent of storage success.
 
 | Component | Responsibility |
 | --- | --- |
-| MainWindow.xaml / .cs | Session orchestration, toolbar/navigation, cached tools, dashboard views, optional focus actions and cleanup. |
+| MainWindow.xaml / .cs | Session orchestration, toolbar/navigation, cached tools, dashboard coordination, optional focus actions and cleanup. |
 | Choose A Task.xaml / .cs, FocusTasks.cs | Searchable task list, personalized preview, pinned confirmation, CSV parsing and validation. |
 | InteractiveTaskWindow.cs, TaskConfigurationWindow.cs | Structured and advanced CSV editors. |
 | ApplicationCatalog.cs, ApplicationCatalogWindow.cs, ExecutablePickerWindow.cs, RunningWindowPicker.cs, ExecutableDiscovery.cs, ExecutableFileSearch.cs, JetBrainsInstallations.cs | Searchable catalogue, category filtering, local executable discovery and explicit running-window selection. |

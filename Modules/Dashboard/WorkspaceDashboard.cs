@@ -44,8 +44,14 @@ internal static class WorkspaceDashboard
             Margin = new Thickness(0, 0, 0, 12),
             Child = content
         };
+        if (heading is "Next action" or "Focus desk")
+        {
+            section.BorderThickness = new Thickness(4, 0, 0, 0);
+            section.SetResourceReference(Border.BorderBrushProperty, "WorkspaceConfigurationBrush");
+        }
+        else
+            section.SetResourceReference(Border.BorderBrushProperty, "WorkspaceSeparatorBrush");
         section.SetResourceReference(Border.BackgroundProperty, "WorkspaceToolbarBrush");
-        section.SetResourceReference(Border.BorderBrushProperty, "WorkspaceSeparatorBrush");
         section.SetResourceReference(TextElement.ForegroundProperty, "WorkspaceTextBrush");
         column.Children.Add(section);
         var title = new TextBlock
@@ -59,7 +65,7 @@ internal static class WorkspaceDashboard
         title.SetResourceReference(TextBlock.FontFamilyProperty, "WorkspaceHeadingFont");
         string glyph = heading switch
         {
-            "Ready to focus" or "Focus desk" => "Focus",
+            "Next action" or "Focus desk" => "Focus",
             "Recorded goal" or "Recorded progress" => "Check",
             "Checklist" or "Task instructions" => "Tasks",
             "Session at a glance" or "Focus blocks" => "Clock",

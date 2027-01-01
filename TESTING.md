@@ -8,6 +8,13 @@ Use a disposable task configuration and a backed-up local profile. Save external
 
 Run `bash docs/tools/build-check` with the .NET 10 SDK. Require a clean Release build with zero errors and warnings. Also run Debug on Windows. Run `dotnet run --project Tests/FocusTasks.Tests.csproj -c Release` separately and retain its output. The full regression project currently has compilation failures. Report any isolated checks with their scope and count.
 
+## Markdown and navigation on Windows
+
+1. Enter `***Read first***` as a next action and checklist item. Expect combined emphasis. Save, reorder, tick and reopen. Check exact source including the six stars. Verify Cancel leaves saved text alone.
+2. Check Ctrl+Shift+Space, right-click, spell suggestions and Undo in single-line and multiline fields. Preview a list and table. Verify links do not fetch anything on preview and literal URL, number and exit inputs still validate the exact string.
+3. In Planning, draft from an unchecked step. Cancel and then apply. Check copied Markdown against completed and remaining items. Adjust a goal by ten and undo.
+4. Resize across 1040 logical units at 75%, 100% and 125%. Check the active tab, draft, focus order, scroll position and visible exit actions. Repeat with high contrast. Check arrow keys from picker search with zero and multiple results.
+
 ## Task selection
 
 Create a website-only task, a desktop task with two identical targets, a mixed task sharing a website, and an instruction-free task without tools. Include a long name and personalized text.

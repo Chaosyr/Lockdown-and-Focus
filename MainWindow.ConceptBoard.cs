@@ -314,7 +314,8 @@ public partial class MainWindow
                     };
                     line.SetResourceReference(Shape.StrokeProperty, edgeSelected ? "WorkspaceConfigurationBrush" : "WorkspaceSeparatorBrush");
                     boardCanvas.Children.Add(line);
-                    var labelText = new TextBlock { Text = edge.Label, FontSize = 11 };
+                    var labelText = MarkdownField.Label(edge.Label);
+                    labelText.FontSize = 11;
                     labelText.SetResourceReference(TextBlock.ForegroundProperty, "WorkspaceTextBrush");
                     var labelBorder = new Border
                     {
@@ -346,9 +347,10 @@ public partial class MainWindow
                     var content = new StackPanel();
                     var title = new TextBlock
                     {
-                        Text = node.Title, FontWeight = FontWeights.SemiBold,
+                        FontWeight = FontWeights.SemiBold,
                         TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap
                     };
+                    MarkdownField.SetSource(title, node.Title);
                     title.SetResourceReference(TextBlock.ForegroundProperty, "WorkspaceTextBrush");
                     content.Children.Add(title);
                     string pageLine = ConceptBoard.PageState(node, pages) switch

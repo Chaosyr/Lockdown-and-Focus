@@ -24,6 +24,13 @@ Start with one next action. Add a target, checklist or timer only when it helps.
 
 </details>
 
+
+## Pick up where you stopped
+
+In **Task home → Planning → Checkpoint options**, review what remains or copy a Markdown checklist. The checkpoint includes your next action, intention, stopping point, goal and unfinished steps when available. Check the contents before sharing. Copying uses the system clipboard.
+
+Use **Draft next action from** to begin with a step or your intention. Edit the proposed text and choose **Apply**, or **Cancel** to keep the previous action. **Adjust progress** offers larger changes when a goal exists.
+
 ## Navigate the workspace
 
 **Find actions…** in Tools & actions (or Ctrl+Shift+F2 when the WPF workspace has keyboard focus) searches built-in commands and exact task resources by category and availability. Exact action names rank first, followed by prefixes, name words and matching descriptions. Select a result and run it explicitly; filtering never launches anything. Double-click a result or press Enter on a selected row to run it. Recently closed websites offers an exact searchable choice among the session's existing temporary-tab entries. Task home preserves search, filters and sort within a session, and Last used refers to the surviving resume target rather than the dashboard itself. Name and pinned-first sorting affect only the resource list, not toolbar order.

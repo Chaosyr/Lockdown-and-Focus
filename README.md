@@ -6,6 +6,8 @@ A fullscreen workspace for Windows. Choose a task and bring its instructions, we
 
 > **Need to leave?** Open **Configuration → Session → End session** to return to the task picker, or **Exit** to close the app. **Emergency exit** opens a separate typed prompt. With the workspace focused, Ctrl+Shift+F12 opens the same prompt. If the app stops responding, use Windows recovery or Task Manager. Save work in external apps before testing window hosting.
 
+Use **Ctrl+Shift+Space** in a text box for Markdown tools and preview. [See the writing guide](docs/USER_GUIDE.md#write-and-preview).
+
 ## Getting started
 
 Use Windows and the Microsoft Edge WebView2 Runtime for embedded sites. The project targets Windows 10 version 2004 or later. Check your system architecture before choosing an x64, ARM64 or x86 package. Extract the whole ZIP to a writable folder and open **Lockdown and Focus**. The packaged application includes its .NET runtime.

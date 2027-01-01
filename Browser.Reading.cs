@@ -58,7 +58,7 @@ public partial class Browser
         string? site = BrowserAppearance.SiteKey(Address.Text);
         var current = EffectiveReading.Normalize();
         var dialog = new Window { Title = "Website accessibility", Width = 660, Height = 570, MinWidth = 360, MinHeight = 310 };
-        var tabs = new TabControl();
+        var tabs = WorkspaceDesign.Navigation();
         System.Windows.Automation.AutomationProperties.SetName(tabs, "Website accessibility sections");
         var documentPanel = new StackPanel();
         var codePanel = new StackPanel();

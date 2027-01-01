@@ -168,7 +168,7 @@ internal sealed class FocusProgressWindow : Window
         ShowInTaskbar = false;
 
         var root = new DockPanel { Margin = new Thickness(WorkspaceDialog.Outer) };
-        var tabs = new TabControl();
+        var tabs = WorkspaceDesign.Navigation();
         System.Windows.Automation.AutomationProperties.SetName(tabs, "Focus tools sections");
         System.Windows.Automation.AutomationProperties.SetHelpText(tabs, "Switch between Progress, Checklist, Intention & done and Options with Ctrl+Tab or the arrow keys. No draft change applies until Save checkpoint; Cancel discards it.");
         var panel = new StackPanel();
@@ -418,6 +418,7 @@ internal sealed class FocusProgressWindow : Window
         next.MaxHeight = 200;
         next.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         next.UndoLimit = -1;
+        panel.Children.Add(MarkdownField.DraftPreview(next));
         next.ToolTip = "Draft next action or distraction plan. Saved with this task checkpoint; leaving and breaks never depend on it.";
         var goalCopyStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetName(goalCopyStatus, "Goal summary copy feedback");
@@ -503,7 +504,7 @@ internal sealed class FocusProgressWindow : Window
             {
                 if (steps.Children[index] is not DockPanel row || !orderingButtons.TryGetValue(row, out var buttons))
                     continue;
-                string label = row.Children.OfType<CheckBox>().SingleOrDefault()?.Content is TextBlock text ? text.Text : "step";
+                string label = row.Children.OfType<CheckBox>().SingleOrDefault()?.Content is TextBlock text ? MarkdownField.GetSource(text) : "step";
                 WorkspacePicker.SetActionState(buttons.Up, index > 0,
                     $"Move '{label}' up in the draft (position {index + 1} of {count}).",
                     index == 0 ? "Already the first draft step." : "");
@@ -520,7 +521,7 @@ internal sealed class FocusProgressWindow : Window
             var down = new Button { Content = "↓", Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(4, 0, 0, 0), ToolTip = "Move step down" };
             var remove = new Button { Content = "Remove", Padding = WorkspaceDialog.ButtonPadding, Margin = new Thickness(8, 0, 0, 0) };
             WorkspaceIcons.SetGlyph(remove, "Close");
-            var check = new CheckBox { Content = new TextBlock { Text = step.Text, TextWrapping = TextWrapping.Wrap }, IsChecked = step.Completed, VerticalAlignment = VerticalAlignment.Center };
+            var check = new CheckBox { Content = MarkdownField.Label(step.Text), IsChecked = step.Completed, VerticalAlignment = VerticalAlignment.Center };
             check.Checked += (_, _) => UpdateDraftSummary();
             check.Unchecked += (_, _) => UpdateDraftSummary();
             System.Windows.Automation.AutomationProperties.SetName(up, "Move up: " + step.Text);
@@ -569,7 +570,7 @@ internal sealed class FocusProgressWindow : Window
             EditorRowDrag.Attach(steps, row, "Drag to reorder: " + step.Text, UpdateOrdering);
         }
         FocusStep[] ReadSteps() => steps.Children.OfType<DockPanel>().Select(row => row.Children.OfType<CheckBox>().Single())
-            .Select(check => new FocusStep(((TextBlock)check.Content).Text, check.IsChecked == true)).ToArray();
+            .Select(check => new FocusStep(MarkdownField.GetSource((TextBlock)check.Content), check.IsChecked == true)).ToArray();
         void UpdateDraftSummary(string? action = null)
         {
             FocusStep[] draft = ReadSteps();
@@ -1085,12 +1086,14 @@ internal sealed class FocusProgressWindow : Window
         intention.ToolTip = "Optional session intention draft; applies only after Save checkpoint and never blocks leaving.";
         intentionPanel.Children.Add(new Label { Content = "Why am I choosing this task now?", Target = intention });
         intentionPanel.Children.Add(intention);
+        intentionPanel.Children.Add(MarkdownField.DraftPreview(intention));
         var definition = new TextBox { Text = companion.DefinitionOfDone, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 120, MaxHeight = 280, UndoLimit = -1, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 4, 0, 12) };
         System.Windows.Automation.AutomationProperties.SetName(definition, "Satisfactory stopping point definition");
         System.Windows.Automation.AutomationProperties.SetHelpText(definition, "Optional personally defined stopping point retained with this task after Save checkpoint. It never determines whether the task is finished or gates leaving.");
         definition.ToolTip = "Optional task-retained stopping point draft; clearing and saving removes it and it never gates leaving.";
         intentionPanel.Children.Add(new Label { Content = "What would be a satisfactory stopping point?", Target = definition });
         intentionPanel.Children.Add(definition);
+        intentionPanel.Children.Add(MarkdownField.DraftPreview(definition));
         var planExample = new TextBlock { Text = "Example: Finish the current draft and mark sources for review. Clear either field and save to remove it.", TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetName(planExample, "Intention and stopping point example");
         System.Windows.Automation.AutomationProperties.SetHelpText(planExample, "Offers a neutral example and explains that clearing either optional field and saving removes the saved value.");

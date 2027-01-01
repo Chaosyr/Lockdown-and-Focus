@@ -17,6 +17,7 @@ public partial class App : Application
         WorkspaceIcons.RegisterDefaults();
         WorkspaceVerticalScroll.Register();
         WorkspaceTextEditors.Register();
+        MarkdownField.Register();
         base.OnStartup(e);
     }
     

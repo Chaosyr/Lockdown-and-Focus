@@ -349,8 +349,8 @@ public partial class Choose_A_Task : UserControl
             sameTask ? "Return to the current focus session." : "Open the existing confirmation before switching tasks.";
         ConfirmHint.Text = task is null ? "Choose a configured task." : sameTask ? "Resume the current session." :
             activeTaskName is null ? "Ready: " + task.TaskName : "Review before switching from your current task.";
-        ActiveSessionHint.Text = activeTaskName is null ? "" : "Current session: " + FocusTasks.Personalize(activeTaskName, TextEntry.Text);
-        PreviewTitle.Text = task is null ? "No task selected" : FocusTasks.Personalize(task.TaskName, TextEntry.Text);
+        MarkdownField.SetSource(ActiveSessionHint, activeTaskName is null ? "" : "Current session: " + FocusTasks.Personalize(activeTaskName, TextEntry.Text));
+        MarkdownField.SetSource(PreviewTitle, task is null ? "No task selected" : FocusTasks.Personalize(task.TaskName, TextEntry.Text));
         int websites = task?.Tools.Count(tool => tool.IsWebsite) ?? 0;
         PreviewSummary.Text = task is null ? "Select a result to see the objective and tools." :
             $"{websites} web tools · {task.Tools.Count - websites} desktop tools" + (sameTask ? " · Current session" : "");
@@ -359,7 +359,7 @@ public partial class Choose_A_Task : UserControl
             ? "No task is selected; choose a result to review its configured tools."
             : $"Read-only summary: {websites} website tool(s) and {task.Tools.Count - websites} desktop tool(s)" + (sameTask ? ", matching the current session." : "."));
         PreviewSummary.ToolTip = task is null ? "Select a task to see its web and desktop tool counts." : "Read-only tool count for the selected task; no tool is loaded or launched by previewing.";
-        Preview.Text = task is null ? "No instructions to preview." : FocusTasks.Personalize(task.Instructions, TextEntry.Text);
+        MarkdownField.SetSource(Preview, task is null ? "No instructions to preview." : FocusTasks.Personalize(task.Instructions, TextEntry.Text));
         if (!ReferenceEquals(previewedTask, task))
         {
             previewedTask = task;
@@ -392,7 +392,9 @@ public partial class Choose_A_Task : UserControl
             DockPanel.SetDock(icon, Dock.Left);
             row.Children.Add(icon);
             var labels = new StackPanel();
-            labels.Children.Add(new TextBlock { Text = tool.Name, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+            var toolTitle = MarkdownField.Label(tool.Name);
+            toolTitle.FontWeight = FontWeights.SemiBold;
+            labels.Children.Add(toolTitle);
             labels.Children.Add(new TextBlock { Text = tool.IsWebsite ? "Website" : "Desktop application", FontSize = 12, TextWrapping = TextWrapping.Wrap });
             labels.Children.Add(new TextBlock { Text = tool.Target, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0) });
             row.Children.Add(labels);

@@ -18,8 +18,8 @@ Use [the branch rules](../AGENTS.md) for delivery. Check the remote parent befor
 
 ## Where to make a change
 
-- **Shared controls** live in [WorkspaceDesign](../WorkspaceDesign.cs). The main window and [owned dialogs](../WorkspaceDialog.cs) install window-local styles derived from application resources. Preserve explicit styles, system high contrast, native templates and automation peers. Use the Primary attached property for presentation. Set IsDefault only when pressing Enter should invoke the button.
-- **Page structure** lives in [MainWindow](../MainWindow.xaml), [dashboard builders](../WorkspaceDashboard.cs) and [icon helpers](../WorkspaceIcons.cs). Keep decorative icons out of the keyboard path and allow long text to wrap.
+- **Shared controls** live in [WorkspaceDesign](../Modules/Presentation/WorkspaceDesign.cs). The main window and [owned dialogs](../Modules/Presentation/WorkspaceDialog.cs) install window-local styles derived from application resources. Preserve explicit styles, system high contrast, native templates and automation peers. Use the Primary attached property for presentation. Set IsDefault only when pressing Enter should invoke the button.
+- **Page structure** lives in [MainWindow](../MainWindow.xaml), [dashboard builders](../Modules/Dashboard/WorkspaceDashboard.cs) and [icon helpers](../Modules/Presentation/WorkspaceIcons.cs). Keep decorative icons out of the keyboard path and allow long text to wrap.
 - **Task selection** starts in [the picker](../Choose%20A%20Task.xaml.cs). Keep filter predicates in [FocusTasks](../FocusTasks.cs). Preserve the actual selected record across view changes. Review and clipboard actions must never start a task.
 - **Web and desktop tools** have separate lifecycles. Read [application presentation](../APPLICATION_PRESENTATION.md) before changing focus, ownership, release or recovery.
 - **More components** are listed in the [source map](ENGINEERING_REFERENCE.md#source-organization).
@@ -27,6 +27,42 @@ Use [the branch rules](../AGENTS.md) for delivery. Check the remote parent befor
 ## Local storage and compatibility
 
 Keep `Configuration/Contexts.csv` beside the application separate from per-user data under `%LOCALAPPDATA%\LockdownAndFocus\Focus`. Try migrations only with copies. Preserve task identity, saved aliases, palette order and old numeric filter values. Confirm cancellation leaves the original data intact. See [recovery](RECOVERY.md) and the [engineering reference](ENGINEERING_REFERENCE.md) for backup and compatibility details.
+
+## Authored text and workspace layout
+
+Task home used to show a generic heading, then repeat the next action label inside a bold paragraph. One heading now introduces normal-weight text so emphasis in the user's writing stands out. The editor opens with a folded preview and keeps Apply and Cancel. Context commands stay in a submenu. Eleven tab hosts share WorkspaceDesign.Navigation. At four or more tabs the rail needs 1040 logical units and sufficient height. Smaller layouts retain top tabs and the same child controls.
+
+The [module map](ENGINEERING_REFERENCE.md#source-organization) covers 20 files moved from the root and four new files. Task home and Focus desk moved out of MainWindow.xaml.cs into separate partial files. These are source boundaries in one assembly. MainWindow owns session state. MarkdownField owns the original string on labels and delegates to NotebookMarkdown. FocusProgressWindow uses the original string when rebuilding steps. Test triple emphasis in Tests/Program.cs and repeat the checklist round trip on Windows.
+
+### Supporting workflow ledger
+
+[Checkpoint options](../Modules/Dashboard/MainWindow.CheckpointOptions.cs) adds one on-demand menu under Planning. Previously these operations required manually assembling text or editing individual fields. No clipboard change happens until a copy command is selected.
+
+1. Review the current checkpoint in one report before sharing it.
+2. Isolate remaining work without ticking or reordering steps.
+3. Review completed work separately for a session recap.
+4. Draft from the first pending step to customize it before saving.
+5. Use the last pending step to plan backwards.
+6. Use the intention as a starting point when the checklist is empty.
+7. Turn the definition of done into a concrete action with Apply or Cancel.
+8. Copy a complete handoff for the next session.
+9. Export the ordered checklist with both tick states intact.
+10. Transfer only pending work to a new list.
+11. Copy only completed work to a log.
+12. Copy the effective next action including the automatic step fallback.
+13. Capture the intention and stopping point together.
+14. Copy the goal count and unit independently of private notes.
+15. Copy personalized instructions as source.
+16. Correct larger count errors in either direction through the existing undo path.
+17. In [shared pickers](../Modules/Presentation/WorkspacePicker.cs), Up from search reaches the last result directly.
+
+### Inventory and checks
+
+FocusCompanion.cs adds Honeycomb press and Cobalt observatory with eight authored appearances each. The 96 text and accent comparisons clear 4.5 to 1. Authored entries grow from 2,888 to 2,904, total entries from 11,480 to 11,496, families from 1,435 to 1,437 and each phase from 2,870 to 2,874. Historical entries stay at 8,592.
+
+FocusExitPrompts.cs adds two questions to each of 26 banks and two examples per language bank. The 58 expandable classification groups grow from 172 to 174 members each, taking the total from 10,180 to 10,296. Four fixed groups stay intact. Words grow from 193 to 195, symbols from 176 to 178, definitions from 276 to 278, contexts and instruments each from 182 to 184. Declarations grow from 214 to 216. Each reflection stage, sequence starts and route lengths gain two options. Family IDs stay unchanged.
+
+A focused portable run passed 69 checks including seeded samples, classification, palette coverage and nested emphasis. Counts of sampled distinct question and answer pairs are seed-dependent. The full regression project has separate compilation issues. [Windows checks](../TESTING.md#markdown-and-navigation-on-windows) remain pending.
 
 ## Popup layout and verification
 

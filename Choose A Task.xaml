@@ -99,7 +99,7 @@
                                         <DockPanel Margin="4,6">
                                             <TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE8FD;" FontSize="18" Margin="0,0,12,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
                                             <StackPanel>
-                                            <TextBlock Text="{Binding TaskName}" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap"/>
+                                            <TextBlock local:MarkdownField.Source="{Binding TaskName}" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap"/>
                                             <TextBlock Text="{Binding ToolSummary}" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0"/>
                                             </StackPanel>
                                         </DockPanel>

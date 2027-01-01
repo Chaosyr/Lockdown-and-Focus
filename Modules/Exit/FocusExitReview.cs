@@ -38,7 +38,7 @@ internal sealed class FocusExitReview : UserControl
             summary += "\nEntered deadline: " + studyPlan.Deadline + (studyPlan.Overdue(DateTime.Now) ? " · past due" : "");
         if (studyPlan.Objectives.Length > 0)
             summary += "\nAdditional objectives: " + studyPlan.Summary;
-        panel.Children.Add(new TextBlock { Text = summary, TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(MarkdownField.Label(summary));
         if (studyPlan.Objectives.Length > 0)
             panel.Children.Add(new Expander { Header = "Review additional objectives", Content = new TextBlock
                 { Text = string.Join(Environment.NewLine, studyPlan.Objectives.Select(item => item.Summary)), TextWrapping = TextWrapping.Wrap } });
@@ -53,11 +53,7 @@ internal sealed class FocusExitReview : UserControl
 
         var remaining = companion.Steps.Where(step => !step.Completed).Select(step => step.Text).ToArray();
         if (remaining.Length > 0)
-            panel.Children.Add(WorkspaceDialog.Details($"Remaining steps ({remaining.Length})", new TextBlock
-            {
-                Text = string.Join(Environment.NewLine, remaining.Select(step => "• " + step)),
-                TextWrapping = TextWrapping.Wrap
-            }));
+            panel.Children.Add(WorkspaceDialog.Details($"Remaining steps ({remaining.Length})", MarkdownField.Label(string.Join(Environment.NewLine, remaining.Select(step => "• " + step)))));
 
         var plan = new List<string>();
         if (!string.IsNullOrWhiteSpace(companion.Intention))
@@ -66,13 +62,13 @@ internal sealed class FocusExitReview : UserControl
             plan.Add("Your definition of done: " + companion.DefinitionOfDone);
         if (plan.Count > 0)
             panel.Children.Add(new Expander { Header = "Intention and stopping point", IsExpanded = false,
-                Content = new TextBlock { Text = string.Join("\n\n", plan), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) },
+                Content = MarkdownField.Label(string.Join("\n\n", plan)),
                 Margin = new Thickness(0, 8, 0, 4) });
         string objective = string.IsNullOrWhiteSpace(progress.NextAction) ? remaining.FirstOrDefault() ?? "" : progress.NextAction;
         if (!string.IsNullOrWhiteSpace(objective))
         {
             panel.Children.Add(new TextBlock { Text = "Next action", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 4) });
-            panel.Children.Add(new TextBlock { Text = objective, TextWrapping = TextWrapping.Wrap });
+            panel.Children.Add(MarkdownField.Label(objective));
         }
         panel.Children.Add(new TextBlock
         {

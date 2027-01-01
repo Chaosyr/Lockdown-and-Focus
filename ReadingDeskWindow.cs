@@ -76,7 +76,7 @@ internal sealed class ReadingDeskWindow : Window
         footer.Children.Add(actions);
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
 
-        var tabs = new TabControl();
+        var tabs = WorkspaceDesign.Navigation();
         AutomationProperties.SetName(tabs, "Reading desk sections");
         AutomationProperties.SetHelpText(tabs, "Saved positions and Local reading desk. Use arrow keys between tabs; switching tabs changes nothing and opens no file.");
 

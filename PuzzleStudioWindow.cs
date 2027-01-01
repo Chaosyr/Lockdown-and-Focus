@@ -64,7 +64,7 @@ internal sealed class PuzzleStudioWindow : Window
         footer.Children.Add(footerActions);
         root.Children.Add(WorkspaceDialog.Band(footer, Dock.Bottom));
 
-        var tabs = new TabControl();
+        var tabs = WorkspaceDesign.Navigation();
         AutomationProperties.SetName(tabs, "Puzzle studio sections");
         AutomationProperties.SetHelpText(tabs, "Collection, Seed challenge, Boss encounter, Rulebook, Fixtures and Calibration. Use arrow keys or Alt+1 to Alt+6; pressing Escape closes the studio.");
 

@@ -60,7 +60,7 @@ public partial class MainWindow
             MaxHeight = SystemParameters.WorkArea.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner,
             ShowInTaskbar = false
         };
-        var tabs = new TabControl();
+        var tabs = WorkspaceDesign.Navigation();
         AutomationProperties.SetName(tabs, "Progress detail sections");
         var footer = new StackPanel();
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };

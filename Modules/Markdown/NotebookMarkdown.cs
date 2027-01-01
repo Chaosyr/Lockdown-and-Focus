@@ -39,6 +39,59 @@ internal static class NotebookMarkdown
         return document;
     }
 
+    /// <summary>Projects field content into wrapping labels using the notebook inline renderer.
+    /// Compact labels keep the surrounding type scale and use text separators for block structure.</summary>
+    /// <param name="target">Unbound reading label. Never an editable source.</param>
+    /// <param name="source">Unmodified field value.</param>
+    internal static void RenderLabel(TextBlock target, string source)
+    {
+        target.Inlines.Clear();
+        if (source.Length == 0) return;
+        var parsed = NotebookMarkdownParser.Parse(source);
+        var fonts = WorkspaceTypography.Default;
+        void Append(Md.Block block, string prefix = "")
+        {
+            if (block is Md.ListBlock list)
+            {
+                if (!int.TryParse(list.OrderedStart, out int number)) number = 1;
+                foreach (var item in list)
+                    Append(item, list.IsOrdered ? $"{number++}. " : "• ");
+                return;
+            }
+            if (block is Md.ContainerBlock container)
+            {
+                foreach (var child in container)
+                {
+                    Append(child, block is Md.QuoteBlock ? "│ " : prefix);
+                    prefix = "";
+                }
+                return;
+            }
+            if (block is Md.LinkReferenceDefinition) return;
+            if (target.Inlines.Count > 0) target.Inlines.Add(new LineBreak());
+            if (prefix.Length != 0) target.Inlines.Add(new Run(prefix));
+            switch (block)
+            {
+                case Md.HeadingBlock title:
+                    var heading = new Bold();
+                    AddChildren(heading.Inlines, title.Inline, parsed.Source, fonts);
+                    target.Inlines.Add(heading);
+                    break;
+                case Md.ParagraphBlock paragraph:
+                    AddChildren(target.Inlines, paragraph.Inline, parsed.Source, fonts, allowSubtext: true);
+                    break;
+                case Md.CodeBlock code:
+                    target.Inlines.Add(new Run(code.Lines.ToString()) { FontFamily = WorkspaceFonts.Resolve(fonts.Code, "Consolas") });
+                    break;
+                default:
+                    target.Inlines.Add(new Run(SourceText(parsed.Source, block.Span.Start, block.Span.End)));
+                    break;
+            }
+        }
+        foreach (var block in parsed.Document) Append(block);
+        if (target.Inlines.Count == 0) target.Text = source;
+    }
+
     /// <summary>Renders parsed block structure, preserving nested lists, quotes and inline formatting.</summary>
     private static void AddBlock(BlockCollection target, Md.Block block, string source, WorkspaceTypography fonts)
     {

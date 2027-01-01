@@ -70,7 +70,7 @@ public partial class MainWindow
         {
             string intention = "Intention: " + companion.Intention;
             if (IntentionReminderText.Text != intention)
-                IntentionReminderText.Text = intention;
+                MarkdownField.SetSource(IntentionReminderText, intention);
             IntentionReminderText.ToolTip = IntentionSummary();
         }
         FocusReminderStrip.Visibility = due == FocusReminderKind.None ? Visibility.Collapsed : Visibility.Visible;

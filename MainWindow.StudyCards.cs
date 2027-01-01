@@ -715,9 +715,9 @@ public partial class MainWindow
         panel.Children.Add(progress);
         var promptHeading = new TextBlock { Text = "Prompt", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) };
         panel.Children.Add(promptHeading);
-        var promptBox = new TextBox
+        var promptBox = new FlowDocumentScrollViewer
         {
-            IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
+            IsToolBarVisible = false,
             MinHeight = 120, MaxHeight = 240, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Margin = new Thickness(0, 0, 0, 8)
         };
@@ -728,9 +728,9 @@ public partial class MainWindow
         panel.Children.Add(detail);
         var answerHeading = new TextBlock { Text = "Answer", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) };
         panel.Children.Add(answerHeading);
-        var answerBox = new TextBox
+        var answerBox = new FlowDocumentScrollViewer
         {
-            IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
+            IsToolBarVisible = false,
             MinHeight = 72, MaxHeight = 170, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Margin = new Thickness(0, 0, 0, 8)
         };
@@ -754,7 +754,7 @@ public partial class MainWindow
             if (current is null)
             {
                 promptHeading.Text = "Review";
-                promptBox.Text = "No review items.";
+                promptBox.Document = NotebookMarkdown.Render("No review items.");
                 promptBox.Visibility = Visibility.Visible;
                 detail.Visibility = Visibility.Collapsed;
                 answerHeading.Visibility = Visibility.Collapsed;
@@ -763,7 +763,7 @@ public partial class MainWindow
             else if (session.Paused)
             {
                 promptHeading.Text = "Paused";
-                promptBox.Text = "Review is paused. Nothing is running. Resume when ready.";
+                promptBox.Document = NotebookMarkdown.Render("Review is paused. Nothing is running. Resume when ready.");
                 promptBox.Visibility = Visibility.Visible;
                 detail.Visibility = Visibility.Collapsed;
                 answerHeading.Visibility = Visibility.Collapsed;
@@ -777,7 +777,7 @@ public partial class MainWindow
                     StudyReviewItemKind.Note => "Note",
                     _ => "Review question"
                 };
-                promptBox.Text = current.Prompt;
+                promptBox.Document = NotebookMarkdown.Render(current.Prompt);
                 promptBox.Visibility = Visibility.Visible;
                 detail.Text = current.Kind == StudyReviewItemKind.Card
                     ? "Deck: " + current.Title + " · " + current.Detail
@@ -786,7 +786,7 @@ public partial class MainWindow
                 bool showAnswer = current.Kind == StudyReviewItemKind.Card && session.AnswerShown;
                 answerHeading.Visibility = showAnswer ? Visibility.Visible : Visibility.Collapsed;
                 answerBox.Visibility = showAnswer ? Visibility.Visible : Visibility.Collapsed;
-                answerBox.Text = showAnswer ? current.Answer : "";
+                answerBox.Document = NotebookMarkdown.Render(showAnswer ? current.Answer : "");
             }
             WorkspacePicker.SetActionState(previousButton, current is not null && !session.Paused && session.Index > 0,
                 "Show the previous item (Left arrow).",

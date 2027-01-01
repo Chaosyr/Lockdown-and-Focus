@@ -8,6 +8,14 @@ You can use Lockdown and Focus with one task, an instruction and no tools. Add a
 
 For a first writing session, create a task called **Draft chapter one**. Put *Describe the opening scene* in Instructions. Save the task, select it and review the preview. Choose **Start focus session**. A useful intention might be *Write the first conversation*. A stopping point might be *Two characters have agreed on a plan*. These are your own cues. The app does not grade them.
 
+## Write and preview
+
+Try typing `Read ***chapter eight*** before lunch` in **Edit next action**. Expand **Markdown preview** to check your draft. Choose **Apply** to see the emphasis on Task home. Reopen the editor to see the original stars.
+
+Use **Ctrl+Shift+Space** in an editable workspace text box to open **Markdown formatting**. Select text first to format a phrase. **Preview Markdown** opens a larger view without saving. Ordinary context menus also offer formatting. The Notebook keeps its own commands.
+
+Short labels show inline formatting. Use the preview for full documents and tables. Keep paths, addresses, search expressions, numbers and verification answers literal. The app still validates the characters you enter in these fields. Web pages and hosted desktop apps have their own editors.
+
 ## Find your way around
 
 **Configuration** is where you manage tasks and preferences. **Task home** shows the current goal and next action. **Focus desk** keeps the timer and progress tools nearby. Opening a tool tab leaves the session running.

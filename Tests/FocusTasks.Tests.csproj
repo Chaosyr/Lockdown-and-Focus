@@ -23,7 +23,7 @@
     <Compile Include="../BrowserAdRules.cs" Link="BrowserAdRules.cs" />
     <Compile Include="../BrowserAppearance.cs" Link="BrowserAppearance.cs" />
     <Compile Include="../BrowserReadingSettings.cs" Link="BrowserReadingSettings.cs" />
-    <Compile Include="../NotebookMarkup.cs" Link="NotebookMarkup.cs" />
+    <Compile Include="../Modules/Markdown/NotebookMarkup.cs" Link="NotebookMarkup.cs" />
     <Compile Include="../NotebookDictionary.cs" Link="NotebookDictionary.cs" />
     <Compile Include="../NotebookDifference.cs" Link="NotebookDifference.cs" />
     <Compile Include="../NotebookWorkspace.cs" Link="NotebookWorkspace.cs" />
@@ -33,7 +33,7 @@
     <EmbeddedResource Include="../Resources/UnicodeCharacters.tsv" LogicalName="Lockdown_and_Focus.UnicodeCharacters.tsv" />
     <Compile Include="../NotebookLayoutMath.cs" Link="NotebookLayoutMath.cs" />
     <Compile Include="../NotebookReview.cs" Link="NotebookReview.cs" />
-    <Compile Include="../NotebookMarkdownParser.cs" Link="NotebookMarkdownParser.cs" />
+    <Compile Include="../Modules/Markdown/NotebookMarkdownParser.cs" Link="NotebookMarkdownParser.cs" />
     <PackageReference Include="Markdig" Version="1.6.0" />
     <Compile Include="../FocusProgress.cs" Link="FocusProgress.cs" />
     <Compile Include="../SessionPlanning.cs" Link="SessionPlanning.cs" />

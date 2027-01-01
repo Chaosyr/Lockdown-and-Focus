@@ -182,7 +182,7 @@ public partial class Browser
         var heading = WorkspaceDialog.Heading("Built-in ad filters", "List",
             $"{rules.DomainCount:N0} advertising domains. Import domains, hosts files or simple uBO ||domain^ and @@||domain^ rules. Other syntax is skipped. Changes apply only on Save.");
         root.Children.Add(WorkspaceDialog.Band(heading, Dock.Top));
-        var tabs = new TabControl();
+        var tabs = WorkspaceDesign.Navigation();
         System.Windows.Automation.AutomationProperties.SetName(tabs, "Built-in ad filter sections");
         var panel = new StackPanel();
         TextBox Field(string title, IEnumerable<string> values)
