@@ -68,6 +68,38 @@ internal sealed record SliderPresentationSettings(
 /// <summary>Pure presentation, replay and workshop helpers shared by the cabinet, its tests and the workshop window.</summary>
 internal static class SliderPresentation
 {
+    /// <summary>Explains only abilities present on this layout without evaluating or solving it.</summary>
+    /// <param name="board">Current generated, imported or edited cabinet.</param>
+    /// <returns>Distinct ability notes in board order, or an empty string for plain cards.</returns>
+    internal static string BoardGuide(InscryptionSliderBoard board)
+    {
+        var abilities = new List<string>();
+        for (int row = 0; row < InscryptionSliderBoard.Size; row++)
+        for (int column = 0; column < InscryptionSliderBoard.Size; column++)
+        {
+            if (board.At(row, column) is not { } tile) continue;
+            foreach (string ability in InscryptionSliderBoard.Cards[tile.Id].Ability.Split(", ", StringSplitOptions.RemoveEmptyEntries))
+                if (!abilities.Contains(ability)) abilities.Add(ability);
+        }
+        return string.Join(Environment.NewLine, abilities.Select(ability => ability + " — " + (ability switch
+        {
+            "Airborne" => "Flies over defenders unless they have Mighty Leap.",
+            "Mighty Leap" => "Blocks flying attacks.",
+            "Loose Tail" => "If a neighboring slot is free, the defender moves and leaves a tail to block.",
+            "Leader" => "Adds one power to adjacent allies.",
+            "Bell" => "Power is four in the leftmost lane and decreases by one per lane to the right.",
+            "Bifurcated Strike" => "Attacks the neighboring lanes instead of the lane ahead.",
+            "Trifurcated Strike" => "Attacks ahead and in both neighboring lanes.",
+            "Burrower" => "Can move to intercept an attack on an open lane.",
+            "Waterborne" => "Submerges when attacked, letting damage through.",
+            "Sharp Quills" => "Deals one damage back when hit.",
+            "Ants" => "Power depends on the number of allied ants in the active row.",
+            "Attack Conduit" => "Boosts allies between connected conduits.",
+            "Null Conduit" => "Can complete a circuit with another conduit.",
+            _ => InscryptionSliderBoard.SigilCoverage(ability)
+        })));
+    }
+
     /// <summary>Visible row labels for the four cabinet rows, top to bottom.</summary>
     internal static IReadOnlyList<string> RowNames { get; } = Array.AsReadOnly(new[] { "Enemy reserve", "Enemy active", "Your attack", "Your reserve" });
 

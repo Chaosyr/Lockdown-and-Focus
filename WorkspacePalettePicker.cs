@@ -96,7 +96,6 @@ internal sealed class WorkspacePalettePicker : StackPanel
         System.Windows.Automation.AutomationProperties.SetName(shortcutGuideText, "Theme picker shortcut reference");
         System.Windows.Automation.AutomationProperties.SetHelpText(shortcutGuideText, "Lists search, card, page and detail shortcuts and explains that previews, comparisons and favorites never apply or save a theme by themselves.");
         shortcutGuide.Content = shortcutGuideText;
-        Children.Add(shortcutGuide);
         var boundaryGuide = new Expander { Header = "Favorites, comparison and preview boundaries", IsExpanded = false, Margin = new Thickness(0, 0, 0, 8) };
         var boundaryGuideText = new TextBlock
         {
@@ -108,7 +107,6 @@ internal sealed class WorkspacePalettePicker : StackPanel
         System.Windows.Automation.AutomationProperties.SetName(boundaryGuideText, "Theme picker boundary reference");
         System.Windows.Automation.AutomationProperties.SetHelpText(boundaryGuideText, "Explains local favorite persistence, scoped comparison state, redacted copied summaries, reset scopes and preview-only behavior.");
         boundaryGuide.Content = boundaryGuideText;
-        Children.Add(boundaryGuide);
         current.Margin = new Thickness(0, 12, 0, 8);
         System.Windows.Automation.AutomationProperties.SetName(current, "Current draft theme summary");
         System.Windows.Automation.AutomationProperties.SetHelpText(current, "Reports the current draft palette name or custom colors, appearance subdivision, control polarity, minimum contrast and typography mode. Preview only; Save in workspace settings applies it and Cancel leaves accepted settings unchanged.");
@@ -262,6 +260,10 @@ internal sealed class WorkspacePalettePicker : StackPanel
         filterActions.Children.Add(favoritesOnly);
         Children.Add(filterActions);
         Children.Add(new Expander { Header = "Compare, copy & explore family", Content = paletteTools });
+        var guides = new StackPanel();
+        guides.Children.Add(shortcutGuide);
+        guides.Children.Add(boundaryGuide);
+        Children.Add(new Expander { Header = "Theme help", Content = guides });
         System.Windows.Automation.AutomationProperties.SetName(familySummary, "Theme family summary");
         System.Windows.Automation.AutomationProperties.SetHelpText(familySummary, "Reports the total named families, eight appearances per family and remaining historical automatic companions, or the currently chosen theme family. View-only description; it never applies or saves a palette.");
         familySummary.ToolTip = "Theme family coverage and historical design debt for the current gallery view.";

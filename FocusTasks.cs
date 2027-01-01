@@ -21,7 +21,12 @@ public sealed record FocusTool(string Name, string Target, bool IsWebsite);
 public sealed record FocusTask(string TaskName, IReadOnlyList<FocusTool> Tools, string Instructions, string BrowserIcon)
 {
     /// <summary>Readable count for local task selection and configuration views.</summary>
-    public string ToolSummary => $"{Tools.Count} configured tools";
+    public string ToolSummary => Tools.Count switch
+    {
+        0 => "No tools",
+        1 => Tools[0].IsWebsite ? "1 website" : "1 desktop app",
+        _ => $"{Tools.Count} tools · {Tools.Count(tool => tool.IsWebsite)} web · {Tools.Count(tool => !tool.IsWebsite)} desktop"
+    };
 }
 
 /// <summary>Local task selector categories; mixed tasks match both applicable filters.</summary>
@@ -60,6 +65,59 @@ internal static class FocusTasks
         return tasks.Where(task => task.TaskName.Contains(term, StringComparison.OrdinalIgnoreCase)).ToArray();
     }
 
+    /// <summary>Groups quoted phrases while keeping incomplete searches editable.</summary>
+    /// <param name="query">Live search field text.</param>
+    /// <returns>Terms outside whitespace, with paired quotes removed.</returns>
+    private static IEnumerable<string> SearchTerms(string query)
+    {
+        var term = new System.Text.StringBuilder();
+        bool quoted = false;
+        foreach (char character in query)
+        {
+            if (character == '"') quoted = !quoted;
+            else if (quoted || !char.IsWhiteSpace(character)) term.Append(character);
+            else if (term.Length > 0)
+            {
+                yield return term.ToString();
+                term.Clear();
+            }
+        }
+        if (term.Length > 0) yield return term.ToString();
+    }
+
+    /// <summary>Finds the original website host without exposing a path, login or query string.</summary>
+    /// <param name="tool">Configured website or desktop application.</param>
+    /// <returns>Host name or empty text for a local or invalid target.</returns>
+    internal static string WebsiteHost(FocusTool tool) =>
+        tool.IsWebsite && Uri.TryCreate(tool.Target, UriKind.Absolute, out var site) ? site.Host : "";
+
+    /// <summary>Checks one optional field restriction, falling back to ordinary text for unknown syntax.</summary>
+    /// <param name="task">Candidate task.</param>
+    /// <param name="label">Fields enabled by the ordinary search scope.</param>
+    /// <param name="term">Search term with optional exclusion and qualifier.</param>
+    /// <returns>Whether the task satisfies this term.</returns>
+    private static bool MatchesTerm(FocusTask task, string label, string term)
+    {
+        bool exclude = term.Length > 1 && term[0] == '-';
+        string token = exclude ? term[1..] : term;
+        int split = token.IndexOf(':');
+        string field = split > 0 && split < token.Length - 1 ? token[..split].ToLowerInvariant() : "";
+        string value = token[(split + 1)..];
+        bool Has(string text) => text.Contains(value, StringComparison.OrdinalIgnoreCase);
+        bool match = field switch
+        {
+            "name" => Has(task.TaskName),
+            "notes" => Has(task.Instructions),
+            "tool" => task.Tools.Any(tool => Has(tool.Name)),
+            "site" => task.Tools.Any(tool => tool.IsWebsite && Has(WebsiteHost(tool))),
+            "app" => task.Tools.Any(tool => !tool.IsWebsite && (Has(tool.Name) || Has(tool.Target))),
+            "url" => task.Tools.Any(tool => tool.IsWebsite && Has(tool.Target)),
+            "tools" when int.TryParse(value, out int count) => task.Tools.Count == count,
+            _ => label.Contains(token, StringComparison.OrdinalIgnoreCase)
+        };
+        return match != exclude;
+    }
+
     /// <summary>Projects the original task records without changing the configured order or identity.</summary>
     /// <param name="tasks">Current valid configuration.</param>
     /// <param name="query">Whitespace-separated search words.</param>
@@ -69,7 +127,7 @@ internal static class FocusTasks
     /// <returns>Matching original records.</returns>
     internal static FocusTask[] FilterTaskSelection(IEnumerable<FocusTask> tasks, string? query, bool includeDetails, TaskToolFilter filter, bool alphabetical)
     {
-        string[] words = (query ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        string[] words = SearchTerms(query ?? "").ToArray();
         var matches = tasks.Where(task =>
         {
             bool eligible = filter switch
@@ -88,7 +146,7 @@ internal static class FocusTasks
             string label = includeDetails && words.Length > 0
                 ? task.TaskName + "\n" + task.Instructions + "\n" + string.Join("\n", task.Tools.Select(tool => tool.Name + " " + tool.Target))
                 : task.TaskName;
-            return words.All(word => label.Contains(word, StringComparison.OrdinalIgnoreCase));
+            return words.All(word => MatchesTerm(task, label, word));
         });
         return (alphabetical ? matches.OrderBy(task => task.TaskName, StringComparer.OrdinalIgnoreCase) : matches).ToArray();
     }

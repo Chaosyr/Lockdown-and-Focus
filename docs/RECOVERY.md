@@ -20,7 +20,9 @@ Find the right exit, understand persistence and recover local drafts or window a
 
 ## Leaving, startup and recovery
 
-Normal exit, End session and normal close use five active-task stages. Review unfinished responsibilities, solve or skip the optional puzzle, confirm 1000%, confirm 10000%, then type the statement. The final button performs the requested action directly. Cancel remains available while typing. The review shows recorded progress, remaining steps, an optional resume note and alternatives to leaving. The declaration is selected from 212 templates, stays fixed during a dialog and avoids immediate repeats; the original wording remains available:
+Normal exit, End session and normal close use five active-task stages. The review shows your next action. Expand **Remaining steps** for the checklist and **Copy checkpoint** for sharing options. On the [cabinet puzzle](PRACTICE.md#inscryption-puzzles-and-local-sliderpuzzlesapi-files), choose **Skip puzzle & continue** to move on immediately.
+
+Review unfinished responsibilities, solve or skip the optional puzzle, confirm 1000%, confirm 10000%, then type the statement. The final button performs the requested action directly. Cancel remains available while typing. The review shows recorded progress, remaining steps, an optional resume note and alternatives to leaving. The declaration is selected from 214 templates, stays fixed during a dialog and avoids immediate repeats; the original wording remains available:
 
 > I, {name}, confirm that I have completed my task "{task}", as well as I am able, and confirm that I am ready to exit.
 
@@ -112,7 +114,7 @@ Theme gallery search also covers phase, fonts and hex colors. Filter by text con
 Keybindings can be searched and filtered by scope, changes and unbound state; copy the visible reference or reset only visible bindings. Personal dictionary drafts show unique, invalid, duplicate, added and removed counts and the current line/selection size. Search with Ctrl+F, F3 and Shift+F3, optionally matching case or whole trimmed lines. Find invalid or duplicate lines, select or remove a current line, remove only duplicate words while preserving other draft lines, copy matching lines, and inspect additions or removals independently. Sort in either direction, restore saved words or clear the draft after confirmation. Review and explicitly append new valid clipboard words; file import and export remain available. Only Save persists changes. History can pause auto-refresh, jump to first/last page and copy matching summaries. Themes retain the four permanent phases plus eight selectable brighter/deeper subdivisions.
 
 
-The optional puzzle offers Copy question and Clear answer without reopening the puzzle. Focus Tools offers draft restore and copy actions for goals, break preferences, resume notes and planning; saved note/default deletion requests explicit confirmation. The checkpoint can copy the recorded summary and the optional draft note independently of saving.
+The optional text puzzle offers **Copy puzzle details → Copy question** and **Clear answer** without reopening the puzzle. Focus Tools offers draft restore and copy actions for goals, break preferences, resume notes and planning; saved note/default deletion requests explicit confirmation. The checkpoint can copy the recorded summary and the optional draft note independently of saving.
 
 
 Workspace settings show separate draft-change and operation feedback. Individual sizing sliders can restore their saved value; Sizing, Notebook, Typography and Visual comfort offer scoped restoration.

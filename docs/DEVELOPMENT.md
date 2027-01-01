@@ -28,7 +28,48 @@ Use [the branch rules](../AGENTS.md) for delivery. Check the remote parent befor
 
 Keep `Configuration/Contexts.csv` beside the application separate from per-user data under `%LOCALAPPDATA%\LockdownAndFocus\Focus`. Try migrations only with copies. Preserve task identity, saved aliases, palette order and old numeric filter values. Confirm cancellation leaves the original data intact. See [recovery](RECOVERY.md) and the [engineering reference](ENGINEERING_REFERENCE.md) for backup and compatibility details.
 
-## Review ledger
+## Popup layout and verification
+
+WorkspaceDialog.Show distinguishes new resizable editors from remembered windows and content-fitting prompts. When zoom is below 100%, a fresh manual editor at least 640 × 460 keeps its nominal dimensions within the work area. Layout zoom still applies to its content. ReserveBody caps a single scrolling band at 36% of root height and multiple bands at 52% combined. Normal settings actions dock independently. A stacked preview uses at most 28% of the available editor height or 160 units, whichever is smaller.
+
+WorkspacePreferencesWindow starts at 1180 × 800 instead of 1080 × 720 before zoom and placement limits. The preview starts closed. The section list switches to the left at 740 × 450 editor units when the tabs fit. Short panes gain an outer scroll fallback. The draft, page order and shortcut handlers stay in place. Feedback, validation and restore paths are covered by the [popup test plan](../TESTING.md#popup-layout-and-keyboard-checks).
+
+### Information overload and architecture review
+
+Previously the exit puzzle put a complete strategy reference above the first row. The initial view now places one objective above the board. SliderPresentation.BoardGuide reads the loaded layout and deduplicates its abilities. It has no WPF dependency and performs no combat evaluation. InscryptionSliderView refreshes the notes when a layout is replaced. The [practice guide](PRACTICE.md) retains the longer comparison.
+
+MainWindow owns one ContentControl throughout verification so WorkspaceDialog applies zoom once. The review, text puzzle and cabinet share WorkspaceDialog.Details for optional sections. Eleven repeated board-launch handlers now share a single factory path in FocusExitPuzzle. Each launch still captures its own return view. The tests check that reading help leaves the layout unchanged, hides unrelated abilities and handles a board without sigils. See the [exit scenarios](../TESTING.md#exit-puzzle-and-recovery) for remaining Windows checks.
+
+### Task selection ledger
+
+FocusTasks.cs handles the search grammar and tool summaries. Choose A Task.xaml and its code-behind expose these independent shortcuts and review actions. No additional always-visible buttons are required.
+
+1. Quote words to require an adjacent phrase.
+2. Exclude unwanted words or scopes with a leading minus.
+3. Restrict a term to the name while broader matching is enabled.
+4. Find an instruction using notes even with detail search off.
+5. Locate a tool by its display label.
+6. Search website hosts without matching query text.
+7. Inspect URL fragments independently of desktop paths.
+8. Find desktop labels or executables without matching websites.
+9. Match an exact tool count.
+10. Review the mix of website and desktop tools directly in each row.
+11. Copy distinct hosts without private paths or query strings.
+12. Compare the current result set in a read-only report.
+13. Press Ctrl+L to reach a folded filter.
+14. Toggle detail matching with Ctrl+Shift+F without moving through the filters.
+15. Press Up in search to reach the last result without launching it.
+16. Disable Reset when the search and filters are already clear.
+
+### Catalogue changes for popup review
+
+FocusCompanion.cs adds eight hand-picked appearances each for Fern alcove and Briar stationery. Authored entries grow from 2,872 to 2,888, total entries from 11,464 to 11,480, families from 1,433 to 1,435 and each phase from 2,866 to 2,870. The 8,592 historical entries are unchanged. The minimum of 96 text and accent contrast comparisons across the new backgrounds, toolbars and selections is 5.47 to 1.
+
+FocusExitPrompts.cs adds two entries to each of 26 question banks and four language banks. The 58 expandable classification groups rise from 170 to 172 members each, giving 10,064 to 10,180 members including four fixed groups. Words rise from 191 to 193, symbols from 174 to 176, definitions from 274 to 276, and contexts and instruments from 180 to 182 each. Sequence starts and route lengths each gain two values. Declarations rise from 212 to 214 with two added options per reflection stage. Tests/Program.cs records seeded sample counts and checks scoped search. No new puzzle families were introduced.
+
+The settings, task and recovery guides, feature reference and Windows test plan reflect this revision. Live Windows screenshots and keyboard, monitor and recovery checks remain pending.
+
+## Previous shared interface review
 
 The shared presentation change covers the shell, dashboard, picker, Notebook heading, browser and application surfaces, confirmation and shared dialogs. The following independent picker improvements are implemented in Choose A Task.xaml, its code-behind and FocusTasks.cs. Check behavior with [the selector scenarios](../TESTING.md#task-selection).
 

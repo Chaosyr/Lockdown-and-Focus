@@ -55,10 +55,11 @@
                         <Label Content="Search tasks" Target="{Binding ElementName=TaskSearch}" Padding="0,0,0,3"/>
                         <DockPanel Margin="0,0,0,4">
                             <Button local:WorkspaceIcons.Glyph="Close" x:Name="ShowAllButton" AutomationProperties.Name="Reset task filters" AutomationProperties.HelpText="Clears the search text, tool filter and sorting without changing saved tasks." DockPanel.Dock="Right" Content="Reset" Click="ShowAll_Click" Padding="8,4" Margin="6,0,0,0" ToolTip="Clear search, tool-type filter and sorting."/>
-                            <TextBox x:Name="TaskSearch" AutomationProperties.HelpText="Searches configured task names. Press Enter to start when a task is ready, or Escape to clear the search." TextChanged="SearchChanged" PreviewKeyDown="Search_KeyDown" Padding="8,4" AutomationProperties.Name="Search configured tasks"/>
+                            <TextBox x:Name="TaskSearch" AutomationProperties.HelpText="Searches configured task names. Press Enter to move to results, or Escape to clear the search." TextChanged="SearchChanged" PreviewKeyDown="Search_KeyDown" Padding="8,4" AutomationProperties.Name="Search configured tasks"/>
                         </DockPanel>
                         <Expander x:Name="TaskFilters" AutomationProperties.Name="Task filters and sorting" AutomationProperties.HelpText="Expand to filter tasks by tool type and change the visible display order." ToolTip="Show or hide search-scope, tool-type filter and sorting controls." Header="Filters and sorting" IsExpanded="False" Margin="0,0,0,4">
                             <StackPanel Margin="0,4,0,0">
+                                <TextBlock TextWrapping="Wrap" Margin="0,0,0,6" Text="Try &quot;US Government&quot;, -draft, site:edu or tools:2. Search a field with name:, notes:, tool:, url: or app:."/>
                                 <CheckBox x:Name="SearchDetails" AutomationProperties.Name="Include instructions and tools in task search" AutomationProperties.HelpText="When checked, also searches configured instructions, tool names and targets." Content="Include instructions and tools" Checked="FilterChanged" Unchecked="FilterChanged" Margin="0,0,0,8"
                                       ToolTip="Search configured instructions, tool names and targets as well as the task name."/>
                             <WrapPanel Margin="0,0,0,8">

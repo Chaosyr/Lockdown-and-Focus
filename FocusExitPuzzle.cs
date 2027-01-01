@@ -36,7 +36,7 @@ internal sealed class FocusExitPuzzle : UserControl
         var body = new StackPanel();
         body.Children.Add(new TextBlock { Text = string.IsNullOrEmpty(puzzle.Group) ? puzzle.Category : puzzle.Group + " · " + puzzle.Category, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
         var question = new TextBlock { Text = puzzle.Question, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold };
-        var attemptLabel = new TextBlock { Text = "No attempts yet · unlimited attempts", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
+        var attemptLabel = new TextBlock { Visibility = Visibility.Collapsed, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
         int attempts = 0;
         var answer = new TextBox { MinHeight = 32, UndoLimit = -1, Margin = new Thickness(0, 4, 0, 8) };
         System.Windows.Automation.AutomationProperties.SetName(answer, "Puzzle answer");
@@ -64,11 +64,12 @@ internal sealed class FocusExitPuzzle : UserControl
             if (feedback.IsLoaded && UIElementAutomationPeer.CreatePeerForElement(feedback) is { } peer)
                 peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
         }
-        var hint = new TextBlock { Text = "Hints are available immediately. Take as much or as little time as you like.", TextWrapping = TextWrapping.Wrap };
+        var hint = new TextBlock { Visibility = Visibility.Collapsed, TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(hint, System.Windows.Automation.AutomationLiveSetting.Polite);
         var copyStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
         System.Windows.Automation.AutomationProperties.SetLiveSetting(copyStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         var puzzleActions = new WrapPanel();
+        var copyActions = new WrapPanel();
         var footer = WorkspaceDialog.Actions();
         bool finished = false;
         bool hintRevealed = false;
@@ -100,6 +101,7 @@ internal sealed class FocusExitPuzzle : UserControl
                 return;
             hintRevealed = true;
             if (copyHintButton is not null) copyHintButton.IsEnabled = true;
+            hint.Visibility = Visibility.Visible;
             hint.Text = "Hint: " + puzzle.Hint;
             if (hintButton is not null) hintButton.IsEnabled = false;
             timer.Stop();
@@ -122,13 +124,14 @@ internal sealed class FocusExitPuzzle : UserControl
             RecordAttempt(outcome);
             timer.Stop();
             feedback.Text = message;
-            hint.Text = status;
+            hint.Visibility = Visibility.Collapsed;
             answer.IsReadOnly = true;
             choices.IsEnabled = false;
             foreach (Button? action in new[] { checkButton, hintButton, solutionButton, clearButton })
                 if (action is not null) action.IsEnabled = false;
             if (copySolutionButton is not null) copySolutionButton.IsEnabled = true;
-            attemptLabel.Text = $"{attempts} checked attempt(s) · {status}";
+            attemptLabel.Visibility = Visibility.Visible;
+            attemptLabel.Text = $"{status} · Attempts {attempts}";
             AnnounceSignal(status);
             proceed.Content = continuationLabel;
             proceed.Focus();
@@ -148,7 +151,8 @@ internal sealed class FocusExitPuzzle : UserControl
                 return;
             }
             attempts++;
-            attemptLabel.Text = $"{attempts} checked attempt(s) · unlimited attempts";
+            attemptLabel.Visibility = Visibility.Visible;
+            attemptLabel.Text = $"Attempts · {attempts}";
             if (puzzle.Matches(submission))
                 Finish("Correct! " + puzzle.Explanation, "Puzzle solved.", PuzzlePracticeOutcome.Solved);
             else
@@ -192,84 +196,41 @@ internal sealed class FocusExitPuzzle : UserControl
             feedback.Text = "";
             FocusAnswer();
         });
-        WorkspacePicker.Action(puzzleActions, "Copy question", "Copy", () => WorkspacePicker.CopyText(puzzle.Question, message => copyStatus.Text = message));
-        copyHintButton = WorkspacePicker.Action(puzzleActions, "Copy revealed hint", "Copy", () => WorkspacePicker.CopyText(puzzle.Hint, message => copyStatus.Text = message));
+        WorkspacePicker.Action(copyActions, "Copy question", "Copy", () => WorkspacePicker.CopyText(puzzle.Question, message => copyStatus.Text = message));
+        copyHintButton = WorkspacePicker.Action(copyActions, "Copy revealed hint", "Copy", () => WorkspacePicker.CopyText(puzzle.Hint, message => copyStatus.Text = message));
         copyHintButton.IsEnabled = false;
-        copySolutionButton = WorkspacePicker.Action(puzzleActions, "Copy solution", "Copy", () => WorkspacePicker.CopyText(puzzle.Answer + Environment.NewLine + puzzle.Explanation, message => copyStatus.Text = message));
+        copySolutionButton = WorkspacePicker.Action(copyActions, "Copy solution", "Copy", () => WorkspacePicker.CopyText(puzzle.Answer + Environment.NewLine + puzzle.Explanation, message => copyStatus.Text = message));
         copySolutionButton.IsEnabled = false;
-        WorkspacePicker.Action(puzzleActions, "Inscryption sliders…", "Note", () =>
-        {
-            var previous = Content;
-            Content = new InscryptionSliderView(InscryptionSliderBoard.Practice(Random.Shared), verify, resume, emergency, () => Content = previous,
-                continuationLabel: continuationLabel, announce: announce, practiceMode: practiceMode);
-        });
-        WorkspacePicker.Action(puzzleActions, "Expert cabinet sliders…", "Note", () =>
-        {
-            var previous = Content;
-            Content = new InscryptionSliderView(InscryptionSliderBoard.ExpertPractice(Random.Shared), verify, resume, emergency, () => Content = previous,
-                heading: "Expert cabinet sliders", continuationLabel: continuationLabel, announce: announce, practiceMode: practiceMode);
-        });
-        WorkspacePicker.Action(puzzleActions, "Master cabinet sliders…", "Note", () =>
-        {
-            var previous = Content;
-            Content = new InscryptionSliderView(InscryptionSliderBoard.MasterPractice(Random.Shared), verify, resume, emergency, () => Content = previous,
-                heading: "Master cabinet sliders", continuationLabel: continuationLabel, announce: announce, practiceMode: practiceMode);
-        });
-        WorkspacePicker.Action(puzzleActions, "Tactician cabinet sliders…", "Note", () =>
-        {
-            var previous = Content;
-            Content = new InscryptionSliderView(InscryptionSliderBoard.TacticianPractice(Random.Shared), verify, resume, emergency, () => Content = previous,
-                heading: "Tactician cabinet sliders", continuationLabel: continuationLabel, announce: announce, practiceMode: practiceMode);
-        });
-        WorkspacePicker.Action(puzzleActions, "Conductor cabinet sliders…", "Note", () =>
-        {
-            var previous = Content;
-            Content = new InscryptionSliderView(InscryptionSliderBoard.ConductorPractice(Random.Shared), verify, resume, emergency, () => Content = previous,
-                heading: "Conductor cabinet sliders", continuationLabel: continuationLabel, announce: announce, practiceMode: practiceMode);
-        });
-        WorkspacePicker.Action(puzzleActions, "Echo cabinet sliders…", "Note", () =>
-        {
-            var previous = Content;
-            Content = new InscryptionSliderView(InscryptionSliderBoard.EchoPractice(Random.Shared), verify, resume, emergency, () => Content = previous,
-                heading: "Echo cabinet sliders", continuationLabel: continuationLabel, announce: announce, practiceMode: practiceMode);
-        });
-        WorkspacePicker.Action(puzzleActions, "Relay cabinet sliders…", "Note", () =>
-        {
-            var previous = Content;
-            Content = new InscryptionSliderView(InscryptionSliderBoard.RelayPractice(Random.Shared), verify, resume, emergency, () => Content = previous,
-                heading: "Relay cabinet sliders", continuationLabel: continuationLabel, announce: announce, practiceMode: practiceMode);
-        });
-        WorkspacePicker.Action(puzzleActions, "Trident cabinet sliders…", "Note", () =>
-        {
-            var previous = Content;
-            Content = new InscryptionSliderView(InscryptionSliderBoard.TridentPractice(Random.Shared), verify, resume, emergency, () => Content = previous,
-                heading: "Trident cabinet sliders", continuationLabel: continuationLabel, announce: announce, practiceMode: practiceMode);
-        });
-        WorkspacePicker.Action(puzzleActions, "Circuit cabinet sliders…", "Note", () =>
-        {
-            var previous = Content;
-            Content = new InscryptionSliderView(InscryptionSliderBoard.CircuitPractice(Random.Shared), verify, resume, emergency, () => Content = previous,
-                heading: "Circuit cabinet sliders", continuationLabel: continuationLabel, announce: announce, practiceMode: practiceMode);
-        });
-        WorkspacePicker.Action(puzzleActions, "Chime cabinet sliders…", "Note", () =>
-        {
-            var previous = Content;
-            Content = new InscryptionSliderView(InscryptionSliderBoard.ChimePractice(Random.Shared), verify, resume, emergency, () => Content = previous,
-                heading: "Chime cabinet sliders", continuationLabel: continuationLabel, announce: announce, practiceMode: practiceMode);
-        });
-        WorkspacePicker.Action(puzzleActions, "Wing cabinet sliders…", "Note", () =>
-        {
-            var previous = Content;
-            Content = new InscryptionSliderView(InscryptionSliderBoard.WingPractice(Random.Shared), verify, resume, emergency, () => Content = previous,
-                heading: "Wing cabinet sliders", continuationLabel: continuationLabel, announce: announce, practiceMode: practiceMode);
-        });
-        if (!practiceMode)
-            WorkspacePicker.Action(puzzleActions, "Puzzle collection & rulebook…", "Note", () => PuzzleStudioWindow.OpenStandalone(Window.GetWindow(this)));
         body.Children.Add(puzzleActions);
-        body.Children.Add(copyStatus);
         body.Children.Add(feedback);
         body.Children.Add(hint);
-        body.Children.Add(new TextBlock { Text = "You can continue immediately without answering. Emergency exit is also independent.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
+        body.Children.Add(WorkspaceDialog.Details("Copy puzzle details", copyActions, copyStatus));
+
+        // Build only the requested board. Returning restores the same answer draft and hint state.
+        var cabinetActions = new WrapPanel();
+        void AddBoard(string title, Func<Random, InscryptionSliderBoard> create)
+        {
+            WorkspacePicker.Action(cabinetActions, title + "…", "Note", () =>
+            {
+                var previous = Content;
+                Content = new InscryptionSliderView(create(Random.Shared), verify, resume, emergency, () => Content = previous,
+                    heading: title, continuationLabel: continuationLabel, announce: announce, practiceMode: practiceMode);
+            });
+        }
+        AddBoard("Inscryption sliders", InscryptionSliderBoard.Practice);
+        AddBoard("Expert cabinet sliders", InscryptionSliderBoard.ExpertPractice);
+        AddBoard("Master cabinet sliders", InscryptionSliderBoard.MasterPractice);
+        AddBoard("Tactician cabinet sliders", InscryptionSliderBoard.TacticianPractice);
+        AddBoard("Conductor cabinet sliders", InscryptionSliderBoard.ConductorPractice);
+        AddBoard("Echo cabinet sliders", InscryptionSliderBoard.EchoPractice);
+        AddBoard("Relay cabinet sliders", InscryptionSliderBoard.RelayPractice);
+        AddBoard("Trident cabinet sliders", InscryptionSliderBoard.TridentPractice);
+        AddBoard("Circuit cabinet sliders", InscryptionSliderBoard.CircuitPractice);
+        AddBoard("Chime cabinet sliders", InscryptionSliderBoard.ChimePractice);
+        AddBoard("Wing cabinet sliders", InscryptionSliderBoard.WingPractice);
+        if (!practiceMode)
+            WorkspacePicker.Action(cabinetActions, "Puzzle collection & rulebook…", "Note", () => PuzzleStudioWindow.OpenStandalone(Window.GetWindow(this)));
+        body.Children.Add(WorkspaceDialog.Details("Other puzzles", cabinetActions));
         answer.TextChanged += (_, _) => { if (!finished) feedback.Text = ""; };
         choices.SelectionChanged += (_, _) => { if (!finished) feedback.Text = ""; };
         response.PreviewKeyDown += (_, args) =>

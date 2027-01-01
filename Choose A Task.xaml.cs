@@ -92,6 +92,20 @@ public partial class Choose_A_Task : UserControl
             TaskSearch.Focus();
             TaskSearch.SelectAll();
         }
+        else if (Keyboard.Modifiers == ModifierKeys.Control && args.Key == Key.L)
+        {
+            showNarrowPreview = false;
+            Reflow();
+            TaskFilters.IsExpanded = true;
+            ToolFilter.Focus();
+        }
+        else if (Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && args.Key == Key.F)
+        {
+            SearchDetails.IsChecked = SearchDetails.IsChecked != true;
+            showNarrowPreview = false;
+            Reflow();
+            TaskSearch.Focus();
+        }
         else if (Keyboard.Modifiers == ModifierKeys.None && args.Key == Key.F6)
         {
             showNarrowPreview = !ConfigurationDetails.IsKeyboardFocusWithin;
@@ -129,7 +143,15 @@ public partial class Choose_A_Task : UserControl
         WorkspacePicker.MenuAction(copy, "Desktop paths", () =>
             Copy(task.Tools.Where(tool => !tool.IsWebsite).Select(tool => tool.Target)),
             task.Tools.Any(tool => !tool.IsWebsite), "App", "No applications in this task.");
+        var hosts = task.Tools.Select(FocusTasks.WebsiteHost).Where(host => host.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        WorkspacePicker.MenuAction(copy, "Website hosts only", () => Copy(hosts),
+            hosts.Length > 0, "Web", "No website hosts to copy.");
         var review = WorkspacePicker.MenuGroup(menu, "Review", "Search");
+        WorkspacePicker.MenuAction(review, "Review matching tasks", () =>
+            WorkspaceDialog.ShowReport(Window.GetWindow(this), "Matching tasks",
+                string.Join(Environment.NewLine, TaskList.Items.Cast<FocusTask>().Select(item => item.TaskName + " — " + item.ToolSummary))),
+            glyph: "List");
         WorkspacePicker.MenuAction(review, "Find tasks sharing tools", () =>
         {
             var targets = task.Tools.Select(tool => tool.Target).ToHashSet(StringComparer.Ordinal);
@@ -224,6 +246,13 @@ public partial class Choose_A_Task : UserControl
             e.Handled = true;
             return;
         }
+        if (e.Key == Key.Up && Keyboard.Modifiers == ModifierKeys.None && TaskList.Items.Count > 0)
+        {
+            TaskList.SelectedIndex = TaskList.Items.Count - 1;
+            WorkspacePicker.FocusResults(TaskList);
+            e.Handled = true;
+            return;
+        }
         if (Keyboard.Modifiers != ModifierKeys.None || (e.Key != Key.Enter && e.Key != Key.Down)) return;
         WorkspacePicker.FocusResults(TaskList);
         e.Handled = true;
@@ -291,6 +320,7 @@ public partial class Choose_A_Task : UserControl
         bool sameTask = task is not null && string.Equals(task.TaskName, activeTaskName, StringComparison.OrdinalIgnoreCase);
         int activeFilters = (SearchDetails.IsChecked == true ? 1 : 0) + (ToolFilter.SelectedIndex > 0 ? 1 : 0) + (TaskSort.SelectedIndex > 0 ? 1 : 0);
         TaskFilters.Header = activeFilters == 0 ? "Filters and sorting" : $"Filters and sorting ({activeFilters} active)";
+        ShowAllButton.IsEnabled = activeFilters > 0 || TaskSearch.Text.Length > 0;
         FilterCount.Text = TaskList.Items.Count == 0
             ? (allTasks.Count == 0 ? "No configured tasks. Use Edit tasks to create one." : "No matching tasks. Clear or change your search.")
             : $"{TaskList.Items.Count} of {allTasks.Count} configured tasks";

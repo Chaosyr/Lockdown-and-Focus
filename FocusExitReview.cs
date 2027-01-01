@@ -49,20 +49,15 @@ internal sealed class FocusExitReview : UserControl
         WorkspacePicker.Action(summaryActions, "Copy summary as Markdown", "Copy", () =>
             WorkspacePicker.CopyText(FocusDashboardTools.CheckpointMarkdown(task, summary,
                 string.IsNullOrWhiteSpace(progress.NextAction) ? null : progress.NextAction), message => summaryStatus.Text = message));
-        panel.Children.Add(summaryActions);
-        panel.Children.Add(summaryStatus);
+        panel.Children.Add(WorkspaceDialog.Details("Copy checkpoint", summaryActions, summaryStatus));
 
-        var remaining = companion.Steps.Where(step => !step.Completed).Select(step => step.Text).Take(4).ToArray();
+        var remaining = companion.Steps.Where(step => !step.Completed).Select(step => step.Text).ToArray();
         if (remaining.Length > 0)
-        {
-            panel.Children.Add(new TextBlock { Text = "Remaining steps", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 4) });
-            foreach (string step in remaining)
-                panel.Children.Add(new TextBlock { Text = "• " + step, TextWrapping = TextWrapping.Wrap });
-            int more = companion.Steps.Length - companion.CompletedSteps - remaining.Length;
-            if (more > 0)
-                panel.Children.Add(new Expander { Header = $"Show {more:N0} more remaining steps",
-                    Content = new TextBlock { Text = string.Join(Environment.NewLine, companion.Steps.Where(step => !step.Completed).Skip(remaining.Length).Select(step => "• " + step.Text)), TextWrapping = TextWrapping.Wrap } });
-        }
+            panel.Children.Add(WorkspaceDialog.Details($"Remaining steps ({remaining.Length})", new TextBlock
+            {
+                Text = string.Join(Environment.NewLine, remaining.Select(step => "• " + step)),
+                TextWrapping = TextWrapping.Wrap
+            }));
 
         var plan = new List<string>();
         if (!string.IsNullOrWhiteSpace(companion.Intention))
@@ -70,7 +65,7 @@ internal sealed class FocusExitReview : UserControl
         if (!string.IsNullOrWhiteSpace(companion.DefinitionOfDone))
             plan.Add("Your definition of done: " + companion.DefinitionOfDone);
         if (plan.Count > 0)
-            panel.Children.Add(new Expander { Header = "Your intention & stopping point (optional)", IsExpanded = true,
+            panel.Children.Add(new Expander { Header = "Intention and stopping point", IsExpanded = false,
                 Content = new TextBlock { Text = string.Join("\n\n", plan), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) },
                 Margin = new Thickness(0, 8, 0, 4) });
         string objective = string.IsNullOrWhiteSpace(progress.NextAction) ? remaining.FirstOrDefault() ?? "" : progress.NextAction;
@@ -102,7 +97,7 @@ internal sealed class FocusExitReview : UserControl
             alternatives.Children.Add(rest);
         }
         panel.Children.Add(alternatives);
-        panel.Children.Add(new TextBlock { Text = "No progress, timer or saved note is required. You can skip the next puzzle. The typed statement comes last.",
+        panel.Children.Add(new TextBlock { Text = "You can skip the next puzzle. The typed statement comes last.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
         var noteBody = new StackPanel();
         var note = new TextBox

@@ -98,6 +98,17 @@ internal static class WorkspaceDialog
         return root;
     }
 
+    /// <summary>Groups secondary controls behind a keyboard-accessible native disclosure.</summary>
+    /// <param name="title">Short, visible action group name.</param>
+    /// <param name="items">Existing controls in reading order, each with no current visual parent.</param>
+    /// <returns>A collapsed section that keeps its contents and their state while folded.</returns>
+    internal static Expander Details(string title, params UIElement[] items)
+    {
+        var panel = new StackPanel();
+        foreach (var item in items) panel.Children.Add(item);
+        return new Expander { Header = title, Content = panel, Margin = new Thickness(0, 4, 0, 4) };
+    }
+
     /// <summary>Creates a wrapping action row for a fixed dialog footer.</summary>
     internal static WrapPanel Actions() => new() { HorizontalAlignment = HorizontalAlignment.Right };
 
@@ -144,6 +155,7 @@ internal static class WorkspaceDialog
         {
             bool visible = showPreview is null || showPreview.IsChecked == true;
             bool wide = visible && grid.ActualWidth >= 840;
+            sample.MaxHeight = wide ? double.PositiveInfinity : Math.Min(160, Math.Max(1, grid.ActualHeight * 0.28));
             if (previousVisible == visible && previousWide == wide) return;
             previousVisible = visible;
             previousWide = wide;
@@ -155,7 +167,6 @@ internal static class WorkspaceDialog
             Grid.SetRow(editor, wide || !visible ? 0 : 1);
             Grid.SetColumn(sample, wide ? 1 : 0);
             sample.Margin = wide ? new Thickness(Gap, 0, 0, 0) : new Thickness(0, 0, 0, Gap);
-            sample.MaxHeight = wide ? double.PositiveInfinity : 160;
         }
         if (showPreview is not null)
         {
@@ -550,6 +561,7 @@ internal static class WorkspaceDialog
         bool saved = Sizes.TryGetValue(kind, out Size size);
         if (saved)
         {
+            dialog.Resources["SessionSizeRestored"] = true;
             dialog.Width = size.Width;
             dialog.Height = size.Height;
         }
@@ -575,10 +587,10 @@ internal static class WorkspaceDialog
         void Resize()
         {
             if (root.ActualHeight <= 0) return;
-            double share = root.ActualHeight * 0.66 / bands.Length;
+            double share = root.ActualHeight * 0.52 / bands.Length;
             foreach (var band in bands)
             {
-                double limit = bands.Length == 1 ? root.ActualHeight * 0.45 : share;
+                double limit = bands.Length == 1 ? root.ActualHeight * 0.36 : share;
                 band.MaxHeight = Math.Max(1, limit - band.Margin.Top - band.Margin.Bottom);
             }
         }
@@ -725,6 +737,13 @@ internal static class WorkspaceDialog
         dialog.MaxHeight = Math.Min(dialog.MaxHeight, height);
         if (double.IsFinite(dialog.Width))
             dialog.Width = Math.Min(dialog.Width, dialog.MaxWidth);
+        // Preserve editing space at reduced zoom unless the user already chose a window size.
+        if (rememberGeometry && savedGeometry is null && scale < 1 && dialog.Width >= 640 * scale &&
+            dialog.Height >= 460 * scale && !dialog.Resources.Contains("SessionSizeRestored"))
+        {
+            dialog.Width = Math.Min(dialog.Width / scale, dialog.MaxWidth);
+            dialog.Height = Math.Min(dialog.Height / scale, dialog.MaxHeight);
+        }
         if (rememberGeometry)
         {
             DialogPlacement placement = DialogGeometry.Resolve(savedGeometry, AvailableWorkArea(owner),

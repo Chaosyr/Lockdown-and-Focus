@@ -19,6 +19,10 @@ internal sealed class InscryptionSliderView : UserControl
     private readonly Border boardSurface = new();
     private readonly TextBlock status = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock trace = new() { TextWrapping = TextWrapping.Wrap };
+    /// <summary>Ability notes refreshed on layout replacement, independent of card selection.</summary>
+    private readonly TextBlock boardGuide = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+    /// <summary>Stable optional continuation text for the current host.</summary>
+    private readonly string skipLabel;
     private readonly TextBlock description = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Button up, down, undoButton;
     private int selectedRow = -1, selectedColumn = -1;
@@ -36,6 +40,8 @@ internal sealed class InscryptionSliderView : UserControl
     /// <summary>Status for the automatic asset operation, independent of puzzle progress.</summary>
     private string? iconFetchStatus;
     private readonly TextBlock iconStatus = new() { TextWrapping = TextWrapping.Wrap };
+    /// <summary>Only uses space when previewing damage or showing a check result.</summary>
+    private readonly Grid damageStrip = new() { Margin = new Thickness(0, 2, 0, 4) };
     private readonly TextBlock damagePreview = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
     private readonly CheckBox previewEnabled = new() { Content = "Live damage preview (optional)" };
     private readonly CheckBox showNames = new() { Content = "Show card names on tiles" };
@@ -92,11 +98,8 @@ internal sealed class InscryptionSliderView : UserControl
         original = initial.Copy();
         board = initial.Copy();
         var body = new StackPanel();
-        body.Children.Add(new TextBlock
-        {
-            Text = "Slide cards vertically into empty slots. Locked cards cannot move. Row 2 is enemy active; row 3 attacks it, and lanes resolve left to right. Planning boards need at least ten moves in the shortest plan and several stages: plan all four lanes, use Airborne cards through blockers or past decoys, clear unlocked defenders first and free temporary space before ringing the bell for five direct damage. Expert boards add buried reserves behind zero-power blockers; they need at least fourteen moves and careful order in every lane. Master boards bury all four attackers behind zero-power blockers; they need sixteen moves, with every lane required and both blockers and attackers moved in careful order. Tactician boards combine three buried lanes with one guarded Airborne lane; they need fifteen moves and require moving two zero-power blockers and then an Airborne attacker past them. Conductor boards bury an edge Leader above a blocker with three one-power allies in other buried lanes; the Leader must reach the attack row so its neighbor gains one power, or the total stays below five. Echo boards bury a Mantis in an internal lane; its Bifurcated Strike hits both neighboring lanes, so its own lane adds no direct hit and every neighboring blocker must clear for the total to reach five. Relay boards combine an internal bifurcated Mantis, two one-power allies and an edge SquidBell whose Bell power equals its distance from the far edge; the printed attack values total three, but Bell's edge power of one and Mantis's two cross-lane hits bring the fully cleared total to five, so every buried lane must move. Trident boards bury a MantisGod on an edge lane with three one-power allies; its Trifurcated Strike hits its own lane and the adjacent lane for two total, and the three allies add three more for five, so every buried lane must move. Click a card's middle to select it, or click its upper or lower edge to slide it directly.",
-            TextWrapping = TextWrapping.Wrap
-        });
+        skipLabel = practiceMode ? "Next practice board" : "Skip puzzle & continue";
+        boardGuide.Text = SliderPresentation.BoardGuide(board);
         for (int i = 0; i < 5; i++)
         {
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -130,7 +133,7 @@ internal sealed class InscryptionSliderView : UserControl
         boardStatus.Children.Add(moveCount);
         body.Children.Add(boardStatus);
 
-        var damageStrip = new Grid { Margin = new Thickness(0, 2, 0, 4) };
+
         damageStrip.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         damageStrip.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         Grid.SetColumn(scale, 0);
@@ -141,6 +144,7 @@ internal sealed class InscryptionSliderView : UserControl
         damageStrip.Children.Add(scale);
         damageStrip.Children.Add(damagePreview);
         body.Children.Add(damageStrip);
+        damageStrip.Visibility = presentation.LivePreview ? Visibility.Visible : Visibility.Collapsed;
 
         var movement = new WrapPanel();
         up = WorkspacePicker.Action(movement, "Move up", "Back", () => Move(-1));
@@ -149,7 +153,6 @@ internal sealed class InscryptionSliderView : UserControl
         up.ToolTip = "Slide the selected card up into an empty adjacent slot (Up arrow).";
         down.ToolTip = "Slide the selected card down into an empty adjacent slot (Down arrow).";
         undoButton.ToolTip = "Undo the last board change (Ctrl+Z).";
-        body.Children.Add(new TextBlock { Text = "Move selected card", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 2) });
         body.Children.Add(movement);
 
         var boardActions = new WrapPanel();
@@ -160,6 +163,12 @@ internal sealed class InscryptionSliderView : UserControl
         nextHint = WorkspacePicker.Action(boardActions, "Hint", "Info", Hint);
         nextHint.ToolTip = "Show a lane-focused planning hint with the shortest remaining move count, without revealing the solution arrangement.";
         body.Children.Add(boardActions);
+        body.Children.Add(status);
+        body.Children.Add(WorkspaceDialog.Details("How to play this board", new TextBlock
+        {
+            Text = "Slide an unlocked card into an empty space above or below it. Select the middle of a card and use Up or Down, or click its top or bottom edge. Left and Right change lanes. Ctrl+Z undoes a move.\n\nYour active row attacks the enemy active row from left to right. Reserve cards sit out. Clear a path so damage reaches the other side, then ring the bell.",
+            TextWrapping = TextWrapping.Wrap
+        }, boardGuide));
 
         previewEnabled.IsChecked = presentation.LivePreview;
         showNames.IsChecked = presentation.ShowNames;
@@ -193,7 +202,7 @@ internal sealed class InscryptionSliderView : UserControl
         displayOptions.Children.Add(previewEnabled);
         displayOptions.Children.Add(showNames);
         displayExpander.Content = displayOptions;
-        body.Children.Add(displayExpander);
+
         scaleBox.SelectionChanged += (_, _) =>
         {
             if (scaleBox.SelectedIndex < 0) return;
@@ -242,13 +251,15 @@ internal sealed class InscryptionSliderView : UserControl
         replayPanel.Children.Add(replayDetail);
         replayPanel.Children.Add(replayActions);
         replayExpander.Content = replayPanel;
-        body.Children.Add(replayExpander);
+
 
         var helpActions = new WrapPanel();
         WorkspacePicker.Action(helpActions, "Show solution", "List", ShowSolution);
-        body.Children.Add(new Expander { Header = "Hints & solution", Content = helpActions, IsExpanded = false, Margin = new Thickness(0, 4, 0, 4) });
+
 
         var sources = new WrapPanel();
+        var boardChoices = new WrapPanel();
+        var iconActions = new WrapPanel();
         WorkspacePicker.Action(sources, "Open cabinet workshop…", "Edit", OpenWorkshop);
         WorkspacePicker.Action(sources, "Open .pdef…", "Open", Import);
         WorkspacePicker.Action(sources, "Open puzzle folder…", "Open", ImportFolder);
@@ -256,14 +267,14 @@ internal sealed class InscryptionSliderView : UserControl
         nextFile = WorkspacePicker.Action(sources, "Next imported puzzle", "Forward", () => SelectImported(importedIndex + 1));
         copyTrace = WorkspacePicker.Action(sources, "Copy damage breakdown", "Copy", () => WorkspacePicker.CopyText(trace.Text, message => status.Text = message));
         copyLayout = WorkspacePicker.Action(sources, "Copy board layout", "Copy", () => WorkspacePicker.CopyText(board.Export(), message => status.Text = message));
-        WorkspacePicker.Action(sources, "New practice board", "Refresh", () =>
+        WorkspacePicker.Action(boardChoices, "New practice board", "Refresh", () =>
         {
             original = InscryptionSliderBoard.Practice(Random.Shared);
             importGeneration++;
             importedIndex = -1; sourceLabel.Text = "Source: generated planning board";
             Load(original, "New practice board.");
         });
-        var expertAction = WorkspacePicker.Action(sources, "New expert board", "Refresh", () =>
+        var expertAction = WorkspacePicker.Action(boardChoices, "New expert board", "Refresh", () =>
         {
             original = InscryptionSliderBoard.ExpertPractice(Random.Shared);
             importGeneration++;
@@ -272,7 +283,7 @@ internal sealed class InscryptionSliderView : UserControl
         });
         expertAction.ToolTip = "Generate a new complex board with buried reserves and zero-power blockers; its shortest plan needs at least fourteen moves and all four lanes.";
         System.Windows.Automation.AutomationProperties.SetHelpText(expertAction, "Generate a new expert planning board whose shortest solution needs at least fourteen moves and uses all four lanes.");
-        var masterAction = WorkspacePicker.Action(sources, "New master board", "Refresh", () =>
+        var masterAction = WorkspacePicker.Action(boardChoices, "New master board", "Refresh", () =>
         {
             original = InscryptionSliderBoard.MasterPractice(Random.Shared);
             importGeneration++;
@@ -281,7 +292,7 @@ internal sealed class InscryptionSliderView : UserControl
         });
         masterAction.ToolTip = "Generate a new complex board with all four attackers buried behind zero-power blockers; its shortest plan needs sixteen moves and every lane is required.";
         System.Windows.Automation.AutomationProperties.SetHelpText(masterAction, "Generate a new master planning board whose shortest solution needs sixteen moves, uses all four lanes and buries every attacker behind a zero-power blocker.");
-        var tacticianAction = WorkspacePicker.Action(sources, "New tactician board", "Refresh", () =>
+        var tacticianAction = WorkspacePicker.Action(boardChoices, "New tactician board", "Refresh", () =>
         {
             original = InscryptionSliderBoard.TacticianPractice(Random.Shared);
             importGeneration++;
@@ -290,7 +301,7 @@ internal sealed class InscryptionSliderView : UserControl
         });
         tacticianAction.ToolTip = "Generate a new complex board with three buried lanes and one guarded Airborne lane; its shortest plan needs fifteen moves and every lane is required.";
         System.Windows.Automation.AutomationProperties.SetHelpText(tacticianAction, "Generate a new tactician planning board whose shortest solution needs fifteen moves, uses all four lanes and requires a guarded Airborne attacker past two zero-power blockers.");
-        var conductorAction = WorkspacePicker.Action(sources, "New conductor board", "Refresh", () =>
+        var conductorAction = WorkspacePicker.Action(boardChoices, "New conductor board", "Refresh", () =>
         {
             original = InscryptionSliderBoard.ConductorPractice(Random.Shared);
             importGeneration++;
@@ -299,7 +310,7 @@ internal sealed class InscryptionSliderView : UserControl
         });
         conductorAction.ToolTip = "Generate a new complex board with an edge Leader and three one-power allies buried behind zero-power blockers; its shortest plan needs sixteen moves and every lane is required.";
         System.Windows.Automation.AutomationProperties.SetHelpText(conductorAction, "Generate a new conductor planning board whose shortest solution needs sixteen moves, uses all four lanes and requires reaching the attack row with an edge Leader adjacent to a one-power ally.");
-        var echoAction = WorkspacePicker.Action(sources, "New echo board", "Refresh", () =>
+        var echoAction = WorkspacePicker.Action(boardChoices, "New echo board", "Refresh", () =>
         {
             original = InscryptionSliderBoard.EchoPractice(Random.Shared);
             importGeneration++;
@@ -308,7 +319,7 @@ internal sealed class InscryptionSliderView : UserControl
         });
         echoAction.ToolTip = "Generate a new complex board with an internal Mantis whose Bifurcated Strike hits neighboring lanes, plus three buried one-power allies; its shortest plan needs sixteen moves and every lane is required.";
         System.Windows.Automation.AutomationProperties.SetHelpText(echoAction, "Generate a new echo planning board whose shortest solution needs sixteen moves, uses all four lanes and requires a bifurcated Mantis in an internal lane to hit both neighbors.");
-        var relayAction = WorkspacePicker.Action(sources, "New relay board", "Refresh", () =>
+        var relayAction = WorkspacePicker.Action(boardChoices, "New relay board", "Refresh", () =>
         {
             original = InscryptionSliderBoard.RelayPractice(Random.Shared);
             importGeneration++;
@@ -317,7 +328,7 @@ internal sealed class InscryptionSliderView : UserControl
         });
         relayAction.ToolTip = "Generate a new complex board combining an internal Mantis, two buried one-power allies and an edge SquidBell whose Bell power is one; its shortest plan needs sixteen moves and every lane is required.";
         System.Windows.Automation.AutomationProperties.SetHelpText(relayAction, "Generate a new relay planning board whose shortest solution needs sixteen moves, uses all four lanes and combines a bifurcated Mantis in an internal lane with an edge Bell and two allies.");
-        var tridentAction = WorkspacePicker.Action(sources, "New trident board", "Refresh", () =>
+        var tridentAction = WorkspacePicker.Action(boardChoices, "New trident board", "Refresh", () =>
         {
             original = InscryptionSliderBoard.TridentPractice(Random.Shared);
             importGeneration++;
@@ -326,7 +337,7 @@ internal sealed class InscryptionSliderView : UserControl
         });
         tridentAction.ToolTip = "Generate a new complex board with an edge MantisGod whose Trifurcated Strike hits its own and adjacent lanes, plus three buried one-power allies; its shortest plan needs sixteen moves and every lane is required.";
         System.Windows.Automation.AutomationProperties.SetHelpText(tridentAction, "Generate a new trident planning board whose shortest solution needs sixteen moves, uses all four lanes and requires an edge Trifurcated Strike MantisGod plus three one-power allies.");
-        var circuitAction = WorkspacePicker.Action(sources, "New circuit board", "Refresh", () =>
+        var circuitAction = WorkspacePicker.Action(boardChoices, "New circuit board", "Refresh", () =>
         {
             original = InscryptionSliderBoard.CircuitPractice(Random.Shared);
             importGeneration++;
@@ -335,7 +346,7 @@ internal sealed class InscryptionSliderView : UserControl
         });
         circuitAction.ToolTip = "Generate a new complex board with two or three buried conduits, an internal SquidBell and one buried ally; its shortest plan needs sixteen moves and every lane is required because both conduit endpoints and the AttackConduit boost must reach the attack row.";
         System.Windows.Automation.AutomationProperties.SetHelpText(circuitAction, "Generate a new circuit planning board whose shortest solution needs sixteen moves, uses all four lanes, places two conduit endpoints on the attack row and powers an internal Bell with an AttackConduit plus the remaining card for exactly five damage.");
-        var chimeAction = WorkspacePicker.Action(sources, "New chime board", "Refresh", () =>
+        var chimeAction = WorkspacePicker.Action(boardChoices, "New chime board", "Refresh", () =>
         {
             original = InscryptionSliderBoard.ChimePractice(Random.Shared);
             importGeneration++;
@@ -344,7 +355,7 @@ internal sealed class InscryptionSliderView : UserControl
         });
         chimeAction.ToolTip = "Generate a new complex board with four buried lanes: two one-power allies and two SquidBells whose lane powers are two and one; its shortest plan needs sixteen moves and every lane is required.";
         System.Windows.Automation.AutomationProperties.SetHelpText(chimeAction, "Generate a new chime planning board whose shortest solution needs sixteen moves, uses all four lanes and combines two one-power allies with two Bells worth two and one for exactly five damage.");
-        var wingAction = WorkspacePicker.Action(sources, "New wing board", "Refresh", () =>
+        var wingAction = WorkspacePicker.Action(boardChoices, "New wing board", "Refresh", () =>
         {
             original = InscryptionSliderBoard.WingPractice(Random.Shared);
             importGeneration++;
@@ -353,16 +364,16 @@ internal sealed class InscryptionSliderView : UserControl
         });
         wingAction.ToolTip = "Generate a new complex board with four buried lanes: one edge Bifurcated Mantis, the opposite edge Trifurcated Strike MantisGod and two middle one-power allies; its shortest plan needs sixteen moves and every card is required.";
         System.Windows.Automation.AutomationProperties.SetHelpText(wingAction, "Generate a new wing planning board whose shortest solution needs sixteen moves, uses all four lanes and combines opposite edge Bifurcated and Trifurcated strikers with two middle allies for exactly five damage.");
-        WorkspacePicker.Action(sources, "Fetch / retry vanilla icons", "Refresh", () =>
+        WorkspacePicker.Action(iconActions, "Fetch / retry vanilla icons", "Refresh", () =>
         {
             textOnlyIcons = false;
             iconDirectory = null;
             _ = LoadAutomaticIconsAsync(forceRetry: true);
         });
-        WorkspacePicker.Action(sources, "Choose vanilla icon folder…", "Open", ChooseIcons);
+        WorkspacePicker.Action(iconActions, "Choose vanilla icon folder…", "Open", ChooseIcons);
         WorkspacePicker.Action(sources, "Sigil coverage…", "Info", ShowCoverage);
         WorkspacePicker.Action(sources, "Copy selected card ID", "Copy", () => { if (selectedRow >= 0 && board.At(selectedRow, selectedColumn) is { } tile) WorkspacePicker.CopyText(tile.Id, message => status.Text = message); });
-        WorkspacePicker.Action(sources, "Use text labels", "Close", () =>
+        WorkspacePicker.Action(iconActions, "Use text labels", "Close", () =>
         {
             CancelIconFetch();
             textOnlyIcons = true;
@@ -385,22 +396,28 @@ internal sealed class InscryptionSliderView : UserControl
             CancelIconFetch();
         };
         if (returnToPuzzle is not null && !practiceMode)
-            WorkspacePicker.Action(sources, "Return to previous puzzle", "Back", returnToPuzzle);
+            WorkspacePicker.Action(alternativeActions, "Return to previous puzzle", "Back", returnToPuzzle);
         if (!practiceMode)
             WorkspacePicker.Action(sources, "Puzzle collection & rulebook…", "Note", () => PuzzleStudioWindow.OpenStandalone(Window.GetWindow(this)));
-        body.Children.Add(new Expander { Header = "Puzzle tools & imports", Content = sources, IsExpanded = false, Margin = new Thickness(0, 8, 0, 4) });
-        body.Children.Add(alternativeActions);
-        body.Children.Add(iconStatus);
+        displayOptions.Children.Add(iconActions);
+        displayOptions.Children.Add(iconStatus);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(iconStatus, System.Windows.Automation.AutomationLiveSetting.Polite);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(status, System.Windows.Automation.AutomationLiveSetting.Polite);
         status.Margin = new Thickness(0, 4, 0, 2);
-        body.Children.Add(status);
         traceExpander.Content = trace;
         traceExpander.Visibility = Visibility.Collapsed;
         body.Children.Add(traceExpander);
-        body.Children.Add(new TextBlock { Text = "Local vanilla-only subset. Unknown or unsupported cards reject the entire file. No mod assemblies, wagering or card overrides are loaded.", TextWrapping = TextWrapping.Wrap });
+        body.Children.Add(replayExpander);
+        body.Children.Add(WorkspaceDialog.Details("Solution", helpActions));
+        body.Children.Add(WorkspaceDialog.Details("Other boards and puzzles", alternativeActions, boardChoices));
+        body.Children.Add(displayExpander);
+        body.Children.Add(WorkspaceDialog.Details("Puzzle tools and imports", sources, new TextBlock
+        {
+            Text = "Imports use supported vanilla cards. An unsupported card rejects the entire file. No game installation is required.",
+            TextWrapping = TextWrapping.Wrap
+        }));
         var footer = WorkspaceDialog.Actions();
-        proceed = WorkspacePicker.Action(footer, practiceMode ? "Next practice board" : "Skip puzzle & continue", "Check", verify);
+        proceed = WorkspacePicker.Action(footer, skipLabel, "Check", verify);
         if (practiceMode && returnToPuzzle is not null)
             WorkspacePicker.Action(footer, "Back to collection", "Back", returnToPuzzle);
         if (!practiceMode)
@@ -408,7 +425,7 @@ internal sealed class InscryptionSliderView : UserControl
             WorkspacePicker.Action(footer, "Return to task", "Back", resume).IsCancel = true;
             WorkspacePicker.Action(footer, "Emergency exit…", "Exit", emergency);
         }
-        var layout = WorkspaceDialog.Form(WorkspaceDialog.Heading(heading, "Note", "Optional local puzzle; no game installation required."), body, footer);
+        var layout = WorkspaceDialog.Form(WorkspaceDialog.Heading(heading, "Note", $"Slide cards up or down to deal {InscryptionSliderBoard.Goal} direct damage. Ring the bell to check."), body, footer);
         WorkspacePicker.EnableActionArrows(layout);
         Content = layout;
         Render();
@@ -473,7 +490,8 @@ internal sealed class InscryptionSliderView : UserControl
 
     private void UpdatePresentationSummary()
     {
-        displayExpander.Header = "Board display · " + presentation.Summary;
+        displayExpander.Header = "Display and icons";
+        displayExpander.ToolTip = presentation.Summary;
     }
 
     /// <summary>Portrait-free card tile with stable stat, sigil and state regions sized for the chosen tile scale.</summary>
@@ -981,6 +999,7 @@ internal sealed class InscryptionSliderView : UserControl
         nextHint.IsEnabled = !solved;
         iconStatus.Text = iconFetchStatus ?? (textOnlyIcons ? "Text-only mode." :
             $"{icons.Count} cached/local vanilla icons; missing icons use text.");
+        damageStrip.Visibility = presentation.LivePreview || trace.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (presentation.LivePreview)
         {
             int damage = board.Evaluate().Damage;
@@ -989,16 +1008,16 @@ internal sealed class InscryptionSliderView : UserControl
         }
         else
         {
-            damagePreview.Text = "Live preview off.";
+            damagePreview.Text = "";
             if (!solved) scale.Value = 0;
         }
-        moveCount.Text = $"{undo.Count} undoable board change(s)";
+        moveCount.Text = $"Moves · {undo.Count}";
         previousFile.IsEnabled = importedIndex > 0;
         nextFile.IsEnabled = imported.Count > 0 && importedIndex < imported.Count - 1;
         traceExpander.Visibility = string.IsNullOrWhiteSpace(trace.Text) ? Visibility.Collapsed : Visibility.Visible;
         if (selectedRow < 0)
         {
-            description.Text = "Select a card or empty slot. Left/Right changes lane; Up/Down slides a legal card. Click a card's upper or lower edge to slide it directly.";
+            description.Text = "Select a card to see where it can move.";
         }
         else
         {
@@ -1034,7 +1053,7 @@ internal sealed class InscryptionSliderView : UserControl
     {
         if (!undo.TryPop(out string? previous)) return;
         importGeneration++;
-        board = InscryptionSliderBoard.Parse(previous); solved = false; proceed.Content = "Skip puzzle & continue"; selectedRow = selectedColumn = -1;
+        board = InscryptionSliderBoard.Parse(previous); solved = false; proceed.Content = skipLabel; selectedRow = selectedColumn = -1;
         status.Text = "Move undone."; trace.Text = ""; Render();
         AnnounceSignal("Move undone.");
     }
@@ -1052,7 +1071,8 @@ internal sealed class InscryptionSliderView : UserControl
     private void Load(InscryptionSliderBoard source, string message)
     {
         importGeneration++;
-        board = source.Copy(); undo.Clear(); solved = false; parMoves = null; proceed.Content = "Skip puzzle & continue"; selectedRow = selectedColumn = -1;
+        boardGuide.Text = SliderPresentation.BoardGuide(source);
+        board = source.Copy(); undo.Clear(); solved = false; parMoves = null; proceed.Content = skipLabel; selectedRow = selectedColumn = -1;
         status.Text = message; trace.Text = ""; Render();
         AnnounceSignal(message);
     }
@@ -1066,7 +1086,7 @@ internal sealed class InscryptionSliderView : UserControl
             _ = original.FindSolution(out int par);
             parMoves = par;
         }
-        proceed.Content = solved ? continuationLabel : "Skip puzzle & continue";
+        proceed.Content = solved ? continuationLabel : skipLabel;
         status.Text = $"{result.Damage}/{InscryptionSliderBoard.Goal} direct damage · " + (solved ? "Solved! Continue whenever ready." : "Try another arrangement, or skip.") +
             (solved && parMoves is >= 0 ? $" Shortest plan: {parMoves} move(s); you used {undo.Count}." : "");
         trace.Text = string.Join(Environment.NewLine, result.Trace);

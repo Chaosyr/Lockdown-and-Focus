@@ -17,6 +17,21 @@ Create a website-only task, a desktop task with two identical targets, a mixed t
 3. Use Shift+F10 and right-click. Verify checklist syntax, displayed name order and exact URL and desktop exports. Missing data should disable the corresponding action. Check that the review report distinguishes repeated targets within one task from shared targets across tasks.
 4. Start one task and inspect a second. Check added, removed and shared tools, large personalized instructions and cancellation. Confirm that only an explicit switch changes the session.
 
+## Popup layout and keyboard checks
+
+1. At 1920 × 1080 and 75% workspace zoom, open Workspace settings from the task picker with a fresh profile. Check that preview and review are closed, the eight sections appear on the left and the editor uses the available width. Then repeat with an existing saved window size.
+2. Toggle Ctrl+Shift+P, change preview area and verify the sample appears above dependency text. Resize across the 840-unit preview breakpoint, then try a very short window. Scroll to the last setting and confirm Save and Cancel remain reachable. Check Ctrl+1 through Ctrl+8 and return from Shortcuts and help.
+3. Enter an invalid color with Review changes closed. Verify visible feedback and disabled Save. Fix it, open Review changes and inspect font fallback, copy the changes, try restoring defaults, then cancel and check the accepted settings. Repeat at 100% and 125%.
+4. Open reports, nested dialogs and short confirmations. Check saved position and size, small work areas, per-monitor scaling and keyboard access to scrolled header and footer actions.
+5. Test quoted, excluded and field-specific task searches from the [task guide](docs/TASKS.md). Check Up from search, Ctrl+L, Ctrl+Shift+F, reset availability, mixed tool totals, matching task review and host-only clipboard contents.
+
+## Exit puzzle and recovery
+
+1. Repeat End session and Exit at 75%, 100% and 125%. Use the same workspace zoom for all five stages. On the cabinet, check that the board follows the short objective, with no strategy catalogue above it. On a short screen scroll the body and verify the independent footer remains reachable.
+2. Open How to play this board on a Skink layout. Load another board and check the ability list changes. Verify move, undo, hint, ring bell, damage breakdown, solution and return. Check the practice label after a reset or unsuccessful check.
+3. Switch to a text puzzle. Confirm initial attempts and hints use no space. Try an answer, reveal a hint and open Other puzzles. Return from a cabinet and verify the draft remains. Copy a revealed hint or solution. Confirm keyboard access to each group.
+4. At every stage verify the existing cancel and emergency routes. Skip the puzzle without answering or saving. Confirm normal and emergency statements retain their separate typing requirements.
+
 ## Shared interface on Windows
 
 - Check the picker, Task home, dashboard, Notebook, settings, nested dialogs, app picker, browser and exit review at 75%, 100% and 125% app zoom. Repeat at mixed monitor DPI, compact density and minimum supported size. Check long headings, scrolling, tab overflow and reachable footer actions.

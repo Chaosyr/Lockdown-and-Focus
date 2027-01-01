@@ -4313,13 +4313,21 @@ public partial class MainWindow : Window
         {
             Owner = this,
             Title = exit ? "Exit verification" : "End session verification",
-            Width = 680,
+            Width = 780,
             MinWidth = 360,
             SizeToContent = SizeToContent.Height,
             MaxHeight = SystemParameters.WorkArea.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             ShowInTaskbar = false
         };
+        // The shared dialog host scales this container once. Stage changes retain the transform.
+        var stage = new ContentControl
+        {
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch,
+            Focusable = false
+        };
+        dialog.Content = stage;
         bool emergency = false;
         void RequestEmergency()
         {
@@ -4352,9 +4360,9 @@ public partial class MainWindow : Window
             }
             string firstInvitation = FocusExitPrompts.Certainty(progress, companion, onBreak, false, Random.Shared);
             string finalInvitation = FocusExitPrompts.Certainty(progress, companion, onBreak, true, Random.Shared);
-            void ShowFinal() => dialog.Content = new FocusExitChallenge(true, onBreak, finalInvitation,
+            void ShowFinal() => stage.Content = new FocusExitChallenge(true, onBreak, finalInvitation,
                 startSprint, Rest, ShowDeclaration, Return, RequestEmergency, resumePausedSprint);
-            void ShowCertainty() => dialog.Content = new FocusExitChallenge(false, onBreak, firstInvitation,
+            void ShowCertainty() => stage.Content = new FocusExitChallenge(false, onBreak, firstInvitation,
                 startSprint, Rest, ShowFinal, Return, RequestEmergency, resumePausedSprint);
             void ShowCabinet()
             {
@@ -4364,19 +4372,19 @@ public partial class MainWindow : Window
                 cabinet.AddAlternativePuzzle(() =>
                 {
                     exitPuzzle ??= FocusExitPuzzleSpec.Generate(Random.Shared);
-                    dialog.Content = new FocusExitPuzzle(exitPuzzle, ShowCertainty, Return, RequestEmergency,
-                        "Continue to certainty check", () => dialog.Content = cabinet, AllowLocalAnnouncement);
+                    stage.Content = new FocusExitPuzzle(exitPuzzle, ShowCertainty, Return, RequestEmergency,
+                        "Continue to certainty check", () => stage.Content = cabinet, AllowLocalAnnouncement);
                 });
-                dialog.Content = cabinet;
+                stage.Content = cabinet;
             }
-            void ShowDeclaration() => dialog.Content = new ConfirmExit(prompt, () => dialog.DialogResult = true, Return, RequestEmergency,
+            void ShowDeclaration() => stage.Content = new ConfirmExit(prompt, () => dialog.DialogResult = true, Return, RequestEmergency,
                 "5 of 5 · Type the statement to confirm", exit ? "Exit workspace" : "End session");
             Action? micro = startSprint is { } start ? () => start(2) : null;
-            dialog.Content = new FocusExitReview(task, progress, companion, studyPlan, session.Elapsed, breaks.TotalAt(session.Elapsed),
+            stage.Content = new FocusExitReview(task, progress, companion, studyPlan, session.Elapsed, breaks.TotalAt(session.Elapsed),
                 focusStore, ShowCabinet, Return, RequestEmergency, onBreak, micro, Rest, resumePausedSprint);
         }
         else
-            dialog.Content = new ConfirmExit(prompt, () => dialog.DialogResult = true, () => dialog.DialogResult = false, RequestEmergency);
+            stage.Content = new ConfirmExit(prompt, () => dialog.DialogResult = true, () => dialog.DialogResult = false, RequestEmergency);
         bool confirmed = WorkspaceDialog.Show(dialog, this) == true;
         if (!confirmed && !emergency && !closing && activeTask is not null && focusSessionId == reviewSession)
         {

@@ -8,6 +8,10 @@ Create a reusable task, choose its websites and desktop tools, or repair the ori
 
 Press **Ctrl+F** to search. Use **Web only** or **Desktop only** when you need just one kind of tool. **With web tools** and **With desktop tools** also include mixed tasks. **Both web and desktop** finds those mixed tasks directly. **Repeated tool targets** finds exact repeats within a task. **Missing instructions** helps you finish incomplete setups.
 
+Search for a phrase in quotes, such as `"AP Lit"`. Exclude a word with `-draft`. Try `site:example.org tools:2` to find tasks with two tools that use that host. Use `name:` for titles, `notes:` for instructions, `tool:` for labels, `app:` for desktop names or paths and `url:` for a whole web address or part of one. These filters work even with **Include instructions and tools** off.
+
+Ctrl+L opens the filter controls. Ctrl+Shift+F toggles detailed search. In search, Up goes to the last result. Use **Review → Review matching tasks** to compare tool counts or **Copy → Website hosts only** to omit paths and query strings. Host names can still be private.
+
 Sort by name in either direction, or choose **Fewest tools first** to find a lightweight setup. **Most tools first** surfaces larger setups. Choose **Configured order** to return to the saved sequence. Sorting never rewrites your CSV.
 
 Select a task and press **F6** to read its preview. Press **F6** again or **Escape** from the preview to return. Right-click the row or use **Shift+F10** for two groups of actions.
