@@ -2,6 +2,18 @@
 
 [Quick start](../README.md#getting-started) · [Troubleshooting](TROUBLESHOOTING.md) · [Exit and recovery](RECOVERY.md#leaving-startup-and-recovery)
 
+## Workspace shortcuts
+
+- Inside the [theme picker](SETTINGS.md#appearance), press **Alt+V** to try another appearance in the current family.
+- In a shared tab group, **Ctrl+F8** lists available pages and **Ctrl+Shift+F8** returns to the previous one.
+- In a text report, press **Ctrl+G** for a line or **Ctrl+Shift+F** to find selected text. Expand **Find and review** for headings, checklists and repeated lines.
+- In a multiline text box, select lines and use **Ctrl+Shift+Space → Markdown formatting → Edit selected lines**. Review the change before applying it. Trimming spaces can remove intentional Markdown breaks.
+
+To revisit an action, use **Pin** in Find workspace actions, then **Action filters → Pinned actions only**. Pins last for this session. Right-click an action to explore its category or forget a recent entry. Resource tabs cannot be pinned.
+
+In Planning, use **Checkpoint options → Adjust progress**. **Record exact count** corrects the saved count. **Plan next block** drafts a next action while leaving progress alone. In History, filter first and choose **Review matching sessions** from the additional actions menu for a summary of that subset.
+
+
 ## Start small
 
 You can use Lockdown and Focus with one task, an instruction and no tools. Add a checklist, a timer or a website when you know what you want it to do.

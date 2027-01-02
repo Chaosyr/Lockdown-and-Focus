@@ -117,6 +117,14 @@ public static class MarkdownField
             WorkspaceTextEditors.Format(field, operation);
             field.Focus();
         });
+        if (field.AcceptsReturn)
+        {
+            var edits = WorkspacePicker.MenuGroup(menu, "Edit selected lines", "Edit");
+            foreach (string action in new[] { "Trim line endings", "Collapse blank runs", "Remove duplicate lines",
+                "Renumber list", "Toggle checklist", "Sort lines A–Z" })
+                WorkspacePicker.MenuAction(edits, action + "…", () => ReviewEdit(field, action), field.SelectionLength > 0,
+                    "Edit", "Select some text first.");
+        }
         var preview = new MenuItem { Header = "Preview Markdown…" };
         preview.Click += (_, _) =>
         {
@@ -138,5 +146,43 @@ public static class MarkdownField
         menu.Items.Insert(0, preview);
         menu.Items.Insert(1, new Separator());
         return menu;
+    }
+
+    /// <summary>Gives multiline edits an explicit before/after review and a single native Undo operation.</summary>
+    /// <param name="field">Source editor, checked again when returning from the modal preview.</param>
+    /// <param name="action">Operation requested on the selected substring.</param>
+    private static void ReviewEdit(TextBox field, string action)
+    {
+        var owner = Window.GetWindow(field);
+        int start = field.SelectionStart;
+        string original = field.Text;
+        string before = field.SelectedText;
+        if (owner is null || before.Length == 0) return;
+        string after = DraftLines.Prepare(before, action);
+        var dialog = new Window { Title = action, Width = 670, Height = 540 };
+        var body = new StackPanel();
+        void ShowSource(string label, string value)
+        {
+            var source = new TextBox { IsReadOnly = true, Text = value, MaxHeight = 185, MinHeight = 50,
+                TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            body.Children.Add(new Label { Content = label, Target = source });
+            body.Children.Add(source);
+        }
+        ShowSource("Selected source", before);
+        ShowSource(before == after ? "No change" : "Proposed source", after);
+        var actions = WorkspaceDialog.Actions();
+        WorkspacePicker.Action(actions, "Apply to selection", "Check", () => dialog.DialogResult = true).IsEnabled = before != after;
+        WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
+        dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading(action, "Edit"), body, actions);
+        if (WorkspaceDialog.Show(dialog, owner) != true || field.Text != original || !field.IsEnabled || field.IsReadOnly) return;
+        field.BeginChange();
+        try
+        {
+            field.Select(start, before.Length);
+            field.SelectedText = after;
+            field.Select(start, after.Length);
+        }
+        finally { field.EndChange(); }
+        field.Focus();
     }
 }

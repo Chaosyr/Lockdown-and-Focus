@@ -56,3 +56,11 @@ Create a website-only task, a desktop task with two identical targets, a mixed t
 ## Record a result
 
 Record the commit, Windows build, architecture, .NET SDK, WebView2 version, monitor DPI, zoom, palette and steps. Include expected and observed behavior, a redacted screenshot where useful and any recovery steps. Mark unrun cases pending. Keep compiler output, executed checks, Windows observations and packaged results separate.
+
+## Quick switching and workspace review on Windows
+
+1. In global settings and a task override, try both new families across eight appearances. Change family under a conflicting gallery filter. Verify the draft, previous preview, card menu, favorite identity, custom colors, Save, reopen and Cancel. Check Alt+V, keyboard traversal, high contrast, narrow and wide layouts at 75%, 100% and 125%. Verify Save, Cancel and emergency access remain reachable.
+2. In a report with nested headings, repeated lines and mixed checkboxes, test Ctrl+G, selected search, outline, section boundaries, marks and copies. Confirm no source edits. Check picker counts on zero results.
+3. Filter History across midnight and compare local dates, breaks and latest progress. Test action pins, titles, review, category and recents with unavailable actions. Check session cleanup.
+4. Preview each multiline edit with CRLF and trailing whitespace. Cancel, apply and undo. Check stale drafts. Navigate between tabs with Ctrl+F8 and Ctrl+Shift+F8, including a disabled destination.
+5. Record an exact count, undo, plan a block and cancel its draft. Try negative, excessive and completed-goal inputs. Verify planning alone leaves the count unchanged.

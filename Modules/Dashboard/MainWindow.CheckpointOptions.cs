@@ -53,10 +53,48 @@ public partial class MainWindow
         if (progress.Target > 0)
         {
             var counts = WorkspacePicker.MenuGroup(menu, "Adjust progress", "Edit");
+            WorkspacePicker.MenuAction(counts, "Record exact count…", () => EditGoalCount(false));
+            WorkspacePicker.MenuAction(counts, "Plan next block…", () => EditGoalCount(true), !progress.IsComplete,
+                "Calendar", "The goal is already complete.");
             foreach (int change in new[] { -10, -5, 5, 10 })
                 WorkspacePicker.MenuAction(counts, change.ToString("+0;-0"), () => AdjustQuickProgress(change),
                     FocusProgress.AdjustCount(progress.Completed, change) != progress.Completed);
         }
         menu.IsOpen = true;
+    }
+
+    /// <summary>Records a corrected count or drafts an action for a bounded block of work.</summary>
+    /// <param name="plan">If true, propose a next action and leave the recorded count untouched.</param>
+    private void EditGoalCount(bool plan)
+    {
+        var snapshot = progress;
+        var id = focusSessionId;
+        string title = plan ? "Plan next block" : "Record exact count";
+        var dialog = new System.Windows.Window { Title = title, Width = 460, Height = 310 };
+        var field = new TextBox { Text = (plan ? Math.Min(10, snapshot.Remaining) : snapshot.Completed).ToString() };
+        var note = new TextBlock { TextWrapping = System.Windows.TextWrapping.Wrap };
+        var panel = new StackPanel();
+        panel.Children.Add(new Label { Content = plan ? "Units to work on" : "Completed units", Target = field });
+        panel.Children.Add(field);
+        panel.Children.Add(note);
+        var actions = WorkspaceDialog.Actions();
+        var save = WorkspacePicker.Action(actions, plan ? "Review draft…" : "Record", "Check", () => dialog.DialogResult = true);
+        WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
+        int count = 0;
+        void Update()
+        {
+            save.IsEnabled = int.TryParse(field.Text, out count) && count >= 0 &&
+                (!plan || count > 0 && count <= snapshot.Remaining);
+            note.Text = !save.IsEnabled ? (plan ? $"Enter 1 to {snapshot.Remaining}." : "Enter a whole number of zero or more.") :
+                plan ? $"Aim for {snapshot.Completed + count}/{snapshot.Target} {snapshot.Unit}. Recorded progress stays unchanged." :
+                $"{snapshot.Completed} → {count} {snapshot.Unit} · {Math.Max(0, snapshot.Target - count)} remaining";
+        }
+        field.TextChanged += (_, _) => Update();
+        Update();
+        dialog.Loaded += (_, _) => { field.Focus(); field.SelectAll(); };
+        dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading(title, "Edit"), panel, actions);
+        if (WorkspaceDialog.Show(dialog, this) != true || focusSessionId != id || progress != snapshot) return;
+        if (plan) EditNextAction($"Complete {count} {snapshot.Unit} to reach {snapshot.Completed + count}/{snapshot.Target}.");
+        else AdjustQuickProgress(count - snapshot.Completed);
     }
 }

@@ -9,6 +9,9 @@ public partial class MainWindow
     /// <summary>Searchable local action with a live guard and explicit invocation.</summary>
     private readonly List<(string Category, string Name)> recentWorkspaceCommands = new();
 
+    /// <summary>Only stable workspace actions can be pinned. No delegates or tab references survive the dialog.</summary>
+    private readonly HashSet<(string Category, string Name)> pinnedCommands = new();
+
     private sealed record WorkspaceCommand(string Name, string Category, string Detail, Action Invoke, Func<bool> Available, string Aliases)
     {
         /// <summary>Visible category, description and current availability.</summary>
@@ -207,16 +210,23 @@ public partial class MainWindow
         var category = new ComboBox { ItemsSource = new[] { "All categories" }.Concat(commands.Select(item => item.Category).Distinct()).ToArray(),
             SelectedIndex = 0, Margin = new Thickness(0, 0, 0, 6) };
         System.Windows.Automation.AutomationProperties.SetName(category, "Action category");
-        header.Children.Add(category);
+        var filters = new StackPanel();
+        var filterPanel = WorkspaceDialog.Details("Action filters", filters);
+        header.Children.Add(filterPanel);
+        filters.Children.Add(category);
+        var pinned = new CheckBox { Content = "Pinned actions only", Margin = new Thickness(0, 0, 0, 6) };
+        var namesOnly = new CheckBox { Content = "Search titles only", Margin = new Thickness(0, 0, 0, 6) };
+        filters.Children.Add(pinned);
+        filters.Children.Add(namesOnly);
         var available = new CheckBox { Content = "Show available actions only", IsChecked = true, Margin = new Thickness(0, 0, 0, 6) };
-        header.Children.Add(available);
+        filters.Children.Add(available);
         var recentOnly = new CheckBox { Content = "Recent commands only (this session)", Margin = new Thickness(0, 0, 0, 6) };
-        header.Children.Add(recentOnly);
+        filters.Children.Add(recentOnly);
         var recentFirst = new CheckBox { Content = "Prefer recent actions when ranks match", IsChecked = true, Margin = new Thickness(0, 0, 0, 6) };
-        header.Children.Add(recentFirst);
+        filters.Children.Add(recentFirst);
         var reset = new Button { Content = "Reset filters", Padding = WorkspaceDialog.ButtonPadding, HorizontalAlignment = HorizontalAlignment.Left };
         WorkspaceIcons.SetGlyph(reset, "Refresh");
-        header.Children.Add(reset);
+        filters.Children.Add(reset);
         var count = new TextBlock { TextWrapping = TextWrapping.Wrap };
         header.Children.Add(count);
         root.Children.Add(WorkspaceDialog.Band(header, Dock.Top));
@@ -245,10 +255,20 @@ public partial class MainWindow
         footerPanel.Children.Add(footer);
         root.Children.Add(WorkspaceDialog.Band(footerPanel, Dock.Bottom));
         root.Children.Add(WorkspaceDialog.Surface(results, 4));
+        var pin = WorkspacePicker.ActionButton(footer, "Pin", "Pin");
+        WorkspacePicker.Action(footer, "Review results…", "List", () =>
+            WorkspaceDialog.ShowReport(dialog, "Matching actions", string.Join(Environment.NewLine + Environment.NewLine,
+                visible.Select(command => command.Name + Environment.NewLine + command.Summary))));
         void UpdateRun()
         {
             var selected = results.SelectedItem as WorkspaceCommand;
             run.IsEnabled = selected?.Available() == true;
+            bool canPin = selected is not null && selected.Category != "Resources";
+            bool isPinned = selected is not null && pinnedCommands.Contains((selected.Category, selected.Name));
+            pin.Content = isPinned ? "Unpin" : "Pin";
+            System.Windows.Automation.AutomationProperties.SetName(pin, isPinned ? "Unpin action" : "Pin action for this session");
+            pin.IsEnabled = canPin;
+            pin.ToolTip = canPin ? "Keep this action near the top for this session." : "Choose a workspace action. Resource tabs are temporary.";
             selectedDetail.Text = selected is null ? "Choose an action to review its details." : selected.Name + "\n" + selected.Summary;
         }
         void Refresh()
@@ -258,10 +278,12 @@ public partial class MainWindow
             var recentRanks = recentWorkspaceCommands.Select((key, index) => (key, index)).ToDictionary(item => item.key, item => item.index);
             string? group = category.SelectedIndex > 0 ? category.SelectedItem as string : null;
             var matches = commands.Where(command => (group is null || command.Category == group) &&
+                (pinned.IsChecked != true || pinnedCommands.Contains((command.Category, command.Name))) &&
                 (available.IsChecked != true || command.Available()) &&
                 (recentOnly.IsChecked != true || recentWorkspaceCommands.Contains((command.Category, command.Name))))
-                .Select(command => (Command: command, Rank: command.Rank(search.Text)))
+                .Select(command => (Command: command, Rank: namesOnly.IsChecked == true ? FocusDashboardTools.CommandRank(command.Name, "", search.Text) : command.Rank(search.Text)))
                 .Where(item => item.Rank != int.MaxValue).OrderBy(item => item.Rank)
+                .ThenByDescending(item => pinnedCommands.Contains((item.Command.Category, item.Command.Name)))
                 .ThenBy(item => recentOnly.IsChecked == true || recentFirst.IsChecked == true ? recentRanks.GetValueOrDefault((item.Command.Category, item.Command.Name), int.MaxValue) : 0)
                 .Select(item => item.Command).ToArray();
             if (!visible.SequenceEqual(matches))
@@ -276,9 +298,21 @@ public partial class MainWindow
                 finally { refreshing = false; }
             }
             count.Text = matches.Length == 0 ? "No matching actions. Change the search or category." : $"{matches.Length} of {commands.Count} actions";
-            reset.IsEnabled = search.Text.Length > 0 || category.SelectedIndex > 0 || available.IsChecked != true || recentOnly.IsChecked == true || recentFirst.IsChecked != true;
+            reset.IsEnabled = pinned.IsChecked == true || namesOnly.IsChecked == true || search.Text.Length > 0 || category.SelectedIndex > 0 || available.IsChecked != true || recentOnly.IsChecked == true || recentFirst.IsChecked != true;
+            filterPanel.Header = reset.IsEnabled ? "Action filters · Active" : "Action filters";
             UpdateRun();
         }
+        pin.Click += (_, _) =>
+        {
+            if (results.SelectedItem is not WorkspaceCommand selected || selected.Category == "Resources") return;
+            var key = (selected.Category, selected.Name);
+            bool added = pinnedCommands.Add(key);
+            if (!added) pinnedCommands.Remove(key);
+            feedback.Text = (added ? "Pinned for this session · " : "Unpinned · ") + selected.Name;
+            Refresh();
+        };
+        pinned.Click += (_, _) => Refresh();
+        namesOnly.Click += (_, _) => Refresh();
         reset.Click += (_, _) =>
         {
             refreshing = true;
@@ -286,6 +320,7 @@ public partial class MainWindow
             {
                 search.Clear();
                 category.SelectedIndex = 0;
+                pinned.IsChecked = namesOnly.IsChecked = false;
                 available.IsChecked = true;
                 recentOnly.IsChecked = false;
                 recentFirst.IsChecked = true;
@@ -319,6 +354,25 @@ public partial class MainWindow
         {
             if (results.SelectedItem is not WorkspaceCommand command) return;
             WorkspacePicker.MenuButton(menu, run);
+            WorkspacePicker.MenuAction(menu, "Explore this category", () =>
+            {
+                refreshing = true;
+                try
+                {
+                    search.Clear();
+                    category.SelectedItem = command.Category;
+                    pinned.IsChecked = recentOnly.IsChecked = false;
+                    filterPanel.IsExpanded = true;
+                }
+                finally { refreshing = false; }
+                Refresh();
+                search.Focus();
+            });
+            WorkspacePicker.MenuAction(menu, "Forget this recent action", () =>
+            {
+                recentWorkspaceCommands.Remove((command.Category, command.Name));
+                Refresh();
+            }, recentWorkspaceCommands.Contains((command.Category, command.Name)), "Close", "This action is not in recent actions.");
             WorkspacePicker.MenuAction(menu, "Copy action name and description", () =>
                 WorkspacePicker.CopyText(command.Name + Environment.NewLine + command.Summary, message => feedback.Text = message), glyph: "Copy");
         });

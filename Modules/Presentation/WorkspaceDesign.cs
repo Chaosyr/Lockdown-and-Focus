@@ -174,6 +174,7 @@ public static class WorkspaceDesign
             var placement = useRail ? Dock.Left : Dock.Top;
             if (placement != tabs.TabStripPlacement) tabs.TabStripPlacement = placement;
         }
+        PageNavigation.Attach(tabs);
         tabs.Loaded += (_, _) => Arrange();
         tabs.SizeChanged += (_, _) => Arrange();
         return tabs;

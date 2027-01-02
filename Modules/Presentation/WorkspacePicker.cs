@@ -47,7 +47,21 @@ internal static class WorkspacePicker
         System.Windows.Automation.AutomationProperties.SetHelpText(search, "Escape clears the filter, or moves focus to results when empty. Down or Enter moves focus to results. Ctrl+F returns focus here from the result list.");
         if (string.IsNullOrWhiteSpace(System.Windows.Automation.AutomationProperties.GetName(results)))
             System.Windows.Automation.AutomationProperties.SetName(results, label + " results");
-        panel.Children.Add(new Label { Content = label, Target = search, Padding = new Thickness(0, 6, 0, 4) });
+        var searchHeading = new DockPanel();
+        var count = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(count, System.Windows.Automation.AutomationLiveSetting.Polite);
+        void UpdateCount() => count.Text = results.Items.Count switch
+        {
+            0 => "No results",
+            1 => "1 result",
+            int total => $"{total:N0} results"
+        };
+        ((System.Collections.Specialized.INotifyCollectionChanged)results.Items).CollectionChanged += (_, _) => UpdateCount();
+        UpdateCount();
+        DockPanel.SetDock(count, Dock.Right);
+        searchHeading.Children.Add(count);
+        searchHeading.Children.Add(new Label { Content = label, Target = search, Padding = new Thickness(0, 6, 0, 4) });
+        panel.Children.Add(searchHeading);
         var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
         var clear = new Button { Content = "Clear", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(6, 0, 0, 0) };
         WorkspaceIcons.SetGlyph(clear, "Close");

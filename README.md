@@ -4,6 +4,8 @@ A fullscreen workspace for Windows. Choose a task and bring its instructions, we
 
 [User guide](docs/USER_GUIDE.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Build from source](#build-from-source) · [Support](#support-the-project)
 
+To switch between daylight, dawn, dusk and night, choose **Appearance → Theme… → Theme family → Appearance**. [Theme controls](docs/SETTINGS.md#appearance) · [Workspace shortcuts](docs/USER_GUIDE.md#workspace-shortcuts)
+
 > **Need to leave?** Open **Configuration → Session → End session** to return to the task picker, or **Exit** to close the app. **Emergency exit** opens a separate typed prompt. With the workspace focused, Ctrl+Shift+F12 opens the same prompt. If the app stops responding, use Windows recovery or Task Manager. Save work in external apps before testing window hosting.
 
 Use **Ctrl+Shift+Space** in a text box for Markdown tools and preview. [See the writing guide](docs/USER_GUIDE.md#write-and-preview).

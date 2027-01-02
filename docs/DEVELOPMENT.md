@@ -28,6 +28,60 @@ Use [the branch rules](../AGENTS.md) for delivery. Check the remote parent befor
 
 Keep `Configuration/Contexts.csv` beside the application separate from per-user data under `%LOCALAPPDATA%\LockdownAndFocus\Focus`. Try migrations only with copies. Preserve task identity, saved aliases, palette order and old numeric filter values. Confirm cancellation leaves the original data intact. See [recovery](RECOVERY.md) and the [engineering reference](ENGINEERING_REFERENCE.md) for backup and compatibility details.
 
+## Quick theme selection and workspace tools
+
+Previously, changing time of day required finding a sibling card among gallery results. The shared picker now leads with a family, an appearance and a draft sample. Filters, detailed tools and help open on demand. The card context menu can also preview a sibling. Save and Cancel remain with the host. A gallery filter never limits the variant lookup.
+
+[ThemeVariants](../Modules/Settings/ThemeVariants.cs) indexes the existing catalogue by resolved family and measured appearance. ThemeVariantSelector renders that choice in both hosts. WorkspacePalettePicker routes it through the existing preview path. No second saved palette or comparison slot is needed. Tests round-trip every preset and reject missing keys. SessionReview and DraftLines operate on snapshots outside WPF. PageNavigation watches existing tab items and retains a single previous page per host.
+
+### Supporting changes and additional workspace improvements
+
+Items 1–15 cover shared pickers and reports. The additional 20 cover History (16–20), workspace actions (21–25), multiline drafts (26–31), adaptive tabs (32–33) and Planning (34–35).
+
+1. **Count picker matches** — See how far a search narrowed the list without moving focus.
+2. **Jump to a line** — Press Ctrl+G and enter 3 to reach a known line.
+3. **Find selection** — Use Ctrl+Shift+F to reuse selected text as a query.
+4. **Next heading** — Skip long paragraphs on the way to the next heading.
+5. **Previous heading** — Recover the heading above a passage.
+6. **Select section** — Include nested headings and stop before a peer.
+7. **Copy outline** — Take heading levels and line locations without copying the prose.
+8. **Mark unfinished items** — Collect both TODO reminders and unchecked steps.
+9. **Next checked item** — Visit completed work without changing its state.
+10. **Copy unfinished items** — Transfer remaining lines in source order.
+11. **Count checklist lines** — Count explicit checkbox lines separately from reminders.
+12. **Mark all repeated lines** — Include the first occurrence when reviewing duplicates.
+13. **Copy repetition counts** — See frequencies for repeated nonblank lines only.
+14. **Unmark blank lines** — Clean a marked range without clearing the other marks.
+15. **Copy nonblank lines** — Remove blank separators while retaining deliberate repeats.
+16. **Daily totals** — Group matching sessions by local start date.
+17. **Weekday patterns** — Compare weekdays across dates without treating elapsed time as attention.
+18. **Task activity spans** — Find the first and last matching day for each task.
+19. **Latest progress by task** — Read the last ending checkpoint without summing cumulative goals.
+20. **Break frequency** — Group sessions by zero, one or multiple breaks.
+21. **Pin an action** — Pin a command for this session and find it through Action filters.
+22. **Search titles only** — Exclude matches found only in command details.
+23. **Review results** — Inspect a report without running a command.
+24. **Explore this category** — Open a result’s context menu to explore related actions.
+25. **Forget this recent action** — Remove one entry from recents while keeping the command available.
+26. **Trim line endings** — Remove trailing tabs and spaces. Check intentional Markdown line breaks first.
+27. **Collapse blank runs** — Keep a single paragraph break between blocks.
+28. **Remove duplicate lines** — Keep the first exact occurrence and preserve blank separators.
+29. **Renumber list** — Repair list numbers in order while keeping punctuation.
+30. **Toggle checklist** — Invert each selected Markdown checkbox independently.
+31. **Sort lines A–Z** — Alphabetize the selected lines with a preview before applying.
+32. **Open page directory** — Use Ctrl+F8 in an adaptive tab group to jump directly to an available page.
+33. **Previous page** — Use Ctrl+Shift+F8 to return without rebuilding the page.
+34. **Record exact count** — Correct a checkpoint directly with the existing undo path.
+35. **Plan next block** — Review a next-action draft without recording work in advance.
+
+### Inventory and qualification
+
+Saffron arcade and Wisteria tide add 16 authored palettes. Authored entries rise from 2,920 to 2,936 alongside 8,592 historical entries. Totals move from 11,512 to 11,528, from 1,439 to 1,441 families and from 2,878 to 2,882 per permanent phase. Each subdivision has 1,441 entries. The lowest new contrast across 96 foreground and surface pairs is 4.93 to 1.
+
+The 810 puzzle families retain their identities. Each of 26 question banks, four language banks and 58 expandable classification groups gains two entries. Classification membership grows from 10,412 to 10,528. Sequence starts and route lengths gain two values each. Words grow from 197 to 199, symbols from 180 to 182, definitions from 280 to 282, instruments and contexts from 186 to 188 each and declarations from 218 to 220. Reflection pools also gain two entries each.
+
+The Release compiler gate passed and 94 focused checks passed in a separate harness. This does not qualify the full regression project, which has existing compile errors. Windows interaction and accessibility checks remain open in [TESTING](../TESTING.md).
+
 ## Reports and task setup review
 
 Read-only reports previously kept the search field, match options, movement controls and statistics above even a short checkpoint. A single Find and review expander now reveals them. The text takes initial focus. Copy report, Close and feedback remain available. Ctrl+F opens the expander and selects the query. F3 and Shift+F3 expose the search before moving. Folding the controls retains the query, marks and selection.

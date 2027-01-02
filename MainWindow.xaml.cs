@@ -2060,6 +2060,7 @@ public partial class MainWindow : Window
             dismissReturns = false;
             breakContext = null;
             focusSessionId = Guid.NewGuid();
+            pinnedCommands.Clear();
             recentWorkspaceCommands.Clear();
             exitPuzzle = FocusExitPuzzleSpec.Generate(Random.Shared);
             exitCabinet = null;
@@ -3510,6 +3511,7 @@ public partial class MainWindow : Window
         breakContext = null;
         BreakReturnCard.Visibility = Visibility.Collapsed;
         focusSessionId = Guid.Empty;
+        pinnedCommands.Clear();
         recentWorkspaceCommands.Clear();
         exitPuzzle = null;
         exitCabinet = null;

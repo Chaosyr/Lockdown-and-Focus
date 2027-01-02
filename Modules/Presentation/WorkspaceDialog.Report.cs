@@ -83,9 +83,10 @@ internal static partial class WorkspaceDialog
         var previous = WorkspacePicker.Action(options, "Previous", "Back", () => Move(-1));
         var next = WorkspacePicker.Action(options, "Next", "Forward", () => Move(1));
         var more = new WrapPanel();
-        tools.Children.Add(new Expander { Header = "Line navigation, display and copying", Content = more });
+        var advanced = new Expander { Header = "Line navigation, display and copying", Content = more };
+        tools.Children.Add(advanced);
         var number = new TextBox { MinWidth = 62, VerticalContentAlignment = VerticalAlignment.Center };
-        more.Children.Add(new Label { Content = "Line", Target = number });
+        more.Children.Add(new Label { Content = "Line · Ctrl+G", Target = number });
         more.Children.Add(number);
         void Jump()
         {
@@ -133,7 +134,7 @@ internal static partial class WorkspaceDialog
             var hits = matches.Select(offset => lines.BinarySearch(offset)).Select(index => index >= 0 ? index : ~index - 1).Distinct();
             Copy(string.Join(Environment.NewLine, hits.Select(Line)));
         });
-        WorkspacePicker.Action(more, "Find selection", "Search", () =>
+        WorkspacePicker.Action(more, "Find selection · Ctrl+Shift+F", "Search", () =>
         {
             if (text.SelectionLength > 0) { query.Text = text.SelectedText; query.Focus(); }
         });
@@ -259,6 +260,51 @@ internal static partial class WorkspaceDialog
             else marks.UnionWith(indices);
             feedback.Text = $"{marks.Count} lines marked in total.";
         }
+        // Defer parsing until the reader opens an outline command. Report text is immutable.
+        var headings = new Lazy<NotebookMarkdownParser.OutlineHeading[]>(() =>
+            NotebookMarkdownParser.Outline(original).Where(item => item.Line >= 0 && item.Line < lines.Count).ToArray());
+        var outline = WorkspacePicker.MenuGroup(navigation, "Headings", "List");
+        void HeadingJump(int direction)
+        {
+            if (headings.Value.Length == 0) { feedback.Text = "No Markdown headings."; return; }
+            int current = CurrentLine();
+            var target = direction > 0
+                ? headings.Value.FirstOrDefault(entry => entry.Line > current) ?? headings.Value.First()
+                : headings.Value.LastOrDefault(entry => entry.Line < current) ?? headings.Value.Last();
+            Visit(target.Line, target.Line);
+        }
+        WorkspacePicker.MenuAction(outline, "Next heading", () => HeadingJump(1));
+        WorkspacePicker.MenuAction(outline, "Previous heading", () => HeadingJump(-1));
+        WorkspacePicker.MenuAction(outline, "Select section", () =>
+        {
+            var start = headings.Value.LastOrDefault(entry => entry.Line <= CurrentLine());
+            if (start is null) { feedback.Text = "Move into a section first."; return; }
+            int end = headings.Value.FirstOrDefault(entry => entry.Line > start.Line && entry.Level <= start.Level)?.Line ?? lines.Count;
+            Visit(start.Line, end - 1);
+        });
+        WorkspacePicker.MenuAction(outline, "Copy outline", () =>
+            Copy(string.Join(Environment.NewLine, headings.Value.Select(entry => entry.Label))));
+        IEnumerable<int> AllLines() => Enumerable.Range(0, lines.Count);
+        bool Unfinished(int i) => Line(i).Contains("TODO", StringComparison.OrdinalIgnoreCase) || Line(i).Contains("[ ]", StringComparison.Ordinal);
+        bool Checked(int i) => Line(i).Contains("[x]", StringComparison.OrdinalIgnoreCase);
+        var tasks = WorkspacePicker.MenuGroup(inspect, "Checklist", "Tasks");
+        WorkspacePicker.MenuAction(tasks, "Mark unfinished items", () => ChangeMarks(AllLines().Where(Unfinished)));
+        WorkspacePicker.MenuAction(tasks, "Next checked item", () => Scan(Checked));
+        WorkspacePicker.MenuAction(tasks, "Copy unfinished items", () =>
+            Copy(string.Join(Environment.NewLine, AllLines().Where(Unfinished).Select(Line))));
+        WorkspacePicker.MenuAction(tasks, "Count checked and unchecked lines", () =>
+            feedback.Text = $"{AllLines().Count(Checked)} checked · {AllLines().Count(i => Line(i).Contains("[ ]", StringComparison.Ordinal))} unchecked");
+        var cleanup = WorkspacePicker.MenuGroup(marked, "Review lines", "List");
+        var repeated = new Lazy<IGrouping<string, int>[]>(() => AllLines().Where(i => !string.IsNullOrWhiteSpace(Line(i)))
+            .GroupBy(Line, StringComparer.Ordinal).Where(group => group.Count() > 1).ToArray());
+        WorkspacePicker.MenuAction(cleanup, "Mark all repeated lines", () =>
+            ChangeMarks(repeated.Value.SelectMany(group => group)));
+        WorkspacePicker.MenuAction(cleanup, "Copy repetition counts", () =>
+            Copy(string.Join(Environment.NewLine, repeated.Value.Select(group => $"{group.Count()} × {group.Key}"))));
+        WorkspacePicker.MenuAction(cleanup, "Unmark blank lines", () =>
+            ChangeMarks(AllLines().Where(i => string.IsNullOrWhiteSpace(Line(i))), true));
+        WorkspacePicker.MenuAction(cleanup, "Copy nonblank lines", () =>
+            Copy(string.Join(Environment.NewLine, AllLines().Select(Line).Where(value => !string.IsNullOrWhiteSpace(value)))));
         WorkspacePicker.MenuAction(marked, "Mark selected lines", () => ChangeMarks(SelectionLines()));
         WorkspacePicker.MenuAction(marked, "Unmark selected lines", () => ChangeMarks(SelectionLines(), true));
         WorkspacePicker.MenuAction(marked, "Invert marks", () =>
@@ -282,8 +328,7 @@ internal static partial class WorkspaceDialog
             else feedback.Text = "Set range start first.";
         });
         WorkspacePicker.MenuAction(navigation, "Next unmarked line", () => Scan(i => !marks.Contains(i) && !string.IsNullOrWhiteSpace(Line(i))));
-        WorkspacePicker.MenuAction(inspect, "Next unfinished item", () => Scan(i =>
-            Line(i).Contains("TODO", StringComparison.OrdinalIgnoreCase) || Line(i).Contains("[ ]", StringComparison.Ordinal)));
+        WorkspacePicker.MenuAction(inspect, "Next unfinished item", () => Scan(Unfinished));
         WorkspacePicker.MenuAction(inspect, "Next line with mixed indentation", () => Scan(i =>
         {
             string value = Line(i);
@@ -336,7 +381,22 @@ internal static partial class WorkspaceDialog
         dialog.PreviewKeyDown += (_, e) =>
         {
             var keys = System.Windows.Input.Keyboard.Modifiers;
-            if (e.Key == System.Windows.Input.Key.F && keys == System.Windows.Input.ModifierKeys.Control)
+            if (e.Key == System.Windows.Input.Key.G && keys == System.Windows.Input.ModifierKeys.Control)
+            {
+                find.IsExpanded = advanced.IsExpanded = true;
+                number.UpdateLayout();
+                number.Focus();
+                number.SelectAll();
+                e.Handled = true;
+            }
+            else if (e.Key == System.Windows.Input.Key.F && keys == (System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift)
+                && text.SelectionLength > 0)
+            {
+                query.Text = text.SelectedText;
+                OpenSearch();
+                e.Handled = true;
+            }
+            else if (e.Key == System.Windows.Input.Key.F && keys == System.Windows.Input.ModifierKeys.Control)
             { OpenSearch(); e.Handled = true; }
             else if (e.Key == System.Windows.Input.Key.F3 || (query.IsKeyboardFocused && e.Key == System.Windows.Input.Key.Enter))
             { if (!find.IsExpanded) OpenSearch(); Move(keys.HasFlag(System.Windows.Input.ModifierKeys.Shift) ? -1 : 1); e.Handled = true; }

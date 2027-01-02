@@ -1043,6 +1043,12 @@ internal sealed class FocusHistoryWindow : Window
             var rows = list.Items.Cast<HistoryRow>().ToArray();
             var historyFilters = WorkspacePicker.MenuGroup(menu, "Filter by session", "Search");
             var sessionCopy = WorkspacePicker.MenuGroup(menu, "Copy session details", "Copy");
+            var summaries = WorkspacePicker.MenuGroup(menu, "Review matching sessions", "History");
+            string[] views = { "Daily totals", "Weekday patterns", "Task activity spans", "Latest progress by task", "Break frequency" };
+            foreach (var (title, index) in views.Select((value, i) => (value, i)))
+                WorkspacePicker.MenuAction(summaries, title + "…",
+                    () => WorkspaceDialog.ShowReport(this, title, SessionReview.Describe(matchingRecords, index)),
+                    matchingRecords.Length > 0, "History", "No matching sessions.");
             var resultCopy = WorkspacePicker.MenuGroup(menu, "Copy results", "Copy");
             WorkspacePicker.MenuButton(resultCopy, copyView);
             WorkspacePicker.MenuButton(resultCopy, copyMatching);

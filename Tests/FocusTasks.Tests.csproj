@@ -55,6 +55,9 @@
     <Compile Include="../ExecutableFileSearch.cs" Link="ExecutableFileSearch.cs" />
     <Compile Include="../ApplicationCatalog.cs" Link="ApplicationCatalog.cs" />
     <Compile Include="../FocusCompanion.cs" Link="FocusCompanion.cs" />
+    <Compile Include="../Modules/Settings/ThemeVariants.cs" Link="ThemeVariants.cs" />
+    <Compile Include="../Modules/Markdown/DraftLines.cs" Link="DraftLines.cs" />
+    <Compile Include="../Modules/History/SessionReview.cs" Link="SessionReview.cs" />
     <Compile Include="../FocusExitPrompts.cs" Link="FocusExitPrompts.cs" />
     <Compile Include="../InscryptionSliderBoard.cs" Link="InscryptionSliderBoard.cs" />
     <Compile Include="../InscryptionSliderPresentation.cs" Link="InscryptionSliderPresentation.cs" />
