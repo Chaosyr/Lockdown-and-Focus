@@ -2,6 +2,14 @@
 
 [User guide](USER_GUIDE.md) · [Quick start](../README.md#getting-started) · [Help](TROUBLESHOOTING.md)
 
+## Review your setup
+
+Open **Filters and sorting** to find personalized briefs, multiple hosts, repeated tool names, plain HTTP links or single-tool tasks. Sort by website count or instruction length to review larger setups first.
+
+Try `host:school.example` for an exact host, `path:chapter` for a website path without parameters or `exe:editor.exe` for a desktop filename. A leading minus excludes a match.
+
+Select a result and use Shift+F10. **Copy → Planning lists** offers tool names and matching tasks as a checklist. **Review → Check matching tasks** opens personalized instructions, shared targets or website host usage. Check personalized text before sharing.
+
 Create a reusable task, choose its websites and desktop tools, or repair the original CSV.
 
 ## Review before starting

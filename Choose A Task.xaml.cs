@@ -148,6 +148,38 @@ public partial class Choose_A_Task : UserControl
         WorkspacePicker.MenuAction(copy, "Website hosts only", () => Copy(hosts),
             hosts.Length > 0, "Web", "No website hosts to copy.");
         var review = WorkspacePicker.MenuGroup(menu, "Review", "Search");
+        FocusTask[] Results() => TaskList.Items.Cast<FocusTask>().ToArray();
+        var export = WorkspacePicker.MenuGroup(copy, "Planning lists", "List");
+        WorkspacePicker.MenuAction(export, "Tool names only", () => Copy(task.Tools.Select(tool => tool.Name)),
+            task.Tools.Count > 0, "Copy", "No tools to copy.");
+        WorkspacePicker.MenuAction(export, "Matching tasks as checklist", () =>
+            Copy(Results().Select(item => "- [ ] " + item.TaskName)));
+        var audit = WorkspacePicker.MenuGroup(review, "Check matching tasks", "Search");
+        WorkspacePicker.MenuAction(audit, "Personalized instructions", () =>
+            WorkspaceDialog.ShowReport(Window.GetWindow(this), "Instructions for matching tasks",
+                string.Join(Environment.NewLine + Environment.NewLine, Results().Select(item => item.TaskName +
+                    Environment.NewLine + (string.IsNullOrWhiteSpace(item.Instructions) ? "(No instructions)" :
+                    FocusTasks.Personalize(item.Instructions, TextEntry.Text))))));
+        WorkspacePicker.MenuAction(audit, "Shared tool targets", () =>
+        {
+            var shared = Results().SelectMany(item => item.Tools.Select(tool => (Task: item, Tool: tool)))
+                .GroupBy(pair => pair.Tool.Target, StringComparer.Ordinal)
+                .Where(group => group.Select(pair => pair.Task).Distinct().Skip(1).Any())
+                .Select(group => string.Join(" · ", group.Select(pair => pair.Task.TaskName + " / " + pair.Tool.Name).Distinct()));
+            WorkspaceDialog.ShowReport(Window.GetWindow(this), "Targets shared across matching tasks",
+                string.Join(Environment.NewLine, shared.DefaultIfEmpty("No shared targets.")));
+        });
+        WorkspacePicker.MenuAction(audit, "Website host usage", () =>
+        {
+            var usages = Results().SelectMany(item => item.Tools.Select(FocusTasks.WebsiteHost)
+                .Where(host => host.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)
+                .Select(host => (Host: host, Task: item.TaskName)))
+                .GroupBy(pair => pair.Host, StringComparer.OrdinalIgnoreCase)
+                .OrderByDescending(group => group.Count())
+                .Select(group => $"{group.Key} ({group.Count()}) — " + string.Join(", ", group.Select(pair => pair.Task)));
+            WorkspaceDialog.ShowReport(Window.GetWindow(this), "Website hosts by task count",
+                string.Join(Environment.NewLine, usages.DefaultIfEmpty("No website hosts.")));
+        });
         WorkspacePicker.MenuAction(review, "Review matching tasks", () =>
             WorkspaceDialog.ShowReport(Window.GetWindow(this), "Matching tasks",
                 string.Join(Environment.NewLine, TaskList.Items.Cast<FocusTask>().Select(item => item.TaskName + " — " + item.ToolSummary))),
@@ -229,6 +261,8 @@ public partial class Choose_A_Task : UserControl
                 2 => matches.OrderByDescending(item => item.TaskName, StringComparer.OrdinalIgnoreCase).ToArray(),
                 3 => matches.OrderBy(item => item.Tools.Count).ToArray(),
                 4 => matches.OrderByDescending(item => item.Tools.Count).ToArray(),
+                5 => matches.OrderByDescending(item => item.Tools.Count(tool => tool.IsWebsite)).ToArray(),
+                6 => matches.OrderByDescending(item => item.Instructions.Trim().Length).ToArray(),
                 _ => matches
             };
             TaskList.SelectedItem = previous is not null && matches.Contains(previous) ? previous : null;

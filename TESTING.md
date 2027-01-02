@@ -8,6 +8,12 @@ Use a disposable task configuration and a backed-up local profile. Save external
 
 Run `bash docs/tools/build-check` with the .NET 10 SDK. Require a clean Release build with zero errors and warnings. Also run Debug on Windows. Run `dotnet run --project Tests/FocusTasks.Tests.csproj -c Release` separately and retain its output. The full regression project currently has compilation failures. Report any isolated checks with their scope and count.
 
+## Read-only reports and task audits
+
+Open a short checkpoint and a long report. Check initial text focus, copy, Close, Ctrl+F, F3, Shift+F3 and collapse with marks and search active. Verify focus, scroll and live feedback at 75%, 100% and 125% zoom. Check that two open reports do not share marks.
+
+Combine each audit filter with an excluded scope, clear filters and confirm the original order. Check host versus subdomain, path versus query and exact executable names. Open each matching-task report with Shift+F10. Verify that repeated sites count once per task and a shared target report never prints a raw address. Confirm no task starts.
+
 ## Markdown and navigation on Windows
 
 1. Enter `***Read first***` as a next action and checklist item. Expect combined emphasis. Save, reorder, tick and reopen. Check exact source including the six stars. Verify Cancel leaves saved text alone.

@@ -40,7 +40,12 @@ internal enum TaskToolFilter
     DesktopOnly,
     Mixed,
     SharedTarget,
-    MissingInstructions
+    MissingInstructions,
+    Personalized,
+    MultipleHosts,
+    AmbiguousLabels,
+    HttpLinks,
+    SingleTool
 }
 
 /// <summary>
@@ -111,6 +116,11 @@ internal static class FocusTasks
             "tool" => task.Tools.Any(tool => Has(tool.Name)),
             "site" => task.Tools.Any(tool => tool.IsWebsite && Has(WebsiteHost(tool))),
             "app" => task.Tools.Any(tool => !tool.IsWebsite && (Has(tool.Name) || Has(tool.Target))),
+            "host" => task.Tools.Any(tool => WebsiteHost(tool).Equals(value, StringComparison.OrdinalIgnoreCase)),
+            "path" => task.Tools.Any(tool => tool.IsWebsite &&
+                Uri.TryCreate(tool.Target, UriKind.Absolute, out var uri) && Has(uri.AbsolutePath)),
+            "exe" => task.Tools.Any(tool => !tool.IsWebsite &&
+                tool.Target.Replace('\\', '/').Split('/').Last().Equals(value, StringComparison.OrdinalIgnoreCase)),
             "url" => task.Tools.Any(tool => tool.IsWebsite && Has(tool.Target)),
             "tools" when int.TryParse(value, out int count) => task.Tools.Count == count,
             _ => label.Contains(token, StringComparison.OrdinalIgnoreCase)
@@ -140,6 +150,14 @@ internal static class FocusTasks
                 TaskToolFilter.Mixed => task.Tools.Any(tool => tool.IsWebsite) && task.Tools.Any(tool => !tool.IsWebsite),
                 TaskToolFilter.SharedTarget => task.Tools.GroupBy(tool => tool.Target, StringComparer.Ordinal).Any(group => group.Skip(1).Any()),
                 TaskToolFilter.MissingInstructions => string.IsNullOrWhiteSpace(task.Instructions),
+                TaskToolFilter.Personalized => task.Instructions.Contains("%PreficedToBeCalled%", StringComparison.Ordinal),
+                TaskToolFilter.MultipleHosts => task.Tools.Select(WebsiteHost).Where(host => host.Length > 0)
+                    .Distinct(StringComparer.OrdinalIgnoreCase).Skip(1).Any(),
+                TaskToolFilter.AmbiguousLabels => task.Tools.GroupBy(tool => tool.Name.Trim(), StringComparer.OrdinalIgnoreCase)
+                    .Any(group => group.Skip(1).Any()),
+                TaskToolFilter.HttpLinks => task.Tools.Any(tool => tool.IsWebsite &&
+                    Uri.TryCreate(tool.Target, UriKind.Absolute, out var address) && address.Scheme == Uri.UriSchemeHttp),
+                TaskToolFilter.SingleTool => task.Tools.Count == 1,
                 _ => true
             };
             if (!eligible) return false;

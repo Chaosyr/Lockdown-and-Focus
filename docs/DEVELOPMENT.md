@@ -28,6 +28,40 @@ Use [the branch rules](../AGENTS.md) for delivery. Check the remote parent befor
 
 Keep `Configuration/Contexts.csv` beside the application separate from per-user data under `%LOCALAPPDATA%\LockdownAndFocus\Focus`. Try migrations only with copies. Preserve task identity, saved aliases, palette order and old numeric filter values. Confirm cancellation leaves the original data intact. See [recovery](RECOVERY.md) and the [engineering reference](ENGINEERING_REFERENCE.md) for backup and compatibility details.
 
+## Reports and task setup review
+
+Read-only reports previously kept the search field, match options, movement controls and statistics above even a short checkpoint. A single Find and review expander now reveals them. The text takes initial focus. Copy report, Close and feedback remain available. Ctrl+F opens the expander and selects the query. F3 and Shift+F3 expose the search before moving. Folding the controls retains the query, marks and selection.
+
+The report body moved from WorkspaceDialog.cs to Modules/Presentation/WorkspaceDialog.Report.cs. Both share the same dialog host, palette, zoom and overflow rules. Marks and searches stay local to each window. Verify narrow and wide views, keyboard access, cancellation and 75%, 100% and 125% zoom on Windows.
+
+### Supporting improvements
+
+FocusTasks.cs and Choose A Task.xaml extend nine filters to fourteen. Five sort orders become seven. Choose A Task.xaml.cs builds the reports from the currently displayed items. Existing filter positions and confirmation remain unchanged.
+
+1. Personalized instructions finds briefs that substitute the display name.
+2. Multiple website hosts identifies tasks that span sites without counting repeated pages twice.
+3. Repeated tool names highlights ambiguous labels even when their targets differ.
+4. HTTP links locates tasks with plain HTTP addresses for review.
+5. Exactly one tool isolates simple setups.
+6. Most websites first puts browser-heavy tasks at the top.
+7. Longest instructions first helps prioritize lengthy briefs for editing.
+8. The host scope matches a complete host, excluding subdomains.
+9. The path scope searches a website path without its query or fragment.
+10. The exe scope matches the full desktop filename independently of its directory.
+11. Copy tool names without disclosing targets or adding checkbox syntax.
+12. Copy matching tasks as an ordered Markdown checklist.
+13. Review personalized instructions together, with a placeholder for missing ones.
+14. Identify targets shared between matching tasks through task and tool names.
+15. Review website host usage by distinct task count without exposing paths or query strings.
+
+### Catalogue and evidence
+
+FocusCompanion.cs adds Orchid letterpress and Fjord lantern. Authored appearances grow from 2,904 to 2,920, families from 1,437 to 1,439 and total appearances from 11,496 to 11,512. Each phase grows from 2,874 to 2,878. Historical entries stay at 8,592. All 96 contrast checks on the new appearances meet 4.5 to 1.
+
+FocusExitPrompts.cs expands each of 26 question and four language banks by two, along with two additional values for sequence starts and route lengths. The 58 expandable classification groups grow from 174 to 176 each, taking membership from 10,296 to 10,412. Words grow from 195 to 197, symbols from 178 to 180, definitions from 278 to 280, instruments and contexts from 184 to 186 each. Declarations grow from 216 to 218 and each reflection stage gains two. Family identities are unchanged.
+
+Tests/Program.cs checks exact and negative scopes, selection identity, catalogue totals and updated seeded samples. The full regression project has pre-existing compile errors. Report focused runs separately. See TESTING.md for Windows checks and AGENTS.md for the interactive report requirement.
+
 ## Authored text and workspace layout
 
 Task home used to show a generic heading, then repeat the next action label inside a bold paragraph. One heading now introduces normal-weight text so emphasis in the user's writing stands out. The editor opens with a folded preview and keeps Apply and Cancel. Context commands stay in a submenu. Eleven tab hosts share WorkspaceDesign.Navigation. At four or more tabs the rail needs 1040 logical units and sufficient height. Smaller layouts retain top tabs and the same child controls.

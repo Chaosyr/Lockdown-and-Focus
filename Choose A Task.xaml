@@ -59,7 +59,7 @@
                         </DockPanel>
                         <Expander x:Name="TaskFilters" AutomationProperties.Name="Task filters and sorting" AutomationProperties.HelpText="Expand to filter tasks by tool type and change the visible display order." ToolTip="Show or hide search-scope, tool-type filter and sorting controls." Header="Filters and sorting" IsExpanded="False" Margin="0,0,0,4">
                             <StackPanel Margin="0,4,0,0">
-                                <TextBlock TextWrapping="Wrap" Margin="0,0,0,6" Text="Try &quot;US Government&quot;, -draft, site:edu or tools:2. Search a field with name:, notes:, tool:, url: or app:."/>
+                                <TextBlock TextWrapping="Wrap" Margin="0,0,0,6" Text="Try &quot;US Government&quot;, -draft, site:edu or tools:2. Use host: for an exact host, path: for a URL path or exe: for a desktop filename. Search a field with name:, notes:, tool:, url: or app:."/>
                                 <CheckBox x:Name="SearchDetails" AutomationProperties.Name="Include instructions and tools in task search" AutomationProperties.HelpText="When checked, also searches configured instructions, tool names and targets." Content="Include instructions and tools" Checked="FilterChanged" Unchecked="FilterChanged" Margin="0,0,0,8"
                                       ToolTip="Search configured instructions, tool names and targets as well as the task name."/>
                             <WrapPanel Margin="0,0,0,8">
@@ -75,6 +75,11 @@
                                         <ComboBoxItem Content="Both web and desktop"/>
                                         <ComboBoxItem Content="Repeated tool targets"/>
                                         <ComboBoxItem Content="Missing instructions"/>
+                                        <ComboBoxItem Content="Personalized instructions"/>
+                                        <ComboBoxItem Content="Multiple website hosts"/>
+                                        <ComboBoxItem Content="Repeated tool names"/>
+                                        <ComboBoxItem Content="HTTP links"/>
+                                        <ComboBoxItem Content="Exactly one tool"/>
                                     </ComboBox>
                                 </StackPanel>
                                 <StackPanel Margin="0,0,0,4">
@@ -85,6 +90,8 @@
                                         <ComboBoxItem Content="Name Z–A"/>
                                         <ComboBoxItem Content="Fewest tools first"/>
                                         <ComboBoxItem Content="Most tools first"/>
+                                        <ComboBoxItem Content="Most websites first"/>
+                                        <ComboBoxItem Content="Longest instructions first"/>
                                     </ComboBox>
                                 </StackPanel>
                             </WrapPanel>

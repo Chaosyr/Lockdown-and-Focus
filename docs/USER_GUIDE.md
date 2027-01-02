@@ -8,6 +8,10 @@ You can use Lockdown and Focus with one task, an instruction and no tools. Add a
 
 For a first writing session, create a task called **Draft chapter one**. Put *Describe the opening scene* in Instructions. Save the task, select it and review the preview. Choose **Start focus session**. A useful intention might be *Write the first conversation*. A stopping point might be *Two characters have agreed on a plan*. These are your own cues. The app does not grade them.
 
+## Read a report
+
+Copy report and Close stay visible. Expand **Find and review** or press Ctrl+F to search. Press F3 for the next match or Shift+F3 for the previous one. Fold the controls again to read with more space. The query and temporary line marks last until you close the report.
+
 ## Write and preview
 
 Try typing `Read ***chapter eight*** before lunch` in **Edit next action**. Expand **Markdown preview** to check your draft. Choose **Apply** to see the emphasis on Task home. Reopen the editor to see the original stars.
