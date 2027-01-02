@@ -1,0 +1,570 @@
+using Lockdown_and_Focus.Settings;
+using Lockdown_and_Focus.Storage;
+using Lockdown_and_Focus.Writing;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Documents;
+using System.Windows.Media;
+
+namespace Lockdown_and_Focus.Presentation;
+
+/// <summary>Provides consistent modal ownership and bounds for workspace dialogs.</summary>
+internal static partial class WorkspaceDialog
+{
+    /// <summary>Standard outer dialog inset, in device-independent pixels.</summary>
+    internal const double Outer = 16;
+    /// <summary>Standard gap between related controls.</summary>
+    internal const double Gap = 8;
+    /// <summary>Standard gap between a label and its input.</summary>
+    internal const double SmallGap = 4;
+    /// <summary>Standard button padding.</summary>
+    internal static Thickness ButtonPadding => new(12, 6, 12, 6);
+
+    /// <summary>Creates a consistent icon-and-label heading for a dialog or a section.</summary>
+    /// <param name="title">Visible heading.</param>
+    /// <param name="glyph">Named local Windows symbol.</param>
+    /// <param name="description">Optional explanation.</param>
+    /// <returns>Heading and supporting text.</returns>
+    internal static StackPanel Heading(string title, string glyph, string? description = null)
+    {
+        var panel = new StackPanel();
+        var heading = new TextBlock { Text = title, FontSize = 22, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+        heading.SetResourceReference(TextBlock.FontFamilyProperty, "WorkspaceHeadingFont");
+        var titleRow = WorkspaceDesign.Heading(glyph, heading);
+        titleRow.Margin = new Thickness(0, 0, 0, description is null ? 0 : Gap);
+        panel.Children.Add(titleRow);
+        if (description is not null)
+            panel.Children.Add(new TextBlock { Text = description, TextWrapping = TextWrapping.Wrap });
+        return panel;
+    }
+
+    /// <summary>Wraps existing content in a flat palette-aware surface without changing the child controls.</summary>
+    /// <param name="content">Unparented content.</param>
+    /// <param name="padding">Inner inset.</param>
+    /// <returns>Plain section border.</returns>
+    internal static Border Surface(UIElement content, double padding = 12)
+    {
+        var border = new Border { Child = content, CornerRadius = new CornerRadius(9),
+            BorderThickness = new Thickness(1), Padding = new Thickness(padding) };
+        border.SetResourceReference(Border.BackgroundProperty, "WorkspaceToolbarBrush");
+        border.SetResourceReference(Border.BorderBrushProperty, "WorkspaceSeparatorBrush");
+        border.SetResourceReference(TextElement.ForegroundProperty, "WorkspaceTextBrush");
+        return border;
+    }
+
+    /// <summary>Creates a pinned header or action band, independent of the scrolling body.</summary>
+    /// <param name="content">Unparented header or footer content.</param>
+    /// <param name="dock">Dock position.</param>
+    /// <returns>Styled band ready to append to the root DockPanel.</returns>
+    internal static Border Band(UIElement content, Dock dock)
+    {
+        var border = Surface(new BandViewport
+        {
+            Content = content, VerticalScrollBarVisibility = content is ScrollViewer ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch, Focusable = false
+        }, 6);
+        border.BorderThickness = dock == Dock.Top ? new Thickness(3, 0, 0, 0) : new Thickness(0, 1, 0, 0);
+        border.CornerRadius = new CornerRadius(0);
+        if (dock == Dock.Top)
+        {
+            border.SetResourceReference(Border.BorderBrushProperty, "WorkspaceConfigurationBrush");
+            border.SetResourceReference(Border.BackgroundProperty, "WorkspaceHeaderBrush");
+        }
+        border.Padding = new Thickness(10, 6, 10, 6);
+        border.Margin = dock == Dock.Top ? new Thickness(0, 0, 0, Gap) : new Thickness(0, Gap, 0, 0);
+        DockPanel.SetDock(border, dock);
+        return border;
+    }
+
+    /// <summary>Identifies a short form that should fit its content before introducing scrolling.</summary>
+    private sealed class ContentFittingForm : DockPanel { }
+
+    /// <summary>Builds a fixed heading and action band around an independently scrolling draft.</summary>
+    /// <param name="heading">Unparented heading.</param>
+    /// <param name="body">Unparented draft controls.</param>
+    /// <param name="actions">Optional unparented footer.</param>
+    /// <returns>Responsive layout retaining the original control instances.</returns>
+    internal static DockPanel Form(UIElement heading, UIElement body, UIElement? actions = null)
+    {
+        var root = new ContentFittingForm { Margin = new Thickness(Outer) };
+        root.Children.Add(Band(heading, Dock.Top));
+        if (actions is not null)
+            root.Children.Add(Band(actions, Dock.Bottom));
+        root.Children.Add(Surface(new ScrollViewer
+        {
+            Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch
+        }));
+        return root;
+    }
+
+    /// <summary>Groups secondary controls behind a keyboard-accessible native disclosure.</summary>
+    /// <param name="title">Short, visible action group name.</param>
+    /// <param name="items">Existing controls in reading order, each with no current visual parent.</param>
+    /// <returns>A collapsed section that keeps its contents and their state while folded.</returns>
+    internal static Expander Details(string title, params UIElement[] items)
+    {
+        var panel = new StackPanel();
+        foreach (var item in items) panel.Children.Add(item);
+        return new Expander { Header = title, Content = panel, Margin = new Thickness(0, 4, 0, 4) };
+    }
+
+    /// <summary>Creates a wrapping action row for a fixed dialog footer.</summary>
+    internal static WrapPanel Actions() => new() { HorizontalAlignment = HorizontalAlignment.Right };
+
+    /// <summary>Creates a labeled tab with a local icon and a scrollable, consistently inset body.</summary>
+    /// <param name="title">Tab label.</param>
+    /// <param name="glyph">Named Windows symbol.</param>
+    /// <param name="content">Unparented editor controls.</param>
+    /// <param name="scrollBody">True to wrap the inset body in a vertical scroll viewer; false to use an inset surface directly.</param>
+    /// <returns>Tab preserving the supplied controls and their state.</returns>
+    internal static TabItem Page(string title, string glyph, UIElement content, bool scrollBody = true)
+    {
+        var label = new StackPanel { Orientation = Orientation.Horizontal };
+        label.Children.Add(WorkspaceIcons.Create(glyph));
+        label.Children.Add(new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center });
+        var tab = new TabItem { Header = label, Content = scrollBody ? new ScrollViewer
+        {
+            Content = Surface(content, 12), VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Padding = new Thickness(0, Gap, 0, 0)
+        } : Surface(content, 8) };
+        System.Windows.Automation.AutomationProperties.SetName(tab, title);
+        return tab;
+    }
+
+    /// <summary>Arranges an editor and its live preview side by side when space permits, otherwise stacks them.</summary>
+    /// <param name="editor">Existing editor control.</param>
+    /// <param name="preview">Existing live preview.</param>
+    /// <param name="showPreview">Optional visibility toggle; null keeps the preview visible, otherwise only a checked toggle shows it.</param>
+    /// <returns>Responsive layout that does not reconstruct either control.</returns>
+    internal static Grid EditorWithPreview(FrameworkElement editor, UIElement preview, CheckBox? showPreview = null)
+    {
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        var sample = new ScrollViewer { Content = preview, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, MaxHeight = 160, Margin = new Thickness(0, 0, 0, Gap) };
+        grid.Children.Add(sample);
+        grid.Children.Add(editor);
+        Grid.SetRow(editor, 1);
+        bool? previousVisible = null, previousWide = null;
+        void Reflow()
+        {
+            bool visible = showPreview is null || showPreview.IsChecked == true;
+            bool wide = visible && grid.ActualWidth >= 840;
+            sample.MaxHeight = wide ? double.PositiveInfinity : Math.Min(160, Math.Max(1, grid.ActualHeight * 0.28));
+            if (previousVisible == visible && previousWide == wide) return;
+            previousVisible = visible;
+            previousWide = wide;
+            sample.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            grid.ColumnDefinitions[0].Width = new GridLength(wide ? 1.7 : 1, GridUnitType.Star);
+            grid.ColumnDefinitions[1].Width = wide ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+            grid.RowDefinitions[0].Height = wide || !visible ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+            grid.RowDefinitions[1].Height = wide || !visible ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+            Grid.SetRow(editor, wide || !visible ? 0 : 1);
+            Grid.SetColumn(sample, wide ? 1 : 0);
+            sample.Margin = wide ? new Thickness(Gap, 0, 0, 0) : new Thickness(0, 0, 0, Gap);
+        }
+        if (showPreview is not null)
+        {
+            showPreview.Checked += (_, _) => Reflow();
+            showPreview.Unchecked += (_, _) => Reflow();
+        }
+        grid.Loaded += (sender, args) => Reflow();
+        grid.SizeChanged += (sender, args) => Reflow();
+        return grid;
+    }
+
+    /// <summary>Wraps long text-only list entries, keeping the existing data records and selection.</summary>
+    /// <param name="list">List to style.</param>
+    /// <param name="property">Optional display property instead of the item itself.</param>
+    internal static void WrapList(ListBox list, string? property = null)
+    {
+        list.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
+        var text = new FrameworkElementFactory(typeof(TextBlock));
+        text.SetBinding(TextBlock.TextProperty, property is null ? new Binding() : new Binding(property));
+        text.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
+        text.SetValue(FrameworkElement.MarginProperty, new Thickness(4, 6, 4, 6));
+        list.ItemTemplate = new DataTemplate { VisualTree = text };
+    }
+
+    /// <summary>Copies only the accepted workspace palette to the owned dialog; native Fluent controls retain their templates.</summary>
+    /// <param name="dialog">Dialog being opened.</param>
+    /// <param name="owner">Existing owner or parent dialog.</param>
+    private static void ApplyPalette(Window dialog, Window? owner)
+    {
+        var defaults = new (string Key, Brush Value)[]
+        {
+            ("WorkspaceHeaderBrush", new SolidColorBrush(Color.FromRgb(32, 32, 32))),
+            ("WorkspaceToolbarBrush", new SolidColorBrush(Color.FromRgb(42, 42, 42))),
+            ("WorkspaceSelectionBrush", new SolidColorBrush(Color.FromRgb(58, 58, 58))),
+            ("WorkspaceTextBrush", Brushes.White),
+            ("WorkspaceConfigurationBrush", Brushes.LightBlue),
+            ("WorkspaceSeparatorBrush", new SolidColorBrush(Color.FromRgb(98, 98, 98)))
+        };
+        foreach (var entry in defaults)
+        {
+            bool background = entry.Key is "WorkspaceHeaderBrush" or "WorkspaceToolbarBrush" or "WorkspaceSelectionBrush";
+            dialog.Resources[entry.Key] = SystemParameters.HighContrast
+                ? (background ? SystemColors.WindowBrush : SystemColors.WindowTextBrush)
+                : owner?.TryFindResource(entry.Key) as Brush ?? entry.Value;
+        }
+        dialog.FontFamily = owner?.FontFamily ?? WorkspaceFonts.Resolve(WorkspaceTypography.Default.Interface);
+        dialog.Resources["WorkspaceHeadingFont"] = owner?.TryFindResource("WorkspaceHeadingFont") as FontFamily ?? WorkspaceFonts.Resolve(WorkspaceTypography.Default.Heading);
+        dialog.SetResourceReference(Control.BackgroundProperty, "WorkspaceHeaderBrush");
+        dialog.SetResourceReference(Control.ForegroundProperty, "WorkspaceTextBrush");
+    }
+
+    /// <summary>Marks pinned bands that may need their own overflow fallback.</summary>
+    private sealed class BandViewport : ScrollViewer { }
+
+    /// <summary>Preferred unzoomed DIPs by fixed surface kind. No task names or coordinates.</summary>
+    private static readonly Dictionary<string, Size> Sizes = new();
+    private static readonly object GeometryGate = new();
+
+    /// <summary>Restores a per-process preference before monitor and workspace constraints apply.</summary>
+    /// <param name="dialog">Resizable picker or report.</param>
+    /// <param name="kind">Fixed key independent of report contents.</param>
+    /// <returns>Opt-in toggle to place under secondary controls.</returns>
+    internal static CheckBox RememberSize(Window dialog, string kind)
+    {
+        bool saved = Sizes.TryGetValue(kind, out Size size);
+        if (saved)
+        {
+            dialog.Resources["SessionSizeRestored"] = true;
+            dialog.Width = size.Width;
+            dialog.Height = size.Height;
+        }
+        var option = new CheckBox { Content = "Remember size until restart", IsChecked = saved, Margin = new Thickness(4) };
+        dialog.Closed += (_, _) =>
+        {
+            if (option.IsChecked != true) Sizes.Remove(kind);
+            else if (dialog.WindowState == WindowState.Normal && dialog.ActualWidth > 0 && dialog.ActualHeight > 0)
+            {
+                double zoom = dialog.Resources["WorkspaceZoomFactor"] is double factor ? factor : 1;
+                Sizes[kind] = new Size(dialog.ActualWidth / zoom, dialog.ActualHeight / zoom);
+            }
+        };
+        return option;
+    }
+
+    /// <summary>Protects the fill child while preserving control instances and keyboard order.</summary>
+    /// <param name="root">Finite-height dock layout in unscaled coordinates.</param>
+    private static void ReserveBody(DockPanel root)
+    {
+        var bands = root.Children.OfType<Border>().Where(item => item.Child is BandViewport).ToArray();
+        if (bands.Length == 0) return;
+        void Resize()
+        {
+            if (root.ActualHeight <= 0) return;
+            double share = root.ActualHeight * 0.52 / bands.Length;
+            foreach (var band in bands)
+            {
+                double limit = bands.Length == 1 ? root.ActualHeight * 0.36 : share;
+                band.MaxHeight = Math.Max(1, limit - band.Margin.Top - band.Margin.Bottom);
+            }
+        }
+        root.Loaded += (_, _) => Resize();
+        root.SizeChanged += (_, _) => Resize();
+    }
+
+    /// <summary>Native MONITORINFO with both rectangles expressed as screen edges.</summary>
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct MonitorBounds
+    {
+        public int Size;
+        public int ScreenLeft, ScreenTop, ScreenRight, ScreenBottom;
+        public int Left, Top, Right, Bottom;
+        public int Flags;
+    }
+
+    /// <summary>Finds the owner's display without moving the window.</summary>
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr handle, uint flags);
+
+    /// <summary>Reads monitor and usable work rectangles, failing if the display disconnected.</summary>
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorBounds info);
+
+    /// <summary>Converts the owner monitor's usable work rectangle into WPF units.</summary>
+    /// <param name="owner">Parent window or null during startup.</param>
+    /// <returns>Monitor-aware work area with finite positive dimensions.</returns>
+    private static DialogWorkArea AvailableWorkArea(Window? owner)
+    {
+        if (owner is not null && PresentationSource.FromVisual(owner) is System.Windows.Interop.HwndSource source)
+        {
+            var info = new MonitorBounds { Size = System.Runtime.InteropServices.Marshal.SizeOf<MonitorBounds>() };
+            if (GetMonitorInfo(MonitorFromWindow(source.Handle, 2), ref info))
+            {
+                var dpi = VisualTreeHelper.GetDpi(owner);
+                double scaleX = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1;
+                double scaleY = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1;
+                var area = new DialogWorkArea(info.Left / scaleX, info.Top / scaleY,
+                    (info.Right - info.Left) / scaleX, (info.Bottom - info.Top) / scaleY);
+                if (area.IsValid) return area;
+            }
+        }
+        Rect work = SystemParameters.WorkArea;
+        return new DialogWorkArea(work.Left, work.Top, work.Width, work.Height);
+    }
+
+    /// <summary>Converts the owner monitor's work area into WPF units before applying workspace zoom.</summary>
+    /// <param name="owner">Parent window or null during startup.</param>
+    /// <returns>Available size or the primary display fallback.</returns>
+    private static Size AvailableArea(Window? owner)
+    {
+        DialogWorkArea area = AvailableWorkArea(owner);
+        return new Size(area.Width, area.Height);
+    }
+
+    /// <summary>Clears per-process remembered sizes and persisted dialog geometry after explicit user reset.</summary>
+    /// <param name="store">Workspace-level store whose geometry file is reset after a backup.</param>
+    /// <returns>Empty geometry book.</returns>
+    internal static DialogGeometryBook ResetRememberedGeometry(FocusLocalStore store)
+    {
+        lock (GeometryGate)
+        {
+            Sizes.Clear();
+            return store.ResetDialogGeometry();
+        }
+    }
+
+    /// <summary>Centers a dialog on its existing owner and limits its size to the available work area.</summary>
+    /// <param name="dialog">Window to display.</param>
+    /// <param name="owner">Existing owner, if available.</param>
+    /// <returns>Modal result.</returns>
+    internal static bool? Show(Window dialog, Window? owner)
+    {
+        if (owner is not null && dialog.Owner != owner)
+            dialog.Owner = owner;
+        ApplyPalette(dialog, owner);
+        WorkspaceDesign.Apply(dialog);
+        double scale = owner?.TryFindResource("WorkspaceZoomFactor") is double factor ? factor : 1;
+        dialog.Resources["WorkspaceZoomFactor"] = scale;
+        if (scale != 1 && dialog.Content is FrameworkElement content)
+        {
+            var transform = new TransformGroup();
+            if (content.LayoutTransform is { } existing && !existing.Value.IsIdentity)
+                transform.Children.Add(existing);
+            transform.Children.Add(new ScaleTransform(scale, scale));
+            content.LayoutTransform = transform;
+            if (double.IsFinite(dialog.Width)) dialog.Width *= scale;
+            if (double.IsFinite(dialog.Height)) dialog.Height *= scale;
+            dialog.MinWidth *= scale;
+            dialog.MinHeight *= scale;
+        }
+        WorkspacePicker.EnableActionArrows(dialog);
+        dialog.ShowInTaskbar = false;
+        dialog.WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
+        bool rememberGeometry = dialog.SizeToContent == SizeToContent.Manual && dialog.ResizeMode != ResizeMode.NoResize &&
+            double.IsFinite(dialog.Width) && double.IsFinite(dialog.Height) && dialog.Content is not ContentFittingForm;
+        string geometryKey = DialogGeometry.KeyFor(dialog.GetType().FullName ?? dialog.GetType().Name, dialog.Title, dialog.Tag as string);
+        DialogGeometryEntry? savedGeometry = null;
+        if (rememberGeometry)
+        {
+            try
+            {
+                lock (GeometryGate)
+                    savedGeometry = new FocusLocalStore().LoadDialogGeometry().Find(geometryKey);
+            }
+            catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException or FormatException or System.Text.Json.JsonException)
+            {
+                savedGeometry = null;
+            }
+        }
+        Size area = AvailableArea(owner);
+        double width = area.Width;
+        double height = area.Height;
+        if (dialog.Content is DockPanel panel && panel is not ContentFittingForm && dialog.SizeToContent == SizeToContent.Manual)
+        {
+            ReserveBody(panel);
+            dialog.MinHeight = Math.Max(dialog.MinHeight, 380 * scale);
+            dialog.MinWidth = Math.Max(dialog.MinWidth, 360 * scale);
+            if (double.IsFinite(dialog.Height)) dialog.Height = Math.Max(dialog.Height, dialog.MinHeight);
+        }
+        // A nested prompt may be smaller than the workspace; do not inherit that prompt's bounds.
+        Window? workspace = owner;
+        while (workspace?.Owner is { } parent)
+            workspace = parent;
+        if (workspace is not null && workspace.ActualWidth > 0 && workspace.ActualHeight > 0)
+        {
+            width = Math.Min(width, workspace.ActualWidth);
+            height = Math.Min(height, workspace.ActualHeight);
+        }
+        width = Math.Max(1, width - 24);
+        height = Math.Max(1, height - 24);
+        if (dialog.Content is DockPanel fitting && (fitting is ContentFittingForm || dialog.SizeToContent != SizeToContent.Manual))
+        {
+            // Use the available ceiling rather than feeding the form's desired height back into measure.
+            var bands = fitting.Children.OfType<Border>().Where(item => item.Child is BandViewport).ToArray();
+            double ceiling = Math.Min(height, dialog.MaxHeight) / scale - 2 * Outer - 48;
+            foreach (var band in bands)
+                band.MaxHeight = Math.Max(1, ceiling * 0.7 / Math.Max(2, bands.Length) - Gap);
+        }
+        dialog.MinWidth = Math.Min(dialog.MinWidth, Math.Min(width, dialog.MaxWidth));
+        dialog.MinHeight = Math.Min(dialog.MinHeight, Math.Min(height, dialog.MaxHeight));
+        dialog.MaxWidth = Math.Min(dialog.MaxWidth, width);
+        dialog.MaxHeight = Math.Min(dialog.MaxHeight, height);
+        if (double.IsFinite(dialog.Width))
+            dialog.Width = Math.Min(dialog.Width, dialog.MaxWidth);
+        // Preserve editing space at reduced zoom unless the user already chose a window size.
+        if (rememberGeometry && savedGeometry is null && scale < 1 && dialog.Width >= 640 * scale &&
+            dialog.Height >= 460 * scale && !dialog.Resources.Contains("SessionSizeRestored"))
+        {
+            dialog.Width = Math.Min(dialog.Width / scale, dialog.MaxWidth);
+            dialog.Height = Math.Min(dialog.Height / scale, dialog.MaxHeight);
+        }
+        if (rememberGeometry)
+        {
+            DialogPlacement placement = DialogGeometry.Resolve(savedGeometry, AvailableWorkArea(owner),
+                dialog.Width, dialog.Height, dialog.MinWidth, dialog.MinHeight, dialog.MaxWidth, dialog.MaxHeight, scale);
+            if (savedGeometry is not null)
+            {
+                dialog.Width = placement.Width;
+                dialog.Height = placement.Height;
+                if (placement.HasPosition)
+                {
+                    dialog.WindowStartupLocation = WindowStartupLocation.Manual;
+                    dialog.Left = placement.Left;
+                    dialog.Top = placement.Top;
+                }
+            }
+        }
+        if (dialog.Content is ContentFittingForm)
+        {
+            // WPF measures the form at the bounded width; the scrolling body gets the remaining
+            // space only after the natural height reaches MaxHeight.
+            dialog.SizeToContent = SizeToContent.Height;
+            dialog.ClearValue(FrameworkElement.HeightProperty);
+        }
+        else if (double.IsFinite(dialog.Height))
+            dialog.Height = Math.Min(dialog.Height, dialog.MaxHeight);
+        bool? result = dialog.ShowDialog();
+        if (rememberGeometry && dialog.WindowState == WindowState.Normal)
+        {
+            double actualWidth = dialog.ActualWidth > 0 ? dialog.ActualWidth : dialog.Width;
+            double actualHeight = dialog.ActualHeight > 0 ? dialog.ActualHeight : dialog.Height;
+            bool hasPosition = double.IsFinite(dialog.Left) && double.IsFinite(dialog.Top);
+            DialogGeometryEntry? entry = DialogGeometry.CreateEntry(geometryKey, actualWidth / scale, actualHeight / scale,
+                dialog.Left, dialog.Top, hasPosition);
+            if (entry is not null)
+            {
+                try
+                {
+                    lock (GeometryGate)
+                    {
+                        var store = new FocusLocalStore();
+                        DialogGeometryBook book = store.LoadDialogGeometry();
+                        DialogGeometryEntry? existing = book.Find(geometryKey);
+                        if (existing != entry)
+                            store.SaveDialogGeometry(book.With(entry));
+                    }
+                }
+                catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException or FormatException or System.Text.Json.JsonException)
+                {
+                    // Layout memory is optional; dialogs still close normally if storage is unavailable.
+                }
+            }
+        }
+        return result;
+    }
+
+    /// <summary>Prepares a temporary filtered copy without changing the original report or clipboard on entry.</summary>
+    /// <param name="owner">Read-only report.</param>
+    /// <param name="original">Snapshot shown to the reader.</param>
+    /// <param name="offset">Current selection or insertion position.</param>
+    /// <param name="length">Selected character count.</param>
+    private static void PrepareExcerpt(Window owner, string original, int offset, int length)
+    {
+        var lines = original.ReplaceLineEndings("\n").Split('\n');
+        int Row(int position) => original[..position].ReplaceLineEndings("\n").Count(c => c == '\n') + 1;
+        var dialog = new Window { Title = "Prepare report excerpt", Width = 660, MinWidth = 320,
+            MaxHeight = SystemParameters.WorkArea.Height, SizeToContent = SizeToContent.Height };
+        var body = new StackPanel();
+        var footer = Actions();
+        dialog.Content = Form(Heading(dialog.Title, "Edit", "Check the complete preview before copying. Literal masking cannot guarantee removal of private information."), body, footer);
+        var note = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(note, System.Windows.Automation.AutomationLiveSetting.Polite);
+        var preview = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, MinLines = 3, MaxLines = 10,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var copy = WorkspacePicker.Action(footer, "Copy preview", "Copy", () =>
+            WorkspacePicker.CopyText(preview.Text, value => note.Text = value));
+        WorkspacePicker.Action(footer, "Close", "Close", () => dialog.DialogResult = false).IsCancel = true;
+        void Invalidate()
+        {
+            preview.Clear();
+            note.Text = "Choose Preview to check the result.";
+            copy.IsEnabled = false;
+        }
+        TextBox Field(Panel parent, string name, string value)
+        {
+            var box = new TextBox { Text = value, MinWidth = 64 };
+            parent.Children.Add(new Label { Content = name, Target = box });
+            parent.Children.Add(box);
+            box.TextChanged += (_, _) => Invalidate();
+            return box;
+        }
+        var range = new WrapPanel();
+        body.Children.Add(range);
+        var first = Field(range, "From", "1");
+        var last = Field(range, "Through", lines.Length.ToString());
+        var context = Field(range, "Surrounding lines", "0");
+        WorkspacePicker.Action(range, "Selection lines", "List", () =>
+        {
+            first.Text = Row(offset).ToString();
+            last.Text = Row(offset + Math.Max(0, length - 1)).ToString();
+        });
+        WorkspacePicker.Action(range, "Whole report", "Expand", () => { first.Text = "1"; last.Text = lines.Length.ToString(); });
+        var include = Field(body, "Keep lines containing", "");
+        var exclude = Field(body, "Always omit lines containing", "");
+        var mask = Field(body, "Mask literal text · one per line, all letter cases", "");
+        mask.AcceptsReturn = true;
+        mask.MinLines = 2;
+        mask.MaxLines = 5;
+        mask.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+        var options = new WrapPanel();
+        body.Children.Add(options);
+        CheckBox Toggle(string name)
+        {
+            var option = new CheckBox { Content = name, Margin = new Thickness(4) };
+            options.Children.Add(option);
+            option.Click += (_, _) => Invalidate();
+            return option;
+        }
+        var exact = Toggle("Case-sensitive filters");
+        var nonblank = Toggle("Omit blanks");
+        var unique = Toggle("Keep first occurrence");
+        var trim = Toggle("Trim line ends");
+        var number = Toggle("Source line numbers");
+        var reverse = Toggle("Reverse order");
+        var style = new ComboBox { ItemsSource = new[] { "Plain text", "Markdown quote", "Indented code" }, SelectedIndex = 0 };
+        body.Children.Add(new Label { Content = "Copy format", Target = style });
+        body.Children.Add(style);
+        style.SelectionChanged += (_, _) => Invalidate();
+        body.Children.Add(new Label { Content = "Exact output", Target = preview });
+        body.Children.Add(preview);
+        body.Children.Add(note);
+        WorkspacePicker.Action(footer, "Preview", "Search", () =>
+        {
+            Invalidate();
+            if (!int.TryParse(first.Text, out int start) || !int.TryParse(last.Text, out int end) ||
+                !int.TryParse(context.Text, out int nearby) || start < 1 || end < start || end > lines.Length || nearby < 0)
+            { note.Text = $"Choose lines 1 to {lines.Length} in order and nonnegative context."; return; }
+            var output = new ReportExcerpt(start, end, include.Text, exclude.Text, nearby, mask.Text,
+                exact.IsChecked == true, nonblank.IsChecked == true, unique.IsChecked == true, trim.IsChecked == true,
+                number.IsChecked == true, reverse.IsChecked == true, style.SelectedIndex).Render(lines);
+            preview.Text = output.Text;
+            note.Text = $"{output.Count} of {lines.Length} lines · {output.Text.Length} characters";
+            copy.IsEnabled = output.Text.Length > 0;
+        });
+        Invalidate();
+        Show(dialog, owner);
+    }
+}

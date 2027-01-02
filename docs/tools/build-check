@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Real compiler build check for Lockdown and Focus.
+# Runs the .NET 10 SDK compiler against the Windows-targeted WPF project with
+# warnings treated as errors. Requires a .NET 10 SDK on PATH or in DOTNET_ROOT.
+set -u
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+PROJECT="$ROOT/Lockdown and Focus.csproj"
+DOTNET="${DOTNET_ROOT:+$DOTNET_ROOT/}dotnet"
+
+if [ ! -x "$(command -v "$DOTNET" 2>/dev/null || true)" ] && [ ! -x "$DOTNET" ]; then
+    echo "BUILD CHECK FAILED: .NET SDK not found. Install the .NET 10 SDK and make 'dotnet' available on PATH or in DOTNET_ROOT." >&2
+    exit 2
+fi
+if ! "$DOTNET" --list-sdks 2>/dev/null | grep -qE '^[0-9]+\.'; then
+    echo "BUILD CHECK FAILED: no usable .NET SDK found. Install the .NET 10 SDK." >&2
+    exit 2
+fi
+
+LOG="$(mktemp "${TMPDIR:-/tmp}/lockdown-build-check.XXXXXX")"
+trap 'rm -f "$LOG"' EXIT
+
+"$DOTNET" build "$PROJECT" -c Release -p:EnableWindowsTargeting=true --no-incremental -warnaserror -v:m >"$LOG" 2>&1
+STATUS=$?
+
+grep -E ': (error|warning) [A-Z]+[0-9]+:' "$LOG" || true
+echo "----------------------------------------"
+grep -E '^[[:space:]]*[0-9]+ (Warning|Error)\(s\)' "$LOG" || true
+if [ "$STATUS" -ne 0 ] || grep -qE ': (error|warning) [A-Z]+[0-9]+:' "$LOG"; then
+    echo "BUILD CHECK FAILED (exit $STATUS)"
+    exit 1
+fi
+echo "BUILD CHECK PASSED: 0 errors, 0 warnings"

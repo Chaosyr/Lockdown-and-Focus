@@ -1,124 +1,76 @@
-# Testing and qualification
+# Verification guide
 
-[README](README.md) · [Architecture](https://github.com/Chaosyr/Lockdown-and-Focus/blob/main/APPLICATION_PRESENTATION.md) · [Development guide](https://github.com/Chaosyr/Lockdown-and-Focus/blob/main/docs/DEVELOPMENT.md)
+[Build instructions](docs/DEVELOPMENT.md) · [Windows test matrix](docs/WINDOWS_TESTS.md) · [Historical test plans](docs/TEST_HISTORY.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
 
-This is the current verification matrix, consolidated after the owner-authorized workability merge on December 14, 2026. The previous detailed chronological checklist is preserved [at the merge baseline](https://github.com/Chaosyr/Lockdown-and-Focus/blob/277a9a145eeb79a5d7ecf0eebf87aabbe5809fe5/TESTING.md). Pending checks below are requirements, not claims of execution.
+Use a disposable task configuration and a backed-up local profile. Save external work and locate Emergency exit before enabling optional restrictions or testing hosted windows.
 
-## Evidence and current status
+## Compiler and regression checks
 
-| Evidence | Status |
-| --- | --- |
-| Owner's initial project testing | Windows 11 25H2 / .NET 10; applies to the original implementation. |
-| Owner-reported revised workspace | Earlier local builds launched, ordinary and emergency exits worked, history recorded sessions, and the owner used the Focus desk for reading. Exact build hashes were not supplied for the screenshots. |
-| Reported Release compilation failure | Rider / SDK 11.0.100-rc.3 reported CS1503 in EditorRowDrag and CS4014/CS9191 warnings. Source fix `8478f91`; owner subsequently confirmed launch. |
-| Virtual presentation | Owner observed successful alignment and later a gray surface during workspace activation and a foreground issue on navigation. Source mitigation exists; full compatibility remains unqualified. |
-| Theme catalogue | Independent calculation over all 312 text/accent/surface pairs for 52 presets: lowest 5.72:1 overall, 5.81:1 in Researcher. This is not a WPF rendering test. |
-| Exit duration | Owner reported fractional seconds; source correction `bf1af48` shares whole-second formatting. Owner authorized main merge. |
-| Build, regression, packaging and manual matrix at merged HEAD | Independent execution not established. No CI runs or statuses were reported during merge. |
+Run `bash docs/tools/build-check` with the .NET 10 SDK. Require a clean Release build with zero errors and warnings. Also run Debug on Windows. Run `dotnet run --project Tests/FocusTasks.Tests.csproj -c Release` separately and retain its output. The full regression project currently has compilation failures. Report any isolated checks with their scope and count.
 
-The source revision was merged through PR #1 at `277a9a1`; this documentation-only reorganization does not change that implementation. Record actual results and exact commits separately from owner acceptance. Do not mark a platform or application certified based on screenshots, catalogue membership, successful alignment or a model test alone.
+## Read-only reports and task audits
 
-## 1. Build and package
+Open a short checkpoint and a long report. Check initial text focus, copy, Close, Ctrl+F, F3, Shift+F3 and collapse with marks and search active. Verify focus, scroll and live feedback at 75%, 100% and 125% zoom. Check that two open reports do not share marks.
 
-- [ ] On Windows with .NET 10 SDK and WebView2 Runtime, build Debug and Release; run `dotnet run --project Tests/FocusTasks.Tests.csproj`.
-- [ ] Execute the existing Build.bat for Release and Debug. Verify x64, x86 and ARM64 self-contained ZIPs, original filenames/directories, README, TESTING and LICENSE, error handling and appropriate-architecture runtime behavior.
-- [ ] Record SDK, OS, WebView2 runtime, architecture and exact commit. Distinguish model tests from WPF and Win32 manual verification.
+Combine each audit filter with an excluded scope, clear filters and confirm the original order. Check host versus subdomain, path versus query and exact executable names. Open each matching-task report with Shift+F10. Verify that repeated sites count once per task and a shared target report never prints a raw address. Confirm no task starts.
 
-```cmd
-dotnet build "Lockdown and Focus.csproj" -c Debug
-dotnet build "Lockdown and Focus.csproj" -c Release
-dotnet run --project Tests/FocusTasks.Tests.csproj
-Build.bat Release
-Build.bat Debug
-```
+## Markdown and navigation on Windows
 
-## 2. Recovery, lifecycle and voluntary session behavior
+1. Enter `***Read first***` as a next action and checklist item. Expect combined emphasis. Save, reorder, tick and reopen. Check exact source including the six stars. Verify Cancel leaves saved text alone.
+2. Check Ctrl+Shift+Space, right-click, spell suggestions and Undo in single-line and multiline fields. Preview a list and table. Verify links do not fetch anything on preview and literal URL, number and exit inputs still validate the exact string.
+3. In Planning, draft from an unchecked step. Cancel and then apply. Check copied Markdown against completed and remaining items. Adjust a goal by ten and undo.
+4. Resize across 1040 logical units at 75%, 100% and 125%. Check the active tab, draft, focus order, scroll position and visible exit actions. Repeat with high contrast. Check arrow keys from picker search with zero and multiple results.
 
-Test these first using disposable work and a harmless app.
+## Task selection
 
-- [ ] Normal close/Alt+F4, Exit, End session, cancellation and correct/incorrect ordinary typed statements; statement remains fixed while typing, varies on reopening, handles punctuation/braces in names.
-- [ ] Exit review with empty/partial/complete goals and checklist, optional note and parked thoughts; return to task without state loss. No completion, wait or successful storage requirement.
-- [ ] Direct task-independent Emergency exit, Ctrl+Shift+F12 when WPF has focus, no-task exit, correct/incorrect/cancelled emergency statement, emergency from ordinary review and verification, independent Windows Task Manager/accessibility/secure sign-in.
-- [ ] Failed native restoration, incompatible application, pending attachment or relaunch, failed checkpoint write and failed note save cannot veto emergency exit. Normal cleanup cancels work and attempts restoration before disposing hosts; external processes remain alive.
-- [ ] Verify foreground-only optional shortcut filtering and browser-local restrictions, unlisted input, outside-workspace pass-through and independent Windows recovery. Explicit release updates cached and newly opened tabs, remains released through same-task navigation/reload and resets only on a new session.
-- [ ] Verify optional extended shortcut profile and standalone Windows-key preference independently, off by default and applied only on new sessions. Check modifier combinations, taps, repeat, foreground changes, release, Windows recovery and accessibility; no stuck modifier/unexpected typing. Best effort, not a shell-security boundary.
-- [ ] Startup is off initially; opt in before a session, verify in-app preference stays unavailable during the session and after release, remove it after ending; sign out/in enabled and disabled. Windows startup controls independently remove it; removed entry is not recreated; no automatic session or relaunch.
+Create a website-only task, a desktop task with two identical targets, a mixed task sharing a website, and an instruction-free task without tools. Include a long name and personalized text.
 
-## 3. Task configuration, selection and navigation
+1. Try all nine filters and five sorts with search. Verify the result count, configured order on reset, stable ties and no writes to Contexts.csv. Clear a selected row by filtering it out. Confirm a different task never starts automatically.
+2. With zero results, Start should be unavailable. Use Ctrl+F, clear search and move to the list. Test F6 in both directions and Escape from the preview at wide and narrow widths. Test with both dropdowns open individually.
+3. Use Shift+F10 and right-click. Verify checklist syntax, displayed name order and exact URL and desktop exports. Missing data should disable the corresponding action. Check that the review report distinguishes repeated targets within one task from shared targets across tasks.
+4. Start one task and inspect a second. Check added, removed and shared tools, large personalized instructions and cancellation. Confirm that only an explicit switch changes the session.
 
-- [ ] No Contexts.csv shows samples; mixed valid/malformed rows retain valid tasks with line diagnostics; raw repair, valid save, backup, reload, malformed/empty save rejection, read-only directory and external edit conflict.
-- [ ] Structured editor: add/remove/edit/reorder tasks and resources, icon browsing, web shortcuts, direct save, Cancel, CSV round trip with commas, semicolons and quotes, long paths and names. Drag tool rows without losing edits; arrows remain available. Active definition changes only on next new session.
-- [ ] Display name fallback Someone, whitespace, personalization preview and original placeholder. Search mixed-case partial names, Ctrl+A, paste/backspace, no matches, Show all, choose by mouse/keyboard, reopen a filtered choice. Arbitrary text cannot start a task.
-- [ ] Last task remembered after explicit start, not highlight/cancel; deleted/renamed task fallback, corrupt/missing preference, older history fallback, history-disabled and cleared-history cases. No automatic session.
-- [ ] Start with zero, one and many tools. Test Configuration, Task home, Focus desk, Resume last tool, Previous tool, Refocus, cached browser state, closing active/background popup and last tab, reopening configured resources. No session reset on same-task confirmation/name/reload, no disposed view resumed.
-- [ ] Switch tasks with pending native work; confirm/cancel, release previous presentation before showing selector or next session, retain each task's progress separately. Failed native release remains a visible error.
+## Popup layout and keyboard checks
 
-## 4. Focus aids, persistence and history
+1. At 1920 × 1080 and 75% workspace zoom, open Workspace settings from the task picker with a fresh profile. Check that preview and review are closed, the eight sections appear on the left and the editor uses the available width. Then repeat with an existing saved window size.
+2. Toggle Ctrl+Shift+P, change preview area and verify the sample appears above dependency text. Resize across the 840-unit preview breakpoint, then try a very short window. Scroll to the last setting and confirm Save and Cancel remain reachable. Check Ctrl+1 through Ctrl+8 and return from Shortcuts and help.
+3. Enter an invalid color with Review changes closed. Verify visible feedback and disabled Save. Fix it, open Review changes and inspect font fallback, copy the changes, try restoring defaults, then cancel and check the accepted settings. Repeat at 100% and 125%.
+4. Open reports, nested dialogs and short confirmations. Check saved position and size, small work areas, per-monitor scaling and keyboard access to scrolled header and footer actions.
+5. Test quoted, excluded and field-specific task searches from the [task guide](docs/TASKS.md). Check Up from search, Ctrl+L, Ctrl+Shift+F, reset availability, mixed tool totals, matching task review and host-only clipboard contents.
 
-- [ ] Goal validation, zero target, overcompletion, count boundaries (0–1,000,000), +1/+5/−1 and reset count. Goal and checklist indicators independent. Objective edit/cancel/clear, first unchecked fallback; no unrelated reminder changes.
-- [ ] Add/remove/check/undo steps, duplicates, first/middle/last order with arrows and drag grips, boundary/no-op/outside/cancelled drop, keyboard focus. Save checkpoint retains exact order and ticks; Cancel preserves original.
-- [ ] Save and explicitly load reusable unchecked template, empty template, explicitly empty retained checklist not resurrected. Reset all ticks and Clear parking lot affect draft until Save.
-- [ ] Quick capture, text limits, copy/export, local retained notes and clearing; quick actions save immediately. Save a partially complete task with duplicate checklist descriptions, numerical count and notes; switch, end, restart and verify exact restoration per task, even with history off. Corrupt/read-only storage reported; unrelated task unaffected.
-- [ ] Legacy preset/template fallback, independent handoff save/delete and precedence, saved defaults exclude completion and consent; checkpoint excludes clocks, active break/sprint and history consent. Case-insensitive task key and rename behavior.
-- [ ] Check-in 15/25/45/60 minutes, disable, due acknowledgment/defer five minutes, goal completion/reopen, unrelated edits preserve deadline. Edit interval during break and resume; only correct break adjustment applied.
-- [ ] Start/cancel/finish each sprint (5/10/15/25/45), switch tools, break pauses non-break time, resume, same-task continuation, new-session reset; no modal completion or forced exit. Voluntary break suggestions and durations; resume starts a new interval.
-- [ ] Footer, Focus desk, exit review and history duration formatting: zero, negative, fractional, 24+ hours; reported `0:13:17.8932648` displays `0:13:17`. Total elapsed, non-break, break and interval remain distinct.
-- [ ] History off by default, explicit current/default opt-in, immediate checkpoint, relevant action updates and periodic 30-second writes; live viewer refresh about five seconds. Finalization replaces one record. Forced termination labels last checkpoint interrupted; unknown process identity unfinalized; legacy/corrupt data, duplicates, multiple instances, more than 200 entries.
-- [ ] History totals: durations 1:40:43, 0:16:03, 0:15:02, 0:05:32, 0:06:28, 0:03:45 total 2:27:33 elapsed and 2:27:31 non-break with two seconds of breaks. Current checkpoint replaces saved ID; no fabricated inter-session time.
-- [ ] Revoke current recording, delete history, preserve future default and retained task content; notes/display names/browsing/input absent from history. Errors visible; compact history shortcut remains hidden unless needed and available via Configuration.
+## Exit puzzle and recovery
 
-## 5. Interface, themes and accessibility
+1. Repeat End session and Exit at 75%, 100% and 125%. Use the same workspace zoom for all five stages. On the cabinet, check that the board follows the short objective, with no strategy catalogue above it. On a short screen scroll the body and verify the independent footer remains reachable.
+2. Open How to play this board on a Skink layout. Load another board and check the ability list changes. Verify move, undo, hint, ring bell, damage breakdown, solution and return. Check the practice label after a reset or unsuccessful check.
+3. Switch to a text puzzle. Confirm initial attempts and hints use no space. Try an answer, reveal a hint and open Other puzzles. Return from a cabinet and verify the draft remains. Copy a revealed hint or solution. Confirm keyboard access to each group.
+4. At every stage verify the existing cancel and emergency routes. Skip the puzzle without answering or saving. Confirm normal and emergency statements retain their separate typing requirements.
 
-- [ ] Centered integrated toolbar, Configuration gear, default 28-DIP icons, separators, selected state, many-tool overflow, popup insertion/removal, keyboard access and missing-icon fallback. Existing/new tabs honor icon sizing/visibility; dynamic labels remain readable.
-- [ ] Task home, Focus desk and Configuration at 1920×1080, 640 DIP and either side of 920-DIP breakpoint; reflow preserves controls/state. Long objectives/instructions, empty/many resources, wrapping, scrolling, no clipping. Check dashboard duplicate controls return on ordinary tool views.
-- [ ] Compact/Full across startup, Configuration, dashboards and tools; current toggle versus saved new-session default; Save/Cancel/reset; no session or embedding reset. Long status/next-action tooltip; footer at largest font and narrow width retains emergency access. Goal-only/checklist-only/both/empty progress strip.
-- [ ] All settings and Focus Tools tabs via direct entry points; responsive live preview above/below 840 DIP, resize without draft loss, high DPI, small work area, focus, Escape, Save/Cancel, validation. Shared dialog surfaces and native pickers/confirmations remain accessible.
-- [ ] All 52 palette tiles, six categories, mixed-case search, category+query, zero results, Clear filters, keyboard navigation. Hidden selected tile still retains draft. Existing preset recognized by six RGB values, custom edits recognized, invalid/low contrast rejected, reset colors only/revert preserve typography/behavior, full reset, restart persistence.
-- [ ] Researcher 21 entries (S01–S19, Mega Project and Appendices); exact six-role mapping; no changes to original source colours.
-- [ ] Windows high contrast, palette inheritance, text/icon contrast, native Fluent controls, custom sizes and adaptive instructions: short text at configured size, long text fits to minimum then wraps, auto-fit off, minimum above compact cap, DPI changes. Code-rendered previews are not WPF runtime evidence.
+## Shared interface on Windows
 
-## 6. Browser and discovery
+- Check the picker, Task home, dashboard, Notebook, settings, nested dialogs, app picker, browser and exit review at 75%, 100% and 125% app zoom. Repeat at mixed monitor DPI, compact density and minimum supported size. Check long headings, scrolling, tab overflow and reachable footer actions.
+- Switch between light, dark, both twilight phases and Windows high contrast. Check Maple bindery and Evening iris in all eight appearances. Verify selected rows, tabs, disabled buttons, hover, pressed state, tooltips and visible keyboard focus. Cancel a palette draft and reopen it.
+- Use Tab, Shift+Tab, arrows, Space, Enter and Escape. Verify that visual emphasis never changes the default action. Check screen reader names and count announcements. Confirm native title bars and window controls remain usable.
+- Open a website and a disposable desktop document. Change the layout, realign, release and reopen. Check focus and external ownership. Cancel each ordinary exit stage, skip a puzzle, then test typed emergency exit independently.
+- Save and reopen notes and checkpoints. Check malformed CSV handling on a copy. Exercise backup, cancellation and restore on disposable data. Follow the [extended matrix](docs/WINDOWS_TESTS.md) for integration and distribution checks.
 
-- [ ] WebView2 startup, cached navigation, HTTP(S) popup limit/login flows, closing during initialization, navigation and initialization failures, external fallback, configured resource home vs popup, zoom/reset, tab-scoped mute and explicit address copy. Empty status collapses; error remains visible.
-- [ ] Native dark preference, forced dark toggle on light-only/native-dark sites and popups, media, PDF/cross-origin/custom drawing limitations, fallback if Chromium command unsupported, high contrast. Existing and subsequent browser restrictions obey session release.
-- [ ] Discovery via processes, PATH, App Paths, uninstall metadata, shortcuts, user folders and explicit fixed-drive scan. Exact filenames, duplicate candidates, missing files, junctions, inaccessible directories, cancellation and 250,000-directory budget. No automatic launch or assumed vendor directory. Catalogue and custom filename.
-- [ ] JetBrains standalone/Toolbox, multiple versions, custom paths, splash/single-instance handoff, explicit project selection; Word, PowerPoint, Notion multi-document windows and web alternatives; Aseprite standalone/portable/Steam custom location. Record versions; catalogue presence is not compatibility evidence.
+## Record a result
 
-## 7. Desktop presentation matrix
+Record the commit, Windows build, architecture, .NET SDK, WebView2 version, monitor DPI, zoom, palette and steps. Include expected and observed behavior, a redacted screenshot where useful and any recovery steps. Mark unrun cases pending. Keep compiler output, executed checks, Windows observations and packaged results separate.
 
-Use a fresh conventional app and fresh Spotify process, then test additional apps individually. Consult the [presentation architecture](https://github.com/Chaosyr/Lockdown-and-Focus/blob/main/APPLICATION_PRESENTATION.md).
+## Workspace regression checks
 
-### Shared
+With .NET 10, run `dotnet run --project Tests -c Release -- --workspace` to check the workspace without the long simulation batches. For document comparisons, snapshots, merges and section operations use `dotnet run --project Tests -c Release -- --documents`. For the full suite run `dotnet run --project Tests -c Release`. Append `-- --continue-on-failure` to the full command to collect failed assertions. Failures return a nonzero status. Exceptions outside an assertion stop execution.
 
-- [ ] Exact path/process creation identity/HWND checks, reject unrelated/stale/child windows; matching multi-window selection and cancellation; previously closed document cannot silently select a different one. Single-instance handoff and incompatible/elevated target failure.
-- [ ] Launch, explicit running-window selection, refresh, mode change while active, same-name different-path preference isolation, rapid switches, task switch, close, both exits and partial failure. No pending attach or relaunch after cleanup.
-- [ ] Graceful close/relaunch addresses selected window, respects native save/close dialogs, handles background/tray/multi-document process, 30-second timeout and Cancel wait; no force termination or duplicate launch.
-- [ ] Native/virtual real pointer, keyboard, scrolling, menus, document dialogs, DPI/resize, and normal desktop activation after release. IDE terminal/debug/completion/file choosers and Aseprite canvas/zoom/tablet/timeline/file dialogs where applicable. Do not infer compatibility from catalogue.
-- [ ] Copy diagnostics before/after/release/current; inspect topology, bounds, DPI, visibility/enabled and GUI state without titles, paths or input. Sharing explicit; compare never-hosted control.
+Run `dotnet run --project Tools/StyleAudit -- --namespaces` from the repository root. In a disposable copy, give a feature class the root namespace and confirm the audit names the file and expected namespace. Restore the file and check for zero findings. Rebuild both projects and verify the saved size of Task library survives the namespace change. Open the task picker and check formatted titles and attached icons on Windows.
 
-### Native embedding
+On Windows try the six Edit selected lines submenus at 75%, 100% and 125%, narrow and wide. Verify keyboard navigation, preview readability, Cancel, Apply and single Undo. Try Keep pending tasks on a fully checked list. Applying that empty result should be unavailable. Removing blank lines shows a warning if it clears the selection.
 
-- [ ] Original parent/root/owner/style/extended styles and placement restored for normal/minimized/maximized origins, including desktop-parented WS_CHILD intermediate state. Tracked partial restore retry; reject untracked damaged child rather than guess styles.
-- [ ] Repeated Configuration/Task home/other-tool switches, playback continuity, same-process re-embed, direct release, failure and exit restoration. Initial behind-workspace request does not hide app, alter topmost or steal later user foreground.
-- [ ] Fresh Spotify taskbar/Start/task-switch activation after release; drag/resize/minimize/restore and return to workspace. Investigate prior invisible maximized/stuck shell entry using topology and style evidence, not assumptions about input queues.
+Open a whole-page notebook link, navigate to an underlined heading and fold a heading with a nested child and a following peer. Confirm the peer remains visible. Verify that the cloze editor removes duplicates while preserving the first spelling. Reopen prior palettes and confirm favorites resolve.
 
-### Virtual embedding
+## Quick switching and workspace review on Windows
 
-- [ ] Normal/maximized target, same-monitor equal-DPI system/per-monitor awareness, different-DPI/cross-monitor rejection, minimized target user restoration, exact geometry before opening. Verify cancellation during layout wait and native transitions, refusal/rollback, no region left after failure/disposal.
-- [ ] Reproduce owner geometry examples: 1910×525 request vs 1910×600 actual, stale 519-pixel height vs settled 685-pixel height, accepted 1910×685 at 96 DPI. Collapse Fluent expander before measure; min-size refusal, compact/full, resize, re-expansion/cancel during wait. Direct Realign and release remain accessible.
-- [ ] Initially maximized Spotify restore/rollback cycle: record requested/actual bounds, placement, foreground and stop reason. No retry loop or forced foreign styles/DPI changes. User moves/minimize/maximize/closure invalidate geometry; conditional release respects them.
-- [ ] Actual pixels and input visible through verified own-region opening. Center hit test alone insufficient. Alternate clicks between Spotify and workspace; confirm no gray surface, keyboard follows click, bounded ordinary stacking and settled verification. Explicit Refresh visibility must not resize. Intervening unrelated visible window must not be exposed by own-window adjacency fallback.
-- [ ] Start, Win+Shift+S, other foreground and native dialogs suspend aperture without restoring target; unchanged return resumes, no forced focus/geometry. Layout change during suspension, user move, release while suspended, tab navigation, both exits and independent taskbar/flyout access.
-- [ ] Navigation restores behind workspace when eligible; explicit Release to desktop remains independent. No persistent region, parent/owner/topmost changes, shell hiding, forwarded input or continuous stacking.
-
-### Graphics capture / desktop compatibility
-
-- [ ] Explicit capture start, frame update, resize, 4K/frame bound, minimized/inactive/protected content, unsupported device/no frames, target close and resource cleanup. Verify indicator retained, no audio/recording/file output or input forwarding. Tab switch/release/exit stops capture; remembered mode does not auto-capture.
-- [ ] Repeated capture CPU/GPU/memory measurement; static frame timestamp not proof of activity. Desktop compatibility leaves foreign geometry/style alone and native desktop access remains normal.
-- [ ] Test all backend transitions including failed native restore and failed capture initialization; report failures and maintain independent recovery.
-
-## Reporting results
-
-Record commit, architecture, OS/build, SDK/runtime, target application and version, selected mode, initial state, steps, expected and actual outcome, diagnostics and whether recovery worked. Use Pass, Fail, Blocked or Not run per case. Source changes and owner observations do not replace execution evidence. Preserve prior failures until a targeted test demonstrates correction.
-
-Historical details and exact earlier investigation requests remain available in the [pre-consolidation checklist](https://github.com/Chaosyr/Lockdown-and-Focus/blob/277a9a145eeb79a5d7ecf0eebf87aabbe5809fe5/TESTING.md).
+1. In global settings and a task override, try both new families across eight appearances. Change family under a conflicting gallery filter. Verify the draft, previous preview, card menu, favorite identity, custom colors, Save, reopen and Cancel. Check Alt+V, keyboard traversal, high contrast, narrow and wide layouts at 75%, 100% and 125%. Verify Save, Cancel and emergency access remain reachable.
+2. In a report with nested headings, repeated lines and mixed checkboxes, test Ctrl+G, selected search, outline, section boundaries, marks and copies. Confirm no source edits. Check picker counts on zero results.
+3. Filter History across midnight and compare local dates, breaks and latest progress. Test action pins, titles, review, category and recents with unavailable actions. Check session cleanup.
+4. Preview each multiline edit with CRLF and trailing whitespace. Cancel, apply and undo. Check stale drafts. Navigate between tabs with Ctrl+F8 and Ctrl+Shift+F8, including a disabled destination.
+5. Record an exact count, undo, plan a block and cancel its draft. Try negative, excessive and completed-goal inputs. Verify planning alone leaves the count unchanged.

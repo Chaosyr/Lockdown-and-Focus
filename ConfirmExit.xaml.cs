@@ -17,13 +17,17 @@ public partial class ConfirmExit : UserControl
     /// <param name="onConfirm">Ordinary confirmed action.</param>
     /// <param name="onCancel">Return to the active workspace.</param>
     /// <param name="onEmergency">Opens the separate emergency verification, or null to omit the action.</param>
-    public ConfirmExit(string prompt, Action onConfirm, Action onCancel, Action? onEmergency)
+    /// <param name="heading">Optional stage heading for ordinary staged exit.</param>
+    /// <param name="continueLabel">Optional explicit next-stage action label.</param>
+    public ConfirmExit(string prompt, Action onConfirm, Action onCancel, Action? onEmergency, string? heading = null, string? continueLabel = null)
     {
         confirm = onConfirm;
         cancel = onCancel;
         emergency = onEmergency;
         InitializeComponent();
         Prompt.Text = prompt;
+        if (heading is not null) PromptHeading.Text = heading;
+        if (continueLabel is not null) ConfirmButton.Content = continueLabel;
         EmergencyButton.Visibility = emergency is null ? Visibility.Collapsed : Visibility.Visible;
         Loaded += (_, _) => PromptInput.Focus();
     }

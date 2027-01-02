@@ -1,157 +1,81 @@
 # User guide
 
-[Back to README](../README.md) · [Presentation modes](../APPLICATION_PRESENTATION.md) · [Development](DEVELOPMENT.md)
+[Quick start](../README.md#getting-started) · [Troubleshooting](TROUBLESHOOTING.md) · [Exit and recovery](RECOVERY.md#leaving-startup-and-recovery)
 
-Lockdown and Focus helps you voluntarily concentrate on a chosen task. It does not measure attention, determine whether work is finished, or replace Windows recovery.
+## Edit several lines together
 
-## 1. Configure and select a task
+Select text in a multiline text box and press **Ctrl+Shift+Space**. Open **Markdown formatting → Edit selected lines**. Choose a command, check both versions, then choose **Apply to selection** or **Cancel**. A single Undo reverses the edit. Only selected characters are processed, so include the markers when changing a list.
 
-Configuration is both the startup view and the place to manage task definitions. Its command strip has Tasks, Appearance, Focus, History, Application and Session menus.
+- **Lists** turns pasted lines into tasks, extracts pending items and resets checkmarks for reuse.
+- **Structure** changes quote depth and heading levels, collects headings that start with # and removes shared indentation.
+- **Cleanup** joins wrapped prose, reviews duplicates, reverses lines and changes whitespace.
+- **Extract** keeps checked tasks, quotations, links, questions or lines that occur exactly once. A filter with no matches leaves Apply disabled.
+- **Outline** turns lines into bullets, completes existing checkboxes, indents lines or promotes or removes heading markers.
+- **Text** separates paragraphs, removes outer blank lines, converts tabs into column separators or changes letter case.
 
-- **Edit tasks…** opens the structured editor. Add, remove or reorder tasks, edit their instructions, and associate named websites or desktop executables. Drag tool rows by their grips or use the arrows. Task order can be changed with arrows.
-- **Advanced CSV editor…** edits the original configuration format directly. Invalid existing configurations open for repair instead of silently discarding malformed records.
-- **Reload tasks** rereads the configuration. Active task instructions and resources remain the session's existing definitions until the next new session.
-- Use the editable task dropdown to search local task names. Select an actual configured result, not arbitrary typed text. **Show all** clears the filter. Your last explicitly selected task is remembered; missing or renamed tasks fall back to a valid task. Older installations can use the most recent recorded task as a fallback.
-- The optional display name defaults to `Someone`. The task preview updates while typing. The original `%PreficedToBeCalled%` token in authored instructions is replaced with this name.
+The tools work on literal lines, including selected code. Check paragraph breaks and indentation before applying. If a filter finds nothing, the selection stays intact. Removing empty lines can clear an all-blank selection.
 
-Confirming the same active task returns to its cached tool or overview without restarting it. Confirming a different task requests a switch and releases hosted applications first.
+Notebook links to a page work with or without a heading. A jump to an underlined heading lands on its text. Folding hides nested content up to the next heading of equal or higher rank.
 
-### Task configuration format
+## Workspace shortcuts
 
-The original file is `Configuration/Contexts.csv`, next to the executable. Use a writable installation directory. The editor creates the directory on first save, validates the full configuration, checks for conflicting external edits and keeps the preceding file as `Contexts.csv.bak`. Valid rows remain usable when loading a partly malformed file; invalid rows receive diagnostics.
+- Inside the [theme picker](SETTINGS.md#appearance), press **Alt+V** to try another appearance in the current family.
+- In a shared tab group, **Ctrl+F8** lists available pages and **Ctrl+Shift+F8** returns to the previous one.
+- In a text report, press **Ctrl+G** for a line or **Ctrl+Shift+F** to find selected text. Expand **Find and review** for headings, checklists and repeated lines.
+- In a multiline text box, select lines and use **Ctrl+Shift+Space → Markdown formatting → Edit selected lines**. Review the change before applying it. Trimming spaces can remove intentional Markdown breaks.
 
-```csv
-Task Type,Tools,Task To Do,Browser Icon Path
-German 1,[Dictionary:https://en.langenscheidt.com/],Complete one lesson.,
-Reading,[],Read a few pages.,
-Writing,"[Editor:""C:\Users\Example\AppData\Local\Programs\Microsoft VS Code\Code.exe""]","Draft, revise and review.",
-```
+To revisit an action, use **Pin** in Find workspace actions, then **Action filters → Pinned actions only**. Pins last for this session. Right-click an action to explore its category or forget a recent entry. Resource tabs cannot be pinned.
 
-| Column | Meaning |
+In Planning, use **Checkpoint options → Adjust progress**. **Record exact count** corrects the saved count. **Plan next block** drafts a next action while leaving progress alone. In History, filter first and choose **Review matching sessions** from the additional actions menu for a summary of that subset.
+
+
+## Start small
+
+You can use Lockdown and Focus with one task, an instruction and no tools. Add a checklist, a timer or a website when you know what you want it to do.
+
+For a first writing session, create a task called **Draft chapter one**. Put *Describe the opening scene* in Instructions. Save the task, select it and review the preview. Choose **Start focus session**. A useful intention might be *Write the first conversation*. A stopping point might be *Two characters have agreed on a plan*. These are your own cues. The app does not grade them.
+
+## Read a report
+
+Copy report and Close stay visible. Expand **Find and review** or press Ctrl+F to search. Press F3 for the next match or Shift+F3 for the previous one. Fold the controls again to read with more space. The query and temporary line marks last until you close the report.
+
+## Write and preview
+
+Try typing `Read ***chapter eight*** before lunch` in **Edit next action**. Expand **Markdown preview** to check your draft. Choose **Apply** to see the emphasis on Task home. Reopen the editor to see the original stars.
+
+Use **Ctrl+Shift+Space** in an editable workspace text box to open **Markdown formatting**. Select text first to format a phrase. **Preview Markdown** opens a larger view without saving. Ordinary context menus also offer formatting. The Notebook keeps its own commands.
+
+Short labels show inline formatting. Use the preview for full documents and tables. Keep paths, addresses, search expressions, numbers and verification answers literal. The app still validates the characters you enter in these fields. Web pages and hosted desktop apps have their own editors.
+
+## Find your way around
+
+**Configuration** is where you manage tasks and preferences. **Task home** shows the current goal and next action. **Focus desk** keeps the timer and progress tools nearby. Opening a tool tab leaves the session running.
+
+| To do this | Open |
 | --- | --- |
-| Task Type | Name of the configured task. |
-| Tools | Bracketed list of `Name:target` pairs separated by semicolons; `[]` means no tools. |
-| Task To Do | Instructions; supports the original display-name token. |
-| Browser Icon Path | Optional associated icon or executable path for website tabs. |
+| Create, filter or compare tasks, edit the CSV, or manage templates | [Task setup](TASKS.md) |
+| Set a goal, track steps, pause or resume | [Session guide](SESSION.md) |
+| Use browser profiles, reading controls or desktop windows | [Websites and apps](TOOLS.md) |
+| Capture an idea, edit Markdown, organize headings or recover a draft | [Notebook and writing](NOTEBOOK.md) |
+| Turn a passage into an exercise or trace a citation | [Study and research](STUDY.md) |
+| Adjust the display, notifications, sound or shortcuts | [Personalization](SETTINGS.md) |
+| Review history, back up data, release restrictions or exit | [Local data and recovery](RECOVERY.md) |
+| Try puzzles or review a practice attempt | [Optional practice](PRACTICE.md) |
 
-Website targets are absolute HTTP(S) URLs; desktop targets are absolute .exe paths. Quote CSV fields containing commas, and double embedded quotes inside quoted CSV fields. Quote tool paths containing tool-list delimiters. Desktop tools use their associated executable icon; missing icons use a local fallback. The structured editor is recommended for complex escaping. See [historical examples](HISTORY.md#original-configuration-examples).
+## Finding a tool
 
-### Finding desktop applications
+With the workspace focused, use **Find actions** or Ctrl+Shift+F2. Search for the action you want, such as *checklist*, *flashcards* or *export*. Some commands need a selected task, page or tool. Focus a folded heading and press Space to show its controls.
 
-The task manager provides a searchable application catalogue and shortcuts for common web tools, including Notion, Word and PowerPoint. Catalogue entries prefill executable filenames; they do not certify compatibility or assume vendor installation paths. JetBrains entries include Rider, IntelliJ IDEA, PyCharm, WebStorm, CLion, GoLand, RustRover and DataGrip; Aseprite is included in Creative.
+On the task picker, Ctrl+F focuses search. Enter in search moves to results. Enter on a selected result can confirm the task. F6 moves between results and preview. Shift+F10 on a task opens its menu. [More about task selection](TASKS.md#review-before-starting).
 
-Use the generic executable picker to search running processes, PATH, Windows App Paths, uninstall metadata and shortcuts. If needed, browse directly, select a folder to search recursively, or explicitly search local fixed drives. Directory search is cancellable, skips junctions and inaccessible folders, and has a reported 250,000-directory budget. No application launches during discovery. Select the exact executable and update the task if an installation moves.
+## Know what saves
 
-## 2. Navigate the workspace
+Quick progress actions save immediately. In Focus tools, **Save checkpoint** applies the draft and **Cancel** discards it. In Settings, changing the preview only affects your draft until you save. Save work in external programs through their own controls.
 
-| View | Purpose |
-| --- | --- |
-| Configuration | Select tasks and manage application, appearance and session settings. |
-| Task home | Overview of the current objective, numerical goal, checklist, breaks, notes and configured resources. |
-| Focus desk | Quiet work surface with a prominent objective, clock, optional sprint and quick actions. |
-| Website/application tabs | Open individual configured tools, with icons and a selected-tab indicator. |
+A resume note is for the next session. A parked thought is something to revisit later. A notebook page is for the work itself. [See what survives a new session](RECOVERY.md#what-survives-a-new-session).
 
-The toolbar supports overflow scrolling. **Previous tool** returns to the most recently viewed alternative cached tool; **Resume last tool** returns to the last tool from the overview or Configuration. Closing a view discards it and returns to a surviving recent tool or Task home. Cached websites retain page state; desktop presentation is released when leaving a tab and can be re-established on return according to the mode.
+## Finish or return
 
-**Compact / Full view** changes presentation without resetting your session. Configuration, Task home and Focus desk use responsive two-column layouts at wide widths and stack below 920 device-independent pixels. Dialogs use shared palette-aware sections and scrollable content.
+Choose **Take a break** to pause with your work in place. Choose **Configuration → Session → End session** to go back to the selector. Ordinary exit includes a review and typed statement. The puzzle is optional. **Emergency exit** has a separate typed statement and remains available independently of the puzzle.
 
-## 3. Record work and take breaks
-
-### Progress and checklists
-
-Open Focus Tools or the relevant quick action in Task home or Focus desk.
-
-- Set a unit, target, completed count and optional next action. Counts are self-reported and bounded between 0 and 1,000,000. A target of zero means no numerical goal.
-- Use quick count adjustments and checklist completion/undo. Numerical goals and checklist completion are independent. When the explicit next action is blank, the first unchecked step supplies the objective.
-- Add checklist steps one per line, tick them, reorder using drag grips/arrows or remove them. Reordering retains ticks, including duplicate descriptions.
-- **Save checkpoint** accepts the draft; **Cancel** discards it. Quick actions outside the editor save immediately. Reset count and Reset all ticks operate on the draft, without deleting the goal or descriptions.
-- **Save reusable checklist** explicitly saves only step descriptions and order. **Load reusable template** replaces the draft with an unchecked copy. The active retained checklist is separate; an explicitly saved empty checklist stays empty.
-
-### Check-ins, sprints and breaks
-
-Check-ins are optional 15-, 25-, 45- or 60-minute reminders. They are nonmodal; a due reminder can be acknowledged or deferred five minutes from Focus desk. Reaching a goal clears its reminder; reopening the goal can schedule it again. Unrelated edits do not reset an existing deadline.
-
-Choose a 5, 10, 15, 25 or 45-minute sprint, or work without one. A sprint follows the non-break elapsed clock, remains available when switching tools, pauses during voluntary breaks and can be cancelled. Its end is informational.
-
-Start or resume a break whenever you choose. Optional suggestions occur after 25, 45 or 60 minutes, with a suggested break of 5, 10 or 15 minutes. Resuming starts a new working interval and adjusts the check-in deadline for break time. There is no forced break or minimum waiting period.
-
-The footer clock shows the current working interval or break. Its tooltip distinguishes total elapsed, recorded breaks, non-break elapsed and the current interval. None of these measures verified work or attention. The exit review and history use the same whole-second formatting, including hours above 24.
-
-### Parked thoughts and resume notes
-
-**Park thought…** captures a thought without unloading the current tool. Accepted notes are saved locally for this task across sessions. Edit, copy or export them in Parking lot; clear the draft and save the checkpoint to remove the retained text.
-
-A **Resume note** is separate and explicitly saved or deleted. A saved resume note supplies the next action at the start of the next task session, taking precedence over the retained objective. Reusable task defaults separately store goal and reminder/break preferences. Clocks, active break/sprint state and session history consent are not saved in the retained task checkpoint.
-
-### What survives a new session?
-
-| Item | Behavior |
-| --- | --- |
-| Goal, units, completed count, explicit objective, check-in preference | Restored from the retained task checkpoint. |
-| Checklist descriptions, order and ticks | Restored exactly; reusable templates are separate. |
-| Parking lot | Restored for the same configured task name. |
-| Reusable defaults and resume notes | Independently saved and removable. |
-| Current sprint, working interval, active break and reminder deadline | New session starts fresh; preference can schedule a new reminder. |
-| History recording | Independent opt-in, with an optional saved default. |
-| Cached tools | Session-local. |
-
-Checkpoints are keyed by configured task name, case-insensitively after trimming. Renaming a task to a different name is not a checkpoint migration. Storage failures are reported and never make exit contingent on a successful write.
-
-## 4. Websites and desktop applications
-
-### Embedded websites
-
-WebView2 tabs provide back, forward, reload, configured resource home, read-only address, explicit address copy, zoom, tab-scoped mute and external-browser access. HTTP(S) popups open as tabs within the tab limit. Initialization and navigation failures are shown rather than treated as success.
-
-Native dark preference and forced dark rendering are enabled initially, including popups. A visual-only fallback is used if the runtime does not support the forced dark command. Toggle **Force dark** for poorly rendered pages; protected documents, custom graphics, PDFs and cross-origin frames may not render as expected. Windows high contrast takes priority at initialization.
-
-### Desktop applications
-
-Open a configured tool and use **Launch and embed** or **Select application window…**. The running-window picker shows individual matching windows. Select the exact project or document when a single process owns several windows. Changing the selected window releases the previous presentation first; cancellation preserves it.
-
-Choose Native embedding, Virtual embedding (experimental), Graphics capture (preview) or Desktop compatibility. Remember for this executable saves only the presentation preference. See [Application presentation architecture](../APPLICATION_PRESENTATION.md) for detailed differences.
-
-- **Refresh presentation** retries the selected backend. In virtual mode, **Realign window** explicitly retries geometry and **Refresh visibility** retries visual presentation without resizing an aligned target.
-- **Release to desktop** restores independent desktop use. Switching to another workspace tab releases the hosted window as appropriate.
-- **Close and relaunch…** requests normal closure and waits up to 30 seconds; **Cancel wait** stops waiting. Native save dialogs and background/multi-document processes may require manual action. No force quit is performed.
-- **Copy window diagnostics** copies bounded local diagnostic data only when requested. It can help distinguish a geometry, restoration, activation or visibility failure. Do not infer the cause of a failed presentation from a single handle or hit test.
-
-If native restoration or virtual presentation fails, use normal desktop access, a fresh application window, another mode or independent Windows recovery. Save work before testing.
-
-## 5. Appearance
-
-Open **Configuration → Appearance → Theme…**. The gallery contains 52 dark palettes in six collections: Neutral, Cool, Nature, Warm, Violet & rose and Researcher. Search by name/category, choose a category and clear filters as needed. Selecting a tile changes the draft and live sample only. **Save** applies it; **Cancel** discards the draft.
-
-Each palette has six RGB roles: background, toolbar, selected/hovered surface, text, accent and separators. Custom colours can be edited as `#RRGGBB` values. Text and accent must each achieve at least 4.5:1 contrast against each of the three workspace surfaces. Revert to saved colors and Reset colors only affect colours; Restore defaults resets the settings draft more broadly. Theme identity is derived from the actual six values, not a stored theme name.
-
-The Researcher collection includes seasons 01–19, Mega Project and Appendices. Its source background, panel, card, foreground, accent and emphasis map directly to the six workspace roles; secondary and codeHighlight have no independent workspace role. All imported RGB values remain unchanged.
-
-**Sizing and spacing** includes title and instruction sizes, instruction auto-fit and readable minimum, toolbar text, icons, tab padding, detail/footer text and content margin. Long instructions wrap when they cannot fit at the minimum. **Visibility** controls optional indicators, icons, quick capture and compact presentation. Use compact view now and the saved startup/new-session default are independent. Settings preview and editor appear side by side on wide dialogs, stacking below 840 DIP.
-
-The app-owned shell and dialog surfaces follow the accepted workspace palette. Native Fluent controls retain their templates, independent apps retain their own styling, and Windows high contrast takes priority.
-
-## 6. Local data and history
-
-The task CSV is separate from local focus data, stored under `%LOCALAPPDATA%\LockdownAndFocus\Focus`. Accepted task checkpoints include parking notes in local JSON; they are not encrypted by a separate application mechanism. Do not use the parking lot for secrets on a shared Windows account.
-
-History is off by default unless you opt into a saved default in Session behavior. Enable or disable a particular session in Focus Tools → Breaks & history. Opted-in sessions save an initial record, updates after relevant actions and periodic checkpoints about every 30 seconds. Finalization replaces the same session ID. Revoking current consent removes its checkpoint; deleting history stops current recording without changing future consent or retained task content.
-
-History is accessible from Configuration and, when shown, the footer. It refreshes about every five seconds and totals all readable records, not only the up-to-200 visible rows. A current session replaces its saved checkpoint, duplicate IDs count once, and interrupted records use their last recorded duration. History stores task name, start/end/checkpoint times, counts, units, break durations and outcome; it does not include parked notes, display names, browsing or input activity. Progress values in history are cumulative task checkpoint values, not necessarily units completed during that session.
-
-See [development guide: local storage](DEVELOPMENT.md#local-storage-and-compatibility) for file roles. Clearing history does not clear notes, checklists, task defaults, resume notes or theme preferences.
-
-## 7. Leaving, startup and recovery
-
-Normal exit, End session and normal close use a reflective typed statement. The ordinary exit review displays progress and remaining steps, with optional resume-note saving and return to task. The statement is selected from 32 templates, stays fixed during a dialog and avoids immediate repeats; the original wording remains available:
-
-> I, {name}, confirm that I have completed the given task; {task}, as well as I am able, and confirm that I am ready to exit.
-
-Emergency exit has its own task-independent statement:
-
-> I acknowledge that my task may be unfinished, and I choose to exit Lockdown and Focus now.
-
-The direct button and Ctrl+Shift+F12 while the WPF workspace has focus open the emergency prompt. Cancel returns without ending the session. If the app freezes or prompts are inaccessible, use independent Windows recovery. No progress, note, timer or file save is required for either exit.
-
-The optional keyboard filter is active only for the foreground workspace during an active session, and browser-local restrictions are released together with it through **Disable focus restrictions…**. This release is irreversible within the current session. Session behavior has separate optional extended shortcut and standalone Windows-key preferences for future sessions; the latter is best effort and is not a guarantee of shell behavior. The application must preserve Windows recovery, accessibility and independent desktop controls.
-
-Startup preference is available before a session. It registers an ordinary per-user startup entry only on explicit confirmation and opens task selection at the next sign-in. It does not auto-start a task, relaunch after exit, restore restrictions, or recreate a removed entry. The in-app option is unavailable during an active session even after releasing restrictions. Use Windows startup settings or Task Manager if needed.
+[Resolve a problem](TROUBLESHOOTING.md) · [Browse the full feature reference](FEATURES.md) · [Build and contribute](DEVELOPMENT.md)

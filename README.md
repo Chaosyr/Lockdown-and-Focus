@@ -1,98 +1,62 @@
 # Lockdown and Focus
 
-A personal fullscreen focus workspace for Windows. Bring the websites, desktop applications, instructions and progress you need for a task into one place, whether you are reading, studying, writing or developing.
+A fullscreen workspace for Windows. Choose a task and bring its instructions, websites, desktop tools and notes into one place. You choose when to take a break and when to finish. The app adds a pause before leaving and does not measure attention.
 
-Lockdown and Focus is a voluntary commitment device: it gives you a reason to pause before leaving, not a way to prove that you have completed your work.
+[User guide](docs/USER_GUIDE.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Build from source](#build-from-source) · [Find a module](docs/ENGINEERING_REFERENCE.md#source-organization) · [Support](#support-the-project)
 
-[Getting started](#getting-started) · [Features](#features) · [Recovery and limitations](#recovery-and-limitations) · [Documentation](#documentation) · [Support](#support-the-project)
+To switch between daylight, dawn, dusk and night, choose **Appearance → Theme… → Theme family → Appearance**. [Theme controls](docs/SETTINGS.md#appearance) · [Workspace shortcuts](docs/USER_GUIDE.md#workspace-shortcuts)
 
-## Features
+> **Need to leave?** Open **Configuration → Session → End session** to return to the task picker, or **Exit** to close the app. **Emergency exit** opens a separate typed prompt. With the workspace focused, Ctrl+Shift+F12 opens the same prompt. If the app stops responding, use Windows recovery or Task Manager. Save work in external apps before testing window hosting.
 
-| Area | What you can do |
-| --- | --- |
-| Configuration | Create tasks, edit instructions and resources, search local task names and preview the selected task. |
-| Task home | Review your current objective, numerical goal, checklist, parked thoughts and available resources. |
-| Focus desk | Work with a larger timer, optional 5/10/15/25/45-minute sprints and quick progress actions. |
-| Websites | Open cached WebView2 tabs with dark rendering, navigation, zoom, mute and external-browser access. |
-| Desktop applications | Launch or select compatible windows and choose among four presentation modes. |
-| Task checkpoints | Retain numerical progress, ordered checklist ticks, next actions and parked thoughts across sessions and restarts. |
-| Appearance | Browse 52 themes, including 21 Researcher palettes, or customize six workspace colours. |
-| Session tools | Take voluntary breaks, configure check-ins, save resume notes and optionally record local session history. |
+Use **Ctrl+Shift+Space** in a text box for Markdown tools and preview. Select several lines to extract completed tasks, clean up an outline or preview a text edit. [See the writing guide](docs/USER_GUIDE.md#write-and-preview).
 
-The interface uses a plain Fluent Dark design, icon-labelled tools, responsive dashboards and compact/full presentation. Native apps and websites retain their own appearance, apart from the browser's optional dark rendering.
+[Edit several lines together](docs/USER_GUIDE.md#edit-several-lines-together) · [Run workspace checks](TESTING.md#workspace-regression-checks)
 
 ## Getting started
 
-### Requirements
+Use Windows and the Microsoft Edge WebView2 Runtime for embedded sites. The project targets Windows 10 version 2004 or later. Check your system architecture before choosing an x64, ARM64 or x86 package. Extract the whole ZIP to a writable folder and open **Lockdown and Focus**. The packaged application includes its .NET runtime.
 
-- Windows. The application targets .NET 10 and Windows SDK projection 10.0.19041.0 (Windows 10 version 2004 minimum target; not a certification of every Windows version).
-- Microsoft Edge WebView2 Runtime for embedded websites.
-- The .NET 10 SDK if building from source. The existing packaging entry point produces self-contained x64, ARM64 and x86 ZIPs.
+1. **Pick one task.** Select an example, or open **Edit or create tasks**. Try a task named *Reading* with the instruction *Read one section and write down one question*. You can leave Work tools empty.
+2. **Review it.** Enter an optional display name. Select the task to see its instructions and tools. On smaller windows use **Show task preview** or press F6.
+3. **Start deliberately.** Choose **Start focus session** and review the starting prompts. On Task home, set a next action. Open **Focus desk** if a timer helps.
+4. **Leave yourself a place to resume.** Record a step, save a resume note or take a break. Use **End session** when you are finished.
 
-### Start a focus session
+A selected task does not start by itself. Returning to the same active task resumes it. Choosing a different one asks you to confirm the switch.
 
-1. Open Lockdown and Focus. If no task configuration exists, sample tasks are available.
-2. In **Configuration → Tasks → Edit tasks…**, create or edit a task. Add any websites or desktop executable paths you need and save the configuration.
-3. Enter an optional display name, type to filter the task dropdown, choose a configured task and select **Start focus session**.
-4. Use **Task home** to review your objective and resources, or **Focus desk** to work with a timer and progress controls. Open a configured tool from the toolbar or Task home.
-5. Record progress as you go. Quick actions save task content immediately; **Save checkpoint** applies edits made in Focus Tools.
+## Features
 
-Returning to the same task during an active session preserves the session. Starting a different task opens a new session with that task's retained checkpoint. The last selected task is remembered, but a session never starts automatically on launch.
-
-### Leaving a session
-
-Use **Configuration → Session → End session…** to return to task selection, or **Exit…** to close the application. Ordinary close requests also open exit verification. The review summarizes your progress, offers an optional resume note and then asks you to type a reflective statement. Completing a goal, saving a note or waiting out a timer is never required.
+| I want to… | Start here |
+| --- | --- |
+| Add a website or program | [Task editor → Work tools](docs/TASKS.md) |
+| Find a command | [Find actions](docs/SESSION.md#finding-a-tool) or Ctrl+Shift+F2 with workspace focus |
+| Plan a session or take a break | [Task home and Focus desk](docs/SESSION.md) |
+| Write and recover notes | [Notebook](docs/NOTEBOOK.md) |
+| Review sources or practice flashcards | [Study and research](docs/STUDY.md) |
+| Choose how an application opens | [Websites and desktop apps](docs/TOOLS.md) |
+| Change fonts, density or colors | [Settings](docs/SETTINGS.md) |
+| Practice a puzzle | [Puzzle studio](docs/PRACTICE.md) |
 
 ## Recovery and limitations
 
-> [!IMPORTANT]
-> This is a voluntary personal focus application, not an examination-security boundary, kiosk or enforced lockdown. Save your work before experimenting with desktop application presentation. Test normal exit and independent Windows recovery before enabling optional startup.
+Lockdown and Focus is a voluntary focus aid. Windows recovery remains available. Try the exit controls before enabling optional sign-in startup. **Configuration → Focus → Disable focus restrictions** releases the optional restrictions for the rest of the session. Typed exit confirmation stays active.
 
-- **Emergency exit…** is available independently of the active task. When the WPF workspace has focus, Ctrl+Shift+F12 opens its separate typed prompt. Windows Task Manager, accessibility, secure sign-in and independent recovery remain available; use them if the application freezes.
-- The optional foreground-scoped keyboard and browser restrictions can be released from **Configuration → Focus → Disable focus restrictions…**. This is a one-way change for the current session; it does not remove ordinary typed verification.
-- Native and virtual embedding are compatibility-dependent. Windows may reject geometry or restoration requests, and abrupt termination cannot guarantee restoration. Release the application to desktop or use Desktop compatibility if hosting fails.
-- Startup registration is optional and off by default. It opens the task selector at sign-in, not an active session. Windows startup settings can remove the registration independently.
-
-The original author tested the initial project on Windows 11 25H2 with .NET 10. The owner has since exercised the reworked workspace and approved its merge to main on December 14, 2026. This is owner-reported evidence, not independent qualification of every backend, platform or regression test. See [TESTING.md](TESTING.md) for current verification requirements.
-
-## Application presentation
-
-| Mode | Interaction | Best use |
-| --- | --- | --- |
-| Native embedding (default) | Native input in a hosted window | Compatible desktop applications. |
-| Virtual embedding (experimental) | Native input through an aligned workspace opening | Independent windows where reparenting is problematic. |
-| Graphics capture (preview) | Read-only live image | Viewing a selected application without hosting its input. |
-| Desktop compatibility | Ordinary independent Windows window | When embedding is unreliable or unnecessary. |
-
-Choose the mode in Application controls. Mode preferences can be remembered per executable; capture still requires explicit initiation. Native and virtual modes attempt to restore the application on release. External processes are not force-terminated by workspace exit. Application catalogue entries are discovery conveniences, not compatibility certifications.
-
-For implementation details and limitations, see [Application presentation architecture](https://github.com/Chaosyr/Lockdown-and-Focus/blob/main/APPLICATION_PRESENTATION.md).
+Task definitions live in `Configuration/Contexts.csv` beside the program. Notes, checkpoints and other focus data live separately under `%LOCALAPPDATA%\LockdownAndFocus\Focus`. Back up both before moving installations. History recording is optional. See [data, history and recovery](docs/RECOVERY.md).
 
 ## Build from source
 
-From the repository root:
+Install the .NET 10 SDK and build from the repository root on Windows.
 
 ```cmd
-dotnet build "Lockdown and Focus.csproj" -c Debug
 dotnet build "Lockdown and Focus.csproj" -c Release
-dotnet run --project Tests/FocusTasks.Tests.csproj
 ```
 
-For self-contained distribution packages, use the existing `Build.bat Release` or `Build.bat Debug` entry point. The release layout, architecture ZIP names and SML-1.0.0 license are retained.
+Use `Build.bat Release` for the three self-contained packages. Read the [developer guide](docs/DEVELOPMENT.md) and [test plan](TESTING.md) before treating a build as qualified.
 
 ## Documentation
 
-| Document | Contents |
-| --- | --- |
-| [User guide](https://github.com/Chaosyr/Lockdown-and-Focus/blob/main/docs/USER_GUIDE.md) | Workspace navigation, task configuration, progress, themes, history, recovery and privacy. |
-| [Application presentation architecture](https://github.com/Chaosyr/Lockdown-and-Focus/blob/main/APPLICATION_PRESENTATION.md) | Native hosting, virtual alignment, capture, desktop compatibility and troubleshooting. |
-| [Development guide](https://github.com/Chaosyr/Lockdown-and-Focus/blob/main/docs/DEVELOPMENT.md) | Source organization, persisted data, build and packaging, contribution workflow. |
-| [Testing and qualification](TESTING.md) | Current verification matrix, known regressions and evidence requirements. |
-| [Project instructions](https://github.com/Chaosyr/Lockdown-and-Focus/blob/main/AGENTS.md) | Contributor and automated-agent implementation contracts. |
-| [Historical record](https://github.com/Chaosyr/Lockdown-and-Focus/blob/main/docs/HISTORY.md) | Original author notes, configuration examples and archived review evidence. |
-| [License](LICENSE.md) | SML-1.0.0 license. |
+[Guide by task](docs/USER_GUIDE.md) · [Detailed feature reference](docs/FEATURES.md) · [Window hosting](APPLICATION_PRESENTATION.md) · [Contributor rules](AGENTS.md) · [Original notes and examples](docs/HISTORY.md)
 
-The source repository hosts the extended guides; distributed ZIPs include this README, TESTING and the license.
+For a package containing only the README, license and test plan, open the [online guides](https://github.com/Chaosyr/Lockdown-and-Focus/tree/review/native-titlebar-compatibility/docs) for this review branch.
 
 ## Support the project
 
