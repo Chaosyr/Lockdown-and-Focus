@@ -20,7 +20,7 @@ Use [the branch rules](../AGENTS.md) for delivery. Check the remote parent befor
 
 - **Shared controls** live in [WorkspaceDesign](../Modules/Presentation/WorkspaceDesign.cs). The main window and [owned dialogs](../Modules/Presentation/WorkspaceDialog.cs) install window-local styles derived from application resources. Preserve explicit styles, system high contrast, native templates and automation peers. Use the Primary attached property for presentation. Set IsDefault only when pressing Enter should invoke the button.
 - **Page structure** lives in [MainWindow](../MainWindow.xaml), [dashboard builders](../Modules/Dashboard/WorkspaceDashboard.cs) and [icon helpers](../Modules/Presentation/WorkspaceIcons.cs). Keep decorative icons out of the keyboard path and allow long text to wrap.
-- **Task selection** starts in [the picker](../Choose%20A%20Task.xaml.cs). Keep filter predicates in [FocusTasks](../FocusTasks.cs). Preserve the actual selected record across view changes. Review and clipboard actions must never start a task.
+- **Task selection** starts in [the picker](../Choose%20A%20Task.xaml.cs). Keep filter predicates in [FocusTasks](../Modules/Tasks/FocusTasks.cs). Preserve the actual selected record across view changes. Review and clipboard actions must never start a task.
 - **Web and desktop tools** have separate lifecycles. Read [application presentation](../APPLICATION_PRESENTATION.md) before changing focus, ownership, release or recovery.
 - **More components** are listed in the [source map](ENGINEERING_REFERENCE.md#source-organization).
 
@@ -28,7 +28,39 @@ Use [the branch rules](../AGENTS.md) for delivery. Check the remote parent befor
 
 Keep `Configuration/Contexts.csv` beside the application separate from per-user data under `%LOCALAPPDATA%\LockdownAndFocus\Focus`. Try migrations only with copies. Preserve task identity, saved aliases, palette order and old numeric filter values. Confirm cancellation leaves the original data intact. See [recovery](RECOVERY.md) and the [engineering reference](ENGINEERING_REFERENCE.md) for backup and compatibility details.
 
-## Cleanup and regression coverage
+## Feature namespaces and source layout
+
+Start at the [module map](ENGINEERING_REFERENCE.md#source-organization). Root C# files fell from 214 to seven, six XAML companions and AssemblyInfo. The 257 files under Modules include 175 feature files and 82 WPF partials. The latter must match the corresponding generated type. Test helpers use `Lockdown_and_Focus.Tests`. The existing top-level runner links the same portable files using their module paths. Run `dotnet run --project Tools/StyleAudit -- --namespaces` to detect misplaced declarations.
+
+The former FocusCompanion.cs now has nine destinations. Session owns FocusCompanion, FocusTimers and RetainedWorkspace. Tasks owns FocusPreset and FocusTaskCheckpoint. History owns FocusSessionRecord. Desktop owns ApplicationPresentationMode. Settings owns WorkspacePreferences and the palette and font contracts formerly inside NotebookWorkspace. Storage owns FocusLocalStore. Keep partial store methods together and reuse existing serialization and path logic. DialogGeometry still uses the final type name, so the saved window keys survive qualification. Browser.Quotation captures a selection and MainWindow.Quotation reviews it before explicitly appending it.
+
+### Selection edits and review
+
+Open a multiline field, select source and use Ctrl+Shift+Space → Markdown formatting → Edit selected lines. The six groups keep 36 commands off the main toolbar, up from 21 commands in three groups. [DraftLines](../Modules/Markdown/DraftLines.cs) computes the result and protects empty filters. [MarkdownField](../Modules/Markdown/MarkdownField.cs) owns the preview and validates the original before applying. An unchanged preview now shows the text once. A destructive empty result still carries a warning. Verify with [WorkspaceChecks](../Tests/WorkspaceChecks.cs) and the [Windows checklist](../TESTING.md#workspace-regression-checks). Review high contrast, keyboard operation and narrow and wide dialogs at 75%, 100% and 125% on Windows.
+
+1. **Keep completed tasks** — Collect checked tasks for a recap.
+2. **Keep quotes** — Extract Markdown quotations.
+3. **Keep links** — Find inline Markdown links and web addresses.
+4. **Keep questions** — Gather lines ending in a question mark.
+5. **Keep unique lines** — Keep nonblank lines that occur exactly once.
+6. **Make bullets** — Use bullets and retain check marks.
+7. **Mark tasks complete** — Finish only existing checkboxes.
+8. **Indent one level** — Add four spaces to each nonblank line.
+9. **Promote headings** — Raise headings by one level without losing the title.
+10. **Remove heading markers** — Turn headings into ordinary lines and preserve hashtags.
+11. **Separate paragraphs** — Separate adjacent nonblank lines with one blank line.
+12. **Trim outer blank lines** — Keep interior spacing and a final line ending.
+13. **Convert tabs to columns** — Turn tab stops into Markdown column separators.
+14. **Uppercase selection** — Use invariant uppercase.
+15. **Lowercase selection** — Use invariant lowercase.
+
+### Catalogue and practice
+
+Amber sundial and Lilac radio add 16 authored presets (2,952 → 2,968). The full catalogue grows from 11,544 to 11,560 across 1,445 families, with 2,890 per permanent phase and 1,445 per subdivision. Minimum contrast for the new foreground and surface pairs exceeds 4.9 to 1.
+
+The 810 selectable practice families retain their identities. Each of the 26 question banks, four language banks, reflection pools and 58 expandable classification groups gained two entries. Classification membership rises from 10,644 to 10,760, declarations from 222 to 224, words from 201 to 203, symbols from 184 to 186, definitions from 284 to 286 and instruments and contexts from 190 to 192 each. Route and arithmetic bounds each gain two values. Seeded prompts can change. Increasing the question samples from 1,024 to 8,192 exposes previously missed pairs. Count distinct questions with their answers independently of option shuffling.
+
+## Previous cleanup and regression coverage
 
 The previous test project stopped at 110 compile errors. It now links the notebook modules and the same platform-independent helpers as the desktop app. Tests/WorkspaceChecks.cs runs in the normal suite and separately with --workspace. Tests/DocumentChecks.cs groups comparisons, snapshots, page transfers, reordering and heading edits. Run it independently with --documents. The runner defaults to failing fast. The optional --continue-on-failure switch records failed assertions and preserves a failing exit code. See [verification](../TESTING.md#workspace-regression-checks).
 
@@ -170,7 +202,7 @@ Tests/Program.cs checks exact and negative scopes, selection identity, catalogue
 
 Task home used to show a generic heading, then repeat the next action label inside a bold paragraph. One heading now introduces normal-weight text so emphasis in the user's writing stands out. The editor opens with a folded preview and keeps Apply and Cancel. Context commands stay in a submenu. Eleven tab hosts share WorkspaceDesign.Navigation. At four or more tabs the rail needs 1040 logical units and sufficient height. Smaller layouts retain top tabs and the same child controls.
 
-The [module map](ENGINEERING_REFERENCE.md#source-organization) covers 20 files moved from the root and four new files. Task home and Focus desk moved out of MainWindow.xaml.cs into separate partial files. These are source boundaries in one assembly. MainWindow owns session state. MarkdownField owns the original string on labels and delegates to NotebookMarkdown. FocusProgressWindow uses the original string when rebuilding steps. Test triple emphasis in Tests/Program.cs and repeat the checklist round trip on Windows.
+The [module map](ENGINEERING_REFERENCE.md#source-organization) covers all 18 feature folders. Task home and Focus desk moved out of MainWindow.xaml.cs into separate partial files. These are source boundaries in one assembly. MainWindow owns session state. MarkdownField owns the original string on labels and delegates to NotebookMarkdown. FocusProgressWindow uses the original string when rebuilding steps. Test triple emphasis in Tests/Program.cs and repeat the checklist round trip on Windows.
 
 ### Supporting workflow ledger
 

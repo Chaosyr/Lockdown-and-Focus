@@ -1,10 +1,11 @@
+using Lockdown_and_Focus.Presentation;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Settings;
 
 /// <summary>Quick selection surface shared by task overrides and global settings. Only explicit input requests a preview.</summary>
 internal sealed class ThemeVariantSelector : StackPanel

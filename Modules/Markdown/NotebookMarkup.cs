@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Markdown;
 
 /// <summary>Pure formatting and pipe-table helpers shared by the notebook editor and renderer.</summary>
 internal static class NotebookMarkup

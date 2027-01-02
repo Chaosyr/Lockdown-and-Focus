@@ -1,3 +1,7 @@
+using Lockdown_and_Focus.Planning;
+using Lockdown_and_Focus.Dashboard;
+using Lockdown_and_Focus.Presentation;
+using Lockdown_and_Focus.Research;
 using System.Windows;
 using System.Windows.Controls;
 

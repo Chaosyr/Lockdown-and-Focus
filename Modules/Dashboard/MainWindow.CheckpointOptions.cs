@@ -1,3 +1,6 @@
+using Lockdown_and_Focus.Markdown;
+using Lockdown_and_Focus.Planning;
+using Lockdown_and_Focus.Presentation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 

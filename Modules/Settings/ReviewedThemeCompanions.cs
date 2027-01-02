@@ -1,4 +1,4 @@
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Settings;
 
 /// <summary>Catalogue data kept separate from settings and palette matching.</summary>
 internal sealed partial record WorkspacePreferences

@@ -1,4 +1,4 @@
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.History;
 
 /// <summary>Formats the current history selection independently of the dialog.</summary>
 internal static class SessionExport

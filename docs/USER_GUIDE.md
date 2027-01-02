@@ -9,6 +9,9 @@ Select text in a multiline text box and press **Ctrl+Shift+Space**. Open **Markd
 - **Lists** turns pasted lines into tasks, extracts pending items and resets checkmarks for reuse.
 - **Structure** changes quote depth and heading levels, collects headings that start with # and removes shared indentation.
 - **Cleanup** joins wrapped prose, reviews duplicates, reverses lines and changes whitespace.
+- **Extract** keeps checked tasks, quotations, links, questions or lines that occur exactly once. A filter with no matches leaves Apply disabled.
+- **Outline** turns lines into bullets, completes existing checkboxes, indents lines or promotes or removes heading markers.
+- **Text** separates paragraphs, removes outer blank lines, converts tabs into column separators or changes letter case.
 
 The tools work on literal lines, including selected code. Check paragraph breaks and indentation before applying. If a filter finds nothing, the selection stays intact. Removing empty lines can clear an all-blank selection.
 

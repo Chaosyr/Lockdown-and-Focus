@@ -1,3 +1,6 @@
+using Lockdown_and_Focus.Notebook;
+using Lockdown_and_Focus.Presentation;
+using Lockdown_and_Focus.Settings;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -9,7 +12,7 @@ using Md = Markdig.Syntax;
 using Mi = Markdig.Syntax.Inlines;
 using Mt = Markdig.Extensions.Tables;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Markdown;
 
 /// <summary>Projects parsed Markdown into inert local WPF elements with no external loading.</summary>
 internal static class NotebookMarkdown

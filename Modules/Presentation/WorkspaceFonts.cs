@@ -1,6 +1,6 @@
 using System.Windows.Media;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Presentation;
 
 /// <summary>Resolves font roles exclusively against installed system font families.</summary>
 internal static class WorkspaceFonts

@@ -1,9 +1,11 @@
+using Lockdown_and_Focus.Presentation;
+using Lockdown_and_Focus.Storage;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Settings;
 
 /// <summary>Draft editor for optional secondary commands shown above the unchanged primary footer controls.</summary>
 internal sealed class WorkspaceCommandToolbarWindow : Window

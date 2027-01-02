@@ -21,9 +21,11 @@ internal static class Program
     /// <returns>Zero for no findings, one for findings, or two for an invalid or unreadable input.</returns>
     private static int Main(string[] args)
     {
+        bool namespacesOnly = args.Contains("--namespaces", StringComparer.Ordinal);
+        args = args.Where(arg => arg != "--namespaces").ToArray();
         if (args.Length > 1)
         {
-            Console.Error.WriteLine("Usage: StyleAudit [repository-root]");
+            Console.Error.WriteLine("Usage: StyleAudit [repository-root] [--namespaces]");
             return 2;
         }
 
@@ -53,6 +55,13 @@ internal static class Program
                     findings++;
                     Console.WriteLine(diagnostic.ToString());
                 }
+
+                if (NamespaceIssue(Path.GetRelativePath(root, path), tree.GetCompilationUnitRoot()) is string issue)
+                {
+                    Console.WriteLine($"{Path.GetRelativePath(root, path)}: {issue}");
+                    findings++;
+                }
+                if (namespacesOnly) continue;
 
                 foreach (MemberDeclarationSyntax member in tree.GetRoot().DescendantNodes().OfType<MemberDeclarationSyntax>())
                 {
@@ -86,6 +95,29 @@ internal static class Program
             Console.Error.WriteLine(exception.Message);
             return 2;
         }
+    }
+
+    /// <summary>Checks feature ownership while keeping WPF partial declarations with their generated classes.</summary>
+    /// <param name="relativePath">Path from the repository root.</param>
+    /// <param name="unit">Parsed source file.</param>
+    /// <returns>A diagnostic for a mismatched module or an unexpected root source file.</returns>
+    private static string? NamespaceIssue(string relativePath, CompilationUnitSyntax unit)
+    {
+        const string root = "Lockdown_and_Focus";
+        string[] parts = relativePath.Split(Path.DirectorySeparatorChar);
+        if (parts.Length == 1)
+            return relativePath == "AssemblyInfo.cs" || relativePath.EndsWith(".xaml.cs", StringComparison.Ordinal)
+                ? null : "Place application code under Modules in its feature folder.";
+        if (parts[0] != "Modules") return null;
+        if (parts.Length < 3) return "Missing feature folder.";
+        if (unit.Members.Count != 1 || unit.Members[0] is not FileScopedNamespaceDeclarationSyntax scope)
+            return "Use one file-scoped namespace.";
+        string expected = root + "." + parts[1];
+        if (scope.Members.Count == 1 && scope.Members[0] is ClassDeclarationSyntax declaration &&
+            declaration.Identifier.ValueText is "MainWindow" or "Browser" &&
+            declaration.Modifiers.Any(SyntaxKind.PartialKeyword))
+            expected = root;
+        return scope.Name.ToString() == expected ? null : $"Expected namespace {expected}.";
     }
 
     /// <summary>Enumerates authored C# files while avoiding generated directories and reparse points.</summary>

@@ -2,13 +2,13 @@
 
 A fullscreen workspace for Windows. Choose a task and bring its instructions, websites, desktop tools and notes into one place. You choose when to take a break and when to finish. The app adds a pause before leaving and does not measure attention.
 
-[User guide](docs/USER_GUIDE.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Build from source](#build-from-source) · [Support](#support-the-project)
+[User guide](docs/USER_GUIDE.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Build from source](#build-from-source) · [Find a module](docs/ENGINEERING_REFERENCE.md#source-organization) · [Support](#support-the-project)
 
 To switch between daylight, dawn, dusk and night, choose **Appearance → Theme… → Theme family → Appearance**. [Theme controls](docs/SETTINGS.md#appearance) · [Workspace shortcuts](docs/USER_GUIDE.md#workspace-shortcuts)
 
 > **Need to leave?** Open **Configuration → Session → End session** to return to the task picker, or **Exit** to close the app. **Emergency exit** opens a separate typed prompt. With the workspace focused, Ctrl+Shift+F12 opens the same prompt. If the app stops responding, use Windows recovery or Task Manager. Save work in external apps before testing window hosting.
 
-Use **Ctrl+Shift+Space** in a text box for Markdown tools and preview. [See the writing guide](docs/USER_GUIDE.md#write-and-preview).
+Use **Ctrl+Shift+Space** in a text box for Markdown tools and preview. Select several lines to extract completed tasks, clean up an outline or preview a text edit. [See the writing guide](docs/USER_GUIDE.md#write-and-preview).
 
 [Edit several lines together](docs/USER_GUIDE.md#edit-several-lines-together) · [Run workspace checks](TESTING.md#workspace-regression-checks)
 

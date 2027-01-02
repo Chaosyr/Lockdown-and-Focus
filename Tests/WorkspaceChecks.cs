@@ -1,4 +1,11 @@
-namespace Lockdown_and_Focus;
+using Lockdown_and_Focus.History;
+using Lockdown_and_Focus.Markdown;
+using Lockdown_and_Focus.Notebook;
+using Lockdown_and_Focus.Presentation;
+using Lockdown_and_Focus.Puzzles;
+using Lockdown_and_Focus.Settings;
+
+namespace Lockdown_and_Focus.Tests;
 
 /// <summary>Exercises workspace modules with no WPF dependency or persisted user data.</summary>
 internal static class WorkspaceChecks
@@ -71,7 +78,24 @@ internal static class WorkspaceChecks
         check(new[] { "Keep pending tasks", "Keep headings", "Keep repeated lines" }.All(action =>
             DraftLines.MissingMatches(action, DraftLines.Prepare("A single sentence.", action))) &&
             !DraftLines.MissingMatches("Remove empty lines", ""), "empty filters cannot erase a selection");
-        check(DraftLines.Groups.SelectMany(group => group.Actions).Distinct().Count() == 21, "distinct selection commands");
+        check(DraftLines.Prepare("- [x] Read\n- [ ] Write", "Keep completed tasks") == "- [x] Read", "Keep completed tasks");
+        check(DraftLines.Prepare("A note\n> Text", "Keep quotes") == "> Text", "Keep quotes");
+        check(DraftLines.Prepare("See [notes](notes.md)\nNo link", "Keep links") == "See [notes](notes.md)", "Keep links");
+        check(DraftLines.Prepare("Done.\nWhy?", "Keep questions") == "Why?", "Keep questions");
+        check(DraftLines.Prepare("A\nB\nA", "Keep unique lines") == "B", "Keep unique lines");
+        check(DraftLines.Prepare("1. Check\nNext", "Make bullets") == "- Check\n- Next", "Make bullets");
+        check(DraftLines.Prepare("- [ ] Read\nNotes", "Mark tasks complete") == "- [x] Read\nNotes", "Mark tasks complete");
+        check(DraftLines.Prepare("A\n  B", "Indent one level") == "    A\n      B", "Indent one level");
+        check(DraftLines.Prepare("## Title\n# Part", "Promote headings") == "# Title\n# Part", "Promote headings");
+        check(DraftLines.Prepare("## Draft\n#tag", "Remove heading markers") == "Draft\n#tag", "Remove heading markers");
+        check(DraftLines.Prepare("A\nB", "Separate paragraphs") == "A\n\nB", "Separate paragraphs");
+        check(DraftLines.Prepare("\nA\n\nB\n\n", "Trim outer blank lines") == "A\n\nB\n", "Trim outer blank lines");
+        check(DraftLines.Prepare("Name\tPage\nA\t2", "Convert tabs to columns") == "Name | Page\nA | 2", "Convert tabs to columns");
+        check(DraftLines.Prepare("Part i", "Uppercase selection") == "PART I", "Uppercase selection");
+        check(DraftLines.Prepare("PAGE II", "Lowercase selection") == "page ii", "Lowercase selection");
+        check(DraftLines.Groups.Single(group => group.Group == "Extract").Actions.All(action =>
+            DraftLines.MissingMatches(action, DraftLines.Prepare("Same\r\nSame\r\n", action))), "protect all empty extractions");
+        check(DraftLines.Groups.SelectMany(group => group.Actions).Distinct().Count() == 36, "distinct selection commands");
     }
 
     /// <summary>Compares every record field, with dictionary content compared independently of instance identity.</summary>
@@ -88,8 +112,8 @@ internal static class WorkspaceChecks
     private static void Settings(Action<bool, string> check)
     {
         var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-        check(WorkspacePreferences.AuthoredPaletteCount == 2952 && themeFamilies.Length == 1443 &&
-            WorkspacePreferences.Palettes.Count == 11544 &&
+        check(WorkspacePreferences.AuthoredPaletteCount == 2968 && themeFamilies.Length == 1445 &&
+            WorkspacePreferences.Palettes.Count == 11560 &&
             WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
             themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
                 group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");
@@ -105,7 +129,7 @@ internal static class WorkspaceChecks
             ToolFilters.FilterSummary("read", "Active", "Visible", "Study", "Toggle", "Toolbar order", 0, 12).Contains("No matching tools. Clear 5 active filter(s)", StringComparison.Ordinal) &&
             ToolFilters.FilterSummary("", "All tools", "All visibility", "", null, "Toolbar order", 3, 4).Contains("1 active filter(s): ungrouped only", StringComparison.Ordinal),
             "workspace preference changed-section summary and tab filter recovery copy");
-        check(new[] { "Tide glass", "Mulberry kiln", "Maple bindery", "Evening iris", "Fern alcove", "Briar stationery", "Honeycomb press", "Cobalt observatory", "Orchid letterpress", "Fjord lantern", "Saffron arcade", "Wisteria tide", "Jade pergola", "Coral marquetry" }.All(name => themeFamilies.Single(group => group.Key == name)
+        check(new[] { "Tide glass", "Mulberry kiln", "Maple bindery", "Evening iris", "Fern alcove", "Briar stationery", "Honeycomb press", "Cobalt observatory", "Orchid letterpress", "Fjord lantern", "Saffron arcade", "Wisteria tide", "Jade pergola", "Coral marquetry", "Amber sundial", "Lilac radio" }.All(name => themeFamilies.Single(group => group.Key == name)
             .All(item => item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
             "quiet workspace palettes retain readable authored appearances");
         check(ThemeVariants.Families.Length == themeFamilies.Length && WorkspacePreferences.Palettes.All(item =>
@@ -163,23 +187,24 @@ internal static class WorkspaceChecks
     private static void Content(Action<bool, string> check)
     {
         int[] curatedPoolFamilies = Enumerable.Range(18, 17).Append(47).Append(94).ToArray();
-        int[] curatedPoolCounts = { 173, 174, 173, 172, 178, 171, 172, 170, 171, 181, 167, 174, 174, 174, 171, 175, 170, 170, 174 };
+        int[] curatedPoolCounts = { 177, 176, 176, 174, 180, 173, 175, 174, 173, 183, 171, 176, 176, 176, 174, 178, 172, 174, 176 };
         for (int index = 0; index < curatedPoolFamilies.Length; index++)
         {
             int family = curatedPoolFamilies[index];
             var poolRandom = new Random(7919 + family);
-            var observed = Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family))
+            var observed = Enumerable.Range(0, 8192).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family))
                 .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count();
-            check(observed == curatedPoolCounts[index], "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
+            check(observed == curatedPoolCounts[index], $"curated pool tax (not choice order): {FocusExitPuzzleSpec.Families[family]} ({observed} pairs)");
         }
         var suffixRandom = new Random(3571);
-        check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 170, "equalized suffix curated pool");
+        check(Enumerable.Range(0, 8192).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 172, "equalized suffix curated pool");
         foreach (int family in new[] { 63, 68, 73, 78, 83, 88 })
         {
             var poolRandom = new Random(7171 + family);
-            int expectedPool = family switch { 63 => 174, 68 => 174, 73 => 170, 78 => 172, 83 => 164, 88 => 165, _ => 80 };
-            check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() == expectedPool,
-                "equalized vocabulary bank: " + FocusExitPuzzleSpec.Families[family]);
+            int expectedPool = family switch { 63 => 176, 68 => 176, 73 => 172, 78 => 174, 83 => 168, 88 => 167, _ => 80 };
+            int observed = Enumerable.Range(0, 8192).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count();
+            check(observed == expectedPool,
+                $"equalized vocabulary bank: {FocusExitPuzzleSpec.Families[family]} ({observed} pairs)");
         }
 
         foreach (int sides in new[] { 4, 6, 8, 12 })

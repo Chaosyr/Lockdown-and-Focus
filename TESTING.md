@@ -61,7 +61,9 @@ Record the commit, Windows build, architecture, .NET SDK, WebView2 version, moni
 
 With .NET 10, run `dotnet run --project Tests -c Release -- --workspace` to check the workspace without the long simulation batches. For document comparisons, snapshots, merges and section operations use `dotnet run --project Tests -c Release -- --documents`. For the full suite run `dotnet run --project Tests -c Release`. Append `-- --continue-on-failure` to the full command to collect failed assertions. Failures return a nonzero status. Exceptions outside an assertion stop execution.
 
-On Windows try the three Edit selected lines submenus at 75%, 100% and 125%, narrow and wide. Verify keyboard navigation, preview readability, Cancel, Apply and single Undo. Try Keep pending tasks on a fully checked list. Applying that empty result should be unavailable. Removing blank lines shows a warning if it clears the selection.
+Run `dotnet run --project Tools/StyleAudit -- --namespaces` from the repository root. In a disposable copy, give a feature class the root namespace and confirm the audit names the file and expected namespace. Restore the file and check for zero findings. Rebuild both projects and verify the saved size of Task library survives the namespace change. Open the task picker and check formatted titles and attached icons on Windows.
+
+On Windows try the six Edit selected lines submenus at 75%, 100% and 125%, narrow and wide. Verify keyboard navigation, preview readability, Cancel, Apply and single Undo. Try Keep pending tasks on a fully checked list. Applying that empty result should be unavailable. Removing blank lines shows a warning if it clears the selection.
 
 Open a whole-page notebook link, navigate to an underlined heading and fold a heading with a nested child and a following peer. Confirm the peer remains visible. Verify that the cloze editor removes duplicates while preserving the first spelling. Reopen prior palettes and confirm favorites resolve.
 

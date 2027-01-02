@@ -1,3 +1,6 @@
+using Lockdown_and_Focus.Presentation;
+using Lockdown_and_Focus.Puzzles;
+using Lockdown_and_Focus.Session;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
@@ -8,7 +11,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Exit;
 
 /// <summary>Optional cabinet-style board with an Act 2 inspired tray, presentation controls, replay and workshop access. Uses local data only; leaving the puzzle never requires a solution.</summary>
 internal sealed class InscryptionSliderView : UserControl

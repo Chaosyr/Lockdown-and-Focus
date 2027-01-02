@@ -1,7 +1,16 @@
+using Lockdown_and_Focus.Dashboard;
+using Lockdown_and_Focus.History;
+using Lockdown_and_Focus.Markdown;
+using Lockdown_and_Focus.Planning;
+using Lockdown_and_Focus.Presentation;
+using Lockdown_and_Focus.Puzzles;
+using Lockdown_and_Focus.Research;
+using Lockdown_and_Focus.Session;
+using Lockdown_and_Focus.Storage;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Exit;
 
 /// <summary>Displays a task checkpoint before ordinary typed exit verification.</summary>
 /// <remarks>The review does not require completion, a reason, a saved note or a minimum waiting time.</remarks>

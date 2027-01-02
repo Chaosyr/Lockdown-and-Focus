@@ -1,4 +1,10 @@
-namespace Lockdown_and_Focus;
+using Lockdown_and_Focus.Notebook;
+using Lockdown_and_Focus.Session;
+using Lockdown_and_Focus.Settings;
+using Lockdown_and_Focus.Storage;
+using Lockdown_and_Focus.Writing;
+
+namespace Lockdown_and_Focus.Tests;
 
 /// <summary>Regression cases for document operations using synthetic notebook and workspace data.</summary>
 internal static class DocumentChecks

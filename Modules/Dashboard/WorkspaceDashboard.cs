@@ -1,8 +1,9 @@
+using Lockdown_and_Focus.Presentation;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Dashboard;
 
 /// <summary>Provides a flat, palette-aware responsive layout for the session dashboards.</summary>
 internal static class WorkspaceDashboard

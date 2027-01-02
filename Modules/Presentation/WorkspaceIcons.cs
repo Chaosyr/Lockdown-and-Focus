@@ -3,7 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Presentation;
 
 /// <summary>Provides consistent Windows vector-font symbols without external image downloads or generated artwork.</summary>
 public static class WorkspaceIcons

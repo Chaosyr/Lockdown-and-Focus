@@ -1,4 +1,4 @@
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Settings;
 
 /// <summary>Compares accepted settings with a draft without opening a window.</summary>
 internal static class SettingsChanges

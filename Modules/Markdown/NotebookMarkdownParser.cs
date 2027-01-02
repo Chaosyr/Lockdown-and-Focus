@@ -4,7 +4,7 @@ using Markdig.Extensions.Tables;
 using Markdig.Parsers.Inlines;
 using Markdig.Syntax;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Markdown;
 
 /// <summary>Parses the notebook's combined GitHub and Discord Markdown dialect.</summary>
 /// <remarks>Parsing does not execute HTML or load external resources; the stored source remains authoritative.</remarks>
@@ -37,14 +37,14 @@ internal static class NotebookMarkdownParser
     internal static (MarkdownDocument Document, string Source) Parse(string source)
     {
         string presentation = ExpandDiscordQuote(source);
-        return (Markdown.Parse(presentation, Pipeline), presentation);
+        return (Markdig.Markdown.Parse(presentation, Pipeline), presentation);
     }
 
     /// <summary>Parses original source without presentation expansion so structural spans match the editor exactly.</summary>
     /// <param name="source">Original editable Markdown.</param>
     /// <returns>Parsed document and unchanged original source.</returns>
     internal static (MarkdownDocument Document, string Source) ParseExact(string source) =>
-        (Markdown.Parse(source, Pipeline), source);
+        (Markdig.Markdown.Parse(source, Pipeline), source);
 
     /// <summary>Expands top-level Discord persistent quotes outside fenced code.</summary>
     /// <param name="source">Original editable Markdown.</param>
@@ -95,7 +95,7 @@ internal static class NotebookMarkdownParser
     internal static string SpellingText(string source)
     {
         var mask = source.Select(character => character is '\r' or '\n' ? character : ' ').ToArray();
-        var document = Markdown.Parse(source, Pipeline);
+        var document = Markdig.Markdown.Parse(source, Pipeline);
         void Inline(Markdig.Syntax.Inlines.ContainerInline? container)
         {
             if (container is null)

@@ -20,6 +20,6 @@
         <EmbeddedResource Include="Resources/UnicodeCharacters.tsv" LogicalName="Lockdown_and_Focus.UnicodeCharacters.tsv" />
         <None Update="Resources/Unicode-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
         <Compile Remove="Tools/**/*.cs" />
-        <Compile Remove="WindowHostingHelper.cs" />
+        <Compile Remove="Modules/Desktop/WindowHostingHelper.cs" />
     </ItemGroup>
 </Project>

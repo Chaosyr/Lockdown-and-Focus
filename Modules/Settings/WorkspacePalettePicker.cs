@@ -1,10 +1,13 @@
+using Lockdown_and_Focus.Presentation;
+using Lockdown_and_Focus.Session;
+using Lockdown_and_Focus.Storage;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Settings;
 
 /// <summary>Displays local, searchable palette samples without changing accepted settings or reconstructing editor controls.</summary>
 internal sealed class WorkspacePalettePicker : StackPanel

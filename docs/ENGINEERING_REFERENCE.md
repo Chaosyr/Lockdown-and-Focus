@@ -4,12 +4,17 @@
 
 ## Source organization
 
-[Modules](../Modules) groups WPF code by responsibility. These folders share the existing assembly and namespace. The SDK includes their source files recursively. The portable regression project links the parser and markup helpers explicitly. Keep WPF dependencies out of those two files.
+[Modules](../Modules) groups WPF code by responsibility. Each of the 18 feature folders uses a file-scoped namespace matching `Lockdown_and_Focus.<Folder>`. Use local imports for dependencies. Keep WPF entry points beside their XAML. Only the MainWindow and Browser partials in feature folders share the root namespace with their generated WPF types. Use `ui:` for Presentation attached properties and `md:` for Markdown. The assembly identity and embedded Unicode resource name stay stable. The SDK includes their source files recursively. The portable regression project links the parser and markup helpers explicitly. Keep WPF dependencies out of those two files.
 
 - [Dashboard](../Modules/Dashboard) contains Task home, Focus desk, checkpoint actions and layout. MainWindow retains the active session and owns persistence.
 - [Markdown](../Modules/Markdown) owns parsing, projections and field commands. Read MarkdownField.GetSource for edits or export. A rendered TextBlock can lose delimiters.
 - [Presentation](../Modules/Presentation) owns navigation, window styles, scroll behavior, dialogs, icons, fonts and picker helpers.
 - [Settings](../Modules/Settings) contains the preference, toolbar and palette editors.
+- [Session](../Modules/Session) holds live checklist state, timers and retained tabs. [Storage](../Modules/Storage) contains the shared store and its persistence partials. [History](../Modules/History) owns past sessions and exports.
+- [Tasks](../Modules/Tasks) owns configuration and checkpoints. [Planning](../Modules/Planning) handles targets, breaks and progress.
+- [Notebook](../Modules/Notebook) contains pages, section edits and spelling. [Writing](../Modules/Writing) handles document comparison and export. [Research](../Modules/Research) holds citations, study tools and quotation review.
+- [Web](../Modules/Web) owns browser capture and reading. [Desktop](../Modules/Desktop) handles executable discovery and native window hosting. [Platform](../Modules/Platform) holds Windows services and audio. [Diagnostics](../Modules/Diagnostics) owns the diagnostic report.
+- [Puzzles](../Modules/Puzzles) contains practice content and rules.
 - [Exit](../Modules/Exit) contains the review, challenge and board views. Puzzle generation stays separate from WPF.
 
 
@@ -21,7 +26,8 @@ The project uses C#, WPF and WebView2. The app is a voluntary task-oriented focu
 | Choose A Task.xaml / .cs, FocusTasks.cs | Searchable task list, personalized preview, pinned confirmation, CSV parsing and validation. |
 | InteractiveTaskWindow.cs, TaskConfigurationWindow.cs | Structured and advanced CSV editors. |
 | ApplicationCatalog.cs, ApplicationCatalogWindow.cs, ExecutablePickerWindow.cs, RunningWindowPicker.cs, ExecutableDiscovery.cs, ExecutableFileSearch.cs, JetBrainsInstallations.cs | Searchable catalogue, category filtering, local executable discovery and explicit running-window selection. |
-| FocusProgress.cs, FocusCompanion.cs | Goal, checklist, parking, sprint/break clocks, local storage, palette catalogue and history totals. |
+| FocusProgress.cs, FocusCompanion.cs, FocusTimers.cs | Goal, checklist, parking and clocks. |
+| FocusLocalStore.cs, WorkspacePreferences.cs, FocusSessionRecord.cs | Persistence, theme selection and session totals. |
 | FocusProgressWindow.cs, FocusHistoryWindow.cs | Checkpoint editing and history. |
 | WorkspacePreferencesWindow.cs, WorkspacePalettePicker.cs | Appearance, sizing, visibility and behavior drafts, palette selection and preview. |
 | WorkspaceDesign.cs, WorkspaceDashboard.cs, WorkspaceDialog.cs, WorkspacePicker.cs, WorkspaceIcons.cs, ToolIcons.cs, EditorRowDrag.cs | Shared layout, dialog styling (including fixed form action bands), local icons and row-ordering UI. |

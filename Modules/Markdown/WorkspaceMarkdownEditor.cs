@@ -1,3 +1,6 @@
+using Lockdown_and_Focus.Notebook;
+using Lockdown_and_Focus.Presentation;
+using Lockdown_and_Focus.Settings;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -5,7 +8,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Threading;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Markdown;
 
 /// <summary>Bounded Markdown draft editor for capture, parking and temporary notes.</summary>
 /// <remarks>Shares notebook formatting, inert rendering, typography and local spelling; the caller alone accepts the draft.</remarks>

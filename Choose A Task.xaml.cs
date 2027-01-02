@@ -1,3 +1,8 @@
+using Lockdown_and_Focus.Dashboard;
+using Lockdown_and_Focus.Markdown;
+using Lockdown_and_Focus.Presentation;
+using Lockdown_and_Focus.Tasks;
+using Lockdown_and_Focus.Web;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;

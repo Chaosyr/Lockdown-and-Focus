@@ -1,10 +1,11 @@
+using Lockdown_and_Focus.Markdown;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Media;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Presentation;
 
 /// <summary>Keeps the report viewer and its transient search and line marks together.</summary>
 internal static partial class WorkspaceDialog

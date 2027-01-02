@@ -1,10 +1,11 @@
+using Lockdown_and_Focus.Presentation;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using System.Windows.Input;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Markdown;
 
 /// <summary>Separates authored Markdown from the text displayed by a compact WPF label.</summary>
 public static class MarkdownField
@@ -171,7 +172,7 @@ public static class MarkdownField
             body.Children.Add(new Label { Content = label, Target = source });
             body.Children.Add(source);
         }
-        ShowSource("Selected source", before);
+        if (before != after) ShowSource("Selected source", before);
         bool noMatches = DraftLines.MissingMatches(action, after);
         if (noMatches)
             body.Children.Add(new TextBlock { Text = "No matching lines. Your selection will stay as it is.", TextWrapping = TextWrapping.Wrap });

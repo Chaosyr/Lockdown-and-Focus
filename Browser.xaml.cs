@@ -1,3 +1,8 @@
+using Lockdown_and_Focus.Presentation;
+using Lockdown_and_Focus.Research;
+using Lockdown_and_Focus.Session;
+using Lockdown_and_Focus.Tasks;
+using Lockdown_and_Focus.Web;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;

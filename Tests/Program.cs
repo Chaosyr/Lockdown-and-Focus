@@ -1,3 +1,21 @@
+using Lockdown_and_Focus.Dashboard;
+using Lockdown_and_Focus.Desktop;
+using Lockdown_and_Focus.Diagnostics;
+using Lockdown_and_Focus.History;
+using Lockdown_and_Focus.Markdown;
+using Lockdown_and_Focus.Notebook;
+using Lockdown_and_Focus.Planning;
+using Lockdown_and_Focus.Platform;
+using Lockdown_and_Focus.Presentation;
+using Lockdown_and_Focus.Puzzles;
+using Lockdown_and_Focus.Research;
+using Lockdown_and_Focus.Session;
+using Lockdown_and_Focus.Settings;
+using Lockdown_and_Focus.Storage;
+using Lockdown_and_Focus.Tasks;
+using Lockdown_and_Focus.Tests;
+using Lockdown_and_Focus.Web;
+using Lockdown_and_Focus.Writing;
 using Lockdown_and_Focus;
 using System.IO.Compression;
 using System.Text;
@@ -966,7 +984,7 @@ foreach (int family in Enumerable.Range(90, 6))
         "new balanced batch diversity: " + FocusExitPuzzleSpec.Families[family]);
 }
 var expandedWordsRandom = new Random(11263);
-Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 284,
+Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 286,
     "expanded word-definition pool");
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).Count() == 8 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).All(group => group.Count() == 16), "eight categories exactly equal after card and minigame migration");
@@ -1921,12 +1939,12 @@ foreach (int family in Enumerable.Range(817, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
         "section-delete family diversity and answer contracts: " + FocusExitPuzzleSpec.Families[family]);
 }
-Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 201 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 184,
+Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 203 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 186,
     "equalized shared five-letter and visual symbol pools");
 Check(FocusExitPuzzleSpec.ClassificationInventoryValid &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Length == 62 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 10644 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 180) == 58 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 10760 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 182) == 58 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 50) == 2 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 52) == 2,
     "classification expanded without fabricating members of complete finite domains");
@@ -1945,15 +1963,15 @@ foreach (int family in Enumerable.Range(178, 9))
 }
 var grammarPoolRandom = new Random(6423);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(grammarPoolRandom, 183))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 180,
-    "part-of-speech bank keeps 180 distinct pairs across 181 entries and one historical duplicate");
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 182,
+    "part-of-speech bank keeps 182 distinct pairs across 183 entries and one historical duplicate");
 var instrumentPoolRandom = new Random(6424);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(instrumentPoolRandom, 158))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 190,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 192,
     "instrument terminology expanded with contextual definition recall");
 var contextPoolRandom = new Random(6425);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(contextPoolRandom, 149))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 190,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 192,
     "contextual definition recall reaches every expanded entry");
 foreach (int family in Enumerable.Range(187, 9))
 {
@@ -1965,7 +1983,7 @@ foreach (int family in Enumerable.Range(187, 9))
 }
 var adjectivePoolRandom = new Random(5513);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(adjectivePoolRandom, 192))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 175,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 177,
     "adjective degree pool reaches the doubled target and keeps recorded duplicate entries separate");
 foreach (int family in Enumerable.Range(196, 162))
 {
@@ -1978,11 +1996,11 @@ foreach (int family in Enumerable.Range(196, 162))
 }
 Random prefixPoolRandom = new(5515);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(prefixPoolRandom, 273))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 180,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 182,
     "negative-prefix bank reaches the doubled target");
 Random tensePoolRandom = new(5514);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(tensePoolRandom, 201))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 176,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 178,
     "tense bank covers every example");
 var sliderSelectionRandom = new Random(8191);
 var sliderSelection = Enumerable.Range(0, 180 * FocusExitPuzzleSpec.SelectableFamilyCount).Select(_ => FocusExitPuzzleSpec.Generate(sliderSelectionRandom)).ToArray();
@@ -2005,7 +2023,7 @@ Check(nextActionMarkdown.Document[0] is Markdig.Syntax.ParagraphBlock nextParagr
     outerEmphasis.FirstChild is Markdig.Syntax.Inlines.EmphasisInline innerEmphasis &&
     outerEmphasis.DelimiterCount + innerEmphasis.DelimiterCount == 3 &&
     nextActionMarkdown.Source == "***Read chapter eight***", "next action preserves combined bold and italic delimiters");
-Check(FocusExitPrompts.Count == 222, "reflective exit template count");
+Check(FocusExitPrompts.Count == 224, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
 var firstCycle = Enumerable.Range(0, FocusExitPrompts.Count).Select(_ => cyclePrompts.Next("Raven", "Reading", "exit")).ToArray();
 Check(firstCycle.All(statement => statement.Contains("\"Reading\"") && !statement.Contains("\"\"Reading\"\"")),
@@ -2022,7 +2040,7 @@ foreach (bool final in new[] { false, true })
     var certaintyRandom = new Random(8716);
     string[] invitations = Enumerable.Range(0, 1024).Select(_ => FocusExitPrompts.Certainty(
         FocusProgress.Empty, FocusCompanion.Empty, onBreak, final, certaintyRandom)).ToArray();
-    Check(        invitations.Distinct().Count() == (onBreak, final) switch { (true, false) => 136, (true, true) => 135, (false, false) => 138, _ => 138 } &&
+    Check(invitations.Distinct().Count() == (onBreak, final) switch { (true, false) => 138, (true, true) => 137, (false, false) => 140, _ => 140 } &&
         invitations.All(text => !string.IsNullOrWhiteSpace(text)),
         "certainty reflection varies by stage and break state");
 }
@@ -5658,6 +5676,7 @@ Check(commandDraft.IsValid && commandDraft.Commands.SequenceEqual(new[] { "focus
     WorkspaceCommandToolbar.Summary(commandDraft).Contains("Focus tools") && WorkspaceCommandToolbar.Reset().Commands.Length == 0,
     "optional command composition validates, adds, removes, moves and resets without hiding primary controls");
 Check(DialogGeometry.KeyFor("Lockdown_and_Focus.TaskLibraryWindow", "Task library · Private task") == "TaskLibraryWindow" &&
+    DialogGeometry.KeyFor("Lockdown_and_Focus.Tasks.TaskLibraryWindow", "Task library · Other") == "TaskLibraryWindow" &&
     DialogGeometry.KeyFor("Window", "Exit review · Private task") == "Exit review" &&
     DialogGeometry.KeyFor("Window", " ") == "Dialog" &&
     DialogGeometry.KeyFor("Window", "Title", "Custom:Key") == "Custom Key" &&

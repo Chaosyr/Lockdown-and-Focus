@@ -4,7 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Presentation;
 
 /// <summary>Shared presentation primitives for explicit local selection, preserving native list navigation.</summary>
 internal static class WorkspacePicker

@@ -1,4 +1,4 @@
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Settings;
 
 /// <summary>Resolves named presets through the catalogue's alias and subphase rules, independently of gallery filters.</summary>
 internal static class ThemeVariants

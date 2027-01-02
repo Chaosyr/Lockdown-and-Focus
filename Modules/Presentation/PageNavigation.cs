@@ -3,7 +3,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Presentation;
 
 /// <summary>Page navigation for adaptive tab hosts. Never reconstructs content or runs page actions.</summary>
 internal static class PageNavigation

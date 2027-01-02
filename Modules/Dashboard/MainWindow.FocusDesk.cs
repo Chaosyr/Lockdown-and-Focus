@@ -1,3 +1,7 @@
+using Lockdown_and_Focus.Dashboard;
+using Lockdown_and_Focus.Markdown;
+using Lockdown_and_Focus.Planning;
+using Lockdown_and_Focus.Presentation;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows.Input;

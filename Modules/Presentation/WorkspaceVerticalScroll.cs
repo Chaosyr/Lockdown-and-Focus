@@ -7,7 +7,7 @@ using System.Windows.Media;
 using System.Windows.Media.Media3D;
 using System.Windows.Threading;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Presentation;
 
 /// <summary>Proportional vertical wheel scrolling for the application's own pixel-based WPF surfaces.</summary>
 /// <remarks>Leaves horizontal tabs, native hosted windows, web content, editors, modifier gestures and logical scrolling alone.</remarks>

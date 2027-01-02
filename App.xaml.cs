@@ -1,4 +1,6 @@
-﻿using System.Configuration;
+﻿using Lockdown_and_Focus.Markdown;
+using Lockdown_and_Focus.Presentation;
+using System.Configuration;
 using System.Data;
 using System.Windows;
 using Application = System.Windows.Application;

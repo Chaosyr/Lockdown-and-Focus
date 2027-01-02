@@ -1,4 +1,4 @@
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.History;
 
 /// <summary>Builds read-only summaries of the filtered session snapshot. A session belongs to its local start date.</summary>
 internal static class SessionReview

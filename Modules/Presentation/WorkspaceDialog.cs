@@ -1,10 +1,13 @@
+using Lockdown_and_Focus.Settings;
+using Lockdown_and_Focus.Storage;
+using Lockdown_and_Focus.Writing;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Media;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Presentation;
 
 /// <summary>Provides consistent modal ownership and bounds for workspace dialogs.</summary>
 internal static partial class WorkspaceDialog

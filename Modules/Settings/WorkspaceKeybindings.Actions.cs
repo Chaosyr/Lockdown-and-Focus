@@ -1,4 +1,4 @@
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Settings;
 
 /// <summary>Shared command definitions for shortcut editing and validation.</summary>
 internal static partial class WorkspaceKeybindings

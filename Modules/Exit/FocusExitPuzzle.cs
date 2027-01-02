@@ -1,3 +1,6 @@
+using Lockdown_and_Focus.Presentation;
+using Lockdown_and_Focus.Puzzles;
+using Lockdown_and_Focus.Session;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
@@ -5,7 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Exit;
 
 /// <summary>Optional brain teaser with immediate access to verification and independent emergency recovery.</summary>
 internal sealed class FocusExitPuzzle : UserControl

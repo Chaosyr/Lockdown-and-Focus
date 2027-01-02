@@ -1,7 +1,8 @@
+using Lockdown_and_Focus.Presentation;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Exit;
 
 /// <summary>Certainty checks between the optional puzzle and final typed declaration.</summary>
 /// <remarks>Every action is explicit; no countdown, puzzle result or unfinished responsibility prevents leaving.</remarks>

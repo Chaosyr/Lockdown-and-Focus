@@ -1,3 +1,6 @@
+using Lockdown_and_Focus.Desktop;
+using Lockdown_and_Focus.Presentation;
+using Lockdown_and_Focus.Storage;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;

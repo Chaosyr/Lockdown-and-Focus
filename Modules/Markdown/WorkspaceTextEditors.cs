@@ -1,3 +1,5 @@
+using Lockdown_and_Focus.Notebook;
+using Lockdown_and_Focus.Presentation;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -8,7 +10,7 @@ using System.Globalization;
 using System.Windows.Input;
 using System.Windows.Threading;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Markdown;
 
 /// <summary>Shared caret and selection presentation for application-owned text editors.</summary>
 /// <remarks>Preserves native editing, IME, clipboard, keyboard focus, text content and Windows pointer preferences.</remarks>

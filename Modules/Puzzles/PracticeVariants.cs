@@ -1,4 +1,4 @@
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Puzzles;
 
 /// <summary>Shared rules for ordered dice totals and increasing runs in five-letter questions.</summary>
 internal static class PracticeVariants

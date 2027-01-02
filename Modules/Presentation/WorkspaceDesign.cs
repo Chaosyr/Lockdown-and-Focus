@@ -3,7 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Presentation;
 
 /// <summary>Shared visual hierarchy for the workspace and owned dialogs. Retains native Fluent templates.</summary>
 public static class WorkspaceDesign

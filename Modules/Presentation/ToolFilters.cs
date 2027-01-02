@@ -1,4 +1,4 @@
-namespace Lockdown_and_Focus;
+namespace Lockdown_and_Focus.Presentation;
 
 /// <summary>Describes the active tool filters and their effect on results.</summary>
 internal static class ToolFilters
