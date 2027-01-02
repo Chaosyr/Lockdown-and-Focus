@@ -120,10 +120,13 @@ public static class MarkdownField
         if (field.AcceptsReturn)
         {
             var edits = WorkspacePicker.MenuGroup(menu, "Edit selected lines", "Edit");
-            foreach (string action in new[] { "Trim line endings", "Collapse blank runs", "Remove duplicate lines",
-                "Renumber list", "Toggle checklist", "Sort lines A–Z" })
-                WorkspacePicker.MenuAction(edits, action + "…", () => ReviewEdit(field, action), field.SelectionLength > 0,
-                    "Edit", "Select some text first.");
+            foreach (var (label, actions) in DraftLines.Groups)
+            {
+                var group = WorkspacePicker.MenuGroup(edits, label, "List");
+                foreach (string action in actions)
+                    WorkspacePicker.MenuAction(group, action + "…", () => ReviewEdit(field, action), field.SelectionLength > 0,
+                        "Edit", "Select some text first.");
+            }
         }
         var preview = new MenuItem { Header = "Preview Markdown…" };
         preview.Click += (_, _) =>
@@ -169,9 +172,13 @@ public static class MarkdownField
             body.Children.Add(source);
         }
         ShowSource("Selected source", before);
-        ShowSource(before == after ? "No change" : "Proposed source", after);
+        bool noMatches = DraftLines.MissingMatches(action, after);
+        if (noMatches)
+            body.Children.Add(new TextBlock { Text = "No matching lines. Your selection will stay as it is.", TextWrapping = TextWrapping.Wrap });
+        else
+            ShowSource(before == after ? "No change" : after.Length == 0 ? "This removes the entire selection" : "Proposed source", after);
         var actions = WorkspaceDialog.Actions();
-        WorkspacePicker.Action(actions, "Apply to selection", "Check", () => dialog.DialogResult = true).IsEnabled = before != after;
+        WorkspacePicker.Action(actions, "Apply to selection", "Check", () => dialog.DialogResult = true).IsEnabled = !noMatches && before != after;
         WorkspacePicker.Action(actions, "Cancel", "Close", () => dialog.DialogResult = false).IsCancel = true;
         dialog.Content = WorkspaceDialog.Form(WorkspaceDialog.Heading(action, "Edit"), body, actions);
         if (WorkspaceDialog.Show(dialog, owner) != true || field.Text != original || !field.IsEnabled || field.IsReadOnly) return;

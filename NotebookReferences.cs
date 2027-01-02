@@ -74,7 +74,7 @@ internal static class NotebookInternalLinks
         if (identifier.Length != 32 || !Guid.TryParseExact(identifier, "N", out pageId))
             return false;
         anchor = fragment.Length == 0 ? null : NotebookOutlineMove.Slug(fragment);
-        return anchor is not null;
+        return hash < 0 || anchor is { Length: > 0 };
     }
 
     /// <summary>Escapes a visible label so brackets remain literal Markdown text.</summary>

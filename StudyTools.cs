@@ -78,7 +78,8 @@ internal static class ClozeExercises
     /// <summary>Parses one-alternative-per-line text into trimmed, nonblank, case-insensitively distinct answers.</summary>
     /// <param name="text">User-entered alternatives, one per line.</param>
     /// <returns>Normalized alternatives in first-seen order.</returns>
-    internal static string[] ParseAlternatives(string? text) => StudyTools.NormalizeTextLines(text);
+    internal static string[] ParseAlternatives(string? text) =>
+        StudyTools.NormalizeTextLines(text).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
     /// <summary>Formats accepted alternatives for editing, one per line.</summary>
     /// <param name="alternatives">Alternatives to format.</param>

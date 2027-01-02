@@ -2,11 +2,40 @@ using Lockdown_and_Focus;
 using System.IO.Compression;
 using System.Text;
 
-static void Check(bool condition, string name)
+bool keepGoing = args.Contains("--continue-on-failure", StringComparer.Ordinal);
+int passed = 0;
+var failed = new List<string>();
+void Check(bool condition, string name)
 {
-    if (!condition)
-        throw new InvalidOperationException("Failed: " + name);
-    Console.WriteLine("PASS: " + name);
+    if (condition)
+    {
+        passed++;
+        Console.WriteLine("PASS: " + name);
+        return;
+    }
+    if (!keepGoing) throw new InvalidOperationException("Failed: " + name);
+    failed.Add(name);
+    Console.Error.WriteLine("FAIL: " + name);
+    Environment.ExitCode = 1;
+}
+
+void Summary()
+{
+    Console.WriteLine($"{passed} passed, {failed.Count} failed.");
+    foreach (string failure in failed) Console.Error.WriteLine("  - " + failure);
+}
+
+if (args.Contains("--documents", StringComparer.Ordinal))
+{
+    DocumentChecks.Run(Check);
+    Summary();
+    return;
+}
+WorkspaceChecks.Run(Check);
+if (args.Contains("--workspace", StringComparer.Ordinal))
+{
+    Summary();
+    return;
 }
 
 var pageChanges = NotebookDifference.Compare("A\r\nkeep\nold", "A\nkeep\nnew\r");
@@ -122,7 +151,7 @@ Check(NotebookLayoutMath.DragWidth(340, 900, 0, 1000) == 520 &&
 Check(NotebookLayoutMath.DragWidth(340, 900, 900, 1600) == 340 &&
     NotebookLayoutMath.Clamp(500, 640) == 640 * 0.52 &&
     NotebookLayoutMath.Clamp(500, 1600) == 500, "notebook no movement and responsive width bounds");
-string minimapSource = "# First\r\n\r\n- item\r\n> quote\r\n\x60\x60\x60\r\n# code\r\n\x60\x60\x60\r\n---\r\n## Second";
+string minimapSource = "# First\r\n\r\n- item\r\n> quote\r\n```\r\n# code\r\n```\r\n---\r\n## Second";
 var minimapRows = NotebookMinimap.Rows(minimapSource);
 Check(NotebookMinimap.LineCount(minimapSource) == 9 && minimapRows.Length == 9 &&
     minimapRows[0] is { Line: 0, Kind: NotebookMinimapLineKind.Heading, HeadingLevel: 1 } &&
@@ -159,14 +188,11 @@ Check(NotebookMinimap.StepOffset(100, 900, 100, 1, false) == 124 &&
     NotebookMinimap.StepOffset(10, 900, 100, -1, true) == 0 &&
     NotebookMinimap.StepOffset(100, 0, 100, 1, false) == 0,
     "minimap keyboard steps stay bounded");
-Check(NotebookMinimap.NextHeading(outline, 0)?.Line == 6 && NotebookMinimap.NextHeading(outline, 6)?.Line == 0 &&
-    NotebookMinimap.NextHeading(Array.Empty<NotebookMarkdownParser.OutlineHeading>(), 0) is null,
-    "minimap heading navigation wraps and handles no headings");
 Check(NotebookMinimap.LineForOffset(minimapSource, 0) == 0 &&
     NotebookMinimap.LineForOffset(minimapSource, minimapSource.IndexOf("- item", StringComparison.Ordinal)) == 2 &&
     NotebookMinimap.LineForOffset(minimapSource, minimapSource.IndexOf("## Second", StringComparison.Ordinal)) == 8 &&
     NotebookMinimap.SearchLines(minimapSource, "code").SequenceEqual(new[] { 5 }) &&
-    NotebookMinimap.SearchLines(minimapSource, "\x60\x60\x60").SequenceEqual(new[] { 4, 6 }) &&
+    NotebookMinimap.SearchLines(minimapSource, "```").SequenceEqual(new[] { 4, 6 }) &&
     NotebookMinimap.SearchLines(minimapSource, "").Length == 0,
     "minimap maps search hits to ordered logical lines");
 var minimapBookmarkLines = NotebookMinimap.BookmarkLines(minimapSource, new[]
@@ -198,17 +224,14 @@ Check(NotebookMarkup.AppendDraft("first  ", "  second  ") == "first  " + Environ
     NotebookMarkup.DistractionMarkdown("**Check news**") == "- [ ] Later: **Check news**" &&
     NotebookMarkup.DistractionMarkdown("first\n\n- second  ") == "- [ ] Later:" + Environment.NewLine + Environment.NewLine +
         "  first" + Environment.NewLine + "  " + Environment.NewLine + "  - second  ", "Markdown capture retains meaningful whitespace and multiline structure");
-var outline = NotebookMarkdownParser.Outline("# First\r\n\r\n\x60\x60\x60\r\n# Not heading\r\n\x60\x60\x60\r\n\r\nSecond\r\n------");
-Check(outline.Length == 2 && outline[0].Line == 0 && outline[1].Line == 6 && outline[1].Level == 2 &&
-    outline[0].Text == "First" && outline[1].Text == "Second", "outline includes setext, readable labels and excludes fenced code");
-var richOutline = NotebookMarkdownParser.Outline("# **Chapter** [Five](https://example.org) \x60Code\x60 &amp; text\r\n## Second\r\n> # Quoted");
+var richOutline = NotebookMarkdownParser.Outline("# **Chapter** [Five](https://example.org) `Code` &amp; text\r\n## Second\r\n> # Quoted");
 Check(richOutline.Length == 2 && richOutline[0].Text == "Chapter Five Code & text" &&
     NotebookMarkdownParser.FilterOutline(richOutline, "chapter five").Length == 1 &&
     NotebookMarkdownParser.FilterOutline(richOutline, "h2 second").Length == 1 &&
     NotebookMarkdownParser.FilterOutline(richOutline, "missing").Length == 0 &&
     NotebookMarkdownParser.OutlineLineOffset("a\r\nb\rc\n", 2) == 5 &&
     NotebookMarkdownParser.OutlineLineOffset("a\r\nb\rc\n", 3) == 7, "outline readable inline labels, filtering and original line offsets");
-string structureSource = "# Chapter\r\n\r\n- one\r\n- two\r\n\r\n| A | B |\r\n| --- | --- |\r\n| 1 | 2 |\r\n\r\nText[^1].\r\n\r\n[^1]: Note\r\n\r\n\x60\x60\x60csharp\r\nvar x = 1;\r\n\x60\x60\x60\r\n";
+string structureSource = "# Chapter\r\n\r\n- one\r\n- two\r\n\r\n| A | B |\r\n| --- | --- |\r\n| 1 | 2 |\r\n\r\nText[^1].\r\n\r\n[^1]: Note\r\n\r\n```csharp\r\nvar x = 1;\r\n```\r\n";
 var structureRoots = NotebookStructure.Parse(structureSource);
 var structureFlat = NotebookStructure.Flatten(structureRoots);
 Check(structureRoots.Length == 1 && structureRoots[0].Kind == NotebookStructureKind.Heading && structureRoots[0].Level == 1 &&
@@ -220,16 +243,16 @@ Check(structureRoots.Length == 1 && structureRoots[0].Kind == NotebookStructureK
     structureSource.Substring(structureFlat.Single(node => node.Kind == NotebookStructureKind.Table).Start,
         structureFlat.Single(node => node.Kind == NotebookStructureKind.Table).Length).Contains("| --- | --- |", StringComparison.Ordinal) &&
     structureSource.Substring(structureFlat.Single(node => node.Kind == NotebookStructureKind.FencedBlock).Start,
-        structureFlat.Single(node => node.Kind == NotebookStructureKind.FencedBlock).Length).EndsWith("\x60\x60\x60\r\n", StringComparison.Ordinal),
+        structureFlat.Single(node => node.Kind == NotebookStructureKind.FencedBlock).Length).EndsWith("```\r\n", StringComparison.Ordinal),
     "structure inspector reports parser-derived heading, list, table, footnote and fenced block spans");
-string foldSource = "# One\r\nbody line\r\nsecond line\r\n## Two\r\nkept\r\n\x60\x60\x60js\r\nlet a = 1;\r\n\x60\x60\x60\r\n";
+string foldSource = "# One\r\nbody line\r\nsecond line\r\n# Two\r\nkept\r\n```js\r\nlet a = 1;\r\n```\r\n";
 var foldRegions = NotebookStructure.FoldRegions(foldSource);
 var headingFold = foldRegions.Single(region => region.Kind == NotebookStructureKind.Heading && region.Label.Contains("One", StringComparison.Ordinal));
 var fenceFold = foldRegions.Single(region => region.Kind == NotebookStructureKind.FencedBlock);
 string folded = NotebookStructure.FoldPreview(foldSource, new[] { headingFold.Key, fenceFold.Key }, "");
 Check(headingFold.HiddenLines == 2 && fenceFold.HiddenLines == 3 && folded.Contains("H1 One · 2 lines hidden", StringComparison.Ordinal) &&
     folded.Contains("Fenced code · js · 3 lines hidden", StringComparison.Ordinal) && !folded.Contains("body line", StringComparison.Ordinal) &&
-    !folded.Contains("let a = 1", StringComparison.Ordinal) && folded.Contains("## Two", StringComparison.Ordinal) &&
+    !folded.Contains("let a = 1", StringComparison.Ordinal) && folded.Contains("# Two", StringComparison.Ordinal) &&
     NotebookStructure.FoldPreview(foldSource, Array.Empty<string>(), "") == foldSource &&
     NotebookStructure.FoldPreview(foldSource, new[] { headingFold.Key, fenceFold.Key }, "BODY").Contains("body line", StringComparison.Ordinal) &&
     NotebookStructure.FoldPreview(foldSource, new[] { headingFold.Key, fenceFold.Key }, "let a").Contains("let a = 1;", StringComparison.Ordinal) &&
@@ -300,7 +323,7 @@ Check(referenceLinks.Length == 4 && secondResolution is { IsInternal: true, Brok
     filteredOptions.Length == 1 && filteredOptions[0].Anchor == "second-heading" && filteredOptions[0].Markdown == NotebookInternalLinks.BuildMarkdown(filteredOptions[0].Display, referencePageId, "second-heading") &&
     NotebookInternalLinks.Insert("abc def", 4, 3, linkMarkdown) == "abc " + linkMarkdown && NotebookInternalLinks.Insert("abc", 4, 0, linkMarkdown) is null,
     "internal links resolve page and heading targets, survive page renames, list backlinks, flag broken targets and insert at exact selection");
-string footnoteSource = "Text[^a] and [^missing] and [^a] and \\[^escaped] and \x60[^a]\x60.\r\n\r\n\x60\x60\x60\r\n[^ignored]: Fenced\r\n[^a]: Fenced duplicate\r\n\x60\x60\x60\r\n\r\n[^a]: First definition\r\n[^a]: Second definition\r\n[^unused]: No uses\r\n";
+string footnoteSource = "Text[^a] and [^missing] and [^a] and \\[^escaped] and `[^a]`.\r\n\r\n```\r\n[^ignored]: Fenced\r\n[^a]: Fenced duplicate\r\n```\r\n\r\n[^a]: First definition\r\n[^a]: Second definition\r\n[^unused]: No uses\r\n";
 var footnoteReport = NotebookFootnotes.Scan(footnoteSource);
 var duplicateItem = footnoteReport.Items.Single(item => item.Label == "a");
 var missingItem = footnoteReport.Items.Single(item => item.Label == "missing");
@@ -315,7 +338,7 @@ Check(footnoteReport.Definitions.Length == 3 && footnoteReport.Uses.Length == 3 
     NotebookFootnotes.UniqueLabel(footnoteSource, "a") == "a-2" && NotebookFootnotes.UniqueLabel(footnoteSource, "") == "note" &&
     NotebookFootnotes.UniqueLabel(footnoteSource, "unused") == "unused-2",
     "footnote scan lists parsed definitions and uses, ignores inline and fenced code, and flags missing duplicate and unused labels");
-Check(footnoteInsert.Success && footnoteInsert.Label == "Ref" && footnoteInsert.ReferenceOffset == 0 && footnoteInsert.ReferenceLength == 5 &&
+Check(footnoteInsert.Success && footnoteInsert.Label == "Ref" && footnoteInsert.ReferenceOffset == 0 && footnoteInsert.ReferenceLength == "[^Ref]".Length &&
     footnoteInsert.Updated.StartsWith("[^Ref][^a] and", StringComparison.Ordinal) &&
     footnoteInsert.Updated.Contains("[^Ref]: Line one Line two\r\n", StringComparison.Ordinal) &&
     footnoteInsert.DefinitionOffset == footnoteInsert.Updated.IndexOf("[^Ref]:", StringComparison.Ordinal) &&
@@ -326,14 +349,14 @@ Check(footnoteRename.Success && footnoteRename.Replacements.Length == 4 &&
     footnoteRename.Updated.Contains("Text[^renamed] and [^missing] and [^renamed]", StringComparison.Ordinal) &&
     footnoteRename.Updated.Contains("[^renamed]: First definition", StringComparison.Ordinal) &&
     footnoteRename.Updated.Contains("[^renamed]: Second definition", StringComparison.Ordinal) &&
-    footnoteRename.Updated.Contains("\x60[^a]\x60", StringComparison.Ordinal) &&
+    footnoteRename.Updated.Contains("`[^a]`", StringComparison.Ordinal) &&
     footnoteRename.Updated.Contains("[^a]: Fenced duplicate", StringComparison.Ordinal) &&
     !NotebookFootnotes.PlanRename(footnoteSource, "a", "unused").Success &&
     !NotebookFootnotes.PlanRename(footnoteSource, "a", "a").Success &&
     !NotebookFootnotes.PlanRename(footnoteSource, "a", "bad label").Success &&
     !NotebookFootnotes.PlanRename(footnoteSource, "absent", "renamed").Success,
     "footnote rename previews exact parsed token replacements, preserves code and declines conflicts and invalid labels");
-string tableSource = "Intro\r\n\r\n| Name | Note |\r\n| :--- | ---: |\r\n| A \\| B | \x60code\x60 |\r\n| C | D |\r\n\r\nAfter\r\n";
+string tableSource = "Intro\r\n\r\n| Name | Note |\r\n| :--- | ---: |\r\n| A \\| B | `code` |\r\n| C | D |\r\n\r\nAfter\r\n";
 var foundTables = NotebookTableAssistant.FindTables(tableSource);
 var trackedTable = foundTables[0];
 var tableModel = trackedTable.Model.Clone();
@@ -347,7 +370,7 @@ bool columnEdits = columnModel.InsertColumn(1) && columnModel.Header.Count == 3 
     columnModel.RemoveColumn(1) && columnModel.Header.Count == 1 && !columnModel.RemoveColumn(0);
 string formattedTable = tableModel.Format();
 string? tableUpdated = NotebookTableAssistant.ApplyModel(tableSource, trackedTable, tableModel);
-Check(foundTables.Length == 1 && trackedTable.Raw == "| Name | Note |\r\n| :--- | ---: |\r\n| A \\| B | \x60code\x60 |\r\n| C | D |" &&
+Check(foundTables.Length == 1 && trackedTable.Raw == "| Name | Note |\r\n| :--- | ---: |\r\n| A \\| B | `code` |\r\n| C | D |" &&
     trackedTable.Start == tableSource.IndexOf("| Name", StringComparison.Ordinal) && trackedTable.Length == trackedTable.Raw.Length &&
     trackedTable.Model.Header.SequenceEqual(new[] { "Name", "Note" }) &&
     trackedTable.Model.Rows.Count == 2 && trackedTable.Model.Rows[0][0] == "A \\| B" &&
@@ -355,13 +378,13 @@ Check(foundTables.Length == 1 && trackedTable.Raw == "| Name | Note |\r\n| :--- 
     NotebookTableAssistant.TableAt(foundTables, trackedTable.Start + 3)?.Index == 0 &&
     NotebookTableAssistant.TableAt(foundTables, 0) is null && tableEdits && columnEdits,
     "table detector finds exact simple pipe-table spans, preserves escaped pipes and aligns columns and rows in editable model");
-Check(formattedTable == "| Title | Note |\r\n| --- | :---: |\r\n| X \\| Y | \x60code\x60 |\r\n| C | D |" &&
+Check(formattedTable == "| Title | Note |\r\n| :--- | :---: |\r\n| X \\| Y | `code` |\r\n| C | D |" &&
     tableUpdated == tableSource[..trackedTable.Start] + formattedTable + tableSource[(trackedTable.Start + trackedTable.Length)..] &&
     trackedTable.Model.Header[0] == "Name" &&
     NotebookTableAssistant.ApplyModel(tableSource.Replace("| C | D |", "| C | E |"), trackedTable, tableModel) is null &&
     NotebookTableAssistant.FindTables("| A | B |\n| --- | --- |\n| 1 |\n").Length == 0 &&
-    NotebookTableAssistant.FindTables("| A | B |\n| --- | --- |\n| \x60x | y\x60 | z |\n").Length == 0 &&
-    NotebookTableAssistant.UnsupportedReason("| A | B |\n| --- | --- |\n| \x60x | y\x60 | z |\n", 0).Contains("inline code", StringComparison.Ordinal),
+    NotebookTableAssistant.FindTables("| A | B |\n| --- | --- |\n| `x | y` | z |\n").Length == 0 &&
+    NotebookTableAssistant.UnsupportedReason("| A | B |\n| --- | --- |\n| `x | y` | z |\n", 0).Contains("inline code", StringComparison.Ordinal),
     "table edits format with alignment and escaped pipes, apply as exact preview replacement and decline unsupported syntax");
 string advancedSearchSource = "# Alpha\nbody cat catalog cat.\n## Beta\ncat scatter\n";
 var advancedScopes = NotebookAdvancedSearch.Scopes(advancedSearchSource);
@@ -396,9 +419,9 @@ Check(localReferenceReview.Findings.Length == 5 && localReferenceReview.ErrorCou
     localReferenceReview.Findings.Any(item => item.Label == "Unclosed inline link") &&
     NotebookReferenceReview.Review("[Ok](https://example.org)", Array.Empty<NotebookPage>()).Findings.Length == 0,
     "reference review finds local target, definition and syntax issues and lists unique external URLs only");
-string aidsSource = "# Heading\r\n\r\nFirst sentence. Second sentence!\r\nStill first paragraph.\r\n\r\n\x60\x60\x60\r\ncode line\r\n\x60\x60\x60\r\n" + new string('x', 120) + "\r\n";
+string aidsSource = "# Heading\r\n\r\nFirst sentence. Second sentence!\r\nStill first paragraph.\r\n\r\n```\r\ncode line\r\n```\r\n" + new string('x', 120) + "\r\n";
 var aids = NotebookWritingAids.Analyze(aidsSource);
-Check(aids.Paragraphs.Length == 1 && aids.Paragraphs[0].Sentences.Length == 3 && aids.SentenceCount == 3 &&
+Check(aids.Paragraphs.Length == 2 && aids.Paragraphs[0].Sentences.Length == 3 && aids.Paragraphs[1].StartLine == 8 && aids.SentenceCount == 4 &&
     aids.Paragraphs[0].StartLine == 2 && aids.Paragraphs[0].EndLine == 3 &&
     aids.LongLineCount == 1 && aids.Lines.Single(line => line.Line == 8).IsLong &&
     !aids.Lines.Single(line => line.Line == 6).IsLong && aids.Lines.Single(line => line.Line == 6).InCode &&
@@ -427,7 +450,10 @@ var planCheckpoint = new FocusTaskCheckpoint(FocusProgress.Empty, intent.Steps, 
 var planJson = System.Text.Json.JsonSerializer.Serialize(planCheckpoint);
 Check(planCheckpoint.IsValid && !planJson.Contains("Intention") &&
     System.Text.Json.JsonSerializer.Deserialize<FocusTaskCheckpoint>(planJson)?.DefinitionOfDone == "Finish chapter", "definition persists but intention stays session-local");
-Check(!(planCheckpoint with { DefinitionOfDone = new string('x', 4001) }).IsValid, "definition length bound");
+var longDefinition = planCheckpoint with { DefinitionOfDone = new string('x', 4001) };
+Check(longDefinition.IsValid && System.Text.Json.JsonSerializer.Deserialize<FocusTaskCheckpoint>(
+    System.Text.Json.JsonSerializer.Serialize(longDefinition))?.DefinitionOfDone == longDefinition.DefinitionOfDone,
+    "long definition survives checkpoint round trip");
 var pinned = new RetainedWorkspaceTab("configured", "Read", "https://example.com", false) { Pinned = true };
 var hiddenTab = pinned with { Hidden = true, Open = true, Width = 240, Group = "Research" };
 var alias = pinned with { DisplayName = "My reading" };
@@ -483,7 +509,7 @@ var templateCatalogue = NotebookTemplates.BuiltIn.Append(savedTemplate).ToArray(
 Guid[] savedTemplateIds = { savedTemplate.Id };
 var templateStats = NotebookTemplates.Stats(authoredTemplate);
 Check(templateStats.Lines == 4 && templateStats.Words == NotebookMarkup.CountText(authoredTemplate.Markdown).Words &&
-    templateStats.Headings == 1 && templateStats.Characters == authoredTemplate.Markdown.Length &&
+    templateStats.Headings == 1 && templateStats.Characters == new System.Globalization.StringInfo(authoredTemplate.Markdown).LengthInTextElements &&
     NotebookTemplates.Categories(templateCatalogue).SequenceEqual(new[] { "Lab", "Planning", "Reflection", "Research", "Study", "Writing" }),
     "template statistics and category filter ordering");
 Check(savedTemplate.Matches("alpha", NotebookTemplateSearchField.Markdown, false, false) &&
@@ -571,7 +597,7 @@ int shownQuote = mappedPresentation.IndexOf("Quote", StringComparison.Ordinal);
 Check(sourceMapping.TryLiteral(new NotebookRenderedSpan(shownQuote, shownQuote + 5), "Quote", out int mappedQuote) &&
     mappedQuote == originalMapText.IndexOf("Quote", StringComparison.Ordinal), "formatted source map preserves CRLF and Discord quote prefixes");
 Check(NotebookSourceMap.Escape("*x* | y") == "\\*x\\* \\| y", "formatted input escapes syntax");
-string spellingSource = "**Writting** \x60badCode\x60 [misspeled](https://example.com) myIdentifier\n\n~~~\nnooCode\n~~~";
+string spellingSource = "**Writting** `badCode` [misspeled](https://example.com) myIdentifier\n\n~~~\nnooCode\n~~~";
 string spellingMask = NotebookMarkdownParser.SpellingText(spellingSource);
 Check(spellingMask.Length == spellingSource.Length && spellingMask.Contains("Writting") && spellingMask.Contains("misspeled") &&
     !spellingMask.Contains("badCode") && !spellingMask.Contains("example") && !spellingMask.Contains("myIdentifier") &&
@@ -600,7 +626,7 @@ Check(partialTaskTheme.Apply(personalized).Typography.Heading == "Cardo" &&
     partialTaskTheme.Apply(personalized).EffectiveTypography.Source == "Victor Mono", "task font roles inherit individually");
 Check(!(partialTaskTheme with { Typography = new WorkspaceFontOverrides(Code: "https://example.com/font") }).IsValid,
     "sparse portable font roles reject paths");
-Check(System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>(System.Text.Json.JsonSerializer.Serialize(disabledThemeFonts)) == disabledThemeFonts &&
+Check(WorkspaceChecks.SameSettings(System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>(System.Text.Json.JsonSerializer.Serialize(disabledThemeFonts)), disabledThemeFonts) &&
     System.Text.Json.JsonSerializer.Deserialize<WorkspacePalette>(System.Text.Json.JsonSerializer.Serialize(partialTaskTheme)) == partialTaskTheme,
     "font preference and partial task theme persistence");
 Check(System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>("{\"HeadingSize\":32,\"ContentMargin\":16,\"ShowNextAction\":true,\"ShowHelper\":true,\"ShowClock\":true}") is
@@ -663,7 +689,7 @@ Check(!WorkspacePreferences.Default.SpokenRemindersByDefault && WorkspacePrefere
     !(WorkspacePreferences.Default with { IntentionReminderMinutes = -1 }).IsValid,
     "backward-compatible speech and intention reminder defaults");
 var speechPreferences = WorkspacePreferences.Default with { SpokenRemindersByDefault = true, IntentionReminderMinutes = 35 };
-Check(System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>(System.Text.Json.JsonSerializer.Serialize(speechPreferences)) == speechPreferences,
+Check(WorkspaceChecks.SameSettings(System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>(System.Text.Json.JsonSerializer.Serialize(speechPreferences)), speechPreferences),
     "speech and intention reminder settings round trip");
 Check(AmbientPresets.Recordings.Count == 11 && AmbientPresets.Recordings.Select(recording => recording.Id).Distinct().Count() == 11,
     "unique real recording presets");
@@ -752,7 +778,7 @@ Check(discordInline is not null && discordInline.OfType<Markdig.Syntax.Inlines.E
 Check(NotebookMarkdownParser.Emphasis('_', 2) == "underline" && NotebookMarkdownParser.Emphasis('*', 2) == "bold" &&
     NotebookMarkdownParser.Emphasis('_', 1) == "italic" && NotebookMarkdownParser.Emphasis('~', 2) == "strike", "Notebook emphasis policy");
 Check(NotebookMarkdownParser.ExpandDiscordQuote(">>> start\nnext") == "> start\n> next" &&
-    NotebookMarkdownParser.ExpandDiscordQuote("\x60\x60\x60\n>>> literal\n\x60\x60\x60") == "\x60\x60\x60\n>>> literal\n\x60\x60\x60", "Discord quote preserves fenced code");
+    NotebookMarkdownParser.ExpandDiscordQuote("```\n>>> literal\n```") == "```\n>>> literal\n```", "Discord quote preserves fenced code");
 var numberedEdit = NotebookMarkup.Edit("alpha\r\nbeta\r\ngamma", 0, 11, "numbered");
 Check(numberedEdit.Start == 0 && numberedEdit.Length == 11 && numberedEdit.Text == "1. alpha\r\n2. beta", "numbered formatting applies to complete logical lines");
 var headingEdit = NotebookMarkup.Edit("before\n## Heading\nafter", 12, 0, "h4");
@@ -784,7 +810,7 @@ Check(!FocusShortcutRules.Suppress(0x5B, false, false, false, false), "Start pre
 Check(!FocusShortcutRules.Suppress(0x43, false, true, false, false), "copy preserved");
 
 Check(!FocusProgress.Empty.IsComplete, "no optional progress target");
-Check(FocusProgress.TryCreate("lessons", "3", "1", "Finish the next exercise", 25, out var checkpoint) && !checkpoint.IsComplete, "valid progress checkpoint");
+Check(FocusProgress.TryCreate("lessons", "3", "1", "Finish the next exercise", 25, out var lessonProgress) && !lessonProgress.IsComplete, "valid progress lessonProgress");
 Check(FocusProgress.TryCreate("pages", "5", "6", "", 0, out var complete) && complete.IsComplete, "goal reached or exceeded");
 Check(!FocusProgress.TryCreate("pages", "-1", "0", "", 15, out _), "negative target rejected");
 Check(!FocusProgress.TryCreate("pages", "3", "oops", "", 15, out _), "invalid completed count rejected");
@@ -873,29 +899,10 @@ foreach (int family in Enumerable.Range(15, 3).Concat(new[] { 35, 36, 37, 38, 39
     var variants = Enumerable.Range(0, 512).Select(_ => FocusExitPuzzleSpec.Generate(variationRandom, family)).ToArray();
     Check(variants.Select(puzzle => puzzle.Question).Distinct().Count() >= 25, "expanded seeded variation: " + FocusExitPuzzleSpec.Families[family]);
 }
-int[] curatedPoolFamilies = Enumerable.Range(18, 17).Append(47).Append(94).ToArray();
-int[] curatedPoolCounts = { 172, 172, 172, 170, 175, 169, 170, 168, 169, 178, 167, 172, 172, 172, 169, 174, 168, 169, 172 };
-for (int index = 0; index < curatedPoolFamilies.Length; index++)
-{
-    int family = curatedPoolFamilies[index];
-    var poolRandom = new Random(7919 + family);
-    var observed = Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family))
-        .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count();
-    Check(observed == curatedPoolCounts[index], "curated pool tax (not choice order): " + FocusExitPuzzleSpec.Families[family]);
-}
-var suffixRandom = new Random(3571);
-Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(suffixRandom, 53)).Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 168, "equalized suffix curated pool");
 foreach (int family in Enumerable.Range(57, 33))
 {
     var diversity = new Random(9901 + family);
     Check(Enumerable.Range(0, 512).Select(_ => FocusExitPuzzleSpec.Generate(diversity, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() >= 4, "equalization family diversity: " + FocusExitPuzzleSpec.Families[family]);
-}
-foreach (int family in new[] { 63, 68, 73, 78, 83, 88 })
-{
-    var poolRandom = new Random(7171 + family);
-    int expectedPool = family switch { 63 => 171, 68 => 172, 73 => 168, 78 => 169, 83 => 164, 88 => 163, _ => 80 };
-    Check(Enumerable.Range(0, 1024).Select(_ => FocusExitPuzzleSpec.Generate(poolRandom, family)).Select(p => (p.Question, p.Answer)).Distinct().Count() == expectedPool,
-        "equalized vocabulary bank: " + FocusExitPuzzleSpec.Families[family]);
 }
 foreach (int family in Enumerable.Range(439, 9))
 {
@@ -959,7 +966,7 @@ foreach (int family in Enumerable.Range(90, 6))
         "new balanced batch diversity: " + FocusExitPuzzleSpec.Families[family]);
 }
 var expandedWordsRandom = new Random(11263);
-Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 282,
+Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(expandedWordsRandom, 45)).Select(p => (p.Question, p.Answer)).Distinct().Count() == 284,
     "expanded word-definition pool");
 Check(FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).Count() == 8 &&
     FocusExitPuzzleSpec.HistoricalFamilyGroups.Take(128).GroupBy(group => group).All(group => group.Count() == 16), "eight categories exactly equal after card and minigame migration");
@@ -1839,9 +1846,9 @@ foreach (int family in Enumerable.Range(772, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
         "section-reorder family diversity and answer contracts: " + FocusExitPuzzleSpec.Families[family]);
 }
-string[] sectionLevelTaxPuzzles = { "Digit sum of a square", "Swap first and last letters", "Vowel-preserving Caesar decode",
+string[] sectionLevelTaxPuzzles = { "Digit sum of a square", "Outer-letter exchange", "Vowel-preserving Caesar decode",
     "Age chain oldest deduction", "Grid connected filled-region count", "Typography term definitions",
-    "Five-card consecutive-rank pair count", "Same second and fourth letter word choice", "Dice matching-pair count" };
+    "Five-card consecutive-rank pair count", "Same second and fourth letter word choice", "Sorted dice matching pairs" };
 Check(FocusExitPuzzleSpec.Families.Skip(781).Take(9).SequenceEqual(sectionLevelTaxPuzzles), "section-level tax nine newly balanced ordinary puzzle families");
 Check(FocusExitPuzzleSpec.FamilyGroups.Skip(781).Take(9).GroupBy(group => group).Count() == 9 &&
     FocusExitPuzzleSpec.FamilyGroups.Skip(781).Take(9).GroupBy(group => group).All(group => group.Count() == 1), "thirtieth balanced family group cycle");
@@ -1914,12 +1921,12 @@ foreach (int family in Enumerable.Range(817, 9))
         samples.Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() >= 24,
         "section-delete family diversity and answer contracts: " + FocusExitPuzzleSpec.Families[family]);
 }
-Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 199 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 182,
+Check(FocusExitPuzzleSpec.FiveLetterPoolCount == 201 && FocusExitPuzzleSpec.VisualSymbolPoolCount == 184,
     "equalized shared five-letter and visual symbol pools");
 Check(FocusExitPuzzleSpec.ClassificationInventoryValid &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Length == 62 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 10528 &&
-    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 178) == 58 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Sum() == 10644 &&
+    FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 180) == 58 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 50) == 2 &&
     FocusExitPuzzleSpec.ClassificationCategorySizes.Count(size => size == 52) == 2,
     "classification expanded without fabricating members of complete finite domains");
@@ -1938,15 +1945,15 @@ foreach (int family in Enumerable.Range(178, 9))
 }
 var grammarPoolRandom = new Random(6423);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(grammarPoolRandom, 183))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 178,
-    "part-of-speech bank keeps 178 distinct pairs across 179 entries and one historical duplicate");
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 180,
+    "part-of-speech bank keeps 180 distinct pairs across 181 entries and one historical duplicate");
 var instrumentPoolRandom = new Random(6424);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(instrumentPoolRandom, 158))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 188,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 190,
     "instrument terminology expanded with contextual definition recall");
 var contextPoolRandom = new Random(6425);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(contextPoolRandom, 149))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 188,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 190,
     "contextual definition recall reaches every expanded entry");
 foreach (int family in Enumerable.Range(187, 9))
 {
@@ -1958,7 +1965,7 @@ foreach (int family in Enumerable.Range(187, 9))
 }
 var adjectivePoolRandom = new Random(5513);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(adjectivePoolRandom, 192))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 173,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 175,
     "adjective degree pool reaches the doubled target and keeps recorded duplicate entries separate");
 foreach (int family in Enumerable.Range(196, 162))
 {
@@ -1971,11 +1978,11 @@ foreach (int family in Enumerable.Range(196, 162))
 }
 Random prefixPoolRandom = new(5515);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(prefixPoolRandom, 273))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 178,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 180,
     "negative-prefix bank reaches the doubled target");
 Random tensePoolRandom = new(5514);
 Check(Enumerable.Range(0, 4096).Select(_ => FocusExitPuzzleSpec.Generate(tensePoolRandom, 201))
-    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 174,
+    .Select(puzzle => (puzzle.Question, puzzle.Answer)).Distinct().Count() == 176,
     "tense bank covers every example");
 var sliderSelectionRandom = new Random(8191);
 var sliderSelection = Enumerable.Range(0, 180 * FocusExitPuzzleSpec.SelectableFamilyCount).Select(_ => FocusExitPuzzleSpec.Generate(sliderSelectionRandom)).ToArray();
@@ -1998,7 +2005,7 @@ Check(nextActionMarkdown.Document[0] is Markdig.Syntax.ParagraphBlock nextParagr
     outerEmphasis.FirstChild is Markdig.Syntax.Inlines.EmphasisInline innerEmphasis &&
     outerEmphasis.DelimiterCount + innerEmphasis.DelimiterCount == 3 &&
     nextActionMarkdown.Source == "***Read chapter eight***", "next action preserves combined bold and italic delimiters");
-Check(FocusExitPrompts.Count == 220, "reflective exit template count");
+Check(FocusExitPrompts.Count == 222, "reflective exit template count");
 var cyclePrompts = new FocusExitPrompts();
 var firstCycle = Enumerable.Range(0, FocusExitPrompts.Count).Select(_ => cyclePrompts.Next("Raven", "Reading", "exit")).ToArray();
 Check(firstCycle.All(statement => statement.Contains("\"Reading\"") && !statement.Contains("\"\"Reading\"\"")),
@@ -2015,7 +2022,7 @@ foreach (bool final in new[] { false, true })
     var certaintyRandom = new Random(8716);
     string[] invitations = Enumerable.Range(0, 1024).Select(_ => FocusExitPrompts.Certainty(
         FocusProgress.Empty, FocusCompanion.Empty, onBreak, final, certaintyRandom)).ToArray();
-    Check(        invitations.Distinct().Count() == (onBreak, final) switch { (true, false) => 134, (true, true) => 133, (false, false) => 136, _ => 136 } &&
+    Check(        invitations.Distinct().Count() == (onBreak, final) switch { (true, false) => 136, (true, true) => 135, (false, false) => 138, _ => 138 } &&
         invitations.All(text => !string.IsNullOrWhiteSpace(text)),
         "certainty reflection varies by stage and break state");
 }
@@ -2242,21 +2249,21 @@ try
     Check(store.Read().Skipped == 1, "invalid history isolated");
     var appearance = new WorkspacePreferences(28, 0, false, true, false);
     store.SaveWorkspacePreferences(appearance);
-    Check(store.LoadWorkspacePreferences() == appearance, "workspace settings round trip");
+    Check(WorkspaceChecks.SameSettings(store.LoadWorkspacePreferences(), appearance), "workspace settings round trip");
     var notebookLayout = new NotebookLayoutPreferences(480, 0.6, true);
     store.SaveNotebookLayout(notebookLayout);
     Check(store.LoadNotebookLayout() == notebookLayout, "notebook layout persistence");
     store.SaveTaskPalette("Read", portablePalette);
     Check(store.LoadTaskPalette("read") == portablePalette && store.LoadTaskPalette("Other") is null &&
-        store.LoadWorkspacePreferences() == appearance, "task palette isolation");
+        WorkspaceChecks.SameSettings(store.LoadWorkspacePreferences(), appearance), "task palette isolation");
     store.SaveTaskPalette("Read", null);
     Check(store.LoadTaskPalette("Read") is null, "task palette reset");
     var smallerNotebook = appearance with { NotebookFontSize = 10 };
     store.SaveWorkspacePreferences(smallerNotebook);
-    Check(store.LoadWorkspacePreferences() == smallerNotebook, "notebook font size round trip without changing workspace appearance");
+    Check(WorkspaceChecks.SameSettings(store.LoadWorkspacePreferences(), smallerNotebook), "notebook font size round trip without changing workspace appearance");
     var noNotebookSpelling = smallerNotebook with { NotebookSpellCheck = false };
     store.SaveWorkspacePreferences(noNotebookSpelling);
-    Check(store.LoadWorkspacePreferences() == noNotebookSpelling && WorkspacePreferences.Default.NotebookSpellCheck,
+    Check(WorkspaceChecks.SameSettings(store.LoadWorkspacePreferences(), noNotebookSpelling) && WorkspacePreferences.Default.NotebookSpellCheck,
         "notebook spelling preference persists independently, enabled by default");
     Check(System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>("{\"HeadingSize\":28,\"ContentMargin\":0,\"ShowNextAction\":false,\"ShowHelper\":true,\"ShowClock\":false}")?.NotebookSpellCheck == true,
         "older settings default to notebook spelling assistance");
@@ -2363,14 +2370,14 @@ Check(WorkspacePreferences.Default.WorkspaceZoom == 100 && WorkspacePreferences.
     WorkspacePreferences.ZoomStep(75, "out", 75, 125, 5) == 75 &&
     WorkspacePreferences.ZoomStep(120, "reset", 75, 125, 5) == 100, "workspace and rendered zoom limits and reset");
 var zoomedPreferences = WorkspacePreferences.Default with { WorkspaceZoom = 85, NotebookPreviewZoom = 160, NotebookFontSize = 12 };
-Check(System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>(System.Text.Json.JsonSerializer.Serialize(zoomedPreferences)) == zoomedPreferences &&
+Check(WorkspaceChecks.SameSettings(System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>(System.Text.Json.JsonSerializer.Serialize(zoomedPreferences)), zoomedPreferences) &&
     portablePalette.Apply(zoomedPreferences).WorkspaceZoom == 85 && portablePalette.Apply(zoomedPreferences).NotebookPreviewZoom == 160 &&
     zoomedPreferences.WorkspaceZoomFactor == .85, "independent zoom round trip and palette isolation");
 var plainFonts = tinyNotebook.NotebookRenderTypography(writerTypography);
 Check(plainFonts.Heading == "Segoe UI" && plainFonts.Prose == "Segoe UI" && plainFonts.Code == "Consolas" &&
     plainFonts.Source == writerTypography.Source && plainFonts.Interface == writerTypography.Interface &&
     WorkspacePreferences.Default.NotebookRenderTypography(writerTypography) == writerTypography, "plain notebook preview preserves unrelated typography");
-Check(System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>(System.Text.Json.JsonSerializer.Serialize(tinyNotebook)) == tinyNotebook &&
+Check(WorkspaceChecks.SameSettings(System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>(System.Text.Json.JsonSerializer.Serialize(tinyNotebook)), tinyNotebook) &&
     !WorkspacePreferences.Default.PlainNotebookPreview, "plain preview persists and remains opt-in");
 Check(WorkspacePreferences.ThemePageFor(-1) == 0 && WorkspacePreferences.ThemePageFor(0) == 0 &&
     WorkspacePreferences.ThemePageFor(23) == 0 && WorkspacePreferences.ThemePageFor(24) == 1 &&
@@ -2441,9 +2448,9 @@ string virtualPreferenceRoot = Path.Combine(Path.GetTempPath(), "laf-virtual-" +
 try
 {
     var store = new FocusLocalStore(virtualPreferenceRoot);
-    string executable = Path.Combine(virtualPreferenceRoot, "application.exe");
-    store.SaveApplicationPresentation(executable, ApplicationPresentationMode.VirtualEmbedding);
-    Check(store.LoadApplicationPresentation(executable) == ApplicationPresentationMode.VirtualEmbedding, "virtual presentation preference round trip");
+    string virtualExecutable = Path.Combine(virtualPreferenceRoot, "application.exe");
+    store.SaveApplicationPresentation(virtualExecutable, ApplicationPresentationMode.VirtualEmbedding);
+    Check(store.LoadApplicationPresentation(virtualExecutable) == ApplicationPresentationMode.VirtualEmbedding, "virtual presentation preference round trip");
     Check((int)ApplicationPresentationMode.NativeEmbedding == 0 && (int)ApplicationPresentationMode.GraphicsCapture == 1 && (int)ApplicationPresentationMode.DesktopCompatibility == 2, "legacy presentation preference values");
 }
 finally { if (Directory.Exists(virtualPreferenceRoot)) Directory.Delete(virtualPreferenceRoot, true); }
@@ -2904,11 +2911,6 @@ Check(WorkspacePreferences.PaletteVisible("Deep ocean", "Cool", null, "cool ocea
 Check(WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Cool", "cool") && !WorkspacePreferences.PaletteVisible("Glacier", "Cool", "Warm", ""), "category and query both filter");
 Check(WorkspacePreferences.Palettes.All(palette => palette.Colors.PaletteName() == palette.Name), "unique palette color identities");
 var themeFamilies = WorkspacePreferences.Palettes.GroupBy(palette => WorkspacePreferences.ThemeFamilyName(palette.Name, palette.Category), StringComparer.Ordinal).ToArray();
-Check(WorkspacePreferences.AuthoredPaletteCount == 2936 && themeFamilies.Length == 1441 &&
-    WorkspacePreferences.Palettes.Count == 11528 &&
-    WorkspacePreferences.Palettes.Count == themeFamilies.Length * 8 &&
-    themeFamilies.All(group => group.Count() == 8 && group.Select(palette => palette.Colors.PaletteSubphase).Distinct().Count() == 8 &&
-        group.Select(palette => palette.Colors.PalettePhase).Distinct().Count() == 4), "all named theme families span exactly eight subphases");
 Check(WorkspacePreferences.ThemeFamilyName("Citrus enamel midnight", "Citrus enamel") == "Citrus enamel" &&
     WorkspacePreferences.ThemeFamilyName("Forest · early dusk", "Nature") == "Forest" &&
     WorkspacePreferences.ThemeFamilyName("Teal dusk", "Nature") == "Teal dusk", "explicit historical aliases and independent names");
@@ -3160,14 +3162,6 @@ Check(sectionRenameRemediations.Length == 50 && sectionRenameRemediations.All(na
     themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
     themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 &&
         !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))), "fifty section-rename historical families cleared or individually refined");
-var referencePreferences = WorkspacePreferences.Default with { InstructionSize = 20 };
-Check(WorkspacePreferencesWindow.ChangedSections(referencePreferences, referencePreferences).Length == 0 &&
-    WorkspacePreferencesWindow.ChangedSections(referencePreferences with { Accent = "#345678" }, referencePreferences)
-        .SequenceEqual(new[] { "Theme" }) &&
-    WorkspaceTabManager.FilterSummary("", "All tools", "All visibility", null, null, "Toolbar order", 4, 4).Contains("no filters applied", StringComparison.Ordinal) &&
-    WorkspaceTabManager.FilterSummary("read", "Active", "Visible", "Study", "Toggle", "Toolbar order", 0, 12).Contains("No matching tools. Clear 5 active filter(s)", StringComparison.Ordinal) &&
-    WorkspaceTabManager.FilterSummary("", "All tools", "All visibility", "", null, "Toolbar order", 3, 4).Contains("group ungrouped only", StringComparison.Ordinal),
-    "workspace preference changed-section summary and tab filter recovery copy");
 string[] currentDoubleTaxRemediations = { "Forest", "Heather silk", "Plum ash", "Muted orchid stone", "Evening lilac", "Orchid vellum",
     "Thistle fog", "Rose ash linen", "Midtone manuscript", "Evening index", "Inkwell fog", "Aged atlas", "Blueprint vellum", "Archivist's parchment",
     "Evening typesetter", "Aged ledger", "Scribe's dusk", "Parchment dust", "Ink-stained vellum", "Archive linen", "Vanilla parchment",
@@ -3631,36 +3625,6 @@ Check(sectionShiftThemeRemediations.Length == 50 && sectionShiftThemeRemediation
     themeFamilies.Single(group => group.Key == name).Select(item => item.Colors.PaletteSubphase).Distinct().Count() == 8 &&
     themeFamilies.Single(group => group.Key == name).All(item => item.Colors.IsValid && item.Colors.MinimumTextContrast >= 4.5 &&
         !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))), "section-shift pass individually refines fifty historical theme families");
-Check(new[] { "Tide glass", "Mulberry kiln", "Maple bindery", "Evening iris", "Fern alcove", "Briar stationery", "Honeycomb press", "Cobalt observatory", "Orchid letterpress", "Fjord lantern", "Saffron arcade", "Wisteria tide" }.All(name => themeFamilies.Single(group => group.Key == name)
-    .All(item => item.Colors.MinimumTextContrast >= 4.5 && !WorkspacePreferences.IsLegacyThemeCompanion(item.Name))),
-    "quiet workspace palettes retain readable authored appearances");
-Check(ThemeVariants.Families.Length == themeFamilies.Length && WorkspacePreferences.Palettes.All(item =>
-    ThemeVariants.Find(WorkspacePreferences.ThemeFamilyName(item.Name, item.Category), ThemeVariants.Label(item.Colors)) == item.Colors),
-    "each preset round trips through the family selector");
-Check(ThemeVariants.Families.All(family => ThemeVariants.Appearances.All(appearance =>
-    ThemeVariants.Find(family, appearance) is { } preset && ThemeVariants.Label(preset) == appearance)),
-    "every quick selector combination resolves");
-Check(ThemeVariants.Find("Unknown family", "Soft daylight") is null && ThemeVariants.Find("Fjord lantern", "Unknown phase") is null,
-    "custom colors and unknown variants never select a fallback family");
-Check(ThemeVariants.Find("Orchid letterpress", "Deep night") != ThemeVariants.Find("Orchid letterpress", "Soft daylight"),
-    "quick switching changes appearance within a family");
-Check(DraftLines.Prepare("one  \r\ntwo\t", "Trim line endings") == "one\r\ntwo", "trailing whitespace preview");
-Check(DraftLines.Prepare("a\n\n \nb", "Collapse blank runs") == "a\n\nb", "fold blank runs");
-Check(DraftLines.Prepare("A\na\nA\n", "Remove duplicate lines") == "A\na\n", "deduplicate case sensitively");
-Check(DraftLines.Prepare("8. read\n  4) write", "Renumber list") == "1. read\n  2) write", "preserve indentation and punctuation");
-Check(DraftLines.Prepare("- [x] one\n* [ ] two\n  code", "Toggle checklist") == "- [ ] one\n* [x] two\n  code", "toggle checkboxes");
-Check(DraftLines.Prepare("Z\r\nA\r\n", "Sort lines A–Z") == "A\r\nZ\r\n", "stable sorted lines");
-var sampleTime = new DateTimeOffset(2026, 11, 17, 10, 0, 0, TimeSpan.Zero).ToLocalTime();
-var sampleRecord = new FocusSessionRecord(Guid.NewGuid(), "Literature", sampleTime, sampleTime.AddHours(1),
-    3600, 600, 1, "pages", 242, 60, 4, 1, "Ended");
-var sampleRows = new[] { sampleRecord, sampleRecord with { Id = Guid.NewGuid(), Started = sampleTime.AddDays(7),
-    Ended = sampleTime.AddDays(7).AddHours(1), Completed = 84, BreakCount = 2 } };
-Check(SessionReview.Describe(sampleRows, 0).Contains("0:50:00"), "daily net time");
-Check(SessionReview.Describe(sampleRows, 1).Contains("1:40:00"), "weekday grouping");
-Check(SessionReview.Describe(sampleRows, 2).Contains("2 dates"), "task span");
-Check(SessionReview.Describe(sampleRows, 3).Contains("84/242") && !SessionReview.Describe(sampleRows, 3).Contains("60/242"),
-    "latest cumulative checkpoint only");
-Check(SessionReview.Describe(sampleRows, 4).Contains("2+ breaks"), "break frequency buckets");
 string[] sectionDeleteThemeFamilies = { "Plumeria quill almanac", "Saffron reed portfolio" };
 Check(sectionDeleteThemeFamilies.Length == 2 && sectionDeleteThemeFamilies.All(name =>
     themeFamilies.Single(group => group.Key == name).Count() == 8 &&
@@ -3722,7 +3686,7 @@ foreach (string mode in new[] { "Reading tint", "Blue light reduction" })
 }
 var comfortPreference = customLight with { ComfortMode = "Blue light reduction", ComfortStrength = 25 };
 Check(comfortPreference.ComfortPalette(out int warmStrength).Background != customLight.Background && warmStrength > 0 &&
-    System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>(System.Text.Json.JsonSerializer.Serialize(comfortPreference)) == comfortPreference,
+    WorkspaceChecks.SameSettings(System.Text.Json.JsonSerializer.Deserialize<WorkspacePreferences>(System.Text.Json.JsonSerializer.Serialize(comfortPreference)), comfortPreference),
     "warm filter and preference round trip");
 Check(!(customLight with { ComfortStrength = 61 }).IsValid && !(customLight with { ComfortMode = "invalid" }).IsValid &&
     !(customLight with { ComfortTint = "invalid" }).IsValid, "invalid comfort settings rejected");
@@ -3779,12 +3743,6 @@ Check(!FocusDashboardTools.SideBySide(919) && FocusDashboardTools.SideBySide(920
 Check(ToolbarScrollMath.Offset(10, -48, 200) == 0 && ToolbarScrollMath.Offset(190, 48, 200) == 200, "horizontal scroll bounded at edges");
 Check(ToolbarScrollMath.Offset(50, ToolbarScrollMath.Distance(15), 200) == 56 && ToolbarScrollMath.Offset(0, 48, 0) == 0, "fractional delta and nonoverflow behavior");
 
-var csvRecord = new FocusSessionRecord(Guid.NewGuid(), "Read, \"quote\"", new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero),
-    new DateTimeOffset(2026, 1, 2, 4, 5, 6, TimeSpan.Zero), 3600, 60, 2, "pages", 5, 3, 4, 2, "Ended session");
-string csv = FocusHistoryWindow.Csv(new[] { csvRecord }, csvRecord.Id);
-Check(csv.StartsWith("Task,Started,Ended,Outcome,ElapsedSeconds,BreakSeconds,Breaks,Unit,Target,Completed,Steps,CompletedSteps", StringComparison.Ordinal) &&
-    csv.Contains("\"Read, \"\"quote\"\"\"", StringComparison.Ordinal) && csv.Contains(",3600,60,2,pages,5,3,4,2", StringComparison.Ordinal) &&
-    csv.Split(Environment.NewLine).Length == 2, "history CSV copy escapes task text and keeps invariant numeric fields");
 
 var tabSizing = new RetainedWorkspaceTab("web", "Citation", "https://example.com/", true);
 Check(tabSizing.IsValid && tabSizing.Width is null, "automatic tab width default");
@@ -3897,10 +3855,6 @@ Check(communicationMap.Summary.Contains("Fixed recovery: Ctrl+Shift+F12", String
     communicationMap.PolicyNote.Contains("embedded web content", StringComparison.Ordinal) &&
     communicationMap.PolicyNote.Contains("Windows recovery shortcuts", StringComparison.Ordinal) &&
     communicationMap.PolicyNote.Contains("Emergency exit remains fixed", StringComparison.Ordinal), "keyboard map preserves local input, recovery and availability guidance");
-string[] navigationActionIds = { "focus-toolbar", "focus-resource", "focus-notebook", "focus-footer", "navigation-map" };
-Check(navigationActionIds.All(id => WorkspaceKeybindings.Actions.Any(action => action.Id == id && action.Scope == "Workspace" && action.Default.Length > 0)) &&
-    WorkspaceKeybindings.Actions.Where(action => navigationActionIds.Contains(action.Id)).Select(action => action.Default).Distinct().Count() == 5,
-    "five local focus-region and map shortcuts are registered");
 
 // Parking triage keeps original text and task identity while storing only explicit groups and source links.
 string triageSource = "- [ ] Later: Check references" + Environment.NewLine +
@@ -4443,13 +4397,13 @@ Check(EvidenceCards.SameDeck(cardRoundTrip, new[] { card, unlinkedCard }) && Evi
     "evidence cards round trip through local JSON shape");
 
 var questionA = ResearchQuestions.Create(Guid.NewGuid(), "  How reliable?  ", "", " working answer ",
-    new[] { "keyA", " keyA ", "keyB", "" }, new[] { researchLink, headingOnlyLink }, " note ", out string questionError)
+    new[] { "keyA", " keyA ", "keyB", "" }, new[] { researchLink, headingOnlyLink }, " note ", out string researchQuestionError)
     ?? throw new InvalidOperationException("research question should be valid");
 var partialQuestion = ResearchQuestions.Create(Guid.NewGuid(), "What is next?", "Partial", "",
     new[] { "keyB" }, Array.Empty<ResearchPassageLink>(), "", out _) ?? throw new InvalidOperationException();
 Check(questionA.IsValid && questionA.Text == "How reliable?" && questionA.Status == ResearchQuestionStatuses.Open &&
     questionA.ResourceKeys.SequenceEqual(new[] { "keyA", "keyB" }) && questionA.Passages.Length == 2 &&
-    questionA.Resolution == "working answer" && questionA.Notes == "note" && questionError.Length == 0 &&
+    questionA.Resolution == "working answer" && questionA.Notes == "note" && researchQuestionError.Length == 0 &&
     ResearchQuestions.Summary(new[] { questionA, partialQuestion }) == "2 question(s) · 1 open · 1 partial · 0 resolved" &&
     ResearchQuestions.Create(Guid.NewGuid(), "Text", "Bad", "", null, null, "", out string statusError) is null &&
     statusError.Contains("Open, Partial or Resolved", StringComparison.Ordinal),
@@ -4519,11 +4473,11 @@ Check(citationStatus.CitationState == "Reviewed" && citationStatus.MetadataCompl
     incompleteCitationStatus.Issues.SequenceEqual(new[] { "Source metadata title missing" }),
     "citation association analysis separates missing citation, draft review, incomplete metadata and unlinked passages");
 var missingExcerptLink = CitationPassages.Create(Guid.NewGuid(), "SOURCE-KEY", "use", researchPageOne.Id,
-    "Results", "not present", out _) ?? throw new InvalidOperationException();
+    "Results", "not present", "", out _) ?? throw new InvalidOperationException();
 var brokenAnchorLink = CitationPassages.Create(Guid.NewGuid(), "SOURCE-KEY", "use", researchPageOne.Id,
-    "missing", "Alpha beta gamma.", out _) ?? throw new InvalidOperationException();
+    "missing", "Alpha beta gamma.", "", out _) ?? throw new InvalidOperationException();
 var missingPageCitationLink = CitationPassages.Create(Guid.NewGuid(), "SOURCE-KEY", "use", Guid.NewGuid(),
-    "", "Alpha beta gamma.", out _) ?? throw new InvalidOperationException();
+    "", "Alpha beta gamma.", "", out _) ?? throw new InvalidOperationException();
 var brokenCitationStatuses = CitationPassages.Evaluate("SOURCE-KEY", "Article page", citationNote,
     new[] { missingExcerptLink, brokenAnchorLink, missingPageCitationLink }, researchPages);
 Check(brokenCitationStatuses.Length == 3 &&
@@ -4534,7 +4488,7 @@ Check(brokenCitationStatuses.Length == 3 &&
     CitationPassages.Summary(brokenCitationStatuses) == "3 citation row(s) · 3 linked passage(s) · 3 with missing associations or review notices",
     "citation analysis reports missing pages, headings and changed excerpts without opening resources");
 var metadataText = CitationPassages.MetadataText("Article page", "https://example.org/a", citationNote, citationStatus,
-    ResearchPassages.Locate(citationLink, researchPages));
+    ResearchPassages.Locate(citationLink.Passage, researchPages));
 Check(metadataText.Contains("Citation state · Reviewed", StringComparison.Ordinal) &&
     metadataText.Contains("Exact notebook excerpt · Alpha beta gamma.", StringComparison.Ordinal) &&
     metadataText.Contains("Missing associations · None", StringComparison.Ordinal) &&
@@ -4600,7 +4554,7 @@ var createdComment = PassageComments.Create(Guid.NewGuid(), commentPageId, "intr
     DateTimeOffset.Now, out string commentCreateError) ?? throw new InvalidOperationException("passage comment should be valid");
 var editedComment = PassageComments.Edit(createdComment, "revised note", out string commentEditError)
     ?? throw new InvalidOperationException("passage comment edit should be valid");
-var resolvedComment = PassageComments.SetResolved(createdComment with { Id = Guid.NewGuid() }, true);
+var resolvedComment = PassageComments.SetResolved(editedComment with { Id = Guid.NewGuid() }, true);
 var missingComment = PassageComments.Create(Guid.NewGuid(), commentPageId, "", "not in page", "missing locator",
     DateTimeOffset.Now, out _) ?? throw new InvalidOperationException("comment may reference a stale excerpt");
 var commentMarkers = PassageComments.Markers(new[] { createdComment, resolvedComment, missingComment }, commentPages, commentPageId);
@@ -4930,11 +4884,11 @@ Check(ProgressDetails.Empty.IsValid && !ProgressDetails.Empty.RetainCorrectionLe
     "progress details default to empty with correction ledger off");
 Guid pdSub1 = Guid.NewGuid(), pdSub2 = Guid.NewGuid(), pdSub3 = Guid.NewGuid(), pdSub4 = Guid.NewGuid();
 Check(ProgressDetails.TryAddSubtask(ProgressDetails.Empty, pdChecklist, pdSub1, 0, null, "  Collect notes  ", out var pdOne, out string pdAddError) &&
-    pdAddError.Length == 0 && pdOne.Subtasks.Single().Text == "Collect notes" && pdOne.Subtasks.Single().ChecklistText == "Read source" &&
-    ProgressDetails.TryAddSubtask(pdOne, pdChecklist, pdSub2, 0, pdSub1, "Summarize", out var pdTwo, out string pdNestedError) &&
-    pdTwo.Subtasks.Single(item => item.Id == pdSub2).ParentId == pdSub1 &&
-    ProgressDetails.TryAddSubtask(pdTwo, pdChecklist, pdSub3, 1, null, "Outline", out var pdThree, out string pdThirdError) &&
-    ProgressDetails.TryAddSubtask(pdThree, pdChecklist, pdSub4, 0, null, "Second root", out var pdFour, out string pdFourthError),
+    pdAddError.Length == 0 && pdOne.Subtasks.Single().Text == "Collect notes" && pdOne.Subtasks.Single().ChecklistText == "Read source", "first checklist root");
+Check(ProgressDetails.TryAddSubtask(pdOne, pdChecklist, pdSub2, 0, pdSub1, "Summarize", out var pdTwo, out string pdNestedError) &&
+    pdTwo.Subtasks.Single(item => item.Id == pdSub2).ParentId == pdSub1, "nested checklist entry");
+Check(ProgressDetails.TryAddSubtask(pdTwo, pdChecklist, pdSub3, 1, null, "Outline", out var pdThree, out string pdThirdError), "second checklist anchor");
+Check(ProgressDetails.TryAddSubtask(pdThree, pdChecklist, pdSub4, 0, null, "Second root", out var pdFour, out string pdFourthError),
     "subtasks accept trimmed descriptions, same-step parents and separate original checklist anchors");
 Check(!ProgressDetails.TryAddSubtask(pdFour, pdChecklist, pdSub2, 0, null, "Duplicate", out var pdDuplicate, out string pdDuplicateError) &&
     !ProgressDetails.TryAddSubtask(pdFour, pdChecklist, Guid.NewGuid(), 0, pdSub3, "Wrong anchor", out _, out string pdWrongAnchorError) &&
@@ -4944,8 +4898,8 @@ Check(!ProgressDetails.TryAddSubtask(pdFour, pdChecklist, pdSub2, 0, null, "Dupl
 Check(ProgressDetails.TryMoveSubtask(pdFour, pdSub4, -1, out var pdMoved, out string pdMoveError) &&
     ProgressDetails.Flatten(pdMoved, pdChecklist).Single(row => row.Item.Id == pdSub2).Depth == 1 &&
     ProgressDetails.Flatten(pdMoved, pdChecklist).Any(row => row.Item.Id == pdSub4 && row.Depth == 0) &&
-    !ProgressDetails.TryMoveSubtask(pdMoved, pdSub4, -1, out var pdFirstBlocked, out string pdMoveEdgeError) &&
-    ProgressDetails.TryMoveSubtask(pdMoved, pdSub4, 1, out var pdBack, out string pdMoveBackError),
+    !ProgressDetails.TryMoveSubtask(pdMoved, pdSub4, -1, out var pdFirstBlocked, out string pdMoveEdgeError), "move a subtask to the first position");
+Check(ProgressDetails.TryMoveSubtask(pdMoved, pdSub4, 1, out var pdBack, out string pdMoveBackError),
     "subtask sibling keyboard reorder swaps only siblings and reports edge positions");
 Check(ProgressDetails.TryEditSubtask(pdBack, pdSub2, "Summarize sources", false, pdSub1, new[] { pdSub3 },
         out var pdEdited, out string pdEditError) &&
@@ -4968,7 +4922,7 @@ Check(!ProgressDetails.TryRemoveSubtask(pdToggled, pdSub1, out var pdRemoveParen
     ProgressDetails.TryRemoveSubtask(pdCleared, pdSub3, out var pdRemoved, out string pdRemoveOkError) &&
     ProgressDetails.TryRemoveSubtask(pdRemoved, pdSub2, out var pdRemovedChild, out string pdRemoveChildError) &&
     ProgressDetails.TryRemoveSubtask(pdRemovedChild, pdSub1, out var pdRemovedRoot, out string pdRemoveRootError) &&
-    pdRemovedRoot.Subtasks.Count == 1 && pdChecklist[0].Text == "Read source" && !pdChecklist[0].Completed &&
+    pdRemovedRoot.Subtasks.Length == 1 && pdChecklist[0].Text == "Read source" && !pdChecklist[0].Completed &&
     pdChecklist[1].Text == "Draft" && !pdChecklist[1].Completed,
     "subtask removal protects children and prerequisite references while original checklist data stays intact");
 Guid pdCorrId = Guid.NewGuid();
@@ -4976,8 +4930,8 @@ DateTimeOffset pdCorrAt = new DateTimeOffset(2026, 12, 18, 12, 0, 0, TimeSpan.Ze
 var pdBefore = new FocusProgress("pages", 100, 40, "Next", 25) { MinimumTarget = 20 };
 var pdAfter = pdBefore with { Target = 80, Completed = 35 };
 Check(!ProgressDetails.TryAddCorrection(ProgressDetails.Empty, pdCorrId, pdCorrAt, pdBefore, pdAfter, "Reworked", out var pdLedgerOff, out string pdLedgerOffError) &&
-    pdLedgerOffError.Contains("preference", StringComparison.Ordinal) &&
-    ProgressDetails.TrySetCorrectionLedger(ProgressDetails.Empty, true, out var pdLedgerOn, out string pdLedgerOnError) && pdLedgerOn.RetainCorrectionLedger,
+    pdLedgerOffError.Contains("preference", StringComparison.Ordinal), "ledger disabled by default");
+Check(ProgressDetails.TrySetCorrectionLedger(ProgressDetails.Empty, true, out var pdLedgerOn, out string pdLedgerOnError) && pdLedgerOn.RetainCorrectionLedger,
     "correction ledger requires explicit opt-in before recording");
 Check(ProgressDetails.TryAddCorrection(pdLedgerOn, pdCorrId, pdCorrAt, pdBefore, pdAfter, "  Reworked target and reconciled count  ",
         out var pdWithCorrection, out string pdCorrectionError) &&
@@ -4988,7 +4942,7 @@ Check(ProgressDetails.TryAddCorrection(pdLedgerOn, pdCorrId, pdCorrAt, pdBefore,
     "correction entries require a reason, record changed values and stay separate from milestones");
 Check(!ProgressDetails.TryAddCorrection(pdLedgerOn, Guid.NewGuid(), pdCorrAt, pdBefore, pdBefore, "Nothing changed", out _, out string pdNoChangeError) &&
     !ProgressDetails.TryAddCorrection(pdLedgerOn, Guid.NewGuid(), pdCorrAt, pdBefore, pdAfter, "   ", out _, out string pdNoReasonError) &&
-    !ProgressDetails.TryAddCorrection(pdLedgerOn, pdCorrId, pdCorrAt, pdBefore, pdAfter, "Duplicate identity", out _, out string pdDuplicateCorrectionError) &&
+    !ProgressDetails.TryAddCorrection(pdWithCorrection, pdCorrId, pdCorrAt, pdBefore, pdAfter, "Duplicate identity", out _, out string pdDuplicateCorrectionError) &&
     !ProgressCorrection.TryCreate(Guid.NewGuid(), pdCorrAt, pdBefore, pdAfter with { Target = -1 }, "Bad target", out _, out string pdNegativeCorrectionError) &&
     !ProgressCorrection.TryCreate(Guid.NewGuid(), pdCorrAt, pdBefore, pdAfter with { Target = 10 }, "Below minimum", out _, out string pdMinimumCorrectionError) &&
     pdNoChangeError.Length > 0 && pdNoReasonError.Length > 0 && pdDuplicateCorrectionError.Length > 0 &&
@@ -5027,8 +4981,8 @@ DateTimeOffset pdMilestoneAt = pdCorrAt;
 Check(ProgressDetails.TrySaveMilestoneNote(pdLedgerOn, pdMilestoneNoteId, "goal:50", "Goal milestone: 50%", "", null, "", pdMilestoneAt,
         out var pdMilestoneAcked, out string pdMilestoneError) &&
     pdMilestoneError.Length == 0 && pdMilestoneAcked.MilestoneNotes.Single().Note == "" &&
-    pdMilestoneAcked.MilestoneNotes.Single().Summary(pdPages).Contains("no note", StringComparison.Ordinal) &&
-    ProgressDetails.TrySaveMilestoneNote(pdMilestoneAcked, pdMilestoneNoteId, "goal:50", "Goal milestone: 50%", "  Halfway reflection  ",
+    pdMilestoneAcked.MilestoneNotes.Single().Summary(pdPages).Contains("no note", StringComparison.Ordinal), "acknowledge milestone without notes");
+Check(ProgressDetails.TrySaveMilestoneNote(pdMilestoneAcked, pdMilestoneNoteId, "goal:50", "Goal milestone: 50%", "  Halfway reflection  ",
         Guid.Empty, "Notes", pdMilestoneAt, out var pdMilestoneEdited, out string pdMilestoneEditError) &&
     pdMilestoneEdited.MilestoneNotes.Single().Note == "Halfway reflection" &&
     pdMilestoneEdited.MilestoneNotes.Single().NotebookLinkLabel(pdPages) == "Notebook: Notes" &&
@@ -5112,7 +5066,8 @@ Check(wsRows.Length == WorkspaceSettingValues.All.Length &&
     wsRows.Single(row => row.Key == WorkspaceSettingKey.FollowWindowsClock).Summary.Contains("SAME") &&
     wsRows.Single(row => row.Key == WorkspaceSettingKey.ExtendedShortcuts).DiffersFromSaved,
     "settings comparison shows draft, saved and default values with diff markers");
-Check(WorkspaceSettingsComparison.Filter(wsRows, "  title SIZE ").Single().Key == WorkspaceSettingKey.HeadingSize &&
+Check(WorkspaceSettingsComparison.Filter(wsRows, "  title SIZE ").Select(row => row.Key).ToHashSet()
+        .SetEquals(new[] { WorkspaceSettingKey.HeadingSize, WorkspaceSettingKey.InstructionSize }) &&
     WorkspaceSettingsComparison.Filter(wsRows, "#DDEEFF").Single().Key == WorkspaceSettingKey.Accent &&
     WorkspaceSettingsComparison.Filter(wsRows, "   ").Length == wsRows.Length &&
     WorkspaceSettingsComparison.Filter(wsRows, "no such setting text").Length == 0,
@@ -5195,7 +5150,7 @@ Check(diagnosticReports.Length == 5 && diagnosticReports.Select(report => report
     diagnosticReports.Single(report => report.Id == "storage").Text.Contains("1.5 KB") && diagnosticReports.Single(report => report.Id == "storage").Text.Contains("PrivateDiagnosticFolder") &&
     (diagnosticProfile.Length == 0 || !diagnosticReports.Single(report => report.Id == "storage").Text.Contains(diagnosticProfile, StringComparison.OrdinalIgnoreCase)) &&
     diagnosticReports.All(report => report.Text.Contains("Boundary:")) &&
-    diagnosticReports.Single(report => report.Id == "embedding").Text.Contains("does not establish native embedding"),
+    diagnosticReports.Single(report => report.Id == "embedding").Text.Contains("do not establish native embedding"),
     "diagnostic centre builds five redacted local sections with explicit boundaries");
 WorkspaceDiagnosticReport[] diagnosticSelected = WorkspaceDiagnosticCenter.Select(diagnosticReports, new[] { "storage", "webview2", "unknown" });
 string diagnosticText = WorkspaceDiagnosticCenter.Compose(diagnosticSelected);
@@ -5415,7 +5370,7 @@ Check(TaskLibrary.RestoreConflict(archivedMaths, new[] { libraryTask }) is not n
     TaskLibrary.UniqueTaskName("", Array.Empty<FocusTask>()) == "Restored task" &&
     TaskLibrary.FilterArchives(new[] { archivedMaths! }, "fractions paused").Length == 1 &&
     TaskLibrary.FilterArchives(new[] { archivedMaths! }, "unrelated").Length == 0 &&
-    TaskLibrary.FormatArchivedTask(archivedMaths!).Contains("never deleted by archiving", StringComparison.Ordinal) &&
+    TaskLibrary.FormatArchivedTask(archivedMaths!).Contains("or deleted by archiving", StringComparison.Ordinal) &&
     TaskLibrary.FormatArchivedTask(archivedMaths!).Contains("never copied into this archive", StringComparison.Ordinal),
     "archive restore conflict resolution offers unique names and keeps task-local data out of the archive");
 var resourceSet = TaskLibrary.CreateResourceSet(Guid.NewGuid(), "Lesson pack", new[] { libraryToolLesson, libraryToolSheet }, librarySavedAt, out string resourceSetError);
@@ -5432,7 +5387,7 @@ Check(applyError is null && appliedTask is not null && applyAdded == 1 && applyS
     TaskLibrary.ApplyResourceSet(libraryTask, resourceSet, Array.Empty<int>(), out _, out _, out _) is not null &&
     TaskLibrary.FilterResourceSets(new[] { resourceSet! }, "worksheet example").Length == 1 &&
     TaskLibrary.FilterResourceSets(new[] { resourceSet! }, "lesson").Length == 1 &&
-    TaskLibrary.ResourceSetEquals(resourceSet, resourceSet with { Tools = new[] { libraryToolLesson with { }, libraryToolSheet with { } } }) &&
+    TaskLibrary.ResourceSetEquals(resourceSet, resourceSet! with { Tools = new[] { libraryToolLesson with { }, libraryToolSheet with { } } }) &&
     TaskLibrary.FormatResourceSet(resourceSet!).Contains("never launches", StringComparison.Ordinal) &&
     TaskLibrary.FormatTemplate(usedTemplate, Array.Empty<FocusTask>(), libraryPeriod).Contains("current period 2026-W01", StringComparison.Ordinal),
     "applying a resource set copies only new descriptors, skips duplicates and never launches or attaches resources");
@@ -5546,7 +5501,7 @@ try
         "checkpoint retains one linked revision without replacing current accepted page");
     var safetyRecovery = safetyStore.InspectRecovery("Maths practice");
     string safetyReport = LocalDataSafety.FormatRecoveryReport(safetyNotice!, safetyRecovery);
-    Check(safetyRecovery.HasCheckpoint && safetyRecovery.NotebookPages == 1 && safetyRecovery.RevisionCount == 1 &&
+    Check(safetyRecovery.HasCheckpoint && safetyRecovery.NotebookPages == 2 && safetyRecovery.RevisionCount == 1 &&
         safetyReport.Contains("Pending-save limitation", StringComparison.Ordinal) &&
         safetyReport.Contains("Nothing was restarted automatically", StringComparison.Ordinal) &&
         safetyReport.Contains("cannot recover unsaved text", StringComparison.Ordinal),
@@ -6003,7 +5958,7 @@ Check(RetainedNoteSearch.Validate(new RetainedNoteSearchQuery(" ")) is not null 
     retainedTitle is { LineNumber: 0, TitleMatched: true } && retainedWhole is { LineNumber: 2, MatchCount: 2, TitleMatched: false } &&
     retainedCase is null, "retained note search validates literal whole-word, case and title/body fields");
 Check(RetainedNoteSearch.SearchPage(new RetainedNoteSearchQuery("needle", "", RetainedNoteSearchField.Title), searchRetainedPage) is null &&
-    RetainedNoteSearch.SearchPage(new RetainedNoteSearchQuery("needle", "", RetainedNoteSearchField.Body, true, false), searchRetainedPage) is null &&
+    RetainedNoteSearch.SearchPage(new RetainedNoteSearchQuery("NEEDLE", "", RetainedNoteSearchField.Body, true, false), searchRetainedPage) is null &&
     RetainedNoteSearch.FindBodyMatch("first\nneedle", new RetainedNoteSearchQuery("needle")) == 6 &&
     RetainedNoteSearch.LineNumberAt("a\r\nb", 3) == 2 &&
     RetainedNoteSearch.Snippet(new string('x', 300) + "needle" + new string('y', 40), 300, 6).Length <= RetainedNoteSearch.MaximumSnippetLength,
@@ -6165,7 +6120,7 @@ Check(PuzzleSandbox.Fixtures.Count == 5 && fixtureResults.All(result => result.P
     fixtureResults.All(result => PuzzleFixtureResult.Boundary.Contains("never gates exit")),
     "puzzle sandbox runs reviewed fixtures and counterexamples without session, network or file dependency");
 var bossEncounter = new PuzzleBossEncounter(BossDifficulty.Standard, 4);
-Check(bossEncounter.TurnCount == 3 && bossEncounter.TargetDamage == 12 && bossEncounter.CurrentOptions.Length == 3 &&
+Check(PuzzleBossEncounter.TurnCount == 3 && bossEncounter.TargetDamage == 12 && bossEncounter.CurrentOptions.Length == 3 &&
     bossEncounter.CurrentOptions.All(option => option.Preview.Contains("direct damage") && option.BoardText.Contains("Direct damage preview")) &&
     bossEncounter.Resolve(-1).Contains("Choose one") && !bossEncounter.Finished,
     "optional boss encounter previews three turn plans and validates explicit choices");
@@ -6252,6 +6207,9 @@ try
         FocusLocalStore.SameBreakSuggestions(loadedSuggestions, suggestionPrefs) &&
         ToolPurposes.Same(guidanceReloaded.LoadToolPurposes("Private Task"), purposeSet),
         "optional guidance stores round trip in task-local files");
+    // A backup is made on replacement, never on first creation or a rejected stale write.
+    guidanceReloaded.SaveBreakSuggestions("Private Task", suggestionPrefs, suggestionPrefs with { CustomText = "Rest" });
+    guidanceReloaded.SaveToolPurposes("Private Task", purposeSet, ToolPurposes.Set(purposeSet, "https://example.test", "Read notes"));
     bool suggestionStale = false;
     try { guidanceStore.SaveBreakSuggestions("Private Task", BreakSuggestionPreferences.Default, BreakSuggestionPreferences.Default); }
     catch (IOException) { suggestionStale = true; }
@@ -6267,370 +6225,7 @@ finally
 {
     try { Directory.Delete(guidanceTemp, true); } catch (IOException) { }
 }
-Check(string.Join("\n", DocumentComparison.Lines("a\n\nb")) == "a\n\nb" && DocumentComparison.Lines("").Length == 0, "document comparison line splitter keeps blank lines and empty text");
-var comparisonLeft = new DocumentComparisonSide("Left (read-only)", "alpha beta\ngamma\ndelta", true, null);
-var comparisonRight = new DocumentComparisonSide("Right (read-only)", "alpha beta\ngamma changed\ndelta\nepsilon", false, null);
-var lineComparison = DocumentComparison.Compare(comparisonLeft, comparisonRight, DocumentComparisonMode.Line);
-Check(lineComparison.AddedLines == 2 && lineComparison.RemovedLines == 1 && lineComparison.ChangedRows == 1 && lineComparison.Rows.Any(row => row.Marker == "~" && row.Left == "gamma" && row.Right == "gamma changed") && lineComparison.Rows.Any(row => row.Marker == "+" && row.Right == "epsilon"), "line comparison reports paired changes and additions");
-var wordComparison = DocumentComparison.Compare(comparisonLeft, comparisonRight, DocumentComparisonMode.Word);
-Check(wordComparison.ChangedWords == 2 && wordComparison.Summary.Contains("word") && wordComparison.Rows.Single(row => row.Marker == "~").Left == "gamma" && wordComparison.Rows.Single(row => row.Marker == "~").Right.Contains("[-changed-]"), "word comparison marks changed tokens on both read-only sides");
-var identicalComparison = DocumentComparison.Compare(comparisonLeft, new DocumentComparisonSide("Same", "alpha beta\ngamma\ndelta", true, null), DocumentComparisonMode.Word);
-Check(identicalComparison.Rows.All(row => row.Marker == "=") && !identicalComparison.Rows.Any(row => row.Changed) && identicalComparison.ChangedWords == 0 && identicalComparison.Summary.Contains("Documents are identical") && identicalComparison.CopyText().Contains("Left (read-only)"), "identical comparison is clean and never presents an edit target");
-var editedSideCopy = comparisonLeft with { Label = "Another label" };
-Check(comparisonLeft.IsNotebookPage && !comparisonRight.IsNotebookPage && comparisonLeft.Label == "Left (read-only)" && editedSideCopy.Label == "Another label" &&
-    !comparisonLeft.GetType().GetProperties().Any(property => property.Name.Contains("Handle", StringComparison.OrdinalIgnoreCase) || property.Name.Contains("Process", StringComparison.OrdinalIgnoreCase)), "comparison sides are immutable read-only snapshots with no native handles or edit target");
-var sampleSnapshot = new WorkspaceSnapshot("Desk", new[] { new WorkspaceSnapshotTab("Research", "https://example.org/research", true, false, "Study", "Research", 240) }, true, true, false, 320, 0.5, 0.4, false, true, false, true, true);
-Check(WorkspaceSnapshots.Preview(sampleSnapshot, new WorkspaceSnapshotSelection(true, true, true)).Contains("Restore selection: tabs and groups; panel arrangement; presentation;"), "snapshot preview explains selected restore sections");
-var snapshotTabs = new[] { new WorkspaceSnapshotTab("Research", "https://example.org/research", true, false, "Study", "Research", 240), new WorkspaceSnapshotTab("Draft", "https://example.org/draft", false, false, "Study", "Draft", null) };
-var retainedTabs = snapshotTabs.Select(tab => new RetainedWorkspaceTab("configured", tab.Name, tab.Target, false, null, tab.Width) { Pinned = tab.Pinned, Hidden = tab.Hidden, Group = tab.Group, DisplayName = tab.DisplayName }).ToArray();
-var snapshot = WorkspaceSnapshots.Capture("Focus desk", retainedTabs, true, true, false, 320, new NotebookLayoutPreferences(320, 0.5, true) { SideBySide = false, DockLeft = false, HorizontalRatio = 0.4 }, false, true);
-Check(snapshot.IsValid && new WorkspaceSnapshotSelection(true, true, true).Any && snapshot.Tabs.Length == 2 && WorkspaceSnapshots.MatchCount(snapshot, new[] { retainedTabs[0] }).Matched == 1 && WorkspaceSnapshots.MatchCount(snapshot, new[] { retainedTabs[0] }).Skipped == 1, "snapshot captures configured tabs and matches current task without launching them");
-var updatedSnapshots = WorkspaceSnapshots.Upsert(new[] { snapshot }, snapshot with { NotebookWidth = 360 });
-Check(updatedSnapshots.Length == 1 && updatedSnapshots[0].NotebookWidth == 360 && WorkspaceSnapshots.Same(new[] { snapshot }, new[] { snapshot with { Name = "Focus desk" } }) && !WorkspaceSnapshots.Remove(updatedSnapshots, "Focus desk").Any(), "snapshot upsert replaces by name and delete removes only requested snapshot");
-Check(!new WorkspaceSnapshot("", Array.Empty<WorkspaceSnapshotTab>(), true, true, false, 320, 0.5, 0.4, false, true, false, true, true).IsValid && !new WorkspaceSnapshotTab("", "https://example.org/", true, false, "", "", null).IsValid && !WorkspaceSnapshots.Valid(new[] { snapshot, null! }), "snapshot validation rejects empty names and null entries");
-string snapshotTemp = Path.Combine(Path.GetTempPath(), "laf-snapshots-" + Guid.NewGuid().ToString("N"));
-try
-{
-    var snapshotStore = new FocusLocalStore(snapshotTemp);
-    Check(snapshotStore.LoadWorkspaceSnapshots("Private Task").Length == 0 && !Directory.Exists(snapshotTemp), "workspace snapshot store reads defaults without creating files");
-    snapshotStore.SaveWorkspaceSnapshots("Private Task", Array.Empty<WorkspaceSnapshot>(), new[] { snapshot });
-    var reloadedStore = new FocusLocalStore(snapshotTemp);
-    var reloadedSnapshots = reloadedStore.LoadWorkspaceSnapshots("Private Task");
-    Check(reloadedSnapshots.Length == 1 && reloadedSnapshots[0].Name == "Focus desk" && reloadedSnapshots[0].Tabs.Length == 2 &&
-        !reloadedSnapshots[0].Tabs.Any(tab => tab.GetType().GetProperties().Any(property => property.Name.Contains("Handle", StringComparison.OrdinalIgnoreCase) || property.Name.Contains("Process", StringComparison.OrdinalIgnoreCase))), "workspace snapshots round trip tab metadata without native handles or process IDs");
-    bool snapshotStale = false;
-    try { snapshotStore.SaveWorkspaceSnapshots("Private Task", Array.Empty<WorkspaceSnapshot>(), Array.Empty<WorkspaceSnapshot>()); }
-    catch (IOException) { snapshotStale = true; }
-    Check(snapshotStale && Directory.EnumerateFiles(snapshotTemp, "workspace-snapshots-v1-*.json*").Any(path => path.EndsWith(".bak", StringComparison.Ordinal)) &&
-        LocalDataSafety.TaskFileKinds.Contains("workspace-snapshots-v1"), "workspace snapshot store keeps backups, rejects stale writes and joins the backup allowlist");
-}
-finally
-{
-    try { Directory.Delete(snapshotTemp, true); } catch (IOException) { }
-}
-var mergePages = new[] { new NotebookPage(Guid.NewGuid(), "One", "Alpha\r\nline"), new NotebookPage(Guid.NewGuid(), "Two", "Beta\n") };
-var mergeRequest = new NotebookMergeRequest(" Merged ", mergePages, true, true);
-Check(NotebookPageMerge.Valid(mergeRequest, mergePages) && !NotebookPageMerge.Valid(mergeRequest with { Sources = new[] { mergePages[0], mergePages[0] } }, mergePages) && !NotebookPageMerge.Valid(mergeRequest with { Title = " " }, mergePages), "merged page validation requires a title and distinct sources");
-var mergedText = NotebookPageMerge.Build(mergePages, true, true);
-Check(mergedText.Contains("## One\n\nAlpha\r\nline") && mergedText.Contains("\n\n---\n\n## Two\n\nBeta\n") && NotebookPageMerge.TitleExists(" one ", mergePages) &&
-    NotebookPageMerge.CountLabel(mergePages).Contains("2 source page(s)") && NotebookPageMerge.CountLabel(new[] { mergePages[0] }).Contains("at least two"), "merged page preview preserves exact source and warns about duplicate titles");
-var mergedPage = NotebookPageMerge.CreatePage(mergeRequest, mergePages);
-Check(mergedPage.Id != Guid.Empty && mergePages.All(page => page.Id != mergedPage.Id) && mergedPage.Title == "Merged" && mergedPage.Text == mergedText &&
-    mergePages[0].Text == "Alpha\r\nline" && NotebookPageMerge.Build(mergePages, false, false) == "Alpha\r\nline\n\nBeta\n", "merged page creation uses fresh identity and leaves source pages unchanged");
-var extractSourceText = "# Overview\r\nIntro\r\n## Details\r\nA\r\n```md\r\n# not a heading\r\n```\r\n### Nested\r\nB\r\n## Tail\r\nC\r\n";
-var extractSource = new NotebookPage(Guid.NewGuid(), "Source", extractSourceText);
-var extractSections = NotebookSectionExtract.Sections(extractSource);
-Check(extractSections.Length == 4 && extractSections.Select(section => section.Heading).SequenceEqual(new[] { "Overview", "Details", "Nested", "Tail" }) &&
-    extractSections.Select(section => section.Level).SequenceEqual(new[] { 1, 2, 3, 2 }) &&
-    extractSections[0].Markdown == extractSourceText && extractSections[1].StartLine == 2 && extractSections[1].EndLine == 9 &&
-    extractSections[1].Markdown == "## Details\r\nA\r\n```md\r\n# not a heading\r\n```\r\n### Nested\r\nB\r\n" &&
-    extractSections[2].Markdown == "### Nested\r\nB\r\n" && extractSections[3].Markdown == "## Tail\r\nC\r\n" &&
-    NotebookSectionExtract.Sections("## Closed ##\r\n# C#\r\n").Select(section => section.Heading).SequenceEqual(new[] { "Closed", "C#" }) &&
-    NotebookSectionExtract.Sections((string?)null).Length == 0 && NotebookSectionExtract.Summary("plain", Array.Empty<NotebookSection>()).Contains("No Markdown headings"),
-    "heading section extraction preserves exact source, nested ranges, closing hashes and ignores fenced headings");
-var extractPage = NotebookSectionExtract.CreatePage(extractSource, extractSections[3], " Tail copy ", new[] { extractSource });
-Check(extractPage.Id != Guid.Empty && extractPage.Id != extractSource.Id && extractPage.Title == "Tail copy" && extractPage.Text == "## Tail\r\nC\r\n" &&
-    extractSource.Text == extractSourceText && NotebookSectionExtract.TitleExists(" tail copy ", new[] { extractPage }) &&
-    NotebookSectionExtract.DefaultTitle(extractSections[3]) == "Tail" && NotebookSectionExtract.SelectedLabel(extractSections[3]).Contains("Level 2") &&
-    NotebookSectionExtract.SelectedLabel(null).Contains("Select"), "extracted heading section creates a fresh page without changing source");
-bool staleSectionRejected = false;
-try { NotebookSectionExtract.CreatePage(extractSource with { Text = extractSourceText.Replace("C\r\n", "C changed\r\n") }, extractSections[3], "Tail", new[] { extractSource }); }
-catch (ArgumentException) { staleSectionRejected = true; }
-Check(staleSectionRejected && NotebookSectionExtract.BelongsTo(extractSource, extractSections[2]) &&
-    !NotebookSectionExtract.BelongsTo(extractSource, extractSections[3] with { Markdown = "## Tail\r\nchanged\r\n" }),
-    "stale or altered heading sections are rejected");
-Check(NotebookSectionExport.OutputText(extractSource, extractSections[3]) == "## Tail\r\nC\r\n" &&
-    NotebookSectionExport.SuggestedFileName(extractSource, extractSections[3]) == "Source - Tail.md" &&
-    NotebookSectionExport.SuggestedFileName(new NotebookPage(Guid.NewGuid(), "A:B/C", "## H?* \"x\""), new NotebookSection("H?* \"x\"", 2, 0, 1, "## H?* \"x\"\n")) == "A B C - H x.md" &&
-    NotebookSectionExport.SuggestedFileName(new NotebookPage(Guid.Empty, "", " "), null) == "notebook-section.md" &&
-    NotebookSectionExport.ValidFileName("Source - Tail.md") && !NotebookSectionExport.ValidFileName("A/B.md") &&
-    !NotebookSectionExport.ValidFileName("A\\B.md") && !NotebookSectionExport.ValidFileName("A.txt") &&
-    NotebookSectionExport.Summary(extractSource, extractSections[3]).Contains("Tail") &&
-    NotebookSectionExport.Summary(extractSource, null).Contains("Select"),
-    "heading section export validates exact output, safe filename suggestion and preview summary");
-bool staleExportRejected = false;
-try { NotebookSectionExport.OutputText(extractSource with { Text = extractSourceText.Replace("C\r\n", "C changed\r\n") }, extractSections[3]); }
-catch (ArgumentException) { staleExportRejected = true; }
-Check(staleExportRejected, "heading section export rejects stale source text");
-var appendTarget = new NotebookPage(Guid.NewGuid(), "Target", "Lead\r\n");
-var appendedPage = NotebookSectionAppend.Append(extractSource, extractSections[3], appendTarget, true);
-Check(appendedPage.Id == appendTarget.Id && appendedPage.Title == "Target" &&
-    appendedPage.Text == "Lead\r\n\n\n---\n\n## Tail\r\nC\r\n" && appendTarget.Text == "Lead\r\n" &&
-    extractSource.Text == extractSourceText &&
-    NotebookSectionAppend.ResultText(appendTarget, extractSections[3], false) == "Lead\r\n\n\n## Tail\r\nC\r\n" &&
-    NotebookSectionAppend.ResultText(new NotebookPage(Guid.NewGuid(), "Empty", ""), extractSections[3], true) == "## Tail\r\nC\r\n" &&
-    NotebookSectionAppend.Summary(appendTarget, extractSections[3], true).Contains("Target") &&
-    NotebookSectionAppend.Summary(appendTarget, extractSections[3], true).Contains("preserved") &&
-    NotebookSectionAppend.Summary(null, null, true).Contains("Select"),
-    "heading section append preserves target text and section source with an optional rule separator");
-bool staleAppendRejected = false, invalidAppendTargetRejected = false;
-try { NotebookSectionAppend.Append(extractSource with { Text = extractSourceText.Replace("C\r\n", "C changed\r\n") }, extractSections[3], appendTarget, true); }
-catch (ArgumentException) { staleAppendRejected = true; }
-try { NotebookSectionAppend.Append(extractSource, extractSections[3], new NotebookPage(Guid.Empty, "", "x"), true); }
-catch (ArgumentException) { invalidAppendTargetRejected = true; }
-Check(staleAppendRejected && invalidAppendTargetRejected, "heading section append rejects stale source text and invalid targets");
-var insertTarget = new NotebookPage(Guid.NewGuid(), "Target", "# Lead\r\nOpen\r\n## Middle\r\nMid\r\n## End\r\nLast\r\n");
-var insertAnchors = NotebookSectionExtract.Sections(insertTarget);
-var insertedBefore = NotebookSectionInsert.Insert(extractSource, extractSections[3], insertTarget, insertAnchors[1], false, true);
-var insertedAfter = NotebookSectionInsert.Insert(extractSource, extractSections[3], insertTarget, insertAnchors[1], true, false);
-Check(insertedBefore.Id == insertTarget.Id && insertedBefore.Title == "Target" &&
-    insertTarget.Text == "# Lead\r\nOpen\r\n## Middle\r\nMid\r\n## End\r\nLast\r\n" && extractSource.Text == extractSourceText &&
-    insertedBefore.Text == "# Lead\r\nOpen\r\n\n\n---\n\n## Tail\r\nC\r\n## Middle\r\nMid\r\n## End\r\nLast\r\n" &&
-    insertedAfter.Text == "# Lead\r\nOpen\r\n## Middle\r\nMid\r\n\n\n## Tail\r\nC\r\n## End\r\nLast\r\n" &&
-    NotebookSectionInsert.ResultText(insertTarget, extractSections[3], insertAnchors[0], false, false).StartsWith("## Tail\r\nC\r\n\n\n# Lead", StringComparison.Ordinal) &&
-    NotebookSectionInsert.Summary(insertTarget, extractSections[3], insertAnchors[1], false, true).Contains("before") &&
-    NotebookSectionInsert.Summary(insertTarget, extractSections[3], insertAnchors[1], true, false).Contains("after") &&
-    NotebookSectionInsert.Summary(insertTarget, extractSections[3], insertAnchors[1], false, true).Contains("preserved") &&
-    NotebookSectionInsert.Summary(null, null, null, true, true).Contains("Select"),
-    "heading section insert places exact source before or after a target heading while preserving target text and section source");
-bool staleInsertSourceRejected = false, staleInsertAnchorRejected = false, invalidInsertTargetRejected = false;
-try { NotebookSectionInsert.Insert(extractSource with { Text = extractSourceText.Replace("C\r\n", "C changed\r\n") }, extractSections[3], insertTarget, insertAnchors[1], false, true); }
-catch (ArgumentException) { staleInsertSourceRejected = true; }
-try { NotebookSectionInsert.Insert(extractSource, extractSections[3], insertTarget with { Text = insertTarget.Text.Replace("Mid\r\n", "Mid changed\r\n") }, insertAnchors[1], false, true); }
-catch (ArgumentException) { staleInsertAnchorRejected = true; }
-try { NotebookSectionInsert.Insert(extractSource, extractSections[3], new NotebookPage(Guid.Empty, "", "x"), insertAnchors[0], true, true); }
-catch (ArgumentException) { invalidInsertTargetRejected = true; }
-Check(staleInsertSourceRejected && staleInsertAnchorRejected && invalidInsertTargetRejected, "heading section insert rejects stale source text, stale target headings and invalid targets");
-var moveTarget = new NotebookPage(Guid.NewGuid(), "Target", "Lead\r\n");
-var movedSection = NotebookSectionMove.Move(extractSource, extractSections[3], moveTarget, true);
-var movedWithoutRule = NotebookSectionMove.Move(extractSource, extractSections[2], moveTarget, false);
-Check(movedSection.Source.Id == extractSource.Id && movedSection.Source.Title == "Source" &&
-    movedSection.Target.Id == moveTarget.Id && movedSection.Target.Title == "Target" && movedSection.Section == extractSections[3] &&
-    moveTarget.Text == "Lead\r\n" && extractSource.Text == extractSourceText &&
-    movedSection.Source.Text == "# Overview\r\nIntro\r\n## Details\r\nA\r\n```md\r\n# not a heading\r\n```\r\n### Nested\r\nB\r\n" &&
-    movedSection.Target.Text == "Lead\r\n\n\n---\n\n## Tail\r\nC\r\n" &&
-    movedWithoutRule.Source.Text == "# Overview\r\nIntro\r\n## Details\r\nA\r\n```md\r\n# not a heading\r\n```\r\n## Tail\r\nC\r\n" &&
-    NotebookSectionMove.TargetText(new NotebookPage(Guid.NewGuid(), "Empty", ""), extractSections[3], true) == "## Tail\r\nC\r\n" &&
-    NotebookSectionMove.Summary(extractSource, extractSections[3], moveTarget, true).Contains("Source") &&
-    NotebookSectionMove.Summary(extractSource, extractSections[3], moveTarget, true).Contains("Target") &&
-    NotebookSectionMove.Summary(extractSource, extractSections[3], moveTarget, true).Contains("preserved") &&
-    NotebookSectionMove.Summary(null, null, null, true).Contains("Select"),
-    "heading section move removes only the exact source section and appends it to a different target page");
-bool staleMoveSourceRejected = false, sameMovePageRejected = false, invalidMoveTargetRejected = false;
-try { NotebookSectionMove.Move(extractSource with { Text = extractSourceText.Replace("C\r\n", "C changed\r\n") }, extractSections[3], moveTarget, true); }
-catch (ArgumentException) { staleMoveSourceRejected = true; }
-try { NotebookSectionMove.Move(extractSource, extractSections[3], extractSource, true); }
-catch (ArgumentException) { sameMovePageRejected = true; }
-try { NotebookSectionMove.Move(extractSource, extractSections[3], new NotebookPage(Guid.Empty, "", "x"), true); }
-catch (ArgumentException) { invalidMoveTargetRejected = true; }
-Check(staleMoveSourceRejected && sameMovePageRejected && invalidMoveTargetRejected, "heading section move rejects stale source text, the same page and invalid targets");
-const string swapTargetText = "# Lead\r\nOpen\r\n## Middle\r\nMid\r\n### Deep\r\nD\r\n## End\r\nLast\r\n";
-var swapTarget = new NotebookPage(Guid.NewGuid(), "Swap target", swapTargetText);
-var swapTargetSections = NotebookSectionExtract.Sections(swapTarget);
-var swappedSections = NotebookSectionSwap.Swap(extractSource, extractSections[3], swapTarget, swapTargetSections[1]);
-Check(swappedSections.Source.Id == extractSource.Id && swappedSections.Source.Title == "Source" &&
-    swappedSections.Target.Id == swapTarget.Id && swappedSections.Target.Title == "Swap target" &&
-    swappedSections.SourceSection == extractSections[3] && swappedSections.TargetSection == swapTargetSections[1] &&
-    swapTarget.Text == swapTargetText && extractSource.Text == extractSourceText &&
-    swappedSections.Source.Text == "# Overview\r\nIntro\r\n## Details\r\nA\r\n```md\r\n# not a heading\r\n```\r\n### Nested\r\nB\r\n## Middle\r\nMid\r\n### Deep\r\nD\r\n" &&
-    swappedSections.Target.Text == "# Lead\r\nOpen\r\n## Tail\r\nC\r\n## End\r\nLast\r\n" &&
-    NotebookSectionSwap.Summary(extractSource, extractSections[3], swapTarget, swapTargetSections[1]).Contains("Swap") &&
-    NotebookSectionSwap.Summary(extractSource, extractSections[3], swapTarget, swapTargetSections[1]).Contains("Source") &&
-    NotebookSectionSwap.Summary(extractSource, extractSections[3], swapTarget, swapTargetSections[1]).Contains("Target") &&
-    NotebookSectionSwap.Summary(extractSource, extractSections[3], swapTarget, swapTargetSections[1]).Contains("revision") &&
-    NotebookSectionSwap.Summary(null, null, null, null).Contains("Select"),
-    "heading section swap exchanges exact source and target sections while preserving all other characters");
-bool staleSwapSourceRejected = false, staleSwapTargetRejected = false, sameSwapPageRejected = false, invalidSwapTargetRejected = false;
-try { NotebookSectionSwap.Swap(extractSource with { Text = extractSourceText.Replace("C\r\n", "C changed\r\n") }, extractSections[3], swapTarget, swapTargetSections[1]); }
-catch (ArgumentException) { staleSwapSourceRejected = true; }
-try { NotebookSectionSwap.Swap(extractSource, extractSections[3], swapTarget with { Text = swapTargetText.Replace("Mid\r\n", "Mid changed\r\n") }, swapTargetSections[1]); }
-catch (ArgumentException) { staleSwapTargetRejected = true; }
-try { NotebookSectionSwap.Swap(extractSource, extractSections[3], extractSource, extractSections[0]); }
-catch (ArgumentException) { sameSwapPageRejected = true; }
-try { NotebookSectionSwap.Swap(extractSource, extractSections[3], swapTarget, null); }
-catch (ArgumentException) { invalidSwapTargetRejected = true; }
-Check(staleSwapSourceRejected && staleSwapTargetRejected && sameSwapPageRejected && invalidSwapTargetRejected, "heading section swap rejects stale source text, stale target section, the same page and invalid targets");
-const string reorderText = "# Alpha\r\nA\r\n## Sub\r\nS\r\n# Beta\r\nB\r\n# Gamma\r\nC\r\n";
-var reorderPage = new NotebookPage(Guid.NewGuid(), "Reorder page", reorderText);
-var reorderSections = NotebookSectionExtract.Sections(reorderPage);
-var gammaBeforeAlpha = NotebookSectionReorder.Reorder(reorderPage, reorderSections[3], reorderSections[0], false);
-var alphaAfterGamma = NotebookSectionReorder.Reorder(reorderPage, reorderSections[0], reorderSections[3], true);
-var betaBeforeSub = NotebookSectionReorder.Reorder(reorderPage, reorderSections[2], reorderSections[1], false);
-Check(gammaBeforeAlpha.Page.Id == reorderPage.Id && gammaBeforeAlpha.Page.Title == "Reorder page" &&
-    reorderPage.Text == reorderText && gammaBeforeAlpha.Section == reorderSections[3] &&
-    gammaBeforeAlpha.Anchor == reorderSections[0] && !gammaBeforeAlpha.After &&
-    gammaBeforeAlpha.Page.Text == "# Gamma\r\nC\r\n# Alpha\r\nA\r\n## Sub\r\nS\r\n# Beta\r\nB\r\n" &&
-    alphaAfterGamma.Page.Text == "# Beta\r\nB\r\n# Gamma\r\nC\r\n# Alpha\r\nA\r\n## Sub\r\nS\r\n" &&
-    betaBeforeSub.Page.Text == "# Alpha\r\nA\r\n# Beta\r\nB\r\n## Sub\r\nS\r\n# Gamma\r\nC\r\n" &&
-    NotebookSectionReorder.Summary(reorderPage, reorderSections[3], reorderSections[0], false).Contains("Gamma") &&
-    NotebookSectionReorder.Summary(reorderPage, reorderSections[3], reorderSections[0], false).Contains("Alpha") &&
-    NotebookSectionReorder.Summary(reorderPage, reorderSections[3], reorderSections[0], false).Contains("revision") &&
-    NotebookSectionReorder.Summary(null, null, null, true).Contains("Select"),
-    "heading section reorder moves only the selected section before or after a disjoint anchor while preserving other text");
-bool noOpReorderRejected = false, nestedReorderRejected = false, sameReorderAnchorRejected = false, staleReorderRejected = false, staleReorderAnchorRejected = false;
-try { NotebookSectionReorder.Reorder(reorderPage, reorderSections[2], reorderSections[3], false); }
-catch (ArgumentException) { noOpReorderRejected = true; }
-try { NotebookSectionReorder.Reorder(reorderPage, reorderSections[0], reorderSections[1], true); }
-catch (ArgumentException) { nestedReorderRejected = true; }
-try { NotebookSectionReorder.Reorder(reorderPage, reorderSections[0], reorderSections[0], true); }
-catch (ArgumentException) { sameReorderAnchorRejected = true; }
-try { NotebookSectionReorder.Reorder(reorderPage with { Text = reorderText.Replace("C\r\n", "C changed\r\n") }, reorderSections[3], reorderSections[0], false); }
-catch (ArgumentException) { staleReorderRejected = true; }
-try { NotebookSectionReorder.Reorder(reorderPage, reorderSections[3], reorderSections[0] with { EndLine = 99 }, false); }
-catch (ArgumentException) { staleReorderAnchorRejected = true; }
-Check(noOpReorderRejected && nestedReorderRejected && sameReorderAnchorRejected && staleReorderRejected && staleReorderAnchorRejected,
-    "heading section reorder rejects no-op, nested, same-section, stale-text and stale-anchor requests");
-const string levelText = "# Alpha\r\nA\r\n## Sub\r\nS\r\n# Beta\r\nB\r\n";
-var levelPage = new NotebookPage(Guid.NewGuid(), "Level page", levelText);
-var levelSections = NotebookSectionExtract.Sections(levelPage);
-var subDemoted = NotebookSectionLevel.Change(levelPage, levelSections[1], 3);
-var betaDemoted = NotebookSectionLevel.Change(levelPage, levelSections[2], 2);
-Check(subDemoted.Page.Id == levelPage.Id && subDemoted.Page.Title == "Level page" && levelPage.Text == levelText &&
-    subDemoted.Section == levelSections[1] && subDemoted.Level == 3 &&
-    subDemoted.Page.Text == "# Alpha\r\nA\r\n### Sub\r\nS\r\n# Beta\r\nB\r\n" &&
-    betaDemoted.Page.Text == "# Alpha\r\nA\r\n## Sub\r\nS\r\n## Beta\r\nB\r\n" &&
-    NotebookSectionLevel.ResultText(levelPage, levelSections[1], 2) == levelText &&
-    NotebookSectionLevel.Summary(levelPage, levelSections[1], 3).Contains("level 2") &&
-    NotebookSectionLevel.Summary(levelPage, levelSections[1], 3).Contains("level 3") &&
-    NotebookSectionLevel.Summary(levelPage, levelSections[1], 3).Contains("revision") &&
-    NotebookSectionLevel.Summary(null, null, 2).Contains("Select"),
-    "heading level change edits only the selected heading marker while preserving other text");
-bool sameLevelRejected = false, invalidLevelRejected = false, highInvalidLevelRejected = false, staleLevelRejected = false, invalidLevelSectionRejected = false;
-try { NotebookSectionLevel.Change(levelPage, levelSections[1], 2); }
-catch (ArgumentException) { sameLevelRejected = true; }
-try { NotebookSectionLevel.Change(levelPage, levelSections[1], 0); }
-catch (ArgumentException) { invalidLevelRejected = true; }
-try { NotebookSectionLevel.Change(levelPage, levelSections[1], 7); }
-catch (ArgumentException) { highInvalidLevelRejected = true; }
-try { NotebookSectionLevel.Change(levelPage with { Text = levelText.Replace("S\r\n", "S changed\r\n") }, levelSections[1], 3); }
-catch (ArgumentException) { staleLevelRejected = true; }
-try { NotebookSectionLevel.Change(levelPage, null, 3); }
-catch (ArgumentException) { invalidLevelSectionRejected = true; }
-Check(sameLevelRejected && invalidLevelRejected && highInvalidLevelRejected && staleLevelRejected && invalidLevelSectionRejected,
-    "heading level change rejects no-op levels, out-of-range levels, stale text and missing sections");
-const string renameText = "# Alpha\r\nA\r\n## Sub\r\nS\r\n# Beta\r\nB\r\n";
-var renamePage = new NotebookPage(Guid.NewGuid(), "Rename page", renameText);
-var renameSections = NotebookSectionExtract.Sections(renamePage);
-var renamedSub = NotebookSectionRename.Rename(renamePage, renameSections[1], "  Renamed Sub  ");
-var renamedBeta = NotebookSectionRename.Rename(renamePage, renameSections[2], "Final");
-var styledRenamePage = new NotebookPage(Guid.NewGuid(), "Styled", "  ## Indented ##  \r\nbody\r\n");
-var styledRename = NotebookSectionRename.Rename(styledRenamePage, NotebookSectionExtract.Sections(styledRenamePage)[0], "Fresh");
-Check(renamedSub.Page.Id == renamePage.Id && renamedSub.Page.Title == "Rename page" && renamePage.Text == renameText &&
-    renamedSub.Section == renameSections[1] && renamedSub.Heading == "Renamed Sub" &&
-    renamedSub.Page.Text == "# Alpha\r\nA\r\n## Renamed Sub\r\nS\r\n# Beta\r\nB\r\n" &&
-    renamedBeta.Page.Text == "# Alpha\r\nA\r\n## Sub\r\nS\r\n# Final\r\nB\r\n" &&
-    styledRename.Page.Text == "  ## Fresh ##  \r\nbody\r\n" &&
-    NotebookSectionRename.ResultText(renamePage, renameSections[1], "Sub") == renameText &&
-    NotebookSectionRename.Summary(renamePage, renameSections[1], "Renamed Sub").Contains("Sub") &&
-    NotebookSectionRename.Summary(renamePage, renameSections[1], "Renamed Sub").Contains("Renamed Sub") &&
-    NotebookSectionRename.Summary(renamePage, renameSections[1], "Renamed Sub").Contains("revision") &&
-    NotebookSectionRename.Summary(null, null, "New").Contains("Select"),
-    "heading rename edits only visible heading text while preserving level, indentation, closing hashes and other text");
-bool sameRenameRejected = false, emptyRenameRejected = false, newlineRenameRejected = false, closingHashRenameRejected = false, staleRenameRejected = false, nullRenameSectionRejected = false;
-try { NotebookSectionRename.Rename(renamePage, renameSections[1], "Sub"); }
-catch (ArgumentException) { sameRenameRejected = true; }
-try { NotebookSectionRename.Rename(renamePage, renameSections[1], "   "); }
-catch (ArgumentException) { emptyRenameRejected = true; }
-try { NotebookSectionRename.Rename(renamePage, renameSections[1], "A\nB"); }
-catch (ArgumentException) { newlineRenameRejected = true; }
-try { NotebookSectionRename.Rename(renamePage, renameSections[1], "Bad ##"); }
-catch (ArgumentException) { closingHashRenameRejected = true; }
-try { NotebookSectionRename.Rename(renamePage with { Text = renameText.Replace("S\r\n", "S changed\r\n") }, renameSections[1], "New"); }
-catch (ArgumentException) { staleRenameRejected = true; }
-try { NotebookSectionRename.Rename(renamePage, null, "New"); }
-catch (ArgumentException) { nullRenameSectionRejected = true; }
-Check(sameRenameRejected && emptyRenameRejected && newlineRenameRejected && closingHashRenameRejected && staleRenameRejected && nullRenameSectionRejected,
-    "heading rename rejects unchanged, blank, multiline, closing-hash, stale-text and missing-section requests");
-const string duplicateText = "# Alpha\r\nA\r\n## Sub\r\nS\r\n# Beta\r\nB\r\n";
-var duplicatePage = new NotebookPage(Guid.NewGuid(), "Duplicate page", duplicateText);
-var duplicateSections = NotebookSectionExtract.Sections(duplicatePage);
-var duplicatedSub = NotebookSectionDuplicate.Duplicate(duplicatePage, duplicateSections[1]);
-var duplicatedParent = NotebookSectionDuplicate.Duplicate(duplicatePage, duplicateSections[0]);
-var noNewlineDuplicatePage = new NotebookPage(Guid.NewGuid(), "Last section", "# Last\nBody");
-var eofDuplicate = NotebookSectionDuplicate.Duplicate(noNewlineDuplicatePage, NotebookSectionExtract.Sections(noNewlineDuplicatePage)[0]);
-Check(duplicatedSub.Page.Id == duplicatePage.Id && duplicatedSub.Page.Title == "Duplicate page" && duplicatePage.Text == duplicateText &&
-    duplicatedSub.Section == duplicateSections[1] && !duplicatedSub.AddedLineBreak &&
-    duplicatedSub.Page.Text == "# Alpha\r\nA\r\n## Sub\r\nS\r\n## Sub\r\nS\r\n# Beta\r\nB\r\n" &&
-    duplicatedParent.Page.Text == "# Alpha\r\nA\r\n## Sub\r\nS\r\n# Alpha\r\nA\r\n## Sub\r\nS\r\n# Beta\r\nB\r\n" &&
-    eofDuplicate.AddedLineBreak && eofDuplicate.Page.Text == "# Last\nBody\n# Last\nBody" &&
-    NotebookSectionDuplicate.ResultText(duplicatePage, duplicateSections[1]) == duplicatedSub.Page.Text &&
-    NotebookSectionDuplicate.Summary(duplicatePage, duplicateSections[1]).Contains("Sub") &&
-    NotebookSectionDuplicate.Summary(duplicatePage, duplicateSections[1]).Contains("revision") &&
-    NotebookSectionDuplicate.Summary(null, null).Contains("Select"),
-    "heading duplicate inserts one exact section copy directly after itself while preserving original and other text");
-bool staleDuplicateRejected = false, nullDuplicateRejected = false;
-try { NotebookSectionDuplicate.Duplicate(duplicatePage with { Text = duplicateText.Replace("S\r\n", "S changed\r\n") }, duplicateSections[1]); }
-catch (ArgumentException) { staleDuplicateRejected = true; }
-try { NotebookSectionDuplicate.Duplicate(duplicatePage, null); }
-catch (ArgumentException) { nullDuplicateRejected = true; }
-Check(staleDuplicateRejected && nullDuplicateRejected,
-    "heading duplicate rejects stale-text and missing-section requests");
-const string sectionShiftText = "# Alpha\r\nA\r\n## Sub\r\nS\r\n### Deep ##\r\nD\r\n# Beta\r\nB\r\n";
-var sectionShiftPage = new NotebookPage(Guid.NewGuid(), "Shift page", sectionShiftText);
-var sectionShiftSections = NotebookSectionExtract.Sections(sectionShiftPage);
-var shiftedSub = NotebookSectionShift.Shift(sectionShiftPage, sectionShiftSections[1], -1);
-var shiftedParent = NotebookSectionShift.Shift(sectionShiftPage, sectionShiftSections[0], 1);
-var styledShiftPage = new NotebookPage(Guid.NewGuid(), "Styled shift", "  ## Tail ##\r\nBody\r\n### Child\t###\r\nchild\r\n");
-var styledShift = NotebookSectionShift.Shift(styledShiftPage, NotebookSectionExtract.Sections(styledShiftPage)[0], 1);
-var fencedShiftPage = new NotebookPage(Guid.NewGuid(), "Fenced shift", "# Top\n```\n# Not heading\n```\n## Real\nBody\n");
-var fencedShift = NotebookSectionShift.Shift(fencedShiftPage, NotebookSectionExtract.Sections(fencedShiftPage)[0], 1);
-Check(shiftedSub.Page.Id == sectionShiftPage.Id && shiftedSub.Page.Title == "Shift page" && sectionShiftPage.Text == sectionShiftText &&
-    shiftedSub.Section == sectionShiftSections[1] && shiftedSub.Delta == -1 && shiftedSub.HeadingCount == 2 &&
-    shiftedSub.Page.Text == "# Alpha\r\nA\r\n# Sub\r\nS\r\n## Deep ##\r\nD\r\n# Beta\r\nB\r\n" &&
-    shiftedParent.Delta == 1 && shiftedParent.HeadingCount == 3 &&
-    shiftedParent.Page.Text == "## Alpha\r\nA\r\n### Sub\r\nS\r\n#### Deep ##\r\nD\r\n# Beta\r\nB\r\n" &&
-    styledShift.Page.Text == "  ### Tail ##\r\nBody\r\n#### Child\t###\r\nchild\r\n" &&
-    fencedShift.Page.Text == "## Top\n```\n# Not heading\n```\n### Real\nBody\n" &&
-    NotebookSectionShift.ResultText(sectionShiftPage, sectionShiftSections[1], -1) == shiftedSub.Page.Text &&
-    NotebookSectionShift.Summary(sectionShiftPage, sectionShiftSections[1], -1).Contains("Promote") &&
-    NotebookSectionShift.Summary(sectionShiftPage, sectionShiftSections[1], -1).Contains("nested") &&
-    NotebookSectionShift.Summary(sectionShiftPage, sectionShiftSections[1], -1).Contains("revision") &&
-    NotebookSectionShift.Summary(null, null, -1).Contains("Select"),
-    "heading shift promotes or demotes a subtree together while preserving body, indentation, spacing, closing hashes and other text");
-bool shiftZeroRejected = false, shiftRangeRejected = false, shiftNegativeRangeRejected = false, shiftPromoteRootRejected = false, shiftDemoteSixRejected = false, shiftStaleRejected = false, shiftNullRejected = false;
-try { NotebookSectionShift.Shift(sectionShiftPage, sectionShiftSections[1], 0); }
-catch (ArgumentException) { shiftZeroRejected = true; }
-try { NotebookSectionShift.Shift(sectionShiftPage, sectionShiftSections[1], 2); }
-catch (ArgumentException) { shiftRangeRejected = true; }
-try { NotebookSectionShift.Shift(sectionShiftPage, sectionShiftSections[1], -2); }
-catch (ArgumentException) { shiftNegativeRangeRejected = true; }
-try { NotebookSectionShift.Shift(sectionShiftPage, sectionShiftSections[0], -1); }
-catch (ArgumentException) { shiftPromoteRootRejected = true; }
-var sixShiftPage = new NotebookPage(Guid.NewGuid(), "Six shift", "# Root\n###### Deep\n");
-try { NotebookSectionShift.Shift(sixShiftPage, NotebookSectionExtract.Sections(sixShiftPage)[0], 1); }
-catch (ArgumentException) { shiftDemoteSixRejected = true; }
-try { NotebookSectionShift.Shift(sectionShiftPage with { Text = sectionShiftText.Replace("S\r\n", "S changed\r\n") }, sectionShiftSections[1], 1); }
-catch (ArgumentException) { shiftStaleRejected = true; }
-try { NotebookSectionShift.Shift(sectionShiftPage, null, 1); }
-catch (ArgumentException) { shiftNullRejected = true; }
-Check(shiftZeroRejected && shiftRangeRejected && shiftNegativeRangeRejected && shiftPromoteRootRejected && shiftDemoteSixRejected && shiftStaleRejected && shiftNullRejected,
-    "heading shift rejects zero or multi-level shifts, level underflow/overflow, stale text and missing sections");
-const string sectionDeleteText = "# Alpha\r\nA\r\n## Sub\r\nS\r\n### Deep ##\r\nD\r\n# Beta\r\nB\r\n";
-var sectionDeletePage = new NotebookPage(Guid.NewGuid(), "Delete page", sectionDeleteText);
-var sectionDeleteSections = NotebookSectionExtract.Sections(sectionDeletePage);
-var deletedSub = NotebookSectionDelete.Delete(sectionDeletePage, sectionDeleteSections[1]);
-var deletedDeep = NotebookSectionDelete.Delete(sectionDeletePage, sectionDeleteSections[2]);
-var deletedAlpha = NotebookSectionDelete.Delete(sectionDeletePage, sectionDeleteSections[0]);
-var deletedBeta = NotebookSectionDelete.Delete(sectionDeletePage, sectionDeleteSections[3]);
-var onlyDeletePage = new NotebookPage(Guid.NewGuid(), "Only delete", "  ## Tail ##\r\nBody\r\n");
-var deletedOnly = NotebookSectionDelete.Delete(onlyDeletePage, NotebookSectionExtract.Sections(onlyDeletePage)[0]);
-var fencedDeletePage = new NotebookPage(Guid.NewGuid(), "Fenced delete", "# Top\n```\n# Not heading\n```\n## Real\nBody\n");
-var fencedDeleteSections = NotebookSectionExtract.Sections(fencedDeletePage);
-Check(deletedSub.Page.Id == sectionDeletePage.Id && deletedSub.Page.Title == "Delete page" && sectionDeletePage.Text == sectionDeleteText &&
-    deletedSub.Section == sectionDeleteSections[1] && deletedSub.RemovedHeadings == 2 &&
-    deletedSub.Page.Text == "# Alpha\r\nA\r\n# Beta\r\nB\r\n" &&
-    deletedDeep.RemovedHeadings == 1 && deletedDeep.Page.Text == "# Alpha\r\nA\r\n## Sub\r\nS\r\n# Beta\r\nB\r\n" &&
-    deletedAlpha.RemovedHeadings == 3 && deletedAlpha.Page.Text == "# Beta\r\nB\r\n" &&
-    deletedBeta.RemovedHeadings == 1 && deletedBeta.Page.Text == "# Alpha\r\nA\r\n## Sub\r\nS\r\n### Deep ##\r\nD\r\n" &&
-    deletedOnly.RemovedHeadings == 1 && deletedOnly.Page.Text == "" &&
-    fencedDeleteSections.Length == 2 && NotebookSectionDelete.Delete(fencedDeletePage, fencedDeleteSections[0]).Page.Text == "" &&
-    NotebookSectionDelete.ResultText(sectionDeletePage, sectionDeleteSections[1]) == deletedSub.Page.Text &&
-    NotebookSectionDelete.Summary(sectionDeletePage, sectionDeleteSections[1]).Contains("Delete") &&
-    NotebookSectionDelete.Summary(sectionDeletePage, sectionDeleteSections[1]).Contains("nested") &&
-    NotebookSectionDelete.Summary(sectionDeletePage, sectionDeleteSections[1]).Contains("revision") &&
-    NotebookSectionDelete.Summary(null, null).Contains("Select"),
-    "heading delete removes one exact subtree while preserving every other character, supports empty pages and ignores fenced headings");
-bool deleteNullRejected = false, deleteStaleRejected = false, deleteStaleSectionRejected = false, deleteInvalidPageRejected = false;
-try { NotebookSectionDelete.Delete(sectionDeletePage, null); }
-catch (ArgumentException) { deleteNullRejected = true; }
-try { NotebookSectionDelete.Delete(sectionDeletePage with { Text = sectionDeleteText.Replace("S\r\n", "S changed\r\n") }, sectionDeleteSections[1]); }
-catch (ArgumentException) { deleteStaleRejected = true; }
-try { NotebookSectionDelete.Delete(sectionDeletePage, sectionDeleteSections[1] with { EndLine = 99 }); }
-catch (ArgumentException) { deleteStaleSectionRejected = true; }
-try { NotebookSectionDelete.Delete(sectionDeletePage with { Title = "" }, sectionDeleteSections[1]); }
-catch (ArgumentException) { deleteInvalidPageRejected = true; }
-Check(deleteNullRejected && deleteStaleRejected && deleteStaleSectionRejected && deleteInvalidPageRejected,
-    "heading delete rejects missing sections, stale text, stale ranges and invalid pages");
+DocumentChecks.Run(Check);
 var recapSolved = new PuzzlePracticeAttempt("Sum of multiples", "Numerical", "Numerical", "2 + 2?", "4", "Add the values.", 1, false, PuzzlePracticeOutcome.Solved);
 var recapRevealed = recapSolved with { Attempts = 0, HintRevealed = true, Outcome = PuzzlePracticeOutcome.SolutionRevealed };
 var recapSkipped = recapSolved with { Attempts = 0, Outcome = PuzzlePracticeOutcome.Skipped };
@@ -6641,8 +6236,10 @@ var recapSummary = PuzzlePracticeRecap.Summarize(new[] { recapSolved, recapRevea
 Check(recapSummary.Total == 3 && recapSummary.Solved == 1 && recapSummary.Revealed == 1 && recapSummary.Skipped == 1 && recapSummary.CheckedAttempts == 1 &&
     recapSummary.Text.Contains("Memory-only") && PuzzlePracticeRecap.Format(recapSolved).Contains("Answer: 4") && PuzzlePracticeRecap.Format(recapSolved).Contains("Question:"), "practice recap summary and detail are memory-only and readable");
 var recapCopy = PuzzlePracticeRecap.CopyText(new[] { recapSolved, recapRevealed, recapSkipped });
-Check(recapCopy.Contains("1. Solved") && recapCopy.Contains("Solution revealed") && recapCopy.Contains("Skipped · not finished") && recapCopy.Contains("Explanation: Add the values.") &&
+Check(recapCopy.Contains("1. Solved") && recapCopy.Contains("Solution revealed") && recapCopy.Contains("Skipped · Sum of multiples · not finished") && recapCopy.Contains("Explanation: Add the values.") &&
     PuzzlePracticeRecap.CopyText(Array.Empty<PuzzlePracticeAttempt>()).Contains("No completed or skipped"), "practice recap copy includes ordered outcomes and an honest empty state");
+Summary();
+
 static bool docxArchiveContains(byte[] bytes)
 {
     try

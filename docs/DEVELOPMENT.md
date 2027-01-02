@@ -28,6 +28,56 @@ Use [the branch rules](../AGENTS.md) for delivery. Check the remote parent befor
 
 Keep `Configuration/Contexts.csv` beside the application separate from per-user data under `%LOCALAPPDATA%\LockdownAndFocus\Focus`. Try migrations only with copies. Preserve task identity, saved aliases, palette order and old numeric filter values. Confirm cancellation leaves the original data intact. See [recovery](RECOVERY.md) and the [engineering reference](ENGINEERING_REFERENCE.md) for backup and compatibility details.
 
+## Cleanup and regression coverage
+
+The previous test project stopped at 110 compile errors. It now links the notebook modules and the same platform-independent helpers as the desktop app. Tests/WorkspaceChecks.cs runs in the normal suite and separately with --workspace. Tests/DocumentChecks.cs groups comparisons, snapshots, page transfers, reordering and heading edits. Run it independently with --documents. The runner defaults to failing fast. The optional --continue-on-failure switch records failed assertions and preserves a failing exit code. See [verification](../TESTING.md#workspace-regression-checks).
+
+FocusCompanion.cs shrank from 13,416 to 1,856 lines. Modules/Settings/AuthoredPalettes.cs and ReviewedThemeCompanions.cs provide data through factories. Static field initialization stays with WorkspacePreferences so the default record exists before the factories execute. The original 2,936 authored entries and 8,592 historical entries retain their order and values.
+
+SessionExport, ToolFilters, SettingsChanges and WorkspaceKeybindings.Actions separate data and formatting from the windows that display them. Settings persistence tests compare the shortcut dictionary by content alongside every remaining record field. Long definitions are checked for exact storage beyond the retired limit. Separate checklist assertions retain the preconditions and help locate failures. Backup fixtures save a second version before checking for a backup, then attempt a stale write. Recap and section-swap checks verify the actual family and destination labels.
+
+### Editor and notebook review
+
+The six selection edits previously appeared in a flat menu. Modules/Markdown/DraftLines.cs now groups 21 under Lists, Structure and Cleanup. MarkdownField.cs keeps the menu, preview, stale-source guard and native undo. The current selection remains visible and an empty extraction cannot overwrite it. The first fifteen examples cover the additional edits. The remaining examples cover navigation, study, practice, document comparison and guidance.
+
+1. **Make checklist** — Turn notes into tasks and keep existing checkmarks.
+2. **Number paragraphs** — Number each nonblank line and keep the gaps.
+3. **Strip list markers** — Remove bullets, numbers and checkboxes without flattening nested lines.
+4. **Keep pending tasks** — Extract unchecked Markdown tasks. An empty result leaves your text alone.
+5. **Clear completed checks** — Reopen completed tasks for reuse.
+6. **Quote selection** — Quote several paragraphs with their blank lines.
+7. **Remove quote layer** — Remove just the outer quote marker.
+8. **Demote headings** — Move ATX headings down one level, stopping at six.
+9. **Keep headings** — Extract ATX heading lines for an outline.
+10. **Remove common indent** — Remove only the common indentation prefix.
+11. **Unwrap paragraphs** — Join wrapped prose while keeping paragraph breaks.
+12. **Remove empty lines** — Compact a list by removing whitespace-only lines.
+13. **Expand leading tabs** — Use four spaces per leading tab while preserving tabs inside the text.
+14. **Reverse order** — Restore chronology by reversing the lines.
+15. **Keep repeated lines** — Collect each exact duplicate once, in first appearance order.
+16. **Open a whole-page link** — A page link works without a heading. Malformed anchors stay invalid.
+17. **Jump to an underlined heading** — The outline takes you to the words above the underline.
+18. **Fold a section** — Count the lines up to the next peer, including nested headings.
+19. **Save alternative answers** — Trim cloze answers and keep the first spelling of each alternative.
+20. **Preview a filter with no matches** — Try Keep pending tasks on text with no checkboxes. Apply stays disabled.
+21. **Check the tense choices** — The choices include the correct tense even when it falls outside the original six labels.
+22. **Count ordered outcomes** — The total and minimum questions can now use 4, 6, 8 or 12 faces.
+23. **Check a letter range** — Compare the indicated run or the full word. Equal neighbors do not qualify.
+24. **Compare an appended line** — The original last line stays unchanged when a new line follows it.
+25. **Copy a walkthrough** — Copied guidance retains the step numbers shown in the app.
+
+DocumentComparison.cs compares logical lines in the read-only viewer. NotebookDifference still compares exact revision text, including line terminators. WorkspaceGuidance.cs reuses the displayed step number in the exported walkthrough.
+
+NotebookReferences.cs accepts a page identifier without requiring a fragment. NotebookMarkdownParser.cs maps source spans to heading lines, and NotebookStructure.cs counts the actual covered range excluding its trailing terminator. StudyTools.cs normalizes cloze alternatives. Modules/Puzzles/PracticeVariants.cs separates ordered dice totals and letter runs from presentation. Question IDs 782 and 789 have distinct display names to disambiguate 575 and 771. IDs and categories are unchanged. Seeded prompts for extended variants can differ from older builds.
+
+### Catalogue verification
+
+Jade pergola and Coral marquetry each add eight appearances. Authored entries increase from 2,936 to 2,952. Totals increase from 11,528 to 11,544 and from 1,441 to 1,443 families. There are 2,886 per permanent phase and 1,443 per subdivision. Minimum contrast across the 96 new foreground and surface pairs is 4.75 to 1.
+
+All 810 selectable families remain. Each of 26 question banks, four language banks, the reflection pools and 58 expandable classification groups gains two entries. Classification membership grows from 10,528 to 10,644, declarations from 220 to 222, words from 199 to 201, symbols from 182 to 184, definitions from 282 to 284 and instruments and contexts from 188 to 190 each. Sequence starts and route lengths gain two values each. Sampled diversity checks use actual seeded question and answer pairs.
+
+Windows rendering, editor undo, keyboard focus, high contrast and native hosting remain pending Windows verification. The accompanying offline explorer uses sample data and records the executed results separately.
+
 ## Quick theme selection and workspace tools
 
 Previously, changing time of day required finding a sibling card among gallery results. The shared picker now leads with a family, an appearance and a draft sample. Filters, detailed tools and help open on demand. The card context menu can also preview a sibling. Save and Cancel remain with the host. A gallery filter never limits the variant lookup.

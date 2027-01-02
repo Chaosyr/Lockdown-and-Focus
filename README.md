@@ -10,6 +10,8 @@ To switch between daylight, dawn, dusk and night, choose **Appearance → Theme�
 
 Use **Ctrl+Shift+Space** in a text box for Markdown tools and preview. [See the writing guide](docs/USER_GUIDE.md#write-and-preview).
 
+[Edit several lines together](docs/USER_GUIDE.md#edit-several-lines-together) · [Run workspace checks](TESTING.md#workspace-regression-checks)
+
 ## Getting started
 
 Use Windows and the Microsoft Edge WebView2 Runtime for embedded sites. The project targets Windows 10 version 2004 or later. Check your system architecture before choosing an x64, ARM64 or x86 package. Extract the whole ZIP to a writable folder and open **Lockdown and Focus**. The packaged application includes its .NET runtime.

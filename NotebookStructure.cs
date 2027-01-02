@@ -95,7 +95,7 @@ internal static class NotebookStructure
             int bodyStart = heading.Start + heading.Length;
             int bodyEnd = next is null ? source.Length : next.Start;
             if (bodyEnd <= bodyStart) continue;
-            int hiddenLines = CountLines(source, bodyStart, bodyEnd);
+            int hiddenLines = CountLines(source, bodyStart, bodyEnd - bodyStart);
             string label = "H" + heading.Level + " " + HeadingLabel(heading.Label);
             regions.Add(new FoldRegion("heading:" + heading.Start + ":" + (bodyEnd - bodyStart), NotebookStructureKind.Heading,
                 label, bodyStart, bodyEnd - bodyStart, hiddenLines));
@@ -188,7 +188,8 @@ internal static class NotebookStructure
             }
             else if (source[index] == '\n') count++;
         }
-        return count;
+        // A trailing terminator ends the last covered line, not another hidden row.
+        return end > start && (source[end - 1] is '\r' or '\n') ? count - 1 : count;
     }
 
     /// <summary>Returns the zero-based logical line containing a valid source offset.</summary>
@@ -200,14 +201,14 @@ internal static class NotebookStructure
     /// <summary>Removes the trailing line-range suffix from a structure label.</summary>
     private static string StripLineRange(string label)
     {
-        int separator = label.LastIndexOf(" · lines ", StringComparison.Ordinal);
+        int separator = label.LastIndexOf(" · line", StringComparison.Ordinal);
         return separator < 0 ? label : label[..separator];
     }
 
     /// <summary>Removes a heading line-range prefix for a compact fold placeholder.</summary>
     private static string HeadingLabel(string label)
     {
-        int separator = label.LastIndexOf(" · lines ", StringComparison.Ordinal);
+        int separator = label.LastIndexOf(" · line", StringComparison.Ordinal);
         string value = separator < 0 ? label : label[..separator];
         int prefix = value.IndexOf("  ", StringComparison.Ordinal);
         return prefix <= 0 ? value : value[(prefix + 2)..];

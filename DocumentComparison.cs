@@ -71,7 +71,10 @@ internal static class DocumentComparison
     {
         ArgumentNullException.ThrowIfNull(left); ArgumentNullException.ThrowIfNull(right);
         var before = Lines(left.Text); var after = Lines(right.Text);
-        var edits = NotebookDifference.Compare(left.Text, right.Text);
+        // The viewer counts logical lines. A missing terminal newline must not make
+        // an otherwise unchanged final row appear in a replacement block.
+        static string ComparableText(string[] lines) => lines.Length == 0 ? "" : string.Join('\n', lines) + "\n";
+        var edits = NotebookDifference.Compare(ComparableText(before), ComparableText(after));
         var rows = new List<DocumentComparisonRow>();
         int li = 0, ri = 0, added = 0, removed = 0, changedRows = 0, changedWords = 0;
         void Unchanged(int untilLeft, int untilRight)

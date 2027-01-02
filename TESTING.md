@@ -57,6 +57,14 @@ Create a website-only task, a desktop task with two identical targets, a mixed t
 
 Record the commit, Windows build, architecture, .NET SDK, WebView2 version, monitor DPI, zoom, palette and steps. Include expected and observed behavior, a redacted screenshot where useful and any recovery steps. Mark unrun cases pending. Keep compiler output, executed checks, Windows observations and packaged results separate.
 
+## Workspace regression checks
+
+With .NET 10, run `dotnet run --project Tests -c Release -- --workspace` to check the workspace without the long simulation batches. For document comparisons, snapshots, merges and section operations use `dotnet run --project Tests -c Release -- --documents`. For the full suite run `dotnet run --project Tests -c Release`. Append `-- --continue-on-failure` to the full command to collect failed assertions. Failures return a nonzero status. Exceptions outside an assertion stop execution.
+
+On Windows try the three Edit selected lines submenus at 75%, 100% and 125%, narrow and wide. Verify keyboard navigation, preview readability, Cancel, Apply and single Undo. Try Keep pending tasks on a fully checked list. Applying that empty result should be unavailable. Removing blank lines shows a warning if it clears the selection.
+
+Open a whole-page notebook link, navigate to an underlined heading and fold a heading with a nested child and a following peer. Confirm the peer remains visible. Verify that the cloze editor removes duplicates while preserving the first spelling. Reopen prior palettes and confirm favorites resolve.
+
 ## Quick switching and workspace review on Windows
 
 1. In global settings and a task override, try both new families across eight appearances. Change family under a conflicting gallery filter. Verify the draft, previous preview, card menu, favorite identity, custom colors, Save, reopen and Cancel. Check Alt+V, keyboard traversal, high contrast, narrow and wide layouts at 75%, 100% and 125%. Verify Save, Cancel and emergency access remain reachable.

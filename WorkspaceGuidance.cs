@@ -250,7 +250,7 @@ internal sealed record OnboardingStep(int Number, string Title, string Guidance,
     public string Display => Number.ToString(CultureInfo.InvariantCulture) + ". " + Title;
 
     /// <summary>Complete copyable step text.</summary>
-    public string Detail => Title + Environment.NewLine + Guidance + Environment.NewLine +
+    public string Detail => Display + Environment.NewLine + Guidance + Environment.NewLine +
         "Keyboard: " + Keyboard + Environment.NewLine + "Boundary: " + Boundary;
 }
 

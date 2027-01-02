@@ -2,6 +2,18 @@
 
 [Quick start](../README.md#getting-started) · [Troubleshooting](TROUBLESHOOTING.md) · [Exit and recovery](RECOVERY.md#leaving-startup-and-recovery)
 
+## Edit several lines together
+
+Select text in a multiline text box and press **Ctrl+Shift+Space**. Open **Markdown formatting → Edit selected lines**. Choose a command, check both versions, then choose **Apply to selection** or **Cancel**. A single Undo reverses the edit. Only selected characters are processed, so include the markers when changing a list.
+
+- **Lists** turns pasted lines into tasks, extracts pending items and resets checkmarks for reuse.
+- **Structure** changes quote depth and heading levels, collects headings that start with # and removes shared indentation.
+- **Cleanup** joins wrapped prose, reviews duplicates, reverses lines and changes whitespace.
+
+The tools work on literal lines, including selected code. Check paragraph breaks and indentation before applying. If a filter finds nothing, the selection stays intact. Removing empty lines can clear an all-blank selection.
+
+Notebook links to a page work with or without a heading. A jump to an underlined heading lands on its text. Folding hides nested content up to the next heading of equal or higher rank.
+
 ## Workspace shortcuts
 
 - Inside the [theme picker](SETTINGS.md#appearance), press **Alt+V** to try another appearance in the current family.

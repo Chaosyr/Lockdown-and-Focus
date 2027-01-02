@@ -1077,7 +1077,7 @@ internal sealed class FocusHistoryWindow : Window
             }, selected is not null, "Copy");
             WorkspacePicker.MenuAction(resultCopy, "Copy current page", () => CopyHistory(string.Join(Environment.NewLine + Environment.NewLine, rows.Select(row => row.Title + Environment.NewLine + row.Detail))), rows.Length > 0, "Copy");
             WorkspacePicker.MenuAction(resultCopy, "Copy matching time totals", () => CopyHistory(totals.Text, "matching time totals"), matchingRecords.Length > 0, "Copy", "No matching sessions to summarize.");
-            WorkspacePicker.MenuAction(resultCopy, "Copy matching sessions as CSV", () => CopyHistory(Csv(matchingRecords, liveId), "matching sessions as CSV"), matchingRecords.Length > 0, "Copy", "No matching sessions to export.");
+            WorkspacePicker.MenuAction(resultCopy, "Copy matching sessions as CSV", () => CopyHistory(SessionExport.Csv(matchingRecords, liveId), "matching sessions as CSV"), matchingRecords.Length > 0, "Copy", "No matching sessions to export.");
             WorkspacePicker.MenuAction(sessionCopy, "Copy selected task name", () => { if (selected is not null) CopyHistory(selected.Task); }, selected is not null, "Copy");
             WorkspacePicker.MenuAction(sessionCopy, "Copy selected time breakdown", () =>
             {
@@ -1299,35 +1299,4 @@ internal sealed class FocusHistoryWindow : Window
         refreshTimer.Start();
     }
 
-    /// <summary>Formats matching records as RFC 4180 CSV for spreadsheets without changing stored history.</summary>
-    /// <param name="records">Matching records in current display order.</param>
-    /// <param name="liveId">Current live session identity, if one is recorded.</param>
-    /// <returns>Header row followed by one quoted row per record.</returns>
-    internal static string Csv(FocusSessionRecord[] records, Guid? liveId)
-    {
-        static string Escape(string value) => value.IndexOfAny(new[] { ',', '"', '\r', '\n' }) >= 0
-            ? "\"" + value.Replace("\"", "\"\"") + "\""
-            : value;
-        var lines = new List<string>
-        {
-            "Task,Started,Ended,Outcome,ElapsedSeconds,BreakSeconds,Breaks,Unit,Target,Completed,Steps,CompletedSteps"
-        };
-        foreach (var record in records)
-        {
-            string outcome = record.DisplayOutcome(record.Id == liveId ? true : record.Outcome == FocusSessionRecord.InProgress ? record.OwnerAlive() : null);
-            string[] values =
-            {
-                record.Task, record.Started.ToString("O"), record.Ended.ToString("O"), outcome,
-                record.ElapsedSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                record.BreakSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                record.BreakCount.ToString(System.Globalization.CultureInfo.InvariantCulture), record.Unit,
-                record.Target.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                record.Completed.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                record.Steps.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                record.CompletedSteps.ToString(System.Globalization.CultureInfo.InvariantCulture)
-            };
-            lines.Add(string.Join(",", values.Select(Escape)));
-        }
-        return string.Join(Environment.NewLine, lines);
-    }
 }

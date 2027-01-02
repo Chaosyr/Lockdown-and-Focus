@@ -169,9 +169,20 @@ internal static class NotebookMarkdownParser
     internal static OutlineHeading[] Outline(string source)
     {
         var parsed = Parse(source);
-        return parsed.Document.OfType<HeadingBlock>()
-            .Select(heading => new OutlineHeading(heading.Line, heading.Level, HeadingText(heading, parsed.Source)))
-            .ToArray();
+        // Setext blocks can report the line of the underline. Walk the normalized
+        // source once to locate the first character of each top-level heading.
+        var entries = new List<OutlineHeading>();
+        int offset = 0;
+        int line = 0;
+        foreach (var heading in parsed.Document.OfType<HeadingBlock>())
+        {
+            while (offset < heading.Span.Start && offset < parsed.Source.Length)
+            {
+                if (parsed.Source[offset++] == '\n') line++;
+            }
+            entries.Add(new OutlineHeading(line, heading.Level, HeadingText(heading, parsed.Source)));
+        }
+        return entries.ToArray();
     }
 
     /// <summary>Extracts readable heading text for structure labels without exposing parser types.</summary>

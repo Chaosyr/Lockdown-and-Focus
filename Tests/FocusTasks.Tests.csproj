@@ -6,6 +6,16 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Modules/Puzzles/PracticeVariants.cs" Link="PracticeVariants.cs" />
+    <Compile Include="../NotebookReferences.cs" Link="NotebookReferences.cs" />
+    <Compile Include="../NotebookStructure.cs" Link="NotebookStructure.cs" />
+    <Compile Include="../NotebookWritingAids.cs" Link="NotebookWritingAids.cs" />
+    <Compile Include="../Modules/History/SessionExport.cs" Link="Modules/History/SessionExport.cs" />
+    <Compile Include="../Modules/Presentation/ToolFilters.cs" Link="Modules/Presentation/ToolFilters.cs" />
+    <Compile Include="../Modules/Settings/SettingsChanges.cs" Link="Modules/Settings/SettingsChanges.cs" />
+    <Compile Include="../Modules/Settings/WorkspaceKeybindings.Actions.cs" Link="Modules/Settings/WorkspaceKeybindings.Actions.cs" />
+    <Compile Include="../Modules/Settings/AuthoredPalettes.cs" Link="Modules/Settings/AuthoredPalettes.cs" />
+    <Compile Include="../Modules/Settings/ReviewedThemeCompanions.cs" Link="Modules/Settings/ReviewedThemeCompanions.cs" />
     <Compile Include="../ReportExcerpt.cs" Link="ReportExcerpt.cs" />
     <Compile Include="../StudyPlan.cs" Link="StudyPlan.cs" />
     <Compile Include="../WeeklyPlanning.cs" Link="WeeklyPlanning.cs" />

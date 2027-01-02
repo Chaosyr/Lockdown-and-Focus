@@ -22,32 +22,6 @@ internal sealed class WorkspaceTabManager : Window
     /// <summary>Separates displayed group labels from actual group identity.</summary>
     private sealed record GroupChoice(string Label, string? Value);
 
-    /// <summary>Builds a readable summary of the active result filters and their result count.</summary>
-    /// <param name="query">Entered search text.</param>
-    /// <param name="state">Selected view-state filter label.</param>
-    /// <param name="visibility">Selected toolbar-visibility filter label.</param>
-    /// <param name="group">Selected group value, empty for ungrouped only, or null for all groups.</param>
-    /// <param name="kind">Selected resource type, or null for all types.</param>
-    /// <param name="sort">Selected list sort label.</param>
-    /// <param name="visible">Number of matching visible results.</param>
-    /// <param name="total">Total number of session tools.</param>
-    /// <returns>Accessible count summary naming every active filter.</returns>
-    internal static string FilterSummary(string query, string state, string visibility, string? group, string? kind,
-        string sort, int visible, int total)
-    {
-        var parts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(query)) parts.Add("search \"" + query.Trim() + "\"");
-        if (state != "All tools") parts.Add("state " + state);
-        if (visibility != "All visibility") parts.Add("visibility " + visibility);
-        if (group is not null) parts.Add(string.IsNullOrEmpty(group) ? "ungrouped only" : "group " + group);
-        if (kind is not null) parts.Add("type " + kind);
-        if (sort != "Toolbar order") parts.Add("sort " + sort);
-        if (visible == 0)
-            return parts.Count == 0 ? "No matching tools." : $"No matching tools. Clear {parts.Count} active filter(s): {string.Join(" · ", parts)}.";
-        return parts.Count == 0 ? $"{visible} of {total} tools · no filters applied" :
-            $"{visible} of {total} tools · {parts.Count} active filter(s): {string.Join(" · ", parts)}";
-    }
-
     /// <summary>Resource to activate after the dialog closes.</summary>
     internal Button? OpenButton { get; private set; }
     /// <summary>Explicitly selected cached views to close after the dialog closes.</summary>
@@ -437,7 +411,7 @@ internal sealed class WorkspaceTabManager : Window
                     ? "State, visibility & group filters (active)" : "State, visibility & group filters";
                 count.Text = visible.Length == 0 ? "No matching tools. Clear the search or change the filters." :
                     $"{visible.Length} of {all.Length} tools · {all.Count(item => !item.IsHidden)} shown · {all.Count(item => item.IsHidden)} hidden · {all.Count(item => item.IsOpen && !item.IsRetained)} loaded · {all.Count(item => item.IsRetained)} retained · {all.Count(item => item.IsPinned)} pinned";
-                filterSummary.Text = FilterSummary(query, filter.SelectedItem as string ?? "All tools",
+                filterSummary.Text = ToolFilters.FilterSummary(query, filter.SelectedItem as string ?? "All tools",
                     visibilityFilter.SelectedItem as string ?? "All visibility", selectedGroup, selectedKind,
                     sort.SelectedItem as string ?? "Toolbar order", visible.Length, all.Length);
                 System.Windows.Automation.AutomationProperties.SetItemStatus(count, count.Text);
@@ -561,7 +535,7 @@ internal sealed class WorkspaceTabManager : Window
         };
         copyFilterSummary.Click += (_, _) =>
         {
-            string summary = FilterSummary(search.Text.Trim(), filter.SelectedItem as string ?? "All tools",
+            string summary = ToolFilters.FilterSummary(search.Text.Trim(), filter.SelectedItem as string ?? "All tools",
                 visibilityFilter.SelectedItem as string ?? "All visibility", (groupFilter.SelectedItem as GroupChoice)?.Value,
                 (kindFilter.SelectedItem as GroupChoice)?.Value, sort.SelectedItem as string ?? "Toolbar order",
                 visibleEntries.Length, currentEntries.Length) + Environment.NewLine +
